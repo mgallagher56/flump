@@ -159,13 +159,20 @@ interface Outcome {
   threw: boolean;
 }
 
-async function runLoader(loader: Loader, url: string): Promise<Outcome> {
+/** The `slug` each slug route reads on its happy path: a calculator by default, a guide for /learn. */
+const SLUG_FOR: Record<string, string> = { "routes/learn.$slug.tsx": "understanding-debt" };
+
+async function runLoader(
+  loader: Loader,
+  url: string,
+  slug = "uk-100k-tax-trap-calculator",
+): Promise<Outcome> {
   const args = {
     request: new Request(url, { headers: { "x-flump-request": "1", origin: new URL(url).origin } }),
     params: {
       account: "a1",
       id: "b0000000-0000-4000-8000-000000000001",
-      slug: "uk-100k-tax-trap-calculator",
+      slug,
       feature: "accounts",
       source: "self-employed",
       "*": "accounts",
@@ -234,7 +241,7 @@ describe("loader data never contains the access token", () => {
       continue;
     }
     it(`${key} does not serialise the token`, async () => {
-      const { serialised, threw } = await runLoader(mod.loader, urlFor(key));
+      const { serialised, threw } = await runLoader(mod.loader, urlFor(key), SLUG_FOR[key]);
       expect(serialised).not.toContain(SENTINEL);
       // The success return is only checked if the loader reaches it.
       if (key in ERROR_PATH_ONLY) {

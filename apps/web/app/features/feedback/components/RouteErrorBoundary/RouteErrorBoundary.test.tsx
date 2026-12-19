@@ -346,6 +346,10 @@ describe("routeKeyFor covers every dynamic route", () => {
       [`/invite/${"x".repeat(43)}`, "/invite/:id"],
       ["/invite/plain", "/invite/:id"],
     ],
+    "learn.$slug": [
+      ["/learn/understanding-debt", "/learn/understanding-debt"],
+      ["/learn/understanding-pensions", "/learn/understanding-pensions"],
+    ],
     "tools.$slug": [
       ["/tools/uk-100k-tax-trap-calculator", "/tools/uk-100k-tax-trap-calculator"],
       [
