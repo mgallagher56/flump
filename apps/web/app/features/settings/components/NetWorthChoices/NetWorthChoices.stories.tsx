@@ -61,9 +61,9 @@ export const SaveFails: Story = {
   },
 };
 
-/** With no student loan account, only the property choice is offered. */
+/** With no student loan or pension account, only the property choice is offered. */
 export const PropertyOnly: Story = {
-  args: { showStudentLoan: false },
+  args: { showStudentLoan: false, showPension: false },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByRole("switch")).toHaveLength(1);
@@ -73,9 +73,9 @@ export const PropertyOnly: Story = {
   },
 };
 
-/** With no property or mortgage account, only the student loan choice is offered. */
+/** With no property, mortgage or pension account, only the student loan choice is offered. */
 export const StudentLoanOnly: Story = {
-  args: { showProperty: false },
+  args: { showProperty: false, showPension: false },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByRole("switch")).toHaveLength(1);
