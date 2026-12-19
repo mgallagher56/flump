@@ -6,8 +6,8 @@ import { takeMigrationLock } from "../config/migration-lock";
 // profile, existing ones included, so pensions leave net worth until the person turns it on.
 // IF NOT EXISTS keeps up idempotent; down drops the column (net worth then counts pensions again,
 // as it did before).
-export class AddNetWorthCountsPension1797700000000 implements MigrationInterface {
-  name = "AddNetWorthCountsPension1797700000000";
+export class AddNetWorthCountsPension1797700100000 implements MigrationInterface {
+  name = "AddNetWorthCountsPension1797700100000";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);

@@ -44,7 +44,7 @@ import { AddLandlordAndInvoicingSwitches1797500100000 } from "./AddLandlordAndIn
 import { AddLivingWithFamilyHousingStatus1794700000000 } from "./AddLivingWithFamilyHousingStatus1794700000000";
 import { AddMortgageTermColumns1794355600000 } from "./AddMortgageTermColumns1794355600000";
 import { AddNetWorthChoices1794800000000 } from "./AddNetWorthChoices1794800000000";
-import { AddNetWorthCountsPension1797700000000 } from "./AddNetWorthCountsPension1797700000000";
+import { AddNetWorthCountsPension1797700100000 } from "./AddNetWorthCountsPension1797700100000";
 import { AddProfileFacts1794355723000 } from "./AddProfileFacts1794355723000";
 import { AddRateLimitBuckets1794632012000 } from "./AddRateLimitBuckets1794632012000";
 import { AddUserIdIndexes1794358100000, USER_ID_INDEXES } from "./AddUserIdIndexes1794358100000";
@@ -1847,12 +1847,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     return Number(at(rows, 0)?.n);
   };
 
-  describe("AddNetWorthCountsPension1797700000000 (the pension choice)", () => {
+  describe("AddNetWorthCountsPension1797700100000 (the pension choice)", () => {
     it("leaves pensions out for existing and new profiles, and refuses null", async () => {
       await ds.runMigrations();
-      await runMigrationDown(new AddNetWorthCountsPension1797700000000());
+      await runMigrationDown(new AddNetWorthCountsPension1797700100000());
       await ds.query("INSERT INTO user_profiles (user_id) VALUES ('existing')");
-      await runUpInTransaction(new AddNetWorthCountsPension1797700000000());
+      await runUpInTransaction(new AddNetWorthCountsPension1797700100000());
       await ds.query("INSERT INTO user_profiles (user_id) VALUES ('new')");
       expect(await pensionChoices()).toEqual([
         { user_id: "existing", pension: false },
@@ -1867,13 +1867,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
     it("down drops the column, and up is idempotent before and after", async () => {
       await ds.runMigrations();
-      await expect(runUpInTransaction(new AddNetWorthCountsPension1797700000000())).resolves.toBe(
+      await expect(runUpInTransaction(new AddNetWorthCountsPension1797700100000())).resolves.toBe(
         undefined,
       );
       expect(await hasPensionColumn()).toBe(1);
-      await runMigrationDown(new AddNetWorthCountsPension1797700000000());
+      await runMigrationDown(new AddNetWorthCountsPension1797700100000());
       expect(await hasPensionColumn()).toBe(0);
-      await runUpInTransaction(new AddNetWorthCountsPension1797700000000());
+      await runUpInTransaction(new AddNetWorthCountsPension1797700100000());
       expect(await hasPensionColumn()).toBe(1);
     });
   });
