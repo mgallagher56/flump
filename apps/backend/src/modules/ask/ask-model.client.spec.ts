@@ -103,6 +103,8 @@ describe("EnvAskModelSource", () => {
     env.ANTHROPIC_API_KEY = key(2);
     expect(source.current()).not.toBe(first);
 
+    // blank key, the case under test, not a credential
+    // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_api_key
     env.ANTHROPIC_API_KEY = "   ";
     expect(source.current()).toBeNull();
     expect(isAskEnvEnabled(env)).toBe(false);
