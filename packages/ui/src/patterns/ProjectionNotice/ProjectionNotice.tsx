@@ -1,4 +1,3 @@
-import { PROJECTION_NOTICE, PROJECTION_NOTICE_SHORT } from "@flump/finance-engine";
 import { Info } from "@flump/icons/web";
 import { useId, useState } from "react";
 import type { FC, ReactNode } from "react";
@@ -12,18 +11,24 @@ import {
 } from "./ProjectionNotice.styles";
 
 /**
- * The full wording, the canonical `PROJECTION_NOTICE` from `@flump/finance-engine`. It frames every
- * projection as guidance, not advice. The owner and a solicitor own the final text, so this is a
- * placeholder and not a claim of legal review.
+ * The full wording: the same text as the canonical `PROJECTION_NOTICE` in `@flump/finance-engine`
+ * (the tests hold the two equal). Kept here, not imported, so the marketing pages that show a
+ * notice do not load a separate disclaimers chunk (their first-load weight budget, 19 December
+ * 2026). It frames every projection as guidance, not advice. The owner and a solicitor own the
+ * final text, so this is a placeholder and not a claim of legal review.
  */
-export const PROJECTION_NOTICE_TEXT: string = PROJECTION_NOTICE;
+export const PROJECTION_NOTICE_TEXT =
+  "Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.";
+
+/** The always-visible short line, as the canonical `PROJECTION_NOTICE_SHORT` (tests hold them equal). */
+export const PROJECTION_NOTICE_SHORT_TEXT = "Guidance, not advice.";
 
 /** The label of the button that shows the rest of the wording. Same on the phone. */
 export const PROJECTION_NOTICE_MORE_LABEL = "About these estimates";
 
 /** The wording after the short line: derived from the canonical text, never retyped. */
 export const PROJECTION_NOTICE_REST = PROJECTION_NOTICE_TEXT.slice(
-  PROJECTION_NOTICE_SHORT.length + 1,
+  PROJECTION_NOTICE_SHORT_TEXT.length + 1,
 );
 
 export interface ProjectionNoticeProps {
@@ -70,7 +75,7 @@ export const ProjectionNotice: FC<ProjectionNoticeProps> = ({ children, lead, cl
         ) : null}
         {children ?? (
           <>
-            {PROJECTION_NOTICE_SHORT}{" "}
+            {PROJECTION_NOTICE_SHORT_TEXT}{" "}
             <Button
               aria-controls={restId}
               aria-expanded={open}
