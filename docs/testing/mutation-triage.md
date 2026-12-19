@@ -4588,3 +4588,22 @@ Measured with `bunx stryker run --mutate src/debt-payoff-goal.ts` in `packages/f
 | Line | Fault                                                                   | Class      | Reason                                                                                                                                                         |
 | ---- | ----------------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | L207 | StringLiteral `"Stryker was here!"` (two, NoCo, destructuring defaults) | Equivalent | `monthStretch` reads an ISO date (`YYYY-MM-DD`, checked by the contract), so `split("-")` always gives a year and a month and the `""` defaults are never used |
+
+## In-app AI questions: figure packs and answer checks (19 December 2026)
+
+Measured with `bunx stryker run --mutate "src/ask/answer.ts,src/ask/figure-pack.ts,src/ask/questions.ts" --force` in `packages/finance-engine`: `questions.ts` 100%, the rest below.
+
+### `src/ask/answer.ts`
+
+| Line | Fault                                               | Class      | Reason                                                                                                                              |
+| ---- | --------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| L98  | OptionalChaining `slots.get(p.slot).sent`           | Equivalent | `readableText` runs only after every slot is checked to exist, so the lookup never misses                                           |
+| L99  | StringLiteral `"Stryker was here!"` (pieces joined) | Equivalent | No advice, judgement or question pattern matches the inserted text, and a gap between a text piece and a slot never joins two words |
+
+### `src/ask/figure-pack.ts`
+
+| Line | Fault                                                     | Class      | Reason                                                                                                    |
+| ---- | --------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------- |
+| L194 | ArrayDeclaration `["Stryker was here"]` (formula working) | Equivalent | `find` on a string never matches a `labelKey`, so every part is still 0                                   |
+| L220 | UnaryOperator `ends.at(+1)`                               | Equivalent | Reached only when every fix has ended, and every ended fix gives the same slots: 0 months and `fix_ended` |
+| L314 | EqualityOperator `effect >= 0`                            | Equivalent | Groups with no change are filtered out just above, so `effect` is never 0 here                            |

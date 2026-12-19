@@ -1,0 +1,270 @@
+import { describe, expect, it } from "vite-plus/test";
+import { ASK_MAX_BLOCKS, checkAskAnswer, fillAskAnswer } from "./answer.js";
+import type { AskAnswer, AskAnswerPiece } from "./answer.js";
+import type { AskFigurePack } from "./figure-pack.js";
+
+type Ready = Extract<AskFigurePack, { status: "ready" }>;
+
+const BUDGET: Ready = {
+  status: "ready",
+  questionId: "budget-look-over",
+  slots: [
+    { id: "left_over", kind: "money", value: 1742.5, sent: 1740 },
+    { id: "line_1", kind: "label", value: "Gym", sent: "Lifestyle 2" },
+    { id: "line_1_monthly", kind: "money", value: 42, sent: 40 },
+  ],
+  flags: { short: false },
+};
+
+const MORTGAGE: Ready = {
+  status: "ready",
+  questionId: "mortgage-fix-end",
+  slots: [{ id: "loan_to_value", kind: "percent", value: 74.6, sent: 75 }],
+  flags: {},
+};
+
+function para(...pieces: Array<AskAnswerPiece>): AskAnswer {
+  return { blocks: [{ kind: "paragraph", pieces }] };
+}
+
+const GOOD = para(
+  { text: "After everything goes out, " },
+  { slot: "left_over" },
+  { text: " is left each month. The largest line not marked Essential is " },
+  { slot: "line_1" },
+  { text: " at " },
+  { slot: "line_1_monthly" },
+  { text: "." },
+);
+
+function items(n: number): Array<Array<AskAnswerPiece>> {
+  return Array.from({ length: n }, () => [{ text: "Fine." }]);
+}
+
+describe("checkAskAnswer", () => {
+  it("passes an answer whose figures all come from slots", () => {
+    expect(checkAskAnswer(GOOD, BUDGET)).toEqual({ ok: true });
+  });
+
+  it("refuses a slot the pack does not have", () => {
+    expect(checkAskAnswer(para({ text: "You have " }, { slot: "income" }), BUDGET)).toEqual({
+      ok: false,
+      reason: "unknown-slot",
+      detail: "income",
+    });
+  });
+
+  it.each([
+    ["a digit", "About 40 goes on it.", "4"],
+    ["a pound sign", "About £ forty.", "£"],
+    ["a percent sign", "It is 75 % of it.", "7"],
+    ["an amount word", "Nearly a thousand goes out.", "thousand"],
+    ["a large number word", "Some forty a month.", "forty"],
+    ["a fraction word", "Half of it is housing.", "Half"],
+  ])("refuses %s in the model's own text", (_name, text, detail) => {
+    expect(checkAskAnswer(para({ text }), BUDGET)).toEqual({
+      ok: false,
+      reason: "number-in-text",
+      detail,
+    });
+  });
+
+  it("allows a digit inside a slot's sent label, since the model never wrote it", () => {
+    // "Lifestyle 2" is the sent label; only the model's text pieces are checked for numbers.
+    expect(checkAskAnswer(para({ text: "One line is " }, { slot: "line_1" }), BUDGET)).toEqual({
+      ok: true,
+    });
+  });
+
+  it("allows small counting words", () => {
+    expect(checkAskAnswer(para({ text: "Two lines are not marked Essential." }), BUDGET)).toEqual({
+      ok: true,
+    });
+  });
+
+  it("refuses advice wording from the shared lexicon", () => {
+    expect(checkAskAnswer(para({ text: "We recommend a review." }), BUDGET)).toMatchObject({
+      ok: false,
+      reason: "advice-words",
+    });
+  });
+
+  it("refuses words that judge the person's money", () => {
+    expect(
+      checkAskAnswer(para({ text: "That is too much on " }, { slot: "line_1" }), BUDGET),
+    ).toEqual({ ok: false, reason: "judgement-words", detail: "too much" });
+  });
+
+  it("refuses the question's own forbidden words, and only on that question", () => {
+    const cut = para({ text: "You could cut " }, { slot: "line_1" });
+    expect(checkAskAnswer(cut, BUDGET)).toEqual({
+      ok: false,
+      reason: "question-words",
+      detail: "cut",
+    });
+    const remortgage = para({ text: "Many people remortgage at " }, { slot: "loan_to_value" });
+    expect(checkAskAnswer(remortgage, MORTGAGE)).toMatchObject({
+      ok: false,
+      reason: "question-words",
+    });
+    // "cut" is a budget word only: a mortgage answer is not refused for it.
+    expect(checkAskAnswer(para({ text: "Rates are cut by lenders." }), MORTGAGE)).toEqual({
+      ok: true,
+    });
+  });
+
+  it("reads a label slot as its words, so advice built round a label is caught", () => {
+    const ISA: Ready = {
+      ...BUDGET,
+      slots: [{ id: "account", kind: "label", value: "My ISA", sent: "ISA" }],
+    };
+    expect(
+      checkAskAnswer(para({ text: "Move money into your " }, { slot: "account" }), ISA),
+    ).toMatchObject({
+      ok: false,
+      reason: "advice-words",
+    });
+    // Each block is its own line: words in two blocks are never read as one sentence.
+    const twoBlocks: AskAnswer = {
+      blocks: [
+        { kind: "paragraph", pieces: [{ text: "Move on to the next part." }] },
+        { kind: "paragraph", pieces: [{ slot: "account" }, { text: " is one account." }] },
+      ],
+    };
+    expect(checkAskAnswer(twoBlocks, ISA)).toEqual({ ok: true });
+  });
+
+  it("reads an amount slot as a figure, not as its number", () => {
+    const pieces = para({ slot: "left_over" }, { text: " is left." });
+    expect(checkAskAnswer(pieces, BUDGET)).toEqual({ ok: true });
+  });
+
+  it.each([
+    "That is overspending.",
+    "It is over-spend territory.",
+    "It overspends.",
+    "A wasteful line.",
+    "Not responsible.",
+    "Some people fall behind.",
+    "No guilt here.",
+    "An unhealthy budget.",
+    "You can afford it.",
+    "That should go.",
+    "You need to look.",
+    "Better off renting.",
+    "An overspend.",
+    "Irresponsible.",
+    "Some fall behind.",
+    "Healthy.",
+    "Guilt.",
+    "It can afford it.",
+  ])("refuses judgement in %j", (text) => {
+    expect(checkAskAnswer(para({ text }), BUDGET)).toMatchObject({
+      ok: false,
+      reason: "judgement-words",
+    });
+  });
+
+  it.each([
+    ["About a pound.", "pound"],
+    ["Ten per cent of it.", "per cent"],
+    ["Ten percent of it.", "percent"],
+    ["Two pounds.", "pounds"],
+  ])("refuses the amount word in %j", (text, detail) => {
+    expect(checkAskAnswer(para({ text }), BUDGET)).toEqual({
+      ok: false,
+      reason: "number-in-text",
+      detail,
+    });
+  });
+
+  it("refuses an empty answer", () => {
+    expect(checkAskAnswer({ blocks: [] }, BUDGET)).toEqual({
+      ok: false,
+      reason: "empty",
+      detail: "no text",
+    });
+    expect(checkAskAnswer(para({ text: "  " }), BUDGET)).toMatchObject({
+      ok: false,
+      reason: "empty",
+    });
+  });
+
+  it("refuses an answer over the block limit, and passes one at it", () => {
+    const block = { kind: "paragraph" as const, pieces: [{ text: "Fine." }] };
+    const atLimit = { blocks: Array.from({ length: ASK_MAX_BLOCKS }, () => block) };
+    expect(checkAskAnswer(atLimit, BUDGET)).toEqual({ ok: true });
+    expect(checkAskAnswer({ blocks: [...atLimit.blocks, block] }, BUDGET)).toEqual({
+      ok: false,
+      reason: "too-long",
+      detail: "9 blocks, 45 characters",
+    });
+  });
+
+  it("refuses text over the character limit, and passes text at it", () => {
+    // 1,200 characters is the limit: 1,200 letters pass, 1,201 do not.
+    expect(checkAskAnswer(para({ text: "a".repeat(1200) }), BUDGET)).toEqual({ ok: true });
+    expect(checkAskAnswer(para({ text: "a".repeat(1201) }), BUDGET)).toMatchObject({
+      ok: false,
+      reason: "too-long",
+    });
+  });
+
+  it("refuses a list over the item limit, and passes one at it", () => {
+    expect(checkAskAnswer({ blocks: [{ kind: "list", items: items(6) }] }, BUDGET)).toEqual({
+      ok: true,
+    });
+    expect(checkAskAnswer({ blocks: [{ kind: "list", items: items(7) }] }, BUDGET)).toMatchObject({
+      ok: false,
+      reason: "too-long",
+    });
+    // Six paragraphs are not a list: the item limit is for lists only.
+    const paras = Array.from({ length: 7 }, () => ({
+      kind: "paragraph" as const,
+      pieces: [{ text: "Fine." }],
+    }));
+    expect(checkAskAnswer({ blocks: paras }, BUDGET)).toEqual({ ok: true });
+  });
+
+  it("checks list items too", () => {
+    const list: AskAnswer = {
+      blocks: [{ kind: "list", items: [[{ text: "Fine." }], [{ text: "About 12 lines." }]] }],
+    };
+    expect(checkAskAnswer(list, BUDGET)).toMatchObject({ ok: false, reason: "number-in-text" });
+  });
+});
+
+describe("fillAskAnswer", () => {
+  it("puts Flump's exact figure and the person's own line name in each slot", () => {
+    expect(fillAskAnswer(GOOD, BUDGET)).toEqual([
+      {
+        kind: "paragraph",
+        pieces: [
+          { text: "After everything goes out, " },
+          { slot: "left_over", kind: "money", value: 1742.5 },
+          { text: " is left each month. The largest line not marked Essential is " },
+          { slot: "line_1", kind: "label", value: "Gym" },
+          { text: " at " },
+          { slot: "line_1_monthly", kind: "money", value: 42 },
+          { text: "." },
+        ],
+      },
+    ]);
+  });
+
+  it("fills list items", () => {
+    const list: AskAnswer = {
+      blocks: [{ kind: "list", items: [[{ slot: "line_1" }, { text: " a month" }]] }],
+    };
+    expect(fillAskAnswer(list, BUDGET)).toEqual([
+      {
+        kind: "list",
+        items: [[{ slot: "line_1", kind: "label", value: "Gym" }, { text: " a month" }]],
+      },
+    ]);
+  });
+
+  it("throws on a slot the pack does not have", () => {
+    expect(() => fillAskAnswer(para({ slot: "nope" }), BUDGET)).toThrow("Unknown slot nope");
+  });
+});
