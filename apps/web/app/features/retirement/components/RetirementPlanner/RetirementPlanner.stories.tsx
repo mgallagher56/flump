@@ -80,7 +80,7 @@ export const Light: Story = {
     await expect(details).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(canvas.getByRole("button", { name: "Show estimate: change your plan" }));
     await expect(canvas.getByText("From State Pension age (67)")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Higher case (8%)" }));
+    await userEvent.click(canvas.getByRole("radio", { name: "Higher case (8%)" }));
     await expect(
       canvas.getByRole("button", { name: "Reset to saved figures" }),
     ).toBeInTheDocument();
