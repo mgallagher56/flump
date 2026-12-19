@@ -2,7 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { linkedBudgetSource } from "@flump/finance-engine";
+import { PROJECTION_NOTICE_SHORT, linkedBudgetSource } from "@flump/finance-engine";
 import type {
   BreathingRoomFixedReason,
   BudgetRowLink,
@@ -10,6 +10,7 @@ import type {
 } from "@flump/finance-engine";
 import {
   MONEYHELPER_DEBT_ADVICE_URL,
+  PROJECTION_NOTICE_MORE_LABEL,
   PROJECTION_NOTICE_TEXT,
   SCENARIO_ANNOUNCEMENT_PREFIX,
   SCENARIO_BADGE_TEXT,
@@ -256,6 +257,8 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
     expect(m.SCENARIO.announcementPrefix).toBe(SCENARIO_ANNOUNCEMENT_PREFIX);
     expect(m.SCENARIO.hide).toBe(SCENARIO_HIDE_LABEL);
     expect(m.SCENARIO.notice).toBe(PROJECTION_NOTICE_TEXT);
+    expect(m.SCENARIO.noticeShort).toBe(PROJECTION_NOTICE_SHORT);
+    expect(m.SCENARIO.noticeMore).toBe(PROJECTION_NOTICE_MORE_LABEL);
     const r = m.RUNWAY;
     expect(runway).toContain(`title="${r.title}"`);
     expect(runway).toContain(`showLabel="${r.show}"`);

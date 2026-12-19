@@ -205,7 +205,7 @@ describe("Self Assessment characterisation: an employee with every source", () =
       "Savings and dividends2 records£1,560a year, after expenses",
     ]);
     expect(notice()).toBe(
-      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Rental records are counted in full. Add the property in Accounts to set your share. Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
+      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Rental records are counted in full. Add the property in Accounts to set your share. Guidance, not advice. About these estimates",
     );
   });
 
@@ -576,7 +576,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       "Estimated billUnverified estimate£5,040Income Tax and National Insurance on this income",
     );
     expect(notice()).toBe(
-      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Rental records are counted in full. Add the property in Accounts to set your share. Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
+      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Rental records are counted in full. Add the property in Accounts to set your share. Guidance, not advice. About these estimates",
     );
     expect(workings()).toEqual({
       rows: [
@@ -605,7 +605,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       "Estimated billUnverified estimate£2,520Income Tax and National Insurance on this income",
     );
     expect(notice()).toBe(
-      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
+      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Guidance, not advice. About these estimates",
     );
     expect(workings()).toEqual({
       rows: [
@@ -652,7 +652,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       "Bill due31 Jan 2028This year's bill and a first payment on account",
     ]);
     expect(notice()).toBe(
-      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Your rental properties have different shares. Link each rental record to its property so the right share is used. Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
+      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Your rental properties have different shares. Link each rental record to its property so the right share is used. Guidance, not advice. About these estimates",
     );
     expect(workings()).toEqual({
       rows: [
@@ -767,7 +767,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       "Estimated billUnverified estimate£2,700Income Tax and National Insurance on this income",
     );
     expect(notice()).toBe(
-      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Uses Scottish rates on salary, self-employed profit and rent. Savings and dividends use UK rates. Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
+      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Uses Scottish rates on salary, self-employed profit and rent. Savings and dividends use UK rates. Guidance, not advice. About these estimates",
     );
   });
 });

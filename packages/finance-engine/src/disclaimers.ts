@@ -4,7 +4,13 @@
  * the owner writes regulatory-status copy (E7).
  */
 
-/** Same text as `PROJECTION_NOTICE_TEXT` in `packages/ui` `ProjectionNotice.tsx` (E15 re-points it here). */
+/**
+ * The always-visible part of the projection notice (owner decision, 19 December 2026). It is the
+ * first sentence of `PROJECTION_NOTICE` and is never hidden, collapsed or reworded.
+ */
+export const PROJECTION_NOTICE_SHORT = "Guidance, not advice.";
+
+/** Same text as `PROJECTION_NOTICE_TEXT` in `packages/ui` `ProjectionNotice.tsx`. */
 export const PROJECTION_NOTICE =
   "Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.";
 

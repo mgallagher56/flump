@@ -12,4 +12,5 @@ export const createStyles = (theme: Theme) =>
       backgroundColor: theme.colors["status.neutral.bg"],
       borderColor: theme.colors["status.neutral.border"],
     },
+    more: { alignSelf: "flex-start", justifyContent: "center" },
   });

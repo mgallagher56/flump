@@ -1,7 +1,8 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { SCENARIO } from "../../copy/budget";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
 import { createStyles } from "./ProjectionNotice.styles";
 
@@ -15,18 +16,39 @@ export interface ProjectionNoticeProps {
   testID?: string;
 }
 
+/** The wording after the short line, derived from the full text (never retyped). */
+const NOTICE_REST = SCENARIO.notice.slice(SCENARIO.noticeShort.length + 1);
+
 /**
- * The one quiet notice on a projection, as web's `ProjectionNotice`: the fixed words (R6), never
- * reworded or shortened, on the neutral surface with no warning colour. One per scenario zone.
+ * The one quiet notice on a projection, as web's `ProjectionNotice`: the short line "Guidance, not
+ * advice." is always visible and never reworded (R6), with the rest of the fixed words one press
+ * away on "About these estimates" (owner decision, 19 December 2026). A `lead` stays in full.
+ * Neutral surface with no warning colour. One per scenario zone.
  */
 export function ProjectionNotice({ lead, testID = "projection-notice" }: ProjectionNoticeProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const [open, setOpen] = useState(false);
   return (
     <View accessible style={styles.base} testID={testID}>
       <Text textStyle="body.sm" color="secondary">
-        {lead ? `${lead} ${SCENARIO.notice}` : SCENARIO.notice}
+        {lead ? `${lead} ${SCENARIO.noticeShort}` : SCENARIO.noticeShort}
       </Text>
+      <Pressable
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((was) => !was)}
+        style={styles.more}
+        testID={`${testID}-more`}
+      >
+        <Text textStyle="label.md" color="primary">
+          {SCENARIO.noticeMore}
+        </Text>
+      </Pressable>
+      {open ? (
+        <Text textStyle="body.sm" color="secondary" testID={`${testID}-rest`}>
+          {NOTICE_REST}
+        </Text>
+      ) : null}
     </View>
   );
 }

@@ -5,6 +5,7 @@ import {
   MCP_NOTICE,
   MORTGAGE_ESTIMATE_STANDALONE_NOTICE,
   PROJECTION_NOTICE,
+  PROJECTION_NOTICE_SHORT,
   REGULATORY_STATUS,
 } from "./disclaimers.js";
 
@@ -22,6 +23,11 @@ describe("canonical disclaimers", () => {
 
   it("PROJECTION_NOTICE frames projections as guidance, not advice", () => {
     expect(PROJECTION_NOTICE).toMatch(/^Guidance, not advice\./);
+  });
+
+  it("PROJECTION_NOTICE starts with PROJECTION_NOTICE_SHORT and a space", () => {
+    expect(PROJECTION_NOTICE_SHORT).toBe("Guidance, not advice.");
+    expect(PROJECTION_NOTICE.startsWith(`${PROJECTION_NOTICE_SHORT} `)).toBe(true);
   });
 
   it("INVESTMENT_RISK_NOTICE keeps its fixed wording", () => {

@@ -1,5 +1,6 @@
+import { PROJECTION_NOTICE_SHORT } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, within } from "@storybook/test";
+import { expect, userEvent, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
 import { PROJECTION_NOTICE_TEXT, ProjectionNotice } from "./ProjectionNotice";
 
@@ -33,7 +34,8 @@ const alphaOf = (colour: string): number => {
 const defaultPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   const note = canvas.getByRole("note", { name: "Guidance, not advice" });
-  await expect(note).toHaveTextContent(PROJECTION_NOTICE_TEXT);
+  await expect(note).toHaveTextContent(PROJECTION_NOTICE_SHORT);
+  await expect(canvas.getByRole("button", { name: "About these estimates" })).toBeVisible();
   await expect(note).toHaveAttribute("data-notice", "projection");
   // The quiet note style has no fill in either theme. The browser may report a transparent
   // background as `rgba(0, 0, 0, 0)` or `oklch(0 0 0 / 0)`, so check the alpha, whatever the notation.
@@ -42,6 +44,16 @@ const defaultPlay: Story["play"] = async ({ canvasElement }) => {
 
 /** The quiet `note` style: secondary text, small info icon, top hairline, no fill. */
 export const Default: Story = { play: defaultPlay };
+
+/** One tap on "About these estimates" shows the rest of the wording, inline. */
+export const Expanded: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "About these estimates" }));
+    const note = canvas.getByRole("note", { name: "Guidance, not advice" });
+    await expect(note).toHaveTextContent(PROJECTION_NOTICE_TEXT);
+  },
+};
 
 export const Dark: Story = { globals: { theme: "dark" }, play: defaultPlay };
 
