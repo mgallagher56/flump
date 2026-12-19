@@ -78,3 +78,6 @@ export * from "./pay-frequency.js";
 export * from "./uk-tax-year.js";
 export * from "./uk-what-if.js";
 export * from "./workplace-pension.js";
+export * from "./ask/answer.js";
+export * from "./ask/figure-pack.js";
+export * from "./ask/questions.js";
