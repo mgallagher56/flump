@@ -1,5 +1,5 @@
 import {
-  DEFAULT_NET_WORTH_BASIS,
+  NET_WORTH_BASIS_WITH_PENSION,
   selectHoldingsOverTime,
   selectSavedNetWorthSeries,
 } from "@flump/finance-engine";
@@ -30,10 +30,7 @@ const details = [9, 10].flatMap((m) => [
 ]);
 const holdings = selectHoldingsOverTime(
   // The pension choice on, so the pension is one of the holdings drawn.
-  selectSavedNetWorthSeries(accounts, details, "2026-11", {
-    ...DEFAULT_NET_WORTH_BASIS,
-    countPension: true,
-  }),
+  selectSavedNetWorthSeries(accounts, details, "2026-11", NET_WORTH_BASIS_WITH_PENSION),
   accounts,
 );
 

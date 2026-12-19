@@ -1,5 +1,5 @@
 import {
-  DEFAULT_NET_WORTH_BASIS,
+  NET_WORTH_BASIS_WITH_PENSION,
   selectHoldingsOverTime,
   selectSavedNetWorthSeries,
 } from "@flump/finance-engine";
@@ -13,7 +13,8 @@ const holdings = selectHoldingsOverTime(
     HOLDINGS_ACCOUNTS,
     holdingsDetails(HOLDINGS_MONTHS),
     "2026-11",
-    DEFAULT_NET_WORTH_BASIS,
+    // The pension choice on, so the pension is one of the holdings drawn.
+    NET_WORTH_BASIS_WITH_PENSION,
   ),
   HOLDINGS_ACCOUNTS,
 );
