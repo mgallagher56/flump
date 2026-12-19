@@ -1,13 +1,37 @@
-import { render, screen } from "@testing-library/react";
+import { PROJECTION_NOTICE_SHORT } from "@flump/finance-engine";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { PROJECTION_NOTICE_TEXT, ProjectionNotice } from "./ProjectionNotice";
+import {
+  PROJECTION_NOTICE_MORE_LABEL,
+  PROJECTION_NOTICE_REST,
+  PROJECTION_NOTICE_TEXT,
+  ProjectionNotice,
+} from "./ProjectionNotice";
 
 describe("ProjectionNotice", () => {
-  it("shows the guidance-not-advice wording by default as a named note", () => {
+  it("collapsed: shows the short line and the button, not the rest", () => {
     render(<ProjectionNotice />);
     const notice = screen.getByRole("note", { name: "Guidance, not advice" });
-    expect(notice.textContent).toBe(PROJECTION_NOTICE_TEXT);
+    expect(notice.textContent).toContain(PROJECTION_NOTICE_SHORT);
+    expect(notice.textContent).not.toContain("Flump works from the figures");
+    const button = screen.getByRole("button", { name: "About these estimates" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
     expect(PROJECTION_NOTICE_TEXT).toMatch(/not financial, tax, investment or debt advice/);
+    expect(`${PROJECTION_NOTICE_SHORT} ${PROJECTION_NOTICE_REST}`).toBe(PROJECTION_NOTICE_TEXT);
+  });
+
+  it("pressing the button shows the rest of the text and pressing again hides it", () => {
+    render(<ProjectionNotice />);
+    const button = screen.getByRole("button", { name: PROJECTION_NOTICE_MORE_LABEL });
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    const notice = screen.getByTestId("projection-notice");
+    expect(notice.textContent).toContain(PROJECTION_NOTICE_REST);
+    const region = document.getElementById(button.getAttribute("aria-controls") ?? "");
+    expect(region?.textContent?.trim()).toBe(PROJECTION_NOTICE_REST);
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(notice.textContent).not.toContain(PROJECTION_NOTICE_REST);
   });
 
   it("exposes data-notice so page tests can count it", () => {
@@ -24,15 +48,19 @@ describe("ProjectionNotice", () => {
     expect(html).toContain("border.subtle");
   });
 
-  it("shows a lead sentence before the unchanged wording, in the same one note", () => {
+  it("shows a lead sentence in full before the short line, in the same one note", () => {
     const { container } = render(<ProjectionNotice lead="Unverified estimate." />);
     const notes = container.querySelectorAll("[data-notice]");
     expect(notes).toHaveLength(1);
-    expect(notes[0]?.textContent).toBe(`Unverified estimate. ${PROJECTION_NOTICE_TEXT}`);
+    expect(notes[0]?.textContent).toContain(
+      `Unverified estimate. ${PROJECTION_NOTICE_SHORT} ${PROJECTION_NOTICE_MORE_LABEL}`,
+    );
+    expect(notes[0]?.textContent).not.toContain(PROJECTION_NOTICE_REST);
   });
 
   it("lets a page supply its own sentence", () => {
     render(<ProjectionNotice>Custom wording</ProjectionNotice>);
     expect(screen.getByTestId("projection-notice").textContent).toBe("Custom wording");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

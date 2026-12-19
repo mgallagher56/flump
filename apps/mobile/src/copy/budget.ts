@@ -227,6 +227,11 @@ export const SCENARIO = {
   reset: "Reset to saved figures",
   announcementPrefix: "Illustration:",
   hide: "Hide estimate",
+  /** The always-visible short line (owner decision, 19 December 2026), as web's `PROJECTION_NOTICE_SHORT`. */
+  noticeShort: "Guidance, not advice.",
+  /** The button that shows the rest of the notice, as web's "About these estimates". */
+  noticeMore: "About these estimates",
+  /** The full wording, as web's `PROJECTION_NOTICE`. */
   notice:
     "Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
 } as const;

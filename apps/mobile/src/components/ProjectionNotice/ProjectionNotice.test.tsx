@@ -1,5 +1,5 @@
 import { dark, light } from "@flump/tokens/native";
-import { render, screen } from "@testing-library/react-native";
+import { render, screen, userEvent } from "@testing-library/react-native";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -10,22 +10,40 @@ describe("ProjectionNotice", () => {
   it.each([
     ["light", light],
     ["dark", dark],
-  ] as const)("shows the fixed words on the neutral surface in %s", async (scheme, tokens) => {
+  ] as const)("shows the short line on the neutral surface in %s", async (scheme, tokens) => {
     await render(
       <ThemeProvider scheme={scheme}>
         <ProjectionNotice />
       </ThemeProvider>,
     );
-    expect(
-      screen.getByText(
-        "Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
-      ),
-    ).toBeOnTheScreen();
+    expect(screen.getByText("Guidance, not advice.")).toBeOnTheScreen();
+    expect(screen.getByText("About these estimates")).toBeOnTheScreen();
+    expect(screen.queryByText(/Flump works from the figures/)).toBeNull();
     const box = viewStyle(screen.getByTestId("projection-notice").props.style);
     expect(box.backgroundColor).toBe(tokens.colors["status.neutral.bg"]);
   });
 
-  it("a lead comes first in the same note, and the fixed words follow unchanged", async () => {
+  it("pressing About these estimates shows the rest of the words, and again hides them", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <ProjectionNotice />
+      </ThemeProvider>,
+    );
+    const user = userEvent.setup();
+    const more = screen.getByTestId("projection-notice-more");
+    expect(more.props.accessibilityState).toMatchObject({ expanded: false });
+    await user.press(more);
+    expect(more.props.accessibilityState).toMatchObject({ expanded: true });
+    expect(
+      screen.getByText(
+        "Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
+      ),
+    ).toBeOnTheScreen();
+    await user.press(more);
+    expect(screen.queryByText(/Flump works from the figures/)).toBeNull();
+  });
+
+  it("a lead comes first in the same note in full, then the short line", async () => {
     await render(
       <ThemeProvider scheme="light">
         <ProjectionNotice {...projectionNoticeStates.withLead} />
@@ -33,7 +51,7 @@ describe("ProjectionNotice", () => {
     );
     expect(
       screen.getByText(
-        "Some debts have no APR set, so the estimate uses 0% for them and the real dates may be later. Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
+        "Some debts have no APR set, so the estimate uses 0% for them and the real dates may be later. Guidance, not advice.",
       ),
     ).toBeOnTheScreen();
   });

@@ -209,12 +209,19 @@ const pickFromMenu = async (
 /**
  * The page's own buttons a person can reach without opening a drawer, menu or dialog. The one
  * "How this page works" button every page has is not a page action and is left out of the count
- * (owner, 16 Dec 2026); exactly one is expected, so a second help button would still count.
+ * (owner, 16 Dec 2026); exactly one is expected, so a second help button would still count. The
+ * notice's "About these estimates" disclosure shows text and is no page action, so it is left out
+ * the same way (exactly one expected).
  */
 const firstViewButtons = () => {
   const buttons = screen.getAllByRole("button");
   expect(buttons.filter((b) => b.getAttribute("aria-label") === PAGE_HELP_BUTTON)).toHaveLength(1);
-  return buttons.filter((b) => b.getAttribute("aria-label") !== PAGE_HELP_BUTTON);
+  expect(buttons.filter((b) => b.textContent === "About these estimates")).toHaveLength(1);
+  return buttons.filter(
+    (b) =>
+      b.getAttribute("aria-label") !== PAGE_HELP_BUTTON &&
+      b.textContent !== "About these estimates",
+  );
 };
 
 const lastPayload = () => mockSubmit.mock.calls.at(-1)?.[0] as Record<string, unknown>;

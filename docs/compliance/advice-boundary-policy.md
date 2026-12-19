@@ -139,6 +139,8 @@ This is decision E29 OD1, option A.
 | Every tax output (UI and MCP)                                                                      | The word "unverified" until the tax vectors are signed off       | E17 decision D4-B; E25 sign-off                                                                                   |
 | Friends beta                                                                                       | `BETA_NOTICE`: guidance and calculations, not advice, unreviewed | Planned in E29-T7                                                                                                 |
 
+Owner decision, 19 December 2026: on projection surfaces the always-visible part of `ProjectionNotice` is `PROJECTION_NOTICE_SHORT` ("Guidance, not advice.") with a page's `lead` or override shown in full; the rest of `PROJECTION_NOTICE` is unchanged and shown inline by one tap on "About these estimates". The short line is never hidden, collapsed or reworded.
+
 Notices state facts about the service. They never state regulatory status. Statements about FCA authorisation are owner-only wording (E7) and are held by the claims guard.
 
 A notice never excuses a rule break. Copy that breaks R2 stays broken beside a notice.
