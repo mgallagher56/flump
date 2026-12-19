@@ -101,6 +101,29 @@ describe("checkAskAnswer", () => {
     });
   });
 
+  it("removes combining marks left after folding, and reads a number split over two pieces", () => {
+    expect(checkAskAnswer(para({ text: "It sh\u034fould go." }), BUDGET)).toMatchObject({
+      reason: "judgement-words",
+    });
+    expect(checkAskAnswer(para({ text: "Some twen" }, { text: "ty lines." }), BUDGET)).toEqual({
+      ok: false,
+      reason: "number-in-text",
+      detail: "twenty",
+    });
+    // A slot between two pieces is a break, and so is the end of a block: neither "hal" + slot +
+    // "f" nor a block ending "twen" before one starting "ty" reads as a number.
+    expect(
+      checkAskAnswer(para({ text: "hal" }, { slot: "line_1" }, { text: "f" }), BUDGET),
+    ).toEqual({ ok: true });
+    const twoBlocks: AskAnswer = {
+      blocks: [
+        { kind: "paragraph", pieces: [{ text: "Look at twen" }] },
+        { kind: "paragraph", pieces: [{ text: "ty." }] },
+      ],
+    };
+    expect(checkAskAnswer(twoBlocks, BUDGET)).toEqual({ ok: true });
+  });
+
   it("reads text pieces either side of a slot-free gap as one run of words", () => {
     // "That sh" + "ould go." shows as "That should go." on screen.
     expect(checkAskAnswer(para({ text: "That sh" }, { text: "ould go." }), BUDGET)).toMatchObject({

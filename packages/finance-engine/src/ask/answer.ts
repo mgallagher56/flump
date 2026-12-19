@@ -83,13 +83,14 @@ export const ASK_JUDGEMENT_PATTERNS: ReadonlyArray<RegExp> = [
 
 /**
  * Text as the checks read it: compatibility forms folded (NFKC), invisible format characters
- * such as zero-width spaces removed, and every run of white space made one space, so "sh\u200bould"
- * or "too\u00a0much" read as the words they show.
+ * such as zero-width spaces and leftover combining marks (variation selectors, U+034F) removed,
+ * and every run of white space made one space, so "sh\u200bould" or "too\u00a0much" read as the
+ * words they show.
  */
 function forChecks(text: string): string {
   return text
     .normalize("NFKC")
-    .replaceAll(/\p{Cf}/gu, "")
+    .replaceAll(/[\p{Cf}\p{Mn}]/gu, "")
     .replaceAll(/\s+/g, " ");
 }
 
@@ -157,11 +158,20 @@ export function checkAskAnswer(
       return { ok: false, reason: "unknown-slot", detail: p.slot };
     }
   }
-  for (const t of ownText) {
-    const hit = firstMatch(forChecks(t), NUMBER_IN_TEXT);
-    if (hit !== null) {
-      return { ok: false, reason: "number-in-text", detail: hit };
-    }
+  // The model's own words, each block as one line with a space where a slot sits, so a number
+  // split over two text pieces ("twen" + "ty") is read whole.
+  const ownWords = answer.blocks
+    .map((b) =>
+      forChecks(
+        piecesOf(b)
+          .map((p) => ("text" in p ? p.text : " "))
+          .join(""),
+      ),
+    )
+    .join("\n");
+  const number = firstMatch(ownWords, NUMBER_IN_TEXT);
+  if (number !== null) {
+    return { ok: false, reason: "number-in-text", detail: number };
   }
   const text = readableText(answer, slots);
   const advice = firstMatch(
