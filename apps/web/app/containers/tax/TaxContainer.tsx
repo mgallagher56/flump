@@ -383,9 +383,17 @@ const SelfAssessmentPage: FC<{
   const previousTaxYear = getPreviousTaxYear(selectedTaxYear);
   const countFormat = new Intl.NumberFormat("en-GB");
 
-  const addIncome = (
-    <AddIncomeMenu onAdd={editor.openAdd} onCopyFromLastYear={() => setIsCopyModalOpen(true)} />
+  // Compact in the Income sources panel, where it sits under a list; full size where it is the
+  // page's one action (the empty state and the hero), like the other empty-state buttons.
+  const addIncomeMenu = (size: "sm" | "md") => (
+    <AddIncomeMenu
+      onAdd={editor.openAdd}
+      onCopyFromLastYear={() => setIsCopyModalOpen(true)}
+      size={size}
+    />
   );
+  const addIncome = addIncomeMenu("md");
+  const addIncomeInPanel = addIncomeMenu("sm");
   // The one "Unverified estimate" notice goes only where an estimate is shown: a year with
   // untaxed income outside PAYE, which the engine says by giving an estimate or naming the fact it
   // is missing. A year with expenses only, or ISA interest only, has no estimate, so no notice.
@@ -546,7 +554,7 @@ const SelfAssessmentPage: FC<{
       <TaxSourcesPanel
         // The add menu sits in the hero or the empty state until the year has records, so it is
         // never offered twice (P25).
-        action={hasRecordsInYear ? addIncome : undefined}
+        action={hasRecordsInYear ? addIncomeInPanel : undefined}
         btlAccounts={(
           accounts as Array<{
             id?: string;
