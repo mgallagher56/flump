@@ -160,7 +160,8 @@ interface Outcome {
 }
 
 /** The `slug` each slug route reads on its happy path: a calculator by default, a guide for /learn. */
-const SLUG_FOR: Record<string, string> = { "routes/learn.$slug.tsx": "understanding-debt" };
+const slugFor = (key: string) =>
+  key === "routes/learn.$slug.tsx" ? "understanding-debt" : undefined;
 
 async function runLoader(
   loader: Loader,
@@ -241,7 +242,7 @@ describe("loader data never contains the access token", () => {
       continue;
     }
     it(`${key} does not serialise the token`, async () => {
-      const { serialised, threw } = await runLoader(mod.loader, urlFor(key), SLUG_FOR[key]);
+      const { serialised, threw } = await runLoader(mod.loader, urlFor(key), slugFor(key));
       expect(serialised).not.toContain(SENTINEL);
       // The success return is only checked if the loader reaches it.
       if (key in ERROR_PATH_ONLY) {
