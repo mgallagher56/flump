@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.53.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.52.0...flump/marketing-v1.53.0) (2026-12-19)
+
+
+### Features ✨
+
+* **learn:** money guides at /learn in the web app ([73d34bf](https://github.com/mgallagher56/flump/commit/73d34bffeefc6b79415420eca953a19f858817de))
+
+
+### Bug Fixes 🪲
+
+* **learn:** review fixes for the money guides ([950dee6](https://github.com/mgallagher56/flump/commit/950dee6612cf977afbf83e105a31273dc96eb13f))
+* **marketing:** keep the AI question tax parts and rule source links out of the site ([264f4cd](https://github.com/mgallagher56/flump/commit/264f4cdbc841b1356297918a9f071200eacd4ae1))
+
 ## [1.52.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.51.0...flump/marketing-v1.52.0) (2026-12-18)
 
 

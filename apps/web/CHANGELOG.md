@@ -1,5 +1,54 @@
 # Changelog
 
+## [1.69.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.68.0...flump/web-v1.69.0) (2026-12-19)
+
+
+### Features ✨
+
+* **accounts:** show Home's net worth trend bars in the Accounts header ([8d98e63](https://github.com/mgallagher56/flump/commit/8d98e63ba0b5ec8f8b55019999a8e44c4686390f))
+* **debt:** paid-off-by month on cards, loans and mortgages ([ab0fbd6](https://github.com/mgallagher56/flump/commit/ab0fbd6d4c64c1a2594ed12351cc13a6f39a00cc))
+* **learn:** money guides at /learn in the web app ([73d34bf](https://github.com/mgallagher56/flump/commit/73d34bffeefc6b79415420eca953a19f858817de))
+* **net-worth:** optional pension choice, left out by default ([a05294b](https://github.com/mgallagher56/flump/commit/a05294be1a3f2f8cd3325f1606bd3a8c99525389))
+* pay estimate follow-ups and tidier Estimate a change zones ([091b519](https://github.com/mgallagher56/flump/commit/091b519824ae1a305391c1c3b5f5e7efc45d440d))
+* **pay:** hours log for people paid by the hour ([b330478](https://github.com/mgallagher56/flump/commit/b3304788dc71d62accf57d088a68d393c2558ea6))
+* **pay:** weekly, fortnightly, four-weekly and hourly pay ([8141a76](https://github.com/mgallagher56/flump/commit/8141a769a28e9646fe11f7482b4f49c5f946326b))
+
+
+### Bug Fixes 🪲
+
+* **debt:** one paid-off-by month per debt on every save path; review fixes ([c025ddd](https://github.com/mgallagher56/flump/commit/c025ddd9055fca9dda82aa343734e64f6bcbf5b1))
+* **debt:** read the goals with the picture's token, not a second session lookup ([c0c8937](https://github.com/mgallagher56/flump/commit/c0c8937ef1bb60575a034f4e1ec2983084fb77ab))
+* **imports:** keep the work log's hourly rate label; add pay story baselines ([759a9b0](https://github.com/mgallagher56/flump/commit/759a9b0cfe09ca3a237d39677f772384e26d6dc6))
+* **learn:** review fixes for the money guides ([950dee6](https://github.com/mgallagher56/flump/commit/950dee6612cf977afbf83e105a31273dc96eb13f))
+* **net-worth:** offer Change what counts when only the pension choice applies ([5033e56](https://github.com/mgallagher56/flump/commit/5033e565a8a257d2e6d506761a73699680d8021a))
+* **pay:** keep the phone's per-pay-day words private to its copy file ([eda1822](https://github.com/mgallagher56/flump/commit/eda1822b7b00f350e2b1a709c1d3df3db3b30b81))
+* **pay:** review fixes for weekly and hourly pay ([49a4227](https://github.com/mgallagher56/flump/commit/49a42277bcf8b7c61a940f351ff045ccbbf2aa34))
+* review follow-ups for the short guidance line ([55dd872](https://github.com/mgallagher56/flump/commit/55dd872a2ce9b9c3adede9851b9e27753c09b79c))
+* **ui:** controls that looked like plain text now look like what they do ([4ca1ae1](https://github.com/mgallagher56/flump/commit/4ca1ae1485f042dd5baba7e690433dfa5a04c8a5))
+* **ui:** leave the setup checklist's dismiss button hover alone ([4890898](https://github.com/mgallagher56/flump/commit/48908987b707da2f4fb089fb056f96a348d7b11d))
+* **ui:** use the shared row hover token on the remaining lists ([23f1432](https://github.com/mgallagher56/flump/commit/23f1432e992cd68ca4cd173381cbc86f5dbbc131))
+* **web:** fix the mortgage monthly payment slider's top ([05b627d](https://github.com/mgallagher56/flump/commit/05b627d7fceb1f021f03c41615a49982abb88697))
+* **web:** keep 12px under the Retirement target choice, drop the stale toggleRow comment ([c5cfeb4](https://github.com/mgallagher56/flump/commit/c5cfeb4c8379f4f946e3be7b5640898976160e29))
+* **web:** keep the payment slider constants private ([b85c2ff](https://github.com/mgallagher56/flump/commit/b85c2ffd5d9888a369cc04ffdf42700e8fad7fa0))
+* **web:** one menu below 1024px, and space top bar links apart ([9fb1122](https://github.com/mgallagher56/flump/commit/9fb11226a921f6c014c5944bf67eca201926b0ec))
+* **web:** review fixes for the invoicing dialogs ([1f2d537](https://github.com/mgallagher56/flump/commit/1f2d537902f26d30275b22a3b9a7cc866f0ea102))
+* **web:** rework the invoicing dialogs on the shared form, list and type styles ([b8f8014](https://github.com/mgallagher56/flump/commit/b8f80143812f77160d09241b08c7c76d965690ff))
+* **web:** size the Income sources add menu sm, keep md in the empty state ([8fc9c5a](https://github.com/mgallagher56/flump/commit/8fc9c5a49d6500c034465a3cf157423e699d042d))
+* **web:** space the net worth chart rows and size the forecast difference figure ([97ce61d](https://github.com/mgallagher56/flump/commit/97ce61d2c6f34446c2f733a9b1b7eee4418716bc))
+
+
+### Tests 🧪
+
+* **web:** pick the guide slug with a function, not a widened record ([a1b5807](https://github.com/mgallagher56/flump/commit/a1b5807653edbe80b176435b8da2359b1c65ca83))
+* **web:** profile fixture and setting stories know the pension choice ([c4c18ec](https://github.com/mgallagher56/flump/commit/c4c18eca44f4b2cefe1c40a71985f1faed0861cb))
+* **web:** Retirement story and test pick the growth case and target as radios ([d05a677](https://github.com/mgallagher56/flump/commit/d05a677cc7d412ab611e5c25c16632fb8d9905a9))
+* **web:** Settings shots show the pension switch; holdings story counts pensions ([9f46446](https://github.com/mgallagher56/flump/commit/9f46446d35c90edc87142c66c894ffc532c2638a))
+* **web:** sweep /learn/:slug with a guide slug and key its error route ([617113e](https://github.com/mgallagher56/flump/commit/617113e0f60788a6e35eb02c26f5960083c5afd5))
+* **web:** the account menu story lists Money guides ([00fc8a7](https://github.com/mgallagher56/flump/commit/00fc8a79486eebd256d6fd11796e42a86bd34a31))
+* **web:** the shared profile fixture carries the pay fields ([8e27987](https://github.com/mgallagher56/flump/commit/8e279879457bd36fdf4deb8745964133e3e49988))
+* **web:** update the account dialog snapshots for the shared close button ([47d9c25](https://github.com/mgallagher56/flump/commit/47d9c2592764e1371330f5b5047d2259e80284db))
+* **web:** update the mortgage estimates characterisation for the stepped payment slider ([c78972a](https://github.com/mgallagher56/flump/commit/c78972a622e3cff2f4d04cb7e9734fb54af2a601))
+
 ## [1.68.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.67.0...flump/web-v1.68.0) (2026-12-18)
 
 

@@ -1,5 +1,46 @@
 # Changelog
 
+## [1.57.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.56.0...flump/backend-v1.57.0) (2026-12-19)
+
+
+### Features ✨
+
+* **ask:** in-app AI questions backend and contract, behind the ask flag (Off) ([ad9bbc6](https://github.com/mgallagher56/flump/commit/ad9bbc6b95dc97b3deefcb01412a386da1a6ee4b))
+* **debt:** paid-off-by month on cards, loans and mortgages ([ab0fbd6](https://github.com/mgallagher56/flump/commit/ab0fbd6d4c64c1a2594ed12351cc13a6f39a00cc))
+* **net-worth:** optional pension choice, left out by default ([a05294b](https://github.com/mgallagher56/flump/commit/a05294be1a3f2f8cd3325f1606bd3a8c99525389))
+* **pay:** hours log for people paid by the hour ([b330478](https://github.com/mgallagher56/flump/commit/b3304788dc71d62accf57d088a68d393c2558ea6))
+* **pay:** weekly, fortnightly, four-weekly and hourly pay ([8141a76](https://github.com/mgallagher56/flump/commit/8141a769a28e9646fe11f7482b4f49c5f946326b))
+
+
+### Bug Fixes 🪲
+
+* **ask:** move the ask migration to its own timestamp (clashed with PR 1345's) ([4c0a793](https://github.com/mgallagher56/flump/commit/4c0a79387a6f6854dd5f78d040fe2e4d073b2079))
+* **ask:** review fixes for the AI questions backend ([35cf0d5](https://github.com/mgallagher56/flump/commit/35cf0d57fdad434c2260f1ebc928bed1f02c00ef))
+* **backend:** give the pension choice migration its own timestamp ([69db4b7](https://github.com/mgallagher56/flump/commit/69db4b7a5da7e72e3f20818873959a3d25e6d1f6))
+* **debt:** one paid-off-by month per debt on every save path; review fixes ([c025ddd](https://github.com/mgallagher56/flump/commit/c025ddd9055fca9dda82aa343734e64f6bcbf5b1))
+* **goals:** count earlier month-only adds for the row staging checks ([8cdd20d](https://github.com/mgallagher56/flump/commit/8cdd20db1ad37fe8d17defff844ed47f6f16de75))
+* **pay:** review fixes for weekly and hourly pay ([49a4227](https://github.com/mgallagher56/flump/commit/49a42277bcf8b7c61a940f351ff045ccbbf2aa34))
+
+
+### Documentation 📙
+
+* **ask:** list the AI question endpoints and their env vars ([3cc2f22](https://github.com/mgallagher56/flump/commit/3cc2f22b437d5547d28a3c8ec4df9dee91db85d3))
+
+
+### Performance ⚡️
+
+* **changes:** batch agent Self Assessment and budget adds, and duplicate checks ([6f910f3](https://github.com/mgallagher56/flump/commit/6f910f33131a848f0ab3f468e0722bbd2b4e88ad))
+
+
+### Tests 🧪
+
+* **authz:** the editable details now name the four pay fields ([53b60eb](https://github.com/mgallagher56/flump/commit/53b60ebb2b1650a24dea329c9e9635978d2e9fba))
+
+
+### Miscellaneous 🙃
+
+* **ask:** mark the Semgrep hardcoded-secret false positives ([ddd2b7c](https://github.com/mgallagher56/flump/commit/ddd2b7c18e9c25884770e768b61add42b49a707d))
+
 ## [1.56.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.55.0...flump/backend-v1.56.0) (2026-12-17)
 
 
