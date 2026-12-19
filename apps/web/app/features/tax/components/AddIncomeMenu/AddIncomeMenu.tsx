@@ -13,6 +13,8 @@ export interface AddIncomeMenuProps {
   onCopyFromLastYear: () => void;
   /** `primary` when this is the page's main action; `secondary` beside another primary. */
   variant?: "primary" | "secondary";
+  /** `sm` in a panel beside other controls; `md` where it is the page's one action. */
+  size?: "sm" | "md";
 }
 
 /**
@@ -25,6 +27,7 @@ export const AddIncomeMenu: FC<AddIncomeMenuProps> = ({
   onAdd,
   onCopyFromLastYear,
   variant = "primary",
+  size = "md",
 }) => {
   const items: Array<MenuEntry> = [
     {
@@ -55,7 +58,13 @@ export const AddIncomeMenu: FC<AddIncomeMenuProps> = ({
       id="add-income-menu"
       items={items}
       trigger={
-        <Button className={trigger()} data-testid="add-income" type="button" variant={variant}>
+        <Button
+          className={trigger()}
+          data-testid="add-income"
+          size={size}
+          type="button"
+          variant={variant}
+        >
           <Icon icon={Plus} size="sm" />
           Add income or expense
           <Icon icon={ChevronDown} size="sm" />
