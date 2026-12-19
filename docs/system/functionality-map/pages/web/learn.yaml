@@ -1,0 +1,17 @@
+id: learn
+app: web
+route: /learn
+title: Money guides
+auth: public
+purpose: Browse the six money guides (everyday habits, costs that build up, debt, mortgages, savings, pensions) as equal tiles and open any guide. General guidance, not advice, the same for every reader. Linked from the account menu, the signed-out footer and the marketing footer.
+route_file: apps/web/app/routes/learn._index.tsx
+
+sections:
+  - id: header
+    component: apps/web/app/routes/learn._index.tsx
+
+  - id: guides-grid
+    component: apps/web/app/features/signed-out/components/LearnGrid/LearnGrid.tsx
+
+  - id: signed-out-footer
+    component: apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx

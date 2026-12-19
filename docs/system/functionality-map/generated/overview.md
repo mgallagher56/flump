@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 81 | Sections: 526 | Excluded routes: 24
+Mapped pages: 83 | Sections: 533 | Excluded routes: 24
 
 ## web
 
@@ -208,6 +208,29 @@ Mapped pages: 81 | Sections: 526 | Excluded routes: 24
 | `invoices-panel` | `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx` | `invoices`, `work-log-entries`, `invoicing-settings`     | `invoice-totals`                   |
 | `print-sheet`    | `apps/web/app/features/invoicing/components/InvoicePrintDialog/InvoicePrintDialog.tsx` | `invoices`, `work-log-entries`, `invoicing-settings`     | `invoice-totals`                   |
 | `settings-panel` | `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx` | `invoicing-settings`                                     | -                                  |
+
+### learn: Money guides
+
+- Route: `/learn` (auth: `public`, file: `apps/web/app/routes/learn._index.tsx`)
+- Purpose: Browse the six money guides (everyday habits, costs that build up, debt, mortgages, savings, pensions) as equal tiles and open any guide. General guidance, not advice, the same for every reader. Linked from the account menu, the signed-out footer and the marketing footer.
+
+| Section             | Component                                                                         | Facts read | Figures |
+| ------------------- | --------------------------------------------------------------------------------- | ---------- | ------- |
+| `header`            | `apps/web/app/routes/learn._index.tsx`                                            | -          | -       |
+| `guides-grid`       | `apps/web/app/features/signed-out/components/LearnGrid/LearnGrid.tsx`             | -          | -       |
+| `signed-out-footer` | `apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx` | -          | -       |
+
+### learn-detail: The guide's name (from the money guides in @repo/ui/learn)
+
+- Route: `/learn/:slug` (auth: `public`, file: `apps/web/app/routes/learn.$slug.tsx`)
+- Purpose: Read one money guide without signing in. Sections explain how things work in the UK in general, then link the topic's calculators, GOV.UK pages and the topic's fixed MoneyHelper line, and end with the guidance notice and the month the rules were checked. A mixed-case slug redirects permanently; an unknown slug is a 404.
+
+| Section             | Component                                                                         | Facts read | Figures |
+| ------------------- | --------------------------------------------------------------------------------- | ---------- | ------- |
+| `breadcrumbs`       | `packages/ui/src/tools/ToolBreadcrumbs/ToolBreadcrumbs.tsx`                       | -          | -       |
+| `header`            | `apps/web/app/routes/learn.$slug.tsx`                                             | -          | -       |
+| `guide`             | `packages/ui/src/learn/LearnGuide/LearnGuide.tsx`                                 | -          | -       |
+| `signed-out-footer` | `apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx` | -          | -       |
 
 ### mortgage: Your mortgage
 

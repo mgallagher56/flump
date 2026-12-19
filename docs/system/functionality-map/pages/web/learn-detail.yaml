@@ -1,0 +1,20 @@
+id: learn-detail
+app: web
+route: /learn/:slug
+title: The guide's name (from the money guides in @repo/ui/learn)
+auth: public
+purpose: Read one money guide without signing in. Sections explain how things work in the UK in general, then link the topic's calculators, GOV.UK pages and the topic's fixed MoneyHelper line, and end with the guidance notice and the month the rules were checked. A mixed-case slug redirects permanently; an unknown slug is a 404.
+route_file: apps/web/app/routes/learn.$slug.tsx
+
+sections:
+  - id: breadcrumbs
+    component: packages/ui/src/tools/ToolBreadcrumbs/ToolBreadcrumbs.tsx
+
+  - id: header
+    component: apps/web/app/routes/learn.$slug.tsx
+
+  - id: guide
+    component: packages/ui/src/learn/LearnGuide/LearnGuide.tsx
+
+  - id: signed-out-footer
+    component: apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx

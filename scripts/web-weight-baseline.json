@@ -217,6 +217,18 @@
         "cssGzip": 41406
       }
     },
+    "routes/learn.$slug": {
+      "baseline": {
+        "firstLoadJsGzip": 287437,
+        "cssGzip": 41406
+      }
+    },
+    "routes/learn._index": {
+      "baseline": {
+        "firstLoadJsGzip": 283648,
+        "cssGzip": 41406
+      }
+    },
     "routes/login._index": {
       "baseline": {
         "firstLoadJsGzip": 265939,

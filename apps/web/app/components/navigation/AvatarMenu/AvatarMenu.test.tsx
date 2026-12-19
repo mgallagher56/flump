@@ -49,7 +49,7 @@ describe("<AvatarMenu />", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("lists Profile, Settings, Connect AI, Calculators, Send feedback and Sign out", () => {
+  it("lists Profile, Settings, Connect AI, Calculators, Money guides, Send feedback and Sign out", () => {
     customRender(<AvatarMenu user={{ id: "1" }} />);
     open();
     const links = screen.getAllByRole("menuitem").filter((el) => el.tagName === "A");
@@ -59,6 +59,7 @@ describe("<AvatarMenu />", () => {
       ["settings", "/app/settings"],
       ["connectAi", "/app/settings"],
       ["calculators", "/tools"],
+      ["moneyGuides", "/learn"],
     ]);
     expect(links[2]?.getAttribute("href")).toBe("/app/settings?tab=connect-ai");
     const buttons = screen.getAllByRole("menuitem").filter((el) => el.tagName === "BUTTON");
