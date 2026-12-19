@@ -67,3 +67,9 @@ export function ukTaxYearDateWindow(now: Date = new Date()): UkTaxYearDateWindow
     endUtc: londonDayStartUtc(startYear + 1, 4, 6),
   };
 }
+
+/** The UTC instant today began on the Europe/London clock. */
+export function londonDayStart(now: Date = new Date()): Date {
+  const [year, month, day] = getUkCalendarDate(now).split("-").map(Number);
+  return londonDayStartUtc(year ?? 1970, month ?? 1, day ?? 1);
+}

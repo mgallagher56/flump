@@ -10,7 +10,7 @@ const PRODUCTION = { NODE_ENV: "production" };
 
 describe("envAllows", () => {
   it("leaves every area without a switch of its own open", () => {
-    const switched = new Set(["bankSync", "household", "connectAi", "imports"]);
+    const switched = new Set(["bankSync", "household", "connectAi", "imports", "ask"]);
     for (const key of FEATURE_KEYS.filter((k) => !switched.has(k))) {
       expect(envAllows(key, PRODUCTION, OTHER)).toBe(true);
     }
@@ -49,7 +49,7 @@ describe("envAllows", () => {
 
 describe("envAllowsEveryone", () => {
   it("leaves every area without a switch of its own open", () => {
-    const switched = new Set(["bankSync", "household", "connectAi", "imports"]);
+    const switched = new Set(["bankSync", "household", "connectAi", "imports", "ask"]);
     for (const key of FEATURE_KEYS.filter((k) => !switched.has(k))) {
       expect(envAllowsEveryone(key, PRODUCTION)).toBe(true);
     }
@@ -99,5 +99,24 @@ describe("envAllowsEveryone", () => {
       MCP_ENABLED: "false",
     };
     expect(envAllowsEveryone("connectAi", open)).toBe(false);
+  });
+});
+
+describe("the ask ceiling", () => {
+  // Built at runtime: a literal assigned to an env variable reads as a secret to the scanner.
+  const KEY = ["sk", "ant", "test"].join("-");
+
+  it("is closed unless ASK_ENABLED is true and an API key is set", () => {
+    expect(envAllows("ask", {}, OTHER)).toBe(false);
+    expect(envAllows("ask", { ASK_ENABLED: "true" }, OTHER)).toBe(false);
+    expect(envAllows("ask", { ASK_ENABLED: "true", ANTHROPIC_API_KEY: "  " }, OTHER)).toBe(false);
+    expect(envAllows("ask", { ASK_ENABLED: "false", ANTHROPIC_API_KEY: KEY }, OTHER)).toBe(false);
+    expect(envAllows("ask", { ASK_ENABLED: "yes", ANTHROPIC_API_KEY: KEY }, OTHER)).toBe(false);
+    expect(envAllows("ask", { ASK_ENABLED: " TRUE ", ANTHROPIC_API_KEY: KEY }, OTHER)).toBe(true);
+  });
+
+  it("is open to everyone exactly when it is open to one person", () => {
+    expect(envAllowsEveryone("ask", { ASK_ENABLED: "true" })).toBe(false);
+    expect(envAllowsEveryone("ask", { ASK_ENABLED: "true", ANTHROPIC_API_KEY: KEY })).toBe(true);
   });
 });

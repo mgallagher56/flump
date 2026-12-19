@@ -459,6 +459,7 @@ describe("log volume limits", () => {
           "beta",
           "household",
           "feedback",
+          "ask",
           "app",
         ]),
       );

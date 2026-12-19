@@ -10,6 +10,7 @@ import {
   ResponseMoney,
   Uuid,
 } from "../primitives.js";
+import { AskQuestionId, AskSavedAnswer } from "./ask.js";
 import { EntitlementPlan, EntitlementSource, EntitlementStatus } from "./billing.js";
 import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "./budget.js";
 import { INTRO_KEYS } from "./intro.js";
@@ -1010,6 +1011,37 @@ export const AccountExportFeedbackReport = z.strictObject({
 });
 export type AccountExportFeedbackReport = z.infer<typeof AccountExportFeedbackReport>;
 
+/**
+ * `askAnswers`: each saved AI answer (in-app AI questions), as the model wrote it: text and slot
+ * ids, no figures. `figuresHash` is a SHA-256 of the rounded figures the model was sent.
+ */
+export const AccountExportAskAnswer = z.strictObject({
+  id: Uuid,
+  questionId: AskQuestionId,
+  figuresHash: z.string(),
+  answer: AskSavedAnswer,
+  createdAt: ExportTimestamp,
+});
+export type AccountExportAskAnswer = z.infer<typeof AccountExportAskAnswer>;
+
+/**
+ * `askUsage`: one row per AI question sent to the model: which question, the tokens and cost, and
+ * how it ended. No figures and no answer text.
+ */
+export const AccountExportAskUsage = z.strictObject({
+  id: Uuid,
+  questionId: AskQuestionId,
+  month: z.string(),
+  inputTokens: z.number().int(),
+  outputTokens: z.number().int(),
+  cacheReadTokens: z.number().int(),
+  costMicroUsd: z.number().int(),
+  outcome: z.string(),
+  reason: NullableText,
+  createdAt: ExportTimestamp,
+});
+export type AccountExportAskUsage = z.infer<typeof AccountExportAskUsage>;
+
 /** `billingCustomer`: Stripe customer link for Flump Plus billing (if one exists). */
 export const AccountExportBillingCustomer = z.strictObject({
   stripeCustomerId: z.string(),
@@ -1067,6 +1099,10 @@ export const AccountExportDocument = z.strictObject({
   entitlementGrants: z.array(AccountExportEntitlementGrant).default([]),
   /** Added 18 Dec 2026 with the hours log; empty against an older backend. */
   payHours: z.array(AccountExportPayHoursEntry).default([]),
+  /** Added 19 Dec 2026 with in-app AI questions; empty against an older backend. */
+  askAnswers: z.array(AccountExportAskAnswer).default([]),
+  /** Added 19 Dec 2026 with in-app AI questions; empty against an older backend. */
+  askUsage: z.array(AccountExportAskUsage).default([]),
 });
 export type AccountExportDocument = z.infer<typeof AccountExportDocument>;
 
@@ -1116,4 +1152,6 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   billingCustomer: AccountExportBillingCustomer,
   entitlementGrants: AccountExportEntitlementGrant,
   payHours: AccountExportPayHoursEntry,
+  askAnswers: AccountExportAskAnswer,
+  askUsage: AccountExportAskUsage,
 } as const satisfies Record<AccountExportKey, z.ZodType>;

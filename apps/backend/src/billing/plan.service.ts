@@ -14,6 +14,15 @@ import type { BillingQueryDb } from "./stripe.client";
 
 export const FREE_INVOICES_PER_MONTH = 3;
 export const FREE_RECEIPTS_PER_TAX_YEAR = 20;
+/** In-app AI questions a month: free plan, and Plus (also everyone while `plus` is not enforced). */
+export const FREE_AI_QUESTIONS_PER_MONTH = 3;
+export const PLUS_AI_QUESTIONS_PER_MONTH = 30;
+
+/**
+ * Monthly allowances read rather than refused: the caller decides what to answer at the limit (an
+ * AI question answers `limit_reached`, not an error), so these are not `PlanLimitKind`s.
+ */
+export type PlanAllowanceKind = "ai_questions_per_month";
 
 const GrantRow = z.object({
   source: z.enum(ENTITLEMENT_SOURCES),
@@ -117,6 +126,22 @@ export class PlanService {
     if (!entitlement.plus) {
       throw plusRequiredException();
     }
+  }
+
+  /**
+   * How many of an allowance `userId` has. While `plus` is not enforced for them (testers before
+   * launch) everyone gets the Plus allowance; once it is, the free allowance unless they have Plus.
+   */
+  async allowance(
+    userId: string,
+    _kind: PlanAllowanceKind,
+    now: Date = new Date(),
+  ): Promise<number> {
+    if (!(await this.isPlusEnforcedFor(userId))) {
+      return PLUS_AI_QUESTIONS_PER_MONTH;
+    }
+    const entitlement = await this.getEntitlement(userId, now);
+    return entitlement.plus ? PLUS_AI_QUESTIONS_PER_MONTH : FREE_AI_QUESTIONS_PER_MONTH;
   }
 
   /**

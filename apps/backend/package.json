@@ -23,6 +23,7 @@
     "receipts:to-object-storage": "bun src/scripts/receipts-to-object-storage.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.20.0",
     "@flump/api-contract": "workspace:*",
     "@flump/banking": "workspace:*",
     "@flump/business-details": "workspace:*",

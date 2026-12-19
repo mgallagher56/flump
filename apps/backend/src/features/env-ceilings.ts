@@ -1,5 +1,6 @@
 import type { FeatureKey } from "@flump/api-contract";
 import { isMcpUserAllowed, readMcpAccessConfig } from "../auth/mcp-access";
+import { isAskEnvEnabled } from "../config/ask.config";
 import { isBankConnectionAllowed } from "../config/bank-connections.access";
 import { isHouseholdEnabled } from "../config/household-gate";
 
@@ -14,6 +15,7 @@ type Env = Record<string, string | undefined>;
  * - `household`: HOUSEHOLD_ENABLED, off until the three launch conditions (household-gate.ts).
  * - `connectAi` and `imports`: the MCP allow-list and MCP_OPEN_ACCESS (mcp-access.ts). Imports
  *   shared that allow-list before the flags (its own guard, now replaced by the flag).
+ * - `ask`: ASK_ENABLED, and an ANTHROPIC_API_KEY to call the model with (ask.config.ts).
  * Every other area has no switch of its own.
  */
 export function envAllows(key: FeatureKey, env: Env, userId: string): boolean {
@@ -22,6 +24,8 @@ export function envAllows(key: FeatureKey, env: Env, userId: string): boolean {
       return isBankConnectionAllowed(env, userId);
     case "household":
       return isHouseholdEnabled(env);
+    case "ask":
+      return isAskEnvEnabled(env);
     case "connectAi":
     case "imports":
       return isMcpUserAllowed(readMcpAccessConfig(env), userId);
@@ -37,6 +41,7 @@ export function envAllows(key: FeatureKey, env: Env, userId: string): boolean {
  * - `bankSync`: BANK_CONNECTIONS_ENABLED on (or unset outside production), closed in production
  *   until the bank launch gate passes.
  * - `household`: HOUSEHOLD_ENABLED.
+ * - `ask`: ASK_ENABLED with an ANTHROPIC_API_KEY.
  * - `connectAi` and `imports`: MCP_OPEN_ACCESS on (or unset outside production-like hosts).
  */
 export function envAllowsEveryone(key: FeatureKey, env: Env): boolean {
@@ -45,6 +50,8 @@ export function envAllowsEveryone(key: FeatureKey, env: Env): boolean {
       return isBankConnectionAllowed(env, undefined);
     case "household":
       return isHouseholdEnabled(env);
+    case "ask":
+      return isAskEnvEnabled(env);
     case "connectAi": {
       // The MCP kill switch too: with it off every MCP call answers 503, so the area is not open.
       const config = readMcpAccessConfig(env);

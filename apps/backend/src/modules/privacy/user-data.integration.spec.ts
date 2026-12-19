@@ -20,6 +20,8 @@ import { AccountDetail } from "../../entities/account-detail.entity";
 import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
 import { AgentAuditEvent } from "../../entities/agent-audit-event.entity";
+import { AskAnswer } from "../../entities/ask-answer.entity";
+import { AskUsage } from "../../entities/ask-usage.entity";
 import { AuditEvent } from "../../entities/audit-event.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
 import { BankOAuthState } from "../../entities/bank-oauth-state.entity";
@@ -306,6 +308,31 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         latencyMs: 12,
         responseBytes: 345,
         argsFingerprint: "f".repeat(64),
+      }),
+    );
+    await m.save(
+      m.create(AskAnswer, {
+        userId,
+        questionId: "pay-explained",
+        figuresHash: "a".repeat(64),
+        answer: {
+          blocks: [
+            { kind: "paragraph", pieces: [{ text: `${label} answer ` }, { slot: "take_home" }] },
+          ],
+        },
+      }),
+    );
+    await m.save(
+      m.create(AskUsage, {
+        userId,
+        questionId: "pay-explained",
+        month: "2026-11",
+        inputTokens: 3000,
+        outputTokens: 500,
+        cacheReadTokens: 0,
+        costMicroUsd: 11_150,
+        outcome: "shown",
+        reason: null,
       }),
     );
     await m.save(
@@ -1129,6 +1156,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(text).not.toMatch(/\bB (saver|Bank|coffee|rent|desk|Claude)\b/);
     expect(text).not.toContain("BFirst");
     expect(text).not.toContain("B feedback note");
+    expect(doc.askAnswers[0]).toMatchObject({
+      questionId: "pay-explained",
+      figuresHash: "a".repeat(64),
+      answer: {
+        blocks: [{ kind: "paragraph", pieces: [{ text: "A answer " }, { slot: "take_home" }] }],
+      },
+    });
+    expect(text).not.toContain("B answer");
+    expect(doc.askUsage[0]).toMatchObject({ outcome: "shown", costMicroUsd: 11_150, reason: null });
     expect(doc.feedbackReports[0]).toMatchObject({
       kind: "idea",
       message: "A feedback note",
@@ -1306,6 +1342,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       account_goals: 0,
       accounts: 0,
       agent_audit_events: 1,
+      // Saved AI answers explain the figures a reset removes; the usage log is kept (13 months).
+      ask_answers: 0,
+      ask_usage: 1,
       // BE-06: kept by a reset, plus the reset's own record; the consent is withdrawn, not deleted.
       audit_events: 2,
       bank_connections: 0,

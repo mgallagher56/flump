@@ -176,6 +176,12 @@ const backendEnvSchema = z.looseObject({
   HOUSEHOLD_ENABLED: text(),
   STARLING_USE_SANDBOX: bool(),
 
+  // In-app AI questions (config/ask.config.ts): off unless ASK_ENABLED is true and a key is set.
+  ASK_ENABLED: bool(),
+  ANTHROPIC_API_KEY: text(),
+  /** Whole dollars a day across everyone before questions answer busy (default 5). */
+  ASK_DAILY_SPEND_CAP_USD: int(0, 10_000),
+
   // API contract
   CONTRACT_MODE: lowerEnum(["enforce", "shadow", "off"]),
   CONTRACT_ENFORCE_GROUPS: text(),

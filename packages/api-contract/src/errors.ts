@@ -39,6 +39,7 @@ export const ERROR_CODES = [
   "already_plus",
   "billing_unavailable",
   "no_billing_customer",
+  "ask_consent_required",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 

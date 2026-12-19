@@ -27,6 +27,7 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   connectAi: "on",
   household: "on",
   plus: "off",
+  ask: "off",
 };
 
 /** The state the owner set, else the default. */
