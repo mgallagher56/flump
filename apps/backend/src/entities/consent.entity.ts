@@ -5,17 +5,19 @@ import { Check, Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn 
  * - `ai_access`: an AI connection token was minted (target: the token); withdrawn on revoke.
  * - `bank_access`: a bank connection was authorised (target: the connection); withdrawn on
  *   disconnect.
+ * - `ai_answers`: the person turned in-app AI answers on (no target); withdrawn when they turn
+ *   them off. An open row is the opt-in.
  * - `terms`: retired. Terms acceptance is recorded in `terms_acceptances` (TermsAcceptance), with
  *   both page versions. Nothing writes this kind now; the CHECK constraint still allows it, so any
  *   row written before stays as history (exported, deleted with the account).
  */
-const CONSENT_KINDS = ["terms", "ai_access", "bank_access"] as const;
+const CONSENT_KINDS = ["terms", "ai_access", "bank_access", "ai_answers"] as const;
 export type ConsentKind = (typeof CONSENT_KINDS)[number];
 
 @Entity("consents")
 @Index("IDX_consents_user_kind", ["userId", "kind"])
 @Index("IDX_consents_target", ["targetId"])
-@Check("CHK_consents_kind", `"kind" IN ('terms', 'ai_access', 'bank_access')`)
+@Check("CHK_consents_kind", `"kind" IN ('terms', 'ai_access', 'bank_access', 'ai_answers')`)
 export class Consent {
   @PrimaryGeneratedColumn("uuid")
   id: string;

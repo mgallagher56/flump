@@ -65,6 +65,12 @@ export const RETENTION_POLICIES: ReadonlyArray<RetentionPolicy> = [
     reason: "AI connection activity is an audit record, kept 13 months (D4)",
   },
   {
+    name: "ask_usage",
+    table: "ask_usage",
+    where: `"created_at" < $1::timestamptz - interval '13 months'`,
+    reason: "the AI question usage log is kept 13 months, like AI connection activity (D4)",
+  },
+  {
     name: "import_batches",
     table: "import_batches",
     // Staged batches expire after 7 days, so every batch this old is closed. Imported history keeps

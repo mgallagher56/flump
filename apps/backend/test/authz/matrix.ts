@@ -25,7 +25,8 @@ export type MatrixRow =
         | "workspace"
         | "feedback"
         | "features"
-        | "billing";
+        | "billing"
+        | "ask";
     }
   | { status: "public"; reason: string; spec?: "mcp" | "billing" };
 
@@ -43,6 +44,7 @@ const workspace = { status: "covered", spec: "workspace" } as const;
 const feedback = { status: "covered", spec: "feedback" } as const;
 const features = { status: "covered", spec: "features" } as const;
 const billing = { status: "covered", spec: "billing" } as const;
+const ask = { status: "covered", spec: "ask" } as const;
 const mcpTransport = {
   status: "public",
   reason: "MCP transport, authenticates with a PAT itself (authz.mcp.spec.ts)",
@@ -183,6 +185,10 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "PATCH /beta/admin/feedback/:id": feedback,
   "DELETE /beta/admin/feedback/:id": feedback,
   // Rollout flags: each caller reads only the areas on for them.
+  // In-app AI questions: signed-in sessions only (an AI connection token gets 401).
+  "POST /ask": ask,
+  "GET /ask/status": ask,
+  "PUT /me/ask-consent": ask,
   "GET /features": features,
   // The owner's rollout page: admin only (BetaAdminGuard), the 404 of an unknown route otherwise.
   "GET /features/admin": features,

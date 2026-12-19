@@ -5616,6 +5616,483 @@
         "tags": ["app"]
       }
     },
+    "/v1/ask": {
+      "post": {
+        "operationId": "ask.ask",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "questionId": {
+                    "enum": [
+                      "budget-look-over",
+                      "tax-estimate",
+                      "mortgage-fix-end",
+                      "home-month-change",
+                      "pay-explained"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": ["questionId"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "blocks": {
+                          "items": {
+                            "oneOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "kind": {
+                                    "const": "heading",
+                                    "type": "string"
+                                  },
+                                  "pieces": {
+                                    "items": {
+                                      "anyOf": [
+                                        {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "text": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": ["text"],
+                                          "type": "object"
+                                        },
+                                        {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "kind": {
+                                              "enum": ["money", "percent", "months", "label"],
+                                              "type": "string"
+                                            },
+                                            "slot": {
+                                              "type": "string"
+                                            },
+                                            "value": {
+                                              "type": ["number", "string"]
+                                            }
+                                          },
+                                          "required": ["slot", "kind", "value"],
+                                          "type": "object"
+                                        }
+                                      ]
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": ["kind", "pieces"],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "kind": {
+                                    "const": "paragraph",
+                                    "type": "string"
+                                  },
+                                  "pieces": {
+                                    "items": {
+                                      "anyOf": [
+                                        {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "text": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": ["text"],
+                                          "type": "object"
+                                        },
+                                        {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "kind": {
+                                              "enum": ["money", "percent", "months", "label"],
+                                              "type": "string"
+                                            },
+                                            "slot": {
+                                              "type": "string"
+                                            },
+                                            "value": {
+                                              "type": ["number", "string"]
+                                            }
+                                          },
+                                          "required": ["slot", "kind", "value"],
+                                          "type": "object"
+                                        }
+                                      ]
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": ["kind", "pieces"],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "items": {
+                                    "items": {
+                                      "items": {
+                                        "anyOf": [
+                                          {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "text": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": ["text"],
+                                            "type": "object"
+                                          },
+                                          {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "kind": {
+                                                "enum": ["money", "percent", "months", "label"],
+                                                "type": "string"
+                                              },
+                                              "slot": {
+                                                "type": "string"
+                                              },
+                                              "value": {
+                                                "type": ["number", "string"]
+                                              }
+                                            },
+                                            "required": ["slot", "kind", "value"],
+                                            "type": "object"
+                                          }
+                                        ]
+                                      },
+                                      "type": "array"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "kind": {
+                                    "const": "list",
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["kind", "items"],
+                                "type": "object"
+                              }
+                            ]
+                          },
+                          "type": "array"
+                        },
+                        "questionId": {
+                          "enum": [
+                            "budget-look-over",
+                            "tax-estimate",
+                            "mortgage-fix-end",
+                            "home-month-change",
+                            "pay-explained"
+                          ],
+                          "type": "string"
+                        },
+                        "remaining": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "saved": {
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "const": "answer",
+                          "type": "string"
+                        }
+                      },
+                      "required": ["status", "questionId", "blocks", "saved", "remaining"],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "missing": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "notice": {
+                          "type": ["string", "null"]
+                        },
+                        "questionId": {
+                          "enum": [
+                            "budget-look-over",
+                            "tax-estimate",
+                            "mortgage-fix-end",
+                            "home-month-change",
+                            "pay-explained"
+                          ],
+                          "type": "string"
+                        },
+                        "status": {
+                          "const": "missing",
+                          "type": "string"
+                        }
+                      },
+                      "required": ["status", "questionId", "missing", "notice"],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "questionId": {
+                          "enum": [
+                            "budget-look-over",
+                            "tax-estimate",
+                            "mortgage-fix-end",
+                            "home-month-change",
+                            "pay-explained"
+                          ],
+                          "type": "string"
+                        },
+                        "reason": {
+                          "enum": ["busy", "limit", "check_failed", "refused", "error"],
+                          "type": "string"
+                        },
+                        "status": {
+                          "const": "fallback",
+                          "type": "string"
+                        }
+                      },
+                      "required": ["status", "questionId", "reason"],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "questionId": {
+                          "enum": [
+                            "budget-look-over",
+                            "tax-estimate",
+                            "mortgage-fix-end",
+                            "home-month-change",
+                            "pay-explained"
+                          ],
+                          "type": "string"
+                        },
+                        "resetsOn": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "const": "limit_reached",
+                          "type": "string"
+                        }
+                      },
+                      "required": ["status", "questionId", "resetsOn"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`validation_failed`: the request does not match the contract."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`unauthorized`: missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`forbidden` or `not_invited`: the account may not use this route. `terms_not_accepted`: the caller has not agreed to the terms of use in force; read GET /user-profile/terms-acceptance and record an agreement first."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`payload_too_large`: the request body is over the size limit."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`constraint_violation`: the data breaks a stored rule and was not saved."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited`: too many requests. See the Retry-After header."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`internal_error`: an unexpected failure. Quote the requestId."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": ["ask"]
+      }
+    },
+    "/v1/ask/status": {
+      "get": {
+        "operationId": "ask.status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "limit": {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "optedIn": {
+                      "type": "boolean"
+                    },
+                    "resetsOn": {
+                      "type": "string"
+                    },
+                    "used": {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": ["enabled", "optedIn", "used", "limit", "resetsOn"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`unauthorized`: missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`forbidden` or `not_invited`: the account may not use this route. `terms_not_accepted`: the caller has not agreed to the terms of use in force; read GET /user-profile/terms-acceptance and record an agreement first."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited`: too many requests. See the Retry-After header."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`internal_error`: an unexpected failure. Quote the requestId."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": ["ask"]
+      }
+    },
     "/v1/bank-connections": {
       "get": {
         "operationId": "bankConnections.list",
@@ -9515,7 +9992,8 @@
                           "bankSync",
                           "connectAi",
                           "household",
-                          "plus"
+                          "plus",
+                          "ask"
                         ],
                         "type": "string"
                       },
@@ -9627,7 +10105,8 @@
                               "bankSync",
                               "connectAi",
                               "household",
-                              "plus"
+                              "plus",
+                              "ask"
                             ],
                             "type": "string"
                           },
@@ -10216,7 +10695,8 @@
                         "bankSync",
                         "connectAi",
                         "household",
-                        "plus"
+                        "plus",
+                        "ask"
                       ],
                       "type": "string"
                     },
@@ -10437,7 +10917,8 @@
                           "bankSync",
                           "connectAi",
                           "household",
-                          "plus"
+                          "plus",
+                          "ask"
                         ],
                         "type": "string"
                       },
@@ -20738,6 +21219,149 @@
           }
         ],
         "tags": ["mcp-tokens"]
+      }
+    },
+    "/v1/me/ask-consent": {
+      "put": {
+        "operationId": "ask.setConsent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["enabled"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "limit": {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "optedIn": {
+                      "type": "boolean"
+                    },
+                    "resetsOn": {
+                      "type": "string"
+                    },
+                    "used": {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": ["enabled", "optedIn", "used", "limit", "resetsOn"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`validation_failed`: the request does not match the contract."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`unauthorized`: missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`forbidden` or `not_invited`: the account may not use this route. `terms_not_accepted`: the caller has not agreed to the terms of use in force; read GET /user-profile/terms-acceptance and record an agreement first."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`payload_too_large`: the request body is over the size limit."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`constraint_violation`: the data breaks a stored rule and was not saved."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited`: too many requests. See the Retry-After header."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`internal_error`: an unexpected failure. Quote the requestId."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": ["ask"]
       }
     },
     "/v1/me/entitlements": {

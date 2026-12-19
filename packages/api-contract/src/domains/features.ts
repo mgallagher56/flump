@@ -34,6 +34,7 @@ export const FEATURE_KEYS = [
   "connectAi",
   "household",
   "plus",
+  "ask",
 ] as const;
 
 export const FeatureKey = z.enum(FEATURE_KEYS);
@@ -64,6 +65,7 @@ export const FEATURE_NAME: Readonly<Record<FeatureKey, string>> = {
   connectAi: "Connect AI",
   household: "Household",
   plus: "Flump Plus",
+  ask: "AI questions",
 };
 
 /**

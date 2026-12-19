@@ -5,6 +5,8 @@ import { AccountDetail } from "../entities/account-detail.entity";
 import { AccountGoal } from "../entities/account-goal.entity";
 import { Account } from "../entities/account.entity";
 import { AgentAuditEvent } from "../entities/agent-audit-event.entity";
+import { AskAnswer } from "../entities/ask-answer.entity";
+import { AskUsage } from "../entities/ask-usage.entity";
 import { AuditEvent } from "../entities/audit-event.entity";
 import { BankConnection } from "../entities/bank-connection.entity";
 import { BankOAuthState } from "../entities/bank-oauth-state.entity";
@@ -53,6 +55,8 @@ export const ENTITIES: Array<Function> = [
   TaxRecord,
   TermsAcceptance,
   McpToken,
+  AskAnswer,
+  AskUsage,
   RetirementPlan,
   SnapshotCheckin,
   ImportBatch,

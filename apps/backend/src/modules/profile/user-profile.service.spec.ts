@@ -57,6 +57,7 @@ describe("UserProfileService (Deep Module)", () => {
   let mockRetirementPlanRepo: DeleteRepo;
   let mockWorkLogEntryRepo: DeleteRepo;
   let mockPayHoursRepo: DeleteRepo;
+  let mockAskAnswerRepo: DeleteRepo;
   let mockInvoiceRepo: DeleteRepo;
   let mockInvoicingSettingsRepo: DeleteRepo;
 
@@ -131,6 +132,9 @@ describe("UserProfileService (Deep Module)", () => {
     mockPayHoursRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 2 }),
     };
+    mockAskAnswerRepo = {
+      delete: vi.fn().mockResolvedValue({ affected: 1 }),
+    };
     mockInvoiceRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 1 }),
     };
@@ -192,6 +196,9 @@ describe("UserProfileService (Deep Module)", () => {
             if (entityClass.name === "PayHoursEntry") {
               return mockPayHoursRepo;
             }
+            if (entityClass.name === "AskAnswer") {
+              return mockAskAnswerRepo;
+            }
             if (entityClass.name === "Invoice") {
               return mockInvoiceRepo;
             }
@@ -236,6 +243,8 @@ describe("UserProfileService (Deep Module)", () => {
     expect(mockAccountGoalRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
     expect(mockCheckinRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
     expect(mockImportRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
+    // Saved AI answers explain the figures the reset removes.
+    expect(mockAskAnswerRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
     // M-PRIV1: MCP tokens are revoked (deleted).
     expect(mockMcpTokenRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
     // Registry table (BE-09): stored create responses echo the erased rows.

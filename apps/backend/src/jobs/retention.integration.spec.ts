@@ -85,6 +85,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await emptyTables(ds, [
         "audit_events",
         "agent_audit_events",
+        "ask_usage",
         "import_batches",
         "mcp_tokens",
         "bank_oauth_states",
@@ -115,6 +116,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await ds.query(
           `INSERT INTO agent_audit_events (user_id, tool_name, outcome, latency_ms, response_bytes, created_at)
          VALUES ($1, 'list_accounts', 'ok', 1, 1, ${ago(age)})`,
+          [OWNER_ID],
+        );
+        await ds.query(
+          `INSERT INTO ask_usage (user_id, question, month, outcome, created_at)
+         VALUES ($1, 'pay-explained', '2025-11', 'shown', ${ago(age)})`,
           [OWNER_ID],
         );
       }
@@ -372,6 +378,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         deleted: {
           audit_events: 1,
           agent_audit_events: 1,
+          ask_usage: 1,
           import_batches: 1,
           import_batches_staged_expired: 1,
           mcp_tokens_closed: 2,
@@ -403,6 +410,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
       expect(await count("audit_events")).toBe(1);
       expect(await count("agent_audit_events")).toBe(1);
+      expect(await count("ask_usage")).toBe(1);
       // The 29-day batch and both staged ones.
       expect(await count("import_batches")).toBe(3);
       const staged = await ds.query(

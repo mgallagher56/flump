@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { londonMonthWindow, ukTaxYearDateWindow } from "./plan-windows";
+import { londonDayStart, londonMonthWindow, ukTaxYearDateWindow } from "./plan-windows";
 
 describe("londonMonthWindow", () => {
   it("handles GMT winter months (January)", () => {
@@ -97,5 +97,23 @@ describe("ukTaxYearDateWindow", () => {
       startUtc: new Date("2026-04-05T23:00:00.000Z"),
       endUtc: new Date("2027-04-05T23:00:00.000Z"),
     });
+  });
+});
+
+describe("londonDayStart", () => {
+  it("is midnight UTC in winter (GMT)", () => {
+    expect(londonDayStart(new Date("2026-12-19T23:59:00.000Z"))).toEqual(
+      new Date("2026-12-19T00:00:00.000Z"),
+    );
+  });
+
+  it("is 23:00 UTC the day before in summer (BST), and 23:30 UTC is already the next day", () => {
+    // 2026-07-10T23:30Z is 00:30 on 11 July in London, so the day began at 2026-07-10T23:00Z.
+    expect(londonDayStart(new Date("2026-07-10T23:30:00.000Z"))).toEqual(
+      new Date("2026-07-10T23:00:00.000Z"),
+    );
+    expect(londonDayStart(new Date("2026-07-10T22:30:00.000Z"))).toEqual(
+      new Date("2026-07-09T23:00:00.000Z"),
+    );
   });
 });

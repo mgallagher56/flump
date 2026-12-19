@@ -1,7 +1,13 @@
 import { ForbiddenException } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { caught } from "../testing/caught";
-import { FREE_INVOICES_PER_MONTH, FREE_RECEIPTS_PER_TAX_YEAR, PlanService } from "./plan.service";
+import {
+  FREE_AI_QUESTIONS_PER_MONTH,
+  FREE_INVOICES_PER_MONTH,
+  FREE_RECEIPTS_PER_TAX_YEAR,
+  PlanService,
+  PLUS_AI_QUESTIONS_PER_MONTH,
+} from "./plan.service";
 
 function makeService(options: {
   plusFlagOn: boolean;
@@ -167,6 +173,25 @@ describe("PlanService", () => {
       code: "plus_required",
       message: "Flump Plus is needed for this feature.",
     });
+  });
+
+  it("gives AI questions 3 a month on the free plan and 30 with Plus, and 30 to all before plus is enforced", async () => {
+    expect([FREE_AI_QUESTIONS_PER_MONTH, PLUS_AI_QUESTIONS_PER_MONTH]).toEqual([3, 30]);
+    const end = new Date("2026-08-01T00:00:00.000Z");
+    const paidGrant = {
+      source: "stripe",
+      plan: "annual",
+      status: "active",
+      current_period_end: end,
+    };
+    const free = makeService({ plusFlagOn: true });
+    expect(await free.service.allowance("user_1", "ai_questions_per_month", now)).toBe(3);
+    const paid = makeService({ plusFlagOn: true, grants: [paidGrant] });
+    expect(await paid.service.allowance("user_1", "ai_questions_per_month", now)).toBe(30);
+    // Not enforced: testers get the Plus allowance without any grant, and no grant is read.
+    const testers = makeService({ plusFlagOn: false });
+    expect(await testers.service.allowance("user_1", "ai_questions_per_month", now)).toBe(30);
+    expect(testers.query).not.toHaveBeenCalled();
   });
 
   it("enforces 3 invoices per London month at the exact boundary", async () => {

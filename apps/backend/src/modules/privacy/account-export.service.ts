@@ -124,6 +124,8 @@ export const EXPORT_SECTION_KIND: Record<AccountExportKey, "data" | "bookkeeping
   billingCustomer: "bookkeeping",
   entitlementGrants: "bookkeeping",
   payHours: "data",
+  askAnswers: "data",
+  askUsage: "bookkeeping",
 };
 
 /**

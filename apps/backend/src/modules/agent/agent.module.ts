@@ -58,6 +58,8 @@ import { McpService } from "./mcp.service";
     SecurityModule,
   ],
   controllers: [McpController],
+  // The picture assembler, for in-app AI questions (AskModule).
+  exports: [FinancialPictureService],
   providers: [
     AgentAuditService,
     AgentDataService,

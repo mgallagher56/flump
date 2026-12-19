@@ -185,7 +185,7 @@ describe("conditional updates (BE-09, audit M7, L15)", () => {
       .map((r) => r.id)
       .sort();
     expect(unconditional).toEqual([...UNCONDITIONAL_UPDATE_ROUTES].sort());
-    expect(unconditional).toEqual(["profile.updateChecklist"]);
+    expect(unconditional).toEqual(["ask.setConsent", "profile.updateChecklist"]);
   });
 
   it("reads an If-Match list of ETags, and rejects a list with anything else in it", () => {

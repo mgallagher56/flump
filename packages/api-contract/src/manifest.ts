@@ -8,6 +8,7 @@ import {
   SaveHomePairRequest,
   UpdateAccountRequest,
 } from "./domains/accounts.js";
+import { AskConsentRequest, AskRequest, AskResponse, AskStatusResponse } from "./domains/ask.js";
 import { ConnectBankRequest } from "./domains/bank-connections.js";
 import {
   BetaAdminDeleteResponse,
@@ -270,7 +271,7 @@ export const isIdempotentRoute = (route: RouteDefinition): boolean =>
  * - `profile.updateChecklist`: sets one named checklist step to done or not done. The client sends
  *   no figure it read earlier, so there is nothing to overwrite.
  */
-export const UNCONDITIONAL_UPDATE_ROUTES = ["profile.updateChecklist"] as const;
+export const UNCONDITIONAL_UPDATE_ROUTES = ["profile.updateChecklist", "ask.setConsent"] as const;
 
 /** Whether a route accepts `If-Match` and answers 412 when the resource has changed since. */
 export const isConditionalRoute = (route: RouteDefinition): boolean => route.etag === "conditional";
@@ -288,6 +289,7 @@ export const CONTRACT_GROUPS = [
   "household",
   "feedback",
   "billing",
+  "ask",
   "app",
 ] as const;
 export type ContractGroup = (typeof CONTRACT_GROUPS)[number];
@@ -1645,6 +1647,45 @@ export const routes = {
       group: "billing",
       body: SetAdminPlusRequest,
       response: AdminPlusResponse,
+    }),
+  },
+  /**
+   * In-app AI questions (design 19 Dec 2026). Signed-in sessions only: an AI connection token is
+   * never accepted (these routes sit behind the AuthGuard, which takes WorkOS sessions alone).
+   * Asking is behind the `ask` flag; the status read and turning answers off carry no flag, so the
+   * way out stays open while the area is off.
+   */
+  ask: {
+    ask: defineRoute({
+      id: "ask.ask",
+      method: "POST",
+      path: "ask",
+      auth: "user",
+      ownership: "user",
+      status: 200,
+      feature: "ask",
+      group: "ask",
+      body: AskRequest,
+      response: AskResponse,
+    }),
+    status: defineRoute({
+      id: "ask.status",
+      method: "GET",
+      path: "ask/status",
+      auth: "user",
+      ownership: "user",
+      group: "ask",
+      response: AskStatusResponse,
+    }),
+    setConsent: defineRoute({
+      id: "ask.setConsent",
+      method: "PUT",
+      path: "me/ask-consent",
+      auth: "user",
+      ownership: "user",
+      group: "ask",
+      body: AskConsentRequest,
+      response: AskStatusResponse,
     }),
   },
   app: {
