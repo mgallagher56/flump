@@ -605,6 +605,52 @@ const requireHandler = (handlers: ChangeHandlers, kind: string): ChangeHandler =
   return handler;
 };
 
+/**
+ * The adds of the set that look like a record the user already has (ChangeHandler.findDuplicate),
+ * through each kind's batch form when it has one, so a set of thousands of adds costs a few
+ * queries. An add whose fields no longer parse is left out: the commit refuses it
+ * (invalid_fields), not the review. Reads only.
+ */
+async function possibleDuplicates(
+  handlers: ChangeHandlers,
+  m: EntityManager,
+  userId: string,
+  changes: ReadonlyArray<StagedChange>,
+): Promise<Map<StagedChange, boolean>> {
+  const byKind = new Map<ChangeHandler, Array<{ change: StagedChange; fields: unknown }>>();
+  for (const change of changes) {
+    if (change.action !== "add") {
+      continue;
+    }
+    const handler = requireHandler(handlers, change.kind);
+    const parsed = handler.addSchema?.safeParse(change.fields);
+    if (parsed?.success) {
+      const adds = byKind.get(handler) ?? [];
+      adds.push({ change, fields: parsed.data });
+      byKind.set(handler, adds);
+    }
+  }
+  const out = new Map<StagedChange, boolean>();
+  for (const [handler, adds] of byKind) {
+    const fields = adds.map((add) => add.fields);
+    let found: Array<boolean> = [];
+    if (handler.findDuplicates) {
+      found = await handler.findDuplicates(m, userId, fields);
+    } else {
+      for (const one of fields) {
+        found.push(await handler.findDuplicate(m, userId, one));
+      }
+    }
+    if (found.length !== adds.length) {
+      throw new Error("A duplicate check returned another number of answers than adds");
+    }
+    for (const [i, add] of adds.entries()) {
+      out.set(add.change, found[i] === true);
+    }
+  }
+  return out;
+}
+
 /** The review page's rows, in staged order. Reads only. */
 export async function previewChanges(
   handlers: ChangeHandlers,
@@ -632,14 +678,11 @@ export async function previewChanges(
     }
     checked.push({ change, check });
   }
+  const duplicates = await possibleDuplicates(handlers, m, userId, changes);
   const out: Array<ChangePreview> = [];
   for (const { change, check } of checked) {
     const handler = requireHandler(handlers, change.kind);
-    // An add whose fields no longer parse is refused at commit (invalid_fields), not here.
-    const parsedAdd = change.action === "add" ? handler.addSchema?.safeParse(change.fields) : null;
-    const possibleDuplicate = parsedAdd?.success
-      ? await handler.findDuplicate(m, userId, parsedAdd.data)
-      : false;
+    const possibleDuplicate = duplicates.get(change) ?? false;
     const context = handler.reviewContext
       ? await handler.reviewContext(m, userId, change, check.current, scope)
       : null;
@@ -696,8 +739,13 @@ const locksRows = (handlers: ChangeHandlers, record: { kind: string }): number =
  * month-end values and the account's balance and version. None of those kinds writes either, and
  * the ones that read an account read only its id, type, subtype or name, which a balance write
  * never changes. A balance write reports only account moves (MovedRecord), and none of those
- * kinds claims an account's version. Work log adds, the other batch, pass the adds of the kinds
- * at order 0, none of which reads or writes a work log entry (only invoices do, at order 1).
+ * kinds claims an account's version. Work log, Self Assessment and budget adds, the other
+ * batches, pass the adds of the kinds at order 0 (savings goals and each other; every other kind
+ * there only edits, and edits go after adds): a work log add writes only its entry, a Self
+ * Assessment add only its record (an agent's add names no account), and a budget add only its
+ * line, reading only the user's other lines linked to take-home pay or housing. A savings goal add
+ * reads and writes only goals and accounts, and none of the batched adds reads what another
+ * writes (only invoices, at order 1, read work log entries or Self Assessment records).
  * `uses` (requires_change) is checked before any write and so does not depend on the order. The
  * undo moves the same kinds past the same kinds (orderForUndo), so the same holds there.
  */

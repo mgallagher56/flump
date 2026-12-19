@@ -13,6 +13,8 @@ import {
 } from "@flump/finance-engine";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import type { EntityManager, Repository } from "typeorm";
+import { distinctIds, insertRowsIn, removableAdds, versionSql } from "../../changes/batch-writes";
+import type { AddedRow } from "../../changes/batch-writes";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { Account } from "../../entities/account.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
@@ -166,17 +168,17 @@ export function budgetShareFor(
   );
 }
 
-export async function createBudgetEntryWith(
-  repos: BudgetWriteRepos,
-  userId: string,
-  body: CreateBudgetEntryRequest,
-): Promise<BudgetEntry> {
+/**
+ * The row an add saves for `body`, before its link is checked against other rows: the name, the
+ * stored share and every default, by the form's own rules (which read no other row).
+ */
+function newBudgetEntryRow(userId: string, body: CreateBudgetEntryRequest) {
   const name = resolveEntryName(body);
   if (name === undefined) {
     throw new BadRequestException("Budget entry name is required");
   }
   const share = budgetShareFor(null, body);
-  const entry = repos.entries.create({
+  return {
     userId,
     category: body.category,
     name,
@@ -191,7 +193,15 @@ export async function createBudgetEntryWith(
     linkKind: body.linkKind ?? null,
     linkAccountId: body.linkAccountId ?? null,
     ...share,
-  });
+  };
+}
+
+export async function createBudgetEntryWith(
+  repos: BudgetWriteRepos,
+  userId: string,
+  body: CreateBudgetEntryRequest,
+): Promise<BudgetEntry> {
+  const entry = repos.entries.create(newBudgetEntryRow(userId, body));
   await assertLinkable(repos.entries, repos.accounts, userId, entry);
   if (entry.linkKind) {
     // A linked line stores no amount of its own: the stored 0 is never read.
@@ -202,6 +212,68 @@ export async function createBudgetEntryWith(
   } catch (error) {
     throwLinkWriteError(error);
   }
+}
+
+/**
+ * The row createBudgetEntryIn saves for an add with no link, which reads no other row: every rule
+ * of the form runs here, in memory. A body with a link is refused (the caller saves those one at
+ * a time, as their checks read the user's other lines).
+ */
+export function newUnlinkedBudgetEntryRow(userId: string, body: CreateBudgetEntryRequest) {
+  const row = newBudgetEntryRow(userId, body);
+  if (row.linkKind !== null) {
+    throw new Error("A linked budget line is saved one at a time");
+  }
+  // assertLinkable's rule for a line with no link: it names no account.
+  if (row.linkAccountId !== null) {
+    throw new BadRequestException(ACCOUNT_LINK_ONLY_MESSAGE);
+  }
+  return row;
+}
+
+/**
+ * Creates the lines, in order, each built by newUnlinkedBudgetEntryRow, in one INSERT a thousand
+ * lines (insertRowsIn): the change-set commit's batch of budget adds. Returns each line's id and
+ * version, in the same order.
+ */
+export function createBudgetEntriesIn(
+  em: EntityManager,
+  rows: ReadonlyArray<ReturnType<typeof newUnlinkedBudgetEntryRow>>,
+): Promise<Array<{ id: string; updatedAt: Date }>> {
+  return insertRowsIn(em, BudgetEntry, rows);
+}
+
+/**
+ * Deletes, for the change-set undo of a batch of budget adds, each line still at `written`, as
+ * deleteBudgetEntryIn would delete it one at a time with that version, and keeps the rest: a line
+ * deleted since (404) or saved since (412). Locks the lines first. Returns, in order, whether each
+ * was removed.
+ */
+export async function deleteAddedBudgetEntriesIn(
+  em: EntityManager,
+  userId: string,
+  entries: ReadonlyArray<{ id: string; written: Date }>,
+): Promise<Array<boolean>> {
+  const ids = distinctIds(entries);
+  const rows: Array<AddedRow> =
+    ids.length === 0
+      ? []
+      : await em.query(
+          `SELECT "b"."id", ${versionSql("b")} AS "version", false AS "locked"
+             FROM "budget_entries" "b"
+            WHERE "b"."user_id" = $1 AND "b"."id" = ANY($2::uuid[])
+            ORDER BY "b"."id"
+              FOR UPDATE`,
+          [userId, ids],
+        );
+  const { removed, ids: removable } = removableAdds(entries, rows);
+  if (removable.length > 0) {
+    await em.query(`DELETE FROM "budget_entries" WHERE "user_id" = $1 AND "id" = ANY($2::uuid[])`, [
+      userId,
+      removable,
+    ]);
+  }
+  return removed;
 }
 
 /**
@@ -361,7 +433,7 @@ async function assertLinkable(
   const kind = entry.linkKind;
   if (!isBudgetAccountLink(kind)) {
     if (entry.linkAccountId !== null && entry.linkAccountId !== undefined) {
-      throw new BadRequestException("Only a savings or debt line can be linked to an account");
+      throw new BadRequestException(ACCOUNT_LINK_ONLY_MESSAGE);
     }
     entry.linkAccountId = null;
     if (!kind) {
@@ -423,6 +495,7 @@ async function assertLinkable(
 }
 
 const LINK_TAKEN_MESSAGE = "Another line already uses this saved figure";
+const ACCOUNT_LINK_ONLY_MESSAGE = "Only a savings or debt line can be linked to an account";
 const LINK_ACCOUNT_TAKEN_MESSAGE = "Another line already uses this account";
 
 /** The Postgres error code and constraint of a failed write, from TypeORM's wrapper or the driver. */

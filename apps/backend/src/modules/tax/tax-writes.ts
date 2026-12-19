@@ -9,6 +9,8 @@ import type { ReceiptMimeType, UpdateTaxRecordRequest } from "@flump/api-contrac
 import { categorizeAccountType, getAnnualRecordEndDate } from "@flump/finance-engine";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import type { EntityManager, Repository } from "typeorm";
+import { distinctIds, insertRowsIn, removableAdds, versionSql } from "../../changes/batch-writes";
+import type { AddedRow } from "../../changes/batch-writes";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { Account } from "../../entities/account.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
@@ -257,16 +259,21 @@ const reposOf = (em: EntityManager): TaxWriteRepos => ({
   accounts: em.getRepository(Account),
 });
 
+/**
+ * The row an add saves for `body`, by the form's own rules (which read no other row): the fields
+ * picked and checked, an annual record's end date derived from its date. The account link, which
+ * reads the account, is checked by the caller.
+ */
+export const newTaxRecordRow = (userId: string, body: Partial<TaxRecord>): Partial<TaxRecord> =>
+  withAnnualEndDate({ ...pickTaxRecordFields(body), userId });
+
 /** Creates one record, as `POST tax-records` does; returns the saved row (never with a receipt). */
 export async function createTaxRecordWith(
   repos: TaxWriteRepos,
   userId: string,
   body: Partial<TaxRecord>,
 ): Promise<TaxRecord> {
-  const picked = withAnnualEndDate({
-    ...pickTaxRecordFields(body),
-    userId,
-  });
+  const picked = newTaxRecordRow(userId, body);
   await assertTaxAccountLinks(repos.accounts, userId, [picked]);
   const record = repos.records.create(picked);
   return repos.records.save(record).catch(rethrowAccountLinkError);
@@ -350,6 +357,10 @@ export async function updateTaxRecordIn(
   return writeTaxRecordUpdate(reposOf(em), userId, id, body);
 }
 
+/** SQL true when the record `alias` has a receipt attached (an object, legacy bytes, or their metadata). */
+const hasReceiptSql = (alias: string): string =>
+  `("${alias}"."receipt_key" IS NOT NULL OR "${alias}"."receipt_data" IS NOT NULL OR ("${alias}"."receipt_filename" IS NOT NULL AND "${alias}"."receipt_mime_type" IS NOT NULL))`;
+
 /** True when the record has a receipt attached (an object, legacy bytes, or their metadata). */
 export async function taxRecordHasReceipt(
   em: EntityManager,
@@ -360,9 +371,7 @@ export async function taxRecordHasReceipt(
     .getRepository(TaxRecord)
     .createQueryBuilder("t")
     .where('"t"."id" = :id AND "t"."user_id" = :userId', { id, userId })
-    .andWhere(
-      '("t"."receipt_key" IS NOT NULL OR "t"."receipt_data" IS NOT NULL OR ("t"."receipt_filename" IS NOT NULL AND "t"."receipt_mime_type" IS NOT NULL))',
-    )
+    .andWhere(hasReceiptSql("t"))
     .getExists();
 }
 
@@ -396,6 +405,57 @@ export async function deleteTaxRecordIn(
   );
   await repo.delete({ id, userId });
   return { record, invoiceIds: invoices.map((i) => i.id) };
+}
+
+/**
+ * Creates the records, in order, each the row createTaxRecordIn saves for its body, in one INSERT
+ * a thousand records (insertRowsIn): the change-set commit's batch of Self Assessment adds. Every
+ * row must already be built by newTaxRecordRow and carry no account, so no rule reads another row
+ * (an agent's add never names one). Returns each record's id and version, in the same order.
+ */
+export function createTaxRecordsIn(
+  em: EntityManager,
+  rows: ReadonlyArray<Partial<TaxRecord>>,
+): Promise<Array<{ id: string; updatedAt: Date }>> {
+  if (rows.some((row) => row.accountId !== undefined && row.accountId !== null)) {
+    throw new Error("A batch of tax record adds takes no account link");
+  }
+  return insertRowsIn(em, TaxRecord, rows);
+}
+
+/**
+ * Deletes, for the change-set undo of a batch of Self Assessment adds, each record still at
+ * `written` with no receipt, as deleteTaxRecordIn would delete it one at a time with that version
+ * and `keepIfReceipt`, and keeps the rest: a record deleted since (404), saved since (412) or
+ * given a receipt since (409). The invoices synced to a removed record lose their link (ON DELETE
+ * SET NULL), as one at a time. Locks the records first. Returns, in order, whether each was
+ * removed.
+ */
+export async function deleteAddedTaxRecordsIn(
+  em: EntityManager,
+  userId: string,
+  entries: ReadonlyArray<{ id: string; written: Date }>,
+): Promise<Array<boolean>> {
+  const ids = distinctIds(entries);
+  const rows: Array<AddedRow> =
+    ids.length === 0
+      ? []
+      : await em.query(
+          `SELECT "t"."id", ${versionSql("t")} AS "version", ${hasReceiptSql("t")} AS "locked"
+             FROM "tax_records" "t"
+            WHERE "t"."user_id" = $1 AND "t"."id" = ANY($2::uuid[])
+            ORDER BY "t"."id"
+              FOR UPDATE`,
+          [userId, ids],
+        );
+  const { removed, ids: removable } = removableAdds(entries, rows);
+  if (removable.length > 0) {
+    await em.query(`DELETE FROM "tax_records" WHERE "user_id" = $1 AND "id" = ANY($2::uuid[])`, [
+      userId,
+      removable,
+    ]);
+  }
+  return removed;
 }
 
 /** A receipt file already written to object storage, to be saved on its record. */
