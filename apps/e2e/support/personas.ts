@@ -885,7 +885,13 @@ function planFor(persona: Persona, now: Date): SeedPlan {
   });
   return {
     persona: persona.name,
-    profile: { ...persona.profile, ...existingUserSwitches(persona.profile) },
+    profile: {
+      ...persona.profile,
+      ...existingUserSwitches(persona.profile),
+      // Each persona has turned the pension choice on (pensions are left out by default since
+      // 19 December 2026), as the engine's personas do, so the hand-worked net worths still hold.
+      netWorthCountsPension: true,
+    },
     accounts,
     budget: persona.budget,
     history,
@@ -991,7 +997,8 @@ export async function applyPersona(page: Page, name: PersonaName): Promise<Perso
       const profileMatches =
         profile === null ||
         (profile.onboardingCompleted === true &&
-          profile.annualSalary === seed.profile.annualSalary);
+          profile.annualSalary === seed.profile.annualSalary &&
+          profile.netWorthCountsPension === seed.profile.netWorthCountsPension);
       const matches =
         profileMatches &&
         sameSet(
