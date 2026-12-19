@@ -19,7 +19,7 @@ export interface GeneralTabProps {
   profile: UserProfile;
   /**
    * Which net worth choices apply to the user's accounts. Undefined or null when the accounts
-   * could not be read: both choices are then offered, as unknown is not "no".
+   * could not be read: every choice is then offered, as unknown is not "no".
    */
   netWorthChoices?: NetWorthChoicesAvailable | null;
 }
