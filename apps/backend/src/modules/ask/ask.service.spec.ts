@@ -24,6 +24,8 @@ import type {
   AskWindow,
 } from "./ask.store";
 
+// made-up test user id
+// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username
 const USER = "user_ask";
 // 2026-12-19 12:00 in London (GMT): month 2026-12, day began 2026-12-19T00:00Z.
 const NOW = new Date("2026-12-19T12:00:00.000Z");

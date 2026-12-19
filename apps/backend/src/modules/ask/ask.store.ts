@@ -114,6 +114,8 @@ const COUNTED = `("outcome" = 'shown' OR (${FRESH_PENDING}))`;
  * spend breaker, always taken in that order. The prefixes differ, so no user id can share a key
  * with the spend lock.
  */
+// an advisory lock query keyed by user id, not a credential
+// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username
 const USER_LOCK = `SELECT pg_advisory_xact_lock(hashtext('ask_usage:' || $1))`;
 const SPEND_LOCK = `SELECT pg_advisory_xact_lock(hashtext('ask_spend'))`;
 
