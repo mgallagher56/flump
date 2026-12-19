@@ -24,6 +24,11 @@ export interface EstimatedTaxDue {
   taxYear: UkTaxYear;
   /** Income outside PAYE for the year (rental, self-employed, taxable savings, dividends). */
   untaxedIncome: number;
+  /**
+   * The parts the estimate is made of, in whole pounds: total Income Tax, Class 4 National
+   * Insurance, and the tax already taken through PAYE. Set whether or not anything is left to pay.
+   */
+  parts: { incomeTax: number; class4Ni: number; paidThroughPaye: number };
   working: FigureWorking;
 }
 
@@ -89,6 +94,11 @@ export function selectEstimatedTaxDue(
       amount,
       taxYear,
       untaxedIncome: Math.round(untaxedIncome * 100) / 100,
+      parts: {
+        incomeTax: Math.round(result.totalIncomeTaxDue),
+        class4Ni: Math.round(result.totalNIDue),
+        paidThroughPaye: Math.round(result.payeTaxDue),
+      },
       working: FIGURE_WORKINGS_BUILT
         ? estimatedTaxDueWorking(result, taxYear, inputs.options.region, untaxedIncome)
         : OMITTED_FIGURE_WORKING,

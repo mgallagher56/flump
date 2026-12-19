@@ -61,6 +61,15 @@ describe("checkAskAnswer", () => {
     ["an amount word", "Nearly a thousand goes out.", "thousand"],
     ["a large number word", "Some forty a month.", "forty"],
     ["a fraction word", "Half of it is housing.", "Half"],
+    ["a plural fraction", "Two thirds of your income.", "thirds"],
+    // NFKC folds "½" to "1⁄2", so the digit is what is caught.
+    ["a fraction character", "About ½ goes on it.", "1"],
+    ["a thousands shorthand", "About five k a month.", "k"],
+    ["a dozen", "A dozen lines.", "dozen"],
+    ["a quarter", "A quarter goes on it.", "quarter"],
+    ["a third", "A third goes on it.", "third"],
+    ["a fifth", "A fifth goes on it.", "fifth"],
+    ["a tenth", "A tenth goes on it.", "tenth"],
   ])("refuses %s in the model's own text", (_name, text, detail) => {
     expect(checkAskAnswer(para({ text }), BUDGET)).toEqual({
       ok: false,
@@ -73,6 +82,29 @@ describe("checkAskAnswer", () => {
     // "Lifestyle 2" is the sent label; only the model's text pieces are checked for numbers.
     expect(checkAskAnswer(para({ text: "One line is " }, { slot: "line_1" }), BUDGET)).toEqual({
       ok: true,
+    });
+  });
+
+  it("reads hidden characters and odd spacing as the words they show", () => {
+    expect(checkAskAnswer(para({ text: "That is too\u00a0much." }), BUDGET)).toMatchObject({
+      reason: "judgement-words",
+    });
+    expect(checkAskAnswer(para({ text: "It sh\u200bould go." }), BUDGET)).toMatchObject({
+      reason: "judgement-words",
+    });
+    expect(checkAskAnswer(para({ text: "Spend  less there." }), BUDGET)).toMatchObject({
+      reason: "question-words",
+    });
+    // A full-width digit folds to an ordinary one.
+    expect(checkAskAnswer(para({ text: "About \uff14 lines." }), BUDGET)).toMatchObject({
+      reason: "number-in-text",
+    });
+  });
+
+  it("reads text pieces either side of a slot-free gap as one run of words", () => {
+    // "That sh" + "ould go." shows as "That should go." on screen.
+    expect(checkAskAnswer(para({ text: "That sh" }, { text: "ould go." }), BUDGET)).toMatchObject({
+      reason: "judgement-words",
     });
   });
 
