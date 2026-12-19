@@ -13,10 +13,15 @@ async function registryWithFlag(omit: boolean) {
 
 type Registry = Awaited<ReturnType<typeof registryWithFlag>>;
 
-/** Every source in the registry: each year's rules, property transaction taxes and MTD. */
+/**
+ * Every source in the registry: each year's rules, State Pension, property transaction taxes and
+ * MTD.
+ */
 function allSources(registry: Registry): Array<UkRuleSource> {
   return [
     ...Object.values(registry.UK_RULE_SOURCES).flatMap((year) => Object.values(year)),
+    ...Object.values(registry.UK_STATE_PENSION_SOURCES),
+    ...Object.values(registry.UK_STATE_PENSION_RULE_SOURCES),
     ...Object.values(registry.UK_PROPERTY_TRANSACTION_TAX_SOURCES),
     ...Object.values(registry.MTD_INCOME_TAX_SOURCES),
   ];
