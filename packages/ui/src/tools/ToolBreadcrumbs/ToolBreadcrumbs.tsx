@@ -19,8 +19,10 @@ export type ToolBreadcrumbsRenderLink = (
 export interface ToolBreadcrumbsProps {
   /** The current tool's title (the page h1). */
   title: string;
-  /** Where "All calculators" goes. Defaults to `/tools`. */
+  /** Where the back link goes. Defaults to `/tools`. */
   href?: string;
+  /** The back link's words. Defaults to "All calculators"; the money guides say "All guides". */
+  backLabel?: string;
   renderLink?: ToolBreadcrumbsRenderLink;
 }
 
@@ -37,6 +39,7 @@ const defaultRenderLink: ToolBreadcrumbsRenderLink = (href, className, children)
 export const ToolBreadcrumbs: FC<ToolBreadcrumbsProps> = ({
   title,
   href = "/tools",
+  backLabel = "All calculators",
   renderLink = defaultRenderLink,
 }) => (
   <nav aria-label="Breadcrumb">
@@ -46,7 +49,7 @@ export const ToolBreadcrumbs: FC<ToolBreadcrumbsProps> = ({
           href,
           crumbLink(),
           <>
-            <Icon icon={ArrowLeft} size="sm" /> All calculators
+            <Icon icon={ArrowLeft} size="sm" /> {backLabel}
           </>,
         )}
         <span aria-hidden="true" className={crumbSeparator()}>

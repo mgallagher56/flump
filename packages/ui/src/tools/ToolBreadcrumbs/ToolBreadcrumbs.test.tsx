@@ -30,4 +30,11 @@ describe("ToolBreadcrumbs", () => {
     expect(link.getAttribute("href")).toBe("/app/tools");
     expect(link.hasAttribute("data-router")).toBe(true);
   });
+
+  it("takes another back link for the money guides", () => {
+    render(<ToolBreadcrumbs backLabel="All guides" href="/learn" title="Understanding debt" />);
+    const link = screen.getByRole("link", { name: "All guides" });
+    expect(link.getAttribute("href")).toBe("/learn");
+    expect(screen.queryByText(/All calculators/)).toBeNull();
+  });
 });

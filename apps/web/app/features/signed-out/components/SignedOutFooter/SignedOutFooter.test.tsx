@@ -14,12 +14,13 @@ vi.mock("react-router", () => ({
 }));
 
 describe("SignedOutFooter", () => {
-  it("renders the calculator, account and support links", () => {
+  it("renders the calculator, money guide, account and support links", () => {
     render(<SignedOutFooter />);
-    expect(screen.getByRole("navigation", { name: "Calculators" })).toBeDefined();
+    expect(screen.getByRole("navigation", { name: "Calculators and guides" })).toBeDefined();
     expect(screen.getByRole("link", { name: "All calculators" }).getAttribute("href")).toBe(
       "/tools",
     );
+    expect(screen.getByRole("link", { name: "Money guides" }).getAttribute("href")).toBe("/learn");
     expect(screen.getByRole("link", { name: "Sign up" }).getAttribute("href")).toBe("/signup");
     expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/login");
     expect(screen.getByRole("link", { name: "Send feedback" }).getAttribute("href")).toContain(

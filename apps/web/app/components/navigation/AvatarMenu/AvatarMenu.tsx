@@ -1,4 +1,12 @@
-import { Bot, Calculator, LogOut, MessageSquare, Settings, UserRound } from "@flump/icons/web";
+import {
+  Bot,
+  Calculator,
+  Lightbulb,
+  LogOut,
+  MessageSquare,
+  Settings,
+  UserRound,
+} from "@flump/icons/web";
 import { focusWithoutJump, Icon } from "@repo/ui";
 import { ChevronDown } from "lucide-react";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
@@ -19,7 +27,7 @@ interface AvatarMenuProps {
 }
 
 /**
- * Account menu (IA review T-IA-6): Profile, Settings, Connect AI, Calculators, Send feedback and
+ * Account menu (IA review T-IA-6): Profile, Settings, Connect AI, Calculators, Money guides, Send feedback and
  * Sign out.
  * It replaces the bare avatar link so these destinations share one home, and it is where help and
  * contact live in the app (UX-GUIDELINES N8), since the app footer is a single line.
@@ -131,6 +139,11 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
             <Icon icon={Calculator} size="sm" />
             {t("calculators", "Calculators")}
             {isFeatureOn(features, "calculators") ? null : <ComingSoonTag />}
+          </Link>
+          {/* The money guides: public reading, open to everyone, so no rollout flag. */}
+          <Link className={item()} role="menuitem" to="/learn" onClick={() => close(false)}>
+            <Icon icon={Lightbulb} size="sm" />
+            {t("moneyGuides", "Money guides")}
           </Link>
           <button
             aria-haspopup="dialog"

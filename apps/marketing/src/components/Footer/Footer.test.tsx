@@ -61,6 +61,13 @@ describe("Footer", () => {
     expect(screen.queryByRole("link", { name: /calculators/i })).toBeNull();
   });
 
+  it("links the money guides in the web app, beside the calculators", () => {
+    renderFooter();
+    const link = screen.getByRole("link", { name: "Money guides" });
+    expect(link.getAttribute("href")).toMatch(/\/learn$/);
+    expect(link.getAttribute("href")).not.toBe("/learn");
+  });
+
   it("states the tagline as the brand line under the name", () => {
     const { container } = renderFooter();
     expect(container.querySelector("footer")?.textContent).toContain("Finance without the fog.");
