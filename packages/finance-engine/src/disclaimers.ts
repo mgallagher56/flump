@@ -35,8 +35,12 @@ const regulatoryStatusError = (): never => {
   );
 };
 
-/** Placeholder for regulatory-status wording. Any use throws, so it cannot ship by accident. */
-export const REGULATORY_STATUS: string = new Proxy(
+/**
+ * Placeholder for regulatory-status wording. Any use throws, so it cannot ship by accident. Marked
+ * pure so a bundle that imports another notice from this file drops the proxy and its message
+ * (the marketing pages' weight budget, 19 December 2026).
+ */
+export const REGULATORY_STATUS: string = /* @__PURE__ */ new Proxy(
   {},
   {
     get: regulatoryStatusError,

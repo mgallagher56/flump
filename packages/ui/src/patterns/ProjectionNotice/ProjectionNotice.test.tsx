@@ -1,9 +1,10 @@
-import { PROJECTION_NOTICE_SHORT } from "@flump/finance-engine";
+import { PROJECTION_NOTICE, PROJECTION_NOTICE_SHORT } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import {
   PROJECTION_NOTICE_MORE_LABEL,
   PROJECTION_NOTICE_REST,
+  PROJECTION_NOTICE_SHORT_TEXT,
   PROJECTION_NOTICE_TEXT,
   ProjectionNotice,
 } from "./ProjectionNotice";
@@ -18,6 +19,10 @@ describe("ProjectionNotice", () => {
     expect(button.getAttribute("aria-expanded")).toBe("false");
     expect(PROJECTION_NOTICE_TEXT).toMatch(/not financial, tax, investment or debt advice/);
     expect(`${PROJECTION_NOTICE_SHORT} ${PROJECTION_NOTICE_REST}`).toBe(PROJECTION_NOTICE_TEXT);
+    // The local copy (kept out of the disclaimers chunk for the marketing weight budget) is the
+    // canonical wording, word for word, short line included.
+    expect(PROJECTION_NOTICE_TEXT).toBe(PROJECTION_NOTICE);
+    expect(PROJECTION_NOTICE_SHORT_TEXT).toBe(PROJECTION_NOTICE_SHORT);
   });
 
   it("pressing the button shows the rest of the text and pressing again hides it", () => {
