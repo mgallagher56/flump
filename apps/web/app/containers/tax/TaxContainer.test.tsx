@@ -211,7 +211,7 @@ const pickFromMenu = async (
  * "How this page works" button every page has is not a page action and is left out of the count
  * (owner, 16 Dec 2026); exactly one is expected, so a second help button would still count. The
  * notice's "About these estimates" disclosure shows text and is no page action, so it is left out
- * the same way (exactly one expected).
+ * the same way (exactly one expected; owner decision on the notice, 19 Dec 2026).
  */
 const firstViewButtons = () => {
   const buttons = screen.getAllByRole("button");

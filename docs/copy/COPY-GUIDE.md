@@ -294,7 +294,7 @@ Say what happened, in the reader's words, and what to do. Do not blame. Do not a
 
 ### 5.7 Notices
 
-- One notice per projection surface, from the canonical constant (R6). Never write a second disclaimer by hand, never reword one, and never shorten one. See section 7.3.
+- One notice per projection surface, from the canonical constant (R6). Never write a second disclaimer by hand, never reword one, and never shorten one. The one exception is the owner's 19 December 2026 decision for `ProjectionNotice`: the short line `PROJECTION_NOTICE_SHORT` shows, with the rest one tap away on "About these estimates" (advice-boundary policy R6). See section 7.3.
 - A notice states a fact about the service. It never states regulatory status (E7).
 - A sample-data surface says so, once, near the figures: "Sample data: illustrative figures, not yours."
 - Do not use a notice to excuse copy. Copy that breaks R2 stays broken beside a notice.

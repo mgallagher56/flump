@@ -30,11 +30,14 @@ export function ProjectionNotice({ lead, testID = "projection-notice" }: Project
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [open, setOpen] = useState(false);
   return (
-    <View accessible style={styles.base} testID={testID}>
+    // Not `accessible` as a whole: that would make VoiceOver read the note as one element and
+    // leave "About these estimates" unreachable. The words and the button are separate stops.
+    <View style={styles.base} testID={testID}>
       <Text textStyle="body.sm" color="secondary">
         {lead ? `${lead} ${SCENARIO.noticeShort}` : SCENARIO.noticeShort}
       </Text>
       <Pressable
+        accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((was) => !was)}
         style={styles.more}

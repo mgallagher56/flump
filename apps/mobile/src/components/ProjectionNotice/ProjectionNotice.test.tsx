@@ -30,7 +30,9 @@ describe("ProjectionNotice", () => {
       </ThemeProvider>,
     );
     const user = userEvent.setup();
-    const more = screen.getByTestId("projection-notice-more");
+    // Its own screen reader stop: a button by role, inside a note that is not grouped as one.
+    const more = screen.getByRole("button", { name: "About these estimates" });
+    expect(screen.getByTestId("projection-notice").props.accessible).toBeUndefined();
     expect(more.props.accessibilityState).toMatchObject({ expanded: false });
     await user.press(more);
     expect(more.props.accessibilityState).toMatchObject({ expanded: true });
