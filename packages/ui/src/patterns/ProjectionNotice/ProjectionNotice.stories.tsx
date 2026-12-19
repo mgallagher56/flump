@@ -2,7 +2,11 @@ import { PROJECTION_NOTICE_SHORT } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
-import { PROJECTION_NOTICE_TEXT, ProjectionNotice } from "./ProjectionNotice";
+import {
+  PROJECTION_NOTICE_REST,
+  PROJECTION_NOTICE_SHORT_TEXT,
+  ProjectionNotice,
+} from "./ProjectionNotice";
 
 const meta: Meta<typeof ProjectionNotice> = {
   title: "3. Patterns/ProjectionNotice",
@@ -49,9 +53,16 @@ export const Default: Story = { play: defaultPlay };
 export const Expanded: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "About these estimates" }));
+    const more = canvas.getByRole("button", { name: "About these estimates" });
+    await userEvent.click(more);
+    await expect(more).toHaveAttribute("aria-expanded", "true");
+    // The rest of the wording sits in the region the button controls, after the short line.
+    const rest = canvasElement.querySelector(
+      `#${CSS.escape(more.getAttribute("aria-controls") ?? "")}`,
+    );
+    await expect(rest).toHaveTextContent(PROJECTION_NOTICE_REST);
     const note = canvas.getByRole("note", { name: "Guidance, not advice" });
-    await expect(note).toHaveTextContent(PROJECTION_NOTICE_TEXT);
+    await expect(note.textContent?.startsWith(PROJECTION_NOTICE_SHORT_TEXT)).toBe(true);
   },
 };
 
