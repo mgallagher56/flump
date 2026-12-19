@@ -25,6 +25,7 @@ export {
   type NetWorthLeftOut,
   netWorthBasisFromProfile,
   netWorthChoicesAvailable,
+  offersAnyNetWorthChoice,
 } from "./net-worth-basis.js";
 export { type NetWorthChange, selectNetWorthChange } from "./net-worth-change.js";
 export {

@@ -208,6 +208,11 @@ export function netWorthChoicesAvailable(
   };
 }
 
+/** True when Settings offers at least one net worth choice, so "Change what counts" has somewhere to go. */
+export function offersAnyNetWorthChoice(choices: NetWorthChoicesAvailable): boolean {
+  return choices.property || choices.studentLoan || choices.pension;
+}
+
 /**
  * "property, mortgage, student loan or pension": the leave-out items in their fixed order, joined by
  * commas and "or". Empty when nothing is left out.

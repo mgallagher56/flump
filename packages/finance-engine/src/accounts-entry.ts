@@ -51,6 +51,7 @@ export {
 export {
   type NetWorthLeftOut,
   netWorthChoicesAvailable,
+  offersAnyNetWorthChoice,
   resolveNetWorthScope,
 } from "./net-worth-basis.js";
 export {
