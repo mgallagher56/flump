@@ -74,6 +74,14 @@ describe("the accounts list (acceptance 1)", () => {
     expect(l.choicesAvailable).toBe(true);
   });
 
+  it("a pension is the only choice: with it counted, Change what counts is still offered", () => {
+    const pensionOnly = HOMEOWNER.filter((p) => p.type === "Current" || p.type === "Pension");
+    const l = list(personaHousehold(pensionOnly));
+    // BASIS counts pensions, so nothing is left out; the pension choice alone keeps the link.
+    expect(l.leftOut).toEqual([]);
+    expect(l.choicesAvailable).toBe(true);
+  });
+
   it("the renter: own £13,500, owe £1,800, net worth £11,700, the student loan not counted", () => {
     const l = list(personaHousehold(RENTER));
     // 1,300 + 3,200 + 9,000 = 13,500; 1,800 owed; 13,500 - 1,800 = 11,700.

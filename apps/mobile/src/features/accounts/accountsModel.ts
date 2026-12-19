@@ -9,6 +9,7 @@ import {
   categorizeAccountType,
   isOwedAccountType,
   netWorthChoicesAvailable,
+  offersAnyNetWorthChoice,
   resolveAccountOwnership,
   resolveAccountSharePercent,
   resolveNetWorthScope,
@@ -179,7 +180,7 @@ export function buildAccountsList(
     leftOut: hasHome
       ? totals.leftOut.filter((item) => item !== "homeValueMissing")
       : totals.leftOut,
-    choicesAvailable: choices.property || choices.studentLoan,
+    choicesAvailable: offersAnyNetWorthChoice(choices),
     own,
     owe,
     notCounted,

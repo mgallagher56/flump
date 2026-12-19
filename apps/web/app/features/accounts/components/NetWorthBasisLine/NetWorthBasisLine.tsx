@@ -29,7 +29,7 @@ export interface NetWorthBasisLineProps {
    */
   alwaysShowLink?: boolean;
   /**
-   * False when the user has no property, mortgage or student loan account, so Settings offers no
+   * False when the user has no property, mortgage, student loan or pension account, so Settings offers no
    * net worth choice: "Change what counts" is then not shown (owner ruling 2026-11-15). Default
    * true. Anything left out means a choice exists, so the link always follows that sentence.
    */

@@ -37,6 +37,7 @@ describe("the net worth entry", () => {
       "selectSavedNetWorthSeries",
       // The settings page offers only the choices that change a figure (E12 S9).
       "netWorthChoicesAvailable",
+      "offersAnyNetWorthChoice",
     ]) {
       expect(typeof (entry as Record<string, unknown>)[name]).toBe("function");
     }

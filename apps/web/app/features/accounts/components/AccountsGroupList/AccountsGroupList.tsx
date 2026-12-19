@@ -3,6 +3,7 @@ import {
   categorizeAccountType,
   jointShareLabel,
   netWorthChoicesAvailable,
+  offersAnyNetWorthChoice,
   selectAccountGroups,
 } from "@flump/finance-engine";
 import type {
@@ -348,7 +349,7 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
             {/* The one place the choice is always reachable from the figure, even with nothing left out. */}
             <NetWorthBasisLine
               alwaysShowLink
-              choicesAvailable={choices.property || choices.studentLoan}
+              choicesAvailable={offersAnyNetWorthChoice(choices)}
               id="accounts-net-worth-basis"
               leftOut={basisLeftOut(rows, leftOut, profileHomeValue)}
             />

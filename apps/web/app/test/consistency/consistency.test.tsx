@@ -17,6 +17,7 @@ import {
   isBuyToLetAccount,
   isFigureKnown,
   netWorthChoicesAvailable,
+  offersAnyNetWorthChoice,
   PortfolioSnapshot,
   resolveNetWorthScope,
   selectLoanToValue,
@@ -746,7 +747,7 @@ describe.each(BASIS_CASES)(
       const line = page.container.querySelector("#accounts-net-worth-basis");
       // The link follows Settings: offered only with a property, mortgage or student loan account.
       const choices = netWorthChoicesAvailable(fixture.accounts);
-      if (choices.property || choices.studentLoan) {
+      if (offersAnyNetWorthChoice(choices)) {
         expect(line?.textContent).toContain("Change what counts");
       } else {
         expect(line).toBeNull();

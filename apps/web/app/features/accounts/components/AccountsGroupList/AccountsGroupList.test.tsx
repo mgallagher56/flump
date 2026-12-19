@@ -237,12 +237,22 @@ describe("<AccountsGroupList />", () => {
     expect(getByRole("link", { name: "SLC" })).toBeDefined();
   });
 
-  test("with no property, mortgage or student loan account, there is no link to what counts", () => {
+  test("with no property, mortgage, student loan or pension account, there is no link to what counts", () => {
     const { queryByTestId, queryByRole } = customRender(
       <AccountsGroupList {...props} rows={[row({})]} />,
     );
     expect(queryByTestId("accounts-net-worth-basis")).toBeNull();
     expect(queryByRole("link", { name: "Change what counts" })).toBeNull();
+  });
+
+  test("with only a pension counted, net worth still links to what counts", () => {
+    const { getByTestId } = customRender(
+      <AccountsGroupList
+        {...props}
+        rows={[row({}), row({ id: "p1", name: "Workplace pension", type: "Pension" })]}
+      />,
+    );
+    expect(getByTestId("accounts-net-worth-basis").textContent).toBe("Change what counts");
   });
 
   test("with nothing left out, net worth still links to what counts when a choice applies", () => {

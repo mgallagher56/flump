@@ -43,6 +43,7 @@ describe("the accounts entry", () => {
       "resolveAccountOwnership",
       "resolveAccountSharePercent",
       "netWorthChoicesAvailable",
+      "offersAnyNetWorthChoice",
       "resolveNetWorthScope",
       "selectChartFractions",
       "selectRecordedMonthComparison",
