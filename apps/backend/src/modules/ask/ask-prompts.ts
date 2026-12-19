@@ -9,6 +9,14 @@ import type { AskQuestionId } from "@flump/api-contract";
  * these words make a pass likely, the checks make a failure safe.
  */
 
+/**
+ * The version of how answers are written: bump it for a change that alters answers but not the
+ * prompt text, schemas or models below (all of which are in the figures hash anyway), such as a
+ * change to the figures' rounding. Every saved answer then counts as written under an old version
+ * and the next question asks the model again.
+ */
+export const ASK_PROMPT_VERSION = "2026-12-19.1";
+
 /** Per-question instructions, part of the one system prompt so every question shares its cache. */
 const QUESTION_INSTRUCTIONS: Readonly<Record<AskQuestionId, string>> = {
   "budget-look-over":

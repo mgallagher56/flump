@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
-import { ASK_ANSWER_MODEL, ASK_REVIEW_MODEL, askCallCostMicroUsd } from "./ask-cost";
+import {
+  ASK_ANSWER_MODEL,
+  ASK_QUESTION_MAX_COST_MICRO_USD,
+  ASK_REVIEW_MODEL,
+  ASK_WORST_CALL_USAGE,
+  askCallCostMicroUsd,
+} from "./ask-cost";
 
 const usage = (
   inputTokens: number,
@@ -32,5 +38,22 @@ describe("askCallCostMicroUsd", () => {
     // 11 x 0.1 = 1.1, rounded up to 2.
     expect(askCallCostMicroUsd(ASK_REVIEW_MODEL, usage(11, 0))).toBe(2);
     expect(askCallCostMicroUsd(ASK_REVIEW_MODEL, usage(0, 0))).toBe(0);
+  });
+});
+
+describe("worst-case estimates", () => {
+  it("prices a failed call at every input token as a cache write and every output token", () => {
+    // Sonnet: 8,000 x 2.5 + 4,096 x 10 = 20,000 + 40,960 = 60,960.
+    expect(askCallCostMicroUsd(ASK_ANSWER_MODEL, ASK_WORST_CALL_USAGE[ASK_ANSWER_MODEL])).toBe(
+      60_960,
+    );
+    // Haiku: 12,000 x 0.125 + 1,024 x 0.5 = 1,500 + 512 = 2,012.
+    expect(askCallCostMicroUsd(ASK_REVIEW_MODEL, ASK_WORST_CALL_USAGE[ASK_REVIEW_MODEL])).toBe(
+      2012,
+    );
+  });
+
+  it("holds a question at both calls' worst, 62,972 millionths of a dollar", () => {
+    expect(ASK_QUESTION_MAX_COST_MICRO_USD).toBe(62_972);
   });
 });

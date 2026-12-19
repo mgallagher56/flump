@@ -13,8 +13,16 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { caught } from "../../testing/caught";
 import { AskModelBusyError } from "./ask-model.client";
 import type { AskModelCall, AskModelClient } from "./ask-model.client";
-import { ASK_DAILY_CAP, AskService } from "./ask.service";
-import type { AskLimits, AskReservation, AskStorage, AskUsageResult, AskWindow } from "./ask.store";
+import { ASK_PROMPT_VERSION } from "./ask-prompts";
+import { ASK_ANSWER_WRITER, ASK_DAILY_CAP, askFiguresHash, AskService } from "./ask.service";
+import type {
+  AskLimits,
+  AskReservation,
+  AskSave,
+  AskStorage,
+  AskUsageResult,
+  AskWindow,
+} from "./ask.store";
 
 const USER = "user_ask";
 // 2026-12-19 12:00 in London (GMT): month 2026-12, day began 2026-12-19T00:00Z.
@@ -102,12 +110,20 @@ class FakeStore implements AskStorage {
   rows: Array<{
     id: string;
     userId: string;
+    questionId: AskQuestionId;
     month: string;
     day: Date;
+    hold: number;
+    /** A pending row past the stale window: no longer counted (the Postgres store's clock). */
+    stale: boolean;
     result: AskUsageResult | null;
   }> = [];
   /** Spend by everyone else today. */
   otherSpend = 0;
+  /** How many of the next `finish` calls throw, as a database error would. */
+  failFinishes = 0;
+  /** The limits each reservation was checked against. */
+  limits: Array<AskLimits> = [];
 
   private key(userId: string, questionId: string, hash: string) {
     return `${userId}|${questionId}|${hash}`;
@@ -131,33 +147,39 @@ class FakeStore implements AskStorage {
   async deleteAnswer(userId: string, questionId: AskQuestionId, hash: string) {
     this.answers.delete(this.key(userId, questionId, hash));
   }
-  async saveAnswer(
-    userId: string,
-    questionId: AskQuestionId,
-    hash: string,
-    answer: AskSavedAnswer,
-  ) {
-    if (this.optedIn.has(userId)) {
-      this.answers.set(this.key(userId, questionId, hash), answer);
-    }
+  private fresh(r: FakeStore["rows"][number]) {
+    return r.result === null && !r.stale;
   }
   private counted(userId: string, month: string) {
     return this.rows.filter(
       (r) =>
         r.userId === userId &&
         r.month === month &&
-        (r.result === null || r.result.outcome === "shown"),
+        (this.fresh(r) || r.result?.outcome === "shown"),
     ).length;
   }
   async monthUsed(userId: string, window: AskWindow) {
     return this.counted(userId, window.monthKey);
   }
+  async inFlight(userId: string, questionId: AskQuestionId) {
+    return this.rows.some(
+      (r) => r.userId === userId && r.questionId === questionId && this.fresh(r),
+    );
+  }
   async reserve(
     userId: string,
-    _q: AskQuestionId,
+    questionId: AskQuestionId,
+    hash: string,
     window: AskWindow,
     limits: AskLimits,
   ): Promise<AskReservation> {
+    this.limits.push(limits);
+    if (this.answers.has(this.key(userId, questionId, hash))) {
+      return { kind: "answered" };
+    }
+    if (await this.inFlight(userId, questionId)) {
+      return { kind: "in_flight" };
+    }
     const used = this.counted(userId, window.monthKey);
     if (used >= limits.monthly) {
       return { kind: "monthly_limit" };
@@ -166,21 +188,55 @@ class FakeStore implements AskStorage {
     if (today.length >= limits.daily) {
       return { kind: "daily_cap" };
     }
+    // A finished row at its cost, a pending one (stale or not) at its hold.
     const spend =
-      this.otherSpend + this.rows.reduce((n, r) => n + (r.result?.costMicroUsd ?? 0), 0);
-    if (spend >= limits.spendMicroUsd) {
+      this.otherSpend + this.rows.reduce((n, r) => n + (r.result?.costMicroUsd ?? r.hold), 0);
+    if (spend + limits.holdMicroUsd > limits.spendMicroUsd) {
       return { kind: "spend_cap" };
     }
     const id = `row-${this.rows.length + 1}`;
-    this.rows.push({ id, userId, month: window.monthKey, day: NOW, result: null });
+    this.rows.push({
+      id,
+      userId,
+      questionId,
+      month: window.monthKey,
+      day: NOW,
+      hold: limits.holdMicroUsd,
+      stale: false,
+      result: null,
+    });
     return { kind: "reserved", id, used };
   }
-  async finish(id: string, result: AskUsageResult) {
+  async finish(id: string, result: AskUsageResult, save: AskSave | null) {
+    if (this.failFinishes > 0) {
+      this.failFinishes -= 1;
+      throw new Error("connection terminated");
+    }
+    if (save && this.optedIn.has(save.userId)) {
+      this.answers.set(this.key(save.userId, save.questionId, save.hash), save.answer);
+      for (const k of this.answers.keys()) {
+        if (
+          k.startsWith(`${save.userId}|${save.questionId}|`) &&
+          k !== this.key(save.userId, save.questionId, save.hash)
+        ) {
+          this.answers.delete(k);
+        }
+      }
+    }
     const row = this.rows.find((r) => r.id === id);
     if (row) {
       row.result = result;
     }
   }
+}
+
+/** A model answer that waits until `release` is called, to hold a question in flight. */
+function heldAnswer(call: AskModelCall) {
+  const held = { release: (): void => undefined };
+  const answer = new Promise<AskModelCall>((resolve) => {
+    held.release = () => resolve(call);
+  });
+  return { answer: () => answer, release: () => held.release() };
 }
 
 let store: FakeStore;
@@ -200,7 +256,7 @@ function service(overrides: { model?: AskModelClient | null; sources?: AskPackSo
   return new AskService(
     store,
     { read: async () => overrides.sources ?? SOURCES },
-    overrides.model === undefined ? model : overrides.model,
+    { current: () => (overrides.model === undefined ? model : overrides.model) },
     { isEnabled: async (key: FeatureKey) => !off.has(key) },
     { allowance: async () => allowance },
   );
@@ -316,18 +372,36 @@ describe("AskService.ask", () => {
     expect(model.answer).toHaveBeenCalledTimes(10);
   });
 
-  it("answers fallback busy once today's spend reaches the cap, and not one millionth before", async () => {
-    // The cap is $5 = 5,000,000 millionths.
-    store.otherSpend = 4_999_999;
+  it("answers fallback busy when today's spend and the question's hold would pass the cap", async () => {
+    // The cap is $5 = 5,000,000 millionths; a question is held at 62,972 while it is answered.
+    // 4,937,028 + 62,972 = 5,000,000: at the cap, not past it, so it is asked.
+    store.otherSpend = 5_000_000 - 62_972;
     expect((await ask()).status).toBe("answer");
+    expect(store.limits[0]).toMatchObject({ spendMicroUsd: 5_000_000, holdMicroUsd: 62_972 });
     store.answers.clear();
-    store.otherSpend = 5_000_000 - BOTH_COST;
+    // One millionth more: 4,937,029 + its own 11,150 already spent counts too, so take that off.
+    store.otherSpend = 5_000_000 - 62_972 - BOTH_COST + 1;
     expect(await ask()).toEqual({
       status: "fallback",
       questionId: "pay-explained",
       reason: "busy",
     });
     expect(model.answer).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts a question still being answered at its hold, so a second person waits for it", async () => {
+    // The first question is held at 62,972 until it finishes; with 5,000,000 - 2 x 62,972 + 1
+    // spent, the first fits and the second, seeing its hold, does not.
+    store.otherSpend = 5_000_000 - 2 * 62_972 + 1;
+    const held = heldAnswer(sonnet(GOOD));
+    model.answer.mockImplementationOnce(held.answer);
+    const first = ask();
+    await vi.waitFor(() => expect(model.answer).toHaveBeenCalledTimes(1));
+    store.optedIn.add("user_other");
+    const second = await service().ask("user_other", { questionId: "pay-explained" }, NOW);
+    expect(second).toMatchObject({ status: "fallback", reason: "busy" });
+    held.release();
+    expect((await first).status).toBe("answer");
   });
 
   it("answers fallback refused when the model refuses, and logs the refusal", async () => {
@@ -400,10 +474,156 @@ describe("AskService.ask", () => {
   it("answers busy when the model is overloaded and error for anything else, never throwing", async () => {
     model.answer.mockRejectedValueOnce(new AskModelBusyError());
     expect(await ask()).toMatchObject({ status: "fallback", reason: "busy" });
+    // Overloaded or rate limited is refused before the model runs: not billed.
+    expect(store.rows[0]?.result).toMatchObject({ reason: "busy", costMicroUsd: 0 });
     model.answer.mockRejectedValueOnce(new TypeError("socket said: secret words"));
     expect(await ask()).toMatchObject({ status: "fallback", reason: "error" });
-    // The error's name only, never its message.
-    expect(store.rows[1]?.result).toMatchObject({ outcome: "fallback", reason: "TypeError" });
+    // The error's name only, never its message. A call that failed without usage may still have
+    // been billed: logged at the answer's worst, 8,000 x 2.5 + 4,096 x 10 = 60,960, no tokens.
+    expect(store.rows[1]?.result).toEqual({
+      outcome: "fallback",
+      reason: "TypeError",
+      inputTokens: 0,
+      outputTokens: 0,
+      cacheReadTokens: 0,
+      costMicroUsd: 60_960,
+    });
+  });
+
+  it("logs a review that timed out after a good answer at the answer's cost and the review's worst", async () => {
+    const timeout = new Error("timed out");
+    timeout.name = "APIConnectionTimeoutError";
+    model.review.mockRejectedValueOnce(timeout);
+    expect(await ask()).toMatchObject({ status: "fallback", reason: "error" });
+    // Sonnet 11,000 as billed (3,000 x 2 + 500 x 10), Haiku at its worst
+    // 12,000 x 0.125 + 1,024 x 0.5 = 2,012: 13,012. Nothing saved.
+    expect(store.rows[0]?.result).toMatchObject({
+      outcome: "fallback",
+      reason: "APIConnectionTimeoutError",
+      inputTokens: 3000,
+      outputTokens: 500,
+      costMicroUsd: 13_012,
+    });
+    expect(store.answers.size).toBe(0);
+  });
+
+  it("answers error for output that is not JSON, logging what the call was billed", async () => {
+    model.answer.mockResolvedValueOnce({
+      kind: "unparsable",
+      model: "claude-sonnet-5-5",
+      usage: usage(3000, 500),
+    });
+    expect(await ask()).toMatchObject({ status: "fallback", reason: "error" });
+    // 3,000 x 2 + 500 x 10 = 11,000; the review never ran.
+    expect(store.rows[0]?.result).toMatchObject({
+      outcome: "fallback",
+      reason: "unparsable",
+      costMicroUsd: 11_000,
+    });
+    expect(model.review).not.toHaveBeenCalled();
+  });
+
+  it("answers error, never a 500, when saving the answer fails, and still settles the row", async () => {
+    store.failFinishes = 1;
+    expect(await ask()).toEqual({
+      status: "fallback",
+      questionId: "pay-explained",
+      reason: "error",
+    });
+    // The second try, without the answer, settled it at what both calls cost.
+    expect(store.rows[0]?.result).toMatchObject({
+      outcome: "fallback",
+      reason: "unsettled",
+      costMicroUsd: BOTH_COST,
+    });
+    expect(store.answers.size).toBe(0);
+    // It no longer counts: the full allowance of 3 is left.
+    expect(await service().status(USER, NOW)).toMatchObject({ used: 0 });
+  });
+
+  it("answers error when settling fails twice, leaving the row to go stale", async () => {
+    store.failFinishes = 2;
+    expect(await ask()).toMatchObject({ status: "fallback", reason: "error" });
+    expect(store.rows[0]?.result).toBeNull();
+    // Pending holds the place until it goes stale (the store's clock), then it does not.
+    expect(await service().status(USER, NOW)).toMatchObject({ used: 1 });
+    const row = store.rows[0];
+    if (row) {
+      row.stale = true;
+    }
+    expect(await service().status(USER, NOW)).toMatchObject({ used: 0 });
+    // And the person can ask again: the stale row is not in flight.
+    expect((await ask()).status).toBe("answer");
+  });
+
+  it("charges a double click once: the second waits for the first and gets its answer free", async () => {
+    const held = heldAnswer(sonnet(GOOD));
+    model.answer.mockImplementationOnce(held.answer);
+    const first = ask();
+    await vi.waitFor(() => expect(model.answer).toHaveBeenCalledTimes(1));
+    const second = ask();
+    // The second finds the first in flight and waits.
+    await vi.waitFor(() => expect(store.limits).toHaveLength(2));
+    held.release();
+    const [a, b] = await Promise.all([first, second]);
+    expect(a).toMatchObject({ status: "answer", saved: false, remaining: 2 });
+    expect(b).toMatchObject({ status: "answer", saved: true, remaining: 2 });
+    expect(model.answer).toHaveBeenCalledTimes(1);
+    expect(store.rows).toHaveLength(1);
+  });
+
+  it("reserves again after waiting when the first click saved no answer", async () => {
+    const held = heldAnswer(sonnet({ blocks: "nope" }));
+    model.answer.mockImplementationOnce(held.answer);
+    const first = ask();
+    await vi.waitFor(() => expect(model.answer).toHaveBeenCalledTimes(1));
+    const second = ask();
+    await vi.waitFor(() => expect(store.limits).toHaveLength(2));
+    held.release();
+    expect(await first).toMatchObject({ status: "fallback", reason: "check_failed" });
+    expect(await second).toMatchObject({ status: "answer", saved: false });
+    expect(model.answer).toHaveBeenCalledTimes(2);
+  });
+
+  it("takes an answer saved while it read the figures instead of reserving", async () => {
+    await ask();
+    // A second ask whose first look misses (the answer was saved just after it), but the
+    // reservation finds the saved answer.
+    vi.spyOn(store, "findAnswer").mockResolvedValueOnce(null);
+    expect(await ask()).toMatchObject({ status: "answer", saved: true });
+    expect(model.answer).toHaveBeenCalledTimes(1);
+    expect(store.rows).toHaveLength(1);
+  });
+
+  it("keeps one saved answer per question: a new one replaces the one for old figures", async () => {
+    await ask();
+    const changed: AskPackSources = {
+      ...SOURCES,
+      picture: { ...PICTURE, takeHome: figureKnown(workedOut(2234.56)) },
+    };
+    await service({ sources: changed }).ask(USER, { questionId: "pay-explained" }, NOW);
+    expect(store.answers.size).toBe(1);
+  });
+
+  it("asks again when the prompts or models change, though the figures did not", async () => {
+    await ask();
+    // The same answer saved under another writer's hash (an older prompt version) is not used.
+    const [key, answer] = [...store.answers.entries()][0] ?? [];
+    if (!key || !answer) {
+      throw new Error("expected a saved answer");
+    }
+    store.answers.clear();
+    const forModel = model.answer.mock.calls[0]?.[0];
+    if (!forModel) {
+      throw new Error("expected a pack");
+    }
+    expect(key).toBe(`${USER}|pay-explained|${askFiguresHash(forModel)}`);
+    store.answers.set(
+      `${USER}|pay-explained|${askFiguresHash(forModel, "an older writer")}`,
+      answer,
+    );
+    expect(await ask()).toMatchObject({ status: "answer", saved: false });
+    expect(model.answer).toHaveBeenCalledTimes(2);
   });
 
   it("refuses a person who has not turned answers on with 403 ask_consent_required", async () => {
@@ -434,6 +654,29 @@ describe("AskService.ask", () => {
   it("answers fallback error without a model client", async () => {
     const res = await service({ model: null }).ask(USER, { questionId: "pay-explained" }, NOW);
     expect(res).toEqual({ status: "fallback", questionId: "pay-explained", reason: "error" });
+  });
+});
+
+describe("askFiguresHash", () => {
+  const pack: AskModelPack = {
+    question: "pay-explained",
+    slots: { take_home: { kind: "money", value: 2130 } },
+    flags: {},
+  };
+
+  it("covers the prompt version and both models as well as the figures", () => {
+    const writer: unknown = JSON.parse(ASK_ANSWER_WRITER);
+    expect(Array.isArray(writer) && writer.slice(0, 3)).toEqual([
+      ASK_PROMPT_VERSION,
+      "claude-sonnet-5-5",
+      "claude-haiku-5-5",
+    ]);
+    expect(askFiguresHash(pack)).toBe(askFiguresHash(pack, ASK_ANSWER_WRITER));
+    expect(askFiguresHash(pack, "version 2")).not.toBe(askFiguresHash(pack, "version 1"));
+    expect(
+      askFiguresHash({ ...pack, slots: { take_home: { kind: "money", value: 2140 } } }),
+    ).not.toBe(askFiguresHash(pack));
+    expect(askFiguresHash(pack)).toMatch(/^[0-9a-f]{64}$/);
   });
 });
 

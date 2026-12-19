@@ -59,6 +59,13 @@ export const RATE_LIMIT_POLICIES = {
    * Fails open to the in-memory counters: a note is not a credential or an irreversible action.
    */
   feedbackSubmit: [{ limit: 5, windowMs: HOUR }],
+  /**
+   * Asking an in-app AI question (POST /ask) loads the person's whole financial picture before any
+   * allowance is checked: 30 an hour per user. At most 10 a day reach the model (ASK_DAILY_CAP);
+   * the rest are saved answers and missing-figure stops, which are free but still load the picture.
+   * Shared so replicas cannot multiply it; fails open, as the allowance and caps still hold.
+   */
+  askQuestion: [{ limit: 30, windowMs: HOUR }],
   /** Billing checkout and portal session creation call Stripe: ten an hour per user. */
   billing: [{ limit: 10, windowMs: HOUR }],
   /**
@@ -98,6 +105,7 @@ export const SHARED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new Set<Ra
   "householdInviteCreate",
   "sessionSignOut",
   "feedbackSubmit",
+  "askQuestion",
   "billing",
 ]);
 

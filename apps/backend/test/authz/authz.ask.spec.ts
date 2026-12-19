@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { AskResponse, AskStatusResponse, CreateMcpTokenResponse } from "@flump/api-contract";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { FeatureStatesService } from "../../src/features/feature-states.service";
-import { ASK_MODEL_CLIENT } from "../../src/modules/ask/ask-model.client";
+import { ASK_MODEL_SOURCE } from "../../src/modules/ask/ask-model.client";
 import type { AskModelClient } from "../../src/modules/ask/ask-model.client";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { parseBody } from "../support/parse-body";
@@ -38,7 +38,7 @@ describe.skipIf(dbMode === "skip")("authz: AI questions (real Postgres)", () => 
   beforeAll(async () => {
     h = await bootAuthzHarness({
       env: { ASK_ENABLED: "true", ANTHROPIC_API_KEY: FAKE_KEY },
-      overrides: (b) => b.overrideProvider(ASK_MODEL_CLIENT).useValue(model),
+      overrides: (b) => b.overrideProvider(ASK_MODEL_SOURCE).useValue({ current: () => model }),
     });
   }, 60_000);
 

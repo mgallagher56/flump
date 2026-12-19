@@ -35,3 +35,46 @@ export function askCallCostMicroUsd(model: AskModelId, usage: AskTokenUsage): nu
   // and not 0.30000000000000004, which would round up one too many.
   return Math.ceil(Math.round(exact * 1000) / 1000);
 }
+
+/** The most output tokens each call may write (`max_tokens`), so its output cost is bounded. */
+export const ASK_ANSWER_MAX_TOKENS = 4096;
+export const ASK_REVIEW_MAX_TOKENS = 1024;
+
+/**
+ * The most input tokens one call is expected to read. The answer reads the system prompt (about
+ * 1,700 tokens) and the pack (a few hundred, a long budget about 2,000): 8,000 leaves room. The
+ * review reads its prompt, the pack and an answer of at most ASK_ANSWER_MAX_TOKENS: 12,000. Not a
+ * hard limit: an input over it would cost more than the estimates below.
+ */
+const ASK_ANSWER_MAX_INPUT_TOKENS = 8000;
+const ASK_REVIEW_MAX_INPUT_TOKENS = 12_000;
+
+/**
+ * The most one call is expected to bill, for a call that failed without reporting its usage (a
+ * timeout or a dropped connection after the model started): every input token at the cache write
+ * price (the highest input price) and every output token it may write.
+ * Sonnet: 8,000 x 2.5 + 4,096 x 10 = 20,000 + 40,960 = 60,960 millionths of a dollar.
+ * Haiku: 12,000 x 0.125 + 1,024 x 0.5 = 1,500 + 512 = 2,012.
+ */
+export const ASK_WORST_CALL_USAGE: Readonly<Record<AskModelId, AskTokenUsage>> = {
+  [ASK_ANSWER_MODEL]: {
+    inputTokens: 0,
+    outputTokens: ASK_ANSWER_MAX_TOKENS,
+    cacheReadTokens: 0,
+    cacheWriteTokens: ASK_ANSWER_MAX_INPUT_TOKENS,
+  },
+  [ASK_REVIEW_MODEL]: {
+    inputTokens: 0,
+    outputTokens: ASK_REVIEW_MAX_TOKENS,
+    cacheReadTokens: 0,
+    cacheWriteTokens: ASK_REVIEW_MAX_INPUT_TOKENS,
+  },
+};
+
+/**
+ * What a question is held at in the spend breaker while it is being answered (the `pending` row's
+ * cost): both calls at their worst, 60,960 + 2,012 = 62,972 millionths of a dollar.
+ */
+export const ASK_QUESTION_MAX_COST_MICRO_USD =
+  askCallCostMicroUsd(ASK_ANSWER_MODEL, ASK_WORST_CALL_USAGE[ASK_ANSWER_MODEL]) +
+  askCallCostMicroUsd(ASK_REVIEW_MODEL, ASK_WORST_CALL_USAGE[ASK_REVIEW_MODEL]);
