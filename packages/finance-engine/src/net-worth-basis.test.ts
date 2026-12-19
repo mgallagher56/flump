@@ -18,6 +18,7 @@ import { selectNetWorthSeries } from "./snapshots.js";
 const basis = (countProperty: boolean, countStudentLoan: boolean): NetWorthBasis => ({
   countProperty,
   countStudentLoan,
+  countPension: true,
 });
 
 // The spec's worked example: home 300k, mortgage 186k, student loan 25k, savings 20k.
@@ -38,15 +39,29 @@ describe("netWorthBasisFromProfile", () => {
   it("is today's behaviour when the profile or a field is missing", () => {
     expect(netWorthBasisFromProfile(null)).toEqual(DEFAULT_NET_WORTH_BASIS);
     expect(netWorthBasisFromProfile(undefined)).toEqual(DEFAULT_NET_WORTH_BASIS);
-    expect(netWorthBasisFromProfile({})).toEqual({ countProperty: true, countStudentLoan: false });
+    // The defaults, written out: property counts, student loans and pensions do not.
+    expect(netWorthBasisFromProfile({})).toEqual({
+      countProperty: true,
+      countStudentLoan: false,
+      countPension: false,
+    });
     expect(netWorthBasisFromProfile({ netWorthCountsStudentLoan: true })).toEqual({
       countProperty: true,
       countStudentLoan: true,
+      countPension: false,
     });
     expect(netWorthBasisFromProfile({ netWorthCountsProperty: false })).toEqual({
       countProperty: false,
       countStudentLoan: false,
+      countPension: false,
     });
+    expect(netWorthBasisFromProfile({ netWorthCountsPension: true })).toEqual({
+      countProperty: true,
+      countStudentLoan: false,
+      countPension: true,
+    });
+    // A null column (never saved) is the default, not "off".
+    expect(netWorthBasisFromProfile({ netWorthCountsPension: null }).countPension).toBe(false);
   });
 
   it("feeds the picture input from saved rows", () => {
@@ -54,7 +69,11 @@ describe("netWorthBasisFromProfile", () => {
       profile: { netWorthCountsProperty: false, netWorthCountsStudentLoan: true },
       accounts: example,
     });
-    expect(input.netWorthBasis).toEqual({ countProperty: false, countStudentLoan: true });
+    expect(input.netWorthBasis).toEqual({
+      countProperty: false,
+      countStudentLoan: true,
+      countPension: false,
+    });
     expect(buildFinancialPicture(input).netWorth.netWorth).toBe(-5000);
   });
 });
@@ -253,14 +272,14 @@ describe("history under the basis", () => {
   });
 });
 
-describe("personas under the default basis", () => {
+describe("personas under their saved basis", () => {
   const names = Object.keys(PERSONAS) as Array<PersonaName>;
 
-  it.each(names)("%s: the default basis is the figure from saved rows with no choices", (name) => {
+  it.each(names)("%s: saved rows with the pension choice on give the persona's figure", (name) => {
     const { fixture } = PERSONAS[name];
-    expect(fixture.netWorthBasis).toEqual(DEFAULT_NET_WORTH_BASIS);
+    expect(fixture.netWorthBasis).toEqual({ ...DEFAULT_NET_WORTH_BASIS, countPension: true });
     const fromRows = financialPictureInputFromRows({
-      profile: null,
+      profile: { netWorthCountsPension: true },
       accounts: fixture.accounts,
       accountDetails: fixture.details,
     });
@@ -274,29 +293,106 @@ describe("personas under the default basis", () => {
     const { fixture, expected } = PERSONAS.homeowner;
     const nw = selectNetWorth(
       new PortfolioSnapshot(fixture.accounts, fixture.details),
-      DEFAULT_NET_WORTH_BASIS,
+      fixture.netWorthBasis,
     );
     expect(nw.netWorth).toBe(expected.portfolio.netWorth);
-    expect(nw.leftOut).not.toContain("homeValueMissing");
+    expect(nw.leftOut).toEqual([]);
+  });
+
+  it("the homeowner under the defaults leaves the 96,000 pension out", () => {
+    const { fixture } = PERSONAS.homeowner;
+    const nw = selectNetWorth(
+      new PortfolioSnapshot(fixture.accounts, fixture.details),
+      DEFAULT_NET_WORTH_BASIS,
+    );
+    // 310,000 home + 21,000 cash - 186,000 mortgage - 9,000 debts = 136,000 (pension left out).
+    expect(nw.netWorth).toBe(136_000);
+    expect(nw.leftOut).toEqual(["pension"]);
+  });
+});
+
+describe("the pension choice", () => {
+  const withPension: Array<RawAccount> = [
+    { id: "pen", name: "Workplace pension", type: "Pension", balance: 40_000 },
+    { id: "sipp", name: "SIPP", type: "SIPP", balance: 10_000 },
+    { id: "sav", name: "Savings", type: "Saving", balance: 20_000 },
+    { id: "cc", name: "Card", type: "Credit Card", balance: 2000 },
+  ];
+
+  it("leaves every pension out by default and names it", () => {
+    const nw = totals(withPension, DEFAULT_NET_WORTH_BASIS);
+    // 20,000 savings - 2,000 card = 18,000; both pensions left out.
+    expect(nw.netWorth).toBe(18_000);
+    expect(nw.totalAssets).toBe(20_000);
+    expect(nw.totalLiabilities).toBe(2000);
+    expect(nw.leftOut).toEqual(["pension"]);
+    // The pension part is the saved amount whatever the basis.
+    expect(nw.pensions).toBe(50_000);
+  });
+
+  it("counts every pension when on", () => {
+    const nw = totals(withPension, { ...DEFAULT_NET_WORTH_BASIS, countPension: true });
+    // 40,000 + 10,000 pensions + 20,000 savings - 2,000 card = 68,000.
+    expect(nw.netWorth).toBe(68_000);
+    expect(nw.totalAssets).toBe(70_000);
+    expect(nw.leftOut).toEqual([]);
+  });
+
+  it("does not touch the scope of other accounts", () => {
+    const scope = resolveNetWorthScope(withPension, DEFAULT_NET_WORTH_BASIS);
+    expect(scope.counts("pen")).toBe(false);
+    expect(scope.counts("sipp")).toBe(false);
+    expect(scope.counts("sav")).toBe(true);
+    expect(scope.counts("cc")).toBe(true);
+  });
+
+  it("follows the history series month by month", () => {
+    const rows = [
+      { accountId: "pen", year: 2026, month: 1, value: 39_000 },
+      { accountId: "sav", year: 2026, month: 1, value: 19_000 },
+    ];
+    const accounts = withPension.slice(0, 1).concat(withPension.slice(2, 3));
+    // Off: 19,000 savings. On: 19,000 + 39,000 = 58,000.
+    expect(
+      selectNetWorthSeries(accounts, rows, DEFAULT_NET_WORTH_BASIS).map((h) => h.netWorth),
+    ).toEqual([19_000]);
+    expect(
+      selectNetWorthSeries(accounts, rows, { ...DEFAULT_NET_WORTH_BASIS, countPension: true }).map(
+        (h) => h.netWorth,
+      ),
+    ).toEqual([58_000]);
+  });
+
+  it("is named last among the items in the joined words", () => {
+    expect(joinNetWorthLeftOut(["property", "mortgage", "studentLoan", "pension"])).toBe(
+      "property, mortgage, student loan or pension",
+    );
+    expect(joinNetWorthLeftOut(["pension", "homeValueMissing"])).toBe("pension");
   });
 });
 
 describe("netWorthChoicesAvailable", () => {
   it("offers neither choice with no property, mortgage or student loan account", () => {
-    expect(netWorthChoicesAvailable([])).toEqual({ property: false, studentLoan: false });
+    expect(netWorthChoicesAvailable([])).toEqual({
+      property: false,
+      studentLoan: false,
+      pension: false,
+    });
     expect(
       netWorthChoicesAvailable([{ type: "Saving" }, { type: "Credit Card" }, { type: null }, {}]),
-    ).toEqual({ property: false, studentLoan: false });
+    ).toEqual({ property: false, studentLoan: false, pension: false });
   });
 
   it("offers the property choice for a property account or a mortgage account alone", () => {
     expect(netWorthChoicesAvailable([{ type: "Property" }])).toEqual({
       property: true,
       studentLoan: false,
+      pension: false,
     });
     expect(netWorthChoicesAvailable([{ type: "Mortgage" }])).toEqual({
       property: true,
       studentLoan: false,
+      pension: false,
     });
   });
 
@@ -304,12 +400,24 @@ describe("netWorthChoicesAvailable", () => {
     expect(netWorthChoicesAvailable([{ type: "Student Loan" }, { type: "Loan" }])).toEqual({
       property: false,
       studentLoan: true,
+      pension: false,
     });
     // A personal loan is not a student loan.
     expect(netWorthChoicesAvailable([{ type: "Loan" }]).studentLoan).toBe(false);
   });
 
   it("offers both for the worked example", () => {
-    expect(netWorthChoicesAvailable(example)).toEqual({ property: true, studentLoan: true });
+    expect(netWorthChoicesAvailable(example)).toEqual({
+      property: true,
+      studentLoan: true,
+      pension: false,
+    });
+  });
+
+  it("offers the pension choice with a pension or SIPP account, and only then", () => {
+    expect(netWorthChoicesAvailable([{ type: "Pension" }]).pension).toBe(true);
+    expect(netWorthChoicesAvailable([{ type: "SIPP" }]).pension).toBe(true);
+    // An ISA is an investment, not a pension.
+    expect(netWorthChoicesAvailable([{ type: "ISA" }]).pension).toBe(false);
   });
 });

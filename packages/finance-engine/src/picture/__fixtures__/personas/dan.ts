@@ -1,5 +1,5 @@
-import { DEFAULT_NET_WORTH_BASIS } from "../../../net-worth-basis.js";
 import { budgetEntry, taxRecord } from "../builders.js";
+import { PERSONA_NET_WORTH_BASIS } from "../types.js";
 import type { PersonaFixture } from "../types.js";
 
 /**
@@ -8,7 +8,7 @@ import type { PersonaFixture } from "../types.js";
  * (insurance, mortgage interest) are once-a-year figures filed in the year of their date.
  */
 export const dan: PersonaFixture = {
-  netWorthBasis: DEFAULT_NET_WORTH_BASIS,
+  netWorthBasis: PERSONA_NET_WORTH_BASIS,
   profile: {
     annualSalary: 46_000,
     employmentType: "employed",

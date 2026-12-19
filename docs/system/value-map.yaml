@@ -2701,11 +2701,11 @@ facts:
     verdict: holds
 
   - id: net-worth-choices
-    name: Net worth choices (count the home, count the student loan)
+    name: Net worth choices (count the home, count the student loan, count pensions)
     area: preferences
     source_of_truth:
       {
-        ref: "user_profiles.net_worth_counts_property, net_worth_counts_student_loan",
+        ref: "user_profiles.net_worth_counts_property, net_worth_counts_student_loan, net_worth_counts_pension",
         path: apps/backend/src/entities/user-profile.entity.ts,
       }
     writers:

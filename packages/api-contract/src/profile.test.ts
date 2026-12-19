@@ -16,6 +16,7 @@ import {
   TermsStatusResponse,
   UpdateChecklistRequest,
   UpdateProfileRequest,
+  UserProfileResponse,
 } from "./domains/profile.js";
 import { ERROR_CODES } from "./errors.js";
 
@@ -194,6 +195,18 @@ describe("UpdateProfileRequest", () => {
     expect(parse({ netWorthCountsStudentLoan: false })).toBe(true);
     expect(parse({ netWorthCountsProperty: null })).toBe(false);
     expect(parse({ netWorthCountsStudentLoan: "yes" })).toBe(false);
+    expect(parse({ netWorthCountsPension: true })).toBe(true);
+    expect(parse({ netWorthCountsPension: null })).toBe(false);
+  });
+
+  it("reads a missing pension choice from an older backend as counted, as it then was", () => {
+    const parsed = UserProfileResponse.pick({ netWorthCountsPension: true }).parse({});
+    expect(parsed.netWorthCountsPension).toBe(true);
+    expect(
+      UserProfileResponse.pick({ netWorthCountsPension: true }).parse({
+        netWorthCountsPension: false,
+      }).netWorthCountsPension,
+    ).toBe(false);
   });
 
   it("accepts living with family or friends, with £0 or no amount, and rejects unknown statuses", () => {

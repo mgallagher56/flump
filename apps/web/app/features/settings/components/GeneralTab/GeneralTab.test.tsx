@@ -48,19 +48,23 @@ describe("<GeneralTab />", () => {
     );
   });
 
-  it("offers only the net worth choices that apply to the accounts, and both when unknown", () => {
+  it("offers only the net worth choices that apply to the accounts, and all when unknown", () => {
     const { unmount } = render(
       <GeneralTab
         profile={DEFAULT_PROFILE}
-        netWorthChoices={{ property: false, studentLoan: true }}
+        netWorthChoices={{ property: false, studentLoan: true, pension: false }}
       />,
     );
     expect(screen.queryByLabelText(/Count property you own/)).toBeNull();
     expect(screen.getByLabelText("Count your student loan as a debt")).toBeDefined();
+    expect(screen.queryByLabelText("Count your pensions in what you own")).toBeNull();
     unmount();
     render(<GeneralTab profile={DEFAULT_PROFILE} netWorthChoices={null} />);
     expect(screen.getByLabelText(/Count property you own/)).toBeDefined();
     expect(screen.getByLabelText("Count your student loan as a debt")).toBeDefined();
+    // No saved pension choice reads as off.
+    const pension = screen.getByLabelText("Count your pensions in what you own");
+    expect(pension).toHaveProperty("checked", false);
   });
 
   it("saves a phone tab through the profile", async () => {

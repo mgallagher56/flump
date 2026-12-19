@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { DEFAULT_NET_WORTH_BASIS } from "../net-worth-basis.js";
 import { PortfolioSnapshot } from "../portfolio.js";
 import { selectNetWorthSeries } from "../snapshots.js";
 import type { SnapshotRow } from "../snapshots.js";
@@ -25,6 +24,7 @@ import {
   trapEdgeVariants,
 } from "./__fixtures__/index.js";
 import type { PersonaFixture, PersonaName } from "./__fixtures__/index.js";
+import { PERSONA_NET_WORTH_BASIS } from "./__fixtures__/types.js";
 import { buildFinancialPicture } from "./build.js";
 import { isFigureKnown } from "./figure.js";
 import { profileFactsFromProfile } from "./input.js";
@@ -74,12 +74,12 @@ function snapshot(fixture: PersonaFixture): PortfolioSnapshot {
   return new PortfolioSnapshot(fixture.accounts, fixture.details);
 }
 
-/** The saved net worth series for a persona's rows, under the default basis. */
+/** The saved net worth series for a persona's rows, under the persona's basis. */
 function seriesFor(fixture: PersonaFixture, rows = fixture.details) {
   return selectNetWorthSeries(
     fixture.accounts,
     rows as Array<SnapshotRow>,
-    DEFAULT_NET_WORTH_BASIS,
+    PERSONA_NET_WORTH_BASIS,
   );
 }
 
@@ -140,9 +140,9 @@ describe.each(NAMES)("persona %s: portfolio totals", (name) => {
   it("matches the hand-derived totals", () => {
     const snap = snapshot(fixture);
     // Net worth is account rows only: the home estimate is a Property account row (D3).
-    expect(snap.getTotalNetWorth(DEFAULT_NET_WORTH_BASIS)).toBe(p.netWorth);
-    expect(snap.getTotalAssets(DEFAULT_NET_WORTH_BASIS)).toBe(p.totalAssets);
-    expect(snap.getTotalLiabilities(DEFAULT_NET_WORTH_BASIS)).toBe(p.totalLiabilities);
+    expect(snap.getTotalNetWorth(PERSONA_NET_WORTH_BASIS)).toBe(p.netWorth);
+    expect(snap.getTotalAssets(PERSONA_NET_WORTH_BASIS)).toBe(p.totalAssets);
+    expect(snap.getTotalLiabilities(PERSONA_NET_WORTH_BASIS)).toBe(p.totalLiabilities);
     expect(snap.getTotalConsumerDebt()).toBe(p.consumerDebt);
     expect(snap.getTotalLiquidCash()).toBe(p.liquidCash);
     expect(snap.getTotalInvestments()).toBe(p.investments);
@@ -153,9 +153,9 @@ describe.each(NAMES)("persona %s: portfolio totals", (name) => {
     expect(snap.toDebtItems().map((d) => d.id)).toEqual(p.debtItemIds);
     // Net worth is always assets minus liabilities; a student loan is in neither.
     expect(
-      snap.getTotalAssets(DEFAULT_NET_WORTH_BASIS) -
-        snap.getTotalLiabilities(DEFAULT_NET_WORTH_BASIS),
-    ).toBe(snap.getTotalNetWorth(DEFAULT_NET_WORTH_BASIS));
+      snap.getTotalAssets(PERSONA_NET_WORTH_BASIS) -
+        snap.getTotalLiabilities(PERSONA_NET_WORTH_BASIS),
+    ).toBe(snap.getTotalNetWorth(PERSONA_NET_WORTH_BASIS));
   });
 
   it("has fixture budget rows that sum to the expected totals", () => {

@@ -133,6 +133,9 @@ export function applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequ
   if (body.netWorthCountsStudentLoan !== undefined) {
     profile.netWorthCountsStudentLoan = body.netWorthCountsStudentLoan;
   }
+  if (body.netWorthCountsPension !== undefined) {
+    profile.netWorthCountsPension = body.netWorthCountsPension;
+  }
   if (body.partnerMode !== undefined) {
     profile.partnerMode = body.partnerMode;
   }

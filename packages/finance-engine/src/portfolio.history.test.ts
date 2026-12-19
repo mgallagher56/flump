@@ -99,7 +99,7 @@ describe("E23 D22: current figure and history", () => {
     expect(history.map((p) => ({ month: p.month, netWorth: p.netWorth }))).toEqual(expected);
   });
 
-  it("includes property and pension, excludes student loans", () => {
+  it("includes property, leaves out pension and student loans by default", () => {
     const accounts: Array<RawAccount> = [
       { id: "prop", type: "Property", balance: 0 },
       { id: "pen", type: "Pension", balance: 0 },
@@ -110,7 +110,8 @@ describe("E23 D22: current figure and history", () => {
       { accountId: "pen", year: 2026, month: 1, value: 30_000 },
       { accountId: "sl", year: 2026, month: 1, value: -40_000 },
     ]);
-    expect(series[0]?.netWorth).toBe(230_000);
+    // 200,000 property; the 30,000 pension and the student loan are left out.
+    expect(series[0]?.netWorth).toBe(200_000);
   });
 });
 

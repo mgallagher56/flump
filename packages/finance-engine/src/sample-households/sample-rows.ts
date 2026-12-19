@@ -1,4 +1,6 @@
 import type { BudgetEntryItem } from "../ai-context-pack.js";
+import { DEFAULT_NET_WORTH_BASIS } from "../net-worth-basis.js";
+import type { NetWorthBasis } from "../net-worth-basis.js";
 import type { FinancialPictureInput } from "../picture/input.js";
 import type { TaxRecord } from "../tax-calculator.js";
 
@@ -6,6 +8,15 @@ import type { TaxRecord } from "../tax-calculator.js";
  * A sample household's saved rows: the picture input with its tax records always present (an
  * empty list for the samples), the same shape as the engine's test personas.
  */
+/**
+ * The samples' net worth basis: the app's defaults with the pension counted, so both samples keep
+ * the same GBP 40,000 net worth from different accounts (owner, 16 December 2026).
+ */
+export const SAMPLE_NET_WORTH_BASIS: Readonly<NetWorthBasis> = Object.freeze({
+  ...DEFAULT_NET_WORTH_BASIS,
+  countPension: true,
+});
+
 export type SampleHouseholdFixture = FinancialPictureInput & { taxRecords: Array<TaxRecord> };
 
 /** The essentials in a sample budget: housing, bills, food and debt payments (as the app models them). */

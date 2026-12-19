@@ -43,6 +43,11 @@ const HELD_FLAT_NOTE = "of today's net worth";
 const shape = (a: Env["assumptions"]) =>
   a.map(({ field, value, source }) => ({ field, value, source }));
 
+/** The pension choice on, for the tests of how pensions grow. */
+const WITH_PENSION = {
+  netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
+};
+
 const hasNote = (e: Env, text: string) => e.result.notes.some((n) => n.includes(text));
 
 describe("project_net_worth behaviour", () => {
@@ -56,12 +61,28 @@ describe("project_net_worth behaviour", () => {
   const oneYear = { expectedReturnPct: 5, monthlySavingGbp: 0, horizonYears: 1 };
 
   describe("growth rates", () => {
-    const fourPots = user([
+    const pots = [
       acc("cash", "Current", 10_000),
       acc("isa", "ISA", 10_000),
       acc("pen", "Pension", 10_000),
       acc("home", "Property", 100_000),
-    ]);
+    ];
+    // The pension choice on, so each kind of balance is grown.
+    const fourPots = user(pots, {
+      netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
+    });
+
+    it("leaves a pension out of the start and the growth under the default choices", async () => {
+      // Cash 10,000 x 1.04 = 10,400; investments 10,500; home 102,500; the pension is not counted.
+      // Net worth: 120,000 at the start; 10,400 + 10,500 + 102,500 = 123,400 after a year.
+      h = await connectTestClient(user(pots));
+      const e = await call({ ...oneYear, responseFormat: "detailed" });
+      expect(e.result.startingNetWorthGbp).toBe(120_000);
+      expect(e.result.endBaselineNetWorthGbp).toBe(123_400);
+      expect(hasNote(e, "Pensions are not counted in net worth")).toBe(true);
+      // Nothing is held flat: the pension is out of the model as well as the start.
+      expect(hasNote(e, HELD_FLAT_NOTE)).toBe(false);
+    });
 
     it("grows each balance for a year at the stated default rates", async () => {
       // Cash 10,000 x 1.04 = 10,400; investments 10,000 x 1.05 = 10,500 (the return supplied);
@@ -124,6 +145,7 @@ describe("project_net_worth behaviour", () => {
       // Net worth 1,040 + 1,278 = 2,318.
       h = await connectTestClient(
         user([acc("cash", "Current", 1000)], {
+          ...WITH_PENSION,
           baseline: { ...emptyUser.baseline, annualGrossSalary: 24_000, pensionContributionPct: 5 },
         }),
       );
@@ -215,11 +237,27 @@ describe("project_net_worth behaviour", () => {
       // salary is asked for. Saving is supplied, so nothing else is missing.
       h = await connectTestClient(
         user([acc("cash", "Current", 1000)], {
+          ...WITH_PENSION,
           profileFacts: { ...profileFactsFromProfile(null), pensionPercent: 5 },
         }),
       );
       const e = await call(oneYear);
       expect(e.missing.map((m) => m.field)).toEqual(["salary"]);
+    });
+
+    it("adds no contribution and asks for no salary while pensions are left out", async () => {
+      // The default choices: the pension is not in net worth, so neither are its contributions.
+      // Cash 1,000 x 1.04 = 1,040 after a year, and nothing for the pension.
+      h = await connectTestClient(
+        user([acc("cash", "Current", 1000)], {
+          baseline: { ...emptyUser.baseline, annualGrossSalary: 24_000, pensionContributionPct: 5 },
+          profileFacts: { ...profileFactsFromProfile(null), pensionPercent: 5 },
+        }),
+      );
+      const e = await call({ ...oneYear, responseFormat: "detailed" });
+      expect(e.result.points[1]?.pensionGbp).toBe(0);
+      expect(e.result.endBaselineNetWorthGbp).toBe(1040);
+      expect(e.missing.map((m) => m.field)).not.toContain("salary");
     });
 
     it("asks for the salary once when both the take-home line and the pension rate need it", async () => {
@@ -293,7 +331,7 @@ describe("project_net_worth behaviour", () => {
   });
 
   describe("notes on what the estimate leaves out", () => {
-    const notCounted = { countProperty: false, countStudentLoan: false };
+    const notCounted = { countProperty: false, countStudentLoan: false, countPension: true };
 
     it("notes a home left out of net worth by the user's choice", async () => {
       h = await connectTestClient(
@@ -328,7 +366,7 @@ describe("project_net_worth behaviour", () => {
     it("adds no property note when property is counted", async () => {
       h = await connectTestClient(
         user([acc("home", "Property", 300_000), acc("cash", "Current", 1000)], {
-          netWorthBasis: { countProperty: true, countStudentLoan: false },
+          netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
         }),
       );
       expect(hasNote(await call(oneYear), PROPERTY_NOTE)).toBe(false);
@@ -346,7 +384,7 @@ describe("project_net_worth behaviour", () => {
     it("adds no student loan note when the loan is counted", async () => {
       h = await connectTestClient(
         user([acc("cash", "Current", 1000), acc("sl", "Student Loan", 25_000)], {
-          netWorthBasis: { countProperty: true, countStudentLoan: true },
+          netWorthBasis: { countProperty: true, countStudentLoan: true, countPension: true },
         }),
       );
       expect(hasNote(await call(oneYear), STUDENT_LOAN_NOTE)).toBe(false);
@@ -357,7 +395,7 @@ describe("project_net_worth behaviour", () => {
         user(
           [acc("mort", "Mortgage", 100_000, { interestRate: 4 }), acc("cash", "Current", 1000)],
           {
-            netWorthBasis: { countProperty: true, countStudentLoan: false },
+            netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
           },
         ),
       );
@@ -376,7 +414,7 @@ describe("project_net_worth behaviour", () => {
       // A counted £25,000 student loan is not modelled, so -£25,000 is held flat.
       h = await connectTestClient(
         user([acc("cash", "Current", 1000), acc("sl", "Student Loan", 25_000)], {
-          netWorthBasis: { countProperty: true, countStudentLoan: true },
+          netWorthBasis: { countProperty: true, countStudentLoan: true, countPension: true },
         }),
       );
       const e = await call(oneYear);

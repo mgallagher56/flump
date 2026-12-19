@@ -87,6 +87,7 @@ export function toMcpInputWire(raw: BuildContextPackInput, anonymise: boolean): 
     netWorthBasis: {
       countProperty: input.netWorthBasis.countProperty,
       countStudentLoan: input.netWorthBasis.countStudentLoan,
+      countPension: input.netWorthBasis.countPension,
     },
     accounts: (input.accounts ?? []).map((a) =>
       defined({

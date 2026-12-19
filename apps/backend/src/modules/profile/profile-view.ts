@@ -188,6 +188,7 @@ export function formatProfileRow(profile: UserProfile) {
     // Net worth choices: the column defaults, so a just-inserted entity shows the same values.
     netWorthCountsProperty: profile.netWorthCountsProperty ?? true,
     netWorthCountsStudentLoan: profile.netWorthCountsStudentLoan ?? false,
+    netWorthCountsPension: profile.netWorthCountsPension ?? false,
     partnerMode: profile.partnerMode ?? false,
     annualSalary:
       profile.annualSalary !== null && profile.annualSalary !== undefined
@@ -364,5 +365,6 @@ export const PROFILE_UPDATE_DEFAULTS = (userId: string): Partial<UserProfile> =>
   onboardingCompleted: false,
   netWorthCountsProperty: true,
   netWorthCountsStudentLoan: false,
+  netWorthCountsPension: false,
   partnerMode: false,
 });

@@ -208,6 +208,13 @@ export class UserProfile {
   })
   netWorthCountsStudentLoan: boolean;
 
+  /** Net worth choice: count pension accounts as an asset (default off, owner 19 Dec 2026). */
+  @Column({
+    name: "net_worth_counts_pension",
+    default: false,
+  })
+  netWorthCountsPension: boolean;
+
   /** Preference: show sole/joint ownership and share controls across accounts, debts and budget. */
   @Column({
     name: "partner_mode",

@@ -43,6 +43,7 @@ describe("response shapes", () => {
         "monthlyOtherOutgoings",
         "monthlyTakeHome",
         "mortgageType",
+        "netWorthCountsPension",
         "netWorthCountsProperty",
         "netWorthCountsStudentLoan",
         "onboardingCompleted",

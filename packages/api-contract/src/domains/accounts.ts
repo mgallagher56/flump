@@ -499,7 +499,11 @@ export const ResolvedAccountDto = z.strictObject({
 });
 export type ResolvedAccountDto = z.infer<typeof ResolvedAccountDto>;
 
-/** finance-engine `NetWorthLeftOut`. */
+/**
+ * finance-engine `ContextPackLeftOut`: every `NetWorthLeftOut` but "pension". The list is closed,
+ * so a new value would break apps built before it; a left-out pension is read from
+ * `netWorthBasis.countPension` instead.
+ */
 export const NetWorthLeftOut = z.enum(["property", "mortgage", "studentLoan", "homeValueMissing"]);
 export type NetWorthLeftOut = z.infer<typeof NetWorthLeftOut>;
 

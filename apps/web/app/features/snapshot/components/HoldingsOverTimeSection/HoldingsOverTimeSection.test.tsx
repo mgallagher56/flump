@@ -29,7 +29,11 @@ const details = [9, 10].flatMap((m) => [
   row("o", m, 500),
 ]);
 const holdings = selectHoldingsOverTime(
-  selectSavedNetWorthSeries(accounts, details, "2026-11", DEFAULT_NET_WORTH_BASIS),
+  // The pension choice on, so the pension is one of the holdings drawn.
+  selectSavedNetWorthSeries(accounts, details, "2026-11", {
+    ...DEFAULT_NET_WORTH_BASIS,
+    countPension: true,
+  }),
   accounts,
 );
 

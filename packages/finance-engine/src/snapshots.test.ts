@@ -180,10 +180,10 @@ describe("selectNetWorthSeries currentBalances (the current month equals the pic
     row("loan", 2026, 9, 20_500),
   ];
   const bases: Array<NetWorthBasis> = [
-    { countProperty: true, countStudentLoan: false },
-    { countProperty: true, countStudentLoan: true },
-    { countProperty: false, countStudentLoan: false },
-    { countProperty: false, countStudentLoan: true },
+    { countProperty: true, countStudentLoan: false, countPension: true },
+    { countProperty: true, countStudentLoan: true, countPension: true },
+    { countProperty: false, countStudentLoan: false, countPension: true },
+    { countProperty: false, countStudentLoan: true, countPension: true },
   ];
   const pictureNetWorth = (b: NetWorthBasis) =>
     buildFinancialPicture(
@@ -292,8 +292,8 @@ describe("selectNetWorthSeries counts only the user's share of a joint account (
   });
 
   it.each([
-    { countProperty: true, countStudentLoan: false },
-    { countProperty: false, countStudentLoan: false },
+    { countProperty: true, countStudentLoan: false, countPension: true },
+    { countProperty: false, countStudentLoan: false, countPension: true },
   ])("the last History point equals the dashboard net worth (%o)", (b) => {
     const s = selectNetWorthSeries(saved, earlier, b, {
       through: "2026-11",

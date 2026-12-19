@@ -31,7 +31,7 @@ export const MAX_EVENTS = 10;
 
 /** Neutral notes for what the user's net worth choices leave out of the estimate. */
 function netWorthBasisLeavesOutNotes(
-  basis: { countProperty: boolean; countStudentLoan: boolean },
+  basis: { countProperty: boolean; countStudentLoan: boolean; countPension: boolean },
   leftOut: ReadonlyArray<NetWorthLeftOut>,
 ): Array<string> {
   const notes: Array<string> = [];
@@ -43,6 +43,11 @@ function netWorthBasisLeavesOutNotes(
   if (!basis.countStudentLoan && leftOut.includes("studentLoan")) {
     notes.push(
       "Student loans are not counted in net worth under the user's choices, so they are left out of the estimate.",
+    );
+  }
+  if (!basis.countPension && leftOut.includes("pension")) {
+    notes.push(
+      "Pensions are not counted in net worth under the user's choices, so they are left out of the estimate.",
     );
   }
   if (leftOut.includes("homeValueMissing")) {
@@ -205,13 +210,18 @@ export const projectNetWorth = defineFlumpTool({
       );
     }
 
+    // Pensions only when net worth counts them (the user's choice), as on every page: a pension
+    // left out is neither a starting balance nor grown, and its contributions are not added.
+    const countPension = m.basis.countPension;
     // Without a saved salary the pounds are not known, so no contribution is added to the
     // projection (never an invented amount). When a rate above 0% is saved, the agent is told the
     // contribution is left out and asked for the salary (system audit leftovers, item 1).
-    const pensionFromSalary = contributionMonthlyFromPercent(base?.pensionContributionPct, {
-      annualSalary: base?.annualGrossSalary,
-    });
-    const salaryAsk = askSalaryForPension(m.raw);
+    const pensionFromSalary = countPension
+      ? contributionMonthlyFromPercent(base?.pensionContributionPct, {
+          annualSalary: base?.annualGrossSalary,
+        })
+      : null;
+    const salaryAsk = countPension ? askSalaryForPension(m.raw) : null;
     if (salaryAsk && !missing.some((x) => x.field === salaryAsk.field)) {
       missing.push(salaryAsk);
     }
@@ -245,7 +255,7 @@ export const projectNetWorth = defineFlumpTool({
     const forecast = calculateForecast({
       initialCashGbp: s.getTotalLiquidCash(),
       initialIsaGbp: s.getTotalInvestments(),
-      initialPensionGbp: s.getTotalPensions(),
+      initialPensionGbp: countPension ? s.getTotalPensions() : 0,
       initialDebtGbp: s.getTotalConsumerDebt(),
       initialPropertyEquityGbp: equity,
       monthlySavingsGbp: saving,

@@ -427,8 +427,10 @@ describe("simulate tools v2", () => {
     it("asks for the salary when a pension rate is saved without one, and adds no contribution", async () => {
       // 5% saved, no salary: the pounds cannot be worked out, so none is added and the agent is
       // told why (system audit leftovers, item 1), never a silent £0.
+      // The pension choice on: with pensions left out, no contribution is wanted at all.
       h = await connectTestClient({
         ...emptyUser,
+        netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
         baseline: { ...emptyUser.baseline, pensionContributionPct: 5, annualGrossSalary: 0 },
         profileFacts: { ...profileFactsFromProfile(null), pensionPercent: 5 },
       });
@@ -498,7 +500,7 @@ describe("simulate tools v2", () => {
       h = await connectTestClient({
         ...emptyUser,
         accounts,
-        netWorthBasis: { countProperty: false, countStudentLoan: false },
+        netWorthBasis: { countProperty: false, countStudentLoan: false, countPension: true },
       });
       const e = await callResult(projectNetWorthResult, h, "project_net_worth", {
         expectedReturnPct: 5,
@@ -515,7 +517,7 @@ describe("simulate tools v2", () => {
       h = await connectTestClient({
         ...emptyUser,
         accounts,
-        netWorthBasis: { countProperty: true, countStudentLoan: false },
+        netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
       });
       const counted = await callResult(projectNetWorthResult, h, "project_net_worth", {
         expectedReturnPct: 5,
@@ -534,7 +536,7 @@ describe("simulate tools v2", () => {
           { id: "cash", name: "Current", type: "Current", balance: 10_000 },
           { id: "sl", name: "Student loan", type: "Student Loan", balance: 25_000 },
         ],
-        netWorthBasis: { countProperty: true, countStudentLoan: true },
+        netWorthBasis: { countProperty: true, countStudentLoan: true, countPension: true },
       });
       const e = await callResult(projectNetWorthResult, h, "project_net_worth", {
         expectedReturnPct: 5,

@@ -1367,14 +1367,19 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     );
 
   describe("net worth choices", () => {
-    it("a new profile has today's defaults: property counts, student loans do not", async () => {
+    it("a new profile has the defaults: property counts, student loans and pensions do not", async () => {
       const view = await profiles().getProfile(USER_A);
       expect(view).toMatchObject({
         netWorthCountsProperty: true,
         netWorthCountsStudentLoan: false,
+        netWorthCountsPension: false,
       });
       const row = await repo(UserProfile).findOneByOrFail({ userId: USER_A });
-      expect(row).toMatchObject({ netWorthCountsProperty: true, netWorthCountsStudentLoan: false });
+      expect(row).toMatchObject({
+        netWorthCountsProperty: true,
+        netWorthCountsStudentLoan: false,
+        netWorthCountsPension: false,
+      });
     });
 
     it("an update creating the profile also gets the defaults", async () => {
@@ -1382,6 +1387,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       expect(view).toMatchObject({
         netWorthCountsProperty: true,
         netWorthCountsStudentLoan: false,
+        netWorthCountsPension: false,
       });
     });
 
@@ -1392,6 +1398,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       expect(one).toMatchObject({ netWorthCountsProperty: true, netWorthCountsStudentLoan: true });
       const two = await service.updateProfile(USER_A, { netWorthCountsProperty: false });
       expect(two).toMatchObject({ netWorthCountsProperty: false, netWorthCountsStudentLoan: true });
+      const three = await service.updateProfile(USER_A, { netWorthCountsPension: true });
+      expect(three).toMatchObject({
+        netWorthCountsProperty: false,
+        netWorthCountsStudentLoan: true,
+        netWorthCountsPension: true,
+      });
       // An unrelated update leaves both alone.
       await service.updateProfile(USER_A, { firstName: "Again" });
       expect(await service.getProfile(USER_A)).toMatchObject({
@@ -1405,12 +1417,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       await service.updateProfile(USER_A, {
         netWorthCountsProperty: false,
         netWorthCountsStudentLoan: true,
+        netWorthCountsPension: true,
       });
       const { profile } = await service.resetFinancialData(USER_A);
       expect(profile).toMatchObject({
         hasResetFinancialData: true,
         netWorthCountsProperty: false,
         netWorthCountsStudentLoan: true,
+        netWorthCountsPension: true,
       });
     });
 

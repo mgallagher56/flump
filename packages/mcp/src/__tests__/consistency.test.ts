@@ -153,10 +153,10 @@ describe.each(NAMES)("persona %s: MCP resources match the financial picture", (n
 });
 
 const BASES: Array<NetWorthBasis> = [
-  { countProperty: true, countStudentLoan: false },
-  { countProperty: true, countStudentLoan: true },
-  { countProperty: false, countStudentLoan: false },
-  { countProperty: false, countStudentLoan: true },
+  { countProperty: true, countStudentLoan: false, countPension: true },
+  { countProperty: true, countStudentLoan: true, countPension: true },
+  { countProperty: false, countStudentLoan: false, countPension: true },
+  { countProperty: false, countStudentLoan: true, countPension: true },
 ];
 
 const month = (p: { month: string }) => p.month;
@@ -376,7 +376,7 @@ describe("overdrawn current account only: the pack and get_debt_overview agree",
   const input = {
     baseline: BASELINE,
     profileFacts: PERSONAS[NAMES[0] as PersonaName].fixture.profile,
-    netWorthBasis: { countProperty: true, countStudentLoan: false },
+    netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
     accounts: [{ id: "cur", name: "Current", type: "Current", balance: -500 }],
     accountDetails: [],
     budgetEntries: [],
@@ -402,7 +402,7 @@ describe("BU-3 worked example: the AI tools give the Dashboard's left over and B
   const input = {
     baseline: BASELINE,
     profileFacts: PERSONAS[NAMES[0] as PersonaName].fixture.profile,
-    netWorthBasis: { countProperty: true, countStudentLoan: false },
+    netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
     accounts: [
       { id: "cur", name: "Current", type: "Current", balance: 6000 },
       {
@@ -540,7 +540,7 @@ function linkedInput(annualSalary: number | null) {
       housingStatus: "renting" as const,
       monthlyHousingCost: 850,
     },
-    netWorthBasis: { countProperty: true, countStudentLoan: false },
+    netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
     accounts: [{ id: "cur", name: "Current", type: "Current", balance: 5000 }],
     accountDetails: [],
     budgetEntries: [

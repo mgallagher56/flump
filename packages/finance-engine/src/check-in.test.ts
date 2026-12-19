@@ -442,6 +442,8 @@ describe("done steps", () => {
 
 describe("summary", () => {
   const steps = buildCheckInSteps(accounts, details, MONTH);
+  // The workings below count the pension, so they run with the pension choice on.
+  const withPension = { ...DEFAULT_NET_WORTH_BASIS, countPension: true };
   const answer = (id: string, value: number, source: "manual" | "confirmed" | "calculated") => ({
     accountId: id,
     value,
@@ -454,14 +456,7 @@ describe("summary", () => {
       v: answer("v", 7600, "confirmed"),
       m: answer("m", 185_999.56, "calculated"),
     };
-    const summary = buildCheckInSummary(
-      steps,
-      answers,
-      accounts,
-      details,
-      MONTH,
-      DEFAULT_NET_WORTH_BASIS,
-    );
+    const summary = buildCheckInSummary(steps, answers, accounts, details, MONTH, withPension);
     // Savings is a confirmed No change, and the kept calculated mortgage is within £1 of its
     // saved balance (£186,000), so only the typed current account is listed.
     expect(summary.changed.map((c) => [c.name, c.value, c.calculated])).toEqual([
@@ -470,7 +465,7 @@ describe("summary", () => {
     expect(summary.previousMonth).toBe("2026-10");
     // Against October: current +140, savings +220, mortgage 550.44 less owed; accounts not yet
     // checked in count at their saved balance (pension +900, car loan 210 less owed): +2,020.44.
-    // The student loan is outside the default basis.
+    // The student loan is outside this basis.
     expect(summary.change).toBeCloseTo(2020.44, 2);
     expect(summary.netWorth).toBeCloseTo(3500 + 7600 + 96_000 - 185_999.56 - 8400, 2);
   });
@@ -480,14 +475,7 @@ describe("summary", () => {
     const answers = Object.fromEntries(
       steps.map((s) => [s.accountId, answerValue(s, { kind: "noChange" })!]),
     );
-    const summary = buildCheckInSummary(
-      steps,
-      answers,
-      accounts,
-      details,
-      MONTH,
-      DEFAULT_NET_WORTH_BASIS,
-    );
+    const summary = buildCheckInSummary(steps, answers, accounts, details, MONTH, withPension);
     // Nothing the user changed, so nothing is listed; the net worth line still compares with
     // October's records.
     expect(summary.changed).toEqual([]);
@@ -724,13 +712,22 @@ describe("the list form (any month)", () => {
       ...list,
       { id: LOAN, name: "Student loan", type: "Student Loan", balance: -25_000 },
     ];
-    const outside = (basis: { countProperty: boolean; countStudentLoan: boolean }) =>
+    const outside = (basis: {
+      countProperty: boolean;
+      countStudentLoan: boolean;
+      countPension: boolean;
+    }) =>
       buildCheckInRows(withLoan, [], "2026-11", "2026-11", basis)
         .filter((x) => x.outsideNetWorth)
         .map((x) => x.accountId);
     expect(outside(DEFAULT_NET_WORTH_BASIS)).toEqual([LOAN]);
-    expect(outside({ countProperty: true, countStudentLoan: true })).toEqual([]);
-    expect(outside({ countProperty: false, countStudentLoan: false })).toEqual([MORTGAGE, LOAN]);
+    expect(outside({ countProperty: true, countStudentLoan: true, countPension: true })).toEqual(
+      [],
+    );
+    expect(outside({ countProperty: false, countStudentLoan: false, countPension: true })).toEqual([
+      MORTGAGE,
+      LOAN,
+    ]);
   });
 
   describe("buildSnapshotPayload", () => {

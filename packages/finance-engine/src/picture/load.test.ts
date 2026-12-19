@@ -110,7 +110,7 @@ describe("profileFromFacts", () => {
       monthlyHousingCost: 1100,
       propertyOwnershipShare: null,
     };
-    const basis = { countProperty: false, countStudentLoan: true };
+    const basis = { countProperty: false, countStudentLoan: true, countPension: true };
     const profile = profileFromFacts(facts, basis);
     expect(profileFactsFromProfile(profile)).toEqual(facts);
     expect(netWorthBasisFromProfile(profile)).toEqual(basis);
@@ -195,9 +195,12 @@ describe("profileFromFacts: what it writes", () => {
   });
 
   it("writes only the basis when there are no facts", () => {
-    expect(profileFromFacts(null, { countProperty: true, countStudentLoan: false })).toEqual({
+    expect(
+      profileFromFacts(null, { countProperty: true, countStudentLoan: false, countPension: true }),
+    ).toEqual({
       netWorthCountsProperty: true,
       netWorthCountsStudentLoan: false,
+      netWorthCountsPension: true,
     });
   });
 

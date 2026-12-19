@@ -120,7 +120,7 @@ export const HoldingsAndDebts: Story = {
   args: {
     accounts: HOLDINGS_ACCOUNTS,
     accountDetails: holdingsDetails(HOLDINGS_MONTHS),
-    basis: { countProperty: true, countStudentLoan: true },
+    basis: { countProperty: true, countStudentLoan: true, countPension: true },
   },
   globals: { theme: "light" },
   play: async ({ canvasElement }) => {

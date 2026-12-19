@@ -113,13 +113,13 @@ describe("the hero's change line (characterisation)", () => {
 
   it("follows the property choice on both sides", () => {
     // Property off leaves out the home and its mortgage: today 1,500, October 1,200: £300.
-    const basis = { countProperty: false, countStudentLoan: false };
+    const basis = { countProperty: false, countStudentLoan: false, countPension: true };
     expect(heroChange([...AUGUST, ...OCTOBER], { basis })?.text).toBe("£300 since October");
   });
 
   it("follows the student loan choice on both sides", () => {
     // Loan counted: today 121,500 - 19,800 = 101,700; October 120,700 - 19,900 = 100,800: £900.
-    const basis = { countProperty: true, countStudentLoan: true };
+    const basis = { countProperty: true, countStudentLoan: true, countPension: true };
     expect(heroChange([...AUGUST, ...OCTOBER], { basis })?.text).toBe("£900 since October");
   });
 

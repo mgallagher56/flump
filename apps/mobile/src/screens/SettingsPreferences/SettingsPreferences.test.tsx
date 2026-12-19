@@ -42,6 +42,9 @@ async function preferencesPage(
 const patchProfile = (profile: AppProfile, body: unknown, extra: Partial<AppProfile> = {}) =>
   Object.assign({}, profile, body, extra);
 
+const pensionSwitch = () =>
+  screen.getByRole("switch", { name: "Count your pensions in what you own" });
+
 /** Lets every read answer and the screen hear of it, inside act. */
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 /** The flags read answers after the profile's: lets both arrive. */
@@ -209,6 +212,56 @@ describe("SettingsPreferences", () => {
       screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }).props
         .accessibilityState.checked,
     ).toBe(false);
+  });
+
+  it("pensions are left out by default; turning the pension switch on counts them on Home", async () => {
+    const h = household([
+      { name: "Current account", type: "Current", balance: 3400, oct: 3360 },
+      { name: "Workplace pension", type: "Pension", balance: 40_000, oct: 39_500 },
+    ]);
+    // What a backend with the pension choice sends for someone who has not turned it on.
+    h.profile.netWorthCountsPension = false;
+    const api = fakeApi(
+      routes(h, {
+        "PATCH /user-profile": (body) =>
+          patchProfile(h.profile, body, { updatedAt: "2026-11-20T12:05:00.000Z" }),
+      }),
+    );
+    const { ui } = withApi(
+      <>
+        <Home
+          onSignOut={jest.fn()}
+          onOpenCheckIn={jest.fn()}
+          onOpenHistory={jest.fn()}
+          onOpenAccounts={jest.fn()}
+          onChangeWhatCounts={jest.fn()}
+          onAddAccount={jest.fn()}
+          onAddEstimate={jest.fn()}
+          onAddBudget={jest.fn()}
+          onAddSpending={jest.fn()}
+          onOpenSetupStep={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          now={NOW}
+        />
+        <SettingsPreferences {...props()} />
+      </>,
+      api.client,
+    );
+    await render(ui);
+    await settle();
+    // 3,400 in the current account; the 40,000 pension is left out.
+    expect(within(screen.getByTestId("home-hero")).getByText("£3,400")).toBeOnTheScreen();
+    expect(screen.getByText("Not counting your pension.")).toBeOnTheScreen();
+    expect(pensionSwitch().props.accessibilityState.checked).toBe(false);
+
+    await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(pensionSwitch());
+    await settle();
+
+    expect(patches(api).map((p) => p.body)).toEqual([{ netWorthCountsPension: true }]);
+    // 3,400 + 40,000.
+    expect(within(screen.getByTestId("home-hero")).getByText("£43,400")).toBeOnTheScreen();
+    expect(screen.queryByText("Not counting your pension.")).toBeNull();
+    expect(pensionSwitch().props.accessibilityState.checked).toBe(true);
   });
 
   it("a net worth switch moves the hero but not the strip's What you owe, which is consumer debt only", async () => {

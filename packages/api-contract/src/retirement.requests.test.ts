@@ -142,6 +142,7 @@ describe("agent change set schemas (retirement_plan, profile_finance)", () => {
       ["partnerMode", true],
       ["netWorthCountsProperty", false],
       ["netWorthCountsStudentLoan", false],
+      ["netWorthCountsPension", true],
       // Unused: the mortgage account holds the repayment type the mortgage page reads and writes.
       ["mortgageType", "interest-only"],
     ] as const) {

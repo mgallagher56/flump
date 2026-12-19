@@ -209,9 +209,13 @@ export const UpdateProfileRequest = z.strictObject({
   housingStatus: HousingStatus.nullish(),
   monthlyHousingCost: Money.nullish(),
   monthlyOtherOutgoings: Money.nullish(),
-  /** Net worth choices: count property less its mortgage; count student loans as a debt. */
+  /**
+   * Net worth choices: count property less its mortgage; count student loans as a debt; count
+   * pensions as an asset.
+   */
   netWorthCountsProperty: z.boolean().optional(),
   netWorthCountsStudentLoan: z.boolean().optional(),
+  netWorthCountsPension: z.boolean().optional(),
   /** Preference: show sole/joint ownership and share controls across accounts, debts and budget. */
   partnerMode: z.boolean().optional(),
   /** Phone bottom bar: the three middle tabs (null = the default three). */
@@ -300,6 +304,7 @@ const REFUSED_PROFILE_FIELDS = {
   checkInDay: refused,
   netWorthCountsProperty: refused,
   netWorthCountsStudentLoan: refused,
+  netWorthCountsPension: refused,
   // Unused: the mortgage account holds the repayment type the mortgage page reads and writes.
   mortgageType: refused,
   partnerMode: refused,
@@ -445,6 +450,11 @@ export const UserProfileDto = z.strictObject({
   netWorthCountsProperty: z.boolean(),
   /** Net worth choice: student loans count as a debt (default false, D-5-B). */
   netWorthCountsStudentLoan: z.boolean(),
+  /**
+   * Net worth choice: pension accounts count as an asset (saved default false, owner 19 Dec
+   * 2026). The reader's default is true: a backend from before the choice counted every pension.
+   */
+  netWorthCountsPension: z.boolean().default(true),
   /** Preference: show sole/joint ownership and share controls across accounts, debts and budget. */
   partnerMode: z.boolean().default(false),
   /**
@@ -671,6 +681,8 @@ export const AccountExportProfile = z.strictObject({
   lastActiveAt: ExportTimestamp,
   netWorthCountsProperty: z.boolean(),
   netWorthCountsStudentLoan: z.boolean(),
+  /** True when missing: an export from before the choice counted every pension. */
+  netWorthCountsPension: z.boolean().default(true),
   partnerMode: z.boolean().default(false),
   createdAt: ExportTimestamp,
   updatedAt: ExportTimestamp,

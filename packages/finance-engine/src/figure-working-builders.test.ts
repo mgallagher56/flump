@@ -207,7 +207,11 @@ describe("all FigureWorking builders beside real engine functions", () => {
       ],
       [],
     );
-    const nw = selectNetWorth(snapshot, { countProperty: true, countStudentLoan: false });
+    const nw = selectNetWorth(snapshot, {
+      countProperty: true,
+      countStudentLoan: false,
+      countPension: true,
+    });
     expect(nw.netWorth).toBe(149_500);
     expect(nw.totalAssets).toBe(225_000);
     expect(nw.totalLiabilities).toBe(75_500);
@@ -1350,7 +1354,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
           isSalarySacrifice: false,
           monthlyTakeHome: null,
         },
-        netWorthBasis: { countProperty: true, countStudentLoan: false },
+        netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
         accounts: [
           { id: "m1", name: "Main mortgage", type: "Mortgage", balance: -110_000 },
           { id: "p1", name: "Workplace pension", type: "Pension", balance: 50_000 },
@@ -1692,7 +1696,11 @@ describe("all FigureWorking builders beside real engine functions", () => {
             [],
           );
 
-          const nw = selectNetWorth(snap, { countProperty: true, countStudentLoan: false });
+          const nw = selectNetWorth(snap, {
+            countProperty: true,
+            countStudentLoan: false,
+            countPension: true,
+          });
           expectSumMatches(nw.workings.netWorth, nw.netWorth);
           expectSumMatches(nw.workings.totalAssets, nw.totalAssets);
           expectSumMatches(nw.workings.totalLiabilities, nw.totalLiabilities);

@@ -412,7 +412,7 @@ flowchart LR
   g_net_worth{{"Net worth today"}}
   f_account_balance ==> g_net_worth
   f_ownership_share ==> g_net_worth
-  f_net_worth_choices(["Net worth choices (count the home, count the student loan)"])
+  f_net_worth_choices(["Net worth choices (count the home, count the student loan, count pensions)"])
   f_net_worth_choices ==> g_net_worth
   f_home_value(["Value of a property"])
   f_home_value ==> g_net_worth
@@ -777,7 +777,7 @@ flowchart LR
   f_partner_mode -.-> s_savings
   f_partner_mode -.-> s_budget
   f_partner_mode -.-> s_mobile_account_form
-  f_net_worth_choices(["Net worth choices (count the home, count the student loan)"])
+  f_net_worth_choices(["Net worth choices (count the home, count the student loan, count pensions)"])
   s_settings --> f_net_worth_choices
   s_mobile_settings --> f_net_worth_choices
   f_net_worth_choices -.-> s_picture

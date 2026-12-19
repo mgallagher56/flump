@@ -61,10 +61,18 @@ describe("app.accounts.history loader", () => {
       accountDetails: [],
       userProfile: { netWorthCountsProperty: false, netWorthCountsStudentLoan: true },
     });
-    expect((await run()).basis).toEqual({ countProperty: false, countStudentLoan: true });
+    expect((await run()).basis).toEqual({
+      countProperty: false,
+      countStudentLoan: true,
+      countPension: false,
+    });
 
     loadWorkspaceSnapshot.mockResolvedValue({ accounts, accountDetails: [], userProfile: null });
-    expect((await run()).basis).toEqual({ countProperty: true, countStudentLoan: false });
+    expect((await run()).basis).toEqual({
+      countProperty: true,
+      countStudentLoan: false,
+      countPension: false,
+    });
   });
 
   it("passes the latest completed check-in month, and null when there is none or it is unknown (CH-3)", async () => {

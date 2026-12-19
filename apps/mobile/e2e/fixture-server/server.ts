@@ -1010,7 +1010,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
             monthlySavingsContributions: 0,
             weightedSavingsRate: null,
             monthlyHistory: [],
-            netWorthBasis: { countProperty: true, countStudentLoan: false },
+            netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
             netWorthLeavesOut: [],
             accounts: [],
           },

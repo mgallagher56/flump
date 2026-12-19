@@ -14,7 +14,7 @@ const raw: BuildContextPackInput = {
     userId: "user_real",
     monthlyTakeHomeOverride: undefined,
   },
-  netWorthBasis: { countProperty: true, countStudentLoan: false },
+  netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
   accounts: [
     {
       id: "acc-1",

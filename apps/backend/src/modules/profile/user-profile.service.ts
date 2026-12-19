@@ -179,6 +179,7 @@ export class UserProfileService implements ProfileLifecycle {
       onboardingCompleted: false,
       netWorthCountsProperty: true,
       netWorthCountsStudentLoan: false,
+      netWorthCountsPension: false,
       partnerMode: false,
     });
 

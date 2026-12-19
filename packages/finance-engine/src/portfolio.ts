@@ -6,7 +6,7 @@ import {
 import type { AccountCategory } from "./account-category.js";
 import { applyAccountShare, resolveAccountSharePercent } from "./joint-share.js";
 import type { AccountOwnership, AccountShareInput } from "./joint-share.js";
-import { countsTowardNetWorth } from "./net-worth-basis.js";
+import { countsTowardNetWorth, DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
 import type { NetWorthBasis } from "./net-worth-basis.js";
 import type { DebtItem, DebtType } from "./types.js";
 
@@ -91,7 +91,7 @@ export interface ResolvedAccount {
   nominalBalance: number;
   /**
    * Signed contribution to net worth under DEFAULT_NET_WORTH_BASIS: real sign for assets, -owed
-   * for liabilities, 0 for student loans. Totals use the user's basis instead.
+   * for liabilities, 0 for student loans and pensions. Totals use the user's basis instead.
    */
   netWorthBalance: number;
   latestBalance: number; // Same as nominalBalance
@@ -251,8 +251,11 @@ export class PortfolioSnapshot {
 
       // Assets keep their real sign (C-15); liabilities are normalised by type.
       const nominalBalance = isAsset ? currentValue : Math.abs(currentValue);
-      const netWorthBalance =
-        category === "studentLoans" ? 0 : isLiability ? -nominalBalance : nominalBalance;
+      const netWorthBalance = !countsTowardNetWorth(category, DEFAULT_NET_WORTH_BASIS)
+        ? 0
+        : isLiability
+          ? -nominalBalance
+          : nominalBalance;
       const overdrawnAmount = isAsset && currentValue < 0 ? -currentValue : 0;
       const interestRate = Number(acc.interestRate) || 0;
       const interestRateKnown = hasStoredNumber(acc.interestRate);

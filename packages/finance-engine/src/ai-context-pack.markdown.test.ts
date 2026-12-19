@@ -104,7 +104,7 @@ describe("context pack Markdown: net worth", () => {
       totalInvestments: 10_000,
       totalPensions: 35_000,
       homeEstimate: 0,
-      netWorthBasis: { countProperty: true, countStudentLoan: false },
+      netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
     });
     expect(md).toContain(
       "- **What you own:** £50,000 (cash you can get at quickly: £5,000, investments: £10,000, pensions: £35,000)\n",
@@ -118,7 +118,7 @@ describe("context pack Markdown: net worth", () => {
       totalInvestments: 10_000,
       totalPensions: 35_000,
       homeEstimate: 200_000,
-      netWorthBasis: { countProperty: true, countStudentLoan: false },
+      netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
     });
     expect(md).toContain("pensions: £35,000, Home (your estimate): £200,000)\n- **What you owe:**");
   });
@@ -129,7 +129,7 @@ describe("context pack Markdown: net worth", () => {
       totalConsumerDebt: 3000,
       totalMortgageBalance: 170_000,
       totalStudentLoans: 7000,
-      netWorthBasis: { countProperty: false, countStudentLoan: false },
+      netWorthBasis: { countProperty: false, countStudentLoan: false, countPension: true },
     });
     expect(md).toContain("- **What you owe:** £3,000 (debts: £3,000)\n");
   });
@@ -140,7 +140,7 @@ describe("context pack Markdown: net worth", () => {
       totalConsumerDebt: 3000,
       totalMortgageBalance: 170_000,
       totalStudentLoans: 7000,
-      netWorthBasis: { countProperty: true, countStudentLoan: true },
+      netWorthBasis: { countProperty: true, countStudentLoan: true, countPension: true },
     });
     expect(md).toContain(
       "- **What you owe:** £180,000 (debts: £3,000, mortgages: £170,000, student loans: £7,000)\n",

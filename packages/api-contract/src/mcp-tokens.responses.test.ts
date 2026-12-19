@@ -63,7 +63,7 @@ const pack = {
     monthlySavingsContributions: 0,
     weightedSavingsRate: 4.1,
     monthlyHistory: [],
-    netWorthBasis: { countProperty: true, countStudentLoan: false },
+    netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
     netWorthLeavesOut: [],
     accounts: [
       {

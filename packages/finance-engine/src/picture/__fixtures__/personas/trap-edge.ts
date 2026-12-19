@@ -1,5 +1,5 @@
-import { DEFAULT_NET_WORTH_BASIS } from "../../../net-worth-basis.js";
 import type { ProfileFacts } from "../../input.js";
+import { PERSONA_NET_WORTH_BASIS } from "../types.js";
 import type { PersonaFixture } from "../types.js";
 
 function employee(annualSalary: number): ProfileFacts {
@@ -28,7 +28,7 @@ export const trapEdgeVariants = {
 } satisfies Record<string, ProfileFacts>;
 
 export const trapEdge: PersonaFixture = {
-  netWorthBasis: DEFAULT_NET_WORTH_BASIS,
+  netWorthBasis: PERSONA_NET_WORTH_BASIS,
   profile: trapEdgeVariants.at112570,
   accounts: [],
   details: [],

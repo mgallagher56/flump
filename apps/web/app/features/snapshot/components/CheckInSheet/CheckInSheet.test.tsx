@@ -495,7 +495,10 @@ describe("CheckInSheet", () => {
 
   describe("net worth choices (back-fill list)", () => {
     it("says a row is not counted only when the choices leave its kind out", () => {
-      setup({ mode: "backfill", basis: { countProperty: false, countStudentLoan: false } });
+      setup({
+        mode: "backfill",
+        basis: { countProperty: false, countStudentLoan: false, countPension: true },
+      });
       const mortgage = screen.getByText("Mortgage", { selector: "p" }).parentElement;
       expect(mortgage?.textContent).toContain("Not counted in net worth");
       const current = screen.getByText("Current account", { selector: "p" }).parentElement;

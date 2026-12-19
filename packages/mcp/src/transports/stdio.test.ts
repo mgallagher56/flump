@@ -58,7 +58,7 @@ const okInput = {
       mortgageType: null,
       propertyOwnershipShare: null,
     },
-    netWorthBasis: { countProperty: true, countStudentLoan: false },
+    netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
     accounts: [
       {
         id: ACCOUNT_ID,

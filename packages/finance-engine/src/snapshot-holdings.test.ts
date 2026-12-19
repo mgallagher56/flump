@@ -395,7 +395,7 @@ describe("the selectors over the saved series", () => {
       { accountId: "K", year: 2026, month: 10, value: -1000 },
       { accountId: "L", year: 2026, month: 10, value: -10_000 },
     ];
-    const basis = { ...DEFAULT_NET_WORTH_BASIS, countStudentLoan: true };
+    const basis = { ...DEFAULT_NET_WORTH_BASIS, countStudentLoan: true, countPension: true };
     const series = selectSavedNetWorthSeries(accounts, details, "2026-11", basis);
     const own = selectHoldingsOverTime(series, accounts);
     const owe = selectDebtsOverTime(series, accounts);

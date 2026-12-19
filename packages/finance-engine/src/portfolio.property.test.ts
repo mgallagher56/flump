@@ -31,7 +31,8 @@ function expectedNetWorth(accounts: Array<RawAccount>): number {
   return accounts.reduce((sum, a) => {
     const t = String(a.type);
     const b = Number(a.balance);
-    if (t === "Student Loan") {
+    // Student loans and pensions are left out under the default basis.
+    if (t === "Student Loan" || t === "Pension") {
       return sum;
     }
     return sum + (isLiab(t) ? -Math.abs(b) : b);
@@ -39,7 +40,7 @@ function expectedNetWorth(accounts: Array<RawAccount>): number {
 }
 
 describe("PortfolioSnapshot properties", () => {
-  it("net worth equals the sum of signed balances, excluding student loans", () => {
+  it("net worth equals the sum of signed balances, excluding student loans and pensions", () => {
     fc.assert(
       fc.property(accountList, (accounts) => {
         const snap = new PortfolioSnapshot(accounts, []);
@@ -74,9 +75,12 @@ describe("PortfolioSnapshot properties", () => {
             { id: "m1", type: t1, balance: b1 - x },
             { id: "m2", type: t2, balance: b2 + x },
           ];
+          // Pensions counted, so every asset type is in net worth and a move between any two
+          // of them nets to nothing.
+          const basis = { ...DEFAULT_NET_WORTH_BASIS, countPension: true };
           return (
-            new PortfolioSnapshot(before, []).getTotalNetWorth(DEFAULT_NET_WORTH_BASIS) ===
-            new PortfolioSnapshot(after, []).getTotalNetWorth(DEFAULT_NET_WORTH_BASIS)
+            new PortfolioSnapshot(before, []).getTotalNetWorth(basis) ===
+            new PortfolioSnapshot(after, []).getTotalNetWorth(basis)
           );
         },
       ),

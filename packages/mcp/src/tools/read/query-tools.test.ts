@@ -1061,7 +1061,7 @@ describe("query reads (re-plan PR B)", () => {
     it("shows every category part and applies the choices only to the totals", async () => {
       const p = await connectTestClient({
         ...persona,
-        netWorthBasis: { countProperty: false, countStudentLoan: true },
+        netWorthBasis: { countProperty: false, countStudentLoan: true, countPension: true },
       });
       try {
         const e = await callResult(getFinancialSnapshotResult, p, "get_financial_snapshot", {

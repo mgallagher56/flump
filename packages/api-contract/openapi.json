@@ -19260,6 +19260,10 @@
                             "netWorthBasis": {
                               "additionalProperties": false,
                               "properties": {
+                                "countPension": {
+                                  "default": true,
+                                  "type": "boolean"
+                                },
                                 "countProperty": {
                                   "type": "boolean"
                                 },
@@ -19267,7 +19271,7 @@
                                   "type": "boolean"
                                 }
                               },
-                              "required": ["countProperty", "countStudentLoan"],
+                              "required": ["countProperty", "countStudentLoan", "countPension"],
                               "type": "object"
                             },
                             "netWorthLeavesOut": {
@@ -20108,6 +20112,10 @@
                         "netWorthBasis": {
                           "additionalProperties": false,
                           "properties": {
+                            "countPension": {
+                              "default": true,
+                              "type": "boolean"
+                            },
                             "countProperty": {
                               "type": "boolean"
                             },
@@ -20115,7 +20123,7 @@
                               "type": "boolean"
                             }
                           },
-                          "required": ["countProperty", "countStudentLoan"],
+                          "required": ["countProperty", "countStudentLoan", "countPension"],
                           "type": "object"
                         },
                         "profileFacts": {
@@ -24627,6 +24635,10 @@
                       "enum": ["repayment", "interest-only"],
                       "type": "string"
                     },
+                    "netWorthCountsPension": {
+                      "default": true,
+                      "type": "boolean"
+                    },
                     "netWorthCountsProperty": {
                       "type": "boolean"
                     },
@@ -24799,6 +24811,7 @@
                     "monthlyOtherOutgoings",
                     "netWorthCountsProperty",
                     "netWorthCountsStudentLoan",
+                    "netWorthCountsPension",
                     "partnerMode",
                     "phoneTabs",
                     "quickActions",
@@ -25100,6 +25113,9 @@
                   "mortgageType": {
                     "enum": ["repayment", "interest-only"],
                     "type": "string"
+                  },
+                  "netWorthCountsPension": {
+                    "type": "boolean"
                   },
                   "netWorthCountsProperty": {
                     "type": "boolean"
@@ -25456,6 +25472,10 @@
                       "enum": ["repayment", "interest-only"],
                       "type": "string"
                     },
+                    "netWorthCountsPension": {
+                      "default": true,
+                      "type": "boolean"
+                    },
                     "netWorthCountsProperty": {
                       "type": "boolean"
                     },
@@ -25628,6 +25648,7 @@
                     "monthlyOtherOutgoings",
                     "netWorthCountsProperty",
                     "netWorthCountsStudentLoan",
+                    "netWorthCountsPension",
                     "partnerMode",
                     "phoneTabs",
                     "quickActions",
@@ -25964,6 +25985,10 @@
                       "enum": ["repayment", "interest-only"],
                       "type": "string"
                     },
+                    "netWorthCountsPension": {
+                      "default": true,
+                      "type": "boolean"
+                    },
                     "netWorthCountsProperty": {
                       "type": "boolean"
                     },
@@ -26136,6 +26161,7 @@
                     "monthlyOtherOutgoings",
                     "netWorthCountsProperty",
                     "netWorthCountsStudentLoan",
+                    "netWorthCountsPension",
                     "partnerMode",
                     "phoneTabs",
                     "quickActions",
@@ -27215,6 +27241,10 @@
                           "enum": ["repayment", "interest-only"],
                           "type": "string"
                         },
+                        "netWorthCountsPension": {
+                          "default": true,
+                          "type": "boolean"
+                        },
                         "netWorthCountsProperty": {
                           "type": "boolean"
                         },
@@ -27387,6 +27417,7 @@
                         "monthlyOtherOutgoings",
                         "netWorthCountsProperty",
                         "netWorthCountsStudentLoan",
+                        "netWorthCountsPension",
                         "partnerMode",
                         "phoneTabs",
                         "quickActions",
@@ -29477,6 +29508,10 @@
                           "enum": ["repayment", "interest-only"],
                           "type": "string"
                         },
+                        "netWorthCountsPension": {
+                          "default": true,
+                          "type": "boolean"
+                        },
                         "netWorthCountsProperty": {
                           "type": "boolean"
                         },
@@ -29649,6 +29684,7 @@
                         "monthlyOtherOutgoings",
                         "netWorthCountsProperty",
                         "netWorthCountsStudentLoan",
+                        "netWorthCountsPension",
                         "partnerMode",
                         "phoneTabs",
                         "quickActions",

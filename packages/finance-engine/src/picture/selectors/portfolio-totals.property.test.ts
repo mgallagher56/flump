@@ -36,7 +36,11 @@ const accounts = fc
 
 describe("net worth and loan to value (properties)", () => {
   it("net worth is always total assets less total liabilities, under any basis", () => {
-    const basis = fc.record({ countProperty: fc.boolean(), countStudentLoan: fc.boolean() });
+    const basis = fc.record({
+      countProperty: fc.boolean(),
+      countStudentLoan: fc.boolean(),
+      countPension: fc.boolean(),
+    });
     fc.assert(
       fc.property(accounts, basis, (rows, b) => {
         const nw = selectNetWorth(new PortfolioSnapshot(rows), b);

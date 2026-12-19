@@ -6,7 +6,12 @@ const meta: Meta<typeof NetWorthChoices> = {
   title: "3. Patterns/Settings/NetWorthChoices",
   component: NetWorthChoices,
   parameters: { layout: "padded" },
-  args: { countProperty: true, countStudentLoan: false, onSave: fn(async () => undefined) },
+  args: {
+    countProperty: true,
+    countStudentLoan: false,
+    countPension: false,
+    onSave: fn(async () => undefined),
+  },
 };
 
 export default meta;
@@ -24,7 +29,19 @@ export const Defaults: Story = {
 };
 
 export const BothOff: Story = {
-  args: { countProperty: false, countStudentLoan: false },
+  args: { countProperty: false, countStudentLoan: false, countPension: false },
+};
+
+/** The pension choice on: pensions count in what you own. */
+export const PensionOn: Story = {
+  args: { countPension: true },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const pension = canvas.getByRole("switch", { name: "Count your pensions in what you own" });
+    await expect(pension).toBeChecked();
+    await userEvent.click(pension);
+    await expect(args.onSave).toHaveBeenCalledWith({ netWorthCountsPension: false });
+  },
 };
 
 export const SaveFails: Story = {

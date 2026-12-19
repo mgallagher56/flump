@@ -27,6 +27,7 @@ const debtsFor = (countStudentLoan: boolean) =>
     selectSavedNetWorthSeries(accounts, details, "2026-10", {
       countProperty: true,
       countStudentLoan,
+      countPension: true,
     }),
     accounts,
   );

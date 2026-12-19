@@ -26,7 +26,7 @@ type DetailLoaderData = {
   // The page defaults a missing list to none.
   accountDetails?: Array<LoaderDetail>;
   accounts?: Array<RawAccount>;
-  basis?: { countProperty: boolean; countStudentLoan: boolean } | null;
+  basis?: { countProperty: boolean; countStudentLoan: boolean; countPension: boolean } | null;
   goals?: Array<{
     id: string;
     accountId: string;
@@ -265,7 +265,7 @@ describe("<AccountDetailContainer />", () => {
     mocks.mockUseLoaderData.mockReturnValueOnce({
       account: { id: "s1", name: "Plan 2", type: "Student Loan", balance: -25_000 },
       accountDetails: [],
-      basis: { countProperty: true, countStudentLoan: true },
+      basis: { countProperty: true, countStudentLoan: true, countPension: true },
     });
     const { queryByText } = customRender(<AccountDetailContainer />);
     expect(queryByText(/Not counted/)).toBeNull();
@@ -964,15 +964,27 @@ describe("typeSubtitle", () => {
 describe("accountCounts", () => {
   test("follows the net worth choices", () => {
     expect(accountCounts("Student Loan", undefined)).toBe(false);
-    expect(accountCounts("Student Loan", { countProperty: true, countStudentLoan: true })).toBe(
-      true,
-    );
-    expect(accountCounts("Mortgage", { countProperty: false, countStudentLoan: false })).toBe(
-      false,
-    );
-    expect(accountCounts("Property", { countProperty: false, countStudentLoan: false })).toBe(
-      false,
-    );
+    expect(
+      accountCounts("Student Loan", {
+        countProperty: true,
+        countStudentLoan: true,
+        countPension: true,
+      }),
+    ).toBe(true);
+    expect(
+      accountCounts("Mortgage", {
+        countProperty: false,
+        countStudentLoan: false,
+        countPension: true,
+      }),
+    ).toBe(false);
+    expect(
+      accountCounts("Property", {
+        countProperty: false,
+        countStudentLoan: false,
+        countPension: true,
+      }),
+    ).toBe(false);
     expect(accountCounts("Current", undefined)).toBe(true);
     expect(accountCounts("Student Loan", null)).toBeNull();
   });

@@ -102,7 +102,12 @@ describe("app.accounts.$account loader", () => {
 
   it("passes the user's net worth choices", async () => {
     respond({ netWorthCountsProperty: false, netWorthCountsStudentLoan: true });
-    expect((await run()).basis).toEqual({ countProperty: false, countStudentLoan: true });
+    // No pension choice saved: pensions are left out, the default.
+    expect((await run()).basis).toEqual({
+      countProperty: false,
+      countStudentLoan: true,
+      countPension: false,
+    });
   });
 
   it.each([

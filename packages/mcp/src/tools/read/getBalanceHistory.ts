@@ -295,11 +295,12 @@ export const getBalanceHistory = defineFlumpTool({
     ]);
     const index = indexAccounts(ctx, new PortfolioSnapshot(rawAccounts, []).getResolvedAccounts());
     const saved = new Map(rawAccounts.map((a, i) => [String(a.id || `acc_${i}`), a]));
-    // Per account and per category, property and mortgages are always available; the net-worth
-    // total follows the user's basis. Student loans follow the basis everywhere.
+    // Per account and per category, property, mortgages and pensions are always available; the
+    // net-worth total follows the user's basis. Student loans follow the basis everywhere.
     const listBasis: NetWorthBasis = {
       countProperty: true,
       countStudentLoan: basis.countStudentLoan,
+      countPension: true,
     };
     const leftOut = resolveNetWorthScope(
       index.accounts.map((a) => ({
@@ -485,6 +486,11 @@ export const getBalanceHistory = defineFlumpTool({
       (leftOut.includes("property") || leftOut.includes("mortgage"))
         ? [
             "Property values and mortgage balances are not counted in net worth under the user's choices, so the total leaves them out. Ask per account or per category to see them.",
+          ]
+        : []),
+      ...(input.groupBy === "total" && leftOut.includes("pension")
+        ? [
+            "Pensions are not counted in net worth under the user's choices, so the total leaves them out. Ask per account or per category to see them.",
           ]
         : []),
     ];

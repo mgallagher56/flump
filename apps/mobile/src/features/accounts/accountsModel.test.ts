@@ -4,7 +4,7 @@ import type { AppAccount, AppAccountMonth } from "./accountsModel";
 import { HOMEOWNER, personaHousehold, RENTER } from "./accountsTestData";
 
 /** The fixture profile's choices: property counts, the student loan does not. */
-const BASIS = { countProperty: true, countStudentLoan: false };
+const BASIS = { countProperty: true, countStudentLoan: false, countPension: true };
 
 const rowsOf = (h: ReturnType<typeof household>) => ({
   accounts: h.accounts as unknown as Array<AppAccount>,
