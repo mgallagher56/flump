@@ -575,7 +575,7 @@ describe("SnapshotHistoryPage", () => {
     it("with property switched off, the hero subline says what it leaves out, with no line below", () => {
       renderPage({
         accountDetails: twoMonths,
-        basis: { countProperty: false, countStudentLoan: false },
+        basis: { countProperty: false, countStudentLoan: false, countPension: true },
       });
       expect(screen.getByTestId("hero-figure").textContent).toContain(
         "September to October 2026. November check-in not done yet. Not counting your mortgage.",

@@ -256,9 +256,12 @@ describe("_index route", () => {
       params: {},
       context: {},
     } as any)) as any;
-    expect(data.accountsData.netWorth).toBe(241_000);
-    expect(data.accountsData.totalAssets).toBe(427_000);
+    // 21,000 cash + 310,000 home - 186,000 mortgage = 145,000; the 96,000 pension is left out
+    // by default.
+    expect(data.accountsData.netWorth).toBe(145_000);
+    expect(data.accountsData.totalAssets).toBe(331_000);
     expect(data.accountsData.homeEstimate).toBe(310_000);
+    expect(data.accountsData.leftOut).toEqual(["pension"]);
   });
 
   it("passes the latest earlier recorded month for the hero delta, and nothing else", async () => {

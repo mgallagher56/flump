@@ -70,10 +70,14 @@ export const PROFILE = {
   detailsTitle: "Your details",
   firstName: "First name",
   lastName: "Last name",
-  /** Web's `NET_WORTH_CHOICES_TITLE`, `PROPERTY_CHOICE_LABEL`, `STUDENT_LOAN_CHOICE_LABEL`. */
+  /**
+   * Web's `NET_WORTH_CHOICES_TITLE`, `PROPERTY_CHOICE_LABEL`, `STUDENT_LOAN_CHOICE_LABEL`,
+   * `PENSION_CHOICE_LABEL`.
+   */
   netWorthTitle: "What counts in your net worth",
   countProperty: "Count property you own, less the mortgage on it",
   countStudentLoan: "Count your student loan as a debt",
+  countPension: "Count your pensions in what you own",
   /** Web's `NET_WORTH_CHOICES_HELPER`. */
   netWorthHelper:
     "Other debts, including loans secured on your home, always count. Changes are saved straight away.",

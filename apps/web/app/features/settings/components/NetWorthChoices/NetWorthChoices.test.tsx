@@ -6,7 +6,15 @@ import type { NetWorthChoicesProps } from "./NetWorthChoices";
 
 const setup = (props: Partial<NetWorthChoicesProps> = {}) => {
   const onSave = props.onSave ?? vi.fn().mockResolvedValue(undefined);
-  render(<NetWorthChoices countProperty countStudentLoan={false} onSave={onSave} {...props} />);
+  render(
+    <NetWorthChoices
+      countProperty
+      countStudentLoan={false}
+      countPension={false}
+      onSave={onSave}
+      {...props}
+    />,
+  );
   return { onSave };
 };
 
@@ -16,6 +24,8 @@ const propertySwitch = () =>
   });
 const studentLoanSwitch = () =>
   screen.getByRole("switch", { name: "Count your student loan as a debt" });
+const pensionSwitch = () =>
+  screen.getByRole("switch", { name: "Count your pensions in what you own" });
 
 describe("<NetWorthChoices />", () => {
   test("a section anchored at #net-worth with its title, helper and the saved choices", () => {
@@ -27,22 +37,29 @@ describe("<NetWorthChoices />", () => {
     );
     expect((propertySwitch() as HTMLInputElement).checked).toBe(true);
     expect((studentLoanSwitch() as HTMLInputElement).checked).toBe(false);
+    expect(pensionSwitch()).toHaveProperty("checked", false);
   });
 
-  test("offers only the property switch with no student loan account", () => {
-    setup({ showStudentLoan: false });
+  test("offers only the property switch with no student loan or pension account", () => {
+    setup({ showStudentLoan: false, showPension: false });
     expect(propertySwitch()).toBeDefined();
     expect(screen.queryByRole("switch", { name: "Count your student loan as a debt" })).toBeNull();
   });
 
-  test("offers only the student loan switch with no property or mortgage account", () => {
-    setup({ showProperty: false });
+  test("offers only the student loan switch with no property, mortgage or pension account", () => {
+    setup({ showProperty: false, showPension: false });
     expect(studentLoanSwitch()).toBeDefined();
     expect(screen.getAllByRole("switch")).toHaveLength(1);
   });
 
-  test("hides the whole group when neither applies, and saves nothing", () => {
-    const { onSave } = setup({ showProperty: false, showStudentLoan: false });
+  test("offers only the pension switch with only a pension account", () => {
+    setup({ showProperty: false, showStudentLoan: false });
+    expect(pensionSwitch()).toBeDefined();
+    expect(screen.getAllByRole("switch")).toHaveLength(1);
+  });
+
+  test("hides the whole group when none applies, and saves nothing", () => {
+    const { onSave } = setup({ showProperty: false, showStudentLoan: false, showPension: false });
     expect(screen.queryByRole("region", { name: "What counts in your net worth" })).toBeNull();
     expect(screen.queryByRole("switch")).toBeNull();
     expect(onSave).not.toHaveBeenCalled();
@@ -54,12 +71,17 @@ describe("<NetWorthChoices />", () => {
       <NetWorthChoices
         countProperty={false}
         countStudentLoan
+        countPension
         onSave={onSave}
         showProperty={false}
+        showPension={false}
       />,
     );
     expect(onSave).not.toHaveBeenCalled();
-    rerender(<NetWorthChoices countProperty={false} countStudentLoan onSave={onSave} />);
+    rerender(
+      <NetWorthChoices countProperty={false} countStudentLoan countPension onSave={onSave} />,
+    );
+    expect(pensionSwitch()).toHaveProperty("checked", true);
     expect((propertySwitch() as HTMLInputElement).checked).toBe(false);
     expect((studentLoanSwitch() as HTMLInputElement).checked).toBe(true);
     expect(onSave).not.toHaveBeenCalled();
@@ -72,16 +94,32 @@ describe("<NetWorthChoices />", () => {
     expect((studentLoanSwitch() as HTMLInputElement).checked).toBe(true);
   });
 
+  test("switching pensions on saves that one field", async () => {
+    const { onSave } = setup();
+    fireEvent.click(pensionSwitch());
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ netWorthCountsPension: true }));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(pensionSwitch()).toHaveProperty("checked", true);
+  });
+
+  test("a failed pension save puts the switch back off", async () => {
+    setup({ onSave: vi.fn().mockRejectedValue(new Error("nope")) });
+    fireEvent.click(pensionSwitch());
+    await screen.findByRole("alert");
+    expect(pensionSwitch()).toHaveProperty("checked", false);
+  });
+
   test("switching property off saves that one field", async () => {
     const { onSave } = setup();
     fireEvent.click(propertySwitch());
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({ netWorthCountsProperty: false }));
   });
 
-  test("both switches are described by the helper", () => {
+  test("every switch is described by the helper", () => {
     setup();
     expect(propertySwitch().getAttribute("aria-describedby")).toBe("net-worth-choices-helper");
     expect(studentLoanSwitch().getAttribute("aria-describedby")).toBe("net-worth-choices-helper");
+    expect(pensionSwitch().getAttribute("aria-describedby")).toBe("net-worth-choices-helper");
   });
 
   test("while saving, the switches stay enabled and focused, and further changes are ignored", async () => {

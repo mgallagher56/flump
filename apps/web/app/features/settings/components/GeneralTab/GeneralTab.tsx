@@ -62,8 +62,10 @@ export const GeneralTab: FC<GeneralTabProps> = ({ profile, netWorthChoices }) =>
         <NetWorthChoices
           countProperty={basis.countProperty}
           countStudentLoan={basis.countStudentLoan}
+          countPension={basis.countPension}
           showProperty={netWorthChoices?.property ?? true}
           showStudentLoan={netWorthChoices?.studentLoan ?? true}
+          showPension={netWorthChoices?.pension ?? true}
           onSave={(update) => updateProfile(update)}
         />
 

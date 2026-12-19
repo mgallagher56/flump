@@ -3,7 +3,7 @@ import type { AccountCategory } from "./account-category.js";
 import { isBuyToLetAccount } from "./picture/selectors/loan-to-value.js";
 
 /**
- * The user's two choices about what net worth counts (owner ruling, net worth choices). Every
+ * The user's three choices about what net worth counts (owner ruling, net worth choices). Every
  * net worth, total assets, total liabilities and history figure is computed under one of these;
  * there is no basis-free net worth.
  *
@@ -11,24 +11,33 @@ import { isBuyToLetAccount } from "./picture/selectors/loan-to-value.js";
  *   Off: neither counts. Never one side alone.
  * - `countStudentLoan`: student loans count as a debt in net worth and total liabilities. They
  *   never enter consumer debt or debt payoff, whatever the choice.
+ * - `countPension`: pension accounts count as an asset in net worth and total assets. Off by
+ *   default (owner, 19 December 2026: "allow the option to add pension in net worth, but don't
+ *   include by default"). Retirement and pension pages always read pensions, whatever the choice.
  *
  * Other loans, including ones secured on a home (type "Loan"), always count.
  */
 export interface NetWorthBasis {
   countProperty: boolean;
   countStudentLoan: boolean;
+  countPension: boolean;
 }
 
-/** Today's behaviour, so no existing figure changes: property counts, student loans do not (D-5-B). */
+/**
+ * The defaults: property counts, student loans do not (D-5-B), pensions do not (owner, 19 December
+ * 2026).
+ */
 export const DEFAULT_NET_WORTH_BASIS: Readonly<NetWorthBasis> = Object.freeze({
   countProperty: true,
   countStudentLoan: false,
+  countPension: false,
 });
 
 /** The profile fields the choices are stored in (user_profiles). */
 export interface NetWorthBasisProfileFields {
   netWorthCountsProperty?: boolean | null;
   netWorthCountsStudentLoan?: boolean | null;
+  netWorthCountsPension?: boolean | null;
 }
 
 /** The user's basis from their profile. A missing profile or field means the default. */
@@ -45,6 +54,10 @@ export function netWorthBasisFromProfile(
       typeof p.netWorthCountsStudentLoan === "boolean"
         ? p.netWorthCountsStudentLoan
         : DEFAULT_NET_WORTH_BASIS.countStudentLoan,
+    countPension:
+      typeof p.netWorthCountsPension === "boolean"
+        ? p.netWorthCountsPension
+        : DEFAULT_NET_WORTH_BASIS.countPension,
   };
 }
 
@@ -56,6 +69,9 @@ export function countsTowardNetWorth(category: AccountCategory, basis: NetWorthB
   if (category === "studentLoans") {
     return basis.countStudentLoan;
   }
+  if (category === "pensions") {
+    return basis.countPension;
+  }
   return true;
 }
 
@@ -63,17 +79,23 @@ export function countsTowardNetWorth(category: AccountCategory, basis: NetWorthB
  * What a net worth figure leaves out, in the fixed order surfaces list them. Only kinds the user
  * has accounts for appear.
  *
- * - `property`, `mortgage`, `studentLoan`: accounts of that kind exist and the basis leaves them out.
+ * - `property`, `mortgage`, `studentLoan`, `pension`: accounts of that kind exist and the basis leaves them out.
  * - `homeValueMissing`: property counts and a mortgage with a balance has no Property value saved
  *   for it (main home and buy-to-let checked separately, buy-to-let known by name). The mortgage
  *   still counts; surfaces ask for a home value instead of showing a leave-out line.
  */
-export type NetWorthLeftOut = "property" | "mortgage" | "studentLoan" | "homeValueMissing";
+export type NetWorthLeftOut =
+  | "property"
+  | "mortgage"
+  | "studentLoan"
+  | "pension"
+  | "homeValueMissing";
 
 export const NET_WORTH_LEFT_OUT_ORDER: ReadonlyArray<NetWorthLeftOut> = [
   "property",
   "mortgage",
   "studentLoan",
+  "pension",
   "homeValueMissing",
 ];
 
@@ -139,6 +161,9 @@ export function resolveNetWorthScope(
   if (!basis.countStudentLoan && present.has("studentLoans")) {
     leftOut.push("studentLoan");
   }
+  if (!basis.countPension && present.has("pensions")) {
+    leftOut.push("pension");
+  }
   if (basis.countProperty && Object.values(groups).some((g) => g.mortgage > 0 && g.value <= 0)) {
     leftOut.push("homeValueMissing");
   }
@@ -154,20 +179,23 @@ const LEFT_OUT_WORDS: Record<Exclude<NetWorthLeftOut, "homeValueMissing">, strin
   property: "property",
   mortgage: "mortgage",
   studentLoan: "student loan",
+  pension: "pension",
 };
 
-/** Which of the two net worth choices apply to a user: only those they hold an account for. */
+/** Which of the net worth choices apply to a user: only those they hold an account for. */
 export interface NetWorthChoicesAvailable {
   /** The user has a property or a mortgage account, so the property choice changes a figure. */
   property: boolean;
   /** The user has a student loan account, so the student loan choice changes a figure. */
   studentLoan: boolean;
+  /** The user has a pension account, so the pension choice changes a figure. */
+  pension: boolean;
 }
 
 /**
  * Which net worth choices to offer (owner ruling 2026-11-15): the property choice once the user
  * has a property or mortgage account, the student loan choice once they have a student loan
- * account. This only decides what is offered; the saved choices are never changed by it.
+ * account, the pension choice once they have a pension account. This only decides what is offered; the saved choices are never changed by it.
  */
 export function netWorthChoicesAvailable(
   accounts: ReadonlyArray<{ type?: string | null }>,
@@ -176,11 +204,12 @@ export function netWorthChoicesAvailable(
   return {
     property: present.has("property") || present.has("mortgages"),
     studentLoan: present.has("studentLoans"),
+    pension: present.has("pensions"),
   };
 }
 
 /**
- * "property, mortgage or student loan": the leave-out items in their fixed order, joined by
+ * "property, mortgage, student loan or pension": the leave-out items in their fixed order, joined by
  * commas and "or". Empty when nothing is left out.
  */
 export function joinNetWorthLeftOut(leftOut: ReadonlyArray<NetWorthLeftOut>): string {

@@ -171,9 +171,9 @@ describe("loadReadModel", () => {
     expect(saver).toMatchObject({ latestYear: 2026, latestMonth: 10 });
   });
 
-  it("uses the default basis (property counted, student loans not) when the provider sends none", async () => {
+  it("uses the default basis (property counted, student loans and pensions not) when the provider sends none", async () => {
     const m = await loadReadModel(ctxFor(TEST_TOKEN, emptyUser));
-    expect(m.basis).toEqual({ countProperty: true, countStudentLoan: false });
+    expect(m.basis).toEqual({ countProperty: true, countStudentLoan: false, countPension: false });
   });
 
   it("lists no budget entries when the provider sends none", async () => {
@@ -184,16 +184,22 @@ describe("loadReadModel", () => {
 
 describe("netWorthBasisNotes", () => {
   it("says whether student loans count, and adds nothing else when nothing is left out", () => {
-    const counted = netWorthBasisNotes({ countProperty: true, countStudentLoan: true }, []);
+    const counted = netWorthBasisNotes(
+      { countProperty: true, countStudentLoan: true, countPension: true },
+      [],
+    );
     expect(counted).toHaveLength(1);
     expect(counted[0]).toMatch(/^Student loans count as a debt/);
-    const notCounted = netWorthBasisNotes({ countProperty: true, countStudentLoan: false }, []);
+    const notCounted = netWorthBasisNotes(
+      { countProperty: true, countStudentLoan: false, countPension: true },
+      [],
+    );
     expect(notCounted).toHaveLength(1);
     expect(notCounted[0]).toMatch(/^Student loans are not counted/);
   });
 
   it("adds a property note when property is not counted and property or a mortgage is left out", () => {
-    const basis = { countProperty: false, countStudentLoan: false };
+    const basis = { countProperty: false, countStudentLoan: false, countPension: true };
     for (const leftOut of [["property"], ["mortgage"]] as const) {
       const notes = netWorthBasisNotes(basis, leftOut);
       expect(notes, leftOut[0]).toHaveLength(2);
@@ -204,9 +210,10 @@ describe("netWorthBasisNotes", () => {
   });
 
   it("adds a note when a mortgage counts with no home value beside it", () => {
-    const notes = netWorthBasisNotes({ countProperty: true, countStudentLoan: false }, [
-      "homeValueMissing",
-    ]);
+    const notes = netWorthBasisNotes(
+      { countProperty: true, countStudentLoan: false, countPension: true },
+      ["homeValueMissing"],
+    );
     expect(notes).toHaveLength(2);
     expect(notes[1]).toMatch(/no home value saved/);
   });

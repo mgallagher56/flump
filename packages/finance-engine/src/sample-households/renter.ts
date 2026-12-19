@@ -1,5 +1,4 @@
-import { DEFAULT_NET_WORTH_BASIS } from "../net-worth-basis.js";
-import { monthlyBudgetRow } from "./sample-rows.js";
+import { monthlyBudgetRow, SAMPLE_NET_WORTH_BASIS } from "./sample-rows.js";
 import type { SampleHouseholdFixture } from "./sample-rows.js";
 
 /**
@@ -13,7 +12,8 @@ import type { SampleHouseholdFixture } from "./sample-rows.js";
  * sample households earn the same, so the toggle compares housing, not pay.
  *
  * No student loan: the renting sample must not look worse off than the mortgage sample (owner,
- * 16 December 2026), so the two differ in housing alone. Net worth, default basis: 1,500 current
+ * 16 December 2026), so the two differ in housing alone. Net worth, sample basis (pension
+ * counts): 1,500 current
  * account + 8,500 cash ISA + 31,000 pension - 1,000 credit card = GBP 40,000, the same as the
  * mortgage sample.
  *
@@ -26,7 +26,9 @@ import type { SampleHouseholdFixture } from "./sample-rows.js";
  * + 300 + 40 = 1,930, so 347 is left over.
  */
 export const sampleRenter: SampleHouseholdFixture = {
-  netWorthBasis: DEFAULT_NET_WORTH_BASIS,
+  // The samples count the pension (owner, 16 December 2026: same net worth, different accounts),
+  // which the app leaves out by default since 19 December 2026.
+  netWorthBasis: SAMPLE_NET_WORTH_BASIS,
   profile: {
     annualSalary: 35_000,
     employmentType: "employed",

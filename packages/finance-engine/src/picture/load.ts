@@ -98,6 +98,7 @@ export function profileFromFacts(
   if (basis) {
     profile.netWorthCountsProperty = basis.countProperty;
     profile.netWorthCountsStudentLoan = basis.countStudentLoan;
+    profile.netWorthCountsPension = basis.countPension;
   }
   if (!facts) {
     return profile;

@@ -44,6 +44,7 @@ import { AddLandlordAndInvoicingSwitches1797500100000 } from "./AddLandlordAndIn
 import { AddLivingWithFamilyHousingStatus1794700000000 } from "./AddLivingWithFamilyHousingStatus1794700000000";
 import { AddMortgageTermColumns1794355600000 } from "./AddMortgageTermColumns1794355600000";
 import { AddNetWorthChoices1794800000000 } from "./AddNetWorthChoices1794800000000";
+import { AddNetWorthCountsPension1797700000000 } from "./AddNetWorthCountsPension1797700000000";
 import { AddProfileFacts1794355723000 } from "./AddProfileFacts1794355723000";
 import { AddRateLimitBuckets1794632012000 } from "./AddRateLimitBuckets1794632012000";
 import { AddUserIdIndexes1794358100000, USER_ID_INDEXES } from "./AddUserIdIndexes1794358100000";
@@ -1830,6 +1831,50 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       expect(await hasColumns()).toBe(0);
       await runUpInTransaction(new AddNetWorthChoices1794800000000());
       expect(await hasColumns()).toBe(2);
+    });
+  });
+
+  const pensionChoices = async (): Promise<Array<unknown>> =>
+    ds.query(
+      `SELECT user_id, net_worth_counts_pension AS pension FROM user_profiles ORDER BY user_id`,
+    );
+
+  const hasPensionColumn = async (): Promise<number> => {
+    const rows: Array<{ n: string }> = await ds.query(
+      `SELECT count(*) AS n FROM information_schema.columns
+          WHERE table_name = 'user_profiles' AND column_name = 'net_worth_counts_pension'`,
+    );
+    return Number(at(rows, 0)?.n);
+  };
+
+  describe("AddNetWorthCountsPension1797700000000 (the pension choice)", () => {
+    it("leaves pensions out for existing and new profiles, and refuses null", async () => {
+      await ds.runMigrations();
+      await runMigrationDown(new AddNetWorthCountsPension1797700000000());
+      await ds.query("INSERT INTO user_profiles (user_id) VALUES ('existing')");
+      await runUpInTransaction(new AddNetWorthCountsPension1797700000000());
+      await ds.query("INSERT INTO user_profiles (user_id) VALUES ('new')");
+      expect(await pensionChoices()).toEqual([
+        { user_id: "existing", pension: false },
+        { user_id: "new", pension: false },
+      ]);
+      await expect(
+        ds.query(
+          "INSERT INTO user_profiles (user_id, net_worth_counts_pension) VALUES ('n', NULL)",
+        ),
+      ).rejects.toThrow(/null value/);
+    });
+
+    it("down drops the column, and up is idempotent before and after", async () => {
+      await ds.runMigrations();
+      await expect(runUpInTransaction(new AddNetWorthCountsPension1797700000000())).resolves.toBe(
+        undefined,
+      );
+      expect(await hasPensionColumn()).toBe(1);
+      await runMigrationDown(new AddNetWorthCountsPension1797700000000());
+      expect(await hasPensionColumn()).toBe(0);
+      await runUpInTransaction(new AddNetWorthCountsPension1797700000000());
+      expect(await hasPensionColumn()).toBe(1);
     });
   });
 

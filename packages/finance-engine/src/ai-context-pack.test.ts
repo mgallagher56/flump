@@ -540,6 +540,40 @@ describe("the pack carries figures only (copy audit ruling 2, 2026-11-14)", () =
   });
 });
 
+describe("the pension choice in the pack", () => {
+  const accounts = [
+    { id: "pen", name: "Workplace pension", type: "Pension", balance: 40_000 },
+    { id: "sav", name: "Savings", type: "Saving", balance: 20_000 },
+  ];
+  const packFor = (countPension: boolean) =>
+    buildFlumpAiContextPack({
+      netWorthBasis: { countProperty: true, countStudentLoan: false, countPension },
+      baseline: DEFAULT_FINANCIAL_BASELINE,
+      accounts,
+    });
+
+  it("leaves the pension out of net worth by default and says so in the Markdown", () => {
+    const pack = packFor(false);
+    // 20,000 savings; the 40,000 pension is left out.
+    expect(pack.portfolio.netWorth).toBe(20_000);
+    // The v1 list never holds "pension", so apps built before the choice can still read it.
+    expect(pack.portfolio.netWorthLeavesOut).toEqual([]);
+    expect(pack.portfolio.netWorthBasis.countPension).toBe(false);
+    const md = formatAiContextPackMarkdown(pack);
+    expect(md).toContain("Not counted in net worth (the user's choice):** pension");
+    expect(md).not.toContain("pensions: £40,000");
+  });
+
+  it("counts the pension when on, with no leave-out line", () => {
+    const pack = packFor(true);
+    // 20,000 savings + 40,000 pension.
+    expect(pack.portfolio.netWorth).toBe(60_000);
+    const md = formatAiContextPackMarkdown(pack);
+    expect(md).not.toContain("Not counted in net worth");
+    expect(md).toContain("pensions: £40,000");
+  });
+});
+
 describe("net worth choices in the pack", () => {
   const accounts = [
     { id: "home", name: "Home", type: "Property", balance: 300_000 },
@@ -563,13 +597,17 @@ describe("net worth choices in the pack", () => {
     "property %s, student loan %s",
     (countProperty, countStudentLoan, nw, leftOut, line) => {
       const pack = buildFlumpAiContextPack({
-        netWorthBasis: { countProperty, countStudentLoan },
+        netWorthBasis: { countProperty, countStudentLoan, countPension: true },
         baseline: DEFAULT_FINANCIAL_BASELINE,
         accounts,
       });
       expect(pack.portfolio.netWorth).toBe(nw);
       expect(pack.portfolio.netWorthLeavesOut).toEqual(leftOut);
-      expect(pack.portfolio.netWorthBasis).toEqual({ countProperty, countStudentLoan });
+      expect(pack.portfolio.netWorthBasis).toEqual({
+        countProperty,
+        countStudentLoan,
+        countPension: true,
+      });
       const md = formatAiContextPackMarkdown(pack);
       if (line === null) {
         expect(md).not.toContain("Not counted in net worth");
@@ -589,7 +627,7 @@ describe("net worth choices in the pack", () => {
     (countProperty, countStudentLoan, showsProperty, showsStudentLoan) => {
       const pack = buildFlumpAiContextPack(
         {
-          netWorthBasis: { countProperty, countStudentLoan },
+          netWorthBasis: { countProperty, countStudentLoan, countPension: true },
           baseline: DEFAULT_FINANCIAL_BASELINE,
           accounts: [
             { id: "home", name: "Home (your estimate)", type: "Property", balance: 300_000 },

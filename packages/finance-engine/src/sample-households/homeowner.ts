@@ -1,5 +1,4 @@
-import { DEFAULT_NET_WORTH_BASIS } from "../net-worth-basis.js";
-import { monthlyBudgetRow } from "./sample-rows.js";
+import { monthlyBudgetRow, SAMPLE_NET_WORTH_BASIS } from "./sample-rows.js";
 import type { SampleHouseholdFixture } from "./sample-rows.js";
 
 /**
@@ -12,7 +11,7 @@ import type { SampleHouseholdFixture } from "./sample-rows.js";
  * the usual 4.5 times lending limit, and loan to value 155,000 / 175,000 = 88.6%, as a few years
  * after a 10% deposit. The mortgage is 4.19% fixed until 30 September 2028, GBP 800 a month.
  *
- * Net worth, default basis (home and mortgage count): 5,000 cash + 21,000 pension + 175,000 home
+ * Net worth, sample basis (home, mortgage and pension count): 5,000 cash + 21,000 pension + 175,000 home
  * - 155,000 mortgage - 1,200 card - 4,800 loan = GBP 40,000, the same as the renting sample.
  *
  * Tax year: the previews build the picture with no tax year given, so the engine uses the current
@@ -25,7 +24,9 @@ import type { SampleHouseholdFixture } from "./sample-rows.js";
  * essential row, as the app models debt payments.
  */
 export const sampleHomeowner: SampleHouseholdFixture = {
-  netWorthBasis: DEFAULT_NET_WORTH_BASIS,
+  // The samples count the pension (owner, 16 December 2026: same net worth, different accounts),
+  // which the app leaves out by default since 19 December 2026.
+  netWorthBasis: SAMPLE_NET_WORTH_BASIS,
   profile: {
     annualSalary: 35_000,
     employmentType: "employed",

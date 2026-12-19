@@ -86,6 +86,8 @@ export interface UserProfileData {
   netWorthCountsProperty?: boolean;
   /** Net worth choice: count student loans as a debt (default false, D-5-B). */
   netWorthCountsStudentLoan?: boolean;
+  /** Net worth choice: count pension accounts as an asset (default false, owner 19 Dec 2026). */
+  netWorthCountsPension?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }

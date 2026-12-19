@@ -146,18 +146,22 @@ describe("AgentDataService.getUserFinancialData profile facts (E23)", () => {
     expect((await serviceWith({}).getUserFinancialData("u1")).netWorthBasis).toEqual({
       countProperty: true,
       countStudentLoan: false,
+      countPension: false,
     });
     const saved = {
       netWorthCountsProperty: false,
       netWorthCountsStudentLoan: true,
+      netWorthCountsPension: true,
     };
     expect((await serviceWith(saved).getUserFinancialData("u1")).netWorthBasis).toEqual({
       countProperty: false,
       countStudentLoan: true,
+      countPension: true,
     });
     expect(await serviceWith(saved).getNetWorthBasis("u1")).toEqual({
       countProperty: false,
       countStudentLoan: true,
+      countPension: true,
     });
   });
 

@@ -112,7 +112,7 @@ describe("retirement input parity: web page and MCP tools", () => {
         housingStatus: "mortgage",
         monthlyHousingCost: 900,
       },
-      netWorthBasis: { countProperty: true, countStudentLoan: false },
+      netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
       retirementPlan: plan,
       birthYear: 1981,
     };
@@ -160,7 +160,7 @@ describe("retirement input parity: web page and MCP tools", () => {
           baseline: { ...DEFAULT_FINANCIAL_BASELINE, userId: "u1", housingStatus: "RENTING" },
           accounts,
           budgetEntries,
-          netWorthBasis: { countProperty: true, countStudentLoan: false },
+          netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
           profileFacts: {
             annualSalary: 50_000,
             employmentType: null,

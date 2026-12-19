@@ -189,6 +189,8 @@ export function household(
     monthlyOtherOutgoings: null,
     netWorthCountsProperty: true,
     netWorthCountsStudentLoan: false,
+    // Turned on, so the figures written for these accounts (pensions included) stay as worked out.
+    netWorthCountsPension: true,
     partnerMode: false,
     // A set-up person who has seen the tour and every section's first-visit intro, as the
     // carry-over marks them for sections already in use; an intro's own tests say otherwise.

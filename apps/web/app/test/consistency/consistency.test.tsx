@@ -95,12 +95,16 @@ import { loader as historyLoader } from "~/routes/app.accounts.history";
 import { loader as debtLoader } from "~/routes/app.debt";
 import { loadWorkspacePicture, loadWorkspaceSnapshot } from "~/services/backend-client.server";
 
-/** The four net worth choice combinations; the first is the default (today's figures). */
+/**
+ * The net worth choice combinations: the four property and student loan ones with pensions counted
+ * (the personas' own choice), and the defaults, which leave pensions out.
+ */
 const ALL_BASES: Array<NetWorthBasis> = [
-  { countProperty: true, countStudentLoan: false },
-  { countProperty: true, countStudentLoan: true },
-  { countProperty: false, countStudentLoan: false },
-  { countProperty: false, countStudentLoan: true },
+  { countProperty: true, countStudentLoan: false, countPension: false },
+  { countProperty: true, countStudentLoan: false, countPension: true },
+  { countProperty: true, countStudentLoan: true, countPension: true },
+  { countProperty: false, countStudentLoan: false, countPension: true },
+  { countProperty: false, countStudentLoan: true, countPension: true },
 ];
 
 type CaseName = PersonaName | "noIncomeRows";
@@ -125,6 +129,10 @@ function workspace(fixture: PersonaFixture) {
     user: { id: "persona-user", email: "persona@example.test" },
     userProfile: {
       ...fixture.profile,
+      // The persona's saved net worth choices, as the profile row holds them.
+      netWorthCountsProperty: fixture.netWorthBasis.countProperty,
+      netWorthCountsStudentLoan: fixture.netWorthBasis.countStudentLoan,
+      netWorthCountsPension: fixture.netWorthBasis.countPension,
       onboardingCompleted: true,
       setupChecklistCompletedSteps: [],
       enabledPages: ["accounts", "budget", "savings", "pension", "mortgage", "tax", "debt"],
@@ -652,6 +660,7 @@ describe.each(BASIS_CASES)(
         ...base.userProfile,
         netWorthCountsProperty: basis.countProperty,
         netWorthCountsStudentLoan: basis.countStudentLoan,
+        netWorthCountsPension: basis.countPension,
       },
     };
     const picture = buildFinancialPicture(

@@ -330,7 +330,7 @@ const caller = (anonymizeInstitutions: boolean, scopes: Array<string>) => ({
 describe("McpService.getInput (GET /mcp/input) anonymises as the remote tools do", () => {
   const raw: BuildContextPackInput = {
     baseline: { ...DEFAULT_FINANCIAL_BASELINE, userId: "user_real" },
-    netWorthBasis: { countProperty: true, countStudentLoan: false },
+    netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
     accounts: [
       { id: "acc-1", name: "Jane's joint 4471", type: "Jane's ISA 4471", balance: "500.00" },
     ],
@@ -408,7 +408,7 @@ describe("McpService.getContextPack anonymises by default", () => {
   it("asks for anonymised institutions when the caller does not say", async () => {
     const raw: BuildContextPackInput = {
       baseline: { ...DEFAULT_FINANCIAL_BASELINE, userId: "u1" },
-      netWorthBasis: { countProperty: true, countStudentLoan: false },
+      netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
       accounts: [],
       accountDetails: [],
       budgetEntries: [],

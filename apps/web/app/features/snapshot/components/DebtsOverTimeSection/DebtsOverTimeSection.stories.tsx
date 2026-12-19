@@ -9,6 +9,7 @@ const debts = selectDebtsOverTime(
   selectSavedNetWorthSeries(HOLDINGS_ACCOUNTS, holdingsDetails(HOLDINGS_MONTHS), "2026-11", {
     countProperty: true,
     countStudentLoan: true,
+    countPension: true,
   }),
   HOLDINGS_ACCOUNTS,
 );

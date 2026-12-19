@@ -112,14 +112,20 @@ describe("a renting household (Sam and Dan, a joint bills account)", () => {
 
   it("uses the household's own net worth choices, not either person's", () => {
     const counted = buildHouseholdPicture(
-      { ...renting(), netWorthBasis: { countProperty: true, countStudentLoan: true } },
+      {
+        ...renting(),
+        netWorthBasis: { countProperty: true, countStudentLoan: true, countPension: true },
+      },
       { taxYear: "2026/27" },
     );
     // 103,650 - 41,500 student loan; liabilities 150,000 + 41,500.
     expect(counted.netWorth.netWorth).toBe(62_150);
     expect(counted.netWorth.totalLiabilities).toBe(191_500);
     const noProperty = buildHouseholdPicture(
-      { ...renting(), netWorthBasis: { countProperty: false, countStudentLoan: false } },
+      {
+        ...renting(),
+        netWorthBasis: { countProperty: false, countStudentLoan: false, countPension: true },
+      },
       { taxYear: "2026/27" },
     );
     // 103,650 - 235,000 buy-to-let + 150,000 its mortgage.
@@ -152,12 +158,13 @@ describe("a renting household (Sam and Dan, a joint bills account)", () => {
 describe("a home-owning household (a joint home and mortgage)", () => {
   it("counts the home and mortgage once in full when the shares add up to 100%", () => {
     const picture = buildHouseholdPicture(owning(50, 50));
-    // Assets: home 310,000 + cash 21,000 + pension 96,000 + partner's saver 120 (an overdrawn
-    // current account is a liability, C-15).
-    expect(picture.netWorth.totalAssets).toBe(427_120);
+    // Assets: home 310,000 + cash 21,000 + partner's saver 120 (an overdrawn current account is
+    // a liability, C-15). The 96,000 pension is left out by default.
+    expect(picture.netWorth.totalAssets).toBe(331_120);
     // Liabilities: mortgage 186,000 + card 1,800 + loan 7,200 + partner's 15,010.
     expect(picture.netWorth.totalLiabilities).toBe(210_010);
-    expect(picture.netWorth.netWorth).toBe(217_110);
+    // 331,120 - 210,010.
+    expect(picture.netWorth.netWorth).toBe(121_110);
     expect(picture.netWorth.property).toBe(310_000);
     expect(picture.netWorth.homeEstimate).toBe(310_000);
     // 9,000 + 15,010.
@@ -177,7 +184,7 @@ describe("a home-owning household (a joint home and mortgage)", () => {
       const picture = buildHouseholdPicture(owning(x, y));
       expect(picture.netWorth.property, `${x}/${y}`).toBe(310_000);
       expect(picture.debt.mortgage, `${x}/${y}`).toBe(186_000);
-      expect(picture.netWorth.netWorth, `${x}/${y}`).toBe(217_110);
+      expect(picture.netWorth.netWorth, `${x}/${y}`).toBe(121_110);
       expect(picture.jointItems.sharesNotSummingTo100, `${x}/${y}`).toBe(2);
     }
   });

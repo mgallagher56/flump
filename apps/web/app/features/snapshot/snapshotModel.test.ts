@@ -271,8 +271,8 @@ describe("net worth choices", () => {
     ...accounts,
     { id: LOAN, name: "Student loan", type: "Student Loan", balance: -25_000 },
   ];
-  const BOTH_ON = { countProperty: true, countStudentLoan: true };
-  const BOTH_OFF = { countProperty: false, countStudentLoan: false };
+  const BOTH_ON = { countProperty: true, countStudentLoan: true, countPension: true };
+  const BOTH_OFF = { countProperty: false, countStudentLoan: false, countPension: true };
 
   it("the history's current month follows the choices", () => {
     const latest = (basis: typeof BOTH_ON) =>

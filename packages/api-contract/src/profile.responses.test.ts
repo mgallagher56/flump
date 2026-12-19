@@ -55,6 +55,7 @@ const profile = {
   monthlyOtherOutgoings: null,
   netWorthCountsProperty: true,
   netWorthCountsStudentLoan: false,
+  netWorthCountsPension: false,
   createdAt: "2026-11-01T09:00:00.000Z",
   updatedAt: "2026-11-13T10:15:00.000Z",
 };

@@ -337,7 +337,7 @@ describe("get_balance_history: notes on the user's choices", () => {
   };
   const notesFor = async (
     accounts: Array<(typeof ACC)[keyof typeof ACC]>,
-    netWorthBasis: { countProperty: boolean; countStudentLoan: boolean },
+    netWorthBasis: { countProperty: boolean; countStudentLoan: boolean; countPension: boolean },
     groupBy = "total",
   ) => {
     const h = await connectTestClient({ ...emptyUser, accounts, netWorthBasis });
@@ -356,33 +356,49 @@ describe("get_balance_history: notes on the user's choices", () => {
   it("says student loans are left out only when the user has one and does not count them", async () => {
     expect(
       has(
-        await notesFor([ACC.saver, ACC.loan], { countProperty: true, countStudentLoan: false }),
+        await notesFor([ACC.saver, ACC.loan], {
+          countProperty: true,
+          countStudentLoan: false,
+          countPension: true,
+        }),
         STUDENT_NOTE,
       ),
     ).toBe(true);
     expect(
       has(
-        await notesFor([ACC.saver, ACC.loan], { countProperty: true, countStudentLoan: true }),
+        await notesFor([ACC.saver, ACC.loan], {
+          countProperty: true,
+          countStudentLoan: true,
+          countPension: true,
+        }),
         STUDENT_NOTE,
       ),
     ).toBe(false);
     expect(
       has(
-        await notesFor([ACC.saver], { countProperty: true, countStudentLoan: false }),
+        await notesFor([ACC.saver], {
+          countProperty: true,
+          countStudentLoan: false,
+          countPension: true,
+        }),
         STUDENT_NOTE,
       ),
     ).toBe(false);
   });
 
   it("says the total leaves property out only for the total, when property is not counted and the user has some", async () => {
-    const off = { countProperty: false, countStudentLoan: false };
+    const off = { countProperty: false, countStudentLoan: false, countPension: true };
     expect(has(await notesFor([ACC.house], off), PROPERTY_NOTE)).toBe(true);
     expect(has(await notesFor([ACC.mortgage], off), PROPERTY_NOTE)).toBe(true);
     expect(has(await notesFor([ACC.house], off, "account"), PROPERTY_NOTE)).toBe(false);
     expect(has(await notesFor([ACC.saver], off), PROPERTY_NOTE)).toBe(false);
     expect(
       has(
-        await notesFor([ACC.house], { countProperty: true, countStudentLoan: false }),
+        await notesFor([ACC.house], {
+          countProperty: true,
+          countStudentLoan: false,
+          countPension: true,
+        }),
         PROPERTY_NOTE,
       ),
     ).toBe(false);

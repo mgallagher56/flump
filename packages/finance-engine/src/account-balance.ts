@@ -359,6 +359,9 @@ export function isLeftOutOfNetWorth(
   if (category === "studentLoans") {
     return leftOut.includes("studentLoan");
   }
+  if (category === "pensions") {
+    return leftOut.includes("pension");
+  }
   return false;
 }
 

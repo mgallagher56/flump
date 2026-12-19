@@ -12,7 +12,7 @@ const inputs = (over: Partial<CheckInInputs> = {}): CheckInInputs => {
     today: "2026-11-20",
     accounts: h.accounts,
     details: h.details,
-    basis: { countProperty: true, countStudentLoan: false },
+    basis: { countProperty: true, countStudentLoan: false, countPension: true },
     checkInDay: null,
     latestCompletedMonth: "2026-10",
     latestStartedMonth: "2026-10",

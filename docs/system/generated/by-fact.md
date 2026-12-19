@@ -52,7 +52,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)](#invoices)                                | fact   | tax         | Holds                                     |
 | [Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts)](#retirement-plan)                                | fact   | retirement  | Holds                                     |
 | [Partner mode toggle](#partner-mode)                                                                                                     | fact   | preferences | Holds                                     |
-| [Net worth choices (count the home, count the student loan)](#net-worth-choices)                                                         | fact   | preferences | Holds                                     |
+| [Net worth choices (count the home, count the student loan, count pensions)](#net-worth-choices)                                         | fact   | preferences | Holds                                     |
 | [Check-in day of the month](#check-in-day)                                                                                               | fact   | preferences | Holds                                     |
 | [Phone bottom bar middle tabs](#phone-tabs)                                                                                              | fact   | preferences | Holds                                     |
 | [Phone quick actions](#quick-actions)                                                                                                    | fact   | preferences | Holds                                     |
@@ -1754,13 +1754,13 @@ Read by:
 - Budget: `apps/web/app/features/budget/components/BudgetEditor/BudgetEditor.tsx`
 - Mobile app Add or edit account: `apps/mobile/src/screens/AccountForm/AccountForm.tsx`
 
-### Net worth choices (count the home, count the student loan)
+### Net worth choices (count the home, count the student loan, count pensions)
 
 <a id="net-worth-choices"></a>
 
 - Id: `net-worth-choices` (stored fact)
 - Verdict: Holds. Findings: AI-8. Links: L52.
-- Source of truth: `user_profiles.net_worth_counts_property, net_worth_counts_student_loan` in `apps/backend/src/entities/user-profile.entity.ts`
+- Source of truth: `user_profiles.net_worth_counts_property, net_worth_counts_student_loan, net_worth_counts_pension` in `apps/backend/src/entities/user-profile.entity.ts`
 - Note: Every page, the mobile app and the AI tools honour the choices. AI-8 fixed, project_net_worth starts from the picture's net worth under the saved choices.
 
 Other stores:

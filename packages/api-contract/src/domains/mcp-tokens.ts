@@ -11,6 +11,16 @@ import { NetWorthLeftOut, ResolvedAccountDto } from "./accounts.js";
 import { BudgetEntryLinkKind } from "./budget.js";
 import { RetirementPlanDto } from "./retirement.js";
 
+/**
+ * The net worth choices a figure was computed under. `countPension` reads true when missing: a
+ * backend from before the pension choice counted every pension.
+ */
+const NetWorthBasisDto = z.strictObject({
+  countProperty: z.boolean(),
+  countStudentLoan: z.boolean(),
+  countPension: z.boolean().default(true),
+});
+
 /** Expiry choices (E17 D5-A). `null` ("never expires") is rejected. */
 export const PAT_EXPIRY_DAYS = [7, 30, 90, 365] as const;
 
@@ -199,7 +209,7 @@ export const AiContextPackDto = z.strictObject({
     /** Strict: this is the account data AI clients receive, so a leaked field must be flagged. */
     accounts: z.array(ResolvedAccountDto),
     /** The user's net worth choices the figures above were computed under. */
-    netWorthBasis: z.strictObject({ countProperty: z.boolean(), countStudentLoan: z.boolean() }),
+    netWorthBasis: NetWorthBasisDto,
     /** What net worth leaves out under those choices, in display order. */
     netWorthLeavesOut: z.array(NetWorthLeftOut),
   }),
@@ -435,7 +445,7 @@ export const McpInputResponse = z.strictObject({
   input: z.strictObject({
     baseline: McpInputBaseline,
     profileFacts: McpInputProfileFacts,
-    netWorthBasis: z.strictObject({ countProperty: z.boolean(), countStudentLoan: z.boolean() }),
+    netWorthBasis: NetWorthBasisDto,
     accounts: z.array(McpInputAccount),
     accountDetails: z.array(McpInputAccountDetail),
     budgetEntries: z.array(ContextPackBudgetEntry),

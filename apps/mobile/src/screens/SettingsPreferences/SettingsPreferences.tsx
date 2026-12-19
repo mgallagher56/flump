@@ -366,12 +366,14 @@ function NetWorthChoices({
   const basis = useMemo(() => netWorthBasisFromProfile(profile), [profile]);
   const showProperty = choices?.property ?? true;
   const showStudentLoan = choices?.studentLoan ?? true;
-  if (!showProperty && !showStudentLoan) {
+  const showPension = choices?.pension ?? true;
+  if (!showProperty && !showStudentLoan && !showPension) {
     return null;
   }
   const busy = saves.busy.has("netWorth");
   const property = saves.pending.netWorthCountsProperty ?? basis.countProperty;
   const studentLoan = saves.pending.netWorthCountsStudentLoan ?? basis.countStudentLoan;
+  const pension = saves.pending.netWorthCountsPension ?? basis.countPension;
   return (
     <Group
       title={PROFILE.netWorthTitle}
@@ -398,6 +400,16 @@ function NetWorthChoices({
           disabled={saves.offline}
           testID="settings-counts-student-loan"
           onValueChange={(on) => void saves.save("netWorth", { netWorthCountsStudentLoan: on })}
+        />
+      ) : null}
+      {showPension ? (
+        <Switch
+          label={PROFILE.countPension}
+          value={pension}
+          busy={busy}
+          disabled={saves.offline}
+          testID="settings-counts-pension"
+          onValueChange={(on) => void saves.save("netWorth", { netWorthCountsPension: on })}
         />
       ) : null}
     </Group>

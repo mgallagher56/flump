@@ -60,6 +60,13 @@ import {
 import { calculateUkTax as computeUkTax } from "./uk-tax.js";
 import type { WorkplacePensionInput } from "./workplace-pension.js";
 
+/** What the context pack's v1 `netWorthLeavesOut` may hold: every leave-out but "pension". */
+export type ContextPackLeftOut = Exclude<NetWorthLeftOut, "pension">;
+
+function isContextPackLeftOut(item: NetWorthLeftOut): item is ContextPackLeftOut {
+  return item !== "pension";
+}
+
 export interface AnonymizationOptions {
   /** If true, bank and provider names ("Monzo", "Barclays", etc.) are mapped to generic labels */
   anonymizeInstitutions?: boolean;
@@ -362,8 +369,12 @@ export interface FlumpAiContextPack {
     accounts: Array<ResolvedAccount>;
     /** The basis net worth, totals and history were computed under. */
     netWorthBasis: NetWorthBasis;
-    /** What net worth leaves out under that basis, in display order. */
-    netWorthLeavesOut: Array<NetWorthLeftOut>;
+    /**
+     * What net worth leaves out under that basis, in display order. Never "pension": the v1
+     * contract's list predates the pension choice, so an app built before it would reject the
+     * value. A left-out pension is read from `netWorthBasis.countPension` and the pension accounts.
+     */
+    netWorthLeavesOut: Array<ContextPackLeftOut>;
   };
   /** From picture.debtSummary: consumer debt on minimum payments only (no assumed extra). */
   debtSummary: {
@@ -754,7 +765,7 @@ export function buildFlumpAiContextPack(
       monthlyHistory,
       accounts: resolvedAccounts,
       netWorthBasis: picture.netWorth.basis,
-      netWorthLeavesOut: picture.netWorth.leftOut,
+      netWorthLeavesOut: picture.netWorth.leftOut.filter(isContextPackLeftOut),
     },
     debtSummary: {
       consumerDebts,
@@ -910,7 +921,12 @@ function formatDebtSchedule(d: FlumpAiContextPack["debtSummary"]): string {
 /**
  * Formats a FlumpAiContextPack into human-readable Markdown suitable for clipboard export.
  */
-function formatLeavesOut(leftOut: ReadonlyArray<NetWorthLeftOut>): string {
+function formatLeavesOut(pack: FlumpAiContextPack["portfolio"]): string {
+  const pensionLeftOut =
+    !pack.netWorthBasis.countPension && pack.accounts.some((a) => a.category === "pensions");
+  const leftOut: ReadonlyArray<NetWorthLeftOut> = pensionLeftOut
+    ? [...pack.netWorthLeavesOut, "pension"]
+    : pack.netWorthLeavesOut;
   const lines: Array<string> = [];
   const joined = joinNetWorthLeftOut(leftOut);
   if (joined !== "") {
@@ -929,7 +945,7 @@ export function formatAiContextPackMarkdown(pack: FlumpAiContextPack): string {
   const bg = pack.budgetSummary;
   const tx = pack.taxSummary.ukTaxCalculation;
   // The breakdown shows only the parts the totals include under the user's choices.
-  const { countProperty, countStudentLoan } = p.netWorthBasis;
+  const { countProperty, countStudentLoan, countPension } = p.netWorthBasis;
   const studentLoans = p.totalStudentLoans;
   const isa = pack.isaAllowance;
 
@@ -941,8 +957,8 @@ Generated: ${pack.metadata.generatedAt} | Anonymised: ${pack.metadata.isAnonymiz
 ${pack.observations.map((o) => `  * ${o}`).join("\n") || "  * None."}
 
 ## 2. Net worth
-- **Net worth:** ${formatSignedGbp(p.netWorth)}${formatLeavesOut(p.netWorthLeavesOut)}
-- **What you own:** £${p.totalAssets.toLocaleString("en-GB")} (cash you can get at quickly: £${p.totalLiquidCash.toLocaleString("en-GB")}, investments: £${p.totalInvestments.toLocaleString("en-GB")}, pensions: £${p.totalPensions.toLocaleString("en-GB")}${countProperty && p.homeEstimate > 0 ? `, Home (your estimate): £${p.homeEstimate.toLocaleString("en-GB")}` : ""})
+- **Net worth:** ${formatSignedGbp(p.netWorth)}${formatLeavesOut(p)}
+- **What you own:** £${p.totalAssets.toLocaleString("en-GB")} (cash you can get at quickly: £${p.totalLiquidCash.toLocaleString("en-GB")}, investments: £${p.totalInvestments.toLocaleString("en-GB")}${countPension ? `, pensions: £${p.totalPensions.toLocaleString("en-GB")}` : ""}${countProperty && p.homeEstimate > 0 ? `, Home (your estimate): £${p.homeEstimate.toLocaleString("en-GB")}` : ""})
 - **What you owe:** £${p.totalLiabilities.toLocaleString("en-GB")} (debts: £${p.totalConsumerDebt.toLocaleString("en-GB")}${countProperty ? `, mortgages: £${p.totalMortgageBalance.toLocaleString("en-GB")}` : ""}${countStudentLoan ? `, student loans: £${studentLoans.toLocaleString("en-GB")}` : ""})
 - **Savings and investments:** £${p.totalSavings.toLocaleString("en-GB")}, with £${p.monthlySavingsContributions.toLocaleString("en-GB")} a month going in\n- **Average savings rate:** ${p.weightedSavingsRate === null ? "not set" : `${p.weightedSavingsRate}% AER`}
 

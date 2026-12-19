@@ -4,6 +4,7 @@ import type { BudgetEntryItem } from "./ai-context-pack.js";
 import type { AccountShareInput } from "./joint-share.js";
 import { amortiseOneMonth, calculateMonthlyMortgagePayment } from "./mortgage.js";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
+import type { NetWorthBasis } from "./net-worth-basis.js";
 import { budgetRowMonthly, SAVINGS_CATEGORY } from "./picture/selectors/budget-totals.js";
 import { calculateRealRate, DEFAULT_RETIREMENT_INFLATION_RATE } from "./real-rate.js";
 import { retirementYearIncomeTax, taxFreeLumpSum, ufplsTaxFreePart } from "./retirement-tax.js";
@@ -239,6 +240,12 @@ export interface RetirementTargetResult {
   includedLineCount: number;
   excludedHousingLineCount: number;
 }
+
+/** The retirement pot series counts every pension it is given, whatever the user's choices. */
+const RETIREMENT_SERIES_BASIS: Readonly<NetWorthBasis> = Object.freeze({
+  ...DEFAULT_NET_WORTH_BASIS,
+  countPension: true,
+});
 
 const HOUSING_CATEGORIES = new Set(["housing", "rent", "mortgage"]);
 
@@ -1665,7 +1672,8 @@ export function selectRetirementCountedSeries(
     return [];
   }
 
-  const points = selectNetWorthSeries(countedAccounts, rows, DEFAULT_NET_WORTH_BASIS, options);
+  // Pensions are what this series is about, so they count here whatever the user's net worth choice.
+  const points = selectNetWorthSeries(countedAccounts, rows, RETIREMENT_SERIES_BASIS, options);
 
   return points.map((pt, idx) => {
     const prev = idx > 0 ? points[idx - 1] : undefined;

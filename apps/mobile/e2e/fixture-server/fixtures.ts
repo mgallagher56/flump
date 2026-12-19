@@ -86,6 +86,8 @@ export function cannedProfile(
     monthlyOtherOutgoings: null,
     netWorthCountsProperty: true,
     netWorthCountsStudentLoan: false,
+    // Turned on, so the figures written for these accounts (pensions included) stay as worked out.
+    netWorthCountsPension: true,
     partnerMode: false,
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),

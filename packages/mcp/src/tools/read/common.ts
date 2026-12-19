@@ -191,6 +191,7 @@ export const NET_WORTH_LEFT_OUT_VALUES = [
   "property",
   "mortgage",
   "studentLoan",
+  "pension",
   "homeValueMissing",
 ] as const satisfies ReadonlyArray<NetWorthLeftOut>;
 
@@ -208,6 +209,11 @@ export function netWorthBasisNotes(basis: NetWorthBasis, leftOut: ReadonlyArray<
   if (!basis.countProperty && (leftOut.includes("property") || leftOut.includes("mortgage"))) {
     notes.push(
       "Property values and mortgage balances are not counted in net worth under the user's choices. propertyGbp and mortgageGbp still show the saved amounts.",
+    );
+  }
+  if (leftOut.includes("pension")) {
+    notes.push(
+      "Pensions are not counted in net worth under the user's choices. pensionsGbp still shows the saved amount.",
     );
   }
   if (leftOut.includes("homeValueMissing")) {

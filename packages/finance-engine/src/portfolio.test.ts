@@ -132,7 +132,11 @@ describe("PortfolioSnapshot domain module", () => {
 
     it("calculates total assets and liabilities", () => {
       const snapshot = new PortfolioSnapshot(sampleAccounts, sampleDetails);
-      expect(snapshot.getTotalAssets(DEFAULT_NET_WORTH_BASIS)).toBe(81_500);
+      // 81,500 in assets less the 45,000 in pensions, which the default basis leaves out.
+      expect(snapshot.getTotalAssets(DEFAULT_NET_WORTH_BASIS)).toBe(36_500);
+      expect(snapshot.getTotalAssets({ ...DEFAULT_NET_WORTH_BASIS, countPension: true })).toBe(
+        81_500,
+      );
       expect(snapshot.getTotalLiabilities(DEFAULT_NET_WORTH_BASIS)).toBe(
         210_000 + 2400 + 500 + 8000,
       );

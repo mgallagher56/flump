@@ -7,11 +7,12 @@ import {
 } from "./net-worth-basis.js";
 
 describe("NET_WORTH_LEFT_OUT_ORDER", () => {
-  it("lists the four leave-out kinds in the fixed order surfaces show them", () => {
+  it("lists the five leave-out kinds in the fixed order surfaces show them", () => {
     expect(NET_WORTH_LEFT_OUT_ORDER).toEqual([
       "property",
       "mortgage",
       "studentLoan",
+      "pension",
       "homeValueMissing",
     ]);
   });

@@ -350,7 +350,7 @@ describe("selectSnapshotForecast", () => {
     const result = forecast(
       [{ id: "acc", ...fields }],
       [row("acc", "2026-01", value), row("acc", "2026-02", value), row("acc", "2026-03", value)],
-      { basis: { countProperty: true, countStudentLoan: true } },
+      { basis: { countProperty: true, countStudentLoan: true, countPension: true } },
     );
     // Flat: the starting net worth (the value, or minus the amount owed) every month.
     expect(result?.months.map((m) => m.projected)).toEqual([value, value, value]);
@@ -379,9 +379,11 @@ describe("selectSnapshotForecast", () => {
   });
 
   it("grows an investment with a rate and no monthly amount", () => {
+    // A pension, so the pension choice is on for it to count.
     const result = forecast(
       [{ id: "pen", type: "Pension", interestRate: (1.02 ** 12 - 1) * 100 }],
       [row("pen", "2026-01", 500), row("pen", "2026-02", 510)],
+      { basis: { ...DEFAULT_NET_WORTH_BASIS, countPension: true } },
     );
     // 500 x 1.02 = 510: no difference, and never "-0".
     expect(result?.months.map((m) => m.projected)).toEqual([500, 510]);

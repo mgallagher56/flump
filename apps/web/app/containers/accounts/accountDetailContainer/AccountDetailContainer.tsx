@@ -88,7 +88,8 @@ export const ACCOUNT_DETAIL_COPY = {
 } as const;
 
 /**
- * Whether the user's net worth choices count this account (a student loan is left out by default).
+ * Whether the user's net worth choices count this account (a student loan or pension is left out
+ * by default).
  * `undefined` applies the default choices; `null` means the choices could not be read, so the
  * answer is unknown and this returns null.
  */

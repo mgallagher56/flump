@@ -83,9 +83,10 @@ export interface UserProfile {
    */
   quickActions?: Array<string> | null;
   customBudgetCategories?: Array<string>;
-  /** Net worth choices: property with its mortgage (default on), student loan (default off). */
+  /** Net worth choices: property with its mortgage (on by default), student loan and pensions (off). */
   netWorthCountsProperty?: boolean;
   netWorthCountsStudentLoan?: boolean;
+  netWorthCountsPension?: boolean;
   /** Preference: show sole/joint ownership and share controls across accounts, debts and budget. */
   partnerMode?: boolean;
   hasResetFinancialData?: boolean;

@@ -415,7 +415,8 @@ describe("E34 Slice 1: joint account & mortgage share helpers", () => {
       expect(snap.getTotalInvestments()).toBe(30_000);
       expect(snap.getTotalPensions()).toBe(50_000);
       expect(snap.getAccount("mort")?.monthlyContribution).toBe(750);
-      expect(snap.getTotalNetWorth(DEFAULT_NET_WORTH_BASIS)).toBe(
+      // With the pension choice on, the pension counts in full beside the halved home.
+      expect(snap.getTotalNetWorth({ ...DEFAULT_NET_WORTH_BASIS, countPension: true })).toBe(
         200_000 + 30_000 + 50_000 - 140_000,
       );
       // Series: home 390,000 x 50% = 195,000; mortgage 282,000 x 50% = 141,000 owed.

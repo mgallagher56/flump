@@ -19,6 +19,7 @@ import {
   NET_WORTH_CHOICES_ERROR,
   NET_WORTH_CHOICES_HELPER,
   NET_WORTH_CHOICES_TITLE,
+  PENSION_CHOICE_LABEL,
   PROPERTY_CHOICE_LABEL,
   STUDENT_LOAN_CHOICE_LABEL,
 } from "~/features/settings/components/NetWorthChoices/NetWorthChoices";
@@ -105,6 +106,7 @@ describe("the mobile Settings say what web's Settings say", () => {
     expect(PROFILE.netWorthTitle).toBe(NET_WORTH_CHOICES_TITLE);
     expect(PROFILE.countProperty).toBe(PROPERTY_CHOICE_LABEL);
     expect(PROFILE.countStudentLoan).toBe(STUDENT_LOAN_CHOICE_LABEL);
+    expect(PROFILE.countPension).toBe(PENSION_CHOICE_LABEL);
     expect(PROFILE.netWorthHelper).toBe(NET_WORTH_CHOICES_HELPER);
   });
 
