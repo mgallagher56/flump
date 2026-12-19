@@ -81,6 +81,7 @@ import {
   scheduleCell,
   scheduleHeaderCell,
   scheduleTable,
+  targetChoice,
 } from "./RetirementPlanner.styles";
 
 export interface RetirementPlannerProps {
@@ -463,6 +464,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
 
           <div className={fieldGroup()}>
             <SegmentedControl
+              className={targetChoice()}
               legend="Your yearly target: spending after tax (today's prices)"
               options={[
                 { value: "typed", label: "Typed figure" },
