@@ -131,6 +131,7 @@ function budgetTotals(surplus: number): BudgetTotals {
 
 describe("budget pack", () => {
   const pack = buildAskFigurePack("budget-look-over", {
+    accounts: [],
     picture: picture({ budget: figureKnown(budgetTotals(1742.5)), budgetRows: ROWS }),
   });
 
@@ -168,6 +169,7 @@ describe("budget pack", () => {
 
   it("is not short at exactly nothing left over, and says when there is no saving", () => {
     const even = buildAskFigurePack("budget-look-over", {
+      accounts: [],
       picture: picture({
         budget: figureKnown({ ...budgetTotals(0), savings: 0, hasEssentials: false }),
         budgetRows: ROWS,
@@ -184,6 +186,7 @@ describe("budget pack", () => {
       row({ name: " ", category: "bills", amount: 20 }),
     ];
     const pack2 = buildAskFigurePack("budget-look-over", {
+      accounts: [],
       picture: picture({ budget: figureKnown(budgetTotals(0)), budgetRows: rows }),
     });
     expect(slot(pack2, "line_1")).toEqual({
@@ -199,6 +202,7 @@ describe("budget pack", () => {
   it("shows a loosely typed built-in category by its fixed label", () => {
     const rows = [row({ name: "Water", category: " Bills", amount: 30, isEssential: true })];
     const pack2 = buildAskFigurePack("budget-look-over", {
+      accounts: [],
       picture: picture({ budget: figureKnown(budgetTotals(0)), budgetRows: rows }),
     });
     expect(slot(pack2, "category_1")).toMatchObject({ value: "Bills", sent: "Bills" });
@@ -217,6 +221,7 @@ describe("budget pack", () => {
     ];
     const capped = ready(
       buildAskFigurePack("budget-look-over", {
+        accounts: [],
         picture: picture({ budget: figureKnown(budgetTotals(0)), budgetRows: rows }),
       }),
     );
@@ -268,6 +273,7 @@ describe("budget pack", () => {
 
   it("says short and gives the gap as a positive amount when spending is more than income", () => {
     const short = buildAskFigurePack("budget-look-over", {
+      accounts: [],
       picture: picture({ budget: figureKnown(budgetTotals(-123)), budgetRows: ROWS }),
     });
     // |-123| = 123, sent as 120.
@@ -279,6 +285,7 @@ describe("budget pack", () => {
   it("sends a typed category under a neutral name and shows the person's own", () => {
     const rows = [...ROWS, row({ name: "Pony club", category: "Horse", amount: 2000 })];
     const custom = buildAskFigurePack("budget-look-over", {
+      accounts: [],
       picture: picture({ budget: figureKnown(budgetTotals(0)), budgetRows: rows }),
     });
     expect(slot(custom, "category_1")).toEqual({
@@ -293,11 +300,13 @@ describe("budget pack", () => {
   it("is missing what the budget lacks", () => {
     expect(
       buildAskFigurePack("budget-look-over", {
+        accounts: [],
         picture: picture({ budget: figureUnknown(["budget"]), budgetRows: [] }),
       }),
     ).toEqual({ status: "missing", questionId: "budget-look-over", missing: ["budget"] });
     expect(
       buildAskFigurePack("budget-look-over", {
+        accounts: [],
         picture: picture({
           budget: figureKnown({ ...budgetTotals(0), hasIncome: false }),
           budgetRows: [],
@@ -337,6 +346,7 @@ describe("budget pack", () => {
 describe("pay pack", () => {
   it("adds the monthly parts back up to pay before tax", () => {
     const pack = buildAskFigurePack("pay-explained", {
+      accounts: [],
       picture: picture({
         takeHome: figureKnown(
           workedOut("SCOTLAND", {
@@ -369,6 +379,7 @@ describe("pay pack", () => {
 
   it("says no pension or student loan when both are 0, outside Scotland", () => {
     const pack = buildAskFigurePack("pay-explained", {
+      accounts: [],
       picture: picture({
         takeHome: figureKnown(
           workedOut("ENGLAND_NI_WALES", {
@@ -392,6 +403,7 @@ describe("pay pack", () => {
   it("passes an unknown take-home's missing facts through", () => {
     expect(
       buildAskFigurePack("pay-explained", {
+        accounts: [],
         picture: picture({ takeHome: figureUnknown(["annualSalary", "taxRegion"]) }),
       }),
     ).toEqual({
@@ -403,6 +415,7 @@ describe("pay pack", () => {
 
   it("has nothing to explain for a typed take-home", () => {
     const pack = buildAskFigurePack("pay-explained", {
+      accounts: [],
       picture: picture({
         takeHome: figureKnown<TakeHome>({
           basis: "typed",
@@ -430,6 +443,7 @@ describe("mortgage pack", () => {
 
   it("picks the soonest fix still to end", () => {
     const pack = buildAskFigurePack("mortgage-fix-end", {
+      accounts: [],
       picture: picture({
         loanToValue: ltv,
         fixedRateEnds: [
@@ -452,6 +466,7 @@ describe("mortgage pack", () => {
 
   it("uses the latest ended fix when none is still to come", () => {
     const pack = buildAskFigurePack("mortgage-fix-end", {
+      accounts: [],
       picture: picture({
         loanToValue: ltv,
         fixedRateEnds: [
@@ -463,19 +478,51 @@ describe("mortgage pack", () => {
     });
     expect(ready(pack).flags).toEqual({ fix_ended: true, more_than_one_fix: true });
     const one = buildAskFigurePack("mortgage-fix-end", {
+      accounts: [],
       picture: picture({ loanToValue: ltv, fixedRateEnds: [fixEnd("2027-05-01", 17, false)] }),
     });
     expect(ready(one).flags).toEqual({ fix_ended: false, more_than_one_fix: false });
   });
 
+  it("uses a single fix that has already ended", () => {
+    const pack = buildAskFigurePack("mortgage-fix-end", {
+      accounts: [],
+      picture: picture({ loanToValue: ltv, fixedRateEnds: [fixEnd("2025-01-01", 0, true)] }),
+    });
+    expect(ready(pack).flags).toEqual({ fix_ended: true, more_than_one_fix: false });
+  });
+
+  it("leaves out a buy-to-let mortgage's fix, which loan to value does not count", () => {
+    const pack = buildAskFigurePack("mortgage-fix-end", {
+      accounts: [
+        { id: "2026-06-01", name: "Flat", accountSubtype: "btl_mortgage" },
+        { id: "2027-05-01", name: "Home loan", accountSubtype: "residential_mortgage" },
+      ],
+      picture: picture({
+        loanToValue: ltv,
+        fixedRateEnds: [fixEnd("2026-06-01", 6, false), fixEnd("2027-05-01", 17, false)],
+      }),
+    });
+    // The buy-to-let fix ends sooner but is not the home's: the home's 17 months is used.
+    expect(slot(pack, "months_to_fix_end")?.value).toBe(17);
+    expect(ready(pack).flags.more_than_one_fix).toBe(false);
+    const onlyBtl = buildAskFigurePack("mortgage-fix-end", {
+      accounts: [{ id: "2026-06-01", name: "Flat", accountSubtype: "btl_mortgage" }],
+      picture: picture({ loanToValue: ltv, fixedRateEnds: [fixEnd("2026-06-01", 6, false)] }),
+    });
+    expect(onlyBtl).toMatchObject({ status: "missing", missing: ["fixedRateEnd"] });
+  });
+
   it("is missing a fix end date or the loan to value", () => {
     expect(
       buildAskFigurePack("mortgage-fix-end", {
+        accounts: [],
         picture: picture({ loanToValue: ltv, fixedRateEnds: [] }),
       }),
     ).toMatchObject({ status: "missing", missing: ["fixedRateEnd"] });
     expect(
       buildAskFigurePack("mortgage-fix-end", {
+        accounts: [],
         picture: picture({ loanToValue: figureUnknown(["homeValue"]), fixedRateEnds: [] }),
       }),
     ).toMatchObject({ status: "missing", missing: ["homeValue"] });
@@ -483,13 +530,15 @@ describe("mortgage pack", () => {
 });
 
 describe("tax pack", () => {
-  it("takes each part from the estimate's own working", () => {
+  it("takes each part from the estimate", () => {
     const pack = buildAskFigurePack("tax-estimate", {
+      accounts: [],
       picture: picture({
         estimatedTaxDue: figureKnown({
           amount: 2100,
           taxYear: "2026/27",
           untaxedIncome: 9000,
+          parts: { incomeTax: 2400, class4Ni: 300, paidThroughPaye: 600 },
           working: {
             kind: "sum",
             figureLabel: "tax due this tax year",
@@ -519,28 +568,47 @@ describe("tax pack", () => {
     });
   });
 
-  it("has no parts and nothing to pay when the working is a sentence", () => {
+  it("keeps the parts when PAYE covers the whole bill and the working is a sentence", () => {
     const pack = buildAskFigurePack("tax-estimate", {
+      accounts: [],
       picture: picture({
         estimatedTaxDue: figureKnown({
           amount: 0,
           taxYear: "2026/27",
           untaxedIncome: 900,
-          working: { kind: "formula", figureLabel: "tax due", sentence: "Within allowances." },
+          parts: { incomeTax: 3486, class4Ni: 0, paidThroughPaye: 3486 },
+          working: { kind: "formula", figureLabel: "tax due", sentence: "Covered by PAYE." },
         }),
       }),
     });
-    expect(slot(pack, "income_tax")?.value).toBe(0);
-    expect(slot(pack, "paid_through_paye")?.value).toBe(0);
+    expect(slot(pack, "income_tax")?.value).toBe(3486);
+    expect(slot(pack, "paid_through_paye")?.value).toBe(3486);
     expect(ready(pack).flags).toEqual({
       nothing_to_pay: true,
       has_class_4_ni: false,
-      has_paye: false,
+      has_paye: true,
     });
+  });
+
+  it("says nothing went through PAYE when none did", () => {
+    const pack = buildAskFigurePack("tax-estimate", {
+      accounts: [],
+      picture: picture({
+        estimatedTaxDue: figureKnown({
+          amount: 500,
+          taxYear: "2026/27",
+          untaxedIncome: 15_000,
+          parts: { incomeTax: 500, class4Ni: 0, paidThroughPaye: 0 },
+          working: OMITTED_FIGURE_WORKING,
+        }),
+      }),
+    });
+    expect(ready(pack).flags.has_paye).toBe(false);
   });
 
   it("passes the refusal notice through when rates are not published", () => {
     const pack = buildAskFigurePack("tax-estimate", {
+      accounts: [],
       picture: picture({
         estimatedTaxDue: figureUnknown([], "rates-not-published", "Rates are not published yet."),
       }),
@@ -581,6 +649,7 @@ describe("home pack", () => {
 
   it("splits the change by account type, with a falling balance owed counted as a rise", () => {
     const pack = buildAskFigurePack("home-month-change", {
+      accounts: [],
       picture: picture({}),
       netWorthSeries: series,
       accountTypes,
@@ -632,6 +701,7 @@ describe("home pack", () => {
       ),
     ];
     const pack = buildAskFigurePack("home-month-change", {
+      accounts: [],
       picture: picture({}),
       netWorthSeries: fall,
       accountTypes: new Map([
@@ -672,6 +742,7 @@ describe("home pack", () => {
       point("2026-12", 100, [["x", 100, false]]),
     ];
     const pack = buildAskFigurePack("home-month-change", {
+      accounts: [],
       picture: picture({}),
       netWorthSeries: flat,
     });
@@ -688,7 +759,11 @@ describe("home pack", () => {
     ];
     expect(
       slot(
-        buildAskFigurePack("home-month-change", { picture: picture({}), netWorthSeries: moved }),
+        buildAskFigurePack("home-month-change", {
+          accounts: [],
+          picture: picture({}),
+          netWorthSeries: moved,
+        }),
         "group_1",
       )?.value,
     ).toBe("Other");
@@ -708,6 +783,7 @@ describe("home pack", () => {
       types.map((t, i): [string, number, boolean] => [t, 100 + (i + 1) * 10, false]),
     );
     const pack = buildAskFigurePack("home-month-change", {
+      accounts: [],
       picture: picture({}),
       netWorthSeries: [before, after],
       accountTypes: new Map(types.map((t) => [t, t])),
@@ -719,9 +795,23 @@ describe("home pack", () => {
     ).toEqual(["GIA", "Pension", "Current", "Loan"]);
   });
 
+  it("compares the last two months with a check-in, skipping a month where everything is carried", () => {
+    const carried = { ...point("2027-01", 6700, [["isa", 10_500, false]]), allCarried: true };
+    const pack = buildAskFigurePack("home-month-change", {
+      accounts: [],
+      picture: picture({}),
+      netWorthSeries: [...series, carried],
+    });
+    // The January point has no check-in, so the change is still December's 1,700.
+    expect(slot(pack, "change")?.value).toBe(1700);
+    expect(slot(pack, "net_worth_now")?.value).toBe(6700);
+    expect(slot(pack, "net_worth_before")?.value).toBe(5000);
+  });
+
   it("sends a small negative net worth as 0, never minus 0", () => {
     const below = [point("2026-11", -30, []), point("2026-12", -30, [])];
     const pack = buildAskFigurePack("home-month-change", {
+      accounts: [],
       picture: picture({}),
       netWorthSeries: below,
     });
@@ -732,11 +822,14 @@ describe("home pack", () => {
   it("needs two recorded months", () => {
     expect(
       buildAskFigurePack("home-month-change", {
+        accounts: [],
         picture: picture({}),
         netWorthSeries: series.slice(1),
       }),
     ).toMatchObject({ status: "missing", missing: ["checkInHistory"] });
-    expect(buildAskFigurePack("home-month-change", { picture: picture({}) })).toMatchObject({
+    expect(
+      buildAskFigurePack("home-month-change", { accounts: [], picture: picture({}) }),
+    ).toMatchObject({
       status: "missing",
       missing: ["checkInHistory"],
     });

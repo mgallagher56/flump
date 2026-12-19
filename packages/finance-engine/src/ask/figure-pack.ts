@@ -4,11 +4,13 @@ import {
   createBudgetCategoryAnonymiser,
   createBudgetEntryAnonymiser,
 } from "../anonymise.js";
+import { isBuyToLetAccount } from "../buy-to-let.js";
 import type { FinancialPicture } from "../picture/build.js";
 import type { Figure } from "../picture/figure.js";
 import type { MissingKey } from "../picture/input.js";
 import { selectBudgetByCategory } from "../picture/selectors/budget-by-category.js";
 import { budgetRowMonthly, SAVINGS_CATEGORY } from "../picture/selectors/budget-totals.js";
+import type { RawAccount } from "../portfolio.js";
 import type { NetWorthPoint } from "../snapshots.js";
 import { selectAccountDeltas } from "../snapshots.js";
 import type { AskQuestionId } from "./questions.js";
@@ -60,6 +62,8 @@ export type AskPicture = Pick<
 
 export interface AskPackSources {
   picture: AskPicture;
+  /** The saved accounts, to tell the home's mortgages from buy-to-let ones. */
+  accounts: ReadonlyArray<Pick<RawAccount, "id" | "name" | "accountSubtype">>;
   /** The saved net worth series to this month (`selectSavedNetWorthSeries`), for the home pack. */
   netWorthSeries?: ReadonlyArray<NetWorthPoint>;
   /** Stored account type by account id, for the home pack's groups. */
@@ -195,18 +199,16 @@ function buildTaxPack(picture: AskPicture): AskFigurePack {
   if (due.status !== "known") {
     return fromUnknown(questionId, due);
   }
-  const { amount, untaxedIncome, taxYear, working } = due.value;
+  const { amount, untaxedIncome, taxYear, parts } = due.value;
   const slots: Array<AskSlot> = [
     money("estimate", amount, BALANCE_ROUNDING),
     money("income_outside_paye", untaxedIncome, BALANCE_ROUNDING),
     label("tax_year", taxYear),
   ];
-  const parts = working.kind === "sum" ? working.parts : [];
-  const part = (key: string) => parts.find((p) => p.labelKey === key)?.amount ?? 0;
   slots.push(
-    money("income_tax", part("incomeTax"), BALANCE_ROUNDING),
-    money("class_4_ni", part("class4Ni"), BALANCE_ROUNDING),
-    money("paid_through_paye", part("paye"), BALANCE_ROUNDING),
+    money("income_tax", parts.incomeTax, BALANCE_ROUNDING),
+    money("class_4_ni", parts.class4Ni, BALANCE_ROUNDING),
+    money("paid_through_paye", parts.paidThroughPaye, BALANCE_ROUNDING),
   );
   return {
     status: "ready",
@@ -214,18 +216,25 @@ function buildTaxPack(picture: AskPicture): AskFigurePack {
     slots,
     flags: {
       nothing_to_pay: amount === 0,
-      has_class_4_ni: part("class4Ni") > 0,
-      has_paye: part("paye") > 0,
+      has_class_4_ni: parts.class4Ni > 0,
+      has_paye: parts.paidThroughPaye > 0,
     },
   };
 }
 
-function buildMortgagePack(picture: AskPicture): AskFigurePack {
+function buildMortgagePack(sources: AskPackSources): AskFigurePack {
   const questionId = "mortgage-fix-end" as const;
+  const { picture } = sources;
   if (picture.loanToValue.status !== "known") {
     return fromUnknown(questionId, picture.loanToValue);
   }
-  const ends = [...picture.fixedRateEnds].sort((a, b) => a.date.localeCompare(b.date));
+  // Loan to value counts the home's mortgages only, so the fix end must be one of theirs too.
+  const buyToLet = new Set(
+    sources.accounts.filter((a) => a.id && isBuyToLetAccount(a)).map((a) => a.id),
+  );
+  const ends = picture.fixedRateEnds
+    .filter((e) => !buyToLet.has(e.accountId))
+    .sort((a, b) => a.date.localeCompare(b.date));
   // The soonest fix still to end, else the latest that has ended.
   const end = ends.find((e) => !e.ended) ?? ends.at(-1);
   if (!end) {
@@ -286,7 +295,8 @@ function buildPayPack(picture: AskPicture): AskFigurePack {
 
 function buildHomePack(sources: AskPackSources): AskFigurePack {
   const questionId = "home-month-change" as const;
-  const series = sources.netWorthSeries ?? [];
+  // Months with a recorded value: a month where every account is carried had no check-in.
+  const series = (sources.netWorthSeries ?? []).filter((p) => !p.allCarried);
   const current = series.at(-1);
   const previous = series.at(-2);
   if (!current || !previous) {
@@ -348,7 +358,7 @@ export function buildAskFigurePack(
     case "tax-estimate":
       return buildTaxPack(sources.picture);
     case "mortgage-fix-end":
-      return buildMortgagePack(sources.picture);
+      return buildMortgagePack(sources);
     case "pay-explained":
       return buildPayPack(sources.picture);
     case "home-month-change":

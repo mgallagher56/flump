@@ -43,11 +43,12 @@ export const ASK_MAX_TEXT_CHARS = 1200;
  * that turn a number word into an amount. Small counting words ("two of them") are allowed.
  */
 const NUMBER_IN_TEXT: ReadonlyArray<RegExp> = [
-  /\p{Nd}/u,
+  /\p{N}/u,
   /[£$€%]/,
   /\b(hundred|thousand|million|billion|grand|quid|pounds?|pence|per cent|percent)\b/i,
   /\b(eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b/i,
-  /\b(half|quarter|third|tenth)\b/i,
+  /\b(half|halves|quarters?|thirds?|fifths?|tenths?|dozens?|score)\b/i,
+  /\bk\b/i,
 ];
 
 /**
@@ -80,6 +81,18 @@ export const ASK_JUDGEMENT_PATTERNS: ReadonlyArray<RegExp> = [
   /\bget on the (property|housing) ladder\b/i,
 ];
 
+/**
+ * Text as the checks read it: compatibility forms folded (NFKC), invisible format characters
+ * such as zero-width spaces removed, and every run of white space made one space, so "sh\u200bould"
+ * or "too\u00a0much" read as the words they show.
+ */
+function forChecks(text: string): string {
+  return text
+    .normalize("NFKC")
+    .replaceAll(/\p{Cf}/gu, "")
+    .replaceAll(/\s+/g, " ");
+}
+
 function piecesOf(block: AskAnswerBlock): Array<AskAnswerPiece> {
   return block.kind === "list" ? block.items.flat() : block.pieces;
 }
@@ -98,6 +111,7 @@ function readableText(answer: AskAnswer, slots: ReadonlyMap<string, AskSlot>): s
         .map((p) => ("text" in p ? p.text : String(slots.get(p.slot)?.sent)))
         .join(""),
     )
+    .map(forChecks)
     .join("\n");
 }
 
@@ -144,7 +158,7 @@ export function checkAskAnswer(
     }
   }
   for (const t of ownText) {
-    const hit = firstMatch(t, NUMBER_IN_TEXT);
+    const hit = firstMatch(forChecks(t), NUMBER_IN_TEXT);
     if (hit !== null) {
       return { ok: false, reason: "number-in-text", detail: hit };
     }

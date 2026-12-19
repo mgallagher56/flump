@@ -97,6 +97,35 @@ describe("selectEstimatedTaxDue (C-11)", () => {
     expect(amount(none, [rent(20_000)])).toBe(1286);
   });
 
+  it("gives the parts of the SA-1 estimate: 5,286 Income Tax and 1,586 Class 4, nothing via PAYE", () => {
+    // As SA-1 above: 26,430 at 20% = 5,286; 26,430 at 6% = 1,585.80, rounds to 1,586.
+    const due = selectEstimatedTaxDue(
+      selfEmployed,
+      [annual("self-employed", "income", "self_employed_income", 40_000)],
+      { taxYear: Y },
+    );
+    expect(due.status === "known" && due.value.parts).toEqual({
+      incomeTax: 5286,
+      class4Ni: 1586,
+      paidThroughPaye: 0,
+    });
+  });
+
+  it("gives the parts when PAYE covers it all: 30,000 salary, 800 interest inside the allowance", () => {
+    // (30,000 - 12,570) x 20% = 3,486 Income Tax, all taken through PAYE; the interest is inside
+    // the 1,000 personal savings allowance, so nothing is left to pay.
+    const due = selectEstimatedTaxDue(
+      employee(30_000),
+      [annual("savings", "income", "savings_interest", 800)],
+      { taxYear: Y },
+    );
+    expect(due.status === "known" && due.value.parts).toEqual({
+      incomeTax: 3486,
+      class4Ni: 0,
+      paidThroughPaye: 3486,
+    });
+  });
+
   it("is a known 0 below the allowance: 10,000 self-employed profit", () => {
     expect(
       amount(selfEmployed, [annual("self-employed", "income", "self_employed_income", 10_000)]),
