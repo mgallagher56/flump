@@ -2,9 +2,15 @@ import { AskSavedAnswer } from "@flump/api-contract";
 import type { AskQuestionId } from "@flump/api-contract";
 import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
+import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import { grantConsentOnce, withdrawAllConsents } from "../../audit/consents";
 import { parseRows } from "../../common/parse-rows";
+import {
+  ASK_PENDING_STALE_MINUTES,
+  ASK_STALE_PENDING_SQL,
+  ASK_STALE_REASON,
+} from "../../entities/ask-usage.entity";
 import type { AskUsageOutcome } from "../../entities/ask-usage.entity";
 
 /** What the consent row records as agreed to: the first version of in-app AI answers. */
@@ -18,6 +24,11 @@ export interface AskLimits {
   daily: number;
   /** Today's cost across everyone, in millionths of a US dollar. */
   spendMicroUsd: number;
+  /**
+   * What the question is held at in today's spend while it is answered (the `pending` row's cost,
+   * replaced by the real cost when it finishes), in millionths of a US dollar.
+   */
+  holdMicroUsd: number;
 }
 
 /** The London month and day a reservation counts in. */
@@ -26,8 +37,15 @@ export interface AskWindow {
   dayStart: Date;
 }
 
+/**
+ * `answered`: a saved answer for these figures is there now (another request saved it while this
+ * one read the figures). `in_flight`: the same person is already asking the same question; wait
+ * for it, then look for its saved answer.
+ */
 export type AskReservation =
   | { kind: "reserved"; id: string; used: number }
+  | { kind: "answered" }
+  | { kind: "in_flight" }
   | { kind: "monthly_limit" }
   | { kind: "daily_cap" }
   | { kind: "spend_cap" };
@@ -48,20 +66,26 @@ export interface AskStorage {
   /** The saved answer, `"unreadable"` when the stored row no longer has the answer's shape. */
   findAnswer(userId: string, questionId: AskQuestionId, hash: string): Promise<StoredAnswer>;
   deleteAnswer(userId: string, questionId: AskQuestionId, hash: string): Promise<void>;
-  saveAnswer(
-    userId: string,
-    questionId: AskQuestionId,
-    hash: string,
-    answer: AskSavedAnswer,
-  ): Promise<void>;
   monthUsed(userId: string, window: AskWindow): Promise<number>;
   reserve(
     userId: string,
     questionId: AskQuestionId,
+    hash: string,
     window: AskWindow,
     limits: AskLimits,
   ): Promise<AskReservation>;
-  finish(id: string, result: AskUsageResult): Promise<void>;
+  /** Whether a question of this person's is still being answered (a fresh `pending` row). */
+  inFlight(userId: string, questionId: AskQuestionId): Promise<boolean>;
+  /** Settles the reservation, saving the answer with it when there is one, all at once. */
+  finish(id: string, result: AskUsageResult, save: AskSave | null): Promise<void>;
+}
+
+/** An answer to keep with a finished question. */
+export interface AskSave {
+  userId: string;
+  questionId: AskQuestionId;
+  hash: string;
+  answer: AskSavedAnswer;
 }
 
 export const ASK_STORAGE = Symbol("ASK_STORAGE");
@@ -74,11 +98,24 @@ const Sum = z.object({ total: z.number() });
 const Answer = z.object({ answer: z.unknown() });
 const Id = z.object({ id: z.string() });
 
+/** A `pending` row younger than ASK_PENDING_STALE_MINUTES: a question still being answered. */
+const FRESH_PENDING = `"outcome" = 'pending'
+  AND "created_at" > now() - interval '${ASK_PENDING_STALE_MINUTES} minutes'`;
+
 /**
  * Rows that count against the monthly allowance: questions answered, and ones still being answered
- * (a `pending` row holds the place). Fallbacks, refusals and check failures do not.
+ * (a fresh `pending` row holds the place; a stale one does not). Fallbacks, refusals and check
+ * failures do not.
  */
-const COUNTED = `"outcome" IN ('shown', 'pending')`;
+const COUNTED = `("outcome" = 'shown' OR (${FRESH_PENDING}))`;
+
+/**
+ * Advisory lock keys: one per person for the allowance and caps, and one for everyone for the
+ * spend breaker, always taken in that order. The prefixes differ, so no user id can share a key
+ * with the spend lock.
+ */
+const USER_LOCK = `SELECT pg_advisory_xact_lock(hashtext('ask_usage:' || $1))`;
+const SPEND_LOCK = `SELECT pg_advisory_xact_lock(hashtext('ask_spend'))`;
 
 const OPEN_CONSENT = `SELECT 1 FROM "consents"
   WHERE "user_id" = $1::varchar AND "kind" = 'ai_answers' AND "withdrawn_at" IS NULL`;
@@ -133,21 +170,15 @@ export class AskStore implements AskStorage {
     );
   }
 
-  /**
-   * Saves an answer only while the person is still opted in, in one statement: turning answers off
-   * while the model was answering leaves nothing behind.
-   */
+  /** Saves an answer as `finish` does, outside a question (tests and support). */
   async saveAnswer(
     userId: string,
     questionId: AskQuestionId,
     hash: string,
     answer: AskSavedAnswer,
   ): Promise<void> {
-    await this.dataSource.query(
-      `INSERT INTO "ask_answers" ("user_id", "question", "figures_hash", "answer")
-       SELECT $1::varchar, $2::varchar, $3::varchar, $4::jsonb WHERE EXISTS (${OPEN_CONSENT})
-       ON CONFLICT ("user_id", "question", "figures_hash") DO NOTHING`,
-      [userId, questionId, hash, JSON.stringify(answer)],
+    await this.dataSource.transaction((manager) =>
+      saveIn(manager, { userId, questionId, hash, answer }),
     );
   }
 
@@ -165,17 +196,37 @@ export class AskStore implements AskStorage {
   }
 
   /**
-   * Checks the allowance, the daily cap and the spend breaker and holds a `pending` row, under a
-   * per-person lock, so two questions at once cannot both take the last place.
+   * Checks the allowance, the daily cap and the spend breaker and holds a `pending` row. Under a
+   * per-person lock, so two questions at once cannot both take the last place, and a second click
+   * finds the first one's saved answer or waits for it (`answered`, `in_flight`). The spend check
+   * and the insert run under one lock for everyone, so questions at once from many people each see
+   * the others' holds. Settles the person's stale `pending` rows first.
    */
   async reserve(
     userId: string,
     questionId: AskQuestionId,
+    hash: string,
     window: AskWindow,
     limits: AskLimits,
   ): Promise<AskReservation> {
     return this.dataSource.transaction(async (manager) => {
-      await manager.query(`SELECT pg_advisory_xact_lock(hashtext('ask_usage:' || $1))`, [userId]);
+      await manager.query(USER_LOCK, [userId]);
+      await manager.query(
+        `UPDATE "ask_usage" SET "outcome" = 'fallback', "reason" = '${ASK_STALE_REASON}'
+         WHERE "user_id" = $1 AND ${ASK_STALE_PENDING_SQL}`,
+        [userId],
+      );
+      const saved: unknown = await manager.query(
+        `SELECT 1 FROM "ask_answers"
+         WHERE "user_id" = $1 AND "question" = $2 AND "figures_hash" = $3 LIMIT 1`,
+        [userId, questionId, hash],
+      );
+      if (Array.isArray(saved) && saved.length > 0) {
+        return { kind: "answered" };
+      }
+      if (await inFlightIn(manager, userId, questionId)) {
+        return { kind: "in_flight" };
+      }
       const [month] = parseRows(
         "ask.reserve-month",
         Count,
@@ -200,6 +251,9 @@ export class AskStore implements AskStorage {
       if ((today?.n ?? 0) >= limits.daily) {
         return { kind: "daily_cap" };
       }
+      await manager.query(SPEND_LOCK);
+      // Pending rows count at their hold, stale ones too: a question that never finished may
+      // still have been billed.
       const [spend] = parseRows(
         "ask.reserve-spend",
         Sum,
@@ -209,16 +263,16 @@ export class AskStore implements AskStorage {
           [window.dayStart],
         ),
       );
-      if ((spend?.total ?? 0) >= limits.spendMicroUsd) {
+      if ((spend?.total ?? 0) + limits.holdMicroUsd > limits.spendMicroUsd) {
         return { kind: "spend_cap" };
       }
       const [row] = parseRows(
         "ask.reserve-insert",
         Id,
         await manager.query(
-          `INSERT INTO "ask_usage" ("user_id", "question", "month", "outcome")
-           VALUES ($1, $2, $3, 'pending') RETURNING "id"`,
-          [userId, questionId, window.monthKey],
+          `INSERT INTO "ask_usage" ("user_id", "question", "month", "outcome", "cost_micro_usd")
+           VALUES ($1, $2, $3, 'pending', $4) RETURNING "id"`,
+          [userId, questionId, window.monthKey, limits.holdMicroUsd],
         ),
       );
       if (!row) {
@@ -228,21 +282,66 @@ export class AskStore implements AskStorage {
     });
   }
 
-  async finish(id: string, result: AskUsageResult): Promise<void> {
-    await this.dataSource.query(
-      `UPDATE "ask_usage"
-       SET "outcome" = $2, "reason" = $3, "input_tokens" = $4, "output_tokens" = $5,
-           "cache_read_tokens" = $6, "cost_micro_usd" = $7
-       WHERE "id" = $1`,
-      [
-        id,
-        result.outcome,
-        result.reason,
-        result.inputTokens,
-        result.outputTokens,
-        result.cacheReadTokens,
-        result.costMicroUsd,
-      ],
-    );
+  inFlight(userId: string, questionId: AskQuestionId): Promise<boolean> {
+    return inFlightIn(this.dataSource.manager, userId, questionId);
   }
+
+  /**
+   * The usage row and the saved answer in one transaction: whoever waits on this question sees it
+   * finished only once its answer is there.
+   */
+  async finish(id: string, result: AskUsageResult, save: AskSave | null): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      if (save) {
+        await saveIn(manager, save);
+      }
+      await manager.query(
+        `UPDATE "ask_usage"
+         SET "outcome" = $2, "reason" = $3, "input_tokens" = $4, "output_tokens" = $5,
+             "cache_read_tokens" = $6, "cost_micro_usd" = $7
+         WHERE "id" = $1`,
+        [
+          id,
+          result.outcome,
+          result.reason,
+          result.inputTokens,
+          result.outputTokens,
+          result.cacheReadTokens,
+          result.costMicroUsd,
+        ],
+      );
+    });
+  }
+}
+
+async function inFlightIn(
+  manager: EntityManager,
+  userId: string,
+  questionId: AskQuestionId,
+): Promise<boolean> {
+  const rows: unknown = await manager.query(
+    `SELECT 1 FROM "ask_usage"
+     WHERE "user_id" = $1 AND "question" = $2 AND ${FRESH_PENDING} LIMIT 1`,
+    [userId, questionId],
+  );
+  return Array.isArray(rows) && rows.length > 0;
+}
+
+/**
+ * Saves an answer only while the person is still opted in, in one statement: turning answers off
+ * while the model was answering leaves nothing behind. Then deletes the person's answers to the
+ * same question for other figures, so each question keeps one saved answer, the latest.
+ */
+async function saveIn(manager: EntityManager, save: AskSave): Promise<void> {
+  await manager.query(
+    `INSERT INTO "ask_answers" ("user_id", "question", "figures_hash", "answer")
+     SELECT $1::varchar, $2::varchar, $3::varchar, $4::jsonb WHERE EXISTS (${OPEN_CONSENT})
+     ON CONFLICT ("user_id", "question", "figures_hash") DO NOTHING`,
+    [save.userId, save.questionId, save.hash, JSON.stringify(save.answer)],
+  );
+  await manager.query(
+    `DELETE FROM "ask_answers"
+     WHERE "user_id" = $1 AND "question" = $2 AND "figures_hash" <> $3`,
+    [save.userId, save.questionId, save.hash],
+  );
 }

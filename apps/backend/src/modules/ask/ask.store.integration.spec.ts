@@ -26,7 +26,11 @@ const ANSWER = {
 
 // 19 Dec 2026 in London (GMT): the day began at midnight UTC.
 const WINDOW: AskWindow = { monthKey: "2026-12", dayStart: new Date("2026-12-19T00:00:00.000Z") };
-const LIMITS: AskLimits = { monthly: 3, daily: 10, spendMicroUsd: 5_000_000 };
+const LIMITS: AskLimits = { monthly: 3, daily: 10, spendMicroUsd: 5_000_000, holdMicroUsd: 100 };
+const OTHER_HASH = "d".repeat(64);
+
+/** That many seconds before now, by this machine's clock (the database's, in these tests). */
+const ago = (seconds: number) => new Date(Date.now() - seconds * 1000);
 
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "AI question storage (real Postgres)",
@@ -114,20 +118,24 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await usageRow(OTHER, "shown", at);
       // 1 shown; a reservation then holds a second place.
       expect(await store.monthUsed(PERSON, WINDOW)).toBe(1);
-      const held = await store.reserve(PERSON, "pay-explained", WINDOW, LIMITS);
+      const held = await store.reserve(PERSON, "pay-explained", HASH, WINDOW, LIMITS);
       expect(held).toMatchObject({ kind: "reserved", used: 1 });
       expect(await store.monthUsed(PERSON, WINDOW)).toBe(2);
       if (held.kind !== "reserved") {
         throw new Error("expected a reservation");
       }
-      await store.finish(held.id, {
-        outcome: "fallback",
-        reason: "busy",
-        inputTokens: 10,
-        outputTokens: 0,
-        cacheReadTokens: 0,
-        costMicroUsd: 20,
-      });
+      await store.finish(
+        held.id,
+        {
+          outcome: "fallback",
+          reason: "busy",
+          inputTokens: 10,
+          outputTokens: 0,
+          cacheReadTokens: 0,
+          costMicroUsd: 20,
+        },
+        null,
+      );
       expect(await store.monthUsed(PERSON, WINDOW)).toBe(1);
       const [row] = await ds.query(
         `SELECT outcome, reason, input_tokens, cost_micro_usd FROM ask_usage WHERE id = $1`,
@@ -145,9 +153,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const at = new Date("2026-12-19T10:00:00.000Z");
       await usageRow(PERSON, "shown", at);
       await usageRow(PERSON, "shown", at);
-      expect((await store.reserve(PERSON, "pay-explained", WINDOW, LIMITS)).kind).toBe("reserved");
+      expect((await store.reserve(PERSON, "pay-explained", HASH, WINDOW, LIMITS)).kind).toBe(
+        "reserved",
+      );
       // 2 shown + 1 pending = 3 = the limit.
-      expect(await store.reserve(PERSON, "pay-explained", WINDOW, LIMITS)).toEqual({
+      expect(await store.reserve(PERSON, "tax-estimate", HASH, WINDOW, LIMITS)).toEqual({
         kind: "monthly_limit",
       });
     });
@@ -157,30 +167,174 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       // Yesterday, one millisecond before the day began: not counted.
       await usageRow(PERSON, "fallback", new Date("2026-12-18T23:59:59.999Z"));
       await usageRow(PERSON, "fallback", new Date("2026-12-19T00:00:00.000Z"));
-      expect((await store.reserve(PERSON, "pay-explained", WINDOW, limits)).kind).toBe("reserved");
-      expect(await store.reserve(PERSON, "pay-explained", WINDOW, limits)).toEqual({
+      expect((await store.reserve(PERSON, "pay-explained", HASH, WINDOW, limits)).kind).toBe(
+        "reserved",
+      );
+      expect(await store.reserve(PERSON, "tax-estimate", HASH, WINDOW, limits)).toEqual({
         kind: "daily_cap",
       });
     });
 
-    it("trips the spend breaker on everyone's spend today, at the cap and not before", async () => {
+    it("trips the spend breaker when today's spend and the hold would pass the cap", async () => {
       const at = new Date("2026-12-19T10:00:00.000Z");
-      const limits = { ...LIMITS, spendMicroUsd: 1000 };
-      await usageRow(OTHER, "shown", at, 999);
+      // Cap 1,000, hold 100: 900 spent + 100 = 1,000 is at the cap and passes; 901 does not.
+      const limits = { ...LIMITS, monthly: 30, spendMicroUsd: 1000 };
+      await usageRow(OTHER, "shown", at, 899);
       // Yesterday's spend does not count.
       await usageRow(OTHER, "shown", new Date("2026-12-18T10:00:00.000Z"), 5000);
-      expect((await store.reserve(PERSON, "pay-explained", WINDOW, limits)).kind).toBe("reserved");
       await usageRow(OTHER, "shown", at, 1);
-      expect(await store.reserve(PERSON, "pay-explained", WINDOW, limits)).toEqual({
+      expect((await store.reserve(PERSON, "pay-explained", HASH, WINDOW, limits)).kind).toBe(
+        "reserved",
+      );
+      // The pending row is held at 100: 900 + 100 = 1,000 now spent, and the next hold passes it.
+      const [held] = await ds.query(
+        `SELECT cost_micro_usd FROM ask_usage WHERE user_id = $1 AND outcome = 'pending'`,
+        [PERSON],
+      );
+      expect(held).toEqual({ cost_micro_usd: 100 });
+      expect(await store.reserve(OTHER, "pay-explained", HASH, WINDOW, limits)).toEqual({
         kind: "spend_cap",
       });
+    });
+
+    it("makes another person's question wait while one is reserving the last of the spend", async () => {
+      // Room for exactly one hold of 100 under a cap of 100.
+      const limits = { ...LIMITS, spendMicroUsd: 100 };
+      // Another reservation mid-way: it holds the spend lock and has inserted its hold, not yet
+      // committed. Without the lock this one would read a total of 0 and reserve too.
+      const other = ds.createQueryRunner();
+      await other.connect();
+      await other.startTransaction();
+      try {
+        await other.query(`SELECT pg_advisory_xact_lock(hashtext('ask_spend'))`);
+        await other.query(
+          `INSERT INTO "ask_usage" ("user_id", "question", "month", "outcome", "cost_micro_usd")
+           VALUES ($1, 'pay-explained', '2026-12', 'pending', 100)`,
+          [OTHER],
+        );
+        const mine = store.reserve(PERSON, "pay-explained", HASH, WINDOW, limits);
+        // Long enough for this reservation to reach the spend check and wait there.
+        await new Promise((resolve) => {
+          setTimeout(resolve, 300);
+        });
+        await other.commitTransaction();
+        expect(await mine).toEqual({ kind: "spend_cap" });
+      } finally {
+        await other.release();
+      }
+    });
+
+    it("stops counting a pending row after 5 minutes and settles it at the next question", async () => {
+      await ds.query(
+        `INSERT INTO "ask_usage" ("user_id", "question", "month", "outcome", "cost_micro_usd", "created_at")
+         VALUES ($1, 'pay-explained', '2026-12', 'pending', 62972, $2),
+                ($1, 'tax-estimate', '2026-12', 'pending', 62972, $3)`,
+        [PERSON, ago(5 * 60 + 5), ago(4 * 60 + 55)],
+      );
+      // Only the one under 5 minutes holds a place.
+      expect(await store.monthUsed(PERSON, WINDOW)).toBe(1);
+      // The stale one is not in flight either: the same question can be asked again.
+      expect(await store.inFlight(PERSON, "pay-explained")).toBe(false);
+      expect(await store.inFlight(PERSON, "tax-estimate")).toBe(true);
+      expect((await store.reserve(PERSON, "pay-explained", HASH, WINDOW, LIMITS)).kind).toBe(
+        "reserved",
+      );
+      const rows = await ds.query(
+        `SELECT question, outcome, reason, cost_micro_usd FROM ask_usage
+         WHERE user_id = $1 ORDER BY created_at`,
+        [PERSON],
+      );
+      expect(rows).toEqual([
+        // Settled, keeping its hold as its cost: it may have been billed.
+        { question: "pay-explained", outcome: "fallback", reason: "stale", cost_micro_usd: 62_972 },
+        { question: "tax-estimate", outcome: "pending", reason: null, cost_micro_usd: 62_972 },
+        { question: "pay-explained", outcome: "pending", reason: null, cost_micro_usd: 100 },
+      ]);
+    });
+
+    it("finds a saved answer or a question in flight before holding a place", async () => {
+      await store.setOptedIn(PERSON, true);
+      await store.saveAnswer(PERSON, "pay-explained", HASH, ANSWER);
+      expect(await store.reserve(PERSON, "pay-explained", HASH, WINDOW, LIMITS)).toEqual({
+        kind: "answered",
+      });
+      // Other figures: a place is held, and a second click on the question is in flight.
+      const held = await store.reserve(PERSON, "pay-explained", OTHER_HASH, WINDOW, LIMITS);
+      expect(held.kind).toBe("reserved");
+      expect(await store.reserve(PERSON, "pay-explained", OTHER_HASH, WINDOW, LIMITS)).toEqual({
+        kind: "in_flight",
+      });
+      // Another person's question is not.
+      expect((await store.reserve(OTHER, "pay-explained", OTHER_HASH, WINDOW, LIMITS)).kind).toBe(
+        "reserved",
+      );
+      expect(await store.monthUsed(PERSON, WINDOW)).toBe(1);
+    });
+
+    it("finishes and saves at once, keeping one saved answer per question", async () => {
+      await store.setOptedIn(PERSON, true);
+      await store.setOptedIn(OTHER, true);
+      await store.saveAnswer(PERSON, "pay-explained", HASH, ANSWER);
+      await store.saveAnswer(PERSON, "tax-estimate", HASH, ANSWER);
+      await store.saveAnswer(OTHER, "pay-explained", HASH, ANSWER);
+      const held = await store.reserve(PERSON, "pay-explained", OTHER_HASH, WINDOW, LIMITS);
+      if (held.kind !== "reserved") {
+        throw new Error("expected a reservation");
+      }
+      const result = {
+        outcome: "shown" as const,
+        reason: null,
+        inputTokens: 1,
+        outputTokens: 1,
+        cacheReadTokens: 0,
+        costMicroUsd: 11,
+      };
+      await store.finish(held.id, result, {
+        userId: PERSON,
+        questionId: "pay-explained",
+        hash: OTHER_HASH,
+        answer: ANSWER,
+      });
+      // The old figures' answer to the same question is gone; other questions and people stay.
+      expect(await store.findAnswer(PERSON, "pay-explained", HASH)).toBeNull();
+      expect(await store.findAnswer(PERSON, "pay-explained", OTHER_HASH)).toEqual(ANSWER);
+      expect(await store.findAnswer(PERSON, "tax-estimate", HASH)).toEqual(ANSWER);
+      expect(await store.findAnswer(OTHER, "pay-explained", HASH)).toEqual(ANSWER);
+      expect(await store.inFlight(PERSON, "pay-explained")).toBe(false);
+    });
+
+    it("leaves the row pending and saves nothing when finishing fails part way", async () => {
+      await store.setOptedIn(PERSON, true);
+      const held = await store.reserve(PERSON, "pay-explained", HASH, WINDOW, LIMITS);
+      if (held.kind !== "reserved") {
+        throw new Error("expected a reservation");
+      }
+      // A token count past the integer column fails the update after the save: both roll back.
+      const bad = {
+        outcome: "shown" as const,
+        reason: null,
+        inputTokens: 2_147_483_648,
+        outputTokens: 0,
+        cacheReadTokens: 0,
+        costMicroUsd: 0,
+      };
+      await expect(
+        store.finish(held.id, bad, {
+          userId: PERSON,
+          questionId: "pay-explained",
+          hash: HASH,
+          answer: ANSWER,
+        }),
+      ).rejects.toThrow();
+      expect(await store.findAnswer(PERSON, "pay-explained", HASH)).toBeNull();
+      expect(await store.inFlight(PERSON, "pay-explained")).toBe(true);
     });
 
     it("lets only one of two questions at once take the last place", async () => {
       const limits = { ...LIMITS, monthly: 1 };
       const results = await Promise.all([
-        store.reserve(PERSON, "pay-explained", WINDOW, limits),
-        store.reserve(PERSON, "tax-estimate", WINDOW, limits),
+        store.reserve(PERSON, "pay-explained", HASH, WINDOW, limits),
+        store.reserve(PERSON, "tax-estimate", HASH, WINDOW, limits),
       ]);
       expect(results.map((r) => r.kind).sort()).toEqual(["monthly_limit", "reserved"]);
     });

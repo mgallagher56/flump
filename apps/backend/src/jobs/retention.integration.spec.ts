@@ -124,6 +124,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           [OWNER_ID],
         );
       }
+      // An AI question that never finished (5 minutes is the stale window) and one still running.
+      for (const age of ["5 minutes 1 second", "4 minutes 59 seconds"]) {
+        await ds.query(
+          `INSERT INTO ask_usage (user_id, question, month, outcome, cost_micro_usd, created_at)
+         VALUES ($1, 'tax-estimate', '2026-11', 'pending', 62972, ${ago(age)})`,
+          [OWNER_ID],
+        );
+      }
       for (const [i, age] of ["31 days", "29 days"].entries()) {
         await ds.query(
           `INSERT INTO import_batches (user_id, status, idempotency_key, payload, counts, validation_errors, expires_at, created_at, updated_at)
@@ -379,6 +387,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           audit_events: 1,
           agent_audit_events: 1,
           ask_usage: 1,
+          ask_usage_stale_pending: 1,
           import_batches: 1,
           import_batches_staged_expired: 1,
           mcp_tokens_closed: 2,
@@ -410,7 +419,17 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
       expect(await count("audit_events")).toBe(1);
       expect(await count("agent_audit_events")).toBe(1);
-      expect(await count("ask_usage")).toBe(1);
+      // The 12-month row and both questions: the stale one settled, keeping its hold as its cost.
+      expect(await count("ask_usage")).toBe(3);
+      expect(
+        await ds.query(
+          `SELECT outcome, reason, cost_micro_usd FROM ask_usage
+           WHERE question = 'tax-estimate' ORDER BY created_at`,
+        ),
+      ).toEqual([
+        { outcome: "fallback", reason: "stale", cost_micro_usd: 62_972 },
+        { outcome: "pending", reason: null, cost_micro_usd: 62_972 },
+      ]);
       // The 29-day batch and both staged ones.
       expect(await count("import_batches")).toBe(3);
       const staged = await ds.query(

@@ -2,6 +2,7 @@ import type { AskResponse, AskStatusResponse } from "@flump/api-contract";
 import { Body, Controller, Get, HttpCode, Post, Put, Req, UseGuards } from "@nestjs/common";
 import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
+import { RateLimit } from "../../security/rate-limit.decorator";
 import { AskService } from "./ask.service";
 
 /**
@@ -17,6 +18,7 @@ export class AskController {
 
   @Post("ask")
   @HttpCode(200)
+  @RateLimit("askQuestion")
   askQuestion(@Req() req: AuthenticatedRequest, @Body() body: unknown): Promise<AskResponse> {
     return this.ask.ask(req.user.id, body);
   }

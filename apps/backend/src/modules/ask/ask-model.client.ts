@@ -5,7 +5,13 @@ import Anthropic, {
 } from "@anthropic-ai/sdk";
 import type { AskSavedAnswer } from "@flump/api-contract";
 import type { AskModelPack } from "@flump/finance-engine";
-import { ASK_ANSWER_MODEL, ASK_REVIEW_MODEL } from "./ask-cost";
+import { anthropicApiKey } from "../../config/ask.config";
+import {
+  ASK_ANSWER_MAX_TOKENS,
+  ASK_ANSWER_MODEL,
+  ASK_REVIEW_MAX_TOKENS,
+  ASK_REVIEW_MODEL,
+} from "./ask-cost";
 import type { AskModelId, AskTokenUsage } from "./ask-cost";
 import {
   ASK_ANSWER_SCHEMA,
@@ -14,11 +20,13 @@ import {
   ASK_SYSTEM_PROMPT,
 } from "./ask-prompts";
 
-/** How one model call ended. `value` is the parsed JSON output, not yet checked against a schema. */
+/**
+ * How one model call ended, always with the tokens it was billed for. `value` is the parsed JSON
+ * output, not yet checked against a schema; `unparsable` is output that is not JSON at all.
+ */
 export type AskModelCall =
   | { kind: "ok"; model: AskModelId; value: unknown; usage: AskTokenUsage }
-  | { kind: "refused"; model: AskModelId; usage: AskTokenUsage }
-  | { kind: "max_tokens"; model: AskModelId; usage: AskTokenUsage };
+  | { kind: "refused" | "max_tokens" | "unparsable"; model: AskModelId; usage: AskTokenUsage };
 
 /**
  * The model behind in-app AI questions, behind an interface so tests and CI use a fake and never
@@ -31,7 +39,17 @@ export interface AskModelClient {
   review(pack: AskModelPack, answer: AskSavedAnswer): Promise<AskModelCall>;
 }
 
-export const ASK_MODEL_CLIENT = Symbol("ASK_MODEL_CLIENT");
+/**
+ * Where the service gets the model client, per question. It reads the key from the same place, at
+ * the same time, as the `ask` switch (`anthropicApiKey(process.env)`, config/ask.config.ts), so the
+ * area being on and a client being there cannot disagree.
+ */
+export interface AskModelSource {
+  /** The client for the key set now, or null without one. */
+  current(): AskModelClient | null;
+}
+
+export const ASK_MODEL_SOURCE = Symbol("ASK_MODEL_SOURCE");
 
 /** The model is overloaded or rate limiting Flump: the question answers `busy`. */
 export class AskModelBusyError extends Error {
@@ -47,11 +65,20 @@ export class AskModelBusyError extends Error {
  */
 const ASK_INFERENCE_GEO = "us";
 
-/** Per call: long enough for a short answer at low effort, short enough that a page waits. */
-const ASK_ANSWER_TIMEOUT_MS = 30_000;
-const ASK_REVIEW_TIMEOUT_MS = 15_000;
-const ANSWER_MAX_TOKENS = 4096;
-const REVIEW_MAX_TOKENS = 1024;
+/**
+ * Per call: long enough for a short answer at low effort, short enough that a page waits. With no
+ * retries (below) a call never runs past its timeout, so the model part of a question, answer then
+ * review, takes at most ASK_MODEL_BUDGET_MS.
+ */
+const ASK_ANSWER_TIMEOUT_MS = 20_000;
+const ASK_REVIEW_TIMEOUT_MS = 10_000;
+export const ASK_MODEL_BUDGET_MS = ASK_ANSWER_TIMEOUT_MS + ASK_REVIEW_TIMEOUT_MS;
+
+/**
+ * No SDK retries: a retry after a timeout would double a call's time past the budget. A busy model
+ * answers `busy` and the person can ask again; a saved answer then costs nothing.
+ */
+const ASK_MAX_RETRIES = 0;
 
 function usageOf(usage: Anthropic.Usage): AskTokenUsage {
   return {
@@ -62,8 +89,11 @@ function usageOf(usage: Anthropic.Usage): AskTokenUsage {
   };
 }
 
-/** The structured output: the one text block, parsed. A parse failure throws (`error`). */
-function outcomeOf(model: AskModelId, message: Anthropic.Message): AskModelCall {
+/**
+ * The structured output: the one text block, parsed. Output that is not JSON is `unparsable`, with
+ * its usage, so a call that was billed is logged at its cost.
+ */
+export function outcomeOf(model: AskModelId, message: Anthropic.Message): AskModelCall {
   const usage = usageOf(message.usage);
   if (message.stop_reason === "refusal") {
     return { kind: "refused", model, usage };
@@ -75,22 +105,46 @@ function outcomeOf(model: AskModelId, message: Anthropic.Message): AskModelCall 
     .filter((b): b is Anthropic.TextBlock => b.type === "text")
     .map((b) => b.text)
     .join("");
-  return { kind: "ok", model, value: JSON.parse(text) as unknown, usage };
+  try {
+    return { kind: "ok", model, value: JSON.parse(text) as unknown, usage };
+  } catch {
+    return { kind: "unparsable", model, usage };
+  }
 }
 
-/** The real client: the official Anthropic SDK. Built only when ANTHROPIC_API_KEY is set. */
-export class AnthropicAskModelClient implements AskModelClient {
+/**
+ * The real source: a client for the key in `process.env`, read on every question and built again
+ * only when the key changes.
+ */
+export class EnvAskModelSource implements AskModelSource {
+  private built: { key: string; client: AskModelClient } | null = null;
+
+  constructor(private readonly env: Record<string, string | undefined> = process.env) {}
+
+  current(): AskModelClient | null {
+    const key = anthropicApiKey(this.env);
+    if (key === null) {
+      return null;
+    }
+    if (this.built?.key !== key) {
+      this.built = { key, client: new AnthropicAskModelClient(key) };
+    }
+    return this.built.client;
+  }
+}
+
+/** The real client: the official Anthropic SDK. */
+class AnthropicAskModelClient implements AskModelClient {
   private readonly client: Anthropic;
 
   constructor(apiKey: string) {
-    // One retry: a question waits on this, and a second failure answers `busy` or `error`.
-    this.client = new Anthropic({ apiKey, maxRetries: 1 });
+    this.client = new Anthropic({ apiKey, maxRetries: ASK_MAX_RETRIES });
   }
 
   answer(pack: AskModelPack): Promise<AskModelCall> {
     return this.call(ASK_ANSWER_MODEL, ASK_SYSTEM_PROMPT, JSON.stringify(pack), {
       schema: ASK_ANSWER_SCHEMA,
-      maxTokens: ANSWER_MAX_TOKENS,
+      maxTokens: ASK_ANSWER_MAX_TOKENS,
       timeout: ASK_ANSWER_TIMEOUT_MS,
     });
   }
@@ -98,7 +152,7 @@ export class AnthropicAskModelClient implements AskModelClient {
   review(pack: AskModelPack, answer: AskSavedAnswer): Promise<AskModelCall> {
     return this.call(ASK_REVIEW_MODEL, ASK_REVIEW_PROMPT, JSON.stringify({ pack, answer }), {
       schema: ASK_REVIEW_SCHEMA,
-      maxTokens: REVIEW_MAX_TOKENS,
+      maxTokens: ASK_REVIEW_MAX_TOKENS,
       timeout: ASK_REVIEW_TIMEOUT_MS,
     });
   }
