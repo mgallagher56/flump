@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { formatFigureWorking } from "../../figure-working.js";
 import { DEFAULT_NET_WORTH_BASIS } from "../../net-worth-basis.js";
 import type { TaxRecord } from "../../tax-calculator.js";
@@ -403,5 +403,29 @@ describe("selectEstimatedTaxDue: the Class 4 note is chosen at the rounding the 
     expect(workingText(employee(40_845), [designWork(13_575)])).toBe(
       "£8,800.00 total Income Tax + £0.10 Class 4 National Insurance − £5,655.00 tax already taken through PAYE = £3,145.10 estimated to pay. 2026/27 tax year, England, Wales and Northern Ireland rates. Class 4 is £0.10, not £0.30, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes £2,262.00 of Class 1 at the main rate on your salary, from one job. Class 1 of £2,262.00 covers all £2,262.00 at 6% on the £37,700.00 between the profit limits, so the yearly maximum is £0.10 at 2% on the £5.00 of profit between the profit limits = £0.10.",
     );
+  });
+});
+
+describe("selectEstimatedTaxDue in a bundle that omits workings (the marketing site)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it("keeps the SA-1 estimate of 6,872 and leaves the parts out as 0", async () => {
+    vi.resetModules();
+    vi.stubGlobal("__FLUMP_OMIT_FIGURE_WORKINGS__", true);
+    const omitted = await import("./estimated-tax-due.js");
+    const due = omitted.selectEstimatedTaxDue(
+      selfEmployed,
+      [annual("self-employed", "income", "self_employed_income", 40_000)],
+      { taxYear: Y },
+    );
+    if (due.status !== "known") {
+      throw new Error("the SA-1 case has a known estimate");
+    }
+    // As SA-1 above: 5,286 + 1,585.80 = 6,871.80, rounds to 6,872.
+    expect(due.value.amount).toBe(6872);
+    expect(due.value.parts).toEqual({ incomeTax: 0, class4Ni: 0, paidThroughPaye: 0 });
   });
 });

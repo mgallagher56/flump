@@ -38,6 +38,9 @@ export default defineConfig(({ command }) => ({
     // working builders and the FigureWorking trigger (packages/finance-engine
     // figure-workings-switch.ts, HeroFigure and KpiCard in packages/ui).
     "globalThis.__FLUMP_OMIT_FIGURE_WORKINGS__": "true",
+    // Nor does it link to a tax rule's GOV.UK or legislation page, so the engine's rule sources
+    // registry drops its URLs (RULE_SOURCE_LINKS_BUILT in figure-workings-switch.ts).
+    "globalThis.__FLUMP_OMIT_RULE_SOURCE_LINKS__": "true",
     "import.meta.env.VITE_SHOW_PAID_PLAN": JSON.stringify(showPaidPlan ? "true" : "false"),
     // The areas on for everyone, as a JSON literal (src/utils/openAreas.ts); null when not read.
     "globalThis.__FLUMP_OPEN_AREAS__": openAreasFor(command) || "null",
