@@ -47,6 +47,14 @@ describe("LearnGuide", () => {
     ]);
   });
 
+  it("leaves out the calculators while that area is not open to the reader", () => {
+    render(<LearnGuide guide={getLearnGuide("costs-that-build-up")} showCalculators={false} />);
+    expect(screen.queryByRole("region", { name: "Calculators for this topic" })).toBeNull();
+    expect(
+      screen.queryAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("/tools")),
+    ).toHaveLength(0);
+  });
+
   it("shows no calculators block when a guide has none", () => {
     render(<LearnGuide guide={getLearnGuide("understanding-savings")} />);
     expect(screen.queryByRole("region", { name: "Calculators for this topic" })).toBeNull();

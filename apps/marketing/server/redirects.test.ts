@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { LEARN_SLUGS } from "@repo/ui/learn";
 import { TOOL_SLUG_ALIASES, TOOL_SLUGS } from "@repo/ui/tools";
 import express from "express";
 import { afterEach, describe, expect, it } from "vite-plus/test";
@@ -91,8 +92,17 @@ describe("redirectTarget", () => {
     }
   });
 
+  it("sends /learn and each guide to the money guides in the web app", () => {
+    expect(redirectTarget("/learn", APP)).toBe("https://app.example.test/learn");
+    expect(redirectTarget("/Learn/", APP)).toBe("https://app.example.test/learn");
+    for (const slug of LEARN_SLUGS) {
+      expect(redirectTarget(`/learn/${slug}`, APP)).toBe(`https://app.example.test/learn/${slug}`);
+    }
+  });
+
   it.each([
     "/",
+    "/learn/nope",
     "/features/ai-connection",
     "/mcp/setup",
     "/mcpx",

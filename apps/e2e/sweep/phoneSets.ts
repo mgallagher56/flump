@@ -450,6 +450,8 @@ export const PHONE_SETS: Array<PhoneSet> = [
     pages: [
       p("/tools"),
       ...TOOL_SLUGS.map((slug) => p(`/tools/${slug}`)),
+      p("/learn"),
+      p("/learn/understanding-debt"),
       p("/nope-404"),
       p("/account-deleted"),
       p("/signup"),

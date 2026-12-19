@@ -1,3 +1,4 @@
+import { LEARN_SLUGS } from "@repo/ui/learn";
 import { resolveToolSlug, TOOL_SLUG_ALIASES, TOOL_SLUGS } from "@repo/ui/tools";
 import type { RequestHandler } from "express";
 import { AI_CONNECTION } from "../src/utils/featureAreas";
@@ -30,6 +31,9 @@ export const redirectTable = (appUrl: string): ReadonlyArray<readonly [string, s
   ["/mcp", AI_CONNECTION.path],
   ["/tools", `${appUrl}/tools`],
   ...toolRedirects(appUrl),
+  // The money guides live in the web app too, so a marketing address for one lands on it.
+  ["/learn", `${appUrl}/learn`],
+  ...LEARN_SLUGS.map((slug) => [`/learn/${slug}`, `${appUrl}/learn/${slug}`] as const),
 ];
 
 /**
