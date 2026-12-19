@@ -18,8 +18,8 @@ export const ASK_DOWN_REFUSAL =
 const PRESENT = z.object({ present: z.boolean() });
 const FOUND = z.object({ found: z.boolean() });
 
-export class AddAskAnswersAndUsage1797700000000 implements MigrationInterface {
-  name = "AddAskAnswersAndUsage1797700000000";
+export class AddAskAnswersAndUsage1797718773206 implements MigrationInterface {
+  name = "AddAskAnswersAndUsage1797718773206";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);
