@@ -61,6 +61,10 @@ export const USER_DATA_TABLES = [
   "budget_entry_share_backfill",
   "budget_entries",
   "agent_audit_events",
+  // In-app AI questions: saved answers and the usage log (user_id is a plain column, no foreign
+  // key). Cleared so a persona starts with AI answers off and nothing asked.
+  "ask_answers",
+  "ask_usage",
   // BE-06 sensitive-action records and consents (user_id is null only for user.deleted rows).
   "audit_events",
   "consents",
