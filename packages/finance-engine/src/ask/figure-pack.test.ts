@@ -330,6 +330,25 @@ describe("budget pack", () => {
     expect(Object.keys(forModel.flags)).toEqual(["has_essentials", "has_savings", "short"]);
   });
 
+  it("sorts by code unit, not by locale: an underscore after a digit, upper case before lower", () => {
+    // Code units: "1" is 0x31, "B" 0x42, "_" 0x5F, "a" 0x61. localeCompare puts "_" before "1"
+    // and "a" before "B", so it would give a, a_x, a1, B: a different text and hash.
+    const base = ready(pack);
+    const first = base.slots[0];
+    if (!first) {
+      throw new Error("the budget pack has slots");
+    }
+    const slotOf = (id: string): AskSlot => ({ ...first, id });
+    const odd = {
+      ...base,
+      slots: ["a_x", "a1", "a", "B"].map(slotOf),
+      flags: { b_x: true, b1: false, B: true },
+    };
+    const forModel = askPackForModel(odd);
+    expect(Object.keys(forModel.slots)).toEqual(["B", "a", "a1", "a_x"]);
+    expect(Object.keys(forModel.flags)).toEqual(["B", "b1", "b_x"]);
+  });
+
   it("gives the model sent values only, never a typed name", () => {
     const sent = JSON.stringify(askPackForModel(ready(pack)));
     expect(sent).not.toContain("Gym");

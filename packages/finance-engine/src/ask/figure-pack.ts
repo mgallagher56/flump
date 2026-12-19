@@ -373,18 +373,21 @@ export interface AskModelPack {
   flags: Record<string, boolean>;
 }
 
+/** Code-unit order: unlike `localeCompare`, the same on every machine whatever its locale data. */
+function byCodeUnit(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 /**
- * The pack as the model sees it. Keys are sorted so the same figures always give the same text
- * (and the same hash), whatever order the pack was built in.
+ * The pack as the model sees it. Keys are sorted (code-unit order) so the same figures always give
+ * the same text (and the same hash), whatever order the pack was built in.
  */
 export function askPackForModel(pack: Extract<AskFigurePack, { status: "ready" }>): AskModelPack {
   const slots = Object.fromEntries(
     [...pack.slots]
-      .sort((a, b) => a.id.localeCompare(b.id))
+      .sort((a, b) => byCodeUnit(a.id, b.id))
       .map((s) => [s.id, { kind: s.kind, value: s.sent }]),
   );
-  const flags = Object.fromEntries(
-    Object.entries(pack.flags).sort(([a], [b]) => a.localeCompare(b)),
-  );
+  const flags = Object.fromEntries(Object.entries(pack.flags).sort(([a], [b]) => byCodeUnit(a, b)));
   return { question: pack.questionId, slots, flags };
 }
