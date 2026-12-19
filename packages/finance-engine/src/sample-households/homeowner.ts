@@ -1,4 +1,5 @@
-import { monthlyBudgetRow, SAMPLE_NET_WORTH_BASIS } from "./sample-rows.js";
+import { NET_WORTH_BASIS_WITH_PENSION } from "../net-worth-basis.js";
+import { monthlyBudgetRow } from "./sample-rows.js";
 import type { SampleHouseholdFixture } from "./sample-rows.js";
 
 /**
@@ -26,7 +27,7 @@ import type { SampleHouseholdFixture } from "./sample-rows.js";
 export const sampleHomeowner: SampleHouseholdFixture = {
   // The samples count the pension (owner, 16 December 2026: same net worth, different accounts),
   // which the app leaves out by default since 19 December 2026.
-  netWorthBasis: SAMPLE_NET_WORTH_BASIS,
+  netWorthBasis: NET_WORTH_BASIS_WITH_PENSION,
   profile: {
     annualSalary: 35_000,
     employmentType: "employed",

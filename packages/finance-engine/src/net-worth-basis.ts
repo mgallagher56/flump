@@ -33,6 +33,16 @@ export const DEFAULT_NET_WORTH_BASIS: Readonly<NetWorthBasis> = Object.freeze({
   countPension: false,
 });
 
+/**
+ * The defaults with pensions counted, one constant for every basis that must count them: the
+ * retirement pot series (it is about pensions), the marketing sample households (both keep the
+ * same GBP 40,000 net worth, owner 16 December 2026) and the engine's test personas.
+ */
+export const NET_WORTH_BASIS_WITH_PENSION: Readonly<NetWorthBasis> = Object.freeze({
+  ...DEFAULT_NET_WORTH_BASIS,
+  countPension: true,
+});
+
 /** The profile fields the choices are stored in (user_profiles). */
 export interface NetWorthBasisProfileFields {
   netWorthCountsProperty?: boolean | null;

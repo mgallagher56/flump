@@ -1,7 +1,7 @@
+import { NET_WORTH_BASIS_WITH_PENSION } from "../../../net-worth-basis.js";
 import type { RawAccountDetail } from "../../../portfolio.js";
 import type { TaxRecord } from "../../../tax-calculator.js";
 import { budgetEntry, taxRecord } from "../builders.js";
-import { PERSONA_NET_WORTH_BASIS } from "../types.js";
 import type { PersonaFixture } from "../types.js";
 
 /**
@@ -87,7 +87,7 @@ const annualRecords: Array<TaxRecord> = YEARS.flatMap((y) => {
 });
 
 export const heavy: PersonaFixture = {
-  netWorthBasis: PERSONA_NET_WORTH_BASIS,
+  netWorthBasis: NET_WORTH_BASIS_WITH_PENSION,
   profile: {
     annualSalary: 118_000,
     employmentType: "employed",

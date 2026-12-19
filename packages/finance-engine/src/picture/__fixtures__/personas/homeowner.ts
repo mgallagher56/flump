@@ -1,5 +1,5 @@
+import { NET_WORTH_BASIS_WITH_PENSION } from "../../../net-worth-basis.js";
 import { budgetEntry } from "../builders.js";
-import { PERSONA_NET_WORTH_BASIS } from "../types.js";
 import type { PersonaFixture } from "../types.js";
 
 /**
@@ -14,7 +14,7 @@ import type { PersonaFixture } from "../types.js";
  * month). Their payments (60 + 220 = 280) are an essential budget row. Test data only.
  */
 export const homeowner: PersonaFixture = {
-  netWorthBasis: PERSONA_NET_WORTH_BASIS,
+  netWorthBasis: NET_WORTH_BASIS_WITH_PENSION,
   profile: {
     annualSalary: 52_000,
     employmentType: "employed",

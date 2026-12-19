@@ -1,9 +1,9 @@
-import { PERSONA_NET_WORTH_BASIS } from "../types.js";
+import { NET_WORTH_BASIS_WITH_PENSION } from "../../../net-worth-basis.js";
 import type { PersonaFixture } from "../types.js";
 
 /** Scottish employee on GBP 50,000 for 2026/27, same facts as an England equivalent. */
 export const scottish: PersonaFixture = {
-  netWorthBasis: PERSONA_NET_WORTH_BASIS,
+  netWorthBasis: NET_WORTH_BASIS_WITH_PENSION,
   profile: {
     annualSalary: 50_000,
     employmentType: "employed",

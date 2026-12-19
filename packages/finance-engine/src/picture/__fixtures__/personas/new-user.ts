@@ -1,9 +1,9 @@
-import { PERSONA_NET_WORTH_BASIS } from "../types.js";
+import { NET_WORTH_BASIS_WITH_PENSION } from "../../../net-worth-basis.js";
 import type { PersonaFixture } from "../types.js";
 
 /** New user: the salary is the only answer given. Every other fact is null, not defaulted. */
 export const newUser: PersonaFixture = {
-  netWorthBasis: PERSONA_NET_WORTH_BASIS,
+  netWorthBasis: NET_WORTH_BASIS_WITH_PENSION,
   profile: {
     annualSalary: 32_000,
     employmentType: null,
