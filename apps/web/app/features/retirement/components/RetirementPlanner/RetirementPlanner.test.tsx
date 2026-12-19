@@ -111,7 +111,7 @@ describe("RetirementPlanner", () => {
     expect(
       screen.getByText("Retirement age 60. Until age 80. Target £20,000 a year."),
     ).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Typed figure" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Typed figure" })).toBeNull();
     // The what-if, titled "Estimate a change", sits under the details, closed to its summary.
     const zoneHeading = screen.getByRole("heading", { name: "Estimate a change" });
     expect(
