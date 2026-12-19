@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("~/hooks/useFormatCurrency", () => ({
@@ -11,7 +12,11 @@ const mockSubmit = vi.hoisted(() => vi.fn());
 const fetcherData = vi.hoisted(() => ({ current: null as unknown }));
 
 vi.mock("react-router", () => ({
-  useNavigate: () => vi.fn(),
+  Link: ({ children, to, ...rest }: { children?: ReactNode; to: string }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
   useFetcher: () => ({
     submit: mockSubmit,
     state: "idle",
@@ -23,6 +28,18 @@ import type { Account } from "~/containers/accounts/types";
 import { PensionAccountsList } from "./PensionAccountsList";
 
 describe("PensionAccountsList", () => {
+  it("names each saved pot with a link to its account page, not a button that navigates", () => {
+    // A button styled as plain text gave no cue on a touch screen (text-controls audit).
+    render(
+      <PensionAccountsList
+        accounts={[{ id: "pen-1", name: "Workplace pension", type: "Pension", balance: 1000 }]}
+      />,
+    );
+    const link = screen.getByRole("link", { name: "Workplace pension" });
+    expect(link.getAttribute("href")).toBe("/app/accounts/pen-1");
+    expect(screen.queryByRole("button", { name: "Workplace pension" })).toBeNull();
+  });
+
   it("renders nothing when there are no pots", () => {
     const { container } = render(<PensionAccountsList accounts={[]} />);
     expect(container.innerHTML).toBe("");

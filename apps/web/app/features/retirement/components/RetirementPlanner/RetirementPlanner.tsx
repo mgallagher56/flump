@@ -44,6 +44,7 @@ import {
   ProjectionNotice,
   ResultBlock,
   ScenarioZone,
+  SegmentedControl,
   SimulatorSplitLayout,
   SliderField,
   Th,
@@ -80,7 +81,6 @@ import {
   scheduleCell,
   scheduleHeaderCell,
   scheduleTable,
-  toggleRow,
 } from "./RetirementPlanner.styles";
 
 export interface RetirementPlannerProps {
@@ -462,35 +462,18 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
           </div>
 
           <div className={fieldGroup()}>
-            <span className={fieldLabel()}>
-              Your yearly target: spending after tax (today&apos;s prices)
-            </span>
-            <div className={toggleRow()}>
-              <Button
-                type="button"
-                variant={targetMode === "typed" ? "primary" : "secondary"}
-                size="sm"
-                aria-pressed={targetMode === "typed"}
-                onClick={() => {
-                  setTargetMode("typed");
-                  setDirtyAfterSave(true);
-                }}
-              >
-                Typed figure
-              </Button>
-              <Button
-                type="button"
-                variant={targetMode === "budget" ? "primary" : "secondary"}
-                size="sm"
-                aria-pressed={targetMode === "budget"}
-                onClick={() => {
-                  setTargetMode("budget");
-                  setDirtyAfterSave(true);
-                }}
-              >
-                From budget lines
-              </Button>
-            </div>
+            <SegmentedControl
+              legend="Your yearly target: spending after tax (today's prices)"
+              options={[
+                { value: "typed", label: "Typed figure" },
+                { value: "budget", label: "From budget lines" },
+              ]}
+              value={targetMode}
+              onValueChange={(next) => {
+                setTargetMode(next);
+                setDirtyAfterSave(true);
+              }}
+            />
             {targetMode === "typed" ? (
               <CurrencyInput
                 aria-label="Yearly target, spending after tax, in pounds"
@@ -519,23 +502,20 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                             {amountText}
                           </div>
                         </div>
-                        <div className={toggleRow()}>
-                          {(["continues", "stops"] as const).map((status) => (
-                            <Button
-                              key={status}
-                              type="button"
-                              size="sm"
-                              variant={currentStatus === status ? "primary" : "secondary"}
-                              aria-pressed={currentStatus === status}
-                              onClick={() => {
-                                setLineStatuses((prev) => ({ ...prev, [entry.id]: status }));
-                                setDirtyAfterSave(true);
-                              }}
-                            >
-                              {status === "continues" ? "Continues" : "Stops"}
-                            </Button>
-                          ))}
-                        </div>
+                        <SegmentedControl
+                          hideLegend
+                          legend={`${entry.name} in retirement`}
+                          options={[
+                            { value: "continues", label: "Continues" },
+                            { value: "stops", label: "Stops" },
+                          ]}
+                          // A line saved with a changed amount names neither option.
+                          value={typeof currentStatus === "string" ? currentStatus : null}
+                          onValueChange={(status) => {
+                            setLineStatuses((prev) => ({ ...prev, [entry.id]: status }));
+                            setDirtyAfterSave(true);
+                          }}
+                        />
                       </div>
                     );
                   })
@@ -760,47 +740,21 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                     helperText={EXTRA_CONTRIBUTION_HELPER}
                   />
                 )}
-                <div className={fieldGroup()}>
-                  <span className={fieldLabel()}>Growth case</span>
-                  <div className={toggleRow()}>
-                    {RETIREMENT_GROWTH_CASES.map((c) => (
-                      <Button
-                        key={c}
-                        type="button"
-                        variant={selectedCase === c ? "primary" : "secondary"}
-                        size="sm"
-                        aria-pressed={selectedCase === c}
-                        onClick={() => scenario.set("growthCase", c)}
-                      >
-                        {caseLabels[c]}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-                <div className={fieldGroup()}>
-                  <span className={fieldLabel()}>Tax-free cash</span>
-                  <div className={toggleRow()}>
-                    {(
-                      [
-                        ["ufpls", "25% of each withdrawal"],
-                        ["lumpSum", "Lump sum at retirement"],
-                      ] as const
-                    ).map(([method, label]) => (
-                      <Button
-                        key={method}
-                        type="button"
-                        variant={
-                          scenario.values.withdrawalMethod === method ? "primary" : "secondary"
-                        }
-                        size="sm"
-                        aria-pressed={scenario.values.withdrawalMethod === method}
-                        onClick={() => scenario.set("withdrawalMethod", method)}
-                      >
-                        {label}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
+                <SegmentedControl
+                  legend="Growth case"
+                  options={RETIREMENT_GROWTH_CASES.map((c) => ({ value: c, label: caseLabels[c] }))}
+                  value={selectedCase}
+                  onValueChange={(c) => scenario.set("growthCase", c)}
+                />
+                <SegmentedControl
+                  legend="Tax-free cash"
+                  options={[
+                    { value: "ufpls", label: "25% of each withdrawal" },
+                    { value: "lumpSum", label: "Lump sum at retirement" },
+                  ]}
+                  value={scenario.values.withdrawalMethod}
+                  onValueChange={(method) => scenario.set("withdrawalMethod", method)}
+                />
               </div>
             }
             content={

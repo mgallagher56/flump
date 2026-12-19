@@ -2,7 +2,8 @@ import { Pencil } from "@flump/icons/web";
 import { Button, CollapsibleDrawer, ConfirmDialog, Icon, Money, VisuallyHidden } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
-import { useFetcher, useNavigate } from "react-router";
+import { useFetcher } from "react-router";
+import { RowNameLink } from "~/components/navigation/RowNameLink/RowNameLink";
 import type { Account } from "~/containers/accounts/types";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { AddPensionAccountDialog } from "../AddPensionAccountDialog/AddPensionAccountDialog";
@@ -13,7 +14,6 @@ import {
   potActions,
   potBalance,
   potIdentity,
-  potLink,
   potList,
   potMeta,
   potRow,
@@ -35,7 +35,6 @@ const VISIBLE_ROWS = 8;
  */
 export const PensionAccountsList: FC<PensionAccountsListProps> = ({ accounts }) => {
   const fetcher = useFetcher();
-  const navigate = useNavigate();
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
   const [accountToDelete, setAccountToDelete] = useState<Account | null>(null);
   const deleteOutcome = useFetcherOutcome(fetcher, { onSuccess: () => setAccountToDelete(null) });
@@ -62,13 +61,7 @@ export const PensionAccountsList: FC<PensionAccountsListProps> = ({ accounts }) 
         <li className={potRow()} data-list-row="" key={acc.id ?? acc.name}>
           <span className={potIdentity()}>
             {acc.id ? (
-              <button
-                className={potLink()}
-                type="button"
-                onClick={() => void navigate(`/app/accounts/${acc.id}`)}
-              >
-                {acc.name}
-              </button>
+              <RowNameLink to={`/app/accounts/${acc.id}`}>{acc.name}</RowNameLink>
             ) : (
               <span>{acc.name}</span>
             )}

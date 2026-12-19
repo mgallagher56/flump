@@ -46,26 +46,6 @@ export const potIdentity = cva({
   },
 });
 
-export const potLink = cva({
-  base: {
-    display: "block",
-    maxWidth: "100%",
-    alignSelf: "flex-start",
-    textAlign: "left",
-    whiteSpace: "normal",
-    overflowWrap: "break-word",
-    p: 0,
-    background: "none",
-    border: "none",
-    cursor: "pointer",
-    textStyle: "body.md",
-    color: "text.primary",
-    fontWeight: "medium",
-    _hover: { textDecoration: "underline" },
-    _focusVisible: { outline: "2px solid", outlineColor: "border.focusRing", outlineOffset: "2px" },
-  },
-});
-
 export const potMeta = cva({
   base: { textStyle: "body.sm", color: "text.secondary", whiteSpace: "nowrap" },
 });

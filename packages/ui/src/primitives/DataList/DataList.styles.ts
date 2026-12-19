@@ -142,6 +142,17 @@ export const dataListValue = cva({
   variants: { total: { true: { fontWeight: "semibold" } } },
 });
 
+/** The chevron that ends a row that opens something (`interactive`), centred on the row. */
+export const dataListChevron = cva({
+  base: {
+    flex: "none",
+    display: "inline-flex",
+    alignSelf: "center",
+    marginInlineStart: "-8px",
+    color: "text.muted",
+  },
+});
+
 export const dataListFooter = cva({
   base: { display: "flex", paddingBlockStart: "12px" },
 });

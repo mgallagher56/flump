@@ -8,7 +8,7 @@ import {
   isRecordActiveInTaxYear,
 } from "@flump/finance-engine";
 import type { TaxRecord, TaxSource } from "@flump/finance-engine";
-import { Copy, Filter } from "@flump/icons/web";
+import { Copy } from "@flump/icons/web";
 import {
   Button,
   Checkbox,
@@ -20,6 +20,7 @@ import {
   Icon,
   Select,
   StatusBadge,
+  Switch,
   TextInput,
   Th,
   useTableSort,
@@ -331,18 +332,12 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
             )}
           </FormField>
 
-          <div>
-            <span className={s.fieldLabel()}>Record type</span>
-            <button
-              type="button"
-              aria-pressed={recurringOnly}
-              onClick={() => setRecurringOnly((v) => !v)}
-              className={s.recurringToggle({ active: recurringOnly })}
-            >
-              <Icon icon={Filter} size="sm" />
-              {recurringOnly ? "Regular records only" : "All records, including one-off ones"}
-            </button>
-          </div>
+          <Switch
+            checked={recurringOnly}
+            hint="Leaves out one-off records."
+            label="Regular records only"
+            onChange={(e) => setRecurringOnly(e.target.checked)}
+          />
         </div>
 
         <div className={s.toolbar()}>

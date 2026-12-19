@@ -84,11 +84,16 @@ export const buttonRecipe = cva({
         _hover: { bg: "surface.subtle" },
         [DISABLED]: { bg: "transparent", borderColor: "transparent" },
       },
+      // Underlined at rest, as the phone's link button is: an action set in plain coloured text
+      // gave no cue on a touch screen, where hover never comes (text-controls audit, 10 Dec 2026).
+      // Hover thickens the line rather than adding it.
       link: {
         bg: "transparent",
         color: "primary",
+        textDecoration: "underline",
+        textDecorationThickness: "1px",
         textUnderlineOffset: "4px",
-        _hover: { textDecoration: "underline", color: "primary.emphasis" },
+        _hover: { color: "primary.emphasis", textDecorationThickness: "2px" },
         height: "auto",
         minH: "0",
         px: "1",

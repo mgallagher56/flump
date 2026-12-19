@@ -16,7 +16,7 @@ test("L58 Retirement lists the saved budget lines under From budget lines", asyn
   await page.goto("/app/retirement");
   await waitForHydration(page);
   const details = page.locator("#retirement-plan-details");
-  await details.getByRole("button", { name: "From budget lines" }).click();
+  await details.getByRole("radio", { name: "From budget lines" }).check();
   await expect(details.getByText("No spending lines other than housing saved yet.")).toHaveCount(0);
   // Two of the homeowner persona's non-housing rows, with their saved amounts.
   await expect(details.getByText("Groceries", { exact: true })).toBeVisible();

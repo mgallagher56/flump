@@ -74,6 +74,30 @@ describe("<CopyTaxYearModal />", () => {
     expect(getByText("Copy records")).toBeDefined();
   });
 
+  test("filters to regular records with a switch, not a button whose words change", () => {
+    // The filter was a button that read as a label (text-controls audit); it is an on/off setting.
+    const oneOff: TaxRecord = {
+      ...mockRecords[0],
+      id: "rec-2",
+      name: "Boiler repair",
+      type: "expense",
+      frequency: "one-off",
+      category: "repairs_maintenance",
+    };
+    const { getByDisplayValue, queryByDisplayValue } = customRender(
+      <CopyTaxYearModal {...defaultProps} records={[...mockRecords, oneOff]} />,
+    );
+    const filter = screen.getByRole<HTMLInputElement>("switch", { name: /Regular records only/ });
+    expect(filter.getAttribute("aria-pressed")).toBeNull();
+    // On by default: one-off records are left out until the person turns the filter off.
+    expect(filter.checked).toBe(true);
+    expect(queryByDisplayValue("Boiler repair")).toBeNull();
+    fireEvent.click(filter);
+    expect(filter.checked).toBe(false);
+    expect(getByDisplayValue("Boiler repair")).toBeDefined();
+    expect(getByDisplayValue("Property Flat A Rent")).toBeDefined();
+  });
+
   test("allows applying percentage adjustment and submitting copy", () => {
     const { getByText } = customRender(<CopyTaxYearModal {...defaultProps} />);
 

@@ -127,7 +127,7 @@ describe("RetirementPlanner", () => {
     expect(screen.getByRole("slider", { name: "Retirement age" })).toBeTruthy();
     fireEvent.click(details);
     expect(details.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("button", { name: "Typed figure" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Typed figure" })).toBeTruthy();
   });
 
   it("opens the plan details from the what-if's Update your details, and moves focus there", async () => {
@@ -139,7 +139,7 @@ describe("RetirementPlanner", () => {
     expect(screen.getByRole("button", { name: DETAILS }).getAttribute("aria-expanded")).toBe(
       "true",
     );
-    expect(screen.getByRole("button", { name: "Typed figure" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Typed figure" })).toBeTruthy();
     // Shown, not remembered: a fresh visit starts closed again.
     expect(window.localStorage.getItem(SECTION_OPEN_STORAGE_KEY)).toBeNull();
   });
@@ -161,7 +161,7 @@ describe("RetirementPlanner", () => {
     expect(screen.getByRole("button", { name: DETAILS }).getAttribute("aria-expanded")).toBe(
       "true",
     );
-    expect(screen.getByRole("button", { name: "Typed figure" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Typed figure" })).toBeTruthy();
   });
 
   it("shows no housing cost as an exact £0, not an estimate, and the tracked month in words", () => {
@@ -286,9 +286,9 @@ describe("RetirementPlanner", () => {
         plan: { ...plan, growthRates: { lower: 0.03, middle: 0.045, higher: 0.07 } },
       },
     });
-    expect(screen.getByRole("button", { name: "Lower case (3%)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Middle case (4.5%)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Higher case (7%)" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Lower case (3%)" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Middle case (4.5%)" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Higher case (7%)" })).toBeTruthy();
     expect(screen.queryByText(/Lower case \(2%\)/)).toBeNull();
   });
 
@@ -307,7 +307,7 @@ describe("RetirementPlanner", () => {
     const middle = screen.getByLabelText("Middle case growth (% a year)");
     await user.clear(middle);
     await user.type(middle, "4");
-    await user.click(screen.getByRole("button", { name: "From budget lines" }));
+    await user.click(screen.getByRole("radio", { name: "From budget lines" }));
     await user.click(screen.getByRole("button", { name: "Save plan" }));
 
     expect(onSavePlan).toHaveBeenCalledTimes(1);
@@ -401,7 +401,7 @@ describe("RetirementPlanner", () => {
     const user = userEvent.setup();
     const onSavePlan = vi.fn();
     renderPlanner({ onSavePlan });
-    await user.click(screen.getByRole("button", { name: "Higher case (2%)" }));
+    await user.click(screen.getByRole("radio", { name: "Higher case (2%)" }));
     expect(onSavePlan).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Reset to saved figures" })).toBeTruthy();
   });
@@ -477,7 +477,7 @@ describe("RetirementPlanner", () => {
       const outcome = () => screen.getByTestId("retirement-scenario-outcome");
       expect(outcome().textContent).not.toMatch(/Change from your saved plan/);
       // Another growth case alone is not a change from the saved plan: it compares like with like.
-      fireEvent.click(screen.getByRole("button", { name: /Higher case/ }));
+      fireEvent.click(screen.getByRole("radio", { name: /Higher case/ }));
       expect(outcome().textContent).not.toMatch(/Change from your saved plan/);
       const heroBefore = hero().textContent;
       fireEvent.change(screen.getByLabelText("Your contribution"), { target: { value: "10" } });
@@ -686,7 +686,7 @@ describe("RetirementPlanner", () => {
         ],
       },
     });
-    await user.click(screen.getByRole("button", { name: "From budget lines" }));
+    await user.click(screen.getByRole("radio", { name: "From budget lines" }));
     expect(screen.getByText("Car loan payment")).toBeDefined();
     expect(screen.getByText("£180 / monthly")).toBeDefined();
     expect(screen.queryByText("Old card")).toBeNull();
@@ -715,7 +715,7 @@ describe("RetirementPlanner", () => {
         ],
       },
     });
-    await user.click(screen.getByRole("button", { name: "From budget lines" }));
+    await user.click(screen.getByRole("radio", { name: "From budget lines" }));
     expect(screen.getByTestId(`retirement-budget-line-amount-${id}`).textContent).toBe(
       "£260 / monthly, your 50% share",
     );
@@ -808,13 +808,13 @@ describe("RetirementPlanner", () => {
       const user = userEvent.setup();
       const onSavePlan = vi.fn();
       renderPlanner({ planArgs: taxedArgs, onSavePlan });
-      const each = screen.getByRole("button", { name: "25% of each withdrawal" });
-      const lump = screen.getByRole("button", { name: "Lump sum at retirement" });
-      expect(each.getAttribute("aria-pressed")).toBe("true");
-      expect(lump.getAttribute("aria-pressed")).toBe("false");
+      const each = screen.getByRole<HTMLInputElement>("radio", { name: "25% of each withdrawal" });
+      const lump = screen.getByRole<HTMLInputElement>("radio", { name: "Lump sum at retirement" });
+      expect(each.checked).toBe(true);
+      expect(lump.checked).toBe(false);
       await user.click(lump);
-      expect(lump.getAttribute("aria-pressed")).toBe("true");
-      expect(each.getAttribute("aria-pressed")).toBe("false");
+      expect(lump.checked).toBe(true);
+      expect(each.checked).toBe(false);
       // Lump sum 25% x 400,000 = 100,000; 300,000 / 20 = 15,000 a year, all taxed:
       // (15,000 - 12,570) x 20% = 486; 15,000 - 486 = 14,514 (~£14,500).
       expect(screen.getByText(/Tax-free lump sum at age 60: ~£100,000\./)).toBeTruthy();

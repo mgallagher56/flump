@@ -264,6 +264,12 @@ function pageLines(container: HTMLElement): Array<string> {
       );
       return;
     }
+    // A "choose one" option (SegmentedControl): named by its label, with whether it is chosen.
+    const radio = el.tagName === "LABEL" ? el.querySelector('input[type="radio"]') : null;
+    if (radio instanceof HTMLInputElement) {
+      out.push(`RADIO ${(el.textContent ?? "").replaceAll(/\s+/g, " ").trim()} ${radio.checked}`);
+      return;
+    }
     if (el instanceof HTMLInputElement) {
       const input = el;
       // A generated id is not stable: a checkbox is named by its label.
@@ -384,8 +390,8 @@ describe("the Retirement plan page as web shows it before the engine move", () =
       screen.getByLabelText("Base contributions on pay that counts for your pension"),
     );
     lines.contribution = outcomeLines();
-    fireEvent.click(screen.getByRole("button", { name: /Higher case/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Lump sum at retirement" }));
+    fireEvent.click(screen.getByRole("radio", { name: /Higher case/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Lump sum at retirement" }));
     lines.caseAndLumpSum = outcomeLines();
     // 40% and 3% of the whole £160,000 is more than the £60,000 annual allowance.
     fireEvent.click(
@@ -403,7 +409,7 @@ describe("the Retirement plan page as web shows it before the engine move", () =
       fireEvent.change(screen.getByRole("slider", { name: "Extra monthly contribution" }), {
         target: { value: "350" },
       });
-      fireEvent.click(screen.getByRole("button", { name: /Lower case/ }));
+      fireEvent.click(screen.getByRole("radio", { name: /Lower case/ }));
       lines[key] = outcomeLines();
       unmount();
     }
@@ -422,7 +428,7 @@ describe("the Retirement plan page as web shows it before the engine move", () =
     });
     fireEvent.change(screen.getByLabelText("Your contribution"), { target: { value: "4.5" } });
     lines.halfPercent = outcomeLines();
-    fireEvent.click(screen.getByRole("button", { name: "Lump sum at retirement" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Lump sum at retirement" }));
     lines.lumpSum = outcomeLines();
     pin("pensionOnly.whatIf", lines);
   });
@@ -436,7 +442,7 @@ describe("the Retirement plan page as web shows it before the engine move", () =
     type("Middle case growth (% a year)", "4.5");
     type("Inflation (% a year)", "2.75");
     save();
-    fireEvent.click(screen.getByRole("button", { name: "Typed figure" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Typed figure" }));
     save();
     type("Yearly target, spending after tax, in pounds", "£31,500");
     save();
@@ -521,21 +527,24 @@ const EXPECTED = {
     "LABEL How long should your money last?",
     "SPAN Until age",
     "INPUT How long should your money last? Until age = 90",
-    "SPAN Your yearly target: spending after tax (today's prices)",
-    "BUTTON Typed figure",
-    "BUTTON From budget lines",
+    "LEGEND Your yearly target: spending after tax (today's prices)",
+    "RADIO Typed figure false",
+    "RADIO From budget lines true",
     "DIV Groceries",
     "DIV £400 / monthly",
-    "BUTTON Continues",
-    "BUTTON Stops",
+    "LEGEND Groceries in retirement",
+    "RADIO Continues true",
+    "RADIO Stops false",
     "DIV Energy",
     "DIV £80 / monthly, your 50% share",
-    "BUTTON Continues",
-    "BUTTON Stops",
+    "LEGEND Energy in retirement",
+    "RADIO Continues false",
+    "RADIO Stops false",
     "DIV Gym",
     "DIV £40 / monthly",
-    "BUTTON Continues",
-    "BUTTON Stops",
+    "LEGEND Gym in retirement",
+    "RADIO Continues false",
+    "RADIO Stops true",
     "P Your target is compared with your estimated income after income tax. If you typed it as a figure before tax, you can change it here.",
     "LABEL State Pension age",
     "INPUT sp-age-input = 68",
@@ -589,13 +598,13 @@ const EXPECTED = {
     "CHECK Base contributions on pay that counts for your pension false",
     "SPAN Base contributions on pay that counts for your pension",
     "SPAN Counts only pay between £6,240 and £50,270 a year.",
-    "SPAN Growth case",
-    "BUTTON Lower case (3%)",
-    "BUTTON Middle case (5%)",
-    "BUTTON Higher case (7%)",
-    "SPAN Tax-free cash",
-    "BUTTON 25% of each withdrawal",
-    "BUTTON Lump sum at retirement",
+    "LEGEND Growth case",
+    "RADIO Lower case (3%) false",
+    "RADIO Middle case (5%) true",
+    "RADIO Higher case (7%) false",
+    "LEGEND Tax-free cash",
+    "RADIO 25% of each withdrawal true",
+    "RADIO Lump sum at retirement false",
     "P Estimated yearly income from age 62",
     "SPAN ~£24,800",
     "P Your target: £6,338 a year. Difference: ~£18,500 a year. Estimated income tax: ~£1,020 a year.",
@@ -736,9 +745,9 @@ const EXPECTED = {
     "LABEL How long should your money last?",
     "SPAN Until age",
     "INPUT How long should your money last? Until age = 85",
-    "SPAN Your yearly target: spending after tax (today's prices)",
-    "BUTTON Typed figure",
-    "BUTTON From budget lines",
+    "LEGEND Your yearly target: spending after tax (today's prices)",
+    "RADIO Typed figure true",
+    "RADIO From budget lines false",
     "SPAN £",
     "INPUT Yearly target, spending after tax, in pounds = 24,000",
     "P Your target is compared with your estimated income after income tax. If you typed it as a figure before tax, you can change it here.",
@@ -788,13 +797,13 @@ const EXPECTED = {
     "INPUT Extra monthly contribution input = 0",
     "RANGE Extra monthly contribution = 0 [0 to 5000 by 50] £0",
     "SPAN The amount going into the pension each month, including any tax relief.",
-    "SPAN Growth case",
-    "BUTTON Lower case (2%)",
-    "BUTTON Middle case (4.5%)",
-    "BUTTON Higher case (6%)",
-    "SPAN Tax-free cash",
-    "BUTTON 25% of each withdrawal",
-    "BUTTON Lump sum at retirement",
+    "LEGEND Growth case",
+    "RADIO Lower case (2%) false",
+    "RADIO Middle case (4.5%) true",
+    "RADIO Higher case (6%) false",
+    "LEGEND Tax-free cash",
+    "RADIO 25% of each withdrawal true",
+    "RADIO Lump sum at retirement false",
     "P Estimated yearly income from age 66",
     "SPAN ~£21,700",
     "P Your target: £24,000 a year. Difference: −~£2,310 a year.",
@@ -926,9 +935,9 @@ const EXPECTED = {
     "LABEL How long should your money last?",
     "SPAN Until age",
     "INPUT How long should your money last? Until age = 80",
-    "SPAN Your yearly target: spending after tax (today's prices)",
-    "BUTTON Typed figure",
-    "BUTTON From budget lines",
+    "LEGEND Your yearly target: spending after tax (today's prices)",
+    "RADIO Typed figure true",
+    "RADIO From budget lines false",
     "SPAN £",
     "INPUT Yearly target, spending after tax, in pounds = 20,000",
     "P Your target is compared with your estimated income after income tax. If you typed it as a figure before tax, you can change it here.",
@@ -978,13 +987,13 @@ const EXPECTED = {
     "CHECK Base contributions on pay that counts for your pension false",
     "SPAN Base contributions on pay that counts for your pension",
     "SPAN Counts only pay between £6,240 and £50,270 a year.",
-    "SPAN Growth case",
-    "BUTTON Lower case (2%)",
-    "BUTTON Middle case (2%)",
-    "BUTTON Higher case (2%)",
-    "SPAN Tax-free cash",
-    "BUTTON 25% of each withdrawal",
-    "BUTTON Lump sum at retirement",
+    "LEGEND Growth case",
+    "RADIO Lower case (2%) false",
+    "RADIO Middle case (2%) true",
+    "RADIO Higher case (2%) false",
+    "LEGEND Tax-free cash",
+    "RADIO 25% of each withdrawal true",
+    "RADIO Lump sum at retirement false",
     "P Estimated yearly income from age 60",
     "SPAN ~£19,500",
     "P Your target: £20,000 a year. Difference: −~£486 a year. Estimated income tax: ~£486 a year.",
@@ -1087,9 +1096,9 @@ const EXPECTED = {
     "LABEL How long should your money last?",
     "SPAN Until age",
     "INPUT How long should your money last? Until age = 95",
-    "SPAN Your yearly target: spending after tax (today's prices)",
-    "BUTTON Typed figure",
-    "BUTTON From budget lines",
+    "LEGEND Your yearly target: spending after tax (today's prices)",
+    "RADIO Typed figure true",
+    "RADIO From budget lines false",
     "SPAN £",
     "INPUT Yearly target, spending after tax, in pounds = ",
     "P Your target is compared with your estimated income after income tax. If you typed it as a figure before tax, you can change it here.",
@@ -1136,13 +1145,13 @@ const EXPECTED = {
     "INPUT Extra monthly contribution input = 0",
     "RANGE Extra monthly contribution = 0 [0 to 5000 by 50] £0",
     "SPAN The amount going into the pension each month, including any tax relief.",
-    "SPAN Growth case",
-    "BUTTON Lower case (3%)",
-    "BUTTON Middle case (5%)",
-    "BUTTON Higher case (7%)",
-    "SPAN Tax-free cash",
-    "BUTTON 25% of each withdrawal",
-    "BUTTON Lump sum at retirement",
+    "LEGEND Growth case",
+    "RADIO Lower case (3%) false",
+    "RADIO Middle case (5%) true",
+    "RADIO Higher case (7%) false",
+    "LEGEND Tax-free cash",
+    "RADIO 25% of each withdrawal true",
+    "RADIO Lump sum at retirement false",
     "P Estimated yearly income from age 65",
     "SPAN ~£953",
     "P Add your own yearly target in your plan details to compare. Estimated income tax: £0 a year.",
@@ -1282,9 +1291,9 @@ const EXPECTED = {
     "LABEL How long should your money last?",
     "SPAN Until age",
     "INPUT How long should your money last? Until age = ",
-    "SPAN Your yearly target: spending after tax (today's prices)",
-    "BUTTON Typed figure",
-    "BUTTON From budget lines",
+    "LEGEND Your yearly target: spending after tax (today's prices)",
+    "RADIO Typed figure true",
+    "RADIO From budget lines false",
     "SPAN £",
     "INPUT Yearly target, spending after tax, in pounds = ",
     "P Your target is compared with your estimated income after income tax. If you typed it as a figure before tax, you can change it here.",
@@ -1358,9 +1367,9 @@ const EXPECTED = {
     "LABEL How long should your money last?",
     "SPAN Until age",
     "INPUT How long should your money last? Until age = ",
-    "SPAN Your yearly target: spending after tax (today's prices)",
-    "BUTTON Typed figure",
-    "BUTTON From budget lines",
+    "LEGEND Your yearly target: spending after tax (today's prices)",
+    "RADIO Typed figure true",
+    "RADIO From budget lines false",
     "SPAN £",
     "INPUT Yearly target, spending after tax, in pounds = ",
     "P Your target is compared with your estimated income after income tax. If you typed it as a figure before tax, you can change it here.",
@@ -1434,9 +1443,9 @@ const EXPECTED = {
     "LABEL How long should your money last?",
     "SPAN Until age",
     "INPUT How long should your money last? Until age = 90",
-    "SPAN Your yearly target: spending after tax (today's prices)",
-    "BUTTON Typed figure",
-    "BUTTON From budget lines",
+    "LEGEND Your yearly target: spending after tax (today's prices)",
+    "RADIO Typed figure true",
+    "RADIO From budget lines false",
     "SPAN £",
     "INPUT Yearly target, spending after tax, in pounds = ",
     "P Your target is compared with your estimated income after income tax. If you typed it as a figure before tax, you can change it here.",
@@ -1509,9 +1518,9 @@ const EXPECTED = {
     "LABEL How long should your money last?",
     "SPAN Until age",
     "INPUT How long should your money last? Until age = 90",
-    "SPAN Your yearly target: spending after tax (today's prices)",
-    "BUTTON Typed figure",
-    "BUTTON From budget lines",
+    "LEGEND Your yearly target: spending after tax (today's prices)",
+    "RADIO Typed figure true",
+    "RADIO From budget lines false",
     "SPAN £",
     "INPUT Yearly target, spending after tax, in pounds = ",
     "P Your target is compared with your estimated income after income tax. If you typed it as a figure before tax, you can change it here.",

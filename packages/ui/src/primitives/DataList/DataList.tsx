@@ -1,10 +1,13 @@
+import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Button } from "../Button/Button";
+import { Icon } from "../Icon/Icon";
 import { Money } from "../Money/Money";
 import type { MoneyProps } from "../Money/Money";
 import {
+  dataListChevron,
   dataListCount,
   dataListFooter,
   dataListLabel,
@@ -55,7 +58,8 @@ export interface DataListProps {
   defaultExpanded?: boolean;
   /**
    * Each row opens something (its own link stretched over the row) and the list runs to its
-   * card's edges: rows pad 16px in and draw the rounded hover, press and focus layer. Give the
+   * card's edges: rows pad 16px in, end in a chevron (as the phone's rows that open do) and draw
+   * the rounded hover, press and focus layer. Give the
    * row's link `dataListRowLink` and `data-focus-managed`; it covers the row and draws the ring.
    */
   interactive?: boolean;
@@ -140,6 +144,12 @@ export const DataList: FC<DataListProps> = ({
                     <span className={dataListSecondary()}>{item.valueSecondary}</span>
                   ) : null}
                 </div>
+              ) : null}
+              {/* The resting cue that the row opens something: hover never comes on a touch screen. */}
+              {interactive ? (
+                <span aria-hidden="true" className={dataListChevron()}>
+                  <Icon icon={ChevronRight} size="sm" />
+                </span>
               ) : null}
             </li>
           );
