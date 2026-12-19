@@ -36,46 +36,6 @@ export const yearArrow = cva({
   base: { flexShrink: 0, color: "text.muted", paddingBottom: "3" },
 });
 
-export const fieldLabel = cva({
-  base: { display: "block", textStyle: "label.md", color: "text.primary", marginBottom: "1" },
-});
-
-export const recurringToggle = cva({
-  base: {
-    width: "100%",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "2",
-    minHeight: "density.control.md",
-    px: "3",
-    borderRadius: "md",
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: "border.input",
-    textStyle: "label.md",
-    cursor: "pointer",
-    "@media (pointer: coarse)": { minHeight: "touch" },
-    _focusVisible: {
-      outlineWidth: "2px",
-      outlineStyle: "solid",
-      outlineColor: "border.focusRing",
-      outlineOffset: "1px",
-    },
-  },
-  variants: {
-    active: {
-      true: {
-        backgroundColor: "status.info.bg",
-        borderColor: "status.info.border",
-        color: "status.info.text",
-      },
-      false: { backgroundColor: "surface.card", color: "text.secondary" },
-    },
-  },
-  defaultVariants: { active: false },
-});
-
 export const toolbar = cva({
   base: {
     display: "flex",

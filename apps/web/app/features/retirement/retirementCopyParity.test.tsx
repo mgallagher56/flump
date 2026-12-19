@@ -122,10 +122,10 @@ describe("the mobile Retirement screen says what web's Retirement page says", ()
     expect(planner).toContain(`term="${z.qualifyingEarningsTerm}"`);
     expect(planner).toContain(`<SliderField label="${z.extraMonthly}"`);
     expect(planner).toContain(`EXTRA_CONTRIBUTION_HELPER = "${z.extraMonthlyHelper}"`);
-    expect(planner).toContain(`>${z.growthCase}</span>`);
-    expect(planner).toContain(`>${z.taxFreeCash}</span>`);
-    expect(planner).toContain(`["ufpls", "${z.ufpls}"]`);
-    expect(planner).toContain(`["lumpSum", "${z.lumpSum}"]`);
+    expect(planner).toContain(`legend="${z.growthCase}"`);
+    expect(planner).toContain(`legend="${z.taxFreeCash}"`);
+    expect(planner).toContain(`{ value: "ufpls", label: "${z.ufpls}" }`);
+    expect(planner).toContain(`{ value: "lumpSum", label: "${z.lumpSum}" }`);
     expect(planner).toContain(`emptyPrompt="${z.resultEmpty}"`);
   });
 
@@ -182,12 +182,13 @@ describe("the mobile Retirement screen says what web's Retirement page says", ()
     expect(d.planToAgePrefix).toBe(UNTIL_AGE_PREFIX);
     expect(planner).toContain("> {PLAN_TO_AGE_LABEL} </label>");
     expect(planner).toContain("prefix={UNTIL_AGE_PREFIX}");
-    expect(planner).toContain(d.target.replace("today's", "today&apos;s"));
-    expect(planner).toContain(`> ${d.typedTarget} </Button>`);
+    expect(planner).toContain(`legend="${d.target}"`);
+    expect(planner).toContain(`{ value: "typed", label: "${d.typedTarget}" }`);
     expect(planner).toContain(`aria-label="${d.typedTargetAriaLabel}"`);
-    expect(planner).toContain(`> ${d.budgetTarget} </Button>`);
+    expect(planner).toContain(`{ value: "budget", label: "${d.budgetTarget}" }`);
     expect(planner).toContain(`>${d.noBudgetLines}</p>`);
-    expect(planner).toContain(`=== "continues" ? "${d.continues}" : "${d.stops}"`);
+    expect(planner).toContain(`{ value: "continues", label: "${d.continues}" }`);
+    expect(planner).toContain(`{ value: "stops", label: "${d.stops}" }`);
     expect(planner).toContain(`> ${d.targetNote} </p>`);
     expect(planner).toContain(`> ${d.statePensionAge} </label>`);
     expect(planner).toContain(`> ${d.statePensionAgeLink} </a>`);

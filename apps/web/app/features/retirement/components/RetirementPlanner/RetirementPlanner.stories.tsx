@@ -204,9 +204,9 @@ export const WorkplaceSalaryNotSet: Story = {
 const lumpSumPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await userEvent.click(canvas.getByRole("button", { name: "Show estimate: change your plan" }));
-  const lump = canvas.getByRole("button", { name: "Lump sum at retirement" });
+  const lump = canvas.getByRole("radio", { name: "Lump sum at retirement" });
   await userEvent.click(lump);
-  await expect(lump).toHaveAttribute("aria-pressed", "true");
+  await expect(lump).toBeChecked();
   await expect(canvas.getByText(/Tax-free lump sum at age 62:/)).toBeInTheDocument();
   await userEvent.click(canvas.getByRole("button", { name: /Assumptions, pots and year by year/ }));
   await expect(

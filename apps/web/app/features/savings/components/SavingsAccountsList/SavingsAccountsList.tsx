@@ -13,14 +13,13 @@ import {
 import type { PageAction } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
-import { Link, useFetcher } from "react-router";
+import { useFetcher } from "react-router";
+import { RowNameLink } from "~/components/navigation/RowNameLink/RowNameLink";
 import type { Account } from "~/containers/accounts/types";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { AddSavingsAccountDialog } from "../AddSavingsAccountDialog/AddSavingsAccountDialog";
 import {
-  accountLink,
   accountMeta,
-  accountName,
   accountType,
   actionsCell,
   balance,
@@ -82,9 +81,7 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
       {rows.map((acc) => (
         <li className={row()} data-list-row="" key={acc.id}>
           <span className={accountMeta()}>
-            <Link className={accountLink()} to={`/app/accounts/${acc.id}`}>
-              <span className={accountName()}>{acc.name}</span>
-            </Link>
+            <RowNameLink to={`/app/accounts/${acc.id}`}>{acc.name}</RowNameLink>
             {showTypes && <span className={accountType()}>{typeLabel(acc)}</span>}
           </span>
           <span className={rowEnd()}>

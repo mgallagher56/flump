@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { domAs } from "../../testing";
 import { DataList } from "./DataList";
 import type { DataListItem } from "./DataList";
-import { dataListLabel, dataListRow, dataListValue } from "./DataList.styles";
+import { dataListChevron, dataListLabel, dataListRow, dataListValue } from "./DataList.styles";
 
 const labelClass = (row: HTMLElement) => row.firstElementChild?.firstElementChild?.className;
 const valueClass = (row: HTMLElement) => row.lastElementChild?.className;
@@ -27,6 +27,22 @@ describe("DataList", () => {
       expect(row.className).toBe(dataListRow());
     }
     expect(dataListRow({ interactive: true })).not.toBe(dataListRow());
+  });
+
+  it("ends each row that opens something in a hidden chevron, and plain rows in none", () => {
+    // Hover is the only other cue, and a touch screen never hovers (text-controls audit).
+    const { rerender } = render(<DataList interactive items={makeItems(2)} label="Accounts" />);
+    for (const row of screen.getAllByRole("listitem")) {
+      const last = domAs(row.lastElementChild, HTMLElement);
+      expect(last.className).toBe(dataListChevron());
+      expect(last.getAttribute("aria-hidden")).toBe("true");
+      expect(last.querySelector("svg")).not.toBeNull();
+    }
+    rerender(<DataList items={makeItems(2)} label="Accounts" />);
+    for (const row of screen.getAllByRole("listitem")) {
+      expect(row.lastElementChild?.className).toBe(dataListValue());
+      expect(row.querySelector("[aria-hidden=true] svg")).toBeNull();
+    }
   });
 
   it("marks only the total row: a stronger top line and a semibold label and figure", () => {

@@ -77,6 +77,15 @@ describe("Button Primitive", () => {
     }
   });
 
+  it("link variant is underlined at rest, not only on hover (text-controls audit)", () => {
+    // A touch screen never hovers, so an action set as bare coloured text gave no cue there.
+    render(<Button variant="link">Add earlier months</Button>);
+    const cls = screen.getByRole("button", { name: "Add earlier months" }).className;
+    expect(cls).toContain("td_underline");
+    expect(cls).not.toContain("hover:td_underline");
+    expect(cls).toContain("hover:td-t_2px");
+  });
+
   it("link variant gives touch screens a 44px hit area without growing (P16)", () => {
     render(<Button variant="link">See how it has changed</Button>);
     const cls = screen.getByRole("button", { name: "See how it has changed" }).className;

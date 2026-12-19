@@ -233,6 +233,8 @@ export * from "./primitives/RadioCardGroup/RadioCardGroup";
 export * from "./primitives/RadioCardGroup/RadioCardGroup.styles";
 export * from "./primitives/SavedFigure/SavedFigure";
 export * from "./primitives/SavedFigure/SavedFigure.styles";
+export * from "./primitives/SegmentedControl/SegmentedControl";
+export * from "./primitives/SegmentedControl/SegmentedControl.styles";
 export * from "./primitives/Select/Select";
 export * from "./primitives/Select/Select.styles";
 export * from "./primitives/Sheet/Sheet";

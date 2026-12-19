@@ -36,26 +36,6 @@ export const accountMeta = cva({
   base: { display: "flex", flexDirection: "column", gap: "2px", minWidth: 0, flex: "1 1 auto" },
 });
 
-export const accountLink = cva({
-  base: {
-    color: "text.primary",
-    textDecoration: "none",
-    textUnderlineOffset: "3px",
-    _hover: { textDecoration: "underline" },
-    _focusVisible: {
-      textDecoration: "underline",
-      outline: "2px solid",
-      outlineColor: "border.focusRing",
-      outlineOffset: "2px",
-      borderRadius: "sm",
-    },
-  },
-});
-
-export const accountName = cva({
-  base: { textStyle: "body.md", fontWeight: "semibold", overflowWrap: "anywhere" },
-});
-
 export const accountType = cva({
   base: { textStyle: "label.sm", color: "text.muted" },
 });
