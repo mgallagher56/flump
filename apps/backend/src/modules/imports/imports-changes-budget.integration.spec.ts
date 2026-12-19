@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import { etagFor } from "@flump/api-contract";
+import type { CreateBudgetEntryChangeRequest } from "@flump/api-contract";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
@@ -12,6 +13,7 @@ import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { must } from "../../testing/must";
+import { createBudgetEntryIn } from "../budget/budget-writes";
 import { ImportsService } from "./imports.service";
 
 // Agent change sets PR E: staging, review, commit and undo of budget entry changes against real
@@ -34,6 +36,23 @@ interface EntryRow {
   isDefault: boolean;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/** A line's stored columns but its id and times (storedLines). */
+interface StoredLine {
+  name: string;
+  category: string;
+  amount: number;
+  frequency: string;
+  isIncome: boolean;
+  isPrimaryIncome: boolean;
+  isEssential: boolean;
+  notes: string | null;
+  ownership: string;
+  sharePercent: number | null;
+  linkKind: string | null;
+  linkAccountId: string | null;
+  isDefault: boolean;
 }
 
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
@@ -617,6 +636,133 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ["same", true],
         ["other", false],
       ]);
+    });
+
+    /** Every stored column of the user's lines but the id and times, by name. */
+    const storedLines = async (userId: string): Promise<Array<StoredLine>> =>
+      ds.query(
+        `SELECT name, category, amount::float AS amount, frequency, is_income AS "isIncome",
+                is_primary_income AS "isPrimaryIncome", is_essential AS "isEssential", notes,
+                ownership, share_percent AS "sharePercent", link_kind AS "linkKind",
+                link_account_id AS "linkAccountId", is_default AS "isDefault"
+           FROM budget_entries WHERE user_id = $1 ORDER BY name`,
+        [userId],
+      );
+
+    /** Lines of every shape an agent can add: defaults, a joint line, savings, income, a link. */
+    const batchBodies: Array<CreateBudgetEntryChangeRequest> = [
+      { name: "Energy", category: "bills", amount: 120 },
+      { name: "Rent share", category: "housing", amount: 900, ownership: "joint" },
+      { name: "Saver", category: "savings", amount: 200 },
+      { name: "Gym", category: "living", amount: 300, frequency: "annual", notes: " Yearly " },
+      { name: "Bonus", category: "income", amount: 1000, isIncome: true, isEssential: false },
+      { name: "Pay", category: "income", amount: 2500, isIncome: true, linkKind: "take_home" },
+    ];
+
+    it("saves a batch of adds as the form saves each line", async () => {
+      const now = new Date();
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "budget-changes-batch",
+          changes: batchBodies.map((fields, i) => ({
+            ref: `a${i}`,
+            kind: "budget_entry" as const,
+            action: "add" as const,
+            fields,
+          })),
+        },
+        now,
+      );
+      expect(staged.changeErrors).toEqual([]);
+      await svc.commit(OWNER_ID, staged.batchId, { rows: batchBodies.map((_, i) => `a${i}`) }, now);
+      // The same bodies through the form's one-line write, for another user.
+      for (const body of batchBodies) {
+        await createBudgetEntryIn(ds.manager, OTHER_ID, body);
+      }
+      const batched = await storedLines(OWNER_ID);
+      expect(batched).toEqual(await storedLines(OTHER_ID));
+      // By hand: a joint line with no share is 50% (as on accounts); a savings line is not
+      // essential unless marked; a line using the take-home pay stores amount 0 and sole.
+      expect(batched.find((l) => l.name === "Rent share")).toMatchObject({
+        ownership: "joint",
+        sharePercent: 50,
+        isEssential: true,
+      });
+      expect(batched.find((l) => l.name === "Saver")).toMatchObject({
+        isEssential: false,
+      });
+      expect(batched.find((l) => l.name === "Pay")).toMatchObject({
+        amount: 0,
+        linkKind: "take_home",
+        ownership: "sole",
+      });
+    });
+
+    it("refuses a batch whose second take-home line the form would refuse, naming it", async () => {
+      const now = new Date();
+      const income = { category: "income", amount: 0, isIncome: true, linkKind: "take_home" };
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "budget-changes-two-take-home",
+          changes: [
+            { ref: "plain", kind: "budget_entry", action: "add", fields: batchBodies[0] },
+            {
+              ref: "pay-1",
+              kind: "budget_entry",
+              action: "add",
+              fields: { ...income, name: "Pay" },
+            },
+            {
+              ref: "pay-2",
+              kind: "budget_entry",
+              action: "add",
+              fields: { ...income, name: "Wage" },
+            },
+          ],
+        },
+        now,
+      );
+      // Each is checked alone at staging, so both stage; the commit saves them in order.
+      expect(staged.changeErrors).toEqual([]);
+      const error = await caught(
+        svc.commit(OWNER_ID, staged.batchId, { rows: ["plain", "pay-1", "pay-2"] }, now),
+        ConflictException,
+      );
+      expect(error.getResponse()).toMatchObject({
+        code: "import_conflict",
+        conflicts: [{ ref: "pay-2" }],
+      });
+      expect(await namesOf(OWNER_ID)).toEqual([]);
+    });
+
+    it("undoes a batch of adds, keeping the lines changed or deleted since", async () => {
+      const now = new Date();
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "budget-changes-batch-undo",
+          changes: batchBodies.map((fields, i) => ({
+            ref: `a${i}`,
+            kind: "budget_entry" as const,
+            action: "add" as const,
+            fields,
+          })),
+        },
+        now,
+      );
+      await svc.commit(OWNER_ID, staged.batchId, { rows: batchBodies.map((_, i) => `a${i}`) }, now);
+      await ds.query(
+        `UPDATE budget_entries SET amount = 130, updated_at = updated_at + interval '1 second'
+          WHERE user_id = $1 AND name = 'Energy'`,
+        [OWNER_ID],
+      );
+      await ds.query(`DELETE FROM budget_entries WHERE user_id = $1 AND name = 'Gym'`, [OWNER_ID]);
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      // Six adds: Energy saved since and Gym deleted since are kept; the other four removed.
+      expect(reverted.revert).toEqual({ restored: 0, removed: 4, kept: 2 });
+      expect(await namesOf(OWNER_ID)).toEqual(["Energy"]);
     });
 
     it("never stages, shows, saves or undoes another user's entries or batch", async () => {

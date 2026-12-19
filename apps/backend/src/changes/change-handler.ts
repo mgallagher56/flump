@@ -183,13 +183,13 @@ interface BatchDelete {
 }
 
 /** An undo entry as revertBatch takes it, with its written version parsed (null: none). */
-interface BatchRevert {
+export interface BatchRevert {
   entry: UndoEntry;
   written: Date | null;
 }
 
 /** What one undo step did (see ChangeHandler.revertBatch). */
-interface RevertOutcome {
+export interface RevertOutcome {
   outcome: "restored" | "removed" | "kept";
   moved: ReadonlyArray<MovedRecord>;
 }
@@ -320,7 +320,7 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
   ): Promise<void>;
   /**
    * Optional batch forms of applyAdd, applyEdit and applyDelete, for kinds a change set can hold
-   * thousands of (month-end balances, work log adds). The commit hands every change of this kind
+   * thousands of (month-end balances; work log, Self Assessment and budget adds). The commit hands every change of this kind
    * and action at its commitOrder as one run, in the order staged (it saves them together, before
    * the other kinds' changes of that order and action, or after every kind at that order or later
    * for a kind with locksLate: see `orderForCommit` in changes.service-helpers.ts),
@@ -449,6 +449,16 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
   uses?(change: StagedChange, staged: ReadonlyArray<StagedChange>): Array<string>;
   /** True when the user already has a record that looks like this add. */
   findDuplicate(em: EntityManager, userId: string, fields: Add): Promise<boolean>;
+  /**
+   * Optional batch form of findDuplicate, for kinds a change set can hold thousands of adds of:
+   * for each add, in the same order, what findDuplicate would answer, in a few queries. The review
+   * page calls it once for every add of the kind; without it, findDuplicate is called for each.
+   */
+  findDuplicates?(
+    em: EntityManager,
+    userId: string,
+    adds: ReadonlyArray<Add>,
+  ): Promise<Array<boolean>>;
   /**
    * `undo`: what the add's undo needs besides removing the record (the account balance a
    * month-end value replaced), kept as the undo entry's snapshot and handed to `undoAdd`.

@@ -10,6 +10,8 @@ import {
   Uuid,
 } from "@flump/api-contract";
 import { z } from "zod";
+import { matchedPlaces, revertAddsInBatch } from "../../changes/batch-writes";
+import { ChangeBatchFallback, ChangeBatchRefusal } from "../../changes/change-handler";
 import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/change-handler";
 import { checkInMemory, dryRunRefusal } from "../../changes/dry-run";
 import { Account } from "../../entities/account.entity";
@@ -19,7 +21,10 @@ import {
   accountFitsSource,
   assertMergedTaxRecordRules,
   createTaxRecordIn,
+  createTaxRecordsIn,
+  deleteAddedTaxRecordsIn,
   deleteTaxRecordIn,
+  newTaxRecordRow,
   pickTaxRecordFields,
   taxRecordHasReceipt,
   updateTaxRecordIn,
@@ -172,6 +177,32 @@ export const taxRecordHandler: ChangeHandler<Add, Edit, TaxRecordSnapshot> = {
     });
   },
 
+  async findDuplicates(em, userId, adds) {
+    // findDuplicate for every add in one read: the adds' places that match a record.
+    if (adds.length === 0) {
+      return [];
+    }
+    const found: Array<{ n: string }> = await em.query(
+      `SELECT DISTINCT "i"."n"
+         FROM unnest($2::date[], $3::text[], $4::text[], $5::text[], $6::numeric[], $7::text[])
+              WITH ORDINALITY AS "i"("date", "type", "source", "category", "amount", "name", "n")
+         JOIN "tax_records" "t"
+           ON "t"."user_id" = $1 AND "t"."date" = "i"."date" AND "t"."type" = "i"."type"
+          AND "t"."source" = "i"."source" AND "t"."category" = "i"."category"
+          AND "t"."amount" = "i"."amount" AND lower(btrim("t"."name")) = "i"."name"`,
+      [
+        userId,
+        adds.map((add) => add.date),
+        adds.map((add) => add.type),
+        adds.map((add) => add.source),
+        adds.map((add) => add.category),
+        adds.map((add) => add.amount),
+        adds.map((add) => add.name.trim().toLowerCase()),
+      ],
+    );
+    return matchedPlaces(adds.length, found);
+  },
+
   async findDuplicate(em, userId, fields) {
     // Same date, type, source, category and amount, and the same name ignoring case and spaces.
     const count = await em
@@ -191,6 +222,31 @@ export const taxRecordHandler: ChangeHandler<Add, Edit, TaxRecordSnapshot> = {
   async applyAdd(em, userId, fields) {
     const saved = await createTaxRecordIn(em, userId, fields);
     return { id: saved.id, updatedAt: saved.updatedAt };
+  },
+
+  async applyAdds(em, userId, adds) {
+    // One INSERT a thousand records rather than one a record: a change set can hold 5,000. Each
+    // row is built by the form's own rules first, so a refusal names its change and nothing is
+    // written; an agent's add carries no account, so no rule reads another row.
+    const rows = adds.map(({ fields }, at) => {
+      try {
+        return newTaxRecordRow(userId, fields);
+      } catch (error) {
+        throw new ChangeBatchRefusal(at, error);
+      }
+    });
+    return createTaxRecordsIn(em, rows);
+  },
+
+  // Only adds undo in a batch (deleteAddedTaxRecordsIn); edits and deletes one at a time.
+  revertsInBatch: ["add"],
+
+  async revertBatch(em, userId, entries) {
+    return revertAddsInBatch(
+      entries,
+      (adds) => deleteAddedTaxRecordsIn(em, userId, adds),
+      () => new ChangeBatchFallback("A Self Assessment batch undo takes adds only"),
+    );
   },
 
   async applyEdit(em, userId, id, fields, expected) {

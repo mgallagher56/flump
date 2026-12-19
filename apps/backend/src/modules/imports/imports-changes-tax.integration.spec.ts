@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import { etagFor } from "@flump/api-contract";
+import type { CreateTaxRecordChangeRequest } from "@flump/api-contract";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
@@ -12,6 +13,7 @@ import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { must } from "../../testing/must";
+import { createTaxRecordIn } from "../tax/tax-writes";
 import { ImportsService } from "./imports.service";
 
 // Agent change sets PR D: staging, review, commit and undo of Self Assessment record changes
@@ -34,6 +36,23 @@ interface TaxRow {
   receiptFilename: string | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/** A record's stored columns but its id and times (storedRecords). */
+interface StoredRecord {
+  name: string;
+  type: string;
+  source: string;
+  category: string;
+  amount: number;
+  frequency: string;
+  date: string;
+  endDate: string | null;
+  notes: string | null;
+  accountId: string | null;
+  receiptFilename: string | null;
+  receiptKey: string | null;
+  receiptData: string | null;
 }
 
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
@@ -567,6 +586,126 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ["same", true],
         ["other", false],
       ]);
+    });
+
+    /** Every stored column of the user's records but the id and times, by name. */
+    const storedRecords = async (userId: string): Promise<Array<StoredRecord>> =>
+      ds.query(
+        `SELECT name, type, source, category, amount::float AS amount, frequency,
+                date::text AS date, end_date::text AS "endDate", notes,
+                account_id AS "accountId", receipt_filename AS "receiptFilename",
+                receipt_key AS "receiptKey", receipt_data AS "receiptData"
+           FROM tax_records WHERE user_id = $1 ORDER BY name`,
+        [userId],
+      );
+
+    /** Records of every shape an agent can add: one-off, monthly with an end, annual, notes. */
+    const batchBodies: Array<CreateTaxRecordChangeRequest> = [
+      {
+        type: "expense",
+        source: "self-employed",
+        category: "office_costs",
+        name: "Desk",
+        amount: 199.99,
+        date: "2026-06-01",
+      },
+      {
+        type: "income",
+        source: "rental",
+        category: "rental_income",
+        name: "Flat rent",
+        amount: 950,
+        frequency: "monthly",
+        date: "2026-04-06",
+        endDate: "2027-04-05",
+        notes: "Tenant pays on the 6th",
+      },
+      {
+        type: "expense",
+        source: "self-employed",
+        category: "office_costs",
+        name: "Software",
+        amount: 120,
+        frequency: "annual",
+        // In the 2026/27 tax year (6 April 2026 to 5 April 2027): its end date is 5 April 2027.
+        date: "2026-12-01",
+      },
+    ];
+
+    it("saves a batch of adds as the form saves each record", async () => {
+      const now = new Date();
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "tax-changes-batch",
+          changes: batchBodies.map((fields, i) => ({
+            ref: `a${i}`,
+            kind: "tax_record" as const,
+            action: "add" as const,
+            fields,
+          })),
+        },
+        now,
+      );
+      expect(staged.changeErrors).toEqual([]);
+      await svc.commit(OWNER_ID, staged.batchId, { rows: batchBodies.map((_, i) => `a${i}`) }, now);
+      // The same bodies through the form's one-record write, for another user.
+      for (const body of batchBodies) {
+        await createTaxRecordIn(ds.manager, OTHER_ID, body);
+      }
+      const batched = await storedRecords(OWNER_ID);
+      expect(batched).toEqual(await storedRecords(OTHER_ID));
+      // By hand: a record sent with no frequency is one-off; an annual record ends on the 5 April
+      // closing its tax year.
+      expect(batched.map((r) => [r.name, r.frequency, r.endDate])).toEqual([
+        ["Desk", "one-off", null],
+        ["Flat rent", "monthly", "2027-04-05"],
+        ["Software", "annual", "2027-04-05"],
+      ]);
+    });
+
+    it("undoes a batch of adds, keeping records given a receipt, saved or deleted since", async () => {
+      const now = new Date();
+      const bodies = ["One", "Two", "Three", "Four", "Five"].map((name) => ({
+        ...batchBodies[0],
+        name,
+      }));
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "tax-changes-batch-undo",
+          changes: bodies.map((fields, i) => ({
+            ref: `a${i}`,
+            kind: "tax_record" as const,
+            action: "add" as const,
+            fields,
+          })),
+        },
+        now,
+      );
+      await svc.commit(OWNER_ID, staged.batchId, { rows: bodies.map((_, i) => `a${i}`) }, now);
+      const idOf = async (name: string): Promise<string> => {
+        const [row]: Array<{ id: string }> = await ds.query(
+          `SELECT id FROM tax_records WHERE user_id = $1 AND name = $2`,
+          [OWNER_ID, name],
+        );
+        return must(row, name).id;
+      };
+      // A receipt attached with the version left as it was: only the receipt rule keeps it.
+      await ds.query(
+        `UPDATE tax_records SET receipt_filename = 'r.pdf', receipt_mime_type = 'application/pdf'
+          WHERE id = $1`,
+        [await idOf("One")],
+      );
+      await ds.query(
+        `UPDATE tax_records SET amount = 1, updated_at = updated_at + interval '1 second'
+          WHERE id = $1`,
+        [await idOf("Two")],
+      );
+      await ds.query(`DELETE FROM tax_records WHERE id = $1`, [await idOf("Three")]);
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      expect(reverted.revert).toEqual({ restored: 0, removed: 2, kept: 3 });
+      expect(await namesOf(OWNER_ID)).toEqual(["One", "Two"]);
     });
 
     it("never stages, shows, saves or undoes another user's records or batch", async () => {

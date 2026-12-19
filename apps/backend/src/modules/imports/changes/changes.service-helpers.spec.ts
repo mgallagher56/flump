@@ -1182,13 +1182,14 @@ describe("orderForCommit", () => {
     ]);
   });
 
-  it("moves balances and work log adds only past the kinds checked to share nothing with them", () => {
+  it("moves balances and batched adds only past the kinds checked to share nothing with them", () => {
     // orderForCommit moves balance changes after every kind at commitOrder 0 or later, and work
-    // log adds ahead of the other adds at order 0; orderForUndo moves balance entries the same
-    // way. That is safe only while no write or undo of the kinds passed reads or writes
-    // month-end values or an account's balance or version, or (for work log adds) a work log
-    // entry (see orderForCommit). A kind added at those orders, a lock on another kind, or a
-    // batch hook on another kind, must be checked against that rule before these lists grow.
+    // log, Self Assessment and budget adds ahead of the other adds at order 0; orderForUndo moves
+    // balance entries the same way. That is safe only while no write or undo of the kinds passed
+    // reads or writes month-end values or an account's balance or version, or what the batched
+    // adds write or read (see orderForCommit). A kind added at those orders, a lock on another
+    // kind, or a batch hook on another kind, must be checked against that rule before these lists
+    // grow.
     const handlers = Object.values(CHANGE_HANDLERS_FOR_TESTS);
     const locking = handlers.filter((h) => h.locksLate).map((h) => h.kind);
     expect(locking).toEqual(["balance"]);
@@ -1211,14 +1212,19 @@ describe("orderForCommit", () => {
       .filter((h) => h.applyAdds || h.applyEdits || h.applyDeletes || h.revertBatch)
       .map((h) => h.kind)
       .sort();
-    expect(batching).toEqual(["balance", "work_log"]);
-    const workLog = CHANGE_HANDLERS_FOR_TESTS.work_log;
-    expect([!!workLog?.applyAdds, !!workLog?.applyEdits, !!workLog?.applyDeletes]).toEqual([
-      true,
-      false,
-      false,
-    ]);
-    expect(workLog?.revertsInBatch).toEqual(["add"]);
+    expect(batching).toEqual(["balance", "budget_entry", "tax_record", "work_log"]);
+    // Work log, Self Assessment and budget changes batch their adds only (and undo only adds in a
+    // batch): the moves checked are those of adds at order 0, which none of those kinds' adds
+    // reads or writes (see orderForCommit).
+    for (const kind of ["work_log", "tax_record", "budget_entry"] as const) {
+      const handler = CHANGE_HANDLERS_FOR_TESTS[kind];
+      expect([!!handler?.applyAdds, !!handler?.applyEdits, !!handler?.applyDeletes]).toEqual([
+        true,
+        false,
+        false,
+      ]);
+      expect(handler?.revertsInBatch).toEqual(["add"]);
+    }
   });
 });
 
