@@ -46,7 +46,10 @@ function parseOrThrow<S extends z.ZodType>(schema: S, value: unknown): z.output<
 @Injectable()
 export class CheckInRemindersService {
   constructor(
-    @Inject(DataSource) private readonly dataSource: DataSource,
+    @Inject(DataSource) private readonly dataSource: Pick<
+      DataSource,
+      "transaction" | "query" | "getRepository"
+    >,
     @Inject(MAILER) private readonly mailer: Pick<Mailer, "configured">,
   ) {}
 

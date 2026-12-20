@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto";
+import { getUkClockHour } from "@flump/finance-engine";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { OnApplicationBootstrap, OnModuleDestroy } from "@nestjs/common";
 import { DataSource } from "typeorm";
@@ -23,24 +24,26 @@ export const CHECK_IN_REMINDER_LOCK_KEY = 0x43_49_52_31;
 const SEND_FROM_HOUR = 9;
 const SEND_UNTIL_HOUR = 20;
 
-const LONDON_HOUR = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/London",
-  hour: "2-digit",
-  hourCycle: "h23",
-});
-
-/** The hour (0 to 23) on the London clock at an instant. */
-export function londonHour(now: Date): number {
-  return Number(LONDON_HOUR.format(now));
-}
-
 /** Whether an instant falls in the sending window (09:00 to 19:59 London). */
 export function inSendingWindow(now: Date): boolean {
-  const hour = londonHour(now);
+  const hour = getUkClockHour(now);
   return hour >= SEND_FROM_HOUR && hour < SEND_UNTIL_HOUR;
 }
 
 const LockRow = z.object({ locked: z.boolean() });
+
+/**
+ * The part of the DataSource a check uses: one dedicated connection for the session advisory lock.
+ * Narrow so the tests can hand in a plain fake.
+ */
+interface LockConnections {
+  createQueryRunner(): {
+    connect(): Promise<void>;
+    release(): Promise<void>;
+    /** Rows as pg answers them; each read is parsed with `parseRows`. */
+    query(sql: string, params?: Array<number>): Promise<ReadonlyArray<object>>;
+  };
+}
 
 /**
  * Sends the monthly check-in reminders from inside the backend (D13 revised, following retention's
@@ -59,7 +62,7 @@ export class CheckInReminderScheduler implements OnApplicationBootstrap, OnModul
   private stopped = false;
 
   constructor(
-    @Inject(DataSource) private readonly dataSource: DataSource,
+    @Inject(DataSource) private readonly dataSource: LockConnections,
     @Inject(CheckInReminderSender) private readonly sender: Pick<CheckInReminderSender, "run">,
     @Inject(MAILER) private readonly mailer: Pick<Mailer, "configured">,
   ) {}

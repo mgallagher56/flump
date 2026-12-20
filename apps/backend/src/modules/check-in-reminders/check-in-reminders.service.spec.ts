@@ -1,6 +1,5 @@
 import { CHECK_IN_REMINDER_CONSENT } from "@flump/api-contract";
-import { BadRequestException, ConflictException } from "@nestjs/common";
-import type { DataSource } from "typeorm";
+import { BadRequestException, ConflictException, HttpException } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { checkInRemindersAvailable, checkInRemindersSwitchOn } from "./check-in-reminders.config";
 import { CheckInRemindersService, newUnsubscribeToken } from "./check-in-reminders.service";
@@ -40,27 +39,45 @@ describe("newUnsubscribeToken", () => {
   });
 });
 
+function service(configured: boolean) {
+  const transaction = vi.fn();
+  const query = vi.fn();
+  const getRepository = vi.fn();
+  return {
+    service: new CheckInRemindersService({ transaction, query, getRepository }, { configured }),
+    transaction,
+    query,
+  };
+}
+
+/** The refusal a promise rejects with: its class and the body Nest would answer with. */
+async function refusal(promise: Promise<unknown>) {
+  try {
+    await promise;
+  } catch (error) {
+    if (error instanceof HttpException) {
+      return { kind: error.constructor.name, body: error.getResponse() };
+    }
+    throw error;
+  }
+  throw new Error("expected a refusal");
+}
+
 describe("CheckInRemindersService.update refusals", () => {
   const saved = { ...process.env };
   afterEach(() => {
     process.env = { ...saved };
   });
 
-  const service = (configured: boolean) => {
-    const transaction = vi.fn();
-    const ds = { transaction } as unknown as DataSource;
-    return { service: new CheckInRemindersService(ds, { configured }), transaction };
-  };
-
   it("refuses an opt-in while unavailable with 409 reminders_unavailable, writing nothing", async () => {
     Object.assign(process.env, ON);
     const { service: s, transaction } = service(false);
-    const error = await s
-      .update("user_1", { optedIn: true, consentVersion: CHECK_IN_REMINDER_CONSENT.version })
-      .catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(ConflictException);
-    expect((error as ConflictException).getResponse()).toMatchObject({
-      code: "reminders_unavailable",
+    const answer = await refusal(
+      s.update("user_1", { optedIn: true, consentVersion: CHECK_IN_REMINDER_CONSENT.version }),
+    );
+    expect(answer).toMatchObject({
+      kind: ConflictException.name,
+      body: { code: "reminders_unavailable" },
     });
     expect(transaction).not.toHaveBeenCalled();
   });
@@ -68,10 +85,13 @@ describe("CheckInRemindersService.update refusals", () => {
   it("refuses another wording version with 409 consent_outdated, writing nothing", async () => {
     Object.assign(process.env, ON);
     const { service: s, transaction } = service(true);
-    const error = await s
-      .update("user_1", { optedIn: true, consentVersion: "check-in-reminders-0" })
-      .catch((e: unknown) => e);
-    expect((error as ConflictException).getResponse()).toMatchObject({ code: "consent_outdated" });
+    const answer = await refusal(
+      s.update("user_1", { optedIn: true, consentVersion: "check-in-reminders-0" }),
+    );
+    expect(answer).toMatchObject({
+      kind: ConflictException.name,
+      body: { code: "consent_outdated" },
+    });
     expect(transaction).not.toHaveBeenCalled();
   });
 
@@ -86,8 +106,8 @@ describe("CheckInRemindersService.update refusals", () => {
 
   it("refuses a malformed unsubscribe body with 400, never quoting it", async () => {
     const { service: s } = service(true);
-    const error = await s.unsubscribe({ token: "" }).catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(BadRequestException);
-    expect(JSON.stringify((error as BadRequestException).getResponse())).not.toContain('token":"');
+    const answer = await refusal(s.unsubscribe({ token: "" }));
+    expect(answer.kind).toBe(BadRequestException.name);
+    expect(JSON.stringify(answer.body)).not.toContain('token":"');
   });
 });

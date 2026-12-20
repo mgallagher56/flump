@@ -60,9 +60,11 @@ export class ResendMailer implements Mailer {
           text: message.text,
           html: message.html,
           // Resend's own `headers` field: custom headers on the email (List-Unsubscribe and the like).
-          ...(message.headers && Object.keys(message.headers).length > 0
-            ? { headers: message.headers }
-            : {}),
+          // Undefined when there are none, which JSON.stringify leaves out.
+          headers:
+            message.headers && Object.keys(message.headers).length > 0
+              ? message.headers
+              : undefined,
         }),
         signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       });
