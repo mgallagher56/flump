@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 86 | Sections: 566 | Excluded routes: 24
+Mapped pages: 87 | Sections: 568 | Excluded routes: 24
 
 ## web
 
@@ -104,6 +104,15 @@ Mapped pages: 86 | Sections: 566 | Excluded routes: 24
 | `debt-help`           | `packages/ui/src/patterns/DebtHelpLink/DebtHelpLink.tsx`                                | -                                                                                                                                                 | -                                                         |
 | `empty-state`         | `apps/web/app/containers/debt/DebtContainer.tsx`                                        | `account-type`, `account-balance`                                                                                                                 | -                                                         |
 | `debt-dialog`         | `apps/web/app/features/debt/components/AddDebtDialog/AddDebtDialog.tsx`                 | `account-name`, `account-type`, `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end`, `ownership-share` | -                                                         |
+
+### email-unsubscribe: Stop check-in reminder emails
+
+- Route: `/email/unsubscribe` (auth: `public`, file: `apps/web/app/routes/email.unsubscribe.tsx`)
+- Purpose: The page a check-in reminder email's "Stop these emails" link opens. Signed out, no account data and no figures, noindex. Opening it only shows a "Stop reminder emails" button; the button (or a mail provider's RFC 8058 one-click POST) posts the link's token to the public POST /v1/check-in-reminders/unsubscribe, which turns reminder emails off, and the page then says they are off.
+
+| Section              | Component                                                                        | Facts read                  | Figures |
+| -------------------- | -------------------------------------------------------------------------------- | --------------------------- | ------- |
+| `unsubscribe-notice` | `apps/web/app/features/email/components/UnsubscribeNotice/UnsubscribeNotice.tsx` | `check-in-reminder-consent` | -       |
 
 ### feedback-inbox: Feedback
 
@@ -431,33 +440,34 @@ Mapped pages: 86 | Sections: 566 | Excluded routes: 24
 ### settings: Settings
 
 - Route: `/app/settings` (auth: `required`, file: `apps/web/app/routes/app.settings.tsx`)
-- Purpose: How the app behaves for you, with a link back to Profile. Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves) and up to four quick actions for the phone plus button, manage the optional sections (Self Assessment), net worth choices (property less its mortgage, the student loan, and pensions, which are left out until turned on), monthly check-in day, reduce motion, sign-in, the plan (Flump or Flump Plus, with Manage subscription for a Stripe plan and an admin-only "Give this account Plus" switch whose state comes from GET /v1/beta/admin/plus and which calls POST /v1/beta/admin/plus, only while the plus rollout flag is on), beta invites and the feedback inbox (admins only), legal change emails (admins only, POST /v1/beta/admin/legal-notices counts on a dry run, then emails one batch about the newest terms or privacy version after a confirm step showing the count), Connect AI tokens (each read only unless the person turns on "Let this connection propose changes for you to review", the write:stage scope) and the summary export, imports, data export, privacy and browser storage choices, financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person.
+- Purpose: How the app behaves for you, with a link back to Profile. Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves) and up to four quick actions for the phone plus button, manage the optional sections (Self Assessment), net worth choices (property less its mortgage, the student loan, and pensions, which are left out until turned on), monthly check-in day with an "Email me a reminder" switch (GET and PUT /v1/check-in-reminders, shown only while the server can send reminders), reduce motion, sign-in, the plan (Flump or Flump Plus, with Manage subscription for a Stripe plan and an admin-only "Give this account Plus" switch whose state comes from GET /v1/beta/admin/plus and which calls POST /v1/beta/admin/plus, only while the plus rollout flag is on), beta invites and the feedback inbox (admins only), legal change emails (admins only, POST /v1/beta/admin/legal-notices counts on a dry run, then emails one batch about the newest terms or privacy version after a confirm step showing the count), Connect AI tokens (each read only unless the person turns on "Let this connection propose changes for you to review", the write:stage scope) and the summary export, imports, data export, privacy and browser storage choices, financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person.
 
-| Section                   | Component                                                                                    | Facts read                                                           | Figures                   |
-| ------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------- |
-| `header`                  | `apps/web/app/features/settings/components/SettingsPage/SettingsPage.tsx`                    | -                                                                    | -                         |
-| `phone-tabs`              | `apps/web/app/features/settings/components/PhoneTabsSetting/PhoneTabsSetting.tsx`            | `phone-tabs`, `enabled-pages-and-widgets`, `employment-type`         | -                         |
-| `quick-actions`           | `apps/web/app/features/settings/components/QuickActionsSetting/QuickActionsSetting.tsx`      | `quick-actions`, `enabled-pages-and-widgets`, `employment-type`      | -                         |
-| `sections-you-use`        | `apps/web/app/features/settings/components/SectionsYouUse/SectionsYouUse.tsx`                | `enabled-pages-and-widgets`                                          | -                         |
-| `net-worth-choices`       | `apps/web/app/features/settings/components/NetWorthChoices/NetWorthChoices.tsx`              | `net-worth-choices`                                                  | -                         |
-| `check-in-day`            | `apps/web/app/features/settings/components/CheckInDaySetting/CheckInDaySetting.tsx`          | `check-in-day`                                                       | -                         |
-| `motion-setting`          | `apps/web/app/features/settings/components/MotionSetting/MotionSetting.tsx`                  | -                                                                    | -                         |
-| `security-sign-in`        | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx`                      | `sign-in-email`                                                      | -                         |
-| `security-plan`           | `apps/web/app/features/plus/components/PlanSection/PlanSection.tsx`                          | `plus-entitlement`                                                   | -                         |
-| `security-invites`        | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx`                      | -                                                                    | -                         |
-| `security-legal-notices`  | `apps/web/app/features/settings/components/LegalNoticeSection/LegalNoticeSection.tsx`        | `legal-notice-sent`                                                  | -                         |
-| `ai-connections`          | `apps/web/app/features/ai-connections/components/McpConnectionCard/McpConnectionCard.tsx`    | -                                                                    | -                         |
-| `security-imports`        | `apps/web/app/features/settings/components/ConnectAiTab/ConnectAiTab.tsx`                    | -                                                                    | -                         |
-| `data-export`             | `apps/web/app/features/settings/components/DataExportSection/DataExportSection.tsx`          | -                                                                    | -                         |
-| `privacy-choices`         | `apps/web/app/features/settings/components/PrivacyChoicesSection/PrivacyChoicesSection.tsx`  | -                                                                    | -                         |
-| `reset-financial-data`    | `apps/web/app/features/settings/components/DataTab/DataTab.tsx`                              | -                                                                    | -                         |
-| `delete-account`          | `apps/web/app/features/settings/components/DeleteAccountSection/DeleteAccountSection.tsx`    | -                                                                    | -                         |
-| `household-membership`    | `apps/web/app/features/household/components/HouseholdTab/HouseholdTab.tsx`                   | -                                                                    | -                         |
-| `household-invitation`    | `apps/web/app/features/household/components/InvitationLinkPanel/InvitationLinkPanel.tsx`     | -                                                                    | -                         |
-| `household-what-i-share`  | `apps/web/app/features/household/components/WhatIShareSection/WhatIShareSection.tsx`         | `account-name`, `account-type`, `account-balance`, `ownership-share` | -                         |
-| `household-joint-summary` | `apps/web/app/features/household/components/JointSummaryList/JointSummaryList.tsx`           | -                                                                    | `household-joint-summary` |
-| `household-leave`         | `apps/web/app/features/household/components/LeaveHouseholdSection/LeaveHouseholdSection.tsx` | -                                                                    | -                         |
-| `household-help-line`     | `apps/web/app/features/household/components/SharingHelpLine/SharingHelpLine.tsx`             | -                                                                    | -                         |
+| Section                   | Component                                                                                     | Facts read                                                           | Figures                   |
+| ------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------- |
+| `header`                  | `apps/web/app/features/settings/components/SettingsPage/SettingsPage.tsx`                     | -                                                                    | -                         |
+| `phone-tabs`              | `apps/web/app/features/settings/components/PhoneTabsSetting/PhoneTabsSetting.tsx`             | `phone-tabs`, `enabled-pages-and-widgets`, `employment-type`         | -                         |
+| `quick-actions`           | `apps/web/app/features/settings/components/QuickActionsSetting/QuickActionsSetting.tsx`       | `quick-actions`, `enabled-pages-and-widgets`, `employment-type`      | -                         |
+| `sections-you-use`        | `apps/web/app/features/settings/components/SectionsYouUse/SectionsYouUse.tsx`                 | `enabled-pages-and-widgets`                                          | -                         |
+| `net-worth-choices`       | `apps/web/app/features/settings/components/NetWorthChoices/NetWorthChoices.tsx`               | `net-worth-choices`                                                  | -                         |
+| `check-in-day`            | `apps/web/app/features/settings/components/CheckInDaySetting/CheckInDaySetting.tsx`           | `check-in-day`                                                       | -                         |
+| `check-in-reminder`       | `apps/web/app/features/settings/components/CheckInReminderSetting/CheckInReminderSetting.tsx` | `check-in-reminder-consent`                                          | -                         |
+| `motion-setting`          | `apps/web/app/features/settings/components/MotionSetting/MotionSetting.tsx`                   | -                                                                    | -                         |
+| `security-sign-in`        | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx`                       | `sign-in-email`                                                      | -                         |
+| `security-plan`           | `apps/web/app/features/plus/components/PlanSection/PlanSection.tsx`                           | `plus-entitlement`                                                   | -                         |
+| `security-invites`        | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx`                       | -                                                                    | -                         |
+| `security-legal-notices`  | `apps/web/app/features/settings/components/LegalNoticeSection/LegalNoticeSection.tsx`         | `legal-notice-sent`                                                  | -                         |
+| `ai-connections`          | `apps/web/app/features/ai-connections/components/McpConnectionCard/McpConnectionCard.tsx`     | -                                                                    | -                         |
+| `security-imports`        | `apps/web/app/features/settings/components/ConnectAiTab/ConnectAiTab.tsx`                     | -                                                                    | -                         |
+| `data-export`             | `apps/web/app/features/settings/components/DataExportSection/DataExportSection.tsx`           | -                                                                    | -                         |
+| `privacy-choices`         | `apps/web/app/features/settings/components/PrivacyChoicesSection/PrivacyChoicesSection.tsx`   | -                                                                    | -                         |
+| `reset-financial-data`    | `apps/web/app/features/settings/components/DataTab/DataTab.tsx`                               | -                                                                    | -                         |
+| `delete-account`          | `apps/web/app/features/settings/components/DeleteAccountSection/DeleteAccountSection.tsx`     | -                                                                    | -                         |
+| `household-membership`    | `apps/web/app/features/household/components/HouseholdTab/HouseholdTab.tsx`                    | -                                                                    | -                         |
+| `household-invitation`    | `apps/web/app/features/household/components/InvitationLinkPanel/InvitationLinkPanel.tsx`      | -                                                                    | -                         |
+| `household-what-i-share`  | `apps/web/app/features/household/components/WhatIShareSection/WhatIShareSection.tsx`          | `account-name`, `account-type`, `account-balance`, `ownership-share` | -                         |
+| `household-joint-summary` | `apps/web/app/features/household/components/JointSummaryList/JointSummaryList.tsx`            | -                                                                    | `household-joint-summary` |
+| `household-leave`         | `apps/web/app/features/household/components/LeaveHouseholdSection/LeaveHouseholdSection.tsx`  | -                                                                    | -                         |
+| `household-help-line`     | `apps/web/app/features/household/components/SharingHelpLine/SharingHelpLine.tsx`              | -                                                                    | -                         |
 
 ### take-home: Take-home pay
 

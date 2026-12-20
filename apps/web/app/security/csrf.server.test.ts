@@ -1,7 +1,12 @@
 // @vitest-environment node
 // happy-dom's Request drops forbidden headers such as Sec-Fetch-Site; Node's keeps them.
 import { describe, expect, it } from "vite-plus/test";
-import { csrfRejection, expectedOrigin, isSameOriginRequest } from "./csrf.server";
+import {
+  csrfRejection,
+  expectedOrigin,
+  isOneClickUnsubscribe,
+  isSameOriginRequest,
+} from "./csrf.server";
 
 const req = (
   method: string,
@@ -69,5 +74,37 @@ describe("isSameOriginRequest", () => {
 describe("csrfRejection", () => {
   it("is a 403", () => {
     expect(csrfRejection().status).toBe(403);
+  });
+});
+
+describe("isOneClickUnsubscribe", () => {
+  const FORM = { "content-type": "application/x-www-form-urlencoded" };
+  const URL_WITH_TOKEN = "https://app.flump.test/email/unsubscribe?token=abc";
+
+  it("lets the RFC 8058 POST through: the unsubscribe path, a token, a form body, no Origin", () => {
+    expect(isOneClickUnsubscribe(req("POST", FORM, URL_WITH_TOKEN))).toBe(true);
+    expect(
+      isOneClickUnsubscribe(
+        req("POST", { "content-type": "multipart/form-data; boundary=x" }, URL_WITH_TOKEN),
+      ),
+    ).toBe(true);
+  });
+
+  it.each([
+    ["another path", "POST", FORM, "https://app.flump.test/app/settings?token=abc"],
+    [
+      "a path that only starts the same",
+      "POST",
+      FORM,
+      "https://app.flump.test/email/unsubscribe/x?token=abc",
+    ],
+    ["the .data route", "POST", FORM, "https://app.flump.test/email/unsubscribe.data?token=abc"],
+    ["no token", "POST", FORM, "https://app.flump.test/email/unsubscribe"],
+    ["an empty token", "POST", FORM, "https://app.flump.test/email/unsubscribe?token="],
+    ["a JSON body", "POST", { "content-type": "application/json" }, URL_WITH_TOKEN],
+    ["no content type", "POST", {}, URL_WITH_TOKEN],
+    ["a DELETE", "DELETE", FORM, URL_WITH_TOKEN],
+  ])("keeps the check for %s", (_case, method, headers, url) => {
+    expect(isOneClickUnsubscribe(req(method, headers, url))).toBe(false);
   });
 });

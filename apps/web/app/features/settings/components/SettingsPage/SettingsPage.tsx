@@ -1,4 +1,4 @@
-import type { EntitlementsResponse } from "@flump/api-contract";
+import type { CheckInRemindersResponse, EntitlementsResponse } from "@flump/api-contract";
 import type { NetWorthChoicesAvailable } from "@flump/finance-engine";
 import { ButtonLink, PageBody, PageHeader, Tabs } from "@repo/ui";
 import { useState } from "react";
@@ -30,6 +30,8 @@ export interface SettingsPageProps {
   mcpServerUrl?: string;
   /** Which net worth choices apply to the user's accounts; null when they could not be read. */
   netWorthChoices?: NetWorthChoicesAvailable | null;
+  /** The reminder email switch's state; null when unread (no switch shows). */
+  checkInReminders?: CheckInRemindersResponse | null;
   /** True for a beta admin: the Security tab links to the invites page. */
   isBetaAdmin?: boolean;
   /**
@@ -75,6 +77,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({
   aiGuideUrl,
   mcpServerUrl,
   netWorthChoices,
+  checkInReminders = null,
   isBetaAdmin = false,
   household = null,
   initialTab = "general",
@@ -150,6 +153,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({
             <GeneralTab
               key={effectiveProfile.id}
               netWorthChoices={netWorthChoices}
+              checkInReminders={checkInReminders}
               profile={effectiveProfile}
             />
           </Tabs.Panel>

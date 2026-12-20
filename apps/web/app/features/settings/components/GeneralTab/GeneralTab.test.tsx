@@ -1,7 +1,17 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createRoutesStub } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { DEFAULT_PROFILE } from "~/hooks/useUserProfile";
 import { GeneralTab } from "./GeneralTab";
+
+// The reminder switch submits through a router fetcher; the global setup stubs parts of react-router.
+vi.mock("react-router", async () => await vi.importActual("react-router"));
+
+function ReminderAvailableTab() {
+  return (
+    <GeneralTab profile={DEFAULT_PROFILE} checkInReminders={{ available: true, optedIn: false }} />
+  );
+}
 
 const mockUpdateProfile = vi.fn().mockResolvedValue(undefined);
 
@@ -87,5 +97,45 @@ describe("<GeneralTab />", () => {
     await waitFor(() =>
       expect(mockUpdateProfile).toHaveBeenCalledWith({ quickActions: ["addDebt", "checkIn"] }),
     );
+  });
+
+  it("shows no reminder switch while the server cannot send, or when its state is unknown", () => {
+    const { unmount } = render(
+      <GeneralTab
+        profile={DEFAULT_PROFILE}
+        checkInReminders={{ available: false, optedIn: true }}
+      />,
+    );
+    expect(screen.queryByRole("switch", { name: "Email me a reminder" })).toBeNull();
+    unmount();
+    render(<GeneralTab profile={DEFAULT_PROFILE} checkInReminders={null} />);
+    expect(screen.queryByRole("switch", { name: "Email me a reminder" })).toBeNull();
+  });
+
+  it("shows the reminder switch in the check-in card when available, saving through the settings action", async () => {
+    const submitted: Array<Record<string, FormDataEntryValue>> = [];
+    let saves = true;
+    const Stub = createRoutesStub([
+      {
+        path: "/",
+        Component: ReminderAvailableTab,
+        action: async ({ request }) => {
+          submitted.push(Object.fromEntries(await request.formData()));
+          return { intent: "check-in-reminders", ok: saves };
+        },
+      },
+    ]);
+    render(<Stub initialEntries={["/"]} />);
+    const toggle = await screen.findByRole("switch", { name: "Email me a reminder" });
+    const isChecked = () => toggle instanceof HTMLInputElement && toggle.checked;
+    expect(document.getElementById("settings-check-in")?.contains(toggle)).toBe(true);
+    expect(isChecked()).toBe(false);
+
+    saves = false;
+    fireEvent.click(toggle);
+    expect(await screen.findByRole("alert")).toBeDefined();
+    expect(submitted).toEqual([{ intent: "check-in-reminders", optedIn: "true" }]);
+    // Not saved: the switch shows the saved state again.
+    expect(isChecked()).toBe(false);
   });
 });

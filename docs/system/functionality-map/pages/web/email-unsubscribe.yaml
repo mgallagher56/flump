@@ -1,0 +1,13 @@
+id: email-unsubscribe
+app: web
+route: /email/unsubscribe
+title: Stop check-in reminder emails
+auth: public
+purpose: The page a check-in reminder email's "Stop these emails" link opens. Signed out, no account data and no figures, noindex. Opening it only shows a "Stop reminder emails" button; the button (or a mail provider's RFC 8058 one-click POST) posts the link's token to the public POST /v1/check-in-reminders/unsubscribe, which turns reminder emails off, and the page then says they are off.
+route_file: apps/web/app/routes/email.unsubscribe.tsx
+
+sections:
+  - id: unsubscribe-notice
+    component: apps/web/app/features/email/components/UnsubscribeNotice/UnsubscribeNotice.tsx
+    facts_read:
+      - check-in-reminder-consent

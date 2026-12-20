@@ -22,6 +22,11 @@ import { adminPlusAction, readAdminPlusEnabled } from "~/features/plus/adminPlus
 import { readEntitlements } from "~/features/plus/plus.server";
 import { DELETE_ACCOUNT_INTENT } from "~/features/settings/account";
 import { deleteAccountAction } from "~/features/settings/account.server";
+import { CHECK_IN_REMINDERS_INTENT } from "~/features/settings/checkInReminders";
+import {
+  checkInRemindersAction,
+  readCheckInReminders,
+} from "~/features/settings/checkInReminders.server";
 import { SettingsPage } from "~/features/settings/components/SettingsPage/SettingsPage";
 import { LEGAL_NOTICES_INTENT } from "~/features/settings/legalNotices";
 import { legalNoticesAction } from "~/features/settings/legalNotices.server";
@@ -67,8 +72,16 @@ export const loader = async (args: LoaderFunctionArgs) => {
       (accounts) => accounts,
       (): null => null,
     );
-    const [userProfile, accountEmail, netWorthChoices, isBetaAdmin, household, plan, adminPlus] =
-      await Promise.all([
+    const [
+      userProfile,
+      accountEmail,
+      netWorthChoices,
+      isBetaAdmin,
+      household,
+      plan,
+      adminPlus,
+      checkInReminders,
+    ] = await Promise.all([
         backendFetch("/user-profile", {
           accessToken,
           signal: args.request.signal,
@@ -107,6 +120,9 @@ export const loader = async (args: LoaderFunctionArgs) => {
         Promise.all([isBetaAdminRead, plusOnRead]).then(([admin, plusOn]) =>
           admin && plusOn ? readAdminPlusEnabled(accessToken, args.request.signal) : null,
         ),
+        // The reminder email switch: shown only while the server can send. Any failure: null, no
+        // switch.
+        readCheckInReminders(accessToken, args.request.signal),
       ]);
     // Chosen here so the first HTML already shows the tab `?tab=` names; unknown names and a
     // Household tab that is not there open General.
@@ -123,6 +139,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       household,
       plan,
       adminPlus,
+      checkInReminders,
       user,
       aiGuideUrl: `${getMarketingUrl(args.request.url)}/features/ai-connection#setup`,
       mcpServerUrl: `${apiConfig.publicApiBaseUrl}/mcp`,
@@ -159,6 +176,13 @@ export const action = async (args: ActionFunctionArgs) => {
     }
     return legalNoticesAction(accessToken, formData);
   }
+  if (intent === CHECK_IN_REMINDERS_INTENT) {
+    const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
+    if (!accessToken) {
+      throwRouteError(new BackendError("unauthorised", "/check-in-reminders"));
+    }
+    return checkInRemindersAction(accessToken, formData);
+  }
   return data({ outcome: "failed" as const }, { status: 400 });
 };
 
@@ -180,6 +204,7 @@ const SettingsRoute = (): ReactElement => {
     initialTab,
     plan,
     adminPlus,
+    checkInReminders,
   } = useLoaderData<typeof loader>();
 
   return (
@@ -194,6 +219,7 @@ const SettingsRoute = (): ReactElement => {
       adminPlusEnabled={adminPlus}
       isBetaAdmin={isBetaAdmin}
       netWorthChoices={netWorthChoices}
+      checkInReminders={checkInReminders}
       user={user}
     />
   );
