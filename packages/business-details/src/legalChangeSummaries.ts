@@ -1,0 +1,26 @@
+import type { LegalPageKey } from "./index.js";
+
+/**
+ * The change in one line for each terms or privacy version whose change is more than a wording
+ * fix, as the page's own version list words it (without the version and dates). The legal change
+ * notice email quotes it, so add one here whenever a version is added to a page's `history` in
+ * `LEGAL_PAGES`. A separate entry point, not part of `LEGAL_PAGES`, because the marketing site
+ * bundles `LEGAL_PAGES` into every page and has no use for these lines (page weight).
+ */
+const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>> = {
+  privacy: {
+    "0.9":
+      "Adds Flump Plus payments through Stripe and our phone app, what we keep about your plan and how long we keep it. Adds Resend and RevenueCat, and the emails we send about changes to our terms or this notice.",
+  },
+  terms: {
+    "0.3":
+      "Adds Flump Plus, the paid plan. The free plan now has limits on invoices and receipts, and the AI connection becomes part of Flump Plus. Removes the line that Flump takes no payment details.",
+    "0.2": "The AI connection can propose changes, and you are responsible for those you save.",
+  },
+};
+
+/** The one-line change summary of a legal page version, or undefined when it has none. */
+export function legalChangeSummary(page: LegalPageKey, version: string): string | undefined {
+  const forPage = SUMMARIES[page];
+  return forPage !== undefined && Object.hasOwn(forPage, version) ? forPage[version] : undefined;
+}

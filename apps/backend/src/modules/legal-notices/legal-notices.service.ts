@@ -3,6 +3,7 @@ import { issuesFromZodError, SendLegalNoticesRequest } from "@flump/api-contract
 import type { LegalNoticeDocument, SendLegalNoticesResponse } from "@flump/api-contract";
 import { legalPage } from "@flump/business-details";
 import type { LegalPageVersion } from "@flump/business-details";
+import { legalChangeSummary } from "@flump/business-details/legal-change-summaries";
 import {
   BadGatewayException,
   BadRequestException,
@@ -10,6 +11,7 @@ import {
   Inject,
   Injectable,
   Logger,
+  Optional,
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { DataSource } from "typeorm";
@@ -45,6 +47,17 @@ export interface LegalNoticeClock {
   now(): Date;
   sleep(ms: number): Promise<void>;
 }
+
+const LEGAL_CHANGE_SUMMARY = "LEGAL_CHANGE_SUMMARY";
+
+/**
+ * Looks up a version's one-line change summary. The module provides none, so the table in
+ * `@flump/business-details/legal-change-summaries` is used; tests pass their own.
+ */
+type LegalChangeSummaryLookup = (
+  document: LegalNoticeDocument,
+  version: string,
+) => string | undefined;
 
 export const systemLegalNoticeClock: LegalNoticeClock = {
   now: () => new Date(),
@@ -112,16 +125,20 @@ export class LegalNoticesService {
     private readonly identity: Pick<UserIdentityAdapter, "getUserContact">,
     @Inject(MAILER) private readonly mailer: Mailer,
     @Inject(LEGAL_NOTICE_CLOCK) private readonly clock: LegalNoticeClock,
+    @Optional()
+    @Inject(LEGAL_CHANGE_SUMMARY)
+    private readonly summaryOf: LegalChangeSummaryLookup = legalChangeSummary,
   ) {}
 
   async run(body: unknown): Promise<SendLegalNoticesResponse> {
     const request = parseRequest(body);
     const version = newestVersion(request.document);
+    const summary = this.summaryOf(request.document, version.version);
     const base = {
       document: request.document,
       version: version.version,
       effectiveFrom: version.effectiveFrom,
-      summary: version.summary ?? null,
+      summary: summary ?? null,
       mailConfigured: this.mailer.configured,
       dryRun: request.dryRun,
     };
@@ -135,7 +152,6 @@ export class LegalNoticesService {
         message: "Email is not set up on the server.",
       });
     }
-    const summary = version.summary;
     if (summary === undefined) {
       throw new ConflictException({
         code: "notice_not_ready",
