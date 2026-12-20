@@ -143,6 +143,8 @@ describe("saving", () => {
     expect(cachedKeys).not.toContain(JSON.stringify(queryKeys.userEmail()));
     // Ruling 9 (S18): tax records carry free-text names and notes and are never saved offline.
     expect(cachedKeys).not.toContain(JSON.stringify(queryKeys.taxRecords()));
+    // The plan (Flump Plus) is read online only, for Settings.
+    expect(cachedKeys).not.toContain(JSON.stringify(queryKeys.entitlements()));
     await queryClient.fetchQuery({ queryKey: ["flump", "other"], queryFn: async () => ({ a: 1 }) });
     await queryClient.fetchQuery({
       queryKey: queryKeys.userEmail(),

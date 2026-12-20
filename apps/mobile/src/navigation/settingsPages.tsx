@@ -53,7 +53,7 @@ export function PreferencesSettingsPage({ focus }: Pick<SettingsPreferencesProps
   );
 }
 
-/** Security: account email, Change password on website, and Connect AI. */
+/** Security: account email, Change password on website, your plan, and Connect AI. */
 export function SecuritySettingsPage() {
   const shell = useShell();
   return (

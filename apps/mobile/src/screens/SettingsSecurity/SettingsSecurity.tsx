@@ -1,3 +1,4 @@
+import type { EntitlementsResponse } from "@flump/api-contract";
 import type { ReactNode } from "react";
 import { Linking } from "react-native";
 import { Button } from "../../components/Button/Button";
@@ -22,7 +23,7 @@ export interface SettingsSecurityProps {
   /** Opens Connect AI in the app (E12 S16). */
   onOpenConnectAi?: () => void;
   /** The slot under "Your plan" for buying or managing Flump Plus (added with the store purchase). */
-  planAction?: ReactNode;
+  planAction?: (entitlements: EntitlementsResponse) => ReactNode;
 }
 
 /**

@@ -179,7 +179,7 @@ describe("SettingsSecurity", () => {
         <SettingsSecurity
           offline={false}
           changePassword={LINK}
-          planAction={<View testID="plan-slot" />}
+          planAction={() => <View testID="plan-slot" />}
         />,
         api.client,
       );

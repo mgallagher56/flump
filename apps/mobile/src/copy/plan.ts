@@ -16,7 +16,10 @@ export const PLAN = {
   plusName: "Flump Plus",
   /** The app's own: shown quietly while the plan is read, never flashing a name. */
   loading: "Loading your plan…",
-  /** The app's own: the plan is not kept on the phone, so with no connection it is not shown. */
+  /**
+   * The app's own: the plan is not kept on the phone between launches, so offline with no plan
+   * read since the app opened, there is nothing to show.
+   */
   offline: "Seeing your plan needs a connection.",
   /** The app's own: the read failed. The page reads again when it is opened again. */
   unavailable: "We could not load your plan. Try again later.",
