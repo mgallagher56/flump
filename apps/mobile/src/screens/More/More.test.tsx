@@ -79,6 +79,8 @@ describe("More", () => {
       "more-row-tools",
       // Money guides: public reading, so no rollout flag (web's drawer row).
       "more-row-learn",
+      // The phone's own Imports, where web has none: Connect AI's "Review imports" opens it too.
+      "more-row-imports",
       // Web's avatar menu and footer have it too.
       "more-send-feedback",
       // The development links at the foot (S5: moved from Home; Jest runs as a development build).
@@ -226,6 +228,7 @@ describe("More", () => {
         "more-row-connectAi",
         "more-row-tools",
         "more-row-learn",
+        "more-row-imports",
       ]);
       expect(within(grid).queryByRole("button", { name: "Sign out" })).toBeNull();
     });

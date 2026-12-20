@@ -78,6 +78,8 @@ describe("rollout flags in the phone's navigation", () => {
       "connectAi:soon",
       "tools:soon",
       "learn:open",
+      // The phone's own Imports follows Connect AI's area.
+      "imports:soon",
     ]);
   });
 

@@ -73,7 +73,5 @@ export const selfAssessmentWebRoute = (yearParam: string) =>
  */
 export const saAllowanceComparisonWebRoute = (source: string, yearParam: string) =>
   `/app/self-assessment/${source}?year=${yearParam}`;
-/** Web's Imports review page (E12 S16): opened when any connection token can stage imports. */
-export const IMPORTS_WEB_ROUTE = "/app/imports";
 /** The marketing guide linked from Connect AI's "How to connect" steps (E12 S16). */
 export const AI_GUIDE_MARKETING_PATH = "/features/ai-connection#setup";

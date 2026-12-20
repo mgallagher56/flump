@@ -1,3 +1,4 @@
+import { contrast } from "@flump/tokens/contrast";
 import { dark, light, radii } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
 import { textStyle, viewStyle } from "../../testing/styles";
@@ -36,6 +37,30 @@ describe("StatusBadge", () => {
     expect(boxOf().backgroundColor).toBe(tokens.colors["status.info.bg"]);
     expect(boxOf().borderColor).toBe(tokens.colors["status.info.border"]);
     expect(textOf("Calculated").color).toBe(tokens.colors["status.info.text"]);
+  });
+
+  it.each([
+    ["positive", "Saved", "light", light],
+    ["positive", "Saved", "dark", dark],
+    ["warning", "Expired", "light", light],
+    ["warning", "Expired", "dark", dark],
+  ] as const)("%s uses its status tokens in %s", async (tone, label, scheme, tokens) => {
+    await render(
+      <ThemeProvider scheme={scheme}>
+        <StatusBadge label={label} tone={tone} testID="b" />
+      </ThemeProvider>,
+    );
+    expect(boxOf().backgroundColor).toBe(tokens.colors[`status.${tone}.bg`]);
+    expect(boxOf().borderColor).toBe(tokens.colors[`status.${tone}.border`]);
+    expect(textOf(label).color).toBe(tokens.colors[`status.${tone}.text`]);
+    // The words on their fill, at AA for text (4.5:1).
+    expect(
+      contrast(
+        tokens.colors[`status.${tone}.text`],
+        tokens.colors[`status.${tone}.bg`],
+        tokens.colors["surface.card"],
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
   });
 
   it("is a pill and not a control", async () => {

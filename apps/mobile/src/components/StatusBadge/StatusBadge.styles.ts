@@ -1,8 +1,12 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
-/** `neutral` for a plain fact ("Left out of net worth"); `info` for a note ("Calculated"). */
-export type StatusBadgeTone = "neutral" | "info";
+/**
+ * `neutral` for a plain fact ("Left out of net worth"); `info` for a note ("Calculated");
+ * `positive` for something done ("Saved") and `warning` for something that has lapsed ("Expired"),
+ * as web's `StatusBadge` of an import. Each pair is the status token set, checked for contrast.
+ */
+export type StatusBadgeTone = "neutral" | "info" | "positive" | "warning";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -29,6 +33,16 @@ export const createStyles = (theme: Theme) =>
       backgroundColor: theme.colors["status.info.bg"],
       borderColor: theme.colors["status.info.border"],
     },
+    positive: {
+      backgroundColor: theme.colors["status.positive.bg"],
+      borderColor: theme.colors["status.positive.border"],
+    },
+    warning: {
+      backgroundColor: theme.colors["status.warning.bg"],
+      borderColor: theme.colors["status.warning.border"],
+    },
     neutralText: { color: theme.colors["status.neutral.text"] },
     infoText: { color: theme.colors["status.info.text"] },
+    positiveText: { color: theme.colors["status.positive.text"] },
+    warningText: { color: theme.colors["status.warning.text"] },
   });

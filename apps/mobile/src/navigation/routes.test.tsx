@@ -1,3 +1,9 @@
+import {
+  COMMITTED_BATCH,
+  EXISTING_ACCOUNTS,
+  PREVIEW,
+  STAGED_BATCH,
+} from "@flump/finance-engine/imports-fixtures";
 import { selectPayPage } from "@flump/finance-engine/pay";
 import { userEvent, within } from "@testing-library/react-native";
 import { router as appRouter, Stack } from "expo-router";
@@ -21,6 +27,8 @@ import * as signedInLayout from "../../app/(app)/_layout";
 import AccountDetailRoute from "../../app/(app)/accounts/[id]";
 import NetWorthHistoryRoute from "../../app/(app)/accounts/history";
 import CalculatorRoute from "../../app/(app)/calculators/[slug]";
+import ImportReviewRoute from "../../app/(app)/imports/[id]";
+import ImportsRoute from "../../app/(app)/imports/index";
 import LearnGuideRoute from "../../app/(app)/learn/[slug]";
 import OnboardingRoute from "../../app/(app)/onboarding";
 import MorePageRoute from "../../app/(app)/page/[key]";
@@ -42,6 +50,7 @@ import type { ApiClient } from "../data/apiClient";
 import { ApiProvider } from "../data/ApiProvider";
 import { fail, fakeApi, fakePage, testQueryClient } from "../data/fakeApi";
 import type { FakeRoute } from "../data/fakeApi";
+import { onTheWire } from "../data/importsTestData";
 import { queryKeys } from "../data/queryKeys";
 import { household, routes } from "../features/check-in/checkInTestData";
 import { ownerHousehold } from "../features/mortgage/mortgageTestData";
@@ -170,6 +179,8 @@ async function openApp(
       "(app)/page/[key]": MorePageRoute,
       "(app)/profile": ProfileRoute,
       "(app)/calculators/[slug]": CalculatorRoute,
+      "(app)/imports/index": ImportsRoute,
+      "(app)/imports/[id]": ImportReviewRoute,
       "(app)/learn/[slug]": LearnGuideRoute,
       "(app)/self-assessment/[source]": SelfAssessmentSourceRoute,
       "(app)/settings/index": SettingsRoute,
@@ -819,6 +830,49 @@ describe("the signed-in routes", () => {
     await userEvent.setup().press(screen.getByRole("button", { name: "Go to More" }));
     expect(router.getPathname()).toBe("/more");
     expect(appStack(router)).toEqual(["(tabs)"]);
+  });
+
+  it("flump://imports is the app's own list of imports, and a row opens that import's review", async () => {
+    const { router } = await openApp("/imports", { status: "signedIn" }, data, undefined, {
+      "GET /imports": () => [onTheWire(STAGED_BATCH)],
+      [`GET /imports/${STAGED_BATCH.batchId}`]: () => onTheWire(STAGED_BATCH),
+      "GET /accounts": () => EXISTING_ACCOUNTS,
+      [`POST /imports/${STAGED_BATCH.batchId}/preview`]: () => PREVIEW,
+    });
+    expect(await screen.findByTestId("imports")).toBeOnTheScreen();
+    expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
+    await userEvent.setup().press(await screen.findByTestId(`import-open-${STAGED_BATCH.batchId}`));
+    expect(router.getPathname()).toBe(`/imports/${STAGED_BATCH.batchId}`);
+    expect(await screen.findByTestId("import-review")).toBeOnTheScreen();
+  });
+
+  it("flump://imports/<id> opens that import's review", async () => {
+    const id = STAGED_BATCH.batchId;
+    await openApp(`/imports/${id}`, { status: "signedIn" }, data, undefined, {
+      [`GET /imports/${id}`]: () => onTheWire(COMMITTED_BATCH),
+      "GET /accounts": () => EXISTING_ACCOUNTS,
+    });
+    expect(await screen.findByTestId("import-result")).toBeOnTheScreen();
+  });
+
+  it("flump://imports/<something that is not an import> says it was not found, with one way back", async () => {
+    const { api } = await openApp("/imports/nope");
+    expect(await screen.findByText("This import was not found")).toBeOnTheScreen();
+    expect(api.calls.some((c) => c.path.startsWith("/imports"))).toBe(false);
+  });
+
+  it("flump://page/imports (the Imports row in More) opens the list of imports", async () => {
+    const { router } = await openApp("/page/imports", { status: "signedIn" }, data, undefined, {
+      "GET /imports": () => [],
+    });
+    expect(await screen.findByTestId("imports")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/imports");
+  });
+
+  it("restored offline, the imports list says so and reads nothing", async () => {
+    const { api } = await openApp("/imports", { status: "restoredOffline" });
+    expect(await screen.findByText("We could not reach Flump")).toBeOnTheScreen();
+    expect(api.calls.some((c) => c.path.startsWith("/imports"))).toBe(false);
   });
 
   it("flump://page/learn is the app's Money guides list, each guide opening in the app", async () => {

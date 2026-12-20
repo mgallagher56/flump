@@ -10,6 +10,8 @@ describe("pageTitleFor", () => {
     expect(pageTitleFor("mortgage")).toBe(MORTGAGE.title);
     expect(pageTitleFor("tools")).toBe(CALCULATORS.title);
     expect(pageTitleFor("learn")).toBe("Money guides");
+    // The phone's own Imports row, which web's drawer does not have.
+    expect(pageTitleFor("imports")).toBe("Imports");
   });
 
   it("names Pay the same by its page key and by its tab key", () => {

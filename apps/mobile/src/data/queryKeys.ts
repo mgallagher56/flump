@@ -38,4 +38,10 @@ export const queryKeys = {
   entitlements: () => [...all, "me", "entitlements"] as const,
   /** Not in the offline cache: goal labels are names the backend encrypts. */
   accountGoals: () => [...all, "account-goals"] as const,
+  /** Every import read, for one invalidation after a commit or an undo. Not in the offline cache. */
+  imports: () => [...all, "imports"] as const,
+  /** The person's imports, newest first (`GET /imports`, every page). */
+  importList: () => [...all, "imports", "list"] as const,
+  /** One import with its first dry run and the accounts it can map to, as web's review loader. */
+  importReview: (id: string) => [...all, "imports", "review", id] as const,
 };

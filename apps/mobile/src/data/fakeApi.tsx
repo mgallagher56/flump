@@ -16,9 +16,12 @@ import {
   DeleteHomePairRequest,
   CreateTaxRecordRequest,
   CreateWorkLogEntryRequest,
+  CommitImportRequest,
   IssueInvoiceRequest,
   MarkInvoicePaidRequest,
+  PreviewImportRequest,
   RestoreInvoiceToDraftRequest,
+  RevertImportRequest,
   SyncInvoiceToTaxRequest,
   UpdateAccountRequest,
   UpdateBudgetEntryRequest,
@@ -102,6 +105,9 @@ const REQUEST_SCHEMAS: Readonly<Record<string, { safeParse(u: unknown): { succes
   "POST /feedback": CreateFeedbackRequest,
   "POST /accounts/:id/goals": AccountGoalRequest,
   "PATCH /account-goals/:id": AccountGoalRequest,
+  "POST /imports/:id/preview": PreviewImportRequest,
+  "POST /imports/:id/commit": CommitImportRequest,
+  "POST /imports/:id/revert": RevertImportRequest,
 };
 
 /** One page of a list, as a route answers it for `requestPage`: the rows and the next cursor. */

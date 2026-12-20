@@ -56,7 +56,7 @@ export interface SidebarPlace {
  * The sidebar row the current path belongs to (tablet plan, piece 2), or null where none does
  * (More, the check-in): `/` is Home, a tab route (or a page under it, `/accounts/history`) its
  * page, `/page/<key>` that key, `/settings…` Settings, `/calculators…` Calculators (`tools`, as
- * More names it), `/self-assessment…` Self Assessment and `/profile` Profile.
+ * More names it), `/self-assessment…` Self Assessment, `/imports…` Imports and `/profile` Profile.
  *
  * An account page under `/accounts` is shared by several pages: given the `opener` that pushed it
  * (Pension's pot, Savings' account), it belongs to that page. With none, as from a `flump://`
@@ -94,6 +94,9 @@ export function sidebarPlace(pathname: string, opener?: unknown): SidebarPlace |
       return { key: "learn", atRoot: false };
     case "self-assessment":
       return { key: "tax", atRoot: false };
+    // The imports list is the Imports row's own page; one import's review is under it.
+    case "imports":
+      return { key: "imports", atRoot: parts.length === 1 };
     case SIDEBAR_PROFILE_KEY:
       return { key: SIDEBAR_PROFILE_KEY, atRoot: parts.length === 1 };
     default:

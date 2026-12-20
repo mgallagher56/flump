@@ -7,7 +7,7 @@
  */
 import { DEFAULT_PHONE_TABS, SECTION_SWITCH_KEYS } from "@flump/api-contract";
 import type { FeatureKey, SectionSwitchKey } from "@flump/api-contract";
-import { MORE_FOOTER, MORE_GROUPS } from "./navItems";
+import { MORE_APP_ONLY_FOOTER, MORE_FOOTER, MORE_GROUPS } from "./navItems";
 import type { MorePage } from "./navItems";
 
 /** Web's `AppPageKey`: the pages a person can switch on and off. */
@@ -160,6 +160,8 @@ const OTHER_PAGE_AREA = new Map<string, FeatureKey>([
   ["mortgage-estimates", "mortgageEstimates"],
   ["tools", "calculators"],
   ["connectAi", "connectAi"],
+  // The imports an AI connection staged belong to Connect AI's area.
+  ["imports", "connectAi"],
 ]);
 
 /**
@@ -309,11 +311,14 @@ export function groupHolding(
 const FOOTER_AREA = new Map<string, FeatureKey>([
   ["accounts", "accountsList"],
   ["connectAi", "connectAi"],
+  ["imports", "connectAi"],
   ["tools", "calculators"],
 ]);
 
 /** One of More's footer tiles, marked while its area is not open to the person yet. */
-export type MoreFooterEntry = (typeof MORE_FOOTER)[number] & { readonly comingSoon: boolean };
+export type MoreFooterEntry = (typeof MORE_FOOTER | typeof MORE_APP_ONLY_FOOTER)[number] & {
+  readonly comingSoon: boolean;
+};
 
 /**
  * More's footer tiles less any the tab bar already shows, as web's drawer footer leaves out a row
@@ -324,7 +329,7 @@ export function moreFooterEntries(
   barPageKeys: ReadonlySet<string> = DEFAULT_BAR_PAGE_KEYS,
   facts: MoreNavFacts = {},
 ): ReadonlyArray<MoreFooterEntry> {
-  return MORE_FOOTER.flatMap((page) => {
+  return [...MORE_FOOTER, ...MORE_APP_ONLY_FOOTER].flatMap((page) => {
     const area = FOOTER_AREA.get(page.key);
     const comingSoon = area !== undefined && !isAreaOpen(facts, area);
     return !comingSoon && barPageKeys.has(page.key) ? [] : [{ ...page, comingSoon }];

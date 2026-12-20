@@ -3,6 +3,8 @@ import type { ComponentType, ReactElement } from "react";
 import { ScrollView, View } from "react-native";
 import { AccountGroup } from "../../components/AccountGroup/AccountGroup";
 import { accountGroupStates } from "../../components/AccountGroup/AccountGroup.states";
+import { AccountMappingPanel } from "../../components/AccountMappingPanel/AccountMappingPanel";
+import { accountMappingPanelStates } from "../../components/AccountMappingPanel/AccountMappingPanel.states";
 import { AccountRow } from "../../components/AccountRow/AccountRow";
 import { accountRowStates } from "../../components/AccountRow/AccountRow.states";
 import { AppHeader } from "../../components/AppHeader/AppHeader";
@@ -21,10 +23,15 @@ import { BudgetEntryForm } from "../../components/BudgetEntryForm/BudgetEntryFor
 import { budgetEntryFormStates } from "../../components/BudgetEntryForm/BudgetEntryForm.states";
 import { BudgetSetupWizard } from "../../components/BudgetSetupWizard/BudgetSetupWizard";
 import { budgetSetupWizardStates } from "../../components/BudgetSetupWizard/BudgetSetupWizard.states";
+import { BusinessDetailsSheet } from "../../components/BusinessDetailsSheet/BusinessDetailsSheet";
+import type { BusinessDetailsSheetProps } from "../../components/BusinessDetailsSheet/BusinessDetailsSheet";
+import { businessDetailsSheetStates } from "../../components/BusinessDetailsSheet/BusinessDetailsSheet.states";
 import { Button } from "../../components/Button/Button";
 import { buttonStates } from "../../components/Button/Button.states";
 import { Card } from "../../components/Card/Card";
 import { cardStates } from "../../components/Card/Card.states";
+import { ChangeReviewRow } from "../../components/ChangeReviewRow/ChangeReviewRow";
+import { changeReviewRowStates } from "../../components/ChangeReviewRow/ChangeReviewRow.states";
 import { ChangesToCheck } from "../../components/ChangesToCheck/ChangesToCheck";
 import { changesToCheckStates } from "../../components/ChangesToCheck/ChangesToCheck.states";
 import { ChartFigure } from "../../components/ChartFigure/ChartFigure";
@@ -33,11 +40,15 @@ import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/Collapsibl
 import { collapsibleDrawerStates } from "../../components/CollapsibleDrawer/CollapsibleDrawer.states";
 import { CollapsibleSection } from "../../components/CollapsibleSection/CollapsibleSection";
 import { collapsibleSectionStates } from "../../components/CollapsibleSection/CollapsibleSection.states";
+import { CommitBar } from "../../components/CommitBar/CommitBar";
+import { commitBarStates } from "../../components/CommitBar/CommitBar.states";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import type { ConfirmDialogProps } from "../../components/ConfirmDialog/ConfirmDialog";
 import { confirmDialogStates } from "../../components/ConfirmDialog/ConfirmDialog.states";
 import { ContributionWhatIf } from "../../components/ContributionWhatIf/ContributionWhatIf";
 import { contributionWhatIfStates } from "../../components/ContributionWhatIf/ContributionWhatIf.states";
+import { CountStrip } from "../../components/CountStrip/CountStrip";
+import { countStripStates } from "../../components/CountStrip/CountStrip.states";
 import { CurrencyInput } from "../../components/CurrencyInput/CurrencyInput";
 import { currencyInputStates } from "../../components/CurrencyInput/CurrencyInput.states";
 import { DataList } from "../../components/DataList/DataList";
@@ -50,6 +61,9 @@ import { DebtList } from "../../components/DebtList/DebtList";
 import { debtListStates } from "../../components/DebtList/DebtList.states";
 import { DebtRowsEditor } from "../../components/DebtRowsEditor/DebtRowsEditor";
 import { debtRowsEditorStates } from "../../components/DebtRowsEditor/DebtRowsEditor.states";
+import { DeleteChangesSheet } from "../../components/DeleteChangesSheet/DeleteChangesSheet";
+import type { DeleteChangesSheetProps } from "../../components/DeleteChangesSheet/DeleteChangesSheet";
+import { deleteChangesSheetStates } from "../../components/DeleteChangesSheet/DeleteChangesSheet.states";
 import { DocumentPicture } from "../../components/DocumentPicture/DocumentPicture";
 import { documentPictureStates } from "../../components/DocumentPicture/DocumentPicture.states";
 import { DraftInvoiceForm } from "../../components/DraftInvoiceForm/DraftInvoiceForm";
@@ -94,6 +108,10 @@ import { Icon } from "../../components/Icon/Icon";
 import { iconStates } from "../../components/Icon/Icon.states";
 import { IconTile } from "../../components/IconTile/IconTile";
 import { iconTileStates } from "../../components/IconTile/IconTile.states";
+import { ImportDiffRow } from "../../components/ImportDiffRow/ImportDiffRow";
+import { importDiffRowStates } from "../../components/ImportDiffRow/ImportDiffRow.states";
+import { ImportListRow } from "../../components/ImportListRow/ImportListRow";
+import { importListRowStates } from "../../components/ImportListRow/ImportListRow.states";
 import { InfoTip } from "../../components/InfoTip/InfoTip";
 import { infoTipStates } from "../../components/InfoTip/InfoTip.states";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
@@ -227,6 +245,8 @@ import {
 } from "../../components/RetirementWhatIf/RetirementWhatIf.states";
 import { RetirementYearList } from "../../components/RetirementYearList/RetirementYearList";
 import { retirementYearListStates } from "../../components/RetirementYearList/RetirementYearList.states";
+import { ReviewFieldRow } from "../../components/ReviewFieldRow/ReviewFieldRow";
+import { reviewFieldRowStates } from "../../components/ReviewFieldRow/ReviewFieldRow.states";
 import { RulesDrawer } from "../../components/RulesDrawer/RulesDrawer";
 import { rulesDrawerStates } from "../../components/RulesDrawer/RulesDrawer.states";
 import { SavedFiguresFrame } from "../../components/SavedFiguresFrame/SavedFiguresFrame";
@@ -290,6 +310,8 @@ import { TextField } from "../../components/TextField/TextField";
 import { textFieldStates } from "../../components/TextField/TextField.states";
 import { ThemeSwitch } from "../../components/ThemeSwitch/ThemeSwitch";
 import { themeSwitchStates } from "../../components/ThemeSwitch/ThemeSwitch.states";
+import { TickBox } from "../../components/TickBox/TickBox";
+import { tickBoxStates } from "../../components/TickBox/TickBox.states";
 import { Toast } from "../../components/Toast/Toast";
 import { toastStates } from "../../components/Toast/Toast.states";
 import { TokenGradient } from "../../components/TokenGradient/TokenGradient";
@@ -301,6 +323,9 @@ import { ToolList } from "../../components/ToolList/ToolList";
 import { toolListStates } from "../../components/ToolList/ToolList.states";
 import { ToolOutcome } from "../../components/ToolOutcome/ToolOutcome";
 import { toolOutcomeStates } from "../../components/ToolOutcome/ToolOutcome.states";
+import { WarningSheet } from "../../components/WarningSheet/WarningSheet";
+import type { WarningSheetProps } from "../../components/WarningSheet/WarningSheet";
+import { warningSheetStates } from "../../components/WarningSheet/WarningSheet.states";
 import { WholeNumberInput } from "../../components/WholeNumberInput/WholeNumberInput";
 import { wholeNumberInputStates } from "../../components/WholeNumberInput/WholeNumberInput.states";
 import { WorkLogEntryForm } from "../../components/WorkLogEntryForm/WorkLogEntryForm";
@@ -449,6 +474,64 @@ function SheetModalPreview(props: SheetModalProps) {
       props.children,
       createElement(Button, { label: "Close", onPress: () => setOpen(false) }),
     ),
+  );
+}
+
+/** The warning sheets cover the screen, so the gallery shows a button that opens each one. */
+function WarningSheetPreview(props: WarningSheetProps) {
+  const [open, setOpen] = useState(false);
+  return createElement(
+    Fragment,
+    null,
+    createElement(Button, {
+      label: `Open: ${props.title}`,
+      variant: "secondary",
+      onPress: () => setOpen(true),
+    }),
+    createElement(WarningSheet, {
+      ...props,
+      visible: open,
+      onConfirm: () => setOpen(false),
+      onCancel: () => setOpen(false),
+    }),
+  );
+}
+
+function DeleteChangesSheetPreview(props: DeleteChangesSheetProps) {
+  const [open, setOpen] = useState(false);
+  return createElement(
+    Fragment,
+    null,
+    createElement(Button, {
+      label: "Open the delete warning",
+      variant: "secondary",
+      onPress: () => setOpen(true),
+    }),
+    createElement(DeleteChangesSheet, {
+      ...props,
+      visible: open,
+      onConfirm: () => setOpen(false),
+      onCancel: () => setOpen(false),
+    }),
+  );
+}
+
+function BusinessDetailsSheetPreview(props: BusinessDetailsSheetProps) {
+  const [open, setOpen] = useState(false);
+  return createElement(
+    Fragment,
+    null,
+    createElement(Button, {
+      label: "Open the business details warning",
+      variant: "secondary",
+      onPress: () => setOpen(true),
+    }),
+    createElement(BusinessDetailsSheet, {
+      ...props,
+      visible: open,
+      onConfirm: () => setOpen(false),
+      onCancel: () => setOpen(false),
+    }),
   );
 }
 
@@ -705,4 +788,15 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("InvoiceEditForm", InvoiceEditForm, invoiceEditFormStates),
   entry("MarkPaidForm", MarkPaidForm, markPaidFormStates),
   entry("InvoicingSettingsForm", InvoicingSettingsForm, invoicingSettingsFormStates),
+  entry("TickBox", TickBox, tickBoxStates),
+  entry("AccountMappingPanel", AccountMappingPanel, accountMappingPanelStates),
+  entry("ReviewFieldRow", ReviewFieldRow, reviewFieldRowStates),
+  entry("ChangeReviewRow", ChangeReviewRow, changeReviewRowStates),
+  entry("ImportDiffRow", ImportDiffRow, importDiffRowStates),
+  entry("ImportListRow", ImportListRow, importListRowStates),
+  entry("CommitBar", CommitBar, commitBarStates),
+  entry("CountStrip", CountStrip, countStripStates),
+  entry("WarningSheet", WarningSheetPreview, warningSheetStates),
+  entry("DeleteChangesSheet", DeleteChangesSheetPreview, deleteChangesSheetStates),
+  entry("BusinessDetailsSheet", BusinessDetailsSheetPreview, businessDetailsSheetStates),
 ];

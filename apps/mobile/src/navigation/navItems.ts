@@ -303,6 +303,16 @@ export const MORE_FOOTER = [
 ] as const satisfies ReadonlyArray<MorePage>;
 
 /**
+ * The footer rows web's drawer does not have (E12 Imports PR 2b): the phone's own "Imports", the
+ * list of what an AI connection staged, reviewed and saved here instead of on the website. Kept
+ * out of `MORE_FOOTER`, which web's `mobileNavParity.test.tsx` pins to `DRAWER_FOOTER_ROUTES`;
+ * `moreFooterEntries` lists it after them. Its page, `flump://page/imports`, opens `flump://imports`.
+ */
+export const MORE_APP_ONLY_FOOTER = [
+  { key: "imports", label: "Imports", icon: "list-checks", webRoute: "/app/imports" },
+] as const satisfies ReadonlyArray<MorePage>;
+
+/**
  * Web's "Mortgage estimates" (E12 S22, ruling 7): the app's own at `flump://page/mortgage-estimates`.
  * Web's drawer has no item for it, so it has no More row. Mortgage's "Mortgage estimates" and
  * Savings' "See mortgage estimates" open it in the app; the tablet sidebar marks Mortgage there.
@@ -313,6 +323,7 @@ export const MORTGAGE_ESTIMATES_KEY = "mortgage-estimates";
 const MORE_PAGES: ReadonlyArray<MorePage> = [
   ...MORE_GROUPS.flatMap((group): ReadonlyArray<MorePage> => group.pages),
   ...MORE_FOOTER,
+  ...MORE_APP_ONLY_FOOTER,
 ];
 
 export const findMorePage = (key: string): MorePage | undefined =>

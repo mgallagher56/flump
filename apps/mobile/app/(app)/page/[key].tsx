@@ -22,12 +22,7 @@ import {
   SelfAssessmentSectionPage,
   useOpenMortgageRateChange,
 } from "../../../src/navigation/sectionPages";
-import {
-  AI_GUIDE_MARKETING_PATH,
-  IMPORTS_WEB_ROUTE,
-  useShell,
-  webLink,
-} from "../../../src/navigation/shell";
+import { AI_GUIDE_MARKETING_PATH, useShell } from "../../../src/navigation/shell";
 import { Calculators } from "../../../src/screens/Calculators/Calculators";
 import { ComingSoon } from "../../../src/screens/ComingSoon/ComingSoon";
 import { ConnectAi } from "../../../src/screens/ConnectAi/ConnectAi";
@@ -131,6 +126,10 @@ function MorePageBody({
       </>
     );
   }
+  // The phone's own Imports row (`MORE_APP_ONLY_FOOTER`) opens the list on its own route.
+  if (key === "imports") {
+    return <Redirect href="/imports" />;
+  }
   const page = findMorePage(key);
   return (
     <>
@@ -175,7 +174,7 @@ function MorePageBody({
           marketingOrigin={shell.marketingOrigin}
           guideUrl={`${shell.marketingOrigin.replace(/\/+$/, "")}${AI_GUIDE_MARKETING_PATH}`}
           serverUrl={shell.apiBaseUrl ? `${shell.apiBaseUrl.replace(/\/+$/, "")}/mcp` : undefined}
-          importsLink={webLink(shell, IMPORTS_WEB_ROUTE)}
+          onOpenImports={() => router.push("/imports")}
         />
       ) : page ? (
         <ComingSoon pageKey={page.key} label={page.label} webRoute={page.webRoute} />

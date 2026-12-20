@@ -1,0 +1,51 @@
+id: mobile-import-review
+app: mobile
+route: /imports/:id
+title: Imports
+auth: required
+purpose: One import (E12 Imports PR 2b), also opened by flump://imports/<id>, as web's /app/imports/:id, to review, save and undo on the phone. An accounts and balances import has its account matching (each account to a new or an existing account, chosen from a sheet), the balances by month with what happens to each, flagged rows (a value already saved) skipped unless ticked, the plan sentence and a Save button with the count; a change set an AI connection proposed has its adds, edits and deletes by kind with a tick box each (Now and After for each field), the changed since you opened this page notice after a refused save, the delete warning and the business details warning in sheets before a save (same words as web), and the save. A saved import says what was saved and links to net worth history and can be undone (a change set within 30 days, with the date shown) after a confirm; an undone or expired one says so. Nothing is written until the person saves; the save and the undo run under their own session and read again every kind of record they can touch. Read once and held while open; never kept on the phone, so offline it shows Offline. An id that is not an import says it was not found with one way back to the list. In Connect AI's rollout area.
+route_file: apps/mobile/app/(app)/imports/[id].tsx
+
+sections:
+  - id: header
+    component: apps/mobile/src/screens/ImportReview/ReviewParts.tsx
+
+  - id: summary-counts
+    component: apps/mobile/src/components/CountStrip/CountStrip.tsx
+
+  - id: expired-state
+    component: apps/mobile/src/screens/ImportReview/ImportReview.tsx
+
+  - id: account-mapping
+    component: apps/mobile/src/components/AccountMappingPanel/AccountMappingPanel.tsx
+    facts_read:
+      - account-name
+      - account-type
+
+  - id: diff-list
+    component: apps/mobile/src/components/ImportDiffRow/ImportDiffRow.tsx
+    facts_read:
+      - account-name
+      - account-balance
+      - balance-history
+
+  - id: balances-review
+    component: apps/mobile/src/screens/ImportReview/BalancesReview.tsx
+
+  - id: change-set-review
+    component: apps/mobile/src/screens/ImportReview/ChangeSetReview.tsx
+
+  - id: change-review-list
+    component: apps/mobile/src/components/ChangeReviewRow/ChangeReviewRow.tsx
+
+  - id: delete-warning
+    component: apps/mobile/src/components/DeleteChangesSheet/DeleteChangesSheet.tsx
+
+  - id: business-details-warning
+    component: apps/mobile/src/components/BusinessDetailsSheet/BusinessDetailsSheet.tsx
+
+  - id: commit-bar
+    component: apps/mobile/src/components/CommitBar/CommitBar.tsx
+
+  - id: not-found
+    component: apps/mobile/src/screens/ImportReview/ImportReview.tsx
