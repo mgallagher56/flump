@@ -722,6 +722,7 @@
 | `phone-tabs`                      | `mobile.mobile-more.list`                                         | mobile/mobile-more                   | `/more`                        |
 | `phone-tabs`                      | `mobile.mobile-settings-preferences.phone-tabs`                   | mobile/mobile-settings-preferences   | `/settings/preferences`        |
 | `phone-tabs`                      | `web.settings.phone-tabs`                                         | web/settings                         | `/app/settings`                |
+| `plus-entitlement`                | `mobile.mobile-settings-security.plan`                            | mobile/mobile-settings-security      | `/settings/security`           |
 | `plus-entitlement`                | `web.plus-return.confirming`                                      | web/plus-return                      | `/app/plus/return`             |
 | `plus-entitlement`                | `web.plus.plus-offer`                                             | web/plus                             | `/app/plus`                    |
 | `plus-entitlement`                | `web.settings.security-plan`                                      | web/settings                         | `/app/settings`                |
