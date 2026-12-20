@@ -261,6 +261,24 @@ describe("KpiCard value size (R2-2)", () => {
     expect(screen.getByText("Your saved cash divided by what you spend each month.")).toBeDefined();
   });
 
+  it("puts the info button in the top right corner, after the badge, label on the left (H7)", () => {
+    const { container } = render(
+      <KpiCard
+        action={<span>Estimate</span>}
+        explain="How it is worked out."
+        label="Tax due"
+        value={3200}
+      />,
+    );
+    const row = container.querySelector("[data-kpi-eyebrow]");
+    expect(row?.firstElementChild?.textContent).toBe("Tax due");
+    expect(row?.firstElementChild?.querySelector("button")).toBeNull();
+    const corner = row?.lastElementChild;
+    expect(corner?.getAttribute("data-kpi-corner")).toBe("");
+    expect(corner?.firstElementChild?.textContent).toBe("Estimate");
+    expect(corner?.lastElementChild?.getAttribute("aria-label")).toBe("About Tax due");
+  });
+
   it("keeps one label row height with or without an InfoTip or a badge (R2-8)", () => {
     const combos = [
       {},

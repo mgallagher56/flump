@@ -187,8 +187,34 @@ describe("HeroFigure with an aside", () => {
     render(<HeroFigure label="Net worth" value={1000} />);
     const group = screen.getByRole("group", { name: "Net worth" });
     expect(group.className).toContain("md:pe_24");
-    expect(group.firstElementChild?.className).toContain("flex-d_column");
-    expect(group.firstElementChild?.className).not.toContain("min-width:_30rem");
+    // The label row first, then the figure's column.
+    expect(group.children[1]?.className).toContain("flex-d_column");
+    expect(group.children[1]?.className).not.toContain("min-width:_30rem");
+  });
+
+  it("puts the info button in the card's top right corner, label on the left (H7)", () => {
+    render(
+      <HeroFigure
+        aside={aside}
+        cornerActions={<button type="button">Edit</button>}
+        explain="How it is worked out."
+        label="Net worth"
+        value={1000}
+      />,
+    );
+    const group = screen.getByRole("group", { name: "Net worth" });
+    // The label row is the card's first row, across the whole card even beside the aside.
+    const row = group.firstElementChild;
+    expect(row?.firstElementChild?.textContent).toBe("Net worth");
+    const corner = row?.lastElementChild;
+    expect(corner?.getAttribute("data-hero-corner")).toBe("");
+    // The corner's own controls first, the info button last, in the corner.
+    const buttons = Array.from(corner?.querySelectorAll("button") ?? []);
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]?.textContent).toBe("Edit");
+    expect(buttons[1]?.getAttribute("aria-haspopup")).not.toBeNull();
+    expect(heroFigure.raw().corner?.marginInlineStart).toBe("auto");
+    expect(screen.getByTestId("aside").closest("[data-hero-corner]")).toBeNull();
   });
 
   it("drops the aside when the value is unknown", () => {

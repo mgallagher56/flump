@@ -149,8 +149,15 @@ export const widgetLabel = cva({
   base: { textStyle: "label.md", color: "text.muted", margin: 0 },
 });
 
+/** The info button, in the header's top right corner, above the card's stretched link. */
 export const widgetWorkingWrap = cva({
-  base: { position: "relative", zIndex: "1", display: "inline-flex" },
+  base: {
+    position: "relative",
+    zIndex: "1",
+    display: "inline-flex",
+    flex: "none",
+    marginInlineStart: "auto",
+  },
 });
 
 /**
