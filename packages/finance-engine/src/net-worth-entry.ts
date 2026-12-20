@@ -61,3 +61,11 @@ export {
   selectHoldingsChartGroups,
   selectHoldingsOverTime,
 } from "./snapshot-holdings.js";
+export {
+  forecastAddedLaterSentence,
+  forecastFlatSentence,
+  type SnapshotForecast,
+  type SnapshotForecastInput,
+  type SnapshotForecastMonth,
+  selectSnapshotForecast,
+} from "./snapshot-forecast.js";

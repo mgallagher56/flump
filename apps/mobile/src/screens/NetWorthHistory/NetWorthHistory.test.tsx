@@ -503,7 +503,23 @@ describe("NetWorthHistory: E30 v2 on the phone", () => {
     );
     await screen.findByTestId("history-few-months");
     expect(screen.queryByTestId("history-over-time")).toBeNull();
+    expect(screen.queryByTestId("history-forecast")).toBeNull();
     // The spreadsheet is offered from the first recorded month, as on web.
     expect(screen.getByTestId("history-download-csv")).toBeOnTheScreen();
+  });
+
+  it("sets recorded net worth against the estimate behind the last closed drawer", async () => {
+    await history(fakeApi(routes(personaHousehold(HOMEOWNER))));
+    await screen.findByTestId("history-hero");
+    const ids = idsInOrder();
+    expect(ids.indexOf("history-forecast")).toBeGreaterThan(ids.indexOf("history-over-time"));
+    expect(screen.queryByTestId("history-forecast-body")).toBeNull();
+    await userEvent.setup().press(screen.getByTestId("history-forecast-toggle"));
+    // No account has a saved rate or payment, so all 8 stay flat at May (the default start, the
+    // earliest within 12 months). May owned 3,160 + 6,280 + 9,190 + 307,000 + 90,600 = 416,230 and
+    // owed 189,300 + 9,660 + 1,320 = 200,280: 215,950. October recorded 228,825: 12,875 apart.
+    expect(screen.getByTestId("history-forecast-body-note")).toHaveTextContent(
+      "Your recorded net worth was £12,875 different from the estimate in October 2026. 8 accounts stay flat because the estimate has no saved rate or payment it can use for them.",
+    );
   });
 });

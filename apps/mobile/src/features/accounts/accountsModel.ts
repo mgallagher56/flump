@@ -41,7 +41,11 @@ import {
   selectSavedNetWorthSeries,
   snapshotCsvFileName,
 } from "@flump/finance-engine/net-worth";
-import type { DebtsOverTime, HoldingsOverTime } from "@flump/finance-engine/net-worth";
+import type {
+  DebtsOverTime,
+  HoldingsOverTime,
+  SnapshotForecastInput,
+} from "@flump/finance-engine/net-worth";
 
 /** An account as the app's loose read holds it: only `id`, `type` and `balance` are certain. */
 export interface AppAccount {
@@ -309,6 +313,11 @@ export interface NetWorthHistory {
   debts: DebtsOverTime;
   /** Web's "Download spreadsheet": the engine's file name and CSV of the charted months. */
   spreadsheet: { fileName: string; content: string };
+  /**
+   * What "Show recorded against estimate" hands the engine (E30 v2 V4): each account with its
+   * saved rate and monthly amount, the months, the basis and what it leaves out.
+   */
+  forecastInput: Omit<SnapshotForecastInput, "startMonth">;
 }
 
 /** Fewest recorded months for the net worth chart (web's `MIN_CHART_MONTHS`). */
@@ -398,5 +407,6 @@ export function buildNetWorthHistory(input: {
       fileName: snapshotCsvFileName(input.today),
       content: formatSnapshotHistoryCsv(series, accounts, currentMonth),
     },
+    forecastInput: { accounts, details, currentMonth, basis, leftOut },
   };
 }

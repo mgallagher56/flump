@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 84 | Sections: 539 | Excluded routes: 24
+Mapped pages: 84 | Sections: 540 | Excluded routes: 24
 
 ## web
 
@@ -949,17 +949,18 @@ Mapped pages: 84 | Sections: 539 | Excluded routes: 24
 ### mobile-net-worth-history: Net worth history
 
 - Route: `/accounts/history` (auth: `required`, file: `apps/mobile/app/(app)/accounts/history.tsx`)
-- Purpose: Net worth history (E12 S6), also opened by flump://accounts/history, from the Accounts list and Home's trend bars, as web's. The change between the last two recorded months, the chart from three recorded months with its summary, every month, each account's change behind one control, the next check-in date, the months as a spreadsheet through the share sheet, and from three recorded months where the money is held and what is owed each month behind one drawer (E30 v2 on the phone). Read only. With no recorded months it offers the monthly check-in and Add earlier months, which opens the website, or Add account (in the app) when there are no accounts; the page says adding earlier months is on the website for now. Restored offline it shows the saved figures with their age.
+- Purpose: Net worth history (E12 S6), also opened by flump://accounts/history, from the Accounts list and Home's trend bars, as web's. The change between the last two recorded months, the chart from three recorded months with its summary, every month, each account's change behind one control, the next check-in date, the months as a spreadsheet through the share sheet, and from three recorded months where the money is held and what is owed each month behind one drawer, and recorded net worth against an estimate from saved rates behind another (E30 v2 on the phone). Read only. With no recorded months it offers the monthly check-in and Add earlier months, which opens the website, or Add account (in the app) when there are no accounts; the page says adding earlier months is on the website for now. Restored offline it shows the saved figures with their age.
 
-| Section                | Component                                                        | Facts read                                                                                   | Figures                                |
-| ---------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------- |
-| `hero`                 | `apps/mobile/src/screens/NetWorthHistory/NetWorthHistory.tsx`    | `balance-history`, `account-balance`, `net-worth-choices`, `check-in-done`                   | `net-worth-over-time`                  |
-| `history-chart`        | `apps/mobile/src/components/ChartFigure/ChartFigure.tsx`         | `balance-history`                                                                            | `net-worth-over-time`, `series-change` |
-| `changes-by-account`   | `apps/mobile/src/components/DataList/DataList.tsx`               | `balance-history`, `account-name`                                                            | -                                      |
-| `download-spreadsheet` | `apps/mobile/src/screens/NetWorthHistory/NetWorthHistory.tsx`    | `balance-history`, `account-balance`, `account-name`, `account-type`                         | `net-worth-over-time`                  |
-| `holdings-over-time`   | `apps/mobile/src/components/OverTimeSection/OverTimeSection.tsx` | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices` | `holdings-over-time`                   |
-| `debts-over-time`      | `apps/mobile/src/components/OverTimeSection/OverTimeSection.tsx` | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices` | `debts-over-time`                      |
-| `empty-state`          | `apps/mobile/src/screens/NetWorthHistory/NetWorthHistory.tsx`    | -                                                                                            | -                                      |
+| Section                | Component                                                              | Facts read                                                                                          | Figures                                |
+| ---------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `hero`                 | `apps/mobile/src/screens/NetWorthHistory/NetWorthHistory.tsx`          | `balance-history`, `account-balance`, `net-worth-choices`, `check-in-done`                          | `net-worth-over-time`                  |
+| `history-chart`        | `apps/mobile/src/components/ChartFigure/ChartFigure.tsx`               | `balance-history`                                                                                   | `net-worth-over-time`, `series-change` |
+| `changes-by-account`   | `apps/mobile/src/components/DataList/DataList.tsx`                     | `balance-history`, `account-name`                                                                   | -                                      |
+| `download-spreadsheet` | `apps/mobile/src/screens/NetWorthHistory/NetWorthHistory.tsx`          | `balance-history`, `account-balance`, `account-name`, `account-type`                                | `net-worth-over-time`                  |
+| `holdings-over-time`   | `apps/mobile/src/components/OverTimeSection/OverTimeSection.tsx`       | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices`        | `holdings-over-time`                   |
+| `debts-over-time`      | `apps/mobile/src/components/OverTimeSection/OverTimeSection.tsx`       | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices`        | `debts-over-time`                      |
+| `empty-state`          | `apps/mobile/src/screens/NetWorthHistory/NetWorthHistory.tsx`          | -                                                                                                   | -                                      |
+| `forecast-drawer`      | `apps/mobile/src/components/ForecastComparison/ForecastComparison.tsx` | `balance-history`, `account-rate`, `account-monthly-amount`, `ownership-share`, `net-worth-choices` | `net-worth-against-estimate`           |
 
 ### mobile-not-found: Link not found
 

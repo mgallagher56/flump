@@ -6,6 +6,7 @@ import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/Collapsibl
 import { DataList } from "../../components/DataList/DataList";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
+import { ForecastComparison } from "../../components/ForecastComparison/ForecastComparison";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { OverTimeSection } from "../../components/OverTimeSection/OverTimeSection";
@@ -32,6 +33,7 @@ import {
   spokenChange,
 } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
+import { FORECAST_COPY } from "../../copy/historyForecast";
 import { OVER_TIME } from "../../copy/historyOverTime";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { useCsvShare } from "../../data/invoicingExport";
@@ -396,6 +398,17 @@ function Loaded({
               testID="history-debts"
             />
           ) : null}
+        </CollapsibleDrawer>
+      ) : null}
+      {/* Recorded against the estimate from saved rates (web's E30 v2 V4): from three recorded
+          months, closed, so the page keeps its figure budget until it is opened. */}
+      {enoughForChart ? (
+        <CollapsibleDrawer
+          label={FORECAST_COPY.show}
+          openLabel={FORECAST_COPY.hide}
+          testID="history-forecast"
+        >
+          <ForecastComparison input={history.forecastInput} testID="history-forecast-body" />
         </CollapsibleDrawer>
       ) : null}
     </>
