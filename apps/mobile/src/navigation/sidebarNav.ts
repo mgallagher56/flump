@@ -89,6 +89,9 @@ export function sidebarPlace(pathname: string, opener?: unknown): SidebarPlace |
     // Calculators' own page is `/page/tools`; every `/calculators/<slug>` is a tool under it.
     case "calculators":
       return { key: "tools", atRoot: false };
+    // Money guides' own page is `/page/learn`; every `/learn/<slug>` is a guide under it.
+    case "learn":
+      return { key: "learn", atRoot: false };
     case "self-assessment":
       return { key: "tax", atRoot: false };
     case SIDEBAR_PROFILE_KEY:

@@ -10,6 +10,7 @@ import {
   FileText,
   HandCoins,
   House,
+  Lightbulb,
   PiggyBank,
   Scale,
   Settings,
@@ -69,14 +70,16 @@ export const ACCOUNTS_ACTION = `${ACCOUNTS_ROUTE}?index`;
 /**
  * The rows under the pages in the phone drawer, signed in: Your accounts (shared data, not an area,
  * owner decision 12 December 2026), Settings, Connect AI (the same icon as the account menu's, P68)
- * and Calculators. The key names the row for `currentFooterRow`; the
- * label is the locale key. The mobile app's More list mirrors these (mobileNavParity.test.ts).
+ * Calculators and Money guides (public reading, so no rollout flag; the account menu's icon). The
+ * key names the row for `currentFooterRow`; the label is the locale key. The mobile app's More list
+ * mirrors these (mobileNavParity.test.ts).
  */
 export const DRAWER_FOOTER_ROUTES = [
   { key: "accounts", route: ACCOUNTS_ROUTE, icon: Scale, feature: "accountsList" },
   { key: "settings", route: SETTINGS_ROUTE, icon: Settings },
   { key: "connectAi", route: CONNECT_AI_ROUTE, icon: Bot, feature: "connectAi" },
   { key: "tools", label: "calculators", route: "/tools", icon: Calculator, feature: "calculators" },
+  { key: "learn", label: "moneyGuides", route: "/learn", icon: Lightbulb },
 ] as const satisfies ReadonlyArray<NavRouteItem & { route: string; icon: IconComponent }>;
 
 export const HOME_NAV_ROUTE: NavRouteItem = { key: "home", route: "/", icon: House };

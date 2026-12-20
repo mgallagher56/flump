@@ -72,7 +72,13 @@ describe("rollout flags in the phone's navigation", () => {
     const tiles = moreFooterEntries(NO_BAR, {
       features: openAllBut("accountsList", "connectAi", "calculators"),
     }).map((page) => `${page.key}:${page.comingSoon ? "soon" : "open"}`);
-    expect(tiles).toEqual(["accounts:soon", "settings:open", "connectAi:soon", "tools:soon"]);
+    expect(tiles).toEqual([
+      "accounts:soon",
+      "settings:open",
+      "connectAi:soon",
+      "tools:soon",
+      "learn:open",
+    ]);
   });
 
   it("a closed Accounts tile stays even when Accounts was picked as a tab (the bar never shows it)", () => {

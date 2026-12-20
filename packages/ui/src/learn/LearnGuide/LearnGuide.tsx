@@ -5,7 +5,7 @@ import { MoneyHelperGuidance } from "../../patterns/MoneyHelperGuidance/MoneyHel
 import { Heading } from "../../primitives/Heading/Heading";
 import { Icon } from "../../primitives/Icon/Icon";
 import { getToolEntry } from "../../tools/toolCatalog";
-import { LEARN_NOTICE } from "../learnGuides";
+import { LEARN_CALCULATORS_HEADING, LEARN_LINKS_HEADING, learnGuideNotice } from "../learnGuides";
 import type { LearnGuideEntry } from "../learnGuides";
 import {
   learnLink,
@@ -81,7 +81,7 @@ export const LearnGuide: FC<LearnGuideProps> = ({
       {showCalculators && guide.tools.length > 0 && (
         <section aria-labelledby="learn-calculators-title" className={learnRelated()}>
           <Heading as="h2" id="learn-calculators-title" size="sm">
-            Calculators for this topic
+            {LEARN_CALCULATORS_HEADING}
           </Heading>
           <ul className={learnLinkList()}>
             {guide.tools.map((slug) => (
@@ -103,7 +103,7 @@ export const LearnGuide: FC<LearnGuideProps> = ({
       {links.length > 0 && (
         <section aria-labelledby="learn-links-title" className={learnRelated()}>
           <Heading as="h2" id="learn-links-title" size="sm">
-            Government services
+            {LEARN_LINKS_HEADING}
           </Heading>
           <ul className={learnLinkList()}>
             {links.map((link) => (
@@ -127,9 +127,7 @@ export const LearnGuide: FC<LearnGuideProps> = ({
       {guide.help === "debt" && <DebtHelpLink />}
       {guide.help === "pension" && <MoneyHelperGuidance />}
 
-      <p className={learnNotice()}>
-        {LEARN_NOTICE} Rules and figures checked {guide.checked}.
-      </p>
+      <p className={learnNotice()}>{learnGuideNotice(guide.checked)}</p>
     </article>
   );
 };

@@ -63,7 +63,10 @@ export type StampIconName =
   | "calendar-check"
   | "rotate-ccw"
   | "pencil"
-  | "trash-2";
+  | "trash-2"
+  | "lightbulb"
+  | "list-checks"
+  | "sprout";
 
 /**
  * A direction glyph (spec 3.5): these stay lucide's line shapes, as on web (`directionShapes.ts`).
@@ -296,6 +299,7 @@ export const MORE_FOOTER = [
     webRoute: "/app/profile?tab=ai_connections",
   },
   { key: "tools", label: "Calculators", icon: "calculator", webRoute: "/tools" },
+  { key: "learn", label: "Money guides", icon: "lightbulb", webRoute: "/learn" },
 ] as const satisfies ReadonlyArray<MorePage>;
 
 /**

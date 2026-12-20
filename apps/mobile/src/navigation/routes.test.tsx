@@ -21,6 +21,7 @@ import * as signedInLayout from "../../app/(app)/_layout";
 import AccountDetailRoute from "../../app/(app)/accounts/[id]";
 import NetWorthHistoryRoute from "../../app/(app)/accounts/history";
 import CalculatorRoute from "../../app/(app)/calculators/[slug]";
+import LearnGuideRoute from "../../app/(app)/learn/[slug]";
 import OnboardingRoute from "../../app/(app)/onboarding";
 import MorePageRoute from "../../app/(app)/page/[key]";
 import ProfileRoute from "../../app/(app)/profile";
@@ -169,6 +170,7 @@ async function openApp(
       "(app)/page/[key]": MorePageRoute,
       "(app)/profile": ProfileRoute,
       "(app)/calculators/[slug]": CalculatorRoute,
+      "(app)/learn/[slug]": LearnGuideRoute,
       "(app)/self-assessment/[source]": SelfAssessmentSourceRoute,
       "(app)/settings/index": SettingsRoute,
       "(app)/settings/preferences": SettingsPreferencesRoute,
@@ -813,6 +815,30 @@ describe("the signed-in routes", () => {
 
   it("an unknown calculator says so and offers one way back, to More", async () => {
     const { router } = await openApp("/calculators/nope");
+    expect(screen.getByRole("header", { name: "We could not find that page" })).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Go to More" }));
+    expect(router.getPathname()).toBe("/more");
+    expect(appStack(router)).toEqual(["(tabs)"]);
+  });
+
+  it("flump://page/learn is the app's Money guides list, each guide opening in the app", async () => {
+    const { router } = await openApp("/page/learn");
+    expect(await screen.findAllByRole("header", { name: "Money guides" })).toHaveLength(1);
+    expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
+    await userEvent.setup().press(screen.getByTestId("learn-list-reading-your-payslip"));
+    expect(router.getPathname()).toBe("/learn/reading-your-payslip");
+    expect(await screen.findAllByRole("header", { name: "Reading your payslip" })).toHaveLength(1);
+    expect(screen.getByTestId("learn-guide-reading-your-payslip")).toBeOnTheScreen();
+  });
+
+  it("restored offline, a money guide still shows: it reads nothing", async () => {
+    await openApp("/learn/understanding-debt", { status: "restoredOffline" });
+    expect(screen.queryByRole("header", { name: "We could not reach Flump" })).toBeNull();
+    expect(await screen.findByTestId("learn-guide-understanding-debt")).toBeOnTheScreen();
+  });
+
+  it("an unknown guide says so and offers one way back, to More", async () => {
+    const { router } = await openApp("/learn/nope");
     expect(screen.getByRole("header", { name: "We could not find that page" })).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByRole("button", { name: "Go to More" }));
     expect(router.getPathname()).toBe("/more");

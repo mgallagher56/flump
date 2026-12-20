@@ -1,14 +1,20 @@
 import { cva } from "@repo/ui/styled-system/css";
 
-/** Six guides: 1 column, then 2 from md (three full rows), so no tile is orphaned. */
+/**
+ * 1 column, then 2 from md. The md grid has four tracks with each tile across two, so an odd last
+ * tile sits centred at the same size as the rest rather than alone at the left edge, and never
+ * stretches wide, which would read as a featured guide (advice boundary R4).
+ */
 export const learnGrid = cva({
   base: {
     listStyle: "none",
     padding: 0,
     margin: 0,
     display: "grid",
-    gridTemplateColumns: { base: "1fr", md: "repeat(2, 1fr)" },
+    gridTemplateColumns: { base: "1fr", md: "repeat(4, 1fr)" },
     gap: "6",
+    "& > li": { gridColumn: { md: "span 2" } },
+    "& > li:last-child:nth-child(odd)": { gridColumn: { md: "2 / span 2" } },
   },
 });
 

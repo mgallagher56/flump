@@ -22,6 +22,8 @@ describe("sidebarPlace", () => {
     ["/settings", "settings", true],
     ["/settings/security", "settings", false],
     ["/calculators/stamp-duty", "tools", false],
+    ["/page/learn", "learn", true],
+    ["/learn/reading-your-payslip", "learn", false],
     ["/self-assessment/self-employed", "tax", false],
     ["/profile", "profile", true],
   ])("%s is %s, its own page: %s", (path, key, atRoot) => {

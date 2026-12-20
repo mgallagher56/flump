@@ -46,3 +46,20 @@ describe("redirectSystemPath and the signed-out calculators (E12 S17)", () => {
     },
   );
 });
+
+describe("redirectSystemPath and the money guides", () => {
+  it.each(["flump://learn", "flump:///learn/", "/learn", "learn?from=x"])(
+    "sends web's guides list %s to the app's Money guides",
+    (path) => {
+      expect(redirectSystemPath({ path, initial: true })).toBe("/page/learn");
+      expect(redirectSystemPath({ path, initial: false })).toBe("/page/learn");
+    },
+  );
+
+  it.each(["flump://learn/reading-your-payslip", "flump://learning", "flump://page/learn"])(
+    "leaves %s alone",
+    (path) => {
+      expect(redirectSystemPath({ path, initial: true })).toBe(path);
+    },
+  );
+});
