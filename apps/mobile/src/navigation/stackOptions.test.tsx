@@ -47,23 +47,23 @@ describe("useStackScreenOptions status bar", () => {
   );
 });
 
-describe("useSignedInStackOptions Back beside the sidebar", () => {
-  const headerAt = async (sidebar: boolean, name: string, key?: string) => {
-    const { result } = await renderHook(() => useSignedInStackOptions(), {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <SidebarModeContext.Provider value={sidebar}>
-          <ThemeProvider scheme="light">{children}</ThemeProvider>
-        </SidebarModeContext.Provider>
-      ),
-    });
-    return result.current.header({
-      options: { title: "A page" },
-      navigation: { goBack: () => {} },
-      route: { key: name, name, params: key ? { key } : undefined },
-      back: {},
-    }) as ReactElement<{ onBack?: () => void }>;
-  };
+const headerAt = async (sidebar: boolean, name: string, key?: string) => {
+  const { result } = await renderHook(() => useSignedInStackOptions(), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <SidebarModeContext.Provider value={sidebar}>
+        <ThemeProvider scheme="light">{children}</ThemeProvider>
+      </SidebarModeContext.Provider>
+    ),
+  });
+  return result.current.header({
+    options: { title: "A page" },
+    navigation: { goBack: () => {} },
+    route: { key: name, name, params: key ? { key } : undefined },
+    back: {},
+  }) as ReactElement<{ onBack?: () => void }>;
+};
 
+describe("useSignedInStackOptions Back beside the sidebar", () => {
   it.each([
     ["settings/index", undefined],
     ["profile", undefined],

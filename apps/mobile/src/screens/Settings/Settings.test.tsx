@@ -229,18 +229,19 @@ jest.mock("expo-router", () => ({
   useIsFocused: () => mockFocus.value,
 }));
 
+const windowAt = (width: number) =>
+  act(async () => {
+    Dimensions.set({ window: { width, height: 1000, scale: 2, fontScale: 1 } });
+  });
+const settings = (onOpen: SettingsProps["onOpen"]) => (
+  <ThemeProvider scheme="light">
+    <FocusedScreen>
+      <Settings onOpen={onOpen} pane={pane} />
+    </FocusedScreen>
+  </ThemeProvider>
+);
+
 describe("Settings turned while a page opened from a pane covers it (device pass, 20 December 2026)", () => {
-  const windowAt = (width: number) =>
-    act(async () => {
-      Dimensions.set({ window: { width, height: 1000, scale: 2, fontScale: 1 } });
-    });
-  const settings = (onOpen: SettingsProps["onOpen"]) => (
-    <ThemeProvider scheme="light">
-      <FocusedScreen>
-        <Settings onOpen={onOpen} pane={pane} />
-      </FocusedScreen>
-    </ThemeProvider>
-  );
   const originalWindow = Dimensions.get("window");
   beforeEach(() => {
     mockFocus.value = true;
