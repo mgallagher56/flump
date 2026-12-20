@@ -66,13 +66,14 @@ describe("PrivacyPage", () => {
       "Invites",
       "Messages you send us",
       "Notes you send from the app",
+      "Flump Plus and payments",
       "What we do not hold",
     ]);
     // Nine groups of data, each with its own "Lawful basis:" sentence, and a second one in
     // "Security records" for the record of which terms were agreed to (privacy notice 0.2). The
     // group for the questions after a check-in went with them (privacy notice 0.5); "Send
-    // feedback" notes came in privacy notice 0.8.
-    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(10);
+    // feedback" notes came in privacy notice 0.8, Flump Plus and payments in 0.9.
+    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(11);
     expect(what.textContent).not.toMatch(/questions after a check-in|feel worse|does people good/);
     expect(what.textContent).toContain(
       "Lawful basis: our legitimate interest in keeping a record of the agreement between us.",
@@ -216,20 +217,65 @@ describe("PrivacyPage", () => {
     ).toBe("https://ico.org.uk/make-a-complaint/");
   });
 
-  it("dates version 0.8 from 11 December 2026, the day the registry applies it", () => {
+  it("dates version 0.9 from 20 December 2026, the day the registry applies it", () => {
     renderPage();
     const changes = screen.getByRole("region", {
       name: "Changes to this notice",
     });
-    const [newest] = within(changes).getAllByRole("listitem");
-    // It applies the day it was written, as 0.7 did (owner, 11 December 2026), so the line names no
-    // later date. Terms 0.2 still applies from 25 December, after the 14 days' notice it promises.
-    expect(newest?.textContent).toMatch(/^Version 0\.8, 11 December 2026: adds the notes you send/);
+    const [newest, previous] = within(changes).getAllByRole("listitem");
+    // It applies the day it was written, as 0.7 and 0.8 did (owner, 11 December 2026), so the line
+    // names no later date. Terms 0.3 applies from 3 January 2027, after 14 days' notice.
+    expect(newest?.textContent).toMatch(
+      /^Version 0\.9, 20 December 2026: adds Flump Plus payments/,
+    );
     expect(newest?.textContent).not.toContain("applying from");
-    expect(pageIn(LEGAL_PAGES, "privacy").history[0]).toMatchObject({
-      version: "0.8",
-      effectiveFrom: "2026-12-11",
+    expect(previous?.textContent).toMatch(
+      /^Version 0\.8, 11 December 2026: adds the notes you send/,
+    );
+    expect(pageIn(LEGAL_PAGES, "privacy").history[0]).toEqual({
+      version: "0.9",
+      updated: "20 December 2026",
+      effectiveFrom: "2026-12-20",
     });
+  });
+
+  it("says what Flump keeps for Flump Plus, that Stripe holds the card, and Stripe's roles", () => {
+    renderPage();
+    const what = sectionText("What we hold and why");
+    // Privacy notice 0.9: billing_customers holds the Stripe customer id; entitlement_grants holds
+    // source, plan, provider_ref, status, current_period_end and ended_reason; billing_events holds
+    // the event id, type and time with no user id (NON_USER_ENTITIES in user-data-registry.ts).
+    expect(what).toContain("We never see or store your full card number.");
+    expect(what).toContain("We keep the reference Stripe gives you as its customer.");
+    expect(what).toContain(
+      "whether it is monthly, annual or lifetime, and Stripe's reference for it",
+    );
+    expect(what).toContain("the date it is paid until and why it ended, if it has");
+    expect(what).toContain("each message's reference, its type and when it came");
+    expect(what).not.toContain("Flump takes no payments");
+    const sharing = sectionText("Who we share data with");
+    expect(sharing).toContain(
+      "We give Stripe a reference to your Flump account, never your figures.",
+    );
+    expect(sharing).toContain("Stripe processes payments for us.");
+    expect(sharing).toContain("it is a controller in its own right, under its own privacy notice");
+  });
+
+  it("says Flump Plus records last until the account goes, and what erasure does at Stripe", () => {
+    renderPage();
+    const kept = sectionText("How long we keep it");
+    // entitlement_grants and billing_customers: deleteOnErasure, reset "keep"; deleting the
+    // billing_customers row queues the Stripe customer, and StripeCleanup cancels every live
+    // subscription, deletes the customer and retries until it succeeds.
+    expect(kept).toContain(
+      "Flump Plus records: until you delete your account. Deleting your financial data does not delete them or end Flump Plus.",
+    );
+    expect(kept).toContain(
+      "we cancel any subscription at once and ask Stripe to delete the record. We keep trying until that is done.",
+    );
+    expect(kept).toContain("We have not yet set a period for removing it.");
+    // The export has billingCustomer and entitlementGrants.
+    expect(sectionText("Your rights")).toContain("The file includes your Flump Plus records.");
   });
 
   it("puts no body and no financial data in any mailto link", () => {

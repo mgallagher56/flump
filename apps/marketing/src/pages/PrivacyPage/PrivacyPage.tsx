@@ -154,10 +154,28 @@ export const PrivacyPage: FC = () => (
         identifies you.
       </p>
 
+      <h3>Flump Plus and payments</h3>
+      <p>
+        If you buy Flump Plus on the web, you pay through Stripe Checkout. Stripe collects your card
+        details itself. We never see or store your full card number.
+      </p>
+      <p>
+        We keep the reference Stripe gives you as its customer. For each plan you have had, we keep
+        whether it is monthly, annual or lifetime, and Stripe&apos;s reference for it. We also keep
+        whether it is on, the date it is paid until and why it ended, if it has. If we give you
+        Flump Plus ourselves, we keep that too. We also keep a log of the payment messages Stripe
+        sends us: each message&apos;s reference, its type and when it came. The log holds no details
+        about you. Lawful basis: our contract with you.
+      </p>
+      <p>
+        If a payment is disputed, or Stripe warns us of possible fraud, we add a note of it to the
+        record of sensitive actions described below.
+      </p>
+
       <h3>What we do not hold</h3>
       <ul>
         <li>Flump does not connect to your bank and holds no bank login.</li>
-        <li>Flump takes no payments, so it holds no card details.</li>
+        <li>Flump never sees or stores your full card number. Stripe holds your card details.</li>
         <li>Flump uses no advertising or tracking tools and builds no advertising profile.</li>
         <li>
           Flump makes no decisions about you by automated means that have a legal or similar effect.
@@ -228,6 +246,14 @@ export const PrivacyPage: FC = () => (
         </li>
       </ul>
       <p>
+        <strong>Stripe.</strong> If you buy Flump Plus on the web, Stripe handles the payment. We
+        give Stripe a reference to your Flump account, never your figures. Stripe collects your card
+        details and any contact details it asks for itself. Stripe processes payments for us. For
+        some purposes, such as stopping fraud and meeting its own legal duties, it decides how to
+        use your details. For those it is a controller in its own right, under its own privacy
+        notice.
+      </p>
+      <p>
         <strong>Your AI app.</strong> If you set up an AI connection, Flump sends answers built from
         your saved figures to the AI app you connected. It does so each time that app asks. You
         choose what the connection can read, and names and labels are left out unless you choose to
@@ -245,7 +271,7 @@ export const PrivacyPage: FC = () => (
     <LegalSection id="where" title="Where your data is kept">
       <p>
         Our servers and database are in the United States, and all three providers above are United
-        States companies. So your data leaves the UK.
+        States companies. Stripe also handles data in the United States. So your data leaves the UK.
       </p>
       <p>
         UK law asks for a safeguard when that happens. For each provider it is one of two things.
@@ -264,7 +290,18 @@ export const PrivacyPage: FC = () => (
         <li>
           <strong>When you delete your account:</strong> your data is removed from our database
           straight away and your sign-in is removed from WorkOS. We keep one record that an account
-          was deleted, for 24 months. It holds a one-way code, not your details.
+          was deleted, for 24 months. It holds a one-way code, not your details. If you have a
+          customer record at Stripe, we cancel any subscription at once and ask Stripe to delete the
+          record. We keep trying until that is done. Stripe may keep its own records of your
+          payments, under its own privacy notice.
+        </li>
+        <li>
+          <strong>Flump Plus records:</strong> until you delete your account. Deleting your
+          financial data does not delete them or end Flump Plus.
+        </li>
+        <li>
+          <strong>The log of payment messages from Stripe:</strong> it holds no details about you.
+          We have not yet set a period for removing it.
         </li>
         <li>
           <strong>
@@ -326,7 +363,9 @@ export const PrivacyPage: FC = () => (
         <li>
           <strong>Get a copy.</strong> In Flump, open Settings, then &quot;Data and export&quot;,
           then &quot;Download your data&quot;. You get one file with the data in your account. Your
-          sign-in details are held by WorkOS and are not in the file, so email us for those.
+          sign-in details are held by WorkOS and are not in the file, so email us for those. The
+          file includes your Flump Plus records. Your card details are held by Stripe and are not in
+          the file.
         </li>
         <li>
           <strong>Correct it.</strong> Change any figure or detail in Flump, or ask us.
@@ -407,6 +446,10 @@ export const PrivacyPage: FC = () => (
         effect.
       </p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.9, 20 December 2026: adds Flump Plus payments through Stripe, what we keep about
+          your plan and how long we keep it.
+        </li>
         <li>
           Version 0.8, 11 December 2026: adds the notes you send from the app with &quot;Send
           feedback&quot;, and how long we keep them.

@@ -1,4 +1,4 @@
-import { BUSINESS_DETAILS } from "@flump/business-details";
+import { BUSINESS_DETAILS, FREE_PLAN_LIMITS, formatPrice } from "@flump/business-details";
 import { PROJECTION_NOTICE } from "@flump/finance-engine/disclaimers";
 import type { FC } from "react";
 import {
@@ -11,6 +11,9 @@ import { versionHistory } from "./TermsPage.styles";
 
 const SUBJECT = "Flump terms";
 
+/** Flump Plus prices from the one home of the figures, which Stripe charges too. */
+const PRICE = BUSINESS_DETAILS.price.value;
+
 /**
  * Terms of use (E19 C2). The "guidance, not advice" line is the canonical `PROJECTION_NOTICE`.
  * Regulatory-status wording is the owner's (E7) and is not on this page. The evidence and the
@@ -19,7 +22,7 @@ const SUBJECT = "Flump terms";
  */
 export const TermsPage: FC = () => (
   <LegalPage
-    description="The terms for using Flump during its test phase: what Flump is, what it is not, and what each of us is responsible for."
+    description="The terms for using Flump during its test phase: what Flump is, what it is not, what Flump Plus costs, and what each of us is responsible for."
     intro="The agreement between you and Flump while Flump is in its test phase."
     page="terms"
   >
@@ -39,14 +42,13 @@ export const TermsPage: FC = () => (
     <LegalSection id="test-phase" title="Flump is in a test phase">
       <ul>
         <li>You need an invite to create an account.</li>
-        <li>We do not charge for Flump during the test phase, and we take no payment details.</li>
+        <li>
+          You can use Flump without paying. Flump Plus is an optional paid plan, set out in the
+          section &quot;Flump Plus&quot;.
+        </li>
         <li>
           Flump may change, have faults or be unavailable at times. We may add, change or remove
           features.
-        </li>
-        <li>
-          If we start charging, we will tell you the price first. You will not be charged unless you
-          agree.
         </li>
       </ul>
     </LegalSection>
@@ -141,6 +143,50 @@ export const TermsPage: FC = () => (
       </ul>
     </LegalSection>
 
+    <LegalSection id="plus" title="Flump Plus">
+      <p>
+        Flump is free to use. The free plan lets you issue {FREE_PLAN_LIMITS.invoicesPerMonth}{" "}
+        invoices a calendar month and attach {FREE_PLAN_LIMITS.receiptsPerTaxYear} receipts a UK tax
+        year.
+      </p>
+      <ul>
+        <li>Flump Plus removes those limits and includes the AI connection.</li>
+        <li>
+          Prices include VAT if any applies. Monthly is {formatPrice(PRICE.monthly)} a month and
+          annual is {formatPrice(PRICE.annual)} a year. Both renew until you cancel.
+        </li>
+        <li>
+          Lifetime is {formatPrice(PRICE.lifetime)}, paid once, and does not renew. Lifetime means
+          for as long as Flump runs.
+        </li>
+        <li>
+          You buy Flump Plus on the web through Stripe Checkout. Stripe processes your card details.
+          We never see or store your full card number.
+        </li>
+        <li>Before you pay, you tick that you want Flump Plus to start at once.</li>
+        <li>
+          You can cancel online at any time in Settings, under Manage subscription. Flump Plus then
+          stays on until the end of the period you have paid for.
+        </li>
+        <li>
+          You can change your mind within 14 days of your first payment and get a full refund. For
+          lifetime, that is 14 days from paying. To ask, use Send feedback in the menu.
+        </li>
+        <li>
+          If you dispute a payment with your card provider and we lose the dispute, Flump Plus ends
+          and any subscription is cancelled. This includes lifetime.
+        </li>
+        <li>
+          If we change the price of a subscription, we will tell you at least 30 days before you pay
+          the new price. You can cancel before then.
+        </li>
+        <li>
+          If the app on your phone sells Flump Plus through the App Store or Google Play, their
+          terms and refund routes apply to what you buy there.
+        </li>
+      </ul>
+    </LegalSection>
+
     <LegalSection id="client-details" title="Client details you add for invoicing">
       <p>
         If you add details about your clients, you are responsible for having a lawful reason to
@@ -224,6 +270,10 @@ export const TermsPage: FC = () => (
           &quot;Data and export&quot;. You can download your data first.
         </li>
         <li>
+          If you have Flump Plus, deleting your account cancels any subscription straight away and
+          ends Flump Plus, including lifetime.
+        </li>
+        <li>
           <strong>We can end or pause your account at once</strong> for a serious reason. That means
           you have broken the section &quot;Using Flump fairly&quot;, or your account puts Flump or
           other people at risk. We will tell you why, unless the law stops us.
@@ -254,6 +304,10 @@ export const TermsPage: FC = () => (
         you can delete your account before it applies.
       </p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.3, 20 December 2026, applying from 3 January 2027: adds Flump Plus, the paid
+          plan, and removes the line that Flump takes no payment details.
+        </li>
         <li>
           Version 0.2, 11 December 2026, applying from 25 December 2026: the AI connection can
           propose changes, and you are responsible for those you save.
