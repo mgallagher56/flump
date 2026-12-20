@@ -1,6 +1,11 @@
-import { css } from "@repo/ui/styled-system/css";
+import { css, cva } from "@repo/ui/styled-system/css";
 
-export const root = css({ display: "grid", gap: "3" });
+export const root = cva({
+  base: { display: "grid", gap: "3" },
+  variants: {
+    size: { full: {}, compact: { gap: "2", justifyItems: { base: "center", lg: "start" } } },
+  },
+});
 
 /** The badges, then the waitlist button; wrapping under each other on a phone. */
 export const badgeRow = css({
@@ -29,20 +34,15 @@ export const badge = css({ display: "flex" });
  * Both badges at 48px tall, 44px on a phone so they sit side by side (Apple's onscreen minimum is 40px, Google's 28px), keeping each one's
  * own shape. The artwork carries its own black and grey edge, so it reads on light and dark alike.
  */
-export const badgeImage = css({
-  display: "block",
-  height: { base: "44px", md: "48px" },
-  width: "auto",
+export const badgeImage = cva({
+  base: { display: "block", width: "auto" },
+  variants: {
+    size: {
+      full: { height: { base: "44px", md: "48px" } },
+      // Apple's onscreen minimum; the 12px gap is still more than a quarter of it.
+      compact: { height: "40px" },
+    },
+  },
 });
 
 export const availability = css({ margin: 0, textStyle: "body.sm", color: "text.secondary" });
-
-/** The stores' trademark credit: small and quiet, under the line that says when. */
-export const trademarks = css({
-  margin: 0,
-  maxWidth: "36rem",
-  textStyle: "body.sm",
-  fontSize: "xs",
-  lineHeight: "normal",
-  color: "text.muted",
-});

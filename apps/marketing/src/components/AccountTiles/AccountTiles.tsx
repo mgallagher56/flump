@@ -78,7 +78,6 @@ export const AccountTiles: FC<AccountTilesProps> = ({ tiles, netWorth }) => {
           <p className={s.totalFigure}>
             <CountUpFigure data-testid="account-tiles-net-worth" format="gbp100" value={netWorth} />
           </p>
-          <p className={s.caption}>What you have minus what you owe.</p>
         </div>
       </div>
     </div>

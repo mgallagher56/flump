@@ -126,26 +126,26 @@ describe("HomeJourney", () => {
     expect(links[0]?.getAttribute("href")).toBe("/preview");
   });
 
-  it("shows the path through the five areas as a numbered list, then the picture they make", () => {
+  it("shows the path through the five areas as a numbered list, then where you stand", () => {
     const host = serverDom();
     const path = host.querySelector("[data-journey-path]");
     expect(path?.tagName).toBe("OL");
     expect(path?.getAttribute("aria-label")).toBe("The five areas, in order");
     expect(Array.from(path?.querySelectorAll("li") ?? [], (li) => li.textContent)).toEqual([
-      "Your income",
-      "What goes out each month",
-      "What you owe",
-      "What you put by",
-      "Everything you have",
+      "Income",
+      "Outgoings",
+      "Debt and borrowing",
+      "Savings",
+      "Overall financial picture",
     ]);
     // Each arrow is decoration; the stylesheet hides the last one and every one below 64rem.
     expect(path?.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(5);
     const intro = host.querySelector("[data-journey-intro]");
     expect(Array.from(intro?.querySelectorAll("p") ?? [], (p) => p.textContent)).toEqual([
       "Five areas, one at a time, in the order money moves.",
-      "Then the picture they make.",
+      "Then where you stand.",
     ]);
-    expect(path?.nextElementSibling?.textContent).toBe("Then the picture they make.");
+    expect(path?.nextElementSibling?.textContent).toBe("Then where you stand.");
   });
 
   it("puts the scene in an aria-hidden stage, still in the server render, with the pause control in the intro", () => {

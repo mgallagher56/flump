@@ -8,7 +8,13 @@ import { FEATURES, FEATURES_INDEX } from "../../utils/featureAreas";
 import { MOBILE_APP } from "../../utils/mobileApp";
 import { mailto } from "../../utils/site";
 import { getAppUrl } from "../../utils/url";
-import { footerBottomRow, footerCompanyLine, footerSpacing } from "./Footer.styles";
+import {
+  footerBottom,
+  footerBottomRow,
+  footerCompanyLine,
+  footerSpacing,
+  footerTrademarks,
+} from "./Footer.styles";
 
 const renderLink: SiteFooterRenderLink = (link, className, children) => (
   <Link className={className} to={link.href}>
@@ -25,16 +31,21 @@ export const Footer: FC = () => {
     <SiteFooter
       blurb={`${TAGLINE}. A UK planner for your monthly picture, housing costs, debts and pension.`}
       bottom={
-        <div className={footerBottomRow()}>
-          <span
-            className={footerCompanyLine()}
-            data-placeholder={BUSINESS_DETAILS.legalName.isPlaceholder || undefined}
-          >
-            {companyLine(currentYear)}
-          </span>
-          <a className={siteFooterLink()} href={mailto(BUSINESS_DETAILS.supportEmail.value)}>
-            {BUSINESS_DETAILS.supportEmail.value}
-          </a>
+        <div className={footerBottom()}>
+          <div className={footerBottomRow()}>
+            <span
+              className={footerCompanyLine()}
+              data-placeholder={BUSINESS_DETAILS.legalName.isPlaceholder || undefined}
+            >
+              {companyLine(currentYear)}
+            </span>
+            <a className={siteFooterLink()} href={mailto(BUSINESS_DETAILS.supportEmail.value)}>
+              {BUSINESS_DETAILS.supportEmail.value}
+            </a>
+          </div>
+          {/* The stores' trademark credit for the App Store and Google Play badges, in the small
+              print of every page rather than under the badges (owner, 20 Dec 2026). */}
+          <p className={footerTrademarks()}>{MOBILE_APP.trademarks}</p>
         </div>
       }
       className={footerSpacing()}

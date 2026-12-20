@@ -30,6 +30,13 @@ export const footerSpacing = cva({
   },
 });
 
+export const footerBottom = cva({ base: { display: "grid", gap: "4" } });
+
+/** The stores' trademark credit: the smallest, quietest line in the footer. */
+export const footerTrademarks = cva({
+  base: { margin: "0", maxWidth: "48rem", fontSize: "xs", lineHeight: "normal" },
+});
+
 export const footerBottomRow = cva({
   base: { display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "4" },
 });
