@@ -134,6 +134,7 @@ function renderHtml(map: CopyMap): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flump copy map</title>
+<meta name="claude:search" content="A review page of every sentence, label and button text in the Flump website, web app and phone app, grouped by app, page and section. Search all copy, filter to words written in more than one place, and see where each is used. Like a copy deck or string inventory.">
 <style>${CSS}</style>
 </head>
 <body>
@@ -160,7 +161,9 @@ function renderHtml(map: CopyMap): string {
 
 const CSS = `
 :root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1b; --muted: #6b6a65; --line: #e3e0d8; --card: #fff; --accent: #2f6b4f; --tag: #e6f0ea; --tag2: #f3e7d3; }
-@media (prefers-color-scheme: dark) { :root { --bg: #141513; --fg: #ecebe6; --muted: #a3a29b; --line: #2c2d2a; --card: #1c1d1a; --accent: #7cc4a0; --tag: #22382d; --tag2: #3a3020; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg: #141513; --fg: #ecebe6; --muted: #a3a29b; --line: #2c2d2a; --card: #1c1d1a; --accent: #7cc4a0; --tag: #22382d; --tag2: #3a3020; } }
+:root[data-theme=dark] { color-scheme: dark; --bg: #141513; --fg: #ecebe6; --muted: #a3a29b; --line: #2c2d2a; --card: #1c1d1a; --accent: #7cc4a0; --tag: #22382d; --tag2: #3a3020; }
+:root[data-theme=light] { color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--fg); }
 header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); padding: 16px 24px; }
@@ -189,7 +192,7 @@ main h3 { font-size: 15px; margin: 20px 0 6px; color: var(--accent); }
 .uses { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
 .uses a { color: var(--accent); cursor: pointer; }
 .empty { color: var(--muted); }
-@media (max-width: 800px) { .layout { grid-template-columns: 1fr; } nav { position: static; max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); } }
+@media (max-width: 800px) { header { position: static; } .layout { grid-template-columns: 1fr; } nav { position: static; max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); } }
 `;
 
 const CLIENT_JS = `
@@ -215,6 +218,7 @@ const pageLabel = (key) => {
   if (!key.startsWith("p")) return "Not on a mapped page";
   const pg = D.pages[+key.slice(1)];
   if (pg.key === "marketing/feature-detail") return "Area pages (Accounts, Budget, Pay, Savings, Debt)";
+  if (pg.key === "marketing/home") return "Home";
   return pg.title.replace(/ [|] Flump$/, "");
 };
 const pageRoute = (key) => key.startsWith("p") ? D.pages[+key.slice(1)].route : "Strings in files no mapped page imports";
