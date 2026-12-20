@@ -103,6 +103,17 @@ export const FormulaSentence: Story = {
   args: { working: formulaWorking, defaultOpen: true },
 };
 
+/** A link line after the notes, to where the figure's inputs are kept. */
+export const WithFooter: Story = {
+  args: {
+    working: formulaWorking,
+    defaultOpen: true,
+    footer: <a href="#savings">View your savings accounts</a>,
+  },
+};
+
+export const WithFooterDark: Story = { ...WithFooter, globals: { theme: "dark" } };
+
 export const FormulaLines: Story = {
   args: { working: formulaLinesWorking, defaultOpen: true },
 };

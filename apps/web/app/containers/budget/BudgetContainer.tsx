@@ -8,6 +8,7 @@ import {
   BUDGET_ACCOUNT_LINK_CATEGORY,
   BUDGET_HOUSING_CATEGORY,
   budgetCategoryEntries,
+  budgetGoingOutTotal,
   budgetPageCategories,
   getUkTaxYearContext,
   HOUSING_ROW_NAME,
@@ -25,6 +26,7 @@ import {
   DebtHelpLink,
   EmptyState,
   InlineAlert,
+  Money,
   PageBody,
   PageHeader,
   TaxRatesStatusBanner,
@@ -37,12 +39,13 @@ import { useLoaderData, useRevalidator, useSearchParams } from "react-router";
 import { AccountLinkNotice } from "~/features/budget/components/AccountLinkNotice/AccountLinkNotice";
 import { AddCategoryModal } from "~/features/budget/components/AddCategoryModal/AddCategoryModal";
 import { BreathingRoom } from "~/features/budget/components/BreathingRoom/BreathingRoom";
-import { BreathingRoomBasis } from "~/features/budget/components/BreathingRoomBasis/BreathingRoomBasis";
 import { BudgetCategoryList } from "~/features/budget/components/BudgetCategoryList/BudgetCategoryList";
 import { BudgetEditor } from "~/features/budget/components/BudgetEditor/BudgetEditor";
 import { BudgetLinkNotice } from "~/features/budget/components/BudgetLinkNotice/BudgetLinkNotice";
 import { BudgetOverview } from "~/features/budget/components/BudgetOverview/BudgetOverview";
 import { BudgetSetupWizard } from "~/features/budget/components/BudgetSetupWizard/BudgetSetupWizard";
+import { GoingOutShareLabel } from "~/features/budget/components/GoingOutShareLabel/GoingOutShareLabel";
+import { goingOutShareWithAmount } from "~/features/budget/components/GoingOutShareLabel/GoingOutShareLabel.styles";
 import { RunwayCalculator } from "~/features/budget/components/RunwayCalculator/RunwayCalculator";
 import { linkedSourceText, pageBudgetEntries } from "~/features/budget/linkedEntries";
 import type { LinkableAccount } from "~/features/budget/linkedEntries";
@@ -158,8 +161,7 @@ const BudgetContainer: FC = () => {
     [customCategories, entries],
   );
 
-  // Months-of-cover scenario inputs (accounts counted, severance, cuts, dropped lines) are
-  // session-only: held here, cleared on reload, never saved and never read by the hero or strip.
+  // The estimate's inputs (a lump sum, a spending reduction) are session-only: held here, cleared on reload, never saved and never read by the hero or strip.
   const [runwayScenario, setRunwayScenario] = useState<RunwayScenario | null>(null);
   const runwayStepMarked = useRef(false);
   const handleScenarioChange = (next: RunwayScenario) => {
@@ -230,6 +232,8 @@ const BudgetContainer: FC = () => {
   // The rows the page lists: saved rows with the linked take-home and housing rows in place, so a
   // row and the figures it adds to agree (owner items 7 and 33b).
   const pageEntries = useMemo(() => pageBudgetEntries(entries, picture), [entries, picture]);
+  // What each entry's share is a share of: the total "Where your money goes" adds up.
+  const goingOut = useMemo(() => budgetGoingOutTotal(pageEntries), [pageEntries]);
   const linkedEntries = useMemo(() => pageEntries.filter((e) => e.linked), [pageEntries]);
 
   // Housing cost shows once: as the housing row in "Where your money goes". The row names the
@@ -569,17 +573,22 @@ const BudgetContainer: FC = () => {
                 value: null,
                 valueProps: { size: "sm" as const },
               }
-            : // One line per entry. A single entry is the row's own total, so it shows its name
-              // only: its figure would repeat the row's (P6).
-              figure.kind === "amount"
-              ? {
-                  id: e.id,
-                  label: e.name,
-                  secondary: linkedSourceText(e, linkableAccounts),
-                  value: figure.monthly,
-                  valueProps: { fractionDigits: 0, size: "sm" as const },
-                }
-              : { id: e.id, label: e.name, secondary: linkedSourceText(e, linkableAccounts) },
+            : // Every entry shows its figure and its share of going out (owner, 20 Dec 2026).
+              {
+                id: e.id,
+                label: e.name,
+                secondary: linkedSourceText(e, linkableAccounts),
+                valueDisplay: (
+                  <span className={goingOutShareWithAmount()}>
+                    <GoingOutShareLabel
+                      goingOut={goingOut}
+                      id={`budget-entry-share-${e.id}`}
+                      monthly={figure.monthly}
+                    />
+                    <Money fractionDigits={0} size="sm" value={figure.monthly} />
+                  </span>
+                ),
+              },
         )}
         label={`${getCategoryLabel(category)} entries`}
         noun={{ one: "entry", other: "entries" }}
@@ -624,7 +633,7 @@ const BudgetContainer: FC = () => {
         pageActions={addCommonItemsAction}
         // The page icon, empty or filled in; the empty state has none, so one is in view.
         illustration="onboarding"
-        subtitle="Your income, spending and how long your money lasts."
+        subtitle="Monthly income and spending, and how long your savings last."
         title="Your budget"
       />
 
@@ -738,14 +747,6 @@ const BudgetContainer: FC = () => {
               (collapsible sections spec, choice C). The zone only illustrates changes. */}
           {view === "budget" && !isBudgetEmpty && (
             <BreathingRoom
-              basis={
-                <BreathingRoomBasis
-                  accountDetails={normalizedAccountDetails}
-                  accounts={accountsWithBalances}
-                  entries={pageEntries}
-                  onEditEssentials={openEditor}
-                />
-              }
               figure={picture.monthsOfCover}
               whatIf={
                 <RunwayCalculator

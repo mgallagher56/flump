@@ -407,11 +407,9 @@ describe.each(NAMES)("persona %s: one figure, every surface", (name) => {
     if (fixture.accounts.length > 0) {
       expect(shown).toContain("netWorth");
     }
-    // The budget shows what is free after essentials under its hero, monthly to match "left
-    // over" (owner ruling 2026-11-15), which needs an income row. Follow-up: show it without one.
-    if (expected["safeToSpend.monthly"] !== null && expected["budget.surplus"] !== null) {
-      expect(shown).toContain("safeToSpend.monthly");
-    }
+    // The Budget page no longer shows safe to spend under its hero (owner, 20 Dec 2026): it read
+    // as a second "left over". Its weekly figure stays on the dashboard, checked above.
+    expect(shown).not.toContain("safeToSpend.monthly");
     if (expected.monthsOfCover !== null) {
       expect(shown).toContain("monthsOfCover");
     }

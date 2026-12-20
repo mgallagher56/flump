@@ -264,12 +264,12 @@ describe("breathing room's lines", () => {
     expect(laidOut(workings.liquidCash).result).toEqual(["Money to draw on", "£4,300"]);
   });
 
-  it("from a year, shows whole months rounded down", () => {
+  it("from a year, adds no rounding note (owner, 20 Dec 2026)", () => {
     // Worked by hand: 14,600 / 1,000 = 14.6, read as 1 year 2 months.
     const workings = cover([["Saver", "Saving", 14_600]], 1000);
     expect(laidOut(workings.months)).toMatchObject({
       result: ["Breathing room", "About 1 year 2 months"],
-      notes: ["Shown in whole months, rounded down.", NOTE],
+      notes: [NOTE],
     });
   });
 

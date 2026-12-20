@@ -1,14 +1,12 @@
 /**
  * Breathing room ("runway" and `monthsOfCover` in code) keeps nothing in the browser any more (E23). The saved
- * figure comes from the engine's financial picture; every calculator input, including which
- * accounts to count, is a session-only scenario input held in container memory.
+ * figure comes from the engine's financial picture; the estimate's two inputs are session-only
+ * scenario inputs held in container memory. Its accounts and income are the saved figure's own
+ * (owner, 20 Dec 2026), so it has no switches of its own.
  */
 
 /** Session-only scenario inputs. Never written to storage and never read by a headline. */
 export interface RunwayScenario {
-  includedAccounts?: Record<string, boolean>;
-  keptIncome: Record<string, boolean>;
-  keptExpenses: Record<string, boolean>;
   severanceLump: number;
   extraMonthlyCut: number;
 }

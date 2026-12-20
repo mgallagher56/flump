@@ -37,25 +37,24 @@ export default meta;
 type Story = StoryObj<typeof RunwayCalculator>;
 
 // The Storybook decorator renders light and dark side by side, so queries use the first match.
+/** The amount on a result row, in whole pounds. */
+const rowPounds = (row: Element | null | undefined) =>
+  Number((row?.querySelector("dd")?.textContent ?? "").replaceAll(/[^0-9]/g, ""));
+
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const more = canvas.getAllByRole("button", {
-      name: "Accounts and income in this illustration",
-    })[0];
-    if (!more) {
-      throw new Error("Accounts and income in this illustration missing");
+    // The estimate uses the saved figure's accounts and income: no switches (owner, 20 Dec 2026).
+    await expect(canvas.queryAllByRole("switch")).toHaveLength(0);
+    const spending = () => canvas.getAllByTestId("runway-spending")[0];
+    const before = rowPounds(spending());
+    const input = canvas.getAllByLabelText("Spending reduction")[0];
+    if (!input) {
+      throw new Error("Spending reduction missing");
     }
-    await userEvent.click(more);
-    const toggle = canvas.getAllByRole("switch", { name: "Monzo current" })[0] as
-      | HTMLInputElement
-      | undefined;
-    if (!toggle) {
-      throw new Error("Switch missing");
-    }
-    await expect(toggle.checked).toBe(true);
-    await userEvent.click(toggle);
-    await expect(toggle.checked).toBe(false);
+    await userEvent.type(input, "100");
+    // The spending line follows the reduction as it is typed.
+    await expect(rowPounds(spending())).toBe(before - 100);
   },
 };
 

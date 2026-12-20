@@ -41,6 +41,18 @@ export const Default: Story = { globals: { theme: "light" }, play };
 
 export const Dark: Story = { globals: { theme: "dark" }, play };
 
+/** Two rows: the figure is the first divided by the second (Budget's estimate). */
+const twoRowArgs = {
+  row: [
+    { label: "Money to draw on", value: <Money size="sm" value={4200} /> },
+    { label: "Essential spending a month", value: <Money size="sm" value={2800} /> },
+  ] as const,
+};
+
+export const TwoRows: Story = { globals: { theme: "light" }, args: twoRowArgs };
+
+export const TwoRowsDark: Story = { globals: { theme: "dark" }, args: twoRowArgs };
+
 const withTip = (
   <InfoTip term="Breathing room">
     Savings means the accounts you can draw on. The essentials are your essential spending and

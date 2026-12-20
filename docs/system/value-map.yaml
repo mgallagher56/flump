@@ -3371,7 +3371,7 @@ figures:
       - {
           surface: budget,
           path: apps/web/app/containers/budget/BudgetContainer.tsx,
-          note: "BudgetOverview, BudgetCategoryList, BreathingRoomBasis and RunwayCalculator call the same module's functions (E12 S10)",
+          note: "BudgetOverview, BudgetCategoryList (with goingOutShare) and RunwayCalculator call the same module's functions (E12 S10)",
         }
       - {
           surface: mobile-budget,
@@ -3874,16 +3874,12 @@ figures:
       }
     inputs: [salary, pension-rates, budget-entries, account-monthly-amount]
     shown_on:
-      - {
-          surface: budget,
-          path: apps/web/app/features/budget/components/BudgetOverview/BudgetOverview.tsx,
-        }
       - { surface: dashboard, path: apps/web/app/routes/_index.tsx }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
       - { surface: mobile-budget, path: apps/mobile/src/features/budget/useBudgetData.ts }
     links: [L34, L35, L36]
     verdict: holds
-    note: "One code path. Since audit slice 5 it starts from the budget's income, the figure left over starts from: the linked take-home line, or the income lines the person typed."
+    note: "One code path. Since audit slice 5 it starts from the budget's income, the figure left over starts from: the linked take-home line, or the income lines the person typed. Web's Budget page stopped showing it on 20 Dec 2026 (owner); the phone's Budget screen still does."
 
   - id: months-of-cover
     name: Breathing room (months of cover)

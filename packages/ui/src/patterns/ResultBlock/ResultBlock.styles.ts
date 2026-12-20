@@ -87,6 +87,8 @@ export const resultBlock = sva({
       borderTopStyle: "solid",
       borderTopColor: "border.subtle",
       textStyle: "body.sm",
+      // A second row sits under the first with no second rule, so the two read as one group.
+      "& + &": { marginTop: "0", paddingTop: "1", borderTopWidth: "0" },
     },
     rowLabel: { color: "text.secondary" },
     rowValue: {

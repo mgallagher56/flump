@@ -78,7 +78,6 @@
 | `account-balance`                 | `web.accounts.household-view`                                     | web/accounts                         | `/app/accounts`                |
 | `account-balance`                 | `web.accounts.net-worth-summary`                                  | web/accounts                         | `/app/accounts`                |
 | `account-balance`                 | `web.budget.breathing-room`                                       | web/budget                           | `/app/budget`                  |
-| `account-balance`                 | `web.budget.breathing-room-basis`                                 | web/budget                           | `/app/budget`                  |
 | `account-balance`                 | `web.budget.runway-calculator`                                    | web/budget                           | `/app/budget`                  |
 | `account-balance`                 | `web.dashboard.hero`                                              | web/dashboard                        | `/`                            |
 | `account-balance`                 | `web.dashboard.household-view`                                    | web/dashboard                        | `/`                            |
@@ -303,7 +302,6 @@
 | `account-type`                    | `web.account-detail.owner-page-link`                              | web/account-detail                   | `/app/accounts/:account`       |
 | `account-type`                    | `web.accounts.accounts-lists`                                     | web/accounts                         | `/app/accounts`                |
 | `account-type`                    | `web.accounts.household-view`                                     | web/accounts                         | `/app/accounts`                |
-| `account-type`                    | `web.budget.breathing-room-basis`                                 | web/budget                           | `/app/budget`                  |
 | `account-type`                    | `web.dashboard.check-in-row`                                      | web/dashboard                        | `/`                            |
 | `account-type`                    | `web.dashboard.household-view`                                    | web/dashboard                        | `/`                            |
 | `account-type`                    | `web.dashboard.net-worth-edit`                                    | web/dashboard                        | `/`                            |
@@ -348,7 +346,6 @@
 | `balance-history`                 | `web.account-detail.hero`                                         | web/account-detail                   | `/app/accounts/:account`       |
 | `balance-history`                 | `web.accounts.check-in-sheet`                                     | web/accounts                         | `/app/accounts`                |
 | `balance-history`                 | `web.accounts.net-worth-summary`                                  | web/accounts                         | `/app/accounts`                |
-| `balance-history`                 | `web.budget.breathing-room-basis`                                 | web/budget                           | `/app/budget`                  |
 | `balance-history`                 | `web.dashboard.check-in-row`                                      | web/dashboard                        | `/`                            |
 | `balance-history`                 | `web.dashboard.hero`                                              | web/dashboard                        | `/`                            |
 | `balance-history`                 | `web.history.account-changes-drawer`                              | web/history                          | `/app/accounts/history`        |
@@ -392,7 +389,6 @@
 | `budget-entries`                  | `mobile.sign-in.setup-checklist`                                  | mobile/sign-in                       | `/`                            |
 | `budget-entries`                  | `web.budget.account-link-notices`                                 | web/budget                           | `/app/budget`                  |
 | `budget-entries`                  | `web.budget.breathing-room`                                       | web/budget                           | `/app/budget`                  |
-| `budget-entries`                  | `web.budget.breathing-room-basis`                                 | web/budget                           | `/app/budget`                  |
 | `budget-entries`                  | `web.budget.category-list`                                        | web/budget                           | `/app/budget`                  |
 | `budget-entries`                  | `web.budget.editor`                                               | web/budget                           | `/app/budget`                  |
 | `budget-entries`                  | `web.budget.link-notice`                                          | web/budget                           | `/app/budget`                  |
@@ -1119,7 +1115,6 @@
 | `retirement-income`                 | `web.retirement.pot-chart`                                        | web/retirement                  | `/app/retirement`              |
 | `retirement-income`                 | `web.retirement.what-if-zone`                                     | web/retirement                  | `/app/retirement`              |
 | `safe-to-spend`                     | `mobile.mobile-budget.overview`                                   | mobile/mobile-budget            | `/budget`                      |
-| `safe-to-spend`                     | `web.budget.overview`                                             | web/budget                      | `/app/budget`                  |
 | `safe-to-spend`                     | `web.dashboard.sections-grid`                                     | web/dashboard                   | `/`                            |
 | `savings-goal-progress`             | `mobile.mobile-account-detail.savings-goals`                      | mobile/mobile-account-detail    | `/accounts/:id`                |
 | `savings-goal-progress`             | `mobile.mobile-savings.savings-goals`                             | mobile/mobile-savings           | `/savings`                     |

@@ -41,6 +41,28 @@ describe("ResultBlock", () => {
     expect(screen.getByRole("definition").textContent).toBe("£4,200");
   });
 
+  it("shows two supporting rows in order, each a term and its value", () => {
+    render(
+      <ResultBlock
+        figure="1.5 months"
+        label="Breathing room"
+        row={[
+          { label: "Money to draw on", value: "£4,200" },
+          { id: "spend", label: "Essential spending a month", value: "£2,800" },
+        ]}
+      />,
+    );
+    expect(screen.getAllByRole("term").map((t) => t.textContent)).toEqual([
+      "Money to draw on",
+      "Essential spending a month",
+    ]);
+    expect(screen.getAllByRole("definition").map((d) => d.textContent)).toEqual([
+      "£4,200",
+      "£2,800",
+    ]);
+    expect(screen.getByTestId("spend").tagName).toBe("DL");
+  });
+
   it("shows the prompt, never a zero, when the figure is not known", () => {
     const { container, rerender } = render(<ResultBlock figure={null} label="Breathing room" />);
     expect(container.querySelector('[data-slot="figure"]')).toBeNull();

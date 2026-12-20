@@ -25,21 +25,3 @@ export const inlineLink = cva({
 export const figure = cva({
   base: { fontVariantNumeric: "tabular-nums" },
 });
-
-/** FigureWorking trigger inside the dark-ink hero sub-line stays light for AA contrast. */
-export const heroWorkingButton = cva({
-  base: {
-    "&&": { color: "text.onHero" },
-    "&&:hover": { color: "text.onHero" },
-    "&&[data-state='open']": {
-      color: "text.onHero",
-      backgroundColor: "transparent",
-      outline: "1px solid currentColor",
-    },
-    // The trigger closes the sentence, so on touch it keeps its 44px target without the
-    // primitive's negative side margins pulling it over the full stop.
-    "@media (any-pointer: coarse)": {
-      "&&&": { marginInline: "0" },
-    },
-  },
-});

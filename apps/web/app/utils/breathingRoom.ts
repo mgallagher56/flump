@@ -17,6 +17,8 @@ export const BREATHING_ROOM_DESCRIPTION = "How long your savings would cover the
 export const BREATHING_ROOM_DETAIL =
   "Savings means the accounts you can draw on: your current, savings and investment accounts. The essentials are your essential spending and minimum debt payments.";
 export const MONEY_TO_DRAW_ON_LABEL = "Money to draw on";
+/** The estimate's second line: essential spending a month, less any spending reduction. */
+export const SPENDING_A_MONTH_LABEL = "Essential spending a month";
 
 export type { BreathingRoomWording } from "@flump/finance-engine";
 

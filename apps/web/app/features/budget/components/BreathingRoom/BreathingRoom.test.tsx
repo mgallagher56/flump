@@ -1,20 +1,9 @@
 import { figureKnown, figureUnknown } from "@flump/finance-engine";
-import type { EssentialCommitments, MonthsOfCover } from "@flump/finance-engine";
+import type { MonthsOfCover } from "@flump/finance-engine";
 import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { BreathingRoom } from "./BreathingRoom";
-
-/** Essential spending of £2,800 a month, with no debt or essential savings. */
-const commitments: EssentialCommitments = {
-  essentialsExcludingDebt: 2800,
-  accountMinimums: 0,
-  minimumsEstimated: false,
-  budgetDebtPayments: 0,
-  debtCommitment: 0,
-  total: 2800,
-  essentialSavings: 0,
-};
 
 const known = (months: number, liquidCash: number) =>
   figureKnown<MonthsOfCover>({
@@ -81,21 +70,34 @@ describe("BreathingRoom", () => {
     );
   });
 
-  it("says plainly where the figure comes from, with a link to Savings (owner item 31)", () => {
+  it("puts no source line or what-it-counts drawer under the card (owner, 20 Dec 2026)", () => {
     const { container } = render(<BreathingRoom figure={known(1.5, 4200)} />);
-    const source = screen.getByTestId("breathing-room-source");
-    // 4,200 / 2,800 = 1.5 months: the two figures the engine divided.
-    expect(source.textContent).toBe(
-      "From your savings of £4,200 and essentials of £2,800 a month. View your savings accounts",
-    );
+    fireEvent.click(screen.getByRole("button", { name: "How long your money lasts" }));
+    expect(screen.queryByTestId("breathing-room-source")).toBeNull();
+    expect(container.textContent).not.toContain("From your savings of");
+    expect(container.textContent).not.toContain("What Breathing room counts");
     expect(
-      container.querySelector('[data-figure="monthsOfCover.monthlyEssentials"]')?.textContent,
-    ).toBe("£2,800");
+      container.querySelector('[data-working-id="breathing-room-savings-working"]'),
+    ).toBeNull();
+    expect(
+      container.querySelector('[data-working-id="breathing-room-essentials-working"]'),
+    ).toBeNull();
   });
 
-  it("shows what it counts beside the result card", () => {
-    render(<BreathingRoom basis={<div id="basis">Basis</div>} figure={known(1.5, 4200)} />);
-    expect(screen.getByTestId("basis")).toBeDefined();
+  // The unit setup draws react-router's Link as its words, so the words are checked here; the
+  // story checks the link itself.
+  it("links to Savings from inside its info pop-up", async () => {
+    render(<BreathingRoom figure={known(1.5, 4200)} />);
+    expect(screen.queryByText("View your savings accounts")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "How breathing room is worked out" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("View your savings accounts")).toBeDefined();
+  });
+
+  it("links to Savings from its info tip while the figure is not known", async () => {
+    render(<BreathingRoom figure={figureUnknown(["budgetEssentials"], "not-set")} />);
+    fireEvent.click(screen.getByRole("button", { name: "About Breathing room" }));
+    expect(await screen.findByText(/View your savings accounts/)).toBeDefined();
   });
 
   it("shows no scene of its own: the page icon is the budget page's one illustration", () => {
@@ -124,50 +126,5 @@ describe("BreathingRoom", () => {
     render(<BreathingRoom figure={known(1.5, 4200)} />);
     expect(screen.getByRole("button", { name: "How breathing room is worked out" })).toBeDefined();
     expect(screen.queryByText(/minimum debt payments/)).toBeNull();
-  });
-
-  it("renders FigureWorking for breathing room, savings and essential spending when workings are provided", () => {
-    const figureWithWorkings = figureKnown<MonthsOfCover>({
-      months: 1.5,
-      liquidCash: 4200,
-      monthlyEssentials: 2800,
-      commitments,
-      workings: {
-        months: {
-          kind: "formula",
-          figureLabel: "breathing room",
-          sentence: "£4,200 savings ÷ £2,800 essentials = 1.5 months.",
-        },
-        liquidCash: {
-          kind: "sum",
-          figureLabel: "money to draw on",
-          parts: [{ labelKey: "s1", label: "Saver", sign: "+", amount: 4200 }],
-          total: 4200,
-        },
-        monthlyEssentials: {
-          kind: "sum",
-          figureLabel: "essential spending each month",
-          parts: [{ labelKey: "r1", label: "Rent", sign: "+", amount: 2800 }],
-          total: 2800,
-        },
-      },
-    });
-    render(<BreathingRoom figure={figureWithWorkings} />);
-    fireEvent.click(screen.getByRole("button", { name: "How long your money lasts" }));
-    expect(screen.getByRole("button", { name: "How breathing room is worked out" })).toBeDefined();
-    expect(
-      screen.getByRole("button", { name: "How money to draw on is worked out" }),
-    ).toBeDefined();
-    expect(
-      screen.getByRole("button", { name: "How essential spending each month is worked out" }),
-    ).toBeDefined();
-    const source = screen.getByTestId("breathing-room-source");
-    expect(source.querySelectorAll("button")).toHaveLength(0);
-    expect(
-      document.querySelector('[data-working-id="breathing-room-savings-working"]'),
-    ).not.toBeNull();
-    expect(
-      document.querySelector('[data-working-id="breathing-room-essentials-working"]'),
-    ).not.toBeNull();
   });
 });

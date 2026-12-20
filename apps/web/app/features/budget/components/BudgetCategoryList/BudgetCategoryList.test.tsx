@@ -183,8 +183,46 @@ describe("<BudgetCategoryList />", () => {
     );
     const housing = screen.getByTestId("budget-category-housing");
     expect(within(housing).getByText("Renting")).toBeDefined();
-    // Rows metaFor leaves alone show their name only.
-    expect(screen.getByTestId("budget-category-expenses").textContent).toBe("Expenses£400");
+    // Rows metaFor leaves alone show their name, share and amount only. Going out is 1,000 +
+    // 400 + 480 / 12 (= 40) = 1,440; 400 / 1,440 = 27.8%, so 28%.
+    expect(screen.getByTestId("budget-category-expenses").textContent).toBe(
+      "Expenses28% of going out, £400",
+    );
+  });
+
+  it("shows each row's share of going out beside its amount, in whole percent (owner, 20 Dec 2026)", () => {
+    customRender(<BudgetCategoryList {...props} />);
+    // Going out is 1,440 (see above). Housing 1,000 / 1,440 = 69.4%, so 69%; bills 40 / 1,440 =
+    // 2.8%, so 3%. Income is not going out, so it has no share.
+    expect(screen.getByTestId("budget-share-housing").textContent).toBe("69% of going out, ");
+    expect(screen.getByTestId("budget-share-expenses").textContent).toBe("28% of going out, ");
+    expect(screen.getByTestId("budget-share-bills").textContent).toBe("3% of going out, ");
+    expect(screen.getByTestId("budget-share-housing").className).toMatch(/tabular-nums/);
+  });
+
+  it('shows "<1%" for a category under half a percent of going out', () => {
+    customRender(
+      <BudgetCategoryList
+        {...props}
+        entries={[entry({ amount: 1000 }), entry({ id: "p", category: "pets", amount: 4 })]}
+      />,
+    );
+    // 4 / 1,004 = 0.4%, which rounds to 0.
+    expect(screen.getByTestId("budget-share-pets").textContent).toBe("<1% of going out, ");
+  });
+
+  it("shows no shares while a linked line is not set, as going out is then unknown", () => {
+    customRender(
+      <BudgetCategoryList
+        {...props}
+        entries={[
+          entry({ amount: 0, notSet: true }),
+          entry({ id: "g", category: "expenses", amount: 400 }),
+        ]}
+      />,
+    );
+    expect(screen.queryByTestId("budget-share-expenses")).toBeNull();
+    expect(screen.queryByTestId("budget-share-housing")).toBeNull();
   });
 
   it("makes a row a link with hrefFor, named in full, with no entries panel", () => {
@@ -199,7 +237,7 @@ describe("<BudgetCategoryList />", () => {
       />,
     );
     const housing = screen.getByRole("link", {
-      name: /^Housing\s*Mortgage\s*£1,000 a month, open the mortgage page$/,
+      name: /^Housing\s*Mortgage\s*69% of going out,\s*£1,000 a month, open the mortgage page$/,
     });
     expect(housing.getAttribute("href")).toBe("/app/mortgage");
     expect(housing.getAttribute("aria-expanded")).toBeNull();

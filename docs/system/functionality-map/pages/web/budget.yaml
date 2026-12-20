@@ -3,7 +3,7 @@ app: web
 route: /app/budget
 title: Your budget
 auth: required
-purpose: See what is left over each month and safe to spend, add common budget items with a setup wizard, edit income and spending lines and categories, link lines to saved take-home, housing or account amounts, mark essential items in Edit budget, and see breathing room with its runway what-if in one collapsible section. Its page help ends with "Ask about this page" (two preset AI ideas questions about the budget's own figures, "How can I improve my budget?" and "How could I make my budget easier to keep to?") only while the ask rollout flag, Off by default, and the budget area are on.
+purpose: See what is left over each month, money in and going out, each category's and entry's share of going out, add common budget items with a setup wizard, edit income and spending lines and categories, link lines to saved take-home, housing or account amounts, mark essential items in Edit budget, and see breathing room with its estimate of a lump sum or a spending reduction in one collapsible section. Its page help ends with "Ask about this page" (two preset AI ideas questions about the budget's own figures, "How can I improve my budget?" and "How could I make my budget easier to keep to?") only while the ask rollout flag, Off by default, and the budget area are on.
 route_file: apps/web/app/routes/app.budget.tsx
 
 sections:
@@ -28,7 +28,6 @@ sections:
       - account-monthly-amount
     figures_shown:
       - left-over
-      - safe-to-spend
       - take-home
       - budget-page
 
@@ -88,14 +87,6 @@ sections:
     figures_shown:
       - months-of-cover
       - budget-page
-
-  - id: breathing-room-basis
-    component: apps/web/app/features/budget/components/BreathingRoomBasis/BreathingRoomBasis.tsx
-    facts_read:
-      - account-balance
-      - account-type
-      - balance-history
-      - budget-entries
 
   - id: runway-calculator
     component: apps/web/app/features/budget/components/RunwayCalculator/RunwayCalculator.tsx

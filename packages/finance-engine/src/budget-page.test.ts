@@ -5,9 +5,11 @@ import {
   breathingRoomFixedReason,
   budgetCategoryEntries,
   budgetEntryShownMonthly,
+  budgetGoingOutTotal,
   budgetPageCategories,
   clampRunwayCut,
   clampRunwayLump,
+  goingOutShare,
   isBudgetEmpty,
   isIncomeCategory,
   isIncomeEntry,
@@ -247,12 +249,71 @@ describe("budgetCategoryEntries", () => {
     ]);
   });
 
-  it("shows the name only for a category's one entry, whose figure is the row's", () => {
+  it("shows a category's one entry with its own figure too (owner, 20 Dec 2026)", () => {
+    // Before, a lone entry showed its name only, so a lone "ISA / Investments" had no value.
     const only = row({ category: "pets", amount: 10 });
     expect(budgetCategoryEntries("pets", [only])).toEqual([
-      { entry: only, figure: { kind: "nameOnly" } },
+      { entry: only, figure: { kind: "amount", monthly: 10 } },
     ]);
     expect(budgetCategoryEntries("none", [only])).toEqual([]);
+  });
+});
+
+describe("budgetGoingOutTotal", () => {
+  it("adds every spending category, at the entry's monthly figure, leaving income out", () => {
+    // 600 + 52 x 30 / 12 (= 130) + 270 = 1,000; the 2,000 income is not going out.
+    expect(
+      budgetGoingOutTotal([
+        row({ category: "housing", amount: 600 }),
+        row({ category: "bills", amount: 30, frequency: "weekly" }),
+        row({ category: "savings", amount: 270 }),
+        row({ category: "income", amount: 2000, isIncome: true }),
+      ]),
+    ).toBe(1000);
+  });
+
+  it("is unknown while a linked line is not set, and 0 with no spending", () => {
+    expect(
+      budgetGoingOutTotal([
+        row({ category: "housing", amount: 0, notSet: true }),
+        row({ category: "bills", amount: 30 }),
+      ]),
+    ).toBeNull();
+    expect(budgetGoingOutTotal([row({ category: "income", amount: 10, isIncome: true })])).toBe(0);
+  });
+});
+
+describe("goingOutShare", () => {
+  it("rounds to a whole percent, halves up", () => {
+    // 250 / 1,000 = 25%.
+    expect(goingOutShare(250, 1000)).toEqual({ percent: 25, label: "25%" });
+    // 125 / 1,000 = 12.5%, a half, so 13%.
+    expect(goingOutShare(125, 1000)).toEqual({ percent: 13, label: "13%" });
+    // 124 / 1,000 = 12.4%, so 12%.
+    expect(goingOutShare(124, 1000)).toEqual({ percent: 12, label: "12%" });
+    // 1 / 200 = 0.5% exactly, a half, so 1% (not "<1%").
+    expect(goingOutShare(1, 200)).toEqual({ percent: 1, label: "1%" });
+  });
+
+  it('reads "<1%" for a share above £0 under half a percent, never 0%', () => {
+    // 4 / 1,000 = 0.4%, which rounds to 0.
+    expect(goingOutShare(4, 1000)).toEqual({ percent: 0, label: "<1%" });
+  });
+
+  it('reads ">99%" when it rounds to 100% but other spending exists, and 100% when it is all', () => {
+    // 996 / 1,000 = 99.6%, which rounds to 100 while £4 of other spending exists.
+    expect(goingOutShare(996, 1000)).toEqual({ percent: 100, label: ">99%" });
+    // 994 / 1,000 = 99.4%, so 99%.
+    expect(goingOutShare(994, 1000)).toEqual({ percent: 99, label: "99%" });
+    expect(goingOutShare(1000, 1000)).toEqual({ percent: 100, label: "100%" });
+  });
+
+  it("shows nothing for £0, an unknown total or a total of £0", () => {
+    expect(goingOutShare(0, 1000)).toBeNull();
+    expect(goingOutShare(-5, 1000)).toBeNull();
+    expect(goingOutShare(100, null)).toBeNull();
+    expect(goingOutShare(100, 0)).toBeNull();
+    expect(goingOutShare(Number.NaN, 1000)).toBeNull();
   });
 });
 
@@ -873,7 +934,7 @@ describe("selectBudgetPageFromRows", () => {
     expect(result.categories[1]?.entries.map((e) => [e.entry.id, e.figure, e.source])).toEqual([
       [
         "linked:savings:line",
-        { kind: "nameOnly" },
+        { kind: "amount", monthly: 300 },
         { kind: "fromAccount", link: "savings", accountName: "Stocks ISA" },
       ],
     ]);

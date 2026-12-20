@@ -97,17 +97,16 @@ export function selectMonthsOfCover(
   });
 }
 
-/** How the shown figure is rounded, so the division need not land on it exactly. */
+/**
+ * How the shown figure is rounded under a year, so the division need not land on it exactly. From
+ * a year it says nothing: "Shown in whole months, rounded down" was taken out (owner, 20 Dec 2026).
+ */
 function breathingRoomRoundingNote(months: number): Array<string> {
   if (describeBreathingRoom(months)?.leadIn !== "About") {
     return [];
   }
-  return [
-    // 11.75 to 11.9 round up to "About 1 year": that is still the nearest half month.
-    Math.round(Math.max(0, months) * 10) / 10 < 12
-      ? "Shown to the nearest half month."
-      : "Shown in whole months, rounded down.",
-  ];
+  // 11.75 to 11.9 round up to "About 1 year": that is still the nearest half month.
+  return Math.round(Math.max(0, months) * 10) / 10 < 12 ? ["Shown to the nearest half month."] : [];
 }
 
 /** The three breathing-room workings, from the figures `selectMonthsOfCover` has worked out. */
