@@ -47,6 +47,11 @@ export interface ReadyReceipt {
   uri: string;
   name: string;
   mimeType: ReceiptMimeType;
+  /**
+   * The picker's own copy the file was made from, when it is another file (an image drawn again
+   * as a JPEG). Both are in the cache folder and both go when the receipt is let go.
+   */
+  sourceUri?: string;
 }
 
 /** The file to upload, or why it cannot be (`kind` tells them apart). */
@@ -69,8 +74,45 @@ export interface ReceiptNative {
   openImage(uri: string): Promise<OpenedReceiptImage>;
   /** A file's size in bytes; null when the phone cannot say. */
   sizeOf(uri: string): Promise<number | null>;
-  /** Removes a file this made (a JPEG too large to send); never throws. */
+  /** Removes a file in the cache folder (a JPEG too large to send, a picked copy); never throws. */
   discard(uri: string): Promise<void>;
+}
+
+/**
+ * Removes files the receipt flow made, and only inside the app's cache folder: a URI anywhere else
+ * (the photo library's own file, the documents folder, a `..` out of the cache) is refused, so a
+ * picker that hands back an original can never lead to its deletion. Never throws.
+ */
+export function createCacheDiscard(
+  files: Pick<ExportFiles, "cacheDirectory" | "remove">,
+): (uri: string) => Promise<void> {
+  return async (uri) => {
+    const root = files.cacheDirectory;
+    if (!root) {
+      return;
+    }
+    const base = root.endsWith("/") ? root : `${root}/`;
+    const climbs = /(^|[/\\])(\.|%2e){2}([/\\]|$)/i.test(uri.slice(base.length));
+    if (!uri.startsWith(base) || uri.length === base.length || climbs) {
+      return;
+    }
+    try {
+      await files.remove(uri);
+    } catch {
+      // Swept on the next launch, sign-out or deletion.
+    }
+  };
+}
+
+/** Lets go of a chosen receipt: the file to upload and the picker's copy it was made from. */
+export async function discardReceiptFiles(
+  file: Pick<ReadyReceipt, "uri" | "sourceUri">,
+  discard: (uri: string) => Promise<void>,
+): Promise<void> {
+  await discard(file.uri);
+  if (file.sourceUri && file.sourceUri !== file.uri) {
+    await discard(file.sourceUri);
+  }
 }
 
 /** The name a picked image goes by: its own, or "receipt.jpg" for a camera photo with none. */
@@ -79,12 +121,40 @@ const imageName = (picked: PickedReceipt) => picked.name ?? "receipt.jpg";
 const isReceiptType = (type: string | null): type is ReceiptMimeType =>
   RECEIPT_MIME_TYPES.some((known) => known === type);
 
-/** Gets a picked file ready to upload, refusing what web refuses, in web's words. */
+/**
+ * Photos the phone can open but the contract does not list: iPhone photos and files are HEIC.
+ * They are only ever input to the redraw (every image goes up as a JPEG), so the contract's
+ * `RECEIPT_MIME_TYPES` stays as the backend's list of what is stored.
+ */
+const PHONE_ONLY_IMAGE_TYPES = ["image/heic", "image/heif"] as const;
+
+/** What the file picker offers: the stored types and the phone-only photo types. */
+export const RECEIPT_PICKER_TYPES: ReadonlyArray<string> = [
+  ...RECEIPT_MIME_TYPES,
+  ...PHONE_ONLY_IMAGE_TYPES,
+];
+
+const isPhoneOnlyImageType = (type: string | null) =>
+  PHONE_ONLY_IMAGE_TYPES.some((known) => known === type);
+
+/**
+ * Gets a picked file ready to upload, refusing what web refuses, in web's words. A refused file's
+ * picker copy is removed here; a ready one is removed by whoever lets go of it
+ * (`discardReceiptFiles`).
+ */
 export async function prepareReceipt(
   picked: PickedReceipt,
   native: ReceiptNative,
 ): Promise<PreparedReceipt> {
-  if (!isReceiptType(picked.mimeType)) {
+  const prepared = await prepareFile(picked, native);
+  if (prepared.kind === "refused") {
+    await native.discard(picked.uri);
+  }
+  return prepared;
+}
+
+async function prepareFile(picked: PickedReceipt, native: ReceiptNative): Promise<PreparedReceipt> {
+  if (!isReceiptType(picked.mimeType) && !isPhoneOnlyImageType(picked.mimeType)) {
     return { kind: "refused", error: RECEIPT.typeError };
   }
   const isPdf = picked.mimeType === "application/pdf";
@@ -115,7 +185,12 @@ export async function prepareReceipt(
       if (bytes === null || bytes <= RECEIPT_MAX_IMAGE_BYTES) {
         return {
           kind: "ready",
-          file: { uri: jpeg.uri, name: receiptJpegName(name), mimeType: "image/jpeg" },
+          file: {
+            uri: jpeg.uri,
+            name: receiptJpegName(name),
+            mimeType: "image/jpeg",
+            sourceUri: picked.uri,
+          },
         };
       }
       await native.discard(jpeg.uri);
@@ -305,6 +380,8 @@ export interface ReceiptDevice {
   download(id: string, mimeType: string | null): Promise<ReceiptDownload>;
   /** Removes a downloaded receipt (the viewer closed). */
   discard(uri: string): Promise<void>;
+  /** Removes a chosen receipt's file and the picker's copy it came from (never outside the cache). */
+  discardChosen(file: Pick<ReadyReceipt, "uri" | "sourceUri">): Promise<void>;
   /** "Open": hands a downloaded receipt to the share sheet. */
   open(uri: string, mimeType: string | null): Promise<"shared" | "failed">;
 }

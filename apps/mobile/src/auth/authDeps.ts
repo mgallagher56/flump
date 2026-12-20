@@ -269,7 +269,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
       clientHeader: `mobile/${version} (${platform})`,
     }),
     deleteAccount: createDeleteAccount(deletionApi),
-    resetFinancialData: createResetFinancialData(deletionApi),
+    resetFinancialData: createResetFinancialData(deletionApi, () => sweepExports(files)),
   };
   const receipts = createReceiptDevice({
     uploadApi,

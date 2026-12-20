@@ -6,7 +6,7 @@
  *
  * Where the file lives: an `exports` folder in the app's cache folder (left out of backups), never
  * shared storage. It is deleted when the share sheet closes, whether or not it was shared, and the
- * whole folder (with expo-print's `Print` folder) is swept on launch, sign-out and deletion
+ * whole folder (with expo-print's `Print` folder and the receipt folders) is swept on launch, sign-out and deletion
  * (`sweepExports`). The files and the share sheet are injected (`deviceFiles.ts` gives the real
  * ones), so every path is tested on Node.
  */
@@ -24,6 +24,13 @@ export const PRINT_FOLDER = "Print";
  * documents folder. The file goes when the viewer closes; the folder is swept with `exports`.
  */
 export const RECEIPT_FOLDER = "receipts";
+/**
+ * Where the pickers and expo-image-manipulator keep a receipt's files in the cache folder: the
+ * picked copy (`ImagePicker`, `DocumentPicker`) and the image drawn again as a JPEG
+ * (`ImageManipulator`). Each is let go when its receipt is, and the folders are swept as a net.
+ * Nothing else in the app uses these modules.
+ */
+const RECEIPT_PICKER_FOLDERS = ["ImagePicker", "DocumentPicker", "ImageManipulator"] as const;
 
 /** The server's name for the file (`exportFileName` in the backend), checked before it is used. */
 const SERVER_FILE_NAME = /filename="(flump-export-\d{4}-\d{2}-\d{2}\.json)"/i;
@@ -94,7 +101,8 @@ function exportFolder(files: Pick<ExportFiles, "cacheDirectory">): string | null
 
 /**
  * Deletes every export file left in the cache folder: the `exports` folder, expo-print's `Print`
- * folder (an invoice PDF left by a crash) and the `receipts` folder (a viewed receipt). Never throws.
+ * folder (an invoice PDF left by a crash), the `receipts` folder (a viewed receipt) and the pickers'
+ * and image manipulator's folders (a receipt picked or made smaller). Never throws.
  */
 export async function sweepExports(
   files: Pick<ExportFiles, "cacheDirectory" | "remove">,
@@ -107,6 +115,7 @@ export async function sweepExports(
     folder,
     `${files.cacheDirectory}${PRINT_FOLDER}/`,
     `${files.cacheDirectory}${RECEIPT_FOLDER}/`,
+    ...RECEIPT_PICKER_FOLDERS.map((name) => `${files.cacheDirectory}${name}/`),
   ]) {
     try {
       await files.remove(target);

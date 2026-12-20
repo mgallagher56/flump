@@ -28,6 +28,39 @@ describe("createResetFinancialData", () => {
     ]);
   });
 
+  const RESET_ANSWER = {
+    success: true,
+    message: "Financial data has been reset",
+    profile: { onboardingCompleted: false, updatedAt: "2026-12-06T12:00:00.000Z" },
+  };
+
+  it("clears what the phone kept once the reset landed, and still reports the reset if that fails", async () => {
+    const api = fakeApi({ "POST /user-profile/reset-financial-data": () => RESET_ANSWER });
+    const afterReset = jest.fn(async () => {
+      throw new Error("busy");
+    });
+    await expect(createResetFinancialData(api.client, afterReset)()).resolves.toMatchObject({
+      status: "reset",
+    });
+    expect(afterReset).toHaveBeenCalledTimes(1);
+    await expect(
+      createResetFinancialData(api.client, () => {
+        throw new Error("sync");
+      })(),
+    ).resolves.toMatchObject({ status: "reset" });
+  });
+
+  it("leaves what the phone kept alone when the reset did not land", async () => {
+    const api = fakeApi({
+      "POST /user-profile/reset-financial-data": failing(500, "server"),
+    });
+    const afterReset = jest.fn(async () => undefined);
+    await expect(createResetFinancialData(api.client, afterReset)()).resolves.toEqual({
+      status: "failed",
+    });
+    expect(afterReset).not.toHaveBeenCalled();
+  });
+
   it("ignores extra fields from a newer backend on success", async () => {
     const api = fakeApi({
       "POST /user-profile/reset-financial-data": () => ({

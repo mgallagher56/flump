@@ -3,7 +3,7 @@ import {
   SUPPORTED_UK_TAX_YEARS,
 } from "@flump/finance-engine/self-assessment";
 import type { TaxSource } from "@flump/finance-engine/self-assessment";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { FIX_FIELDS } from "../../copy/accountForms";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
@@ -105,6 +105,12 @@ export interface TaxRecordFormProps {
    * smaller). Without it the form has no receipt part (a build without the pickers).
    */
   pickReceipt?: (source: ReceiptSource) => Promise<ReceiptPick>;
+  /**
+   * Removes a chosen file and the picker's copy it was made from. The form calls it when a chosen
+   * file is replaced or removed, a pick ends after the form is gone or a newer pick won, and when
+   * the form closes (a file already sent is removed by the screen too; removing twice is fine).
+   */
+  discardReceipt?: (file: ReadyReceipt) => void;
   /** Opens the stored receipt's viewer ("View receipt"). */
   onViewReceipt?: () => void;
   /** A save or delete is running: the buttons say so and ignore presses. */
@@ -159,6 +165,7 @@ export function TaxRecordForm({
   elsewhere = [],
   savedReceipt = null,
   pickReceipt,
+  discardReceipt,
   onViewReceipt,
   saving = false,
   error = null,
@@ -190,6 +197,30 @@ export function TaxRecordForm({
   const [receiptError, setReceiptError] = useState<string | null>(null);
   // A newer pick wins: an older one still shrinking is dropped when it ends (web's `receiptPick`).
   const receiptPick = useRef(0);
+  // The file the person chose, whatever the state shows: what is let go when it goes or the form does.
+  const chosen = useRef<ReadyReceipt | null>(null);
+  const discardRef = useRef(discardReceipt);
+  useEffect(() => {
+    discardRef.current = discardReceipt;
+  }, [discardReceipt]);
+  useEffect(
+    () => () => {
+      // Closed without a result to use: a pick still shrinking is dropped, the chosen file goes.
+      receiptPick.current += 1;
+      if (chosen.current) {
+        discardRef.current?.(chosen.current);
+        chosen.current = null;
+      }
+    },
+    [],
+  );
+  const holdChosen = (file: ReadyReceipt | null) => {
+    const previous = chosen.current;
+    chosen.current = file;
+    if (previous) {
+      discardReceipt?.(previous);
+    }
+  };
   const set = <K extends keyof TaxRecordDraft>(key: K, value: TaxRecordDraft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
 
@@ -247,12 +278,17 @@ export function TaxRecordForm({
       result = { kind: "refused", error: RECEIPT.imageReadError };
     }
     if (current !== receiptPick.current) {
+      // A newer pick won, the file was removed or the form closed: nothing uses this file.
+      if (result.kind === "ready") {
+        discardReceipt?.(result.file);
+      }
       return;
     }
     setPreparing(false);
     if (result.kind === "refused") {
       setReceiptError(result.error);
     } else if (result.kind === "ready") {
+      holdChosen(result.file);
       setReceipt({ kind: "chosen", file: result.file });
     }
   };
@@ -261,6 +297,7 @@ export function TaxRecordForm({
     receiptPick.current += 1;
     setPreparing(false);
     setReceiptError(null);
+    holdChosen(null);
     setReceipt({ kind: "none", cleared: savedReceipt !== null });
   };
 

@@ -44,6 +44,7 @@ const FILE: ReadyReceipt = {
   uri: "file:///cache/manipulated/1.jpg",
   name: "ink & toner.jpg",
   mimeType: "image/jpeg",
+  sourceUri: "file:///cache/ImagePicker/1.heic",
 };
 
 const BYTES = new Blob(["jpeg"]);
@@ -66,6 +67,7 @@ async function setUp(routes: Parameters<typeof fakeApi>[0]) {
     prepare: jest.fn(),
     download: jest.fn(),
     discard: jest.fn(),
+    discardChosen: jest.fn(async () => undefined),
     open: jest.fn(),
   };
   let writes: TaxRecordWrites | undefined;
@@ -124,6 +126,54 @@ describe("uploadReceipt", () => {
       receiptFilename: "ink & toner.jpg",
       updatedAt: AFTER,
     });
+  });
+
+  it("removes the file and the picker's copy once the upload is saved", async () => {
+    const { device, writes } = await setUp({
+      [`PUT /tax-records/${ID}/receipt`]: () => ({ ...RECORD, hasReceipt: true, updatedAt: AFTER }),
+    });
+    await act(async () => {
+      await writes.uploadReceipt(ID, FILE);
+    });
+    expect(device.discardChosen).toHaveBeenCalledTimes(1);
+    expect(device.discardChosen).toHaveBeenCalledWith(FILE);
+  });
+
+  it.each([
+    ["a failure", 500, "internal_error"],
+    ["a Plus refusal", 403, "plus_required"],
+  ])("removes the file and the picker's copy after %s", async (_name, status, code) => {
+    const { device, writes } = await setUp({
+      [`PUT /tax-records/${ID}/receipt`]: () => fail("client", status, code),
+    });
+    await act(async () => {
+      await writes.uploadReceipt(ID, FILE);
+    });
+    expect(device.discardChosen).toHaveBeenCalledTimes(1);
+    expect(device.discardChosen).toHaveBeenCalledWith(FILE);
+  });
+
+  it("removes the files when the bytes cannot be read, and still answers with an error", async () => {
+    const { device, writes } = await setUp({});
+    jest.mocked(device.bytesOf).mockRejectedValueOnce(new Error("gone"));
+    let result: unknown;
+    await act(async () => {
+      result = await writes.uploadReceipt(ID, FILE);
+    });
+    expect(result).toMatchObject({ kind: "error" });
+    expect(device.discardChosen).toHaveBeenCalledWith(FILE);
+  });
+
+  it("answers as it did when removing the files fails", async () => {
+    const { device, writes } = await setUp({
+      [`PUT /tax-records/${ID}/receipt`]: () => ({ ...RECORD, hasReceipt: true, updatedAt: AFTER }),
+    });
+    jest.mocked(device.discardChosen).mockRejectedValueOnce(new Error("busy"));
+    let result: unknown;
+    await act(async () => {
+      result = await writes.uploadReceipt(ID, FILE);
+    });
+    expect(result).toEqual({ kind: "saved" });
   });
 
   it.each([

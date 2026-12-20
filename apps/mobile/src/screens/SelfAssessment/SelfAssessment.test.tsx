@@ -4,7 +4,7 @@ import type { TaxRecordDto } from "@flump/api-contract";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import * as Crypto from "expo-crypto";
 import type { ReactElement } from "react";
-import { Alert, Linking, StyleSheet } from "react-native";
+import { AccessibilityInfo, Alert, Linking, ScrollView, StyleSheet } from "react-native";
 import { OFFLINE_HEADING } from "../../copy/auth";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { fail, fakeApi, fakePage, testQueryClient, withApi } from "../../data/fakeApi";
@@ -691,6 +691,7 @@ describe("SelfAssessment", () => {
           uri: "file:///cache/receipts/receipt-1.pdf",
         })),
         discard: jest.fn(async () => undefined),
+        discardChosen: jest.fn(async () => undefined),
         open: jest.fn(async () => "shared" as const),
         ...over,
       });
@@ -770,6 +771,131 @@ describe("SelfAssessment", () => {
         expect(screen.getByTestId("self-assessment-receipt-notice")).toHaveTextContent(
           "We saved the record but not the receipt, because this file would take you past your receipt space. Remove a receipt you no longer need, then try again.",
         );
+      });
+
+      it.each([
+        [
+          "a failed upload",
+          () => fail("client", 409, "receipt_allowance_full"),
+          "We saved the record but not the receipt, because this file would take you past your receipt space. Remove a receipt you no longer need, then try again.",
+        ],
+        [
+          "the Plus note",
+          () => fail("client", 403, "plus_required"),
+          "We saved the record without the receipt. You have attached 20 receipts this tax year, the most on Flump. Flump Plus has no limit.",
+        ],
+      ])(
+        "after %s the notice is announced to a screen reader and the page scrolls up to it",
+        async (_name, answer, words) => {
+          const announce = jest
+            .spyOn(AccessibilityInfo, "announceForAccessibility")
+            .mockImplementation(() => {});
+          const scrollTo = jest
+            .spyOn(ScrollView.prototype, "scrollTo")
+            .mockImplementation(() => {});
+          const uploadApi = fakeApi({ [`PUT /tax-records/${IDS.trading}/receipt`]: answer });
+          const api = fakeApi(
+            routesFor({
+              records: [withReceipt],
+              overrides: {
+                [`PATCH /tax-records/${IDS.trading}`]: () => ({
+                  ...withReceipt,
+                  updatedAt: "2026-11-20T12:05:00.000Z",
+                }),
+              },
+            }),
+          );
+          await selfAssessment(api, { receipts: device({ uploadApi: uploadApi.client }) });
+          await openTradingRecord();
+          await user().press(screen.getByTestId("tax-record-form-receipt-replace"));
+          await user().press(screen.getByTestId("tax-record-form-receipt-photos"));
+          expect(await screen.findByText("till.jpg")).toBeOnTheScreen();
+          announce.mockClear();
+          scrollTo.mockClear();
+          await user().press(screen.getByTestId("tax-record-form-save"));
+          await settle();
+          expect(screen.getByTestId("self-assessment-receipt-notice")).toHaveTextContent(words);
+          expect(announce.mock.calls.filter(([said]) => said === words)).toHaveLength(1);
+          expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+        },
+      );
+
+      it("a receipt that saves leaves no notice to announce", async () => {
+        const announce = jest
+          .spyOn(AccessibilityInfo, "announceForAccessibility")
+          .mockImplementation(() => {});
+        announce.mockClear();
+        const uploadApi = fakeApi({
+          [`PUT /tax-records/${IDS.trading}/receipt`]: () => ({
+            ...withReceipt,
+            updatedAt: "2026-11-20T12:06:00.000Z",
+          }),
+        });
+        const api = fakeApi(
+          routesFor({
+            records: [withReceipt],
+            overrides: {
+              [`PATCH /tax-records/${IDS.trading}`]: () => ({
+                ...withReceipt,
+                updatedAt: "2026-11-20T12:05:00.000Z",
+              }),
+            },
+          }),
+        );
+        await selfAssessment(api, { receipts: device({ uploadApi: uploadApi.client }) });
+        await openTradingRecord();
+        await user().press(screen.getByTestId("tax-record-form-receipt-replace"));
+        await user().press(screen.getByTestId("tax-record-form-receipt-photos"));
+        expect(await screen.findByText("till.jpg")).toBeOnTheScreen();
+        await user().press(screen.getByTestId("tax-record-form-save"));
+        await settle();
+        expect(uploadApi.calls).toHaveLength(1);
+        expect(screen.queryByTestId("self-assessment-receipt-notice")).toBeNull();
+        // Only the saved toast speaks: no receipt notice.
+        expect(announce.mock.calls).toEqual([["Saved"]]);
+      });
+
+      it("removes the chosen file and the picker's copy once the upload ends, and again when the sheet closes", async () => {
+        const uploadApi = fakeApi({
+          [`PUT /tax-records/${IDS.trading}/receipt`]: () => fail("client", 500, "internal_error"),
+        });
+        const receipts = device({ uploadApi: uploadApi.client });
+        const api = fakeApi(
+          routesFor({
+            records: [withReceipt],
+            overrides: {
+              [`PATCH /tax-records/${IDS.trading}`]: () => ({
+                ...withReceipt,
+                updatedAt: "2026-11-20T12:05:00.000Z",
+              }),
+            },
+          }),
+        );
+        await selfAssessment(api, { receipts });
+        await openTradingRecord();
+        await user().press(screen.getByTestId("tax-record-form-receipt-replace"));
+        await user().press(screen.getByTestId("tax-record-form-receipt-photos"));
+        expect(await screen.findByText("till.jpg")).toBeOnTheScreen();
+        expect(receipts.discardChosen).not.toHaveBeenCalled();
+        await user().press(screen.getByTestId("tax-record-form-save"));
+        await settle();
+        expect(screen.queryByTestId("tax-record-sheet")).toBeNull();
+        expect(receipts.discardChosen).toHaveBeenCalledWith(READY_FILE);
+      });
+
+      it("removes the chosen file when the sheet is cancelled without saving", async () => {
+        const receipts = device();
+        const api = fakeApi(routesFor({ records: [withReceipt] }));
+        await selfAssessment(api, { receipts });
+        await openTradingRecord();
+        await user().press(screen.getByTestId("tax-record-form-receipt-replace"));
+        await user().press(screen.getByTestId("tax-record-form-receipt-photos"));
+        expect(await screen.findByText("till.jpg")).toBeOnTheScreen();
+        await user().press(screen.getByTestId("tax-record-form-cancel"));
+        await settle();
+        expect(screen.queryByTestId("tax-record-sheet")).toBeNull();
+        expect(receipts.discardChosen).toHaveBeenCalledTimes(1);
+        expect(receipts.discardChosen).toHaveBeenCalledWith(READY_FILE);
       });
     });
 

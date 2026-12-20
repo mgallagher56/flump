@@ -124,6 +124,8 @@ const MOBILE_ONLY = new Set([
   "RECEIPT.cameraDenied",
   "RECEIPT.viewFailed",
   "RECEIPT.openFailed",
+  // The viewer's spinner label while the stored receipt downloads.
+  "RECEIPT.gettingReceipt",
   // Web's Plus sentence, built from its allowance: pinned whole to PLUS_PROMPT_MESSAGE below.
   "RECEIPT.plusNote",
 ]);

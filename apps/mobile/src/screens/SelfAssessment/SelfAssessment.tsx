@@ -338,6 +338,20 @@ export interface ReceiptNotice {
   message: string;
 }
 
+/**
+ * The notice shows after the sheet closes, at the top of a page that may be scrolled away: a screen
+ * reader is told what it says, and the page scrolls up to it. Each save sets a new notice object,
+ * so the same words are read again.
+ */
+export function useReceiptNoticeShown(notice: ReceiptNotice | null, show: () => void) {
+  useEffect(() => {
+    if (notice) {
+      AccessibilityInfo.announceForAccessibility(notice.message);
+      show();
+    }
+  }, [notice, show]);
+}
+
 /** "Saved", with a count so the same words are read again. */
 interface ToastState {
   message: string;
@@ -389,6 +403,7 @@ function Ready({
       onMessage();
     }
   }, [toast, onMessage]);
+  useReceiptNoticeShown(receiptNotice, onMessage);
   const openAdd = (source: TaxSource, type: "income" | "expense") =>
     setSheet({ mode: "add", source, type, requestKey: Crypto.randomUUID() });
   const intro = useSectionIntroProfile();
@@ -505,6 +520,8 @@ function Ready({
         <InlineAlert
           tone={receiptNotice.tone}
           message={receiptNotice.message}
+          // Said by `useReceiptNoticeShown` on both platforms, after the saved toast, so once.
+          announce={false}
           testID="self-assessment-receipt-notice"
         />
       ) : null}
@@ -1141,6 +1158,7 @@ export function RecordSheet({
                 : null
             }
             pickReceipt={pickReceipt}
+            discardReceipt={receipts ? (file) => void receipts.discardChosen(file) : undefined}
             onViewReceipt={receipts ? () => void viewReceipt() : undefined}
             saving={saving}
             error={error}

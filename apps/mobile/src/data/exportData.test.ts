@@ -293,6 +293,20 @@ describe("sweepExports", () => {
     expect(fs.remove).toHaveBeenCalledWith(`${CACHE}Print/`);
   });
 
+  it("removes the pickers' and the image manipulator's folders, which hold receipt files", async () => {
+    const fs = memoryFiles([]);
+    fs.files.add(`${CACHE}ImagePicker/photo.heic`);
+    fs.files.add(`${CACHE}DocumentPicker/invoice.pdf`);
+    fs.files.add(`${CACHE}ImageManipulator/receipt.jpg`);
+    fs.files.add(`${CACHE}receipts/receipt-1.pdf`);
+    fs.files.add(`${CACHE}other-app-cache.bin`);
+    await sweepExports(fs);
+    expect([...fs.files]).toEqual([`${CACHE}other-app-cache.bin`]);
+    for (const folder of ["ImagePicker", "DocumentPicker", "ImageManipulator"]) {
+      expect(fs.remove).toHaveBeenCalledWith(`${CACHE}${folder}/`);
+    }
+  });
+
   it("never throws, and a failure on one folder still sweeps the other", async () => {
     const fs = memoryFiles([]);
     fs.files.add(`${CACHE}${PRINT_FOLDER}/left.pdf`);

@@ -66,7 +66,7 @@ export function TaxReceiptViewer({
         <View style={styles.preview}>
           {uri === null ? (
             <ActivityIndicator
-              accessibilityLabel={RECEIPT.preparing}
+              accessibilityLabel={RECEIPT.gettingReceipt}
               color={theme.colors["text.secondary"]}
               testID={`${testID}-loading`}
             />
