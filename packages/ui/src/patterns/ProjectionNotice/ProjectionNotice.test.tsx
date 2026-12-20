@@ -8,6 +8,7 @@ import {
   PROJECTION_NOTICE_TEXT,
   ProjectionNotice,
 } from "./ProjectionNotice";
+import { projectionNoticeChevron, projectionNoticeToggle } from "./ProjectionNotice.styles";
 
 describe("ProjectionNotice", () => {
   it("collapsed: shows the short line and the button, not the rest", () => {
@@ -37,6 +38,20 @@ describe("ProjectionNotice", () => {
     fireEvent.click(button);
     expect(button.getAttribute("aria-expanded")).toBe("false");
     expect(notice.textContent).not.toContain(PROJECTION_NOTICE_REST);
+  });
+
+  it("reads as a disclosure toggle with a turning chevron, not a link", () => {
+    render(<ProjectionNotice />);
+    const button = screen.getByRole("button", { name: PROJECTION_NOTICE_MORE_LABEL });
+    expect(button.getAttribute("data-variant")).toBeNull();
+    expect(button.className).toBe(projectionNoticeToggle());
+    const chevron = button.querySelector('[aria-hidden="true"]');
+    expect(chevron?.className).toBe(projectionNoticeChevron());
+    expect(chevron?.querySelector("svg")).not.toBeNull();
+    // The chevron turns while the button says it is open.
+    expect(projectionNoticeChevron.raw()["[aria-expanded='true'] > &"]).toEqual({
+      transform: "rotate(180deg)",
+    });
   });
 
   it("exposes data-notice so page tests can count it", () => {

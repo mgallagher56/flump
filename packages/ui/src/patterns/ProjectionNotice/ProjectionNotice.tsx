@@ -1,13 +1,15 @@
 import { Info } from "@flump/icons/web";
+import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
-import { Button } from "../../primitives/Button/Button";
 import { Icon } from "../../primitives/Icon/Icon";
 import {
   projectionNotice,
   projectionNoticeIcon,
+  projectionNoticeChevron,
   projectionNoticeText,
+  projectionNoticeToggle,
 } from "./ProjectionNotice.styles";
 
 /**
@@ -76,16 +78,21 @@ export const ProjectionNotice: FC<ProjectionNoticeProps> = ({ children, lead, cl
         {children ?? (
           <>
             {PROJECTION_NOTICE_SHORT_TEXT}{" "}
-            <Button
+            {/* A disclosure toggle with a turning chevron, not a link (owner, 20 December 2026:
+                it read as a link to another page). */}
+            <button
               aria-controls={restId}
               aria-expanded={open}
+              className={projectionNoticeToggle()}
+              data-testid="projection-notice-toggle"
               onClick={() => setOpen((value) => !value)}
-              size="sm"
               type="button"
-              variant="link"
             >
               {PROJECTION_NOTICE_MORE_LABEL}
-            </Button>
+              <span aria-hidden="true" className={projectionNoticeChevron()}>
+                <Icon icon={ChevronDown} size="sm" />
+              </span>
+            </button>
             <span hidden={!open} id={restId}>
               {open ? ` ${PROJECTION_NOTICE_REST}` : null}
             </span>

@@ -27,3 +27,45 @@ export const projectionNoticeIcon = cva({
 export const projectionNoticeText = cva({
   base: { margin: "0", flex: "1", minWidth: "0" },
 });
+
+/**
+ * "About these estimates": a quiet disclosure toggle inside the sentence, a hairline pill with a
+ * chevron that turns when open, so it reads as "show more here" and not as a link elsewhere
+ * (owner, 20 December 2026).
+ */
+export const projectionNoticeToggle = cva({
+  base: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "1",
+    verticalAlign: "middle",
+    minHeight: "6",
+    marginBlock: "0.5",
+    paddingBlock: "0",
+    paddingInlineStart: "2.5",
+    paddingInlineEnd: "1.5",
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: "border.subtle",
+    borderRadius: "full",
+    backgroundColor: "transparent",
+    color: "text.primary",
+    textStyle: "label.sm",
+    cursor: "pointer",
+    _hover: { backgroundColor: "surface.subtle", borderColor: "border" },
+    _focusVisible: {
+      outline: "2px solid",
+      outlineColor: "border.focusRing",
+      outlineOffset: "2px",
+    },
+  },
+});
+
+export const projectionNoticeChevron = cva({
+  base: {
+    display: "inline-flex",
+    color: "text.secondary",
+    _motionSafe: { transition: "transform token(durations.base) token(easings.standard)" },
+    "[aria-expanded='true'] > &": { transform: "rotate(180deg)" },
+  },
+});
