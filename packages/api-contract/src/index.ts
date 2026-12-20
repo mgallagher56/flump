@@ -11,6 +11,7 @@ export * from "./domains/household.js";
 export * from "./domains/imports.js";
 export * from "./domains/intro.js";
 export * from "./domains/invoicing.js";
+export * from "./domains/legal-notices.js";
 export * from "./domains/mcp-tokens.js";
 export * from "./domains/phone-tabs.js";
 export * from "./domains/profile.js";

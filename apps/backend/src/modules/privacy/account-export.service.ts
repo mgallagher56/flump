@@ -126,6 +126,7 @@ export const EXPORT_SECTION_KIND: Record<AccountExportKey, "data" | "bookkeeping
   payHours: "data",
   askAnswers: "data",
   askUsage: "bookkeeping",
+  legalNotices: "bookkeeping",
 };
 
 /**

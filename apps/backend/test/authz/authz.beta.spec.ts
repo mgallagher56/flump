@@ -5,6 +5,7 @@ import {
   BetaInviteListResponse,
   CreateBetaInviteResponse,
   EntitlementsResponse,
+  SendLegalNoticesResponse,
 } from "@flump/api-contract";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { BetaPeopleService } from "../../src/beta/beta-people.service";
@@ -105,6 +106,12 @@ describe.skipIf(dbMode === "skip")("authz: beta invite links (real Postgres)", (
         method: "post",
         path: "/beta/admin/plus",
         body: { enabled: true },
+      },
+      {
+        key: "POST /beta/admin/legal-notices",
+        method: "post",
+        path: "/beta/admin/legal-notices",
+        body: { document: "terms", dryRun: true },
       },
     ];
 
@@ -274,6 +281,11 @@ describe.skipIf(dbMode === "skip")("authz: beta invite links (real Postgres)", (
         key: "POST /beta/admin/plus",
         method: "post",
         path: "/beta/admin/plus",
+      },
+      {
+        key: "POST /beta/admin/legal-notices",
+        method: "post",
+        path: "/beta/admin/legal-notices",
       },
     ];
     for (const c of cases) {
@@ -508,5 +520,42 @@ describe.skipIf(dbMode === "skip")("authz: beta invite links (real Postgres)", (
     expect(removedAudits).toHaveLength(4);
     ran("GET /beta/admin/plus");
     ran("POST /beta/admin/plus");
+  });
+
+  it("the admin counts legal notices on a dry run; a real send says email is off; nothing is recorded", async () => {
+    // The harness users agreed to the newest terms; one more person agreed to 0.1 only, so is due
+    // the email about the newest terms.
+    await h.dataSource.query(
+      `INSERT INTO terms_acceptances (user_id, terms_version, privacy_notice_version) VALUES ($1, '0.1', '0.1')`,
+      [["user", "legal", String(Date.now())].join("_")],
+    );
+    const dry = await h.call("post", "/beta/admin/legal-notices", h.tokens.a, {
+      document: "terms",
+      dryRun: true,
+    });
+    expect(dry.status).toBe(200);
+    expect(parseBody(SendLegalNoticesResponse, dry.body)).toMatchObject({
+      document: "terms",
+      version: "0.2",
+      mailConfigured: false,
+      dryRun: true,
+      pending: 1,
+      sent: 0,
+      remaining: 1,
+    });
+    const send = await h.call("post", "/beta/admin/legal-notices", h.tokens.a, {
+      document: "terms",
+      dryRun: false,
+    });
+    expect(send.status).toBe(503);
+    expect(send.body.code).toBe("mail_not_configured");
+    const bad = await h.call("post", "/beta/admin/legal-notices", h.tokens.a, {
+      document: "cookies",
+      dryRun: true,
+    });
+    expect(bad.status).toBe(400);
+    const [{ n }] = await h.dataSource.query(`SELECT count(*)::int AS n FROM legal_notices`);
+    expect(n).toBe(0);
+    ran("POST /beta/admin/legal-notices");
   });
 });

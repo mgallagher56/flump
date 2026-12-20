@@ -34,6 +34,7 @@ import { invoiceHandler } from "./modules/invoicing/invoice-change.handler";
 import { invoicingSettingsHandler } from "./modules/invoicing/invoicing-settings-change.handler";
 import { InvoicingModule } from "./modules/invoicing/invoicing.module";
 import { workLogHandler } from "./modules/invoicing/work-log-change.handler";
+import { LegalNoticesModule } from "./modules/legal-notices/legal-notices.module";
 import { PrivacyModule } from "./modules/privacy/privacy.module";
 import { UserDataWriteFenceInterceptor } from "./modules/privacy/user-data-write-fence";
 import { profileFinanceHandler } from "./modules/profile/profile-finance-change.handler";
@@ -105,6 +106,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
     PrivacyModule,
     BetaModule,
     BillingModule,
+    LegalNoticesModule,
     FeedbackModule,
     FeaturesModule,
     RetentionModule,

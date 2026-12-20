@@ -8,6 +8,9 @@ import { ADMIN_PLUS_INTENT } from "~/features/plus/adminPlus";
 import type { AdminPlusActionData } from "~/features/plus/adminPlus";
 import { PlanSection } from "~/features/plus/components/PlanSection/PlanSection";
 import { useBillingSession } from "~/features/plus/useBillingSession";
+import { LegalNoticeSection } from "~/features/settings/components/LegalNoticeSection/LegalNoticeSection";
+import { LEGAL_NOTICES_INTENT } from "~/features/settings/legalNotices";
+import type { LegalNoticesActionData } from "~/features/settings/legalNotices";
 import {
   sectionCard,
   sectionLead,
@@ -42,7 +45,7 @@ export interface SecurityTabProps {
 
 /**
  * How you sign in (password reset by email), your plan (Flump or Flump Plus, while the `plus` area
- * is on) and, for a beta admin, the invites page.
+ * is on) and, for a beta admin, the invites page and the legal change emails.
  */
 export const SecurityTab: FC<SecurityTabProps> = ({
   email,
@@ -165,7 +168,30 @@ export const SecurityTab: FC<SecurityTabProps> = ({
           </Card>
         </PageSection>
       ) : null}
+
+      {isBetaAdmin ? <LegalNoticeSettings /> : null}
     </div>
+  );
+};
+
+/** The legal change emails section, wired to the settings route action. */
+const LegalNoticeSettings: FC = () => {
+  const fetcher = useFetcher<LegalNoticesActionData>();
+  const submit = (document: string, dryRun: boolean) => {
+    void fetcher.submit(
+      { intent: LEGAL_NOTICES_INTENT, document, dryRun: String(dryRun) },
+      { method: "post" },
+    );
+  };
+  const answer = fetcher.state === "idle" ? fetcher.data : undefined;
+  return (
+    <LegalNoticeSection
+      error={answer && "error" in answer ? answer.error : null}
+      pending={fetcher.state !== "idle"}
+      result={answer && "result" in answer ? answer.result : null}
+      onCheck={(document) => submit(document, true)}
+      onSend={(document) => submit(document, false)}
+    />
   );
 };
 

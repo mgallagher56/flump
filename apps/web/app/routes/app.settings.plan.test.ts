@@ -197,3 +197,51 @@ describe("settings action: admin manual Plus switch", () => {
     expect(result.data).toEqual({ intent: "admin-plus", ok: false });
   });
 });
+
+describe("settings action: legal change emails", () => {
+  beforeEach(() => {
+    backendFetch.mockReset();
+  });
+
+  it("forwards intent=legal-notices to POST /beta/admin/legal-notices", async () => {
+    const expected = {
+      document: "privacy",
+      version: "0.8",
+      effectiveFrom: "2026-12-11",
+      summary: null,
+      mailConfigured: false,
+      dryRun: true,
+      pending: 2,
+      sent: 0,
+      skipped: 0,
+      failed: 0,
+      remaining: 2,
+    };
+    backendFetch.mockResolvedValueOnce(expected);
+    const body = new URLSearchParams({
+      intent: "legal-notices",
+      document: "privacy",
+      dryRun: "true",
+    });
+    const request = new Request("https://app.example/app/settings", { method: "POST", body });
+    const result = await action({
+      request,
+      url: new URL(request.url),
+      pattern: "/app/settings",
+      params: {},
+      context: new RouterContextProvider(),
+    });
+    if (result instanceof Response) {
+      throw new Error("expected data() response");
+    }
+    expect(result.data).toEqual({ intent: "legal-notices", ok: true, result: expected });
+    expect(backendFetch).toHaveBeenCalledWith(
+      "/beta/admin/legal-notices",
+      expect.objectContaining({
+        accessToken: "tok",
+        method: "POST",
+        body: { document: "privacy", dryRun: true },
+      }),
+    );
+  });
+});

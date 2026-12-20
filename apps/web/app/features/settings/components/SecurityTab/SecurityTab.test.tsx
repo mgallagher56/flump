@@ -1,7 +1,7 @@
 import type { EntitlementsResponse } from "@flump/api-contract";
 import { ToastProvider } from "@repo/ui";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createRoutesStub, MemoryRouter, useLoaderData } from "react-router";
+import { createRoutesStub, useLoaderData } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   ADMIN_PLUS_FAILED,
@@ -27,6 +27,16 @@ vi.mock("~/hooks/useUserProfile", async () => {
     }),
   };
 });
+
+/** An admin's Security tab with no plan (the plus area off), inside a data router. */
+function AdminSecurityTab() {
+  return <SecurityTab email="sam@example.com" isBetaAdmin />;
+}
+
+/** An admin's Security tab with the switch state read but no plan, inside a data router. */
+function AdminSecurityTabNoPlan() {
+  return <SecurityTab adminPlusEnabled email="admin@example.com" isBetaAdmin />;
+}
 
 /** The Security tab with a lifetime Stripe plan, inside a data router. */
 function SecurityTabWithPlan() {
@@ -139,13 +149,11 @@ describe("<SecurityTab />", () => {
     expect(screen.queryByTestId("settings-imports-link")).toBeNull();
   });
 
-  it("links a beta admin to the invites page, the feedback inbox and the rollout page, and shows none to anyone else", () => {
-    const { unmount } = render(
-      <MemoryRouter>
-        <SecurityTab email="sam@example.com" isBetaAdmin />
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole("link", { name: "Manage invites" }).getAttribute("href")).toBe(
+  it("links a beta admin to the invites page, the feedback inbox and the rollout page, and shows none to anyone else", async () => {
+    // A data router: the admin's legal change emails section posts through a fetcher.
+    const Stub = createRoutesStub([{ path: "/", Component: AdminSecurityTab }]);
+    const { unmount } = render(<Stub initialEntries={["/"]} />);
+    expect((await screen.findByRole("link", { name: "Manage invites" })).getAttribute("href")).toBe(
       "/app/invites",
     );
     expect(screen.getByRole("link", { name: "Open feedback inbox" }).getAttribute("href")).toBe(
@@ -160,6 +168,41 @@ describe("<SecurityTab />", () => {
     expect(screen.queryByRole("link", { name: "Open feedback inbox" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Manage rollout" })).toBeNull();
     expect(screen.queryByText("Invites")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Legal change emails" })).toBeNull();
+  });
+
+  it("gives a beta admin the legal change emails section, wired to the settings action", async () => {
+    const submitted: Array<Record<string, FormDataEntryValue>> = [];
+    const Stub = createRoutesStub([
+      {
+        path: "/",
+        Component: AdminSecurityTab,
+        action: async ({ request }) => {
+          submitted.push(Object.fromEntries(await request.formData()));
+          return {
+            intent: "legal-notices",
+            ok: true,
+            result: {
+              document: "terms",
+              version: "0.2",
+              effectiveFrom: "2026-12-25",
+              summary: "A change.",
+              mailConfigured: true,
+              dryRun: true,
+              pending: 3,
+              sent: 0,
+              skipped: 0,
+              failed: 0,
+              remaining: 3,
+            },
+          };
+        },
+      },
+    ]);
+    render(<Stub initialEntries={["/"]} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Check who gets it" }));
+    expect(await screen.findByRole("button", { name: "Send to 3 people" })).toBeDefined();
+    expect(submitted).toEqual([{ intent: "legal-notices", document: "terms", dryRun: "true" }]);
   });
 
   it("shows no plan section when the loader gave no plan (the plus area is off)", () => {
@@ -208,11 +251,9 @@ describe("<SecurityTab />", () => {
     expect(screen.queryByRole("switch", { name: ADMIN_PLUS_LABEL })).toBeNull();
     second.unmount();
 
-    render(
-      <MemoryRouter>
-        <SecurityTab adminPlusEnabled email="admin@example.com" isBetaAdmin />
-      </MemoryRouter>,
-    );
+    const StubNoPlan = createRoutesStub([{ path: "/", Component: AdminSecurityTabNoPlan }]);
+    render(<StubNoPlan initialEntries={["/"]} />);
+    expect(await screen.findByRole("heading", { name: "Legal change emails" })).toBeDefined();
     expect(screen.queryByRole("heading", { name: "Your plan" })).toBeNull();
     expect(screen.queryByRole("switch", { name: ADMIN_PLUS_LABEL })).toBeNull();
   });

@@ -66,6 +66,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Sign-in email address](#sign-in-email)                                                                                                  | fact   | preferences | Not checked                               |
 | [Billing Stripe customer id](#billing-customer)                                                                                          | fact   | preferences | Holds                                     |
 | [Flump Plus entitlement grants](#plus-entitlement)                                                                                       | fact   | preferences | Holds                                     |
+| [Legal change emails sent](#legal-notice-sent)                                                                                           | fact   | preferences | Holds                                     |
 | [Net worth today](#net-worth)                                                                                                            | figure | accounts    | Holds                                     |
 | [Net worth over time](#net-worth-over-time)                                                                                              | figure | accounts    | Holds                                     |
 | [Where your money is held each month, by group and share](#holdings-over-time)                                                           | figure | accounts    | Holds                                     |
@@ -2003,7 +2004,7 @@ Read by:
 - Id: `sign-in-email` (stored fact)
 - Verdict: Not checked. Findings: none. Links: none.
 - Source of truth: `the WorkOS user's email, read by WorkOSIdentityAdapter.getUserEmail` in `apps/backend/src/identity/identity.adapter.ts`
-- Note: Held only by WorkOS; Flump stores no copy. Read for the password reset and, since PR 976, by GET /v1/user-profile/email for Settings > Security (the token claim when present, else WorkOS, 2 s timeout, 30 a minute per user). Passed to the web page (no-store) and the mobile app's in-memory query; not stored, not logged, not in the mobile offline cache.
+- Note: Held only by WorkOS; Flump stores no copy. Read for the password reset and, since PR 976, by GET /v1/user-profile/email for Settings > Security (the token claim when present, else WorkOS, 2 s timeout, 30 a minute per user). Passed to the web page (no-store) and the mobile app's in-memory query; not stored, not logged, not in the mobile offline cache. Since 20 Dec 2026 also read by LegalNoticesService to send the legal change email (Resend), never stored or logged.
 
 Other stores:
 
@@ -2054,6 +2055,27 @@ Other stores:
 Entered or changed by:
 
 - Settings: `apps/backend/src/modules/billing/billing-admin.controller.ts` (POST /v1/beta/admin/plus toggles a manual grant (source 'manual', plan 'manual', provider_ref 'admin:<userId>') for the beta-admin caller's own account, called from Settings route action (apps/web/app/routes/app.settings.tsx).)
+
+Read by:
+
+- none
+
+### Legal change emails sent
+
+<a id="legal-notice-sent"></a>
+
+- Id: `legal-notice-sent` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `legal_notices (user_id, document, version, claimed_at, sent_at, skipped_reason)` in `apps/backend/src/entities/legal-notice.entity.ts`
+- Note: Added 20 Dec 2026 with Flump's own email (Resend). Read only to skip people already emailed or recorded as skipped for a version; a claimed row with neither is retried with the same Idempotency-Key. No address is stored: it is read from WorkOS at send time (sign-in-email). Deleted with the account, kept on a financial reset, in the export as legalNotices.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- Settings: `apps/backend/src/modules/legal-notices/legal-notices.service.ts` (POST /v1/beta/admin/legal-notices (admin only) claims one row per person before emailing them about the newest terms or privacy version, then sets sent_at after the send, or skipped_reason (no_address, address_rejected) when they cannot be emailed, called from the Settings route action (apps/web/app/routes/app.settings.tsx).)
 
 Read by:
 

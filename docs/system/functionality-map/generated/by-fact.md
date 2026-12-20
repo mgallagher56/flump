@@ -561,6 +561,7 @@
 | `invoicing-settings`              | `web.invoicing.print-sheet`                                       | web/invoicing                        | `/app/invoicing`               |
 | `invoicing-settings`              | `web.invoicing.settings-panel`                                    | web/invoicing                        | `/app/invoicing`               |
 | `invoicing-settings`              | `web.invoicing.work-log-panel`                                    | web/invoicing                        | `/app/invoicing`               |
+| `legal-notice-sent`               | `web.settings.security-legal-notices`                             | web/settings                         | `/app/settings`                |
 | `mortgage-property-link`          | `mobile.mobile-account-add.add-account-form`                      | mobile/mobile-account-add            | `/accounts/new`                |
 | `mortgage-property-link`          | `mobile.mobile-account-edit.edit-account-form`                    | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
 | `mortgage-property-link`          | `mobile.mobile-more-page.mortgage-hero-and-kpis`                  | mobile/mobile-more-page              | `/page/:key`                   |

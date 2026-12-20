@@ -23,6 +23,8 @@ import { readEntitlements } from "~/features/plus/plus.server";
 import { DELETE_ACCOUNT_INTENT } from "~/features/settings/account";
 import { deleteAccountAction } from "~/features/settings/account.server";
 import { SettingsPage } from "~/features/settings/components/SettingsPage/SettingsPage";
+import { LEGAL_NOTICES_INTENT } from "~/features/settings/legalNotices";
+import { legalNoticesAction } from "~/features/settings/legalNotices.server";
 import { parseSettingsTab } from "~/features/settings/settings-tabs";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
@@ -149,6 +151,13 @@ export const action = async (args: ActionFunctionArgs) => {
       throwRouteError(new BackendError("unauthorised", "/beta/admin/plus"));
     }
     return adminPlusAction(accessToken, formData);
+  }
+  if (intent === LEGAL_NOTICES_INTENT) {
+    const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
+    if (!accessToken) {
+      throwRouteError(new BackendError("unauthorised", "/beta/admin/legal-notices"));
+    }
+    return legalNoticesAction(accessToken, formData);
   }
   return data({ outcome: "failed" as const }, { status: 400 });
 };
