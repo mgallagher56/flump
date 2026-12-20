@@ -97,7 +97,8 @@ export function DataList({ rows, caption, captionHeading = false, testID }: Data
                 </Text>
               ) : null}
               {row.note ? (
-                <Text textStyle="body.sm" color="secondary">
+                // Tabular too: a note can be a share ("30%"), as web's numeric table cell.
+                <Text textStyle="body.sm" color="secondary" tabular>
                   {row.note}
                 </Text>
               ) : null}

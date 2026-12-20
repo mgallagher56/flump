@@ -8,7 +8,7 @@ export const monthStackedBarsStates = {
     keyLabel: "What you own: chart key",
     chart: {
       series: [
-        { key: "cash", name: "Cash", color: "chart.series4" },
+        { key: "cash", name: "Cash", color: "chart.wealth" },
         { key: "pensions", name: "Pensions", color: "chart.series6" },
         { key: "rest", name: "Everything else", color: "chart.series8" },
       ],

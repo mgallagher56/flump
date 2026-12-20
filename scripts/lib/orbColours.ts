@@ -139,7 +139,7 @@ export const ORB_COLOUR_ALLOW_LIST: ReadonlyArray<{ path: string; reason: string
   {
     path: "apps/mobile/src/features/accounts/holdingsChart.ts",
     reason:
-      "the mobile mirror of web's holdingsModel entry: cash's fixed colour (series4, violet) in the phone's chart of where your money is held (owner, 4 Dec 2026, E30 v2). Signed by the thread under Marc's 17 Dec standing sign-off, 20 Dec 2026",
+      "the mobile mirror of web's holdingsModel entry: cash's fixed colour (series4, violet) in the phone's chart of where your money is held (owner, 4 Dec 2026, E30 v2). Signed by a Claude thread under the owner's standing sign-off for PRs (17 Dec 2026), 20 Dec 2026",
   },
 ];
 
