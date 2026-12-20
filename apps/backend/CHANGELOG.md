@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.58.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.57.0...flump/backend-v1.58.0) (2026-12-20)
+
+
+### Features ✨
+
+* **household:** per-item sharing and the Me / Household view (E34 C4, behind the household switch) ([63500fb](https://github.com/mgallagher56/flump/commit/63500fbbd68b6eb2ce347d4084fc59e6ac9e7cac))
+* **household:** retirement for two backend, engine and contract (E34 C6, behind the household switch) ([8eb434e](https://github.com/mgallagher56/flump/commit/8eb434e1d3daa4213b7c5017e34a343d058d32b9))
+* **legal:** terms 0.3 and privacy notice 0.9 cover Flump Plus ([36900b2](https://github.com/mgallagher56/flump/commit/36900b2a6e72062228fdff612986f454cd9adcae))
+* **marketing:** show Flump and Flump Plus on pricing once Plus is open ([51c823f](https://github.com/mgallagher56/flump/commit/51c823fc8e30f0be46edc3630f288434ec051032))
+* **plus:** sell Flump Plus in the phone apps through RevenueCat ([0b2fc23](https://github.com/mgallagher56/flump/commit/0b2fc233d348f886d4c777f4ebcd09d90df631b4))
+* **tax:** keep the Google Drive file a receipt was picked from ([38da201](https://github.com/mgallagher56/flump/commit/38da2011e9ae4fed05f3e9bdaa4c3813a01fc87a))
+
+
+### Bug Fixes 🪲
+
+* **household:** cards add up to the combined retirement figure, no age leak (E34 C6 review) ([25470c8](https://github.com/mgallagher56/flump/commit/25470c8b189ede442413bca77625ff1b5d5be631))
+* **household:** say retirement timing is shared, give a reason when an income is missing (E34 C6 review) ([4043246](https://github.com/mgallagher56/flump/commit/4043246145f5e2a1c417c3bad40fcf013d100c35))
+* **plus:** RevenueCat webhook review findings ([396eb35](https://github.com/mgallagher56/flump/commit/396eb3582cc6d0087fe96d4841ea0ecf31d85cc6))
+
+
+### Tests 🧪
+
+* **backend:** list the receipt Drive file id as a link, never filtered on ([efeeb8f](https://github.com/mgallagher56/flump/commit/efeeb8f715ab2f121f09f37da366381eafac290e))
+* **plus:** build RevenueCat sample ids and secret at runtime (Semgrep) ([cb59418](https://github.com/mgallagher56/flump/commit/cb59418bf7437c5cb639f602f5a68f0d318132f2))
+
 ## [1.57.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.56.0...flump/backend-v1.57.0) (2026-12-19)
 
 

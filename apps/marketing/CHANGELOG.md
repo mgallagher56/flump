@@ -1,5 +1,32 @@
 # Changelog
 
+## [1.54.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.53.0...flump/marketing-v1.54.0) (2026-12-20)
+
+
+### Features ✨
+
+* **legal:** privacy 0.9 names Resend, RevenueCat, Apple and Google, and the change emails (decider signed) ([eb9a413](https://github.com/mgallagher56/flump/commit/eb9a4135ea7b808ea58410f4408c32a60c4f87c2))
+* **legal:** terms 0.3 and privacy notice 0.9 cover Flump Plus ([36900b2](https://github.com/mgallagher56/flump/commit/36900b2a6e72062228fdff612986f454cd9adcae))
+* **legal:** terms 0.3 refund rule when Flump ends an account or closes (owner ruling, decider signed) ([0ec7543](https://github.com/mgallagher56/flump/commit/0ec7543a7c8c2a0e7bb87db904719b6988e4a616))
+* **marketing:** show Flump and Flump Plus on pricing once Plus is open ([51c823f](https://github.com/mgallagher56/flump/commit/51c823fc8e30f0be46edc3630f288434ec051032))
+
+
+### Bug Fixes 🪲
+
+* **marketing:** tie Connect AI to Plus only when both are open; launch guard tests for a real price ([321800f](https://github.com/mgallagher56/flump/commit/321800f1d50c3e966c4b090c041e4426c2ea7f1d))
+
+
+### Documentation 📙
+
+* **legal:** terms 0.3 change line names the new limits and Connect AI moving to Plus (decider fix) ([2632140](https://github.com/mgallagher56/flump/commit/2632140fac61cbaac78cbec39fce4b284ca45989))
+
+
+### Tests 🧪
+
+* **marketing:** FAQ answer helper at module scope (lint ratchet) ([0698bd1](https://github.com/mgallagher56/flump/commit/0698bd1ced9a4c4ece8d0523e615c5739326315d))
+* **marketing:** LegalPage story reads the terms version from business-details ([7c9cf2d](https://github.com/mgallagher56/flump/commit/7c9cf2dffcb43cb4ad3fc882ac4e58ccb0b86a9c))
+* **visual:** pricing story baselines, closed and Plus open ([b2572e4](https://github.com/mgallagher56/flump/commit/b2572e4979ea7cd864a0d6be8b0fbcad2d94dd5b))
+
 ## [1.53.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.52.0...flump/marketing-v1.53.0) (2026-12-19)
 
 
