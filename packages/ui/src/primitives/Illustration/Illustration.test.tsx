@@ -822,7 +822,16 @@ describe("document picture focus (owner, 20 December 2026)", () => {
   it("places a point on a tilted piece as the piece is drawn", () => {
     // A 100 by 50 piece at (10, 20) turned 90 degrees: its centre is (60, 45); the local point
     // (100, 25) is 50 right of the centre, which a quarter turn carries to 50 below it: (60, 95).
-    const on = { x: 10, y: 20, width: 100, height: 50, rotate: 90 } as DocumentPiece;
+    const on: DocumentPiece = {
+      kind: "piece",
+      x: 10,
+      y: 20,
+      width: 100,
+      height: 50,
+      rotate: 90,
+      surface: "paper",
+      shapes: [],
+    };
     const point = pointOnPiece(on, 100, 25);
     expect(point.x).toBeCloseTo(60, 6);
     expect(point.y).toBeCloseTo(95, 6);

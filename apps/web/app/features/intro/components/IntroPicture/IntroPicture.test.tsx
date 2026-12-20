@@ -29,9 +29,7 @@ describe("<IntroPicture />", () => {
       const arrow = container.querySelector("svg[data-arrow-tip]");
       // The arrow shares the scene's grid, and its head is drawn at the focus.
       expect(arrow?.getAttribute("viewBox")).toBe(`0 0 300 ${documentDefinitions[scene].height}`);
-      expect(arrow?.getAttribute("data-arrow-tip")).toBe(
-        `${focus.x.toFixed(1)} ${focus.y.toFixed(1)}`,
-      );
+      expect(arrow?.getAttribute("data-arrow-tip")).toBe(`${focus.x} ${focus.y}`);
       expect(arrow?.querySelector("path")?.getAttribute("d")).toContain(`M${focus.x} ${focus.y} L`);
     },
   );
