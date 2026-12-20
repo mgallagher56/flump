@@ -57,6 +57,16 @@ describe("ScenarioZone", () => {
     expect(screen.getByRole("heading", { level: 3, name: "Estimate a change" })).toBeTruthy();
   });
 
+  it("sizes its heading as heading.md by default and smaller when given xs", () => {
+    const { unmount } = render(<ScenarioZone>content</ScenarioZone>);
+    expect(screen.getByTestId("scenario-zone-title").className).toContain("textStyle_heading.md");
+    unmount();
+    render(<ScenarioZone titleSize="xs">content</ScenarioZone>);
+    const title = screen.getByTestId("scenario-zone-title");
+    expect(title.className).toContain("textStyle_label.md");
+    expect(title.className).not.toContain("textStyle_heading.md");
+  });
+
   it("leaves the notice out when the page already shows it", () => {
     render(<ScenarioZone showNotice={false}>content</ScenarioZone>);
     expect(screen.queryByTestId("projection-notice")).toBeNull();

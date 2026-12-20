@@ -310,6 +310,86 @@ describe("JourneySample", () => {
   });
 });
 
+/** The Pay switch's option, by its label. */
+const radio = (name: string) => screen.getByRole("radio", { name });
+const payslip = () => document.querySelector("[data-payslip]");
+const selfEmployed = () => document.querySelector("[data-self-employed]");
+
+describe("the Pay set piece's switch", () => {
+  it("shows the payslip, labelled Payslip, under a PAYE, Self-employed and Both switch", () => {
+    render(<JourneySample setPiece stop="pay" />);
+    expect(screen.getAllByRole("radio").map((r) => r.getAttribute("value"))).toEqual([
+      "paye",
+      "self-employed",
+      "both",
+    ]);
+    expect(radio("PAYE")).toHaveProperty("checked", true);
+    expect(payslip()).not.toBeNull();
+    expect(screen.getByText("Payslip")).toBeDefined();
+    expect(screen.queryByText("Payslip, one month")).toBeNull();
+    expect(selfEmployed()).toBeNull();
+  });
+
+  it("Self-employed shows the example instead of the payslip, Both shows the two", () => {
+    render(<JourneySample setPiece stop="pay" />);
+    fireEvent.click(radio("Self-employed"));
+    expect(payslip()).toBeNull();
+    expect(selfEmployed()).not.toBeNull();
+    fireEvent.click(radio("Both"));
+    expect(payslip()).not.toBeNull();
+    expect(selfEmployed()).not.toBeNull();
+    fireEvent.click(radio("PAYE"));
+    expect(selfEmployed()).toBeNull();
+  });
+
+  it("shows the engine's Self Assessment estimate for the self-employed example", () => {
+    render(<JourneySample setPiece stop="pay" />);
+    fireEvent.click(radio("Self-employed"));
+    const slip = within(htmlElement(selfEmployed()));
+    // Income 30,000 less costs 4,000 = 26,000 profit. Income Tax (26,000 - 12,570) x 20% =
+    // 2,686; Class 4 13,430 x 6% = 805.80; the bill 2,686 + 805.80 = 3,491.80.
+    expect(slip.getByText("£30,000.00")).toBeDefined();
+    expect(slip.getByText("£4,000.00")).toBeDefined();
+    expect(slip.getByText("£2,686.00")).toBeDefined();
+    expect(slip.getByText("£805.80")).toBeDefined();
+    expect(screen.getByTestId("journey-self-employed-bill").textContent).toBe("£3,491.80");
+    expect(slip.getByText("Example")).toBeDefined();
+    expect(slip.getByRole("button", { name: "About Unverified estimate" })).toBeDefined();
+  });
+
+  it("on the home journey, shows the payslip alone with no switch", () => {
+    render(<JourneySample stop="pay" />);
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(payslip()).not.toBeNull();
+  });
+});
+
+describe("the Savings and retirement set piece", () => {
+  it("adds the pension pot, what is paid in and an estimate of the pot in 30 years", () => {
+    render(<JourneySample setPiece stop="savings-and-pension" />);
+    const facts = within(screen.getByTestId("journey-pension-facts"));
+    // The homeowner's pension pot is 21,000. Paid in: 35,000 x (5% + 4%) / 12 = 262.50, £263.
+    expect(facts.getByText("Pension pot")).toBeDefined();
+    expect(facts.getByText("£21,000")).toBeDefined();
+    expect(facts.getByText("£263 a month paid in")).toBeDefined();
+    // Real growth (1.05 / 1.02) - 1 = 2.9412% a year, monthly m = 1.029412^(1/12) - 1 = 0.24185%.
+    // 21,000 x 1.029412^30 = 21,000 x 2.38602 = 50,106.39; 262.50 x (2.38602 - 1) / m =
+    // 150,433.18; together 200,539.57, to the nearest 1,000: £201,000.
+    expect(facts.getByText("Estimated pot in 30 years")).toBeDefined();
+    expect(facts.getByText("£201,000")).toBeDefined();
+  });
+
+  it("leaves the home journey's savings chart as it was, with no pension facts", () => {
+    render(<JourneySample stop="savings-and-pension" />);
+    expect(screen.queryByTestId("journey-pension-facts")).toBeNull();
+  });
+
+  it("gives no estimate when the employer's rate is not set", () => {
+    const { pension } = sampleFiguresFor(SAMPLE_HOUSEHOLDS.homeowner.fixture, null);
+    expect(pension).toEqual({ pot: 21_000, monthly: null, years: 30, estimate: null });
+  });
+});
+
 describe("PictureSample info tips", () => {
   it("explains left over and breathing room in info tips, and only those two", () => {
     render(<JourneySample stop="picture" />);

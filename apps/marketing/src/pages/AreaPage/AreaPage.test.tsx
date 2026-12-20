@@ -203,6 +203,32 @@ describe("AreaPage samples (D6)", () => {
   });
 });
 
+describe("AreaPage What you see layout", () => {
+  it("puts Pay's set piece above its three cards, and the other areas' beside them", () => {
+    for (const area of MONEY_AREAS) {
+      const { container, unmount } = renderArea(area);
+      const band = within(htmlBand(container.querySelector("#what-you-see")));
+      const piece = band.getByTestId("area-set-piece");
+      const firstFact = band.getAllByRole("heading", { level: 3 })[0];
+      const layout = piece.parentElement?.getAttribute("data-layout");
+      // DOCUMENT_POSITION_FOLLOWING (4): the cards come after the set piece.
+      const cardsAfter =
+        firstFact !== undefined && (piece.compareDocumentPosition(firstFact) & 4) === 4;
+      expect([area.key, layout, cardsAfter]).toEqual(
+        area.key === "pay" ? ["pay", "stacked", true] : [area.key, "split", false],
+      );
+      unmount();
+    }
+  });
+});
+
+const htmlBand = (found: Element | null): HTMLElement => {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected the What you see band");
+  }
+  return found;
+};
+
 describe("AreaPage while its area is not open to everyone (rollout flags)", () => {
   afterEach(() => {
     vi.unstubAllGlobals();

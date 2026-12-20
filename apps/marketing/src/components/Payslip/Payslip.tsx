@@ -28,7 +28,7 @@ export const Payslip: FC<PayslipProps> = ({ salary, gross, rows, net, size = "jo
       <div className={s.panel({ fold: "top", size })} data-fold="top">
         <div className={s.face({ fold: "top" })}>
           <p className={s.head}>
-            <span>Payslip, one month</span>
+            <span>Payslip</span>
             <ExampleTag variant="paper" />
           </p>
           <dl className={s.rows}>

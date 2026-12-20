@@ -54,6 +54,8 @@ describe("PayRiseTeaser", () => {
     expect(DEFAULT_SALARY_GBP).toBe(39_000);
     const outcome = screen.getByTestId("pay-rise-outcome");
     expect(within(outcome).getByText("£1,440 a year")).toBeDefined();
+    // 1,440 a year / 12 = 120 a month.
+    expect(screen.getByTestId("pay-rise-monthly").textContent).toBe("£120 a month");
     expect(screen.queryByTestId("pay-rise-taper-note")).toBeNull();
   });
 
@@ -63,6 +65,8 @@ describe("PayRiseTeaser", () => {
       target: { value: "1000" },
     });
     expect(screen.getByText("£720 a year")).toBeDefined();
+    // 39,000 to 40,000: 1,000 x (1 - 20% - 8%) = 720 a year, / 12 = 60 a month.
+    expect(screen.getByTestId("pay-rise-monthly").textContent).toBe("£60 a month");
 
     fireEvent.change(screen.getByLabelText("Salary before tax"), {
       target: { value: "99500" },
@@ -72,10 +76,17 @@ describe("PayRiseTeaser", () => {
     );
   });
 
-  it("carries the one notice, led by the unverified estimate wording (ruling 3, R6)", () => {
+  it("carries the one notice, led by the unverified estimate label with its wording in a tip (ruling 3, R6)", () => {
     const { container } = renderTeaser();
     const notice = screen.getByRole("note");
-    expect(notice.textContent?.startsWith(DELTA_PANEL_COPY.unverifiedBanner)).toBe(true);
+    expect(notice.textContent?.startsWith(DELTA_PANEL_COPY.unverifiedBadge)).toBe(true);
+    // The fixed sentences sit one tap away, word for word.
+    const detail =
+      "These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them.";
+    expect(screen.queryByText(detail)).toBeNull();
+    fireEvent.click(within(notice).getByRole("button", { name: "About Unverified estimate" }));
+    expect(screen.getByText(detail)).toBeDefined();
+    expect(`Unverified estimate. ${detail}`).toBe(DELTA_PANEL_COPY.unverifiedBanner);
     // The assumptions are always visible, with the tax year in words.
     expect(screen.getByTestId("pay-rise-assumptions").textContent).toMatch(
       /^Uses \d{4} to \d{4} rates outside Scotland, with no pension or student loan\.$/,

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { SavingsPensionPreview } from "./SavingsPensionPreview";
 
@@ -8,6 +8,7 @@ import { SavingsPensionPreview } from "./SavingsPensionPreview";
 // rate of 4% (from SAMPLE_HOUSEHOLDS):
 //   paid in by the employee: 35,000 x 5% = 1,750 a year / 12 = 145.83, shown as £146.
 //   paid in by the employer: 35,000 x 4% = 1,400 a year / 12 = 116.67, shown as £117.
+//   paid in each month in total: 1,750 + 1,400 = 3,150 a year / 12 = 262.50, shown as £263.
 //
 // renter (renter.ts):
 //   savings: Cash ISA 8,500 at 4.1% AER (the current account is not a savings account).
@@ -35,8 +36,28 @@ describe("SavingsPensionPreview", () => {
     const pot = within(screen.getByTestId("sp-pots-sample-renter-pension"));
     expect(pot.getByText("Workplace pension")).toBeDefined();
     expect(pot.getByText("£31,000")).toBeDefined();
+    expect(within(screen.getByTestId("sp-paid-in-total")).getByText("£263")).toBeDefined();
     expect(within(screen.getByTestId("sp-paid-in-you")).getByText("£146")).toBeDefined();
     expect(within(screen.getByTestId("sp-paid-in-employer")).getByText("£117")).toBeDefined();
+  });
+
+  it("puts the monthly total before the employee and employer split", () => {
+    render(<SavingsPensionPreview household="renter" id="sp-order" />);
+    const total = screen.getByTestId("sp-order-paid-in-total");
+    const split = screen.getByTestId("sp-order-paid-in");
+    expect(within(total).getByText("Paid in each month")).toBeDefined();
+    // DOCUMENT_POSITION_FOLLOWING (4): the split comes after the total.
+    expect(total.compareDocumentPosition(split) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it("keeps the basis of the estimate in an info tip, shown on press", () => {
+    render(<SavingsPensionPreview household="renter" id="sp-tip" />);
+    const note = "Estimated from the salary and contribution rates saved.";
+    expect(screen.queryByText(note)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "About Paid in each month" }));
+    expect(screen.getByText(note)).toBeDefined();
   });
 
   it("shows the homeowner's savings, pension pot and contributions", () => {
@@ -53,14 +74,12 @@ describe("SavingsPensionPreview", () => {
     expect(pot.getByText("£21,000")).toBeDefined();
 
     const you = within(screen.getByTestId("sp-owner-paid-in-you"));
-    expect(you.getByText("Paid in by the employee each month")).toBeDefined();
+    expect(you.getByText("Paid in by the employee")).toBeDefined();
     expect(you.getByText("£146")).toBeDefined();
     const employer = within(screen.getByTestId("sp-owner-paid-in-employer"));
-    expect(employer.getByText("Paid in by the employer each month")).toBeDefined();
+    expect(employer.getByText("Paid in by the employer")).toBeDefined();
     expect(employer.getByText("£117")).toBeDefined();
-    expect(
-      screen.getByText("Estimated from the salary and contribution rates saved."),
-    ).toBeDefined();
+    expect(within(screen.getByTestId("sp-owner-paid-in-total")).getByText("£263")).toBeDefined();
   });
 
   it("sets no target, suggests nothing and keeps to one headline at most", () => {

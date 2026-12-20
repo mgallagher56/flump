@@ -67,7 +67,7 @@ describe("BreathingRoomPreview", () => {
   it("models a change to savings and resets to the saved figures", () => {
     render(<BreathingRoomPreview household="renter" id="test-br" />);
 
-    fireEvent.change(screen.getByLabelText("Change in emergency savings"), {
+    fireEvent.change(screen.getByLabelText("Emergency savings"), {
       target: { value: "2000" },
     });
 
@@ -84,9 +84,9 @@ describe("BreathingRoomPreview", () => {
   });
 });
 
-const spending = () => screen.getByLabelText("Change in monthly essential spending");
+const spending = () => screen.getByLabelText("Essential spending");
 
-const savings = () => screen.getByLabelText("Change in emergency savings");
+const savings = () => screen.getByLabelText("Emergency savings");
 
 const delta = () => screen.getByTestId("test-br-delta").textContent;
 

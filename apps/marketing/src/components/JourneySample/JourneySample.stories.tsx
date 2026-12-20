@@ -91,3 +91,68 @@ export const BudgetHoveredDark: Story = {
   render: () => <BudgetOnly />,
   play: assertBudgetHover,
 };
+
+/** The Pay page's set piece alone, at a set piece's width. */
+const PaySetPiece = () => (
+  <div className={column}>
+    <JourneySample setPiece stop="pay" />
+  </div>
+);
+
+/** Both shows the payslip and the self-employed example; PAYE, the payslip alone. */
+const assertPaySwitch: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  await expect(canvas.getByRole("radio", { name: "PAYE" })).toBeChecked();
+  await expect(
+    canvas.queryByRole("article", { name: "Example self-employed tax bill" }),
+  ).toBeNull();
+  await userEvent.click(canvas.getByRole("radio", { name: "Both" }));
+  await expect(canvas.getByRole("article", { name: "Example payslip" })).toBeVisible();
+  await expect(
+    canvas.getByRole("article", { name: "Example self-employed tax bill" }),
+  ).toBeVisible();
+};
+
+// Not yet in the visual set: their baselines come from the Docker run (AGENTS.md section 5).
+export const PaySetPieceLight: Story = {
+  globals: { theme: "light" },
+  render: () => <PaySetPiece />,
+  play: assertPaySwitch,
+  tags: ["!visual"],
+};
+
+export const PaySetPieceDark: Story = {
+  globals: { theme: "dark" },
+  parameters: { backgrounds: { default: "dark" } },
+  render: () => <PaySetPiece />,
+  play: assertPaySwitch,
+  tags: ["!visual"],
+};
+
+/** The Savings and retirement set piece: the savings line, the pension pot and an estimate. */
+const SavingsSetPiece = () => (
+  <div className={column}>
+    <JourneySample setPiece stop="savings-and-pension" />
+  </div>
+);
+
+const assertSavingsSetPiece: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  await expect(canvas.getByText("Pension pot")).toBeVisible();
+  await expect(canvas.getByText("Estimated pot in 30 years")).toBeVisible();
+};
+
+export const SavingsSetPieceLight: Story = {
+  globals: { theme: "light" },
+  render: () => <SavingsSetPiece />,
+  play: assertSavingsSetPiece,
+  tags: ["!visual"],
+};
+
+export const SavingsSetPieceDark: Story = {
+  globals: { theme: "dark" },
+  parameters: { backgrounds: { default: "dark" } },
+  render: () => <SavingsSetPiece />,
+  play: assertSavingsSetPiece,
+  tags: ["!visual"],
+};

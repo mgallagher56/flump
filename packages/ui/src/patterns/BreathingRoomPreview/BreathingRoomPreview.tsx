@@ -111,11 +111,12 @@ export const BreathingRoomPreview: FC<BreathingRoomPreviewProps> = ({
         }
         onReset={handleReset}
         title="Estimate a change"
+        titleSize="xs"
       >
         <div className={scenarioControls()}>
           <SliderField
             format="currency"
-            label="Change in monthly essential spending"
+            label="Essential spending"
             max={500}
             min={-500}
             step={25}
@@ -125,7 +126,7 @@ export const BreathingRoomPreview: FC<BreathingRoomPreviewProps> = ({
 
           <SliderField
             format="currency"
-            label="Change in emergency savings"
+            label="Emergency savings"
             max={5000}
             min={-3000}
             step={250}

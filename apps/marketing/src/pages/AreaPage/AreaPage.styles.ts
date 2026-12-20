@@ -21,6 +21,21 @@ export const split = css({
   },
 });
 
+/**
+ * Pay only: the set piece above the three cards, one column (owner feedback, 20 Dec 2026), so the
+ * payslip and its switch get the band's width.
+ */
+export const stacked = css({
+  display: "grid",
+  gap: "1.5rem",
+  "@media (min-width: 60rem)": { gap: "2rem" },
+});
+
+/** The three cards under a stacked set piece: one row of three from 1024px, else one column. */
+export const factsRow = css({
+  gridTemplateColumns: { base: "minmax(0, 1fr)", lg: "repeat(3, minmax(0, 1fr))" },
+});
+
 export const facts = css({
   listStyle: "none",
   margin: 0,

@@ -55,3 +55,10 @@ export const SAMPLE_HOUSEHOLDS: Record<SampleHouseholdKey, SampleHousehold> = {
     pensionEmployerPercent: 4,
   },
 };
+
+export {
+  SAMPLE_SELF_EMPLOYED_RECORDS,
+  SAMPLE_SELF_EMPLOYED_TAX_YEAR,
+  sampleSelfEmployedFigures,
+} from "./sample-households/self-employed.js";
+export type { SampleSelfEmployedFigures } from "./sample-households/self-employed.js";

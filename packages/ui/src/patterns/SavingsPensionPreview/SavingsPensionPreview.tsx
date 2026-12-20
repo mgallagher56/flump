@@ -9,11 +9,11 @@ import type { SampleHouseholdKey } from "@flump/finance-engine";
 import { PiggyBank, Sprout } from "@flump/icons/web";
 import type { FC } from "react";
 import { IconTile } from "../../primitives/IconTile/IconTile";
+import { InfoTip } from "../../primitives/InfoTip/InfoTip";
 import { formatMoney } from "../../primitives/Money/Money";
 import { checkInAccountLabel } from "../CheckInPreview/CheckInPreview";
 import {
   savingsPensionList,
-  savingsPensionNote,
   savingsPensionRoot,
   savingsPensionRow,
   savingsPensionRowDetail,
@@ -23,9 +23,12 @@ import {
   savingsPensionSection,
   savingsPensionSectionHeader,
   savingsPensionSectionTitle,
+  savingsPensionSplit,
   savingsPensionSummary,
   savingsPensionSummaryFigure,
   savingsPensionSummaryLabel,
+  savingsPensionTotal,
+  savingsPensionTotalLabel,
 } from "./SavingsPensionPreview.styles";
 
 export interface SavingsPensionPreviewProps {
@@ -105,13 +108,25 @@ export const SavingsPensionPreview: FC<SavingsPensionPreviewProps> = ({
     contributions && !notSet.includes("pensionEmployerPercent")
       ? gbp(contributions.monthlyEmployer)
       : NOT_SET;
+  // The total only when both rates are saved: a total with one side not set would read as whole.
+  const paidInTotal =
+    contributions && notSet.length === 0 ? gbp(contributions.monthlyTotal) : NOT_SET;
   const paidInRows: Array<PreviewRow> = [
-    { id: "you", name: "Paid in by the employee each month", figure: youPayIn },
-    { id: "employer", name: "Paid in by the employer each month", figure: employerPaysIn },
+    { id: "you", name: "Paid in by the employee", figure: youPayIn },
+    { id: "employer", name: "Paid in by the employer", figure: employerPaysIn },
   ];
 
-  const renderRows = (rows: Array<PreviewRow>, listId: string, label: string) => (
-    <ul aria-label={label} className={savingsPensionList()} data-testid={listId}>
+  const renderRows = (
+    rows: Array<PreviewRow>,
+    listId: string,
+    label: string,
+    className?: string,
+  ) => (
+    <ul
+      aria-label={label}
+      className={`${savingsPensionList()} ${className ?? ""}`.trim()}
+      data-testid={listId}
+    >
       {rows.map((row) => (
         <li className={savingsPensionRow()} data-testid={`${listId}-${row.id}`} key={row.id}>
           <span className={savingsPensionRowText()}>
@@ -162,10 +177,21 @@ export const SavingsPensionPreview: FC<SavingsPensionPreviewProps> = ({
           </h3>
         </div>
         {potRows.length > 0 && renderRows(potRows, `${id}-pots`, "Pension pots")}
-        {renderRows(paidInRows, `${id}-paid-in`, "Paid into the workplace pension")}
-        <p className={savingsPensionNote()}>
-          Estimated from the salary and contribution rates saved.
-        </p>
+        <div className={savingsPensionTotal()} data-testid={`${id}-paid-in-total`}>
+          <p className={savingsPensionTotalLabel()}>
+            Paid in each month
+            <InfoTip term="Paid in each month">
+              Estimated from the salary and contribution rates saved.
+            </InfoTip>
+          </p>
+          <p className={savingsPensionSummaryFigure()}>{paidInTotal}</p>
+        </div>
+        {renderRows(
+          paidInRows,
+          `${id}-paid-in`,
+          "Paid into the workplace pension",
+          savingsPensionSplit(),
+        )}
       </section>
     </div>
   );

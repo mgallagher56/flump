@@ -1,15 +1,18 @@
 import {
   BREATHING_ROOM_DESCRIPTION,
   BREATHING_ROOM_LABEL,
+  DELTA_PANEL_COPY,
   ExampleTag,
   InfoTip,
   LEFT_OVER_DESCRIPTION,
+  SegmentedControl,
   VisuallyHidden,
 } from "@repo/ui";
 import { useState } from "react";
 import type { FC, PointerEvent } from "react";
 import { AccountTiles } from "../AccountTiles/AccountTiles";
 import { CountUpFigure } from "../CountUpFigure/CountUpFigure";
+import { formatGbpPence } from "../CountUpFigure/figureFormats";
 import { pct, readoutWidth } from "../DrawnLineChart/chartGeometry";
 import { DrawnLineChart } from "../DrawnLineChart/DrawnLineChart";
 import type { DrawnLineChartProps } from "../DrawnLineChart/DrawnLineChart";
@@ -25,7 +28,9 @@ import {
   SAMPLE_HOME,
   SAMPLE_HOME_SUMMARY,
   SAMPLE_PAYSLIP,
+  SAMPLE_PENSION,
   SAMPLE_SAVINGS,
+  SAMPLE_SELF_EMPLOYED,
 } from "./journeySamples";
 import type { ChartPoint } from "./journeySamples";
 
@@ -278,6 +283,34 @@ const SavingsSample: FC<SampleProps> = ({ setPiece = false }) => (
       Each month adds {formatGbp(SAMPLE_SAVINGS.saving)} of saving and a little interest. In August{" "}
       {formatGbp(SAMPLE_SAVINGS.withdrawal)} was taken out.
     </p>
+    {/*
+     * As the Savings and retirement page's set piece: the pension and a retirement estimate in
+     * brief beside the savings (owner feedback, 20 Dec 2026). The home journey keeps its chart.
+     */}
+    {setPiece && (
+      <dl className={s.graphFacts} data-testid="journey-pension-facts">
+        <div data-graph-fact="">
+          <dt>Pension pot</dt>
+          <dd>
+            {formatGbp(SAMPLE_PENSION.pot)}
+            {SAMPLE_PENSION.monthly !== null && (
+              <span className={s.factNote}>
+                {formatGbp(SAMPLE_PENSION.monthly)} a month paid in
+              </span>
+            )}
+          </dd>
+        </div>
+        {SAMPLE_PENSION.estimate !== null && (
+          <div data-graph-fact="">
+            <dt>Estimated pot in {SAMPLE_PENSION.years} years</dt>
+            <dd>
+              {formatGbp(SAMPLE_PENSION.estimate)}
+              <span className={s.factNote}>Middle growth, in today&apos;s money</span>
+            </dd>
+          </div>
+        )}
+      </dl>
+    )}
     <VisuallyHidden as="div">
       <ol aria-label="Example monthly balances">
         {SAMPLE_SAVINGS.points.map((p) => (
@@ -405,17 +438,104 @@ const AccountsSample: FC = () => (
   </div>
 );
 
-const PaySample: FC<SampleProps> = ({ setPiece = false }) => (
-  <div data-sample="pay">
-    <Payslip
-      size={setPiece ? "setPiece" : "journey"}
-      gross={SAMPLE_PAYSLIP.gross}
-      net={SAMPLE_PAYSLIP.net}
-      rows={SAMPLE_PAYSLIP.rows}
-      salary={SAMPLE_PAYSLIP.salary}
-    />
-  </div>
+const PayslipSample: FC<SampleProps> = ({ setPiece = false }) => (
+  <Payslip
+    size={setPiece ? "setPiece" : "journey"}
+    gross={SAMPLE_PAYSLIP.gross}
+    net={SAMPLE_PAYSLIP.net}
+    rows={SAMPLE_PAYSLIP.rows}
+    salary={SAMPLE_PAYSLIP.salary}
+  />
 );
+
+/** The fixed "Unverified estimate" banner, short: the label shows, its sentences in the tip. */
+const UNVERIFIED_LABEL = DELTA_PANEL_COPY.unverifiedBadge;
+const UNVERIFIED_DETAIL = DELTA_PANEL_COPY.unverifiedBanner
+  .slice(`${UNVERIFIED_LABEL}.`.length)
+  .trim();
+
+/**
+ * A small self-employed example for the Pay set piece: a year's income and allowable costs, and the
+ * engine's Self Assessment estimate of the Income Tax, Class 4 National Insurance and the bill.
+ */
+const SelfEmployedSample: FC = () => (
+  <article
+    aria-label="Example self-employed tax bill"
+    className={`${s.panel} ${s.seSlip}`}
+    data-self-employed=""
+  >
+    <p className={s.seHead}>
+      <span>Self-employed, one year</span>
+      <ExampleTag variant="paper" />
+    </p>
+    <dl className={s.seRows}>
+      <div>
+        <dt>Income</dt>
+        <dd>{formatGbpPence(SAMPLE_SELF_EMPLOYED.income)}</dd>
+      </div>
+      <div>
+        <dt>Allowable costs</dt>
+        <dd>{formatGbpPence(SAMPLE_SELF_EMPLOYED.allowableCosts)}</dd>
+      </div>
+      <div>
+        <dt>Income Tax</dt>
+        <dd>{formatGbpPence(SAMPLE_SELF_EMPLOYED.incomeTax)}</dd>
+      </div>
+      <div>
+        <dt>National Insurance</dt>
+        <dd>{formatGbpPence(SAMPLE_SELF_EMPLOYED.nationalInsurance)}</dd>
+      </div>
+    </dl>
+    <p className={s.seBill}>
+      <span>Estimated tax bill</span>
+      <strong data-testid="journey-self-employed-bill">
+        {formatGbpPence(SAMPLE_SELF_EMPLOYED.taxBill)}
+      </strong>
+    </p>
+    <span className={s.seNotice}>
+      {UNVERIFIED_LABEL}
+      <InfoTip term={UNVERIFIED_LABEL}>{UNVERIFIED_DETAIL}</InfoTip>
+    </span>
+  </article>
+);
+
+type PayView = "paye" | "self-employed" | "both";
+
+const PAY_VIEWS: ReadonlyArray<{ value: PayView; label: string }> = [
+  { value: "paye", label: "PAYE" },
+  { value: "self-employed", label: "Self-employed" },
+  { value: "both", label: "Both" },
+];
+
+/**
+ * The payslip. As the Pay page's set piece it carries a switch (owner, 20 Dec 2026): PAYE shows the
+ * payslip, Self-employed a small self-employed example, and Both shows the two. The server render
+ * and the journey show the payslip, so its unfolding moment always has a payslip to open.
+ */
+const PaySample: FC<SampleProps> = ({ setPiece = false }) => {
+  const [view, setView] = useState<PayView>("paye");
+  if (!setPiece) {
+    return (
+      <div data-sample="pay">
+        <PayslipSample />
+      </div>
+    );
+  }
+  return (
+    <div className={s.payViews} data-sample="pay">
+      <SegmentedControl
+        data-testid="journey-pay-view"
+        hideLegend
+        legend="Show pay for"
+        onValueChange={setView}
+        options={PAY_VIEWS}
+        value={view}
+      />
+      {view !== "self-employed" && <PayslipSample setPiece />}
+      {view !== "paye" && <SelfEmployedSample />}
+    </div>
+  );
+};
 
 const SAMPLES: Record<JourneyStopKey, FC<SampleProps>> = {
   accounts: AccountsSample,
