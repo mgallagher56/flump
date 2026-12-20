@@ -1,0 +1,24 @@
+import { Column, Entity, Index, PrimaryColumn } from "typeorm";
+
+/**
+ * One account its owner shares with their household (E34 C4,
+ * AddHouseholdSharedAccounts1797813590000). Nothing is shared until its owner shares it (G2), and
+ * only the owner can: `userId` is the account's owner, checked against `accounts.user_id` in the
+ * same statement that writes the row. Both foreign keys cascade: closing the household
+ * (FK_household_shared_accounts_household) or deleting the account
+ * (FK_household_shared_accounts_account) removes the share. Read only through
+ * householdVisibleAccounts (modules/household/household-visibility.ts) and the person's own export.
+ */
+@Entity("household_shared_accounts")
+@Index("IDX_household_shared_accounts_account_id", ["accountId"])
+@Index("IDX_household_shared_accounts_user_id", ["userId"])
+export class HouseholdSharedAccount {
+  @PrimaryColumn({ name: "household_id", type: "uuid" })
+  householdId: string;
+
+  @PrimaryColumn({ name: "account_id", type: "uuid" })
+  accountId: string;
+
+  @Column({ name: "user_id", type: "varchar" })
+  userId: string;
+}

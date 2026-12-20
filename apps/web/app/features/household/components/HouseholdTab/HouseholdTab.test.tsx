@@ -11,14 +11,20 @@ import { HouseholdTab } from "./HouseholdTab";
 const NOT_IN_ONE: HouseholdSettingsData = {
   state: { household: null, invitation: null },
   jointSummary: null,
+  shareableAccounts: null,
 };
 
-const inOne = (withName: string | null, sharesJointSummary = false): HouseholdSettingsData => ({
+const inOne = (
+  withName: string | null,
+  sharesJointSummary = false,
+  shareableAccounts: HouseholdSettingsData["shareableAccounts"] = [],
+): HouseholdSettingsData => ({
   state: {
     household: { sharesJointSummary, withName },
     invitation: null,
   },
   jointSummary: [],
+  shareableAccounts,
 });
 
 /** Renders the tab in a data router whose action records each submission and answers `reply`. */
@@ -77,6 +83,37 @@ describe("<HouseholdTab />", () => {
     await act(async () => fireEvent.click(toggle));
     await waitFor(() => expect(submitted).toHaveLength(1));
     expect(submitted[0]).toEqual({ intent: "household-sharing", sharesJointSummary: "true" });
+  });
+
+  it("toggling an account share switch submits household-share-account", async () => {
+    const { submitted } = renderTab(
+      inOne("Sam", false, [
+        {
+          id: "11111111-1111-4111-8111-111111111111",
+          name: "Workplace pension",
+          type: "Pension",
+          ownership: "sole",
+          balance: 40_000,
+          shared: false,
+        },
+      ]),
+      () => ({
+        intent: "household-share-account",
+        accountId: "11111111-1111-4111-8111-111111111111",
+        shared: true,
+      }),
+    );
+    const toggle = await screen.findByRole<HTMLInputElement>("switch", {
+      name: "Share Workplace pension",
+    });
+    expect(toggle.checked).toBe(false);
+    await act(async () => fireEvent.click(toggle));
+    await waitFor(() => expect(submitted).toHaveLength(1));
+    expect(submitted[0]).toEqual({
+      intent: "household-share-account",
+      accountId: "11111111-1111-4111-8111-111111111111",
+      shared: "true",
+    });
   });
 
   it("leaving sends only the leave intent", async () => {

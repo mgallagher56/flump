@@ -254,6 +254,7 @@ flowchart LR
   s_mcp_write["AI write tools (stage an import)"]
   s_context_pack["AI context pack"]
   s_export["Data export and erasure"]
+  s_household_view["Backend household view (GET /household/view)"]
   f_account_balance(["Account balance today"])
   s_accounts --> f_account_balance
   s_account_detail --> f_account_balance
@@ -281,6 +282,7 @@ flowchart LR
   f_account_balance -.-> s_mcp_read
   f_account_balance -.-> s_context_pack
   f_account_balance -.-> s_export
+  f_account_balance -.-> s_household_view
   f_account_balance -.-> s_mobile_home
   f_account_balance -.-> s_mobile_accounts
   f_account_balance -.-> s_mobile_account_detail
@@ -304,6 +306,7 @@ flowchart LR
   f_balance_history -.-> s_context_pack
   f_balance_history -.-> s_mobile_history
   f_balance_history -.-> s_mobile_account_detail
+  f_balance_history -.-> s_household_view
   f_balance_history -.-> s_mobile_home
   f_balance_history -.-> s_mobile_mortgage
   f_staged_changes(["What an AI connection or import proposed, waiting for review, and the undo data of what was saved"])
@@ -564,6 +567,14 @@ flowchart LR
   f_account_balance ==> g_household_joint_summary
   f_ownership_share ==> g_household_joint_summary
   g_household_joint_summary -.-> s_settings
+  g_household_net_worth{{"Household net worth over shared accounts"}}
+  f_account_balance ==> g_household_net_worth
+  f_ownership_share ==> g_household_net_worth
+  g_household_net_worth -.-> s_household_view
+  g_household_net_worth_over_time{{"Household net worth over time over shared accounts"}}
+  f_balance_history ==> g_household_net_worth_over_time
+  f_ownership_share ==> g_household_net_worth_over_time
+  g_household_net_worth_over_time -.-> s_household_view
   g_net_worth_trend{{"Net worth trend bars (recent months)"}}
   f_balance_history ==> g_net_worth_trend
   f_account_balance ==> g_net_worth_trend

@@ -4,6 +4,7 @@ import { fireEvent, waitFor, within } from "@testing-library/react";
 import mockAccounts from "__mocks__/accounts";
 import type { ReactNode } from "react";
 import { vi } from "vite-plus/test";
+import type { HouseholdPageViewData } from "~/features/household/household";
 import { londonMonth } from "~/features/snapshot/snapshotModel";
 import customRender from "~/testUtils/customRender";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
@@ -15,6 +16,7 @@ type LoaderRows = Parameters<typeof buildWorkspacePicture>[0] & {
   bankConnections?: Array<object>;
   bankConnectionsEnabled?: boolean;
   latestCheckInMonth?: string | null;
+  householdView?: HouseholdPageViewData | null;
 };
 const loaderData = (rows: LoaderRows) => ({
   ...rows,
@@ -611,6 +613,39 @@ describe("<AccountsContainer />", () => {
         mocks.mockUseLoaderData.mockReturnValue(recordedThisMonth(null));
         const { queryByRole } = customRender(<AccountsContainer />);
         expect(queryByRole("heading", { name: /is checked in\./ })).toBeNull();
+      });
+    });
+
+    describe("Me / Household switch", () => {
+      test("does not show the Me / Household switch when householdView is null", () => {
+        mocks.mockUseLoaderData.mockReturnValue(
+          loaderData({
+            accounts: [{ id: "a1", name: "Current", type: "Current", balance: 5000 }],
+            accountDetails: [],
+            householdView: null,
+          }),
+        );
+        const { queryByRole } = customRender(<AccountsContainer />);
+        expect(queryByRole("tablist", { name: "Whose figures to show" })).toBeNull();
+        expect(queryByRole("tab", { name: "Household" })).toBeNull();
+      });
+
+      test("shows the Me / Household switch when householdView is given", () => {
+        mocks.mockUseLoaderData.mockReturnValue(
+          loaderData({
+            accounts: [{ id: "a1", name: "Current", type: "Current", balance: 5000 }],
+            accountDetails: [],
+            householdView: { withName: "Sam", view: null },
+          }),
+        );
+        const { getByRole } = customRender(<AccountsContainer />);
+        const tablist = getByRole("tablist", { name: "Whose figures to show" });
+        expect(within(tablist).getByRole("tab", { name: "Me" }).getAttribute("aria-selected")).toBe(
+          "true",
+        );
+        expect(
+          within(tablist).getByRole("tab", { name: "Household" }).getAttribute("aria-selected"),
+        ).toBe("false");
       });
     });
   });

@@ -92,3 +92,13 @@ sections:
     component: apps/web/app/features/dashboard/components/WidgetVisibilityPanel/WidgetVisibilityPanel.tsx
     facts_read:
       - enabled-pages-and-widgets
+
+  - id: household-view
+    component: apps/web/app/features/household/components/HouseholdDashboardView/HouseholdDashboardView.tsx
+    facts_read:
+      - account-name
+      - account-type
+      - account-balance
+      - ownership-share
+    figures_shown:
+      - household-net-worth

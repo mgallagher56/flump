@@ -16,6 +16,9 @@ import {
 } from "~/components/navigation/quickActions";
 import { buildAccountRows } from "~/features/accounts/accountRows";
 import { AccountsGroupList } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
+import { HouseholdAccountsView } from "~/features/household/components/HouseholdAccountsView/HouseholdAccountsView";
+import { HouseholdViewSwitch } from "~/features/household/components/HouseholdViewSwitch/HouseholdViewSwitch";
+import type { HouseholdViewMode } from "~/features/household/household";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import {
   CheckInSheet,
@@ -54,7 +57,9 @@ const AccountsContainer: FC = () => {
     netWorth = null,
     netWorthTrend = null,
     latestCheckInMonth = null,
+    householdView = null,
   } = useLoaderData<typeof loader>();
+  const [viewMode, setViewMode] = useState<HouseholdViewMode>("me");
   const { partnerMode, enabledPages } = useSavedProfile();
   // Before hydration the buttons are plain links (#701): "?add=1" and "?checkIn=1" open the add
   // dialog or the check-in on arrival, then the parameter is removed so a reload does not reopen.
@@ -139,14 +144,18 @@ const AccountsContainer: FC = () => {
     <PageBody>
       <PageHeader
         titleAside={<PageHelp page="accounts" />}
-        pageActions={hasAccounts && netWorth ? pageActions : undefined}
+        pageActions={viewMode === "me" && hasAccounts && netWorth ? pageActions : undefined}
         description="Everything you own and owe, in one place."
         // The page icon, empty or filled in; the empty state below has none, so one is in view.
         illustration="empty-accounts"
         title="Your accounts"
       />
 
-      {hasAccounts && netWorth ? (
+      {householdView ? <HouseholdViewSwitch value={viewMode} onChange={setViewMode} /> : null}
+
+      {householdView && viewMode === "household" ? (
+        <HouseholdAccountsView data={householdView} />
+      ) : hasAccounts && netWorth ? (
         <AccountsGroupList
           leftOut={netWorth.leftOut}
           netWorth={netWorth.netWorth}

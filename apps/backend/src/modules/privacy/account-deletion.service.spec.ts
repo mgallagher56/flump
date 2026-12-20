@@ -159,7 +159,12 @@ describe("AccountDeletionService", () => {
       ...USER_DATA_REGISTRY.map((t) => t.entity.name),
       ...USER_LINKED_TABLES.filter((t) => t.erasure === "delete-rows").map((t) => t.entity.name),
     ];
-    expect(order.slice(-3)).toEqual(["BetaMember", "HouseholdMember", "HouseholdInvitation"]);
+    expect(order.slice(-4)).toEqual([
+      "BetaMember",
+      "HouseholdMember",
+      "HouseholdInvitation",
+      "HouseholdSharedAccount",
+    ]);
     expect(f.deletes).toEqual([...order, ...order]);
     const blank = { entity: "BetaInvite", where: { redeemedByUserId: "user_A" } };
     expect(f.updates).toEqual([

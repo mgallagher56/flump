@@ -8,10 +8,17 @@ import {
   HouseholdInvitationToken,
   HouseholdJointSummaryItem,
   HouseholdResponse,
+  HouseholdViewAccount,
+  HouseholdViewResponse,
   LeaveHouseholdRequest,
+  UpdateHouseholdSharedAccountRequest,
+  UpdateHouseholdSharedAccountResponse,
 } from "./household.js";
 
 const token = () => "a".repeat(43);
+
+/** A route's rollout flag, or undefined when it carries none. */
+const flagOf = (route: { readonly id: string }) => ("feature" in route ? route.feature : undefined);
 
 describe("household contract (E34 C3)", () => {
   it("G1: an invitation is made with nothing about the invited person", () => {
@@ -99,11 +106,127 @@ describe("household contract (E34 C3)", () => {
         "POST household/sharing",
         "POST household/leave",
         "GET household/joint-summary",
+        "POST household/shared-accounts",
+        "GET household/view",
       ].sort(),
     );
   });
 
   it("the invitation create is not replayable by key: the token is a secret", () => {
     expect(IDEMPOTENCY_EXCLUDED_ROUTES).toContain("household.createInvitation");
+  });
+});
+
+describe("household contract, per-item sharing and the view (E34 C4)", () => {
+  const accountId = "22222222-2222-4222-8222-222222222222";
+
+  it("G2, G6: a share names one account and a choice, never a person", () => {
+    expect(UpdateHouseholdSharedAccountRequest.parse({ accountId, shared: true })).toEqual({
+      accountId,
+      shared: true,
+    });
+    for (const body of [
+      { accountId, shared: true, userId: "u" },
+      { accountId, shared: true, householdId: accountId },
+      { accountId, shared: "true" },
+      { accountId: "not-an-id", shared: true },
+      { shared: true },
+      { accountId },
+    ]) {
+      expect(
+        UpdateHouseholdSharedAccountRequest.safeParse(body).success,
+        JSON.stringify(body),
+      ).toBe(false);
+    }
+    expect(
+      UpdateHouseholdSharedAccountResponse.safeParse({ accountId, shared: false }).success,
+    ).toBe(true);
+  });
+
+  it("the share route carries no flag, like the sharing switch; the view carries the household flag", () => {
+    expect(flagOf(routes.household.updateSharedAccount)).toBeUndefined();
+    expect(flagOf(routes.household.updateSharing)).toBeUndefined();
+    expect(routes.household.view.feature).toBe("household");
+    expect(routes.household.view.response).toBe(HouseholdViewResponse);
+  });
+
+  const item = {
+    accountId: null,
+    name: "Car loan",
+    type: "Loan",
+    accountSubtype: null,
+    ownership: "joint",
+    wholeBalance: -4000,
+    myShare: null,
+    addedBy: "other",
+    history: [{ year: 2026, month: 11, value: -4100 }],
+  };
+
+  it("an item carries no owner id, no count and no placeholder", () => {
+    expect(HouseholdViewAccount.parse(item)).toEqual(item);
+    for (const extra of [{ userId: "u" }, { hidden: true }, { ownerName: "Sam" }, { id: "x" }]) {
+      expect(HouseholdViewAccount.safeParse({ ...item, ...extra }).success).toBe(false);
+    }
+    const view = {
+      accounts: [item],
+      netWorth: { netWorth: 1, totalAssets: 1, totalLiabilities: 0 },
+      netWorthHistory: [
+        { month: "2026-11", netWorth: 1, totalAssets: 1, totalLiabilities: 0, allCarried: false },
+      ],
+    };
+    expect(HouseholdViewResponse.parse(view)).toEqual(view);
+    for (const extra of [{ hiddenCount: 2 }, { unsharedTotal: 10 }, { other: { name: "Sam" } }]) {
+      expect(HouseholdViewResponse.safeParse({ ...view, ...extra }).success).toBe(false);
+    }
+  });
+
+  it("section 20: optional item fields default to the safe values when a response lacks them", () => {
+    const {
+      accountId: _a,
+      accountSubtype: _s,
+      ownership: _o,
+      myShare: _m,
+      history: _h,
+      ...bare
+    } = item;
+    expect(HouseholdViewAccount.parse(bare)).toEqual({
+      ...bare,
+      accountId: null,
+      accountSubtype: null,
+      ownership: "sole",
+      myShare: null,
+      history: [],
+    });
+  });
+
+  it("a month is a calendar month", () => {
+    const months = [0, 1, 12, 13].map(
+      (month) =>
+        HouseholdViewAccount.safeParse({ ...item, history: [{ year: 2026, month, value: 1 }] })
+          .success,
+    );
+    expect(months).toEqual([false, true, true, false]);
+  });
+
+  it("section 20: a view without a net worth history reads as none; a history month is YYYY-MM", () => {
+    const netWorth = { netWorth: 1, totalAssets: 1, totalLiabilities: 0 };
+    expect(HouseholdViewResponse.parse({ accounts: [], netWorth })).toEqual({
+      accounts: [],
+      netWorth,
+      netWorthHistory: [],
+    });
+    const valid = (month: string) =>
+      HouseholdViewResponse.safeParse({
+        accounts: [],
+        netWorth,
+        netWorthHistory: [{ month, ...netWorth, allCarried: true }],
+      }).success;
+    expect(["2026-01", "2026-12", "2026-00", "2026-13", "2026-1"].map(valid)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
   });
 });

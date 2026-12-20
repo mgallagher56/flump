@@ -74,11 +74,13 @@
 | `account-balance`                 | `web.account-detail.savings-goals`                                | web/account-detail                   | `/app/accounts/:account`       |
 | `account-balance`                 | `web.accounts.accounts-lists`                                     | web/accounts                         | `/app/accounts`                |
 | `account-balance`                 | `web.accounts.check-in-sheet`                                     | web/accounts                         | `/app/accounts`                |
+| `account-balance`                 | `web.accounts.household-view`                                     | web/accounts                         | `/app/accounts`                |
 | `account-balance`                 | `web.accounts.net-worth-summary`                                  | web/accounts                         | `/app/accounts`                |
 | `account-balance`                 | `web.budget.breathing-room`                                       | web/budget                           | `/app/budget`                  |
 | `account-balance`                 | `web.budget.breathing-room-basis`                                 | web/budget                           | `/app/budget`                  |
 | `account-balance`                 | `web.budget.runway-calculator`                                    | web/budget                           | `/app/budget`                  |
 | `account-balance`                 | `web.dashboard.hero`                                              | web/dashboard                        | `/`                            |
+| `account-balance`                 | `web.dashboard.household-view`                                    | web/dashboard                        | `/`                            |
 | `account-balance`                 | `web.dashboard.kpis`                                              | web/dashboard                        | `/`                            |
 | `account-balance`                 | `web.dashboard.sections-grid`                                     | web/dashboard                        | `/`                            |
 | `account-balance`                 | `web.debt.debt-dialog`                                            | web/debt                             | `/app/debt`                    |
@@ -119,6 +121,7 @@
 | `account-balance`                 | `web.self-assessment-source.calculated-figures`                   | web/self-assessment-source           | `/app/self-assessment/:source` |
 | `account-balance`                 | `web.self-assessment.calculated-figures`                          | web/self-assessment                  | `/app/self-assessment`         |
 | `account-balance`                 | `web.self-assessment.sources-panel`                               | web/self-assessment                  | `/app/self-assessment`         |
+| `account-balance`                 | `web.settings.household-what-i-share`                             | web/settings                         | `/app/settings`                |
 | `account-goal`                    | `mobile.mobile-account-detail.payoff-goal`                        | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `account-goal`                    | `mobile.mobile-account-detail.savings-goals`                      | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `account-goal`                    | `mobile.mobile-debt.list`                                         | mobile/mobile-debt                   | `/debt`                        |
@@ -200,7 +203,9 @@
 | `account-name`                    | `web.account-detail.edit-account-dialog`                          | web/account-detail                   | `/app/accounts/:account`       |
 | `account-name`                    | `web.account-detail.hero`                                         | web/account-detail                   | `/app/accounts/:account`       |
 | `account-name`                    | `web.accounts.accounts-lists`                                     | web/accounts                         | `/app/accounts`                |
+| `account-name`                    | `web.accounts.household-view`                                     | web/accounts                         | `/app/accounts`                |
 | `account-name`                    | `web.budget.account-link-notices`                                 | web/budget                           | `/app/budget`                  |
+| `account-name`                    | `web.dashboard.household-view`                                    | web/dashboard                        | `/`                            |
 | `account-name`                    | `web.debt.debt-dialog`                                            | web/debt                             | `/app/debt`                    |
 | `account-name`                    | `web.debt.debts-list`                                             | web/debt                             | `/app/debt`                    |
 | `account-name`                    | `web.history.account-changes-drawer`                              | web/history                          | `/app/accounts/history`        |
@@ -216,6 +221,7 @@
 | `account-name`                    | `web.savings.accounts-list`                                       | web/savings                          | `/app/savings`                 |
 | `account-name`                    | `web.savings.savings-goals`                                       | web/savings                          | `/app/savings`                 |
 | `account-name`                    | `web.self-assessment.sources-panel`                               | web/self-assessment                  | `/app/self-assessment`         |
+| `account-name`                    | `web.settings.household-what-i-share`                             | web/settings                         | `/app/settings`                |
 | `account-rate`                    | `mobile.mobile-account-add.add-account-form`                      | mobile/mobile-account-add            | `/accounts/new`                |
 | `account-rate`                    | `mobile.mobile-account-detail.payoff-goal`                        | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `account-rate`                    | `mobile.mobile-account-detail.savings-goals`                      | mobile/mobile-account-detail         | `/accounts/:id`                |
@@ -292,8 +298,10 @@
 | `account-type`                    | `web.account-detail.hero`                                         | web/account-detail                   | `/app/accounts/:account`       |
 | `account-type`                    | `web.account-detail.owner-page-link`                              | web/account-detail                   | `/app/accounts/:account`       |
 | `account-type`                    | `web.accounts.accounts-lists`                                     | web/accounts                         | `/app/accounts`                |
+| `account-type`                    | `web.accounts.household-view`                                     | web/accounts                         | `/app/accounts`                |
 | `account-type`                    | `web.budget.breathing-room-basis`                                 | web/budget                           | `/app/budget`                  |
 | `account-type`                    | `web.dashboard.check-in-row`                                      | web/dashboard                        | `/`                            |
+| `account-type`                    | `web.dashboard.household-view`                                    | web/dashboard                        | `/`                            |
 | `account-type`                    | `web.debt.debt-dialog`                                            | web/debt                             | `/app/debt`                    |
 | `account-type`                    | `web.debt.debts-list`                                             | web/debt                             | `/app/debt`                    |
 | `account-type`                    | `web.debt.empty-state`                                            | web/debt                             | `/app/debt`                    |
@@ -309,6 +317,7 @@
 | `account-type`                    | `web.savings.accounts-list`                                       | web/savings                          | `/app/savings`                 |
 | `account-type`                    | `web.savings.hero-and-kpis`                                       | web/savings                          | `/app/savings`                 |
 | `account-type`                    | `web.self-assessment.sources-panel`                               | web/self-assessment                  | `/app/self-assessment`         |
+| `account-type`                    | `web.settings.household-what-i-share`                             | web/settings                         | `/app/settings`                |
 | `balance-history`                 | `mobile.check-in.cards`                                           | mobile/check-in                      | `/check-in`                    |
 | `balance-history`                 | `mobile.check-in.summary`                                         | mobile/check-in                      | `/check-in`                    |
 | `balance-history`                 | `mobile.mobile-account-detail.balance-history`                    | mobile/mobile-account-detail         | `/accounts/:id`                |
@@ -344,6 +353,7 @@
 | `balance-history`                 | `web.history.hero`                                                | web/history                          | `/app/accounts/history`        |
 | `balance-history`                 | `web.history.history-chart`                                       | web/history                          | `/app/accounts/history`        |
 | `balance-history`                 | `web.history.holdings-over-time`                                  | web/history                          | `/app/accounts/history`        |
+| `balance-history`                 | `web.history.household-view`                                      | web/history                          | `/app/accounts/history`        |
 | `balance-history`                 | `web.import-review.diff-table`                                    | web/import-review                    | `/app/imports/:id`             |
 | `balance-history`                 | `web.mortgage.recorded-history`                                   | web/mortgage                         | `/app/mortgage`                |
 | `balance-history`                 | `web.retirement.counted-towards-retirement`                       | web/retirement                       | `/app/retirement`              |
@@ -645,8 +655,10 @@
 | `ownership-share`                 | `web.account-detail.quick-balance-update`                         | web/account-detail                   | `/app/accounts/:account`       |
 | `ownership-share`                 | `web.account-detail.savings-goals`                                | web/account-detail                   | `/app/accounts/:account`       |
 | `ownership-share`                 | `web.accounts.accounts-lists`                                     | web/accounts                         | `/app/accounts`                |
+| `ownership-share`                 | `web.accounts.household-view`                                     | web/accounts                         | `/app/accounts`                |
 | `ownership-share`                 | `web.accounts.net-worth-summary`                                  | web/accounts                         | `/app/accounts`                |
 | `ownership-share`                 | `web.dashboard.hero`                                              | web/dashboard                        | `/`                            |
+| `ownership-share`                 | `web.dashboard.household-view`                                    | web/dashboard                        | `/`                            |
 | `ownership-share`                 | `web.dashboard.kpis`                                              | web/dashboard                        | `/`                            |
 | `ownership-share`                 | `web.debt.debt-dialog`                                            | web/debt                             | `/app/debt`                    |
 | `ownership-share`                 | `web.debt.debts-list`                                             | web/debt                             | `/app/debt`                    |
@@ -655,6 +667,7 @@
 | `ownership-share`                 | `web.history.debts-over-time`                                     | web/history                          | `/app/accounts/history`        |
 | `ownership-share`                 | `web.history.forecast-drawer`                                     | web/history                          | `/app/accounts/history`        |
 | `ownership-share`                 | `web.history.holdings-over-time`                                  | web/history                          | `/app/accounts/history`        |
+| `ownership-share`                 | `web.history.household-view`                                      | web/history                          | `/app/accounts/history`        |
 | `ownership-share`                 | `web.mortgage.add-account-dialog`                                 | web/mortgage                         | `/app/mortgage`                |
 | `ownership-share`                 | `web.mortgage.details-summary`                                    | web/mortgage                         | `/app/mortgage`                |
 | `ownership-share`                 | `web.mortgage.hero-and-kpis`                                      | web/mortgage                         | `/app/mortgage`                |
@@ -663,6 +676,7 @@
 | `ownership-share`                 | `web.savings.accounts-list`                                       | web/savings                          | `/app/savings`                 |
 | `ownership-share`                 | `web.savings.hero-and-kpis`                                       | web/savings                          | `/app/savings`                 |
 | `ownership-share`                 | `web.savings.savings-goals`                                       | web/savings                          | `/app/savings`                 |
+| `ownership-share`                 | `web.settings.household-what-i-share`                             | web/settings                         | `/app/settings`                |
 | `partner-mode`                    | `mobile.mobile-account-add.add-account-form`                      | mobile/mobile-account-add            | `/accounts/new`                |
 | `partner-mode`                    | `mobile.mobile-account-edit.edit-account-form`                    | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
 | `partner-mode`                    | `mobile.mobile-profile.money-basics`                              | mobile/mobile-profile                | `/profile`                     |
@@ -979,6 +993,9 @@
 | `home-strip`                        | `mobile.sign-in.kpis`                                             | mobile/sign-in                  | `/`                            |
 | `home-strip`                        | `web.dashboard.kpis`                                              | web/dashboard                   | `/`                            |
 | `household-joint-summary`           | `web.settings.household-joint-summary`                            | web/settings                    | `/app/settings`                |
+| `household-net-worth`               | `web.accounts.household-view`                                     | web/accounts                    | `/app/accounts`                |
+| `household-net-worth`               | `web.dashboard.household-view`                                    | web/dashboard                   | `/`                            |
+| `household-net-worth-over-time`     | `web.history.household-view`                                      | web/history                     | `/app/accounts/history`        |
 | `housing-room`                      | `mobile.mobile-more-page.mortgage-estimates-hero-and-kpis`        | mobile/mobile-more-page         | `/page/:key`                   |
 | `housing-room`                      | `mobile.mobile-more-page.mortgage-estimates-housing-room-details` | mobile/mobile-more-page         | `/page/:key`                   |
 | `housing-room`                      | `web.mortgage-estimates.hero-and-kpis`                            | web/mortgage-estimates          | `/app/mortgage-estimates`      |

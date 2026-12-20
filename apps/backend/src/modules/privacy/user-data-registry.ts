@@ -18,6 +18,7 @@ import { EntitlementGrant } from "../../entities/entitlement-grant.entity";
 import { FeedbackReport } from "../../entities/feedback-report.entity";
 import { HouseholdInvitation } from "../../entities/household-invitation.entity";
 import { HouseholdMember } from "../../entities/household-member.entity";
+import { HouseholdSharedAccount } from "../../entities/household-shared-account.entity";
 import { IdempotencyKey } from "../../entities/idempotency-key.entity";
 import { ImportBatch } from "../../entities/import-batch.entity";
 import { Invoice } from "../../entities/invoice.entity";
@@ -1328,9 +1329,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
 /**
  * The invite-only beta's tables (invite links) and the household tables (E34 C3). None is an export
  * section: the export names the user's beta membership, the invite they used and their household
- * membership and open invitation in its notes (account-export.service.ts). Beta members go first:
- * an erasure deletes the member row, then blanks the invite's link to the user. The erasure closes
- * the person's household (leaveHousehold) before this sweep, so the household rows are already gone.
+ * membership, open invitation and shared account ids in its notes (account-export.service.ts). Beta
+ * members go first: an erasure deletes the member row, then blanks the invite's link to the user.
+ * The erasure closes the person's household (leaveHousehold) before this sweep, so the household
+ * rows are already gone; the shares (E34 C4) went earlier still, with the accounts, by cascade.
  */
 export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
   table({
@@ -1436,6 +1438,30 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     valueMap: {
       noUserFacts: "an open household invitation link, not a fact about the person's money",
       columns: ["id", "tokenHash", "inviterUserId", "createdAt", "expiresAt"],
+    },
+  }),
+  table({
+    entity: HouseholdSharedAccount,
+    userColumn: "userId",
+    erasure: "delete-rows",
+    export: {
+      via: "the export's notes: the ids of the person's own accounts they share with their household",
+      columns: ["accountId"],
+      excluded: {
+        householdId:
+          "an internal id that would only link the person to the other member, never exported",
+        userId: USER_ID_IN_ENVELOPE,
+      },
+    },
+    reset: {
+      kind: "financial-clear",
+      reason:
+        "a reset deletes the person's accounts, and each share goes with its account (ON DELETE CASCADE)",
+    },
+    valueMap: {
+      noUserFacts:
+        "which of the person's own accounts they share with their household, not a fact about the person's money",
+      columns: ["householdId", "accountId", "userId"],
     },
   }),
 ];

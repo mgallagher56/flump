@@ -18,6 +18,7 @@ import { redirect, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { HomeDashboard } from "~/features/dashboard/components/HomeDashboard/HomeDashboard";
 import { priorNetWorth } from "~/features/dashboard/netWorthDelta";
+import { loadHouseholdPageView } from "~/features/household/household.server";
 import { setupRouteFor } from "~/features/intro/introRoutes";
 import { pickResidentialMortgage } from "~/features/mortgage/residentialMortgage";
 import {
@@ -68,6 +69,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
     accountDetails,
     taxRecords,
     user,
+    accessToken,
     picture,
     latestCheckInMonth,
     latestStartedCheckInMonth,
@@ -188,8 +190,13 @@ export const loader = async (args: LoaderFunctionArgs) => {
     now: netWorth !== null ? { month: currentMonth, netWorth } : null,
   });
 
+  const householdView = accessToken
+    ? await loadHouseholdPageView(accessToken, args.request.signal)
+    : null;
+
   return {
     user,
+    householdView,
     netWorthPrior,
     netWorthTrend,
     // E30: the dashboard's monthly check-in card. Month keys only, no figures.
@@ -356,6 +363,7 @@ const Index = (): ReactElement => {
   } = data as any;
   // Typed from the loader, so the engine's working reaches Home as it was built (Law 16).
   const consumerDebtWorking = "consumerDebtWorking" in data ? data.consumerDebtWorking : null;
+  const householdView = "householdView" in data ? data.householdView : null;
 
   if (user) {
     const safeAccountsData = accountsData || {
@@ -387,6 +395,7 @@ const Index = (): ReactElement => {
         accountsData={safeAccountsData}
         budgetData={safeBudgetData}
         checkIn={checkIn}
+        householdView={householdView ?? null}
         netWorthPrior={netWorthPrior ?? null}
         netWorthTrend={netWorthTrend ?? null}
         checklistProps={{

@@ -1,0 +1,161 @@
+import type { EntityManager } from "typeorm";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { householdVisibleAccounts } from "./household-visibility";
+
+const HOUSEHOLD = "11111111-1111-4111-8111-111111111111";
+const VIEWER = "user_viewer";
+const OTHER = "user_other";
+
+interface ViewRowFields {
+  id?: string;
+  user_id?: string;
+  name?: string;
+  type?: string;
+  balance?: string;
+  interest_rate?: string;
+  ownership?: string;
+  share_percent?: number;
+  is_current?: boolean | null;
+  currency?: string;
+  linked_account_id?: string;
+  history?: Array<{ year: number; month: number; value: number | string }>;
+}
+
+/** One row of the view query as `pg` returns it; an account's fields null on the no-share row. */
+const row = (fields: ViewRowFields = {}) => ({
+  household_id: HOUSEHOLD,
+  id: null,
+  user_id: null,
+  name: null,
+  type: null,
+  account_subtype: null,
+  balance: null,
+  interest_rate: null,
+  monthly_contribution: null,
+  credit_limit: null,
+  promo_zero_percent_until: null,
+  term_months: null,
+  fixed_rate_end_date: null,
+  is_current: null,
+  currency: null,
+  ownership: null,
+  share_percent: null,
+  linked_account_id: null,
+  repayment_type: null,
+  history: null,
+  ...fields,
+});
+
+const managerReturning = (rows: Array<object>) => {
+  const query = vi.fn(async (_sql: string, _params: Array<unknown>) => rows);
+  const manager: EntityManager = Object.assign(Object.create(null), { query });
+  return { manager, query };
+};
+
+describe("householdVisibleAccounts (E34 C4)", () => {
+  it("is null when the viewer is in no household", async () => {
+    const { manager } = managerReturning([]);
+    await expect(householdVisibleAccounts(manager, VIEWER)).resolves.toBeNull();
+  });
+
+  it("is an empty list, not null, when the viewer is in a household and nothing is shared", async () => {
+    const { manager } = managerReturning([row()]);
+    await expect(householdVisibleAccounts(manager, VIEWER)).resolves.toEqual({
+      householdId: HOUSEHOLD,
+      accounts: [],
+    });
+  });
+
+  it("reads in one statement keyed on the viewer that rechecks membership and ownership", async () => {
+    const { manager, query } = managerReturning([row()]);
+    await householdVisibleAccounts(manager, VIEWER);
+    expect(query).toHaveBeenCalledTimes(1);
+    const [sql, params] = query.mock.calls[0] ?? ["", []];
+    expect(params).toEqual([VIEWER]);
+    // The viewer's own membership row is the starting point.
+    expect(sql).toMatch(/FROM "household_members" v[\s\S]*WHERE v\."user_id" = \$1/);
+    // The sharer must still be a member of the same household.
+    expect(sql).toContain(
+      `JOIN "household_members" m
+           ON m."household_id" = s."household_id" AND m."user_id" = s."user_id"`,
+    );
+    // The account must still be the sharer's own.
+    expect(sql).toContain(`ON a."id" = s."account_id" AND a."user_id" = s."user_id"`);
+    // The share must be in the viewer's household.
+    expect(sql).toContain(`ON s."household_id" = v."household_id"`);
+    // The monthly values are the account owner's own rows of that account.
+    expect(sql).toContain(`WHERE d."account_id" = a."id" AND d."user_id" = a."user_id"`);
+  });
+
+  it("marks the viewer's own as 'you', the other's as 'other', and passes on no owner id", async () => {
+    const { manager } = managerReturning([
+      row({
+        id: "a1",
+        user_id: VIEWER,
+        name: "Bills",
+        type: "Current",
+        balance: "1234.56",
+        interest_rate: "1.50",
+        ownership: "joint",
+        share_percent: 30,
+        is_current: true,
+        currency: "GBP",
+        history: [
+          { year: 2026, month: 10, value: 1000 },
+          { year: 2026, month: 11, value: "1234.56" },
+        ],
+      }),
+      row({
+        id: "b1",
+        user_id: OTHER,
+        name: "Car loan",
+        type: "Loan",
+        balance: "-4000.00",
+        ownership: "joint",
+        is_current: null,
+        currency: "GBP",
+      }),
+    ]);
+    const result = await householdVisibleAccounts(manager, VIEWER);
+    expect(result?.accounts.map((a) => [a.id, a.addedBy])).toEqual([
+      ["a1", "you"],
+      ["b1", "other"],
+    ]);
+    const [mine, theirs] = result?.accounts ?? [];
+    expect(mine).toMatchObject({
+      balance: 1234.56,
+      interestRate: 1.5,
+      sharePercent: 30,
+      history: [
+        { year: 2026, month: 10, value: 1000 },
+        { year: 2026, month: 11, value: 1234.56 },
+      ],
+    });
+    // A null is_current is a current account, as the entity's default.
+    expect(theirs).toMatchObject({ balance: -4000, isCurrent: true, history: [] });
+    expect(JSON.stringify(result)).not.toContain(OTHER);
+  });
+
+  it("keeps a mortgage's link only when the linked account is shared too", async () => {
+    const mortgage = (id: string, linked: string) =>
+      row({
+        id,
+        user_id: OTHER,
+        name: id,
+        type: "Mortgage",
+        balance: "-1",
+        linked_account_id: linked,
+      });
+    const { manager } = managerReturning([
+      mortgage("m1", "p1"),
+      row({ id: "p1", user_id: OTHER, name: "Home", type: "Property", balance: "1" }),
+      mortgage("m2", "p-not-shared"),
+    ]);
+    const result = await householdVisibleAccounts(manager, VIEWER);
+    expect(result?.accounts.map((a) => [a.id, a.linkedAccountId])).toEqual([
+      ["m1", "p1"],
+      ["p1", null],
+      ["m2", null],
+    ]);
+  });
+});

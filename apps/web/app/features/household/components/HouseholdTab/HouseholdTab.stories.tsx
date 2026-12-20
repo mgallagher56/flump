@@ -19,6 +19,24 @@ const meta: Meta<typeof HouseholdTab> = {
         { name: "Bills account", type: "Current", wholeBalance: 1234.5, addedBy: "you" },
         { name: "Holiday pot", type: "Saving", wholeBalance: 860, addedBy: "other" },
       ],
+      shareableAccounts: [
+        {
+          id: "acc-1",
+          name: "Bills account",
+          type: "Current",
+          ownership: "joint",
+          balance: 1234.5,
+          shared: true,
+        },
+        {
+          id: "acc-2",
+          name: "Workplace pension",
+          type: "Pension",
+          ownership: "sole",
+          balance: 42_500,
+          shared: false,
+        },
+      ],
     },
   },
 };
@@ -37,7 +55,13 @@ export const InAHousehold: Story = {
 export const InAHouseholdDark: Story = { globals: { theme: "dark" } };
 
 export const NotInAHousehold: Story = {
-  args: { data: { state: { household: null, invitation: null }, jointSummary: null } },
+  args: {
+    data: {
+      state: { household: null, invitation: null },
+      jointSummary: null,
+      shareableAccounts: null,
+    },
+  },
 };
 
 export const NotInAHouseholdDark: Story = {

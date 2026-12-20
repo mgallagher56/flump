@@ -303,30 +303,145 @@ function householdWorking<W extends FigureWorking | null>(working: W): W {
   return { ...working, parts };
 }
 
+/** The combined rows as one snapshot: the one place the household's account totals start from. */
+function householdSnapshot(
+  a: ReadonlyArray<RawAccount>,
+  b: ReadonlyArray<RawAccount>,
+  links: ReadonlyArray<JointAccountLink> | undefined,
+) {
+  const { accounts, jointItems } = combineHouseholdAccounts(a, b, links);
+  return { snapshot: new PortfolioSnapshot(accounts), jointItems };
+}
+
+function householdNetWorth(snapshot: PortfolioSnapshot, basis: NetWorthBasis): NetWorthTotals {
+  const netWorth = selectNetWorth(snapshot, basis);
+  return {
+    ...netWorth,
+    workings: {
+      netWorth: householdWorking(netWorth.workings.netWorth),
+      totalAssets: householdWorking(netWorth.workings.totalAssets),
+      totalLiabilities: householdWorking(netWorth.workings.totalLiabilities),
+    },
+  };
+}
+
 /** The household picture: totals of two people's shared rows, each joint item once. */
 export function buildHouseholdPicture(
   input: HouseholdPictureInput,
   opts: BuildHouseholdPictureOptions = {},
 ): HouseholdPicture {
-  const { accounts, jointItems } = combineHouseholdAccounts(
+  const { snapshot, jointItems } = householdSnapshot(
     input.a.accounts,
     input.b.accounts,
     input.jointAccounts,
   );
-  const snapshot = new PortfolioSnapshot(accounts);
-  const netWorth = selectNetWorth(snapshot, input.netWorthBasis ?? DEFAULT_NET_WORTH_BASIS);
   const debt = selectDebtTotals(snapshot);
   return {
-    netWorth: {
-      ...netWorth,
-      workings: {
-        netWorth: householdWorking(netWorth.workings.netWorth),
-        totalAssets: householdWorking(netWorth.workings.totalAssets),
-        totalLiabilities: householdWorking(netWorth.workings.totalLiabilities),
-      },
-    },
+    netWorth: householdNetWorth(snapshot, input.netWorthBasis ?? DEFAULT_NET_WORTH_BASIS),
     debt: { ...debt, consumerDebtWorking: householdWorking(debt.consumerDebtWorking) },
     takeHome: selectHouseholdTakeHome(input.a.profile, input.b.profile, opts),
     jointItems,
   };
+}
+
+/** One saved monthly value of a shared account, signed as stored. */
+export interface HouseholdHistoryValue {
+  year: number;
+  month: number;
+  value: number;
+}
+
+/** A shared account with its saved monthly values. */
+export type HouseholdHistoryAccount = RawAccount & {
+  history: ReadonlyArray<HouseholdHistoryValue>;
+};
+
+export interface HouseholdHistoryInput {
+  a: ReadonlyArray<HouseholdHistoryAccount>;
+  b: ReadonlyArray<HouseholdHistoryAccount>;
+  jointAccounts?: ReadonlyArray<JointAccountLink>;
+  netWorthBasis?: NetWorthBasis;
+}
+
+/** The household's totals in one month, worked out as `buildHouseholdPicture` works them out. */
+export interface HouseholdNetWorthMonth {
+  /** "YYYY-MM". */
+  month: string;
+  netWorth: number;
+  totalAssets: number;
+  totalLiabilities: number;
+  /** No shared account has a saved value this month: every figure is carried forward. */
+  allCarried: boolean;
+}
+
+const monthKey = (year: number, month: number) => `${year}-${String(month).padStart(2, "0")}`;
+
+/** One person's accounts with their saved values by month, and each one's latest value so far. */
+interface HistorySide {
+  accounts: ReadonlyArray<RawAccount>;
+  values: ReadonlyArray<Map<string, number>>;
+  latest: Map<number, number>;
+}
+
+function historySide(accounts: ReadonlyArray<HouseholdHistoryAccount>): HistorySide {
+  return {
+    accounts: accounts.map(({ history: _history, ...account }) => account),
+    values: accounts.map((account) => {
+      const byMonth = new Map<string, number>();
+      for (const entry of account.history) {
+        byMonth.set(monthKey(entry.year, entry.month), entry.value);
+      }
+      return byMonth;
+    }),
+    latest: new Map(),
+  };
+}
+
+/** The side's rows in a month, oldest month first: each at its latest saved value so far. */
+function rowsAtMonth(side: HistorySide, month: string) {
+  let recorded = false;
+  const rows: Array<RawAccount> = [];
+  side.accounts.forEach((account, i) => {
+    const value = side.values[i]?.get(month);
+    if (value !== undefined) {
+      side.latest.set(i, value);
+      recorded = true;
+    }
+    const balance = side.latest.get(i);
+    if (balance !== undefined) {
+      rows.push({ ...account, balance });
+    }
+  });
+  return { rows, recorded };
+}
+
+/**
+ * The household net worth for every month any shared account has a saved value, oldest first.
+ * Each month, each account counts its latest saved value on or before that month in place of its
+ * balance, and an account with none yet is left out; the rows then go through the same snapshot
+ * and net worth as `buildHouseholdPicture`, so a liability saved either sign counts as owed, and
+ * the basis leaves out what the picture leaves out.
+ */
+export function selectHouseholdNetWorthSeries(
+  input: HouseholdHistoryInput,
+): Array<HouseholdNetWorthMonth> {
+  const basis = input.netWorthBasis ?? DEFAULT_NET_WORTH_BASIS;
+  const aSide = historySide(input.a);
+  const bSide = historySide(input.b);
+  const months = [
+    ...new Set([...aSide.values, ...bSide.values].flatMap((byMonth) => [...byMonth.keys()])),
+  ].sort();
+  return months.map((month) => {
+    const a = rowsAtMonth(aSide, month);
+    const b = rowsAtMonth(bSide, month);
+    const { snapshot } = householdSnapshot(a.rows, b.rows, input.jointAccounts);
+    const totals = selectNetWorth(snapshot, basis);
+    return {
+      month,
+      netWorth: totals.netWorth,
+      totalAssets: totals.totalAssets,
+      totalLiabilities: totals.totalLiabilities,
+      allCarried: !a.recorded && !b.recorded,
+    };
+  });
 }

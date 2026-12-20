@@ -51,3 +51,13 @@ sections:
     figures_shown:
       - check-in-calculated-balance
       - net-worth
+
+  - id: household-view
+    component: apps/web/app/features/household/components/HouseholdAccountsView/HouseholdAccountsView.tsx
+    facts_read:
+      - account-name
+      - account-type
+      - account-balance
+      - ownership-share
+    figures_shown:
+      - household-net-worth

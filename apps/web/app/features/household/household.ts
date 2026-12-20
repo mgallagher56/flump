@@ -1,23 +1,58 @@
-import type { HouseholdJointSummaryItem, HouseholdResponse } from "@flump/api-contract";
+import type {
+  AccountOwnership,
+  HouseholdJointSummaryItem,
+  HouseholdResponse,
+  HouseholdViewAccount,
+  HouseholdViewResponse,
+} from "@flump/api-contract";
 
 /**
- * Households (E34 C3), behind the server's household switch. The web never holds a flag of its
- * own: the Settings tab and the join pages exist only when the backend answers GET /household, and
- * a 404 or any other failure means no tab and the ordinary "We cannot find that page" (fail closed).
+ * Households (E34 C3 and C4), behind the server's household switch. The web never holds a flag of
+ * its own: the Settings tab, the join pages and the Me / Household switch exist only when the
+ * backend answers GET /household, and a 404 or any other failure means none of them appear (fail
+ * closed).
  */
+
+/** One of the person's own accounts in Settings -> "What I share" (E34 C4). */
+export interface HouseholdShareableAccount {
+  id: string;
+  name: string;
+  type: HouseholdViewAccount["type"];
+  ownership: AccountOwnership;
+  balance: number;
+  /** Off by default; true only when the person chose to share this account. */
+  shared: boolean;
+}
 
 /** What the settings loader hands the Household tab. Null in the loader means no tab at all. */
 export interface HouseholdSettingsData {
   state: HouseholdResponse;
   /** The read-only joint summary; null when the person is in no household or it could not be read. */
   jointSummary: Array<HouseholdJointSummaryItem> | null;
+  /** The person's own accounts with their share state; null when not in one or unreadable. */
+  shareableAccounts: Array<HouseholdShareableAccount> | null;
 }
+
+/**
+ * What Dashboard, Accounts and History loaders hand the page for the Me / Household switch (E34
+ * C4). Null when the household switch is off, the user is not in a household, or the probe fails
+ * (fail closed).
+ */
+export interface HouseholdPageViewData {
+  withName: string | null;
+  /** From GET /household/view; null when the view could not be read while in a household. */
+  view: HouseholdViewResponse | null;
+}
+
+/** The Me / Household switch choice on Dashboard, Accounts and History. */
+export type HouseholdViewMode = "me" | "household";
 
 /** The settings route action's household intents. */
 export const HOUSEHOLD_INTENT = {
   createLink: "household-create-link",
   cancelLink: "household-cancel-link",
   sharing: "household-sharing",
+  shareAccount: "household-share-account",
   leave: "household-leave",
 } as const;
 export type HouseholdIntent = (typeof HOUSEHOLD_INTENT)[keyof typeof HOUSEHOLD_INTENT];
@@ -29,6 +64,7 @@ export type HouseholdActionData =
   | { intent: typeof HOUSEHOLD_INTENT.createLink; link: string; expiresAt: string }
   | { intent: typeof HOUSEHOLD_INTENT.cancelLink | typeof HOUSEHOLD_INTENT.leave; success: true }
   | { intent: typeof HOUSEHOLD_INTENT.sharing; sharesJointSummary: boolean }
+  | { intent: typeof HOUSEHOLD_INTENT.shareAccount; accountId: string; shared: boolean }
   | { success: false; error: string };
 
 /** One message for every unusable link (expired, used, cancelled, unknown, your own): 410. */

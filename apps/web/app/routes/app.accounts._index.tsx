@@ -14,6 +14,8 @@ import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
 import AccountsContainer from "~/containers/accounts/accountsContainer/AccountsContainer";
+import type { HouseholdPageViewData } from "~/features/household/household";
+import { loadHouseholdPageView } from "~/features/household/household.server";
 import { plusPromptResponse } from "~/features/plus/plus.server";
 import { isPlusRefusal } from "~/features/plus/plusPrompt";
 import { buildSnapshotHistory, londonMonth } from "~/features/snapshot/snapshotModel";
@@ -202,6 +204,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
   } = await loadWorkspacePicture(args, { includeConnections: true, includeCheckIns: true });
   // Bank connection is owner-only (E19 D3-B). Failing closed: any error hides the entry points.
   let bankConnectionsEnabled = false;
+  let householdView: HouseholdPageViewData | null = null;
   if (accessToken) {
     try {
       const capability = await backendFetch("/bank-connections/capability", {
@@ -213,6 +216,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
     } catch {
       bankConnectionsEnabled = false;
     }
+    householdView = await loadHouseholdPageView(accessToken, args.request.signal);
   }
   // The header's trend bars, built as Home's are: the recorded months under the same net worth
   // choices as today's figure, then today's figure when this month has no check-in yet. Null with
@@ -243,6 +247,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
     netWorthTrend,
     // The latest finished check-in, so the check-in sheet opens on its summary only then.
     latestCheckInMonth: latestCheckInMonth ?? null,
+    householdView,
   });
 };
 

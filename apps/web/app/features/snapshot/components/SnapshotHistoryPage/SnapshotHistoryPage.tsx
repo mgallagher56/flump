@@ -30,6 +30,9 @@ import {
   HOME_VALUE_MISSING_TEXT,
   leftOutSentence,
 } from "~/features/accounts/components/NetWorthBasisLine/NetWorthBasisLine";
+import { HouseholdHistoryView } from "~/features/household/components/HouseholdHistoryView/HouseholdHistoryView";
+import { HouseholdViewSwitch } from "~/features/household/components/HouseholdViewSwitch/HouseholdViewSwitch";
+import type { HouseholdPageViewData, HouseholdViewMode } from "~/features/household/household";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { downloadCsv } from "~/utils/downloadCsv";
 import { CHECK_IN_ROUTE } from "../../checkInDue";
@@ -90,6 +93,10 @@ export interface SnapshotHistoryPageProps {
    * month done: a balance saved some other way does not.
    */
   lastCheckInMonth?: MonthKey | null;
+  /**
+   * Household view for the Me / Household switch (E34 C4). Null or omitted hides the switch.
+   */
+  householdView?: HouseholdPageViewData | null;
 }
 
 /* The over-time sections too: their drawer starts closed, so their tables load when it is first
@@ -224,9 +231,11 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
   checkInDay = null,
   today,
   lastCheckInMonth,
+  householdView = null,
 }) => {
   const { formatCurrency } = useFormatCurrency();
   const [sheet, setSheet] = useState<CheckInMode | null>(initialSheet);
+  const [viewMode, setViewMode] = useState<HouseholdViewMode>("me");
   const history = useMemo(
     () => buildSnapshotHistory(accounts, accountDetails, currentMonth, basis),
     [accounts, accountDetails, currentMonth, basis],
@@ -343,12 +352,16 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
       {/* Opened from Home, Accounts and an import; it sits under Accounts (/app/accounts/history). */}
       <BackLink to="/app/accounts">Back to accounts</BackLink>
       <PageHeader
-        actions={headerActions}
+        actions={viewMode === "me" ? headerActions : undefined}
         description={HISTORY_COPY.description}
         title={HISTORY_COPY.title}
       />
 
-      {stage === "none" ? (
+      {householdView ? <HouseholdViewSwitch value={viewMode} onChange={setViewMode} /> : null}
+
+      {householdView && viewMode === "household" ? (
+        <HouseholdHistoryView data={householdView} />
+      ) : stage === "none" ? (
         <EmptyState
           action={
             hasAccounts ? (

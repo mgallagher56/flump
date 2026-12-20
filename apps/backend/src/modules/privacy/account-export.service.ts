@@ -459,6 +459,7 @@ const BetaMemberRow = z.object({ added_at: z.date(), removed_at: z.date().nullab
 const BetaInviteUsedRow = z.object({ label: z.string().nullable(), redeemed_at: z.date() });
 const HouseholdMemberRow = z.object({ joined_at: z.date(), shares_joint_summary: z.boolean() });
 const HouseholdInvitationRow = z.object({ expires_at: z.date() });
+const HouseholdSharedAccountRow = z.object({ account_id: z.string() });
 
 /**
  * The invite-only beta tables (USER_LINKED_TABLES) are not export sections, since the document's
@@ -555,10 +556,11 @@ function exportRow(table: UserDataTable, row: ExportRow): ExportRow {
 }
 
 /**
- * The household tables (E34 C3, USER_LINKED_TABLES) as notes: whether the person is in a household,
- * since when, their own sharing choice and when their open invitation link stops working. Never the
- * other person's id, name or items. Nothing is written for a person with neither row. Only the
- * columns the registry lists for export are read.
+ * The household tables (E34 C3 and C4, USER_LINKED_TABLES) as notes: whether the person is in a
+ * household, since when, their own sharing choices (the joint summary, and the ids of their own
+ * accounts they share) and when their open invitation link stops working. Never the other person's
+ * id, name or items: only rows whose user_id is the person's own are read. Nothing is written for a
+ * person with no row. Only the columns the registry lists for export are read.
  */
 async function householdNotes(manager: EntityManager, userId: string): Promise<Array<string>> {
   const notes: Array<string> = [];
@@ -588,6 +590,19 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
   for (const i of invitations) {
     notes.push(
       `Household invitation link: you have an open link that stops working on ${day(i.expires_at)}.`,
+    );
+  }
+  const shared = parseRows(
+    "export.household-shared-accounts",
+    HouseholdSharedAccountRow,
+    await manager.query(
+      `SELECT "account_id" FROM "household_shared_accounts" WHERE "user_id" = $1 ORDER BY "account_id"`,
+      [userId],
+    ),
+  );
+  if (shared.length > 0) {
+    notes.push(
+      `Household sharing: you share these accounts of yours with your household, by account id: ${shared.map((s) => s.account_id).join(", ")}.`,
     );
   }
   return notes;

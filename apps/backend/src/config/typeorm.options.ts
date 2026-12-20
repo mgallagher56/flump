@@ -22,6 +22,7 @@ import { FeatureState } from "../entities/feature-state.entity";
 import { FeedbackReport } from "../entities/feedback-report.entity";
 import { HouseholdInvitation } from "../entities/household-invitation.entity";
 import { HouseholdMember } from "../entities/household-member.entity";
+import { HouseholdSharedAccount } from "../entities/household-shared-account.entity";
 import { Household } from "../entities/household.entity";
 import { IdempotencyKey } from "../entities/idempotency-key.entity";
 import { ImportBatch } from "../entities/import-batch.entity";
@@ -74,6 +75,7 @@ export const ENTITIES: Array<Function> = [
   Household,
   HouseholdMember,
   HouseholdInvitation,
+  HouseholdSharedAccount,
   ReceiptObjectDeletion,
   FeatureState,
   FeatureReview,

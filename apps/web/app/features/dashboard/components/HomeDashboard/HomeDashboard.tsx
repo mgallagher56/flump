@@ -24,6 +24,9 @@ import type { FC } from "react";
 import { Link } from "react-router";
 import { ACCOUNTS_ROUTE, isSelfEmployedWorkVisible } from "~/components/navigation/navConfig";
 import { NetWorthBasisLine } from "~/features/accounts/components/NetWorthBasisLine/NetWorthBasisLine";
+import { HouseholdDashboardView } from "~/features/household/components/HouseholdDashboardView/HouseholdDashboardView";
+import { HouseholdViewSwitch } from "~/features/household/components/HouseholdViewSwitch/HouseholdViewSwitch";
+import type { HouseholdPageViewData, HouseholdViewMode } from "~/features/household/household";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { HISTORY_ROUTE, isCheckInDue } from "~/features/snapshot/checkInDue";
 import type { CheckInDueInput } from "~/features/snapshot/checkInDue";
@@ -110,6 +113,10 @@ export interface HomeDashboardProps {
    * (stories).
    */
   persistVisibility?: boolean;
+  /**
+   * Household view for the Me / Household switch (E34 C4). Null or omitted hides the switch.
+   */
+  householdView?: HouseholdPageViewData | null;
 }
 
 /** True for an engine-built working: a sum or a formula (G15). */
@@ -189,7 +196,9 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   consumerDebtTotal = null,
   consumerDebtWorking = null,
   persistVisibility = true,
+  householdView = null,
 }) => {
+  const [viewMode, setViewMode] = useState<HouseholdViewMode>("me");
   const {
     profile: hookProfile,
     updateProfile,
@@ -476,188 +485,196 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
         title="Your money"
       />
 
-      <TaxRatesStatusBanner {...ratesContext} />
+      {householdView ? <HouseholdViewSwitch value={viewMode} onChange={setViewMode} /> : null}
 
-      {delta ? (
-        <HeroFigure
-          aside={trendAside}
-          delta={delta}
-          label={heroLabel}
-          value={netWorth === null ? null : heroValue(netWorth)}
-          working={netWorth !== null ? (netWorthWorking ?? undefined) : undefined}
-          workingId="home-net-worth-working"
-        />
+      {householdView && viewMode === "household" ? (
+        <HouseholdDashboardView data={householdView} />
       ) : (
-        <HeroFigure
-          aside={trendAside}
-          emptyAction={
-            // No way in while Accounts is not open yet (rollout flags).
-            accountsListOn ? (
-              <Button asChild size="sm" variant="ghost">
-                <Link to="/app/accounts">Add an account</Link>
-              </Button>
-            ) : undefined
-          }
-          emptyPrompt={accountsListOn ? HERO_EMPTY_PROMPT : HERO_EMPTY_PROMPT_ACCOUNTS_CLOSED}
-          label={heroLabel}
-          value={netWorth === null ? null : heroValue(netWorth)}
-          working={netWorth !== null ? (netWorthWorking ?? undefined) : undefined}
-          workingId="home-net-worth-working"
-        />
-      )}
+        <>
+          <TaxRatesStatusBanner {...ratesContext} />
 
-      {/* One quiet line, only when the figure leaves something out. */}
-      <NetWorthBasisLine id="dashboard-net-worth-basis" leftOut={leftOut} />
+          {delta ? (
+            <HeroFigure
+              aside={trendAside}
+              delta={delta}
+              label={heroLabel}
+              value={netWorth === null ? null : heroValue(netWorth)}
+              working={netWorth !== null ? (netWorthWorking ?? undefined) : undefined}
+              workingId="home-net-worth-working"
+            />
+          ) : (
+            <HeroFigure
+              aside={trendAside}
+              emptyAction={
+                // No way in while Accounts is not open yet (rollout flags).
+                accountsListOn ? (
+                  <Button asChild size="sm" variant="ghost">
+                    <Link to="/app/accounts">Add an account</Link>
+                  </Button>
+                ) : undefined
+              }
+              emptyPrompt={accountsListOn ? HERO_EMPTY_PROMPT : HERO_EMPTY_PROMPT_ACCOUNTS_CLOSED}
+              label={heroLabel}
+              value={netWorth === null ? null : heroValue(netWorth)}
+              working={netWorth !== null ? (netWorthWorking ?? undefined) : undefined}
+              workingId="home-net-worth-working"
+            />
+          )}
 
-      {/* A refused budget is not set here: web's strip shows its prompt and the Budget card says why. */}
-      <DashboardKpiStrip
-        firstWorking={"working" in strip.first ? (strip.first.working ?? null) : null}
-        incomeOnly={strip.first.kind === "incomeOnly" ? strip.first.figure : null}
-        leavesOut={"leavesOut" in strip.first ? strip.first.leavesOut : null}
-        monthlySurplus={
-          strip.first.kind === "leftOver" || strip.first.kind === "short"
-            ? strip.first.figure
-            : null
-        }
-        short={strip.first.kind === "short"}
-        pensionPot={strip.second.kind === "pension" ? strip.second.figure : null}
-        secondWorking={"working" in strip.second ? (strip.second.working ?? null) : null}
-        totalOwed={totalOwed}
-      />
+          {/* One quiet line, only when the figure leaves something out. */}
+          <NetWorthBasisLine id="dashboard-net-worth-basis" leftOut={leftOut} />
 
-      <div className={housekeepingGroup()}>
-        <SetupChecklist
-          {...checklistProps}
-          anotherNoticeShows={checkInShows}
-          completedSteps={effectiveCompletedSteps}
-          enabledPages={enabledPages}
-          // Saved on the profile (decision 13).
-          dismissed={Boolean(checklistProps.dismissed || profile.setupChecklistDismissed)}
-          onDismiss={persistVisibility ? dismissChecklist : undefined}
-          onSkipStep={handleSkipChecklistStep}
-          skipError={checklistError}
-        />
-        {checkInShows && checkIn ? <CheckInRow {...checkIn} /> : null}
-        {/* After the check-in row, so a keyboard user still reaches the check-in first. */}
-        {showsWorkLog ? <WorkLogRow /> : null}
-        {/* The accounts behind the figure and the month-by-month record. After the check-in row,
+          {/* A refused budget is not set here: web's strip shows its prompt and the Budget card says why. */}
+          <DashboardKpiStrip
+            firstWorking={"working" in strip.first ? (strip.first.working ?? null) : null}
+            incomeOnly={strip.first.kind === "incomeOnly" ? strip.first.figure : null}
+            leavesOut={"leavesOut" in strip.first ? strip.first.leavesOut : null}
+            monthlySurplus={
+              strip.first.kind === "leftOver" || strip.first.kind === "short"
+                ? strip.first.figure
+                : null
+            }
+            short={strip.first.kind === "short"}
+            pensionPot={strip.second.kind === "pension" ? strip.second.figure : null}
+            secondWorking={"working" in strip.second ? (strip.second.working ?? null) : null}
+            totalOwed={totalOwed}
+          />
+
+          <div className={housekeepingGroup()}>
+            <SetupChecklist
+              {...checklistProps}
+              anotherNoticeShows={checkInShows}
+              completedSteps={effectiveCompletedSteps}
+              enabledPages={enabledPages}
+              // Saved on the profile (decision 13).
+              dismissed={Boolean(checklistProps.dismissed || profile.setupChecklistDismissed)}
+              onDismiss={persistVisibility ? dismissChecklist : undefined}
+              onSkipStep={handleSkipChecklistStep}
+              skipError={checklistError}
+            />
+            {checkInShows && checkIn ? <CheckInRow {...checkIn} /> : null}
+            {/* After the check-in row, so a keyboard user still reaches the check-in first. */}
+            {showsWorkLog ? <WorkLogRow /> : null}
+            {/* The accounts behind the figure and the month-by-month record. After the check-in row,
             so a keyboard user reaches the check-in first, as before these links were added.
             Accounts is not a menu area (owner, 12 Dec 2026): Home is its main way in. */}
-        {hasAccounts && (accountsListOn || historyOn) ? (
-          <div className={accountsLinks()}>
-            {accountsListOn ? (
-              <Link
-                className={homeTextLink()}
-                data-testid="home-accounts-link"
-                id="home-accounts-link"
-                to={ACCOUNTS_ROUTE}
-              >
-                Your accounts
-              </Link>
-            ) : null}
-            {historyOn ? (
-              <Link
-                className={homeTextLink()}
-                data-testid="home-net-worth-history-link"
-                id="home-net-worth-history-link"
-                to={HISTORY_ROUTE}
-              >
-                Net worth history
-              </Link>
+            {hasAccounts && (accountsListOn || historyOn) ? (
+              <div className={accountsLinks()}>
+                {accountsListOn ? (
+                  <Link
+                    className={homeTextLink()}
+                    data-testid="home-accounts-link"
+                    id="home-accounts-link"
+                    to={ACCOUNTS_ROUTE}
+                  >
+                    Your accounts
+                  </Link>
+                ) : null}
+                {historyOn ? (
+                  <Link
+                    className={homeTextLink()}
+                    data-testid="home-net-worth-history-link"
+                    id="home-net-worth-history-link"
+                    to={HISTORY_ROUTE}
+                  >
+                    Net worth history
+                  </Link>
+                ) : null}
+              </div>
             ) : null}
           </div>
-        ) : null}
-      </div>
 
-      <PageSection
-        className={sectionsRegion()}
-        description="A short summary of each area of your money, with a link to its page."
-        headingId="dashboard-sections-title"
-        icon={LayoutGrid}
-        id="dashboard-sections"
-        title="Your sections"
-        // Neutral: the section cards carry their own area colours (STYLE-GUIDE C7).
-        tone="neutral"
-        action={
-          // Beside the cards it changes (owner request, 19 Nov 2026). An icon button below md, so
-          // the heading keeps its row at 375; the words return from md. Same name at every width.
-          <Button
-            aria-haspopup="dialog"
-            aria-label={SHOW_HIDE_LABEL}
-            className={showHideButton()}
-            id="dashboard-show-hide"
-            size="sm"
-            variant="outline"
-            onClick={() => setPanelOpen(true)}
-          >
-            <Icon icon={SlidersHorizontal} size="sm" stamp="small" />
-            <span aria-hidden="true" className={showHideText()}>
-              {SHOW_HIDE_LABEL}
-            </span>
-          </Button>
-        }
-      >
-        {cards.length === 0 ? (
-          <DashboardEmptyState
-            accountsOpen={accountsListOn}
-            reason={anyShown ? "setup" : "hidden"}
-            onChooseWidgets={() => setPanelOpen(true)}
-          />
-        ) : (
-          <div className={widgetGrid({ odd: cards.length % 2 === 1 })}>
-            {cards.map((key) => {
-              switch (key) {
-                case "budget":
-                  return <BudgetWidget data={budgetData} key="budget" />;
-                case "debt":
-                  return <DebtWidget data={debtData} key="debt" />;
-                case "savings":
-                  return <SavingsWidget data={savingsData} key="savings" />;
-                case "pension":
-                  return (
-                    <PensionWidget
-                      data={pensionData}
-                      key="pension"
-                      potInStrip={!stripShowsDebt(totalOwed)}
-                    />
-                  );
-                case "mortgage":
-                  return <MortgageWidget data={mortgageData} key="mortgage" />;
-                case "tax":
-                  return <TaxWidget data={taxData} key="tax" />;
-                default:
-                  return null;
-              }
-            })}
-          </div>
-        )}
-        {showNotice ? (
-          // Two fixed disclaimers in one notice: each on its own line, not run together (R2-4).
-          // Both wordings are fixed (copy guide 7.3), so they are not shortened here.
-          <ProjectionNotice
-            lead={
-              showsTaxEstimate ? (
-                <span className={noticeLeadLine()}>{DELTA_PANEL_COPY.unverifiedBanner}</span>
-              ) : undefined
+          <PageSection
+            className={sectionsRegion()}
+            description="A short summary of each area of your money, with a link to its page."
+            headingId="dashboard-sections-title"
+            icon={LayoutGrid}
+            id="dashboard-sections"
+            title="Your sections"
+            // Neutral: the section cards carry their own area colours (STYLE-GUIDE C7).
+            tone="neutral"
+            action={
+              // Beside the cards it changes (owner request, 19 Nov 2026). An icon button below md, so
+              // the heading keeps its row at 375; the words return from md. Same name at every width.
+              <Button
+                aria-haspopup="dialog"
+                aria-label={SHOW_HIDE_LABEL}
+                className={showHideButton()}
+                id="dashboard-show-hide"
+                size="sm"
+                variant="outline"
+                onClick={() => setPanelOpen(true)}
+              >
+                <Icon icon={SlidersHorizontal} size="sm" stamp="small" />
+                <span aria-hidden="true" className={showHideText()}>
+                  {SHOW_HIDE_LABEL}
+                </span>
+              </Button>
             }
-          />
-        ) : null}
-      </PageSection>
+          >
+            {cards.length === 0 ? (
+              <DashboardEmptyState
+                accountsOpen={accountsListOn}
+                reason={anyShown ? "setup" : "hidden"}
+                onChooseWidgets={() => setPanelOpen(true)}
+              />
+            ) : (
+              <div className={widgetGrid({ odd: cards.length % 2 === 1 })}>
+                {cards.map((key) => {
+                  switch (key) {
+                    case "budget":
+                      return <BudgetWidget data={budgetData} key="budget" />;
+                    case "debt":
+                      return <DebtWidget data={debtData} key="debt" />;
+                    case "savings":
+                      return <SavingsWidget data={savingsData} key="savings" />;
+                    case "pension":
+                      return (
+                        <PensionWidget
+                          data={pensionData}
+                          key="pension"
+                          potInStrip={!stripShowsDebt(totalOwed)}
+                        />
+                      );
+                    case "mortgage":
+                      return <MortgageWidget data={mortgageData} key="mortgage" />;
+                    case "tax":
+                      return <TaxWidget data={taxData} key="tax" />;
+                    default:
+                      return null;
+                  }
+                })}
+              </div>
+            )}
+            {showNotice ? (
+              // Two fixed disclaimers in one notice: each on its own line, not run together (R2-4).
+              // Both wordings are fixed (copy guide 7.3), so they are not shortened here.
+              <ProjectionNotice
+                lead={
+                  showsTaxEstimate ? (
+                    <span className={noticeLeadLine()}>{DELTA_PANEL_COPY.unverifiedBanner}</span>
+                  ) : undefined
+                }
+              />
+            ) : null}
+          </PageSection>
 
-      <WidgetVisibilityPanel
-        error={visibilityError}
-        // Back to the sections heading's button when the sheet opened with nothing focused (P10).
-        returnFocusTo={() => document.getElementById("dashboard-show-hide")}
-        open={panelOpen}
-        shownKeys={cards}
-        visibleKeys={dashboardWidgets}
-        widgetKeys={applicableKeys}
-        onOpenChange={setPanelOpen}
-        onMove={handleMoveSection}
-        onResetOrder={handleResetOrder}
-        orderIsDefault={isDefaultSectionOrder(sectionOrder)}
-        onToggle={(key) => void handleToggleWidget(key)}
-      />
+          <WidgetVisibilityPanel
+            error={visibilityError}
+            // Back to the sections heading's button when the sheet opened with nothing focused (P10).
+            returnFocusTo={() => document.getElementById("dashboard-show-hide")}
+            open={panelOpen}
+            shownKeys={cards}
+            visibleKeys={dashboardWidgets}
+            widgetKeys={applicableKeys}
+            onOpenChange={setPanelOpen}
+            onMove={handleMoveSection}
+            onResetOrder={handleResetOrder}
+            orderIsDefault={isDefaultSectionOrder(sectionOrder)}
+            onToggle={(key) => void handleToggleWidget(key)}
+          />
+        </>
+      )}
     </PageBody>
   );
 };

@@ -597,4 +597,23 @@ describe("SnapshotHistoryPage", () => {
       );
     });
   });
+
+  describe("Me / Household switch", () => {
+    it("does not show the Me / Household switch when householdView is null", () => {
+      renderPage({ householdView: null });
+      expect(screen.queryByRole("tablist", { name: "Whose figures to show" })).toBeNull();
+      expect(screen.queryByRole("tab", { name: "Household" })).toBeNull();
+    });
+
+    it("shows the Me / Household switch when householdView is given", () => {
+      renderPage({ householdView: { withName: "Sam", view: null } });
+      const tablist = screen.getByRole("tablist", { name: "Whose figures to show" });
+      expect(within(tablist).getByRole("tab", { name: "Me" }).getAttribute("aria-selected")).toBe(
+        "true",
+      );
+      expect(
+        within(tablist).getByRole("tab", { name: "Household" }).getAttribute("aria-selected"),
+      ).toBe("false");
+    });
+  });
 });

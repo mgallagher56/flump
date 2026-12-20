@@ -2,6 +2,7 @@ import { netWorthBasisFromProfile } from "@flump/finance-engine";
 import type { ReactElement } from "react";
 import { data, useLoaderData, useSearchParams } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
+import { loadHouseholdPageView } from "~/features/household/household.server";
 import { SnapshotHistoryPage } from "~/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage";
 import { londonDate, londonMonth } from "~/features/snapshot/snapshotModel";
 import { useSaveSnapshot } from "~/features/snapshot/useSaveSnapshot";
@@ -17,10 +18,11 @@ export const loader = async (args: LoaderFunctionArgs) => {
   // Recorded balances only (E16 PR 5): breathing room moved to Budget and the single-month
   // projection went with the chart rule (P10.6), so the budget is no longer loaded here.
   // The latest completed check-in decides whether this month's check-in is done (CH-3).
-  const { accounts, accountDetails, userProfile, latestCheckInMonth } = await loadWorkspaceSnapshot(
-    args,
-    { includeCheckIns: true },
-  );
+  const { accounts, accountDetails, userProfile, latestCheckInMonth, accessToken } =
+    await loadWorkspaceSnapshot(args, { includeCheckIns: true });
+  const householdView = accessToken
+    ? await loadHouseholdPageView(accessToken, args.request.signal)
+    : null;
   // Every month is computed under the user's net worth choices, as on every other page.
   const basis = netWorthBasisFromProfile(userProfile);
   // The saved check-in day sets the "Next check-in" date (UX Batch E). A day, not a figure.
@@ -34,12 +36,21 @@ export const loader = async (args: LoaderFunctionArgs) => {
     lastCheckInMonth: latestCheckInMonth ?? null,
     currentMonth: londonMonth(),
     today: londonDate(),
+    householdView,
   });
 };
 
 const AccountsHistory = (): ReactElement => {
-  const { accounts, accountDetails, basis, checkInDay, currentMonth, lastCheckInMonth, today } =
-    useLoaderData<typeof loader>();
+  const {
+    accounts,
+    accountDetails,
+    basis,
+    checkInDay,
+    currentMonth,
+    lastCheckInMonth,
+    today,
+    householdView,
+  } = useLoaderData<typeof loader>();
   const [params] = useSearchParams();
   const onSave = useSaveSnapshot(accountDetails);
   return (
@@ -49,6 +60,7 @@ const AccountsHistory = (): ReactElement => {
       basis={basis}
       checkInDay={checkInDay}
       currentMonth={currentMonth}
+      householdView={householdView}
       initialSheet={params.get("checkIn") === "1" ? "checkIn" : null}
       lastCheckInMonth={lastCheckInMonth}
       onSave={onSave}
