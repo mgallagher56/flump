@@ -7,6 +7,7 @@ import {
   EntitlementsResponse,
   SendLegalNoticesResponse,
 } from "@flump/api-contract";
+import { legalPage } from "@flump/business-details";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { BetaPeopleService } from "../../src/beta/beta-people.service";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
@@ -536,7 +537,8 @@ describe.skipIf(dbMode === "skip")("authz: beta invite links (real Postgres)", (
     expect(dry.status).toBe(200);
     expect(parseBody(SendLegalNoticesResponse, dry.body)).toMatchObject({
       document: "terms",
-      version: "0.2",
+      // The newest terms version, whichever it is: this test is about access, not versions.
+      version: legalPage("terms").history[0]?.version,
       mailConfigured: false,
       dryRun: true,
       pending: 1,
