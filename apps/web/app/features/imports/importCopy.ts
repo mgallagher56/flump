@@ -4,6 +4,7 @@ import {
   OWNERSHIP_OPTIONS,
   STUDENT_LOAN_PLAN_OPTIONS,
 } from "@flump/finance-engine";
+import { formatImportDate } from "@flump/finance-engine/imports";
 import type {
   ChangeAction,
   ChangePlan,
@@ -183,14 +184,7 @@ export const LIST_EMPTY_TITLE = "No imports yet";
 export const LIST_EMPTY_BODY =
   "When an AI assistant you have connected prepares an import or proposes changes, they appear here for you to review.";
 
-export function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "Europe/London",
-  }).format(new Date(iso));
-}
+export const formatDate = formatImportDate;
 
 // --- Change sets (agent change sets, spec section 5) ---
 

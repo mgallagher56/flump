@@ -22,6 +22,7 @@ import { createDeviceCacheStore, createDeviceOutboxStore } from "../data/deviceC
 import { createDeviceFiles, createShareSheet, createSweepFiles } from "../data/deviceFiles";
 import { createExportData, sweepExports } from "../data/exportData";
 import { sweepHttpCache } from "../data/httpCacheSweep";
+import { IMPORT_WRITE_TIMEOUT_MS } from "../data/imports";
 import { createOfflineCache } from "../data/offlineCache";
 import type { OfflineCache } from "../data/offlineCache";
 import type { EditsDevice } from "../data/outbox";
@@ -127,6 +128,7 @@ function createDeviceAppLock(screenCapture: ScreenCaptureGuard): AppLock | undef
 type AppSessionParts = {
   session: Session;
   api: ApiClient;
+  importWriteApi: ApiClient;
   checkForUpdate: UpdateCheck;
   accountData: AccountDataActions;
   receipts: ReceiptDevice;
@@ -170,6 +172,14 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     session: sessionForApi,
     client: { version, platform },
     timeoutMs: RECEIPT_UPLOAD_TIMEOUT_MS,
+    newIdempotencyKey: () => Crypto.randomUUID(),
+  });
+  // Committing or undoing an import can save thousands of rows (web's 60 second timeout).
+  const importWriteApi = createAppApiClient({
+    apiBaseUrl: config.api.apiBaseUrl,
+    session: sessionForApi,
+    client: { version, platform },
+    timeoutMs: IMPORT_WRITE_TIMEOUT_MS,
     newIdempotencyKey: () => Crypto.randomUUID(),
   });
   const accessible = SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY;
@@ -282,6 +292,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
   return {
     session,
     api,
+    importWriteApi,
     checkForUpdate: createUpdateCheck(api, version),
     accountData,
     receipts,

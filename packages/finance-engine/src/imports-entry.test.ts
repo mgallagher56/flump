@@ -17,10 +17,15 @@ function reach(file: string, seen = new Set<string>()): Set<string> {
 }
 
 describe("the imports entry", () => {
-  it("reaches imports/review only", () => {
+  it("reaches imports/review and the UK calendar module formatImportDate reads", () => {
     const files = [...reach(resolve(__dirname, "imports-entry.ts"))];
     const relative = files.map((f) => f.slice(resolve(__dirname).length + 1)).sort();
-    expect(relative).toEqual(["imports-entry.ts", "imports/review.ts"]);
+    expect(relative).toEqual([
+      "imports-entry.ts",
+      "imports/review.ts",
+      "types.ts",
+      "uk-tax-year-calendar.ts",
+    ]);
   });
 
   it("is never exported from the package root", () => {

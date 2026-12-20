@@ -13,7 +13,7 @@ import {
   OWNERSHIP_OPTIONS,
   STUDENT_LOAN_PLAN_OPTIONS,
 } from "@flump/finance-engine/account-form";
-import { getUkCalendarDate } from "@flump/finance-engine/check-in";
+import { formatImportDate } from "@flump/finance-engine/imports";
 import type {
   ChangeAction,
   ChangePlan,
@@ -23,7 +23,7 @@ import type {
   PreviewRow,
 } from "@flump/finance-engine/imports";
 import { PLAN_TO_AGE_LABEL } from "@flump/finance-engine/retirement";
-import { formatDate as formatCalendarDate, formatMonthYear } from "@flump/format";
+import { formatMonthYear } from "@flump/format";
 import { TYPE_LABEL } from "./accounts";
 import { FREQUENCY_OPTIONS as BUDGET_FREQUENCY_OPTIONS, categoryLabel } from "./budget";
 import {
@@ -186,9 +186,7 @@ export const LIST_EMPTY_BODY =
   "When an AI assistant you have connected prepares an import or proposes changes, they appear here for you to review.";
 
 /** Web's `formatDate`: the UK calendar date of the moment, "20 Dec 2026". */
-export function formatDate(iso: string): string {
-  return formatCalendarDate(getUkCalendarDate(new Date(iso)));
-}
+export const formatDate = formatImportDate;
 
 // --- Change sets ---
 

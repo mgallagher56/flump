@@ -13,17 +13,24 @@ import type { ReceiptDevice } from "./receiptFiles";
 
 const ApiContext = createContext<ApiClient | null>(null);
 const ReceiptContext = createContext<ReceiptDevice | null>(null);
+const ImportWriteContext = createContext<ApiClient | null>(null);
 
 export function ApiProvider({
   client,
   queryClient,
   signedIn = true,
   receipts = null,
+  importWriteClient = null,
   children,
 }: {
   client: ApiClient | null;
   /** The phone's pickers, shrinking, upload client and receipt viewer files; null without them. */
   receipts?: ReceiptDevice | null;
+  /**
+   * The same API with a 60 second timeout, for committing and undoing an import: a big change set
+   * takes the server longer than the default 15 seconds (web waits 60). Null where there is none.
+   */
+  importWriteClient?: ApiClient | null;
   queryClient: QueryClient;
   /** False once nobody is signed in: every cached answer is dropped from memory (plan 5.2). */
   signedIn?: boolean;
@@ -45,7 +52,11 @@ export function ApiProvider({
   return (
     <QueryClientProvider client={queryClient}>
       <ApiContext.Provider value={client}>
-        <ReceiptContext.Provider value={receipts}>{children}</ReceiptContext.Provider>
+        <ReceiptContext.Provider value={receipts}>
+          <ImportWriteContext.Provider value={importWriteClient}>
+            {children}
+          </ImportWriteContext.Provider>
+        </ReceiptContext.Provider>
       </ApiContext.Provider>
     </QueryClientProvider>
   );
@@ -58,4 +69,9 @@ export function useApi(): ApiClient | null {
 /** A tax record receipt's phone side (pick, shrink, upload, view); null in tests that give none. */
 export function useReceiptDevice(): ReceiptDevice | null {
   return useContext(ReceiptContext);
+}
+
+/** The client for committing and undoing an import (see `importWriteClient`). */
+export function useImportWriteApi(): ApiClient | null {
+  return useContext(ImportWriteContext);
 }

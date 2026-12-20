@@ -27,6 +27,8 @@ export interface AppSession {
   apiBaseUrl?: string;
   /** The app's one API client, whose 401s ask this session to refresh (S3: screens read through it). */
   api?: ApiClient;
+  /** The same API with the 60 second timeout that committing and undoing an import wait for. */
+  importWriteApi?: ApiClient;
   /** The version gate: true when this build is below the server's minimum (plan section 4.9). */
   checkForUpdate?: UpdateCheck;
   /** "Download your data" and "Delete your account", with this session's token (E12 S9). */
