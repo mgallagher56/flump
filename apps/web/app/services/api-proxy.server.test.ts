@@ -84,6 +84,9 @@ describe("allow-list", () => {
         "DELETE /mcp-tokens/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
         "GET /mcp-tokens/context-pack",
         "POST /imports/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/(preview|commit|revert)",
+        "POST /ask",
+        "GET /ask/status",
+        "PUT /me/ask-consent",
       ]
     `);
   });
@@ -558,6 +561,34 @@ describe("error mapping", () => {
     expect(res.status).toBe(503);
   });
 
+  it("waits 40 seconds for an AI answer, where every other call gives up after 10", async () => {
+    vi.useFakeTimers();
+    try {
+      let askDone = false;
+      const ask = handleApiProxy(
+        loaderArgs(req("POST", "/api/ask", { body: '{"questionId":"budget-improve"}' })),
+        { resolveSession: async () => session, fetchImpl: hung() },
+      ).then((res) => {
+        askDone = true;
+        return res;
+      });
+      const other = handleApiProxy(loaderArgs(req("GET", "/api/accounts")), {
+        resolveSession: async () => session,
+        fetchImpl: hung(),
+      });
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect((await other).status).toBe(503);
+      // 10 seconds in, the question is still being answered.
+      expect(askDone).toBe(false);
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(askDone).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect((await ask).status).toBe(503);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("returns 204 with no body and no-store caching", async () => {
     const res = await run(req("DELETE", `/api/budget-entries/${UUID}`), upstream(204));
     expect(res.status).toBe(204);
@@ -565,6 +596,16 @@ describe("error mapping", () => {
     expect(await res.text()).toBe("");
   });
 });
+
+/** A backend that never answers, until the proxy gives up on it. */
+function hung() {
+  return vi.fn<typeof fetch>(
+    (_url: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init?.signal?.reason));
+      }),
+  );
+}
 
 const ok = (headers?: Record<string, string>) =>
   vi.fn<typeof fetch>(async () => new Response("[]", { status: 200, headers }));

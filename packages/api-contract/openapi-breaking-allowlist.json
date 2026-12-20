@@ -258,5 +258,15 @@
     "kind": "narrowed-request-type",
     "where": "PATCH /v1/accounts/{id} request body.type",
     "reason": "Owner decision (10 December 2026, \"Convert to current accounts\"): saved Overdraft accounts became Current accounts (migration OverdraftToCurrent1796930000000) and Overdraft is no longer an account type, so a request naming it gets a 400 instead of a database error. The web and mobile add forms stopped offering it in the overdraft-on-current change; imports and the AI tools still take it as a current account below zero. Responses still allow it for an older backend."
+  },
+  {
+    "kind": "narrowed-request-type",
+    "where": "POST /v1/ask request body.questionId",
+    "reason": "Owner decision (20 December 2026, \"Ideas questions only\"): in-app AI questions offer only the two Budget ideas questions, so the five explain-only question ids are gone. POST /v1/ask has never been on for anyone: the ask rollout key and the ASK_ENABLED ceiling are both off, and no client shipped with the old ids. Signed by the thread under the owner's standing sign-off."
+  },
+  {
+    "kind": "removed-response-enum-value",
+    "where": "POST /v1/ask 200 response.questionId",
+    "reason": "Owner decision (20 December 2026, \"Ideas questions only\"): in-app AI questions offer only the two Budget ideas questions, so the five explain-only question ids are gone. POST /v1/ask has never been on for anyone: the ask rollout key and the ASK_ENABLED ceiling are both off, and no client shipped with the old ids. Signed by the thread under the owner's standing sign-off."
   }
 ]

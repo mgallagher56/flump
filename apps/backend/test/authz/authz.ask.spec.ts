@@ -68,7 +68,7 @@ describe.skipIf(dbMode === "skip")("authz: AI questions (real Postgres)", () => 
   });
 
   const routes = [
-    { key: "POST /ask", method: "post", path: "/ask", body: { questionId: "pay-explained" } },
+    { key: "POST /ask", method: "post", path: "/ask", body: { questionId: "budget-improve" } },
     { key: "GET /ask/status", method: "get", path: "/ask/status" },
     { key: "PUT /me/ask-consent", method: "put", path: "/me/ask-consent", body: { enabled: true } },
   ] as const;
@@ -123,11 +123,11 @@ describe.skipIf(dbMode === "skip")("authz: AI questions (real Postgres)", () => 
     ran("GET /ask/status");
 
     // B has not opted in: refused before any figure is read.
-    const refused = await h.call("post", "/ask", h.tokens.b, { questionId: "pay-explained" });
+    const refused = await h.call("post", "/ask", h.tokens.b, { questionId: "budget-improve" });
     expect(refused.status).toBe(403);
     expect(refused.body).toMatchObject({ code: "ask_consent_required" });
     // A has, and with nothing saved the question stops at the missing figures, free.
-    const asked = await h.call("post", "/ask", h.tokens.a, { questionId: "pay-explained" });
+    const asked = await h.call("post", "/ask", h.tokens.a, { questionId: "budget-improve" });
     expect(asked.status).toBe(200);
     const body = parseBody(AskResponse, asked.body);
     expect(body.status).toBe("missing");
@@ -139,7 +139,7 @@ describe.skipIf(dbMode === "skip")("authz: AI questions (real Postgres)", () => 
   it("answers 404 feature_disabled to asking while the flag is off, and still lets a person opt out", async () => {
     await h.call("put", "/me/ask-consent", h.tokens.a, { enabled: true });
     await setAsk("off");
-    const asked = await h.call("post", "/ask", h.tokens.a, { questionId: "pay-explained" });
+    const asked = await h.call("post", "/ask", h.tokens.a, { questionId: "budget-improve" });
     expect(asked.status).toBe(404);
     expect(asked.body).toMatchObject({ code: "feature_disabled" });
     const on = await h.call("put", "/me/ask-consent", h.tokens.b, { enabled: true });
@@ -156,7 +156,7 @@ describe.skipIf(dbMode === "skip")("authz: AI questions (real Postgres)", () => 
   it("refuses a body with figures in it or an unknown question", async () => {
     await h.call("put", "/me/ask-consent", h.tokens.a, { enabled: true });
     for (const body of [
-      { questionId: "pay-explained", figures: { takeHome: 1 } },
+      { questionId: "budget-improve", figures: { takeHome: 1 } },
       { questionId: "anything" },
     ]) {
       const res = await h.call("post", "/ask", h.tokens.a, body);

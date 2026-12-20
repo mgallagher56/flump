@@ -316,11 +316,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     await m.save(
       m.create(AskAnswer, {
         userId,
-        questionId: "pay-explained",
+        questionId: "budget-improve",
         figuresHash: "a".repeat(64),
         answer: {
           blocks: [
-            { kind: "paragraph", pieces: [{ text: `${label} answer ` }, { slot: "take_home" }] },
+            { kind: "paragraph", pieces: [{ text: `${label} answer ` }, { slot: "left_over" }] },
           ],
         },
       }),
@@ -328,7 +328,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     await m.save(
       m.create(AskUsage, {
         userId,
-        questionId: "pay-explained",
+        questionId: "budget-improve",
         month: "2026-11",
         inputTokens: 3000,
         outputTokens: 500,
@@ -1227,10 +1227,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(text).not.toContain("BFirst");
     expect(text).not.toContain("B feedback note");
     expect(doc.askAnswers[0]).toMatchObject({
-      questionId: "pay-explained",
+      questionId: "budget-improve",
       figuresHash: "a".repeat(64),
       answer: {
-        blocks: [{ kind: "paragraph", pieces: [{ text: "A answer " }, { slot: "take_home" }] }],
+        blocks: [{ kind: "paragraph", pieces: [{ text: "A answer " }, { slot: "left_over" }] }],
       },
     });
     expect(text).not.toContain("B answer");

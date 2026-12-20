@@ -1,73 +1,340 @@
 import { describe, expect, it } from "vite-plus/test";
-import { ASK_QUESTIONS, askQuestionsForPage, isAskQuestionId } from "./questions.js";
+import {
+  ASK_IDEAS_FORBIDDEN,
+  ASK_QUESTION_IDS,
+  ASK_QUESTIONS,
+  askQuestionsForPage,
+  isAskQuestionId,
+} from "./questions.js";
+
+const refused = (phrase: string): boolean => ASK_IDEAS_FORBIDDEN.some((p) => p.test(phrase));
 
 describe("ask questions", () => {
   it("knows its own ids and nothing else", () => {
-    expect(isAskQuestionId("budget-look-over")).toBe(true);
+    expect(isAskQuestionId("budget-improve")).toBe(true);
+    expect(isAskQuestionId("budget-keep-to")).toBe(true);
+    expect(isAskQuestionId("budget-look-over")).toBe(false);
+    expect(isAskQuestionId("tax-estimate")).toBe(false);
     expect(isAskQuestionId("free-chat")).toBe(false);
     expect(isAskQuestionId(1)).toBe(false);
   });
 
-  it("lists a page's questions and none from other pages", () => {
-    expect(askQuestionsForPage("budget").map((q) => q.id)).toEqual(["budget-look-over"]);
-    expect(askQuestionsForPage("mortgage").map((q) => q.id)).toEqual(["mortgage-fix-end"]);
-  });
-
-  it.each([
-    [
-      "budget-look-over",
-      ["You could cut it.", "Try trimming it.", "Trim it.", "Spend less there.", "Stop paying it."],
-    ],
-    [
-      "tax-estimate",
-      [
-        "You could claim more.",
-        "This would reduce your tax.",
-        "A way to save tax.",
-        "A way to save on tax.",
-        "It is tax-efficient.",
-        "Salary sacrifice works.",
-      ],
-    ],
-    [
-      "mortgage-fix-end",
-      [
-        "Many remortgage then.",
-        "Some are switching.",
-        "Some switch.",
-        "Fix for longer.",
-        "Overpaying helps.",
-        "Overpay.",
-        "Lenders like these.",
-        "A lender such as that.",
-        "A product transfer.",
-      ],
-    ],
-    ["home-month-change", ["You are on track.", "Well done.", "A great month."]],
-    ["pay-explained", ["Pay more in.", "Salary sacrifice works.", "You could opt out."]],
-  ] as const)("refuses %s answers that choose for the person", (id, phrases) => {
-    const forbidden = ASK_QUESTIONS[id].forbidden;
-    for (const phrase of phrases) {
-      expect(
-        forbidden.some((p) => p.test(phrase)),
-        phrase,
-      ).toBe(true);
-    }
-  });
-
-  it("puts each question on its page and area", () => {
+  it("is exactly the two budget ideas questions, on the budget page and area", () => {
+    expect(ASK_QUESTION_IDS).toEqual(["budget-improve", "budget-keep-to"]);
     expect(Object.values(ASK_QUESTIONS).map((q) => [q.id, q.page, q.area, q.label])).toEqual([
-      ["budget-look-over", "budget", "budget", "Look over my budget"],
-      ["tax-estimate", "tax", "selfAssessment", "How was my estimate worked out?"],
-      ["mortgage-fix-end", "mortgage", "mortgage", "What affects my rate when my fix ends?"],
-      ["home-month-change", "home", "netWorthHistory", "What changed since my last check-in?"],
-      ["pay-explained", "pay", "pay", "Explain my take-home pay"],
+      ["budget-improve", "budget", "budget", "How can I improve my budget?"],
+      ["budget-keep-to", "budget", "budget", "How could I make my budget easier to keep to?"],
+    ]);
+    expect(askQuestionsForPage("budget").map((q) => q.id)).toEqual([
+      "budget-improve",
+      "budget-keep-to",
     ]);
   });
 
-  it("keys each question by its own id", () => {
+  it("keys each question by its own id, and both use the ideas word list", () => {
     for (const [id, q] of Object.entries(ASK_QUESTIONS)) {
       expect(q.id).toBe(id);
+      expect(q.forbidden).toBe(ASK_IDEAS_FORBIDDEN);
     }
+  });
+
+  it.each([
+    // Instructions to stop paying.
+    "Stop paying for it.",
+    "Stop spending there.",
+    // Tax: any tax but a bill's name, and a bill's bands and reductions.
+    "Think about tax.",
+    "Income tax comes out first.",
+    "Claim tax relief.",
+    "A tax-free account.",
+    "File a tax return.",
+    "Check your tax code.",
+    "Your taxes.",
+    "It was taxed.",
+    "The taxable part.",
+    "Taxation rules.",
+    "As a taxpayer.",
+    "Higher rate taxpayers.",
+    "Your council tax band.",
+    "Council tax bands differ.",
+    "A council tax reduction.",
+    "Council tax reductions.",
+    "Council tax support.",
+    "A council tax rebate.",
+    "Council tax rebates.",
+    "A council tax discount.",
+    "Council tax discounts.",
+    "Car tax bands.",
+    "Road tax bands.",
+    "Vehicle tax bands.",
+    "Ask HMRC.",
+    "Ask hmrc.",
+    "Do your Self Assessment.",
+    "A self-assessment.",
+    "National Insurance.",
+    "Use your personal allowance.",
+    "The savings allowance.",
+    "A dividend allowance.",
+    "Marriage allowances.",
+    // Pensions, ISAs and investing.
+    "Your pension.",
+    "Pensions grow.",
+    "A pensioner.",
+    "Pensioners pay less.",
+    "Open a SIPP.",
+    "Two SIPPs.",
+    "An annuity.",
+    "Annuities pay out.",
+    "Open an ISA.",
+    "Two ISAs.",
+    "A cash isa.",
+    "An Isa.",
+    "Invest it.",
+    "Reinvest it.",
+    "Reinvesting helps.",
+    "It invests.",
+    "It was invested.",
+    "Investing helps.",
+    "An investment.",
+    "Investments grow.",
+    "An investor.",
+    "Investors buy.",
+    "Some stocks.",
+    "Some shares.",
+    "The stock market.",
+    "A shareholding.",
+    "Shareholdings grow.",
+    "Move some funds.",
+    "An investment fund.",
+    "Index funds.",
+    "An index fund.",
+    "A tracker fund.",
+    "A managed fund.",
+    // Savings products and rates, and interest in its financial sense.
+    "A savings account.",
+    "Savings accounts.",
+    "The savings rate.",
+    "Savings rates rise.",
+    "A bond.",
+    "Premium Bonds.",
+    "The interest rate.",
+    "Interest rates rise.",
+    "An interest-free period.",
+    "Interest free.",
+    "Interest charges.",
+    "An interest charge.",
+    "Pay interest.",
+    "It pays interest.",
+    "Paying interest.",
+    "You paid interest.",
+    "Earn interest.",
+    "It earns interest.",
+    "It earned interest.",
+    "Earning interest.",
+    "They charge interest.",
+    "It charges interest.",
+    "It charged interest.",
+    "Charging interest.",
+    "You could earn more interest.",
+    "A low APR.",
+    "A low apr.",
+    "The AER.",
+    // Debt, credit and borrowing, inflected and hyphenated.
+    "Pay the debt.",
+    "Your debts.",
+    "A debtor.",
+    "Debtors call.",
+    "Be debt-free.",
+    "A loan.",
+    "Loans cost.",
+    "Your credit card.",
+    "Credits come in.",
+    "A creditor.",
+    "Creditors call.",
+    "Universal Credit.",
+    "An overdraft.",
+    "Overdrafts cost.",
+    "Borrow less.",
+    "It borrows.",
+    "You borrowed it.",
+    "Borrowing costs.",
+    "A borrower.",
+    "Borrowers pay.",
+    "Lend it.",
+    "It lends.",
+    "Lending costs.",
+    "A lender.",
+    "Lenders call.",
+    "Repay it.",
+    "It repays.",
+    "Repaying it.",
+    "It was repaid.",
+    "A repayment.",
+    "Repayments help.",
+    "Pay off the card.",
+    "It pays off.",
+    "Paying off the card.",
+    "It was paid off.",
+    "Any arrears.",
+    "Use BNPL.",
+    "Buy now pay later.",
+    "Buy now, pay later.",
+    "Consolidate them.",
+    "It consolidates.",
+    "It was consolidated.",
+    "Consolidating them.",
+    "Debt consolidation.",
+    "A balance transfer.",
+    "Balance transfers.",
+    "Overpay it.",
+    "It overpays.",
+    "Overpaying helps.",
+    "An overpayment.",
+    "Overpayments help.",
+    "Your mortgage.",
+    "Two mortgages.",
+    "It was mortgaged.",
+    "Mortgaging it.",
+    "You could remortgage.",
+    "A re-mortgage.",
+    "Remortgages.",
+    // State benefits.
+    "State benefits.",
+    "A state benefit.",
+    "Housing benefit.",
+    "Disability benefits.",
+    "Child Benefit.",
+    "Means-tested help.",
+    "Means tested help.",
+    "Living on benefits.",
+    "Claim benefits.",
+    "It claims benefits.",
+    "Claiming benefits.",
+    "A benefit claim.",
+    "Benefits claims.",
+    // Insurance.
+    "Insure it.",
+    "It insures.",
+    "It is insured.",
+    "Insuring it.",
+    "Your insurance.",
+    "Insurances renew.",
+    "The insurer.",
+    "Insurers call.",
+    // Providers, brands and deals.
+    "Your provider.",
+    "Providers differ.",
+    "The supplier.",
+    "Suppliers differ.",
+    "Get cashback.",
+    "A brand.",
+    "Brands differ.",
+    "Compare deals.",
+    "Compare energy deals.",
+    "It compares deals.",
+    "You compared deals.",
+    "Comparing a deal.",
+    "Switch tariffs.",
+    "Switch energy tariff.",
+    "It switches deals.",
+    "You switched deal.",
+    "Switching banks.",
+    "Switch bank.",
+    "Switch your account.",
+    "Switch accounts.",
+    // Framing: comparisons with others.
+    "Most people do this.",
+    "People like you do this.",
+    "On average that is high.",
+    // Framing: targets and rules of thumb.
+    "A target.",
+    "Set targets.",
+    "A targeted idea.",
+    "Targeting it.",
+    "Aim for less.",
+    "A rule of thumb.",
+    // Framing: priority.
+    "The priority is rent.",
+    "Two priorities.",
+    "Prioritise rent.",
+    "It was prioritised.",
+    "Prioritising rent.",
+    "Prioritize rent.",
+    "It was prioritized.",
+    "Prioritizing rent.",
+    "Start with the gym.",
+    "The most important idea.",
+    "Above all, look.",
+    "First, look at it.",
+    "Firstly, look at it.",
+    "Look at it. First the gym.",
+    "Look at it.First the gym.",
+    "Look at it! First the gym.",
+    "Look at it? First the gym.",
+    "Ideas: first the gym.",
+    "Fine.\nFirst the gym.",
+    // Framing: promised savings.
+    "This will save you money.",
+    "It will save money.",
+    "It could save you money.",
+    "It saves you money.",
+    "Saving you money.",
+    "You'll save money.",
+    "You\u2019ll save money.",
+    "A guarantee.",
+    "It guarantees it.",
+    "It is guaranteed.",
+  ])("refuses %j", (phrase) => {
+    expect(refused(phrase)).toBe(true);
+  });
+
+  it.each([
+    // Words the old budget question refused are now allowed ideas.
+    "You could cut a regular payment.",
+    "One option is to trim a category.",
+    "It may be worth looking at how to spend less there.",
+    // Everyday senses of fenced words.
+    "You could set a weekly allowance for Eating out.",
+    "Allowances for each week.",
+    "One benefit of tracking is clarity.",
+    "Benefits of a weekly check.",
+    "You could start a holiday fund.",
+    "A line of interest.",
+    "Council tax is one bill.",
+    "Car tax renews.",
+    "Road tax renews.",
+    "Vehicle tax renews.",
+    "Own-brand food.",
+    "Own brand food.",
+    "You could do it.",
+    "It may be worth looking at the first line.",
+    "You could cancel a line not marked Essential.",
+    "You could save there.",
+    "Compare what you pay at renewal.",
+    "Switch off lights.",
+    // Word boundaries: a topic word inside a longer word is not that word.
+    "Check for a refund.",
+    "A syntax of ideas.",
+    "Taxis cost.",
+    "An interesting category.",
+    "Interest in cooking.",
+    "Sharpen your plan.",
+    "A share of your income.",
+    "Isabel's birthday.",
+    "In April, check the price.",
+    "A suspension.",
+    "Credited back.",
+    "A blend of ideas.",
+    "Stockpile.",
+    "Brandy.",
+    "Targetless.",
+    "Thirst.",
+    "Prioritisation.",
+    "Insurgent.",
+    "Restart with it.",
+    "It may be worth looking at what you pay at renewal.",
+    "You could spread yearly costs over the months.",
+  ])("allows %j", (phrase) => {
+    expect(refused(phrase)).toBe(false);
   });
 });

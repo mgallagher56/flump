@@ -18,11 +18,11 @@ describe("ask request", () => {
   });
 
   it("takes a preset question id and nothing else", () => {
-    expect(AskRequest.safeParse({ questionId: "budget-look-over" }).success).toBe(true);
+    expect(AskRequest.safeParse({ questionId: "budget-improve" }).success).toBe(true);
     expect(AskRequest.safeParse({ questionId: "how rich am I" }).success).toBe(false);
     // The figures are always read on the server: a body that sends any is refused.
     expect(
-      AskRequest.safeParse({ questionId: "pay-explained", figures: { takeHome: 2000 } }).success,
+      AskRequest.safeParse({ questionId: "budget-keep-to", figures: { leftOver: 2000 } }).success,
     ).toBe(false);
   });
 
@@ -33,20 +33,37 @@ describe("ask request", () => {
   });
 });
 
+/** The first piece of a one-paragraph answer, as the contract reads it. */
+function firstPiece(piece: { slot: string; kind: string; value: number; sent?: number }) {
+  const parsed = AskResponse.parse({
+    status: "answer",
+    questionId: "budget-keep-to",
+    blocks: [{ kind: "paragraph", pieces: [piece] }],
+    saved: false,
+    remaining: 2,
+  });
+  return parsed.status === "answer" && parsed.blocks[0]?.kind === "paragraph"
+    ? parsed.blocks[0].pieces[0]
+    : undefined;
+}
+
 describe("ask response", () => {
   it("reads each of the four outcomes", () => {
     const answer = AskResponse.parse({
       status: "answer",
-      questionId: "pay-explained",
+      questionId: "budget-keep-to",
       blocks: [
         {
           kind: "paragraph",
           pieces: [
-            { text: "Your take-home pay is " },
-            { slot: "take_home", kind: "money", value: 2134.56 },
+            { text: "After everything goes out, " },
+            { slot: "left_over", kind: "money", value: 2134.56, sent: 2130 },
           ],
         },
-        { kind: "list", items: [[{ slot: "tax_region", kind: "label", value: "England" }]] },
+        {
+          kind: "list",
+          items: [[{ slot: "tax_region", kind: "label", value: "England", sent: "England" }]],
+        },
       ],
       saved: false,
       remaining: 2,
@@ -55,18 +72,19 @@ describe("ask response", () => {
     expect(
       AskResponse.parse({
         status: "missing",
-        questionId: "tax-estimate",
+        questionId: "budget-improve",
         missing: ["salary"],
         notice: null,
       }).status,
     ).toBe("missing");
     expect(
-      AskResponse.parse({ status: "fallback", questionId: "tax-estimate", reason: "busy" }).status,
+      AskResponse.parse({ status: "fallback", questionId: "budget-improve", reason: "busy" })
+        .status,
     ).toBe("fallback");
     expect(
       AskResponse.parse({
         status: "limit_reached",
-        questionId: "tax-estimate",
+        questionId: "budget-improve",
         resetsOn: "2027-01-01",
       }).status,
     ).toBe("limit_reached");
@@ -76,24 +94,40 @@ describe("ask response", () => {
     expect(
       AskResponse.safeParse({
         status: "fallback",
-        questionId: "tax-estimate",
+        questionId: "budget-improve",
         reason: "error",
         text: "I cannot help with that",
       }).success,
     ).toBe(false);
     expect(
-      AskResponse.safeParse({ status: "fallback", questionId: "tax-estimate", reason: "nope" })
+      AskResponse.safeParse({ status: "fallback", questionId: "budget-improve", reason: "nope" })
         .success,
     ).toBe(false);
     expect(
       AskResponse.safeParse({
         status: "answer",
-        questionId: "tax-estimate",
+        questionId: "budget-improve",
         blocks: [],
         saved: true,
         remaining: -1,
       }).success,
     ).toBe(false);
+  });
+
+  it("carries each filled slot's sent value beside its exact one", () => {
+    expect(firstPiece({ slot: "left_over", kind: "money", value: 2134.56, sent: 2130 })).toEqual({
+      slot: "left_over",
+      kind: "money",
+      value: 2134.56,
+      sent: 2130,
+    });
+    // An older backend sends no `sent`: read as unknown (null), never as the exact value.
+    expect(firstPiece({ slot: "left_over", kind: "money", value: 2134.56 })).toEqual({
+      slot: "left_over",
+      kind: "money",
+      value: 2134.56,
+      sent: null,
+    });
   });
 
   it("reads the status with a London date for the reset", () => {

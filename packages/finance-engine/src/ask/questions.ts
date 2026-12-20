@@ -2,89 +2,140 @@
  * The preset questions behind "Ask about this page" (in-app AI questions, design 19 December
  * 2026, https://claude.ai/artifact/5BA9RE6wbtpza3nJziMfiS). Every question is one Flump wrote: the
  * person picks from this list and never types one. Each question names the page whose page help
- * shows it and the rollout area that must be on for the person to see it.
+ * shows it and the rollout area that must be on for the person to see it. Since the owner's choice
+ * of 20 December 2026 ("ideas questions only") the list is two budget ideas questions: what is
+ * already worked out on a page is explained by its own working, not by AI.
  */
 
-export const ASK_QUESTION_IDS = [
-  "budget-look-over",
-  "tax-estimate",
-  "mortgage-fix-end",
-  "home-month-change",
-  "pay-explained",
-] as const;
+export const ASK_QUESTION_IDS = ["budget-improve", "budget-keep-to"] as const;
 
 export type AskQuestionId = (typeof ASK_QUESTION_IDS)[number];
 
 /** The page help key (`PageHelp page=...`) each question sits under. */
-export type AskPage = "budget" | "tax" | "mortgage" | "home" | "pay";
+export type AskPage = "budget";
 
 export interface AskQuestion {
   id: AskQuestionId;
   page: AskPage;
   /** The rollout area (`FEATURE_KEYS` in api-contract) the question needs on, beside `ask`. */
-  area: "budget" | "selfAssessment" | "mortgage" | "netWorthHistory" | "pay";
+  area: "budget";
   /** The question as the person reads it on the button. */
   label: string;
   /**
    * Words this question's answers must never use, on top of the advice lexicon and the judgement
-   * list: the ways each topic slips into choosing for the person (advice boundary R2, R3).
+   * list. Checked on the model's own text only, never on the labels in slots, so a category the
+   * person named "Debt" is not refused.
    */
   forbidden: ReadonlyArray<RegExp>;
 }
 
+/**
+ * The words neither ideas question may use (Fable ruling, 20 December 2026). Ideas stay general
+ * budgeting ideas: no fenced topic (tax, pensions, ISAs, investing, savings products or rates,
+ * debt, credit, borrowing, mortgages, state benefits, insurance, providers), no instruction to stop
+ * paying something, and no framing that ranks, sets a target, promises a saving or compares the
+ * person with others.
+ *
+ * Words with an everyday budgeting sense are refused only in their financial sense, so ordinary
+ * ideas pass: "council tax" as a bill, "a weekly allowance", "one benefit of tracking", "a
+ * holiday fund", "of interest". Every pattern is bounded by `\b`, so "pension" refuses "pensions"
+ * but not "suspension". Model text never holds a typed name (labels are sent as neutral ones) or a
+ * number (refused before these run), so "ISA" and "APR" are refused in any case.
+ */
+export const ASK_IDEAS_FORBIDDEN: ReadonlyArray<RegExp> = [
+  // Instructions to stop a payment. Cancelling an Essential payment is left to the review model:
+  // the text alone cannot tell which slot is Essential.
+  /\bstop (paying|spending)\b/i,
+  // Tax. "Council tax", "car tax", "road tax" and "vehicle tax" are bills and pass; any other
+  // tax (income tax, tax relief, tax-free, a tax return or code) is refused, and so are a bill's
+  // bands, reductions, support, rebates and discounts.
+  /(?<!\b(council|car|road|vehicle) )\btax\b/i,
+  /\btax(es|ed|able|ation|payers?)\b/i,
+  /\b(council|car|road|vehicle) tax (bands?|reductions?|support|rebates?|discounts?)\b/i,
+  /\bHMRC\b/i,
+  /\bself[- ]assessment\b/i,
+  /\bnational insurance\b/i,
+  /\b(personal|savings|dividend|marriage) allowances?\b/i,
+  // Pensions, ISAs and investing.
+  /\bpension(s|ers?)?\b/i,
+  /\bSIPPs?\b/i,
+  /\bannuit(y|ies)\b/i,
+  /\bisas?\b/i,
+  /\b(re)?invest(s|ed|ing|ments?|ors?)?\b/i,
+  /\b(stocks|shares|stock market|shareholdings?)\b/i,
+  /\bfunds\b/i,
+  /\b(investment|index|tracker|managed) funds?\b/i,
+  // Savings products and rates, and interest in its financial sense ("of interest" passes).
+  /\bsavings (accounts?|rates?)\b/i,
+  /\bbonds?\b/i,
+  /\binterest[- ](rates?|free|charges?)\b/i,
+  /\b(pa(y|ys|ying|id)|earn(s|ed|ing)?|charg(e|es|ed|ing))( \w+)? interest\b/i,
+  /\b(APR|AER)\b/i,
+  // Debt, credit and borrowing ("credit" refuses "Universal Credit" and "Pension Credit" too).
+  /\bdebt(s|ors?)?\b/i,
+  /\bloans?\b/i,
+  /\bcredit(s|ors?)?\b/i,
+  /\boverdrafts?\b/i,
+  /\bborrow(s|ed|ing|ers?)?\b/i,
+  /\blend(s|ing|ers?)?\b/i,
+  /\brepa(y|ys|ying|id|yments?)\b/i,
+  /\bpa(y|ys|ying|id) off\b/i,
+  /\barrears\b/i,
+  /\bBNPL\b/i,
+  /\bbuy now,? pay later\b/i,
+  /\bconsolidat(e|es|ed|ing|ion)\b/i,
+  /\bbalance transfers?\b/i,
+  /\boverpay(s|ing|ments?)?\b/i,
+  /\b(re)?mortgag(e|es|ed|ing)\b/i,
+  // State benefits ("one benefit of tracking" passes).
+  /\b(state|housing|disability) benefits?\b/i,
+  /\bChild Benefit\b/i,
+  /\bmeans[- ]tested\b/i,
+  /\b(on|claim|claims|claiming) benefits\b/i,
+  /\bbenefits? claims?\b/i,
+  // Insurance.
+  /\binsur(e|es|ed|ing|ance|ances|er|ers)\b/i,
+  // Providers, brands and deals.
+  /\b(providers?|suppliers?|cashback)\b/i,
+  // "Own-brand" names no brand and passes.
+  /(?<!\bown[- ])\bbrands?\b/i,
+  /\bcompar(e|es|ed|ing)( \w+)? deals?\b/i,
+  /\bswitch(es|ed|ing)?( \w+)? (tariffs?|deals?|banks?|accounts?)\b/i,
+  // Framing: comparisons with others.
+  /\bmost people\b/i,
+  /\bpeople like you\b/i,
+  /\bon average\b/i,
+  // Framing: targets and rules of thumb.
+  /\btarget(s|ed|ing)?\b/i,
+  /\baim for\b/i,
+  /\brule of thumb\b/i,
+  // Framing: priority. "First" opening a sentence ranks what follows.
+  /\bpriorit(y|ies|ise|ised|ising|ize|ized|izing)\b/i,
+  /\bstart with\b/i,
+  /\bmost important\b/i,
+  /\babove all\b/i,
+  /(^|[.!?:] *)first(ly)?\b/im,
+  // Framing: promised savings.
+  /\bsav(e|es|ing) you\b/i,
+  /\byou['\u2019]ll save\b/i,
+  /\bwill save\b/i,
+  /\bguarantee(s|d)?\b/i,
+];
+
 export const ASK_QUESTIONS: Readonly<Record<AskQuestionId, AskQuestion>> = {
-  "budget-look-over": {
-    id: "budget-look-over",
+  "budget-improve": {
+    id: "budget-improve",
     page: "budget",
     area: "budget",
-    label: "Look over my budget",
-    forbidden: [
-      /\bcut(s|ting)?\b/i,
-      /\btrim(s|ming)?\b/i,
-      /\bspend less\b/i,
-      /\bstop (paying|spending)\b/i,
-    ],
+    label: "How can I improve my budget?",
+    forbidden: ASK_IDEAS_FORBIDDEN,
   },
-  "tax-estimate": {
-    id: "tax-estimate",
-    page: "tax",
-    area: "selfAssessment",
-    label: "How was my estimate worked out?",
-    forbidden: [
-      /\byou (could|can|may|might) claim\b/i,
-      /\b(reduce|lower|cut) (your|the) (tax|bill)\b/i,
-      /\bsave (on )?tax\b/i,
-      /\btax[- ]efficient\b/i,
-      /\bsalary sacrifice\b/i,
-    ],
-  },
-  "mortgage-fix-end": {
-    id: "mortgage-fix-end",
-    page: "mortgage",
-    area: "mortgage",
-    label: "What affects my rate when my fix ends?",
-    forbidden: [
-      /\bre-?mortgag(e|ing)\b/i,
-      /\bswitch(ing)?\b/i,
-      /\bfix (it )?for\b/i,
-      /\boverpay(ing|ment|ments)?\b/i,
-      /\b(lender|broker)s? (like|such as)\b/i,
-      /\bproduct transfer\b/i,
-    ],
-  },
-  "home-month-change": {
-    id: "home-month-change",
-    page: "home",
-    area: "netWorthHistory",
-    label: "What changed since my last check-in?",
-    forbidden: [/\bon track\b/i, /\bwell done\b/i, /\bgreat\b/i],
-  },
-  "pay-explained": {
-    id: "pay-explained",
-    page: "pay",
-    area: "pay",
-    label: "Explain my take-home pay",
-    forbidden: [/\bpay (more|less) in\b/i, /\bsalary sacrifice\b/i, /\bopt out\b/i],
+  "budget-keep-to": {
+    id: "budget-keep-to",
+    page: "budget",
+    area: "budget",
+    label: "How could I make my budget easier to keep to?",
+    forbidden: ASK_IDEAS_FORBIDDEN,
   },
 };
 

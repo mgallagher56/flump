@@ -5,6 +5,7 @@ import { cx } from "@repo/ui/styled-system/css";
 import type { FC } from "react";
 import { compactCard, compactSection, sectionCard } from "~/features/settings/settings.styles";
 import { legalHref, useMarketingOrigin } from "~/utils/legalLinks";
+import { AiAnswersSetting } from "../AiAnswersSetting/AiAnswersSetting";
 import { choicesCard, legalLink, legalList } from "./PrivacyChoicesSection.styles";
 
 /**
@@ -31,6 +32,7 @@ export const PrivacyChoicesSection: FC<PrivacyChoicesSectionProps> = ({ compact 
     >
       <Card grain="standard" className={cx(sectionCard(), choicesCard(), compact && compactCard())}>
         <StoragePreference id="app-storage-preference" />
+        <AiAnswersSetting />
         <ul aria-label="Legal pages" className={legalList()}>
           {LEGAL_PAGES.map((page) => (
             <li key={page.key}>

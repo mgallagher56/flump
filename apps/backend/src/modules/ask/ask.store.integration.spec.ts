@@ -20,7 +20,7 @@ const OTHER = ["user", "ask", "b"].join("_");
 const HASH = "c".repeat(64);
 const ANSWER = {
   blocks: [
-    { kind: "paragraph" as const, pieces: [{ text: "Take-home is " }, { slot: "take_home" }] },
+    { kind: "paragraph" as const, pieces: [{ text: "Left over is " }, { slot: "left_over" }] },
   ],
 };
 
@@ -70,7 +70,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     const usageRow = (userId: string, outcome: string, createdAt: Date, cost = 0) =>
       ds.query(
         `INSERT INTO "ask_usage" ("user_id", "question", "month", "outcome", "cost_micro_usd", "created_at")
-       VALUES ($1, 'pay-explained', '2026-12', $2, $3, $4)`,
+       VALUES ($1, 'budget-improve', '2026-12', $2, $3, $4)`,
         [userId, outcome, cost, createdAt],
       );
 
@@ -84,13 +84,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         [PERSON],
       );
       expect(open[0].n).toBe(1);
-      await store.saveAnswer(PERSON, "pay-explained", HASH, ANSWER);
-      await store.saveAnswer(OTHER, "pay-explained", HASH, ANSWER);
+      await store.saveAnswer(PERSON, "budget-improve", HASH, ANSWER);
+      await store.saveAnswer(OTHER, "budget-improve", HASH, ANSWER);
 
       await store.setOptedIn(PERSON, false);
       expect(await store.isOptedIn(PERSON)).toBe(false);
-      expect(await store.findAnswer(PERSON, "pay-explained", HASH)).toBeNull();
-      expect(await store.findAnswer(OTHER, "pay-explained", HASH)).toEqual(ANSWER);
+      expect(await store.findAnswer(PERSON, "budget-improve", HASH)).toBeNull();
+      expect(await store.findAnswer(OTHER, "budget-improve", HASH)).toEqual(ANSWER);
       // The consent is withdrawn, not deleted: the record of what was agreed stays.
       const rows = await ds.query(
         `SELECT withdrawn_at IS NOT NULL AS withdrawn FROM consents WHERE user_id = $1`,
@@ -100,14 +100,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     it("saves an answer only while the person is opted in, once per set of figures", async () => {
-      await store.saveAnswer(PERSON, "pay-explained", HASH, ANSWER);
-      expect(await store.findAnswer(PERSON, "pay-explained", HASH)).toBeNull();
+      await store.saveAnswer(PERSON, "budget-improve", HASH, ANSWER);
+      expect(await store.findAnswer(PERSON, "budget-improve", HASH)).toBeNull();
       await store.setOptedIn(PERSON, true);
-      await store.saveAnswer(PERSON, "pay-explained", HASH, ANSWER);
-      await store.saveAnswer(PERSON, "pay-explained", HASH, { blocks: [] });
-      expect(await store.findAnswer(PERSON, "pay-explained", HASH)).toEqual(ANSWER);
-      await store.deleteAnswer(PERSON, "pay-explained", HASH);
-      expect(await store.findAnswer(PERSON, "pay-explained", HASH)).toBeNull();
+      await store.saveAnswer(PERSON, "budget-improve", HASH, ANSWER);
+      await store.saveAnswer(PERSON, "budget-improve", HASH, { blocks: [] });
+      expect(await store.findAnswer(PERSON, "budget-improve", HASH)).toEqual(ANSWER);
+      await store.deleteAnswer(PERSON, "budget-improve", HASH);
+      expect(await store.findAnswer(PERSON, "budget-improve", HASH)).toBeNull();
     });
 
     it("counts shown and pending questions against the month, not fallbacks", async () => {
@@ -118,7 +118,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await usageRow(OTHER, "shown", at);
       // 1 shown; a reservation then holds a second place.
       expect(await store.monthUsed(PERSON, WINDOW)).toBe(1);
-      const held = await store.reserve(PERSON, "pay-explained", HASH, WINDOW, LIMITS);
+      const held = await store.reserve(PERSON, "budget-improve", HASH, WINDOW, LIMITS);
       expect(held).toMatchObject({ kind: "reserved", used: 1 });
       expect(await store.monthUsed(PERSON, WINDOW)).toBe(2);
       if (held.kind !== "reserved") {
@@ -153,11 +153,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const at = new Date("2026-12-19T10:00:00.000Z");
       await usageRow(PERSON, "shown", at);
       await usageRow(PERSON, "shown", at);
-      expect((await store.reserve(PERSON, "pay-explained", HASH, WINDOW, LIMITS)).kind).toBe(
+      expect((await store.reserve(PERSON, "budget-improve", HASH, WINDOW, LIMITS)).kind).toBe(
         "reserved",
       );
       // 2 shown + 1 pending = 3 = the limit.
-      expect(await store.reserve(PERSON, "tax-estimate", HASH, WINDOW, LIMITS)).toEqual({
+      expect(await store.reserve(PERSON, "budget-keep-to", HASH, WINDOW, LIMITS)).toEqual({
         kind: "monthly_limit",
       });
     });
@@ -167,10 +167,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       // Yesterday, one millisecond before the day began: not counted.
       await usageRow(PERSON, "fallback", new Date("2026-12-18T23:59:59.999Z"));
       await usageRow(PERSON, "fallback", new Date("2026-12-19T00:00:00.000Z"));
-      expect((await store.reserve(PERSON, "pay-explained", HASH, WINDOW, limits)).kind).toBe(
+      expect((await store.reserve(PERSON, "budget-improve", HASH, WINDOW, limits)).kind).toBe(
         "reserved",
       );
-      expect(await store.reserve(PERSON, "tax-estimate", HASH, WINDOW, limits)).toEqual({
+      expect(await store.reserve(PERSON, "budget-keep-to", HASH, WINDOW, limits)).toEqual({
         kind: "daily_cap",
       });
     });
@@ -183,7 +183,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       // Yesterday's spend does not count.
       await usageRow(OTHER, "shown", new Date("2026-12-18T10:00:00.000Z"), 5000);
       await usageRow(OTHER, "shown", at, 1);
-      expect((await store.reserve(PERSON, "pay-explained", HASH, WINDOW, limits)).kind).toBe(
+      expect((await store.reserve(PERSON, "budget-improve", HASH, WINDOW, limits)).kind).toBe(
         "reserved",
       );
       // The pending row is held at 100: 900 + 100 = 1,000 now spent, and the next hold passes it.
@@ -192,7 +192,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         [PERSON],
       );
       expect(held).toEqual({ cost_micro_usd: 100 });
-      expect(await store.reserve(OTHER, "pay-explained", HASH, WINDOW, limits)).toEqual({
+      expect(await store.reserve(OTHER, "budget-improve", HASH, WINDOW, limits)).toEqual({
         kind: "spend_cap",
       });
     });
@@ -209,10 +209,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await other.query(`SELECT pg_advisory_xact_lock(hashtext('ask_spend'))`);
         await other.query(
           `INSERT INTO "ask_usage" ("user_id", "question", "month", "outcome", "cost_micro_usd")
-           VALUES ($1, 'pay-explained', '2026-12', 'pending', 100)`,
+           VALUES ($1, 'budget-improve', '2026-12', 'pending', 100)`,
           [OTHER],
         );
-        const mine = store.reserve(PERSON, "pay-explained", HASH, WINDOW, limits);
+        const mine = store.reserve(PERSON, "budget-improve", HASH, WINDOW, limits);
         // Long enough for this reservation to reach the spend check and wait there.
         await new Promise((resolve) => {
           setTimeout(resolve, 300);
@@ -227,16 +227,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     it("stops counting a pending row after 5 minutes and settles it at the next question", async () => {
       await ds.query(
         `INSERT INTO "ask_usage" ("user_id", "question", "month", "outcome", "cost_micro_usd", "created_at")
-         VALUES ($1, 'pay-explained', '2026-12', 'pending', 62972, $2),
-                ($1, 'tax-estimate', '2026-12', 'pending', 62972, $3)`,
+         VALUES ($1, 'budget-improve', '2026-12', 'pending', 62972, $2),
+                ($1, 'budget-keep-to', '2026-12', 'pending', 62972, $3)`,
         [PERSON, ago(5 * 60 + 5), ago(4 * 60 + 55)],
       );
       // Only the one under 5 minutes holds a place.
       expect(await store.monthUsed(PERSON, WINDOW)).toBe(1);
       // The stale one is not in flight either: the same question can be asked again.
-      expect(await store.inFlight(PERSON, "pay-explained")).toBe(false);
-      expect(await store.inFlight(PERSON, "tax-estimate")).toBe(true);
-      expect((await store.reserve(PERSON, "pay-explained", HASH, WINDOW, LIMITS)).kind).toBe(
+      expect(await store.inFlight(PERSON, "budget-improve")).toBe(false);
+      expect(await store.inFlight(PERSON, "budget-keep-to")).toBe(true);
+      expect((await store.reserve(PERSON, "budget-improve", HASH, WINDOW, LIMITS)).kind).toBe(
         "reserved",
       );
       const rows = await ds.query(
@@ -246,26 +246,31 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       );
       expect(rows).toEqual([
         // Settled, keeping its hold as its cost: it may have been billed.
-        { question: "pay-explained", outcome: "fallback", reason: "stale", cost_micro_usd: 62_972 },
-        { question: "tax-estimate", outcome: "pending", reason: null, cost_micro_usd: 62_972 },
-        { question: "pay-explained", outcome: "pending", reason: null, cost_micro_usd: 100 },
+        {
+          question: "budget-improve",
+          outcome: "fallback",
+          reason: "stale",
+          cost_micro_usd: 62_972,
+        },
+        { question: "budget-keep-to", outcome: "pending", reason: null, cost_micro_usd: 62_972 },
+        { question: "budget-improve", outcome: "pending", reason: null, cost_micro_usd: 100 },
       ]);
     });
 
     it("finds a saved answer or a question in flight before holding a place", async () => {
       await store.setOptedIn(PERSON, true);
-      await store.saveAnswer(PERSON, "pay-explained", HASH, ANSWER);
-      expect(await store.reserve(PERSON, "pay-explained", HASH, WINDOW, LIMITS)).toEqual({
+      await store.saveAnswer(PERSON, "budget-improve", HASH, ANSWER);
+      expect(await store.reserve(PERSON, "budget-improve", HASH, WINDOW, LIMITS)).toEqual({
         kind: "answered",
       });
       // Other figures: a place is held, and a second click on the question is in flight.
-      const held = await store.reserve(PERSON, "pay-explained", OTHER_HASH, WINDOW, LIMITS);
+      const held = await store.reserve(PERSON, "budget-improve", OTHER_HASH, WINDOW, LIMITS);
       expect(held.kind).toBe("reserved");
-      expect(await store.reserve(PERSON, "pay-explained", OTHER_HASH, WINDOW, LIMITS)).toEqual({
+      expect(await store.reserve(PERSON, "budget-improve", OTHER_HASH, WINDOW, LIMITS)).toEqual({
         kind: "in_flight",
       });
       // Another person's question is not.
-      expect((await store.reserve(OTHER, "pay-explained", OTHER_HASH, WINDOW, LIMITS)).kind).toBe(
+      expect((await store.reserve(OTHER, "budget-improve", OTHER_HASH, WINDOW, LIMITS)).kind).toBe(
         "reserved",
       );
       expect(await store.monthUsed(PERSON, WINDOW)).toBe(1);
@@ -274,10 +279,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     it("finishes and saves at once, keeping one saved answer per question", async () => {
       await store.setOptedIn(PERSON, true);
       await store.setOptedIn(OTHER, true);
-      await store.saveAnswer(PERSON, "pay-explained", HASH, ANSWER);
-      await store.saveAnswer(PERSON, "tax-estimate", HASH, ANSWER);
-      await store.saveAnswer(OTHER, "pay-explained", HASH, ANSWER);
-      const held = await store.reserve(PERSON, "pay-explained", OTHER_HASH, WINDOW, LIMITS);
+      await store.saveAnswer(PERSON, "budget-improve", HASH, ANSWER);
+      await store.saveAnswer(PERSON, "budget-keep-to", HASH, ANSWER);
+      await store.saveAnswer(OTHER, "budget-improve", HASH, ANSWER);
+      const held = await store.reserve(PERSON, "budget-improve", OTHER_HASH, WINDOW, LIMITS);
       if (held.kind !== "reserved") {
         throw new Error("expected a reservation");
       }
@@ -291,21 +296,21 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       };
       await store.finish(held.id, result, {
         userId: PERSON,
-        questionId: "pay-explained",
+        questionId: "budget-improve",
         hash: OTHER_HASH,
         answer: ANSWER,
       });
       // The old figures' answer to the same question is gone; other questions and people stay.
-      expect(await store.findAnswer(PERSON, "pay-explained", HASH)).toBeNull();
-      expect(await store.findAnswer(PERSON, "pay-explained", OTHER_HASH)).toEqual(ANSWER);
-      expect(await store.findAnswer(PERSON, "tax-estimate", HASH)).toEqual(ANSWER);
-      expect(await store.findAnswer(OTHER, "pay-explained", HASH)).toEqual(ANSWER);
-      expect(await store.inFlight(PERSON, "pay-explained")).toBe(false);
+      expect(await store.findAnswer(PERSON, "budget-improve", HASH)).toBeNull();
+      expect(await store.findAnswer(PERSON, "budget-improve", OTHER_HASH)).toEqual(ANSWER);
+      expect(await store.findAnswer(PERSON, "budget-keep-to", HASH)).toEqual(ANSWER);
+      expect(await store.findAnswer(OTHER, "budget-improve", HASH)).toEqual(ANSWER);
+      expect(await store.inFlight(PERSON, "budget-improve")).toBe(false);
     });
 
     it("leaves the row pending and saves nothing when finishing fails part way", async () => {
       await store.setOptedIn(PERSON, true);
-      const held = await store.reserve(PERSON, "pay-explained", HASH, WINDOW, LIMITS);
+      const held = await store.reserve(PERSON, "budget-improve", HASH, WINDOW, LIMITS);
       if (held.kind !== "reserved") {
         throw new Error("expected a reservation");
       }
@@ -321,20 +326,20 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await expect(
         store.finish(held.id, bad, {
           userId: PERSON,
-          questionId: "pay-explained",
+          questionId: "budget-improve",
           hash: HASH,
           answer: ANSWER,
         }),
       ).rejects.toThrow();
-      expect(await store.findAnswer(PERSON, "pay-explained", HASH)).toBeNull();
-      expect(await store.inFlight(PERSON, "pay-explained")).toBe(true);
+      expect(await store.findAnswer(PERSON, "budget-improve", HASH)).toBeNull();
+      expect(await store.inFlight(PERSON, "budget-improve")).toBe(true);
     });
 
     it("lets only one of two questions at once take the last place", async () => {
       const limits = { ...LIMITS, monthly: 1 };
       const results = await Promise.all([
-        store.reserve(PERSON, "pay-explained", HASH, WINDOW, limits),
-        store.reserve(PERSON, "tax-estimate", HASH, WINDOW, limits),
+        store.reserve(PERSON, "budget-improve", HASH, WINDOW, limits),
+        store.reserve(PERSON, "budget-keep-to", HASH, WINDOW, limits),
       ]);
       expect(results.map((r) => r.kind).sort()).toEqual(["monthly_limit", "reserved"]);
     });

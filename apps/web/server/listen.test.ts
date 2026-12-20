@@ -67,4 +67,20 @@ describe("listen", () => {
     expect(exit).not.toHaveBeenCalled();
     server.close();
   });
+
+  it("holds a silent response open as long as the longest proxy wait (POST /ask, 40 seconds)", () => {
+    // The /api proxy waits up to 40 seconds for an answer with nothing sent meanwhile. No idle
+    // socket timeout (0) and a whole-request limit above 40 seconds (0 is none). Checked under Bun
+    // 1.4.4 too, where node:http does not apply Bun.serve's 10 second idle default: a POST silent
+    // for 42 seconds was answered.
+    const server = listen(express(), {
+      port: 0,
+      host: "127.0.0.1",
+      exit: vi.fn(),
+      log: vi.fn(),
+    });
+    expect(server.timeout).toBe(0);
+    expect(server.requestTimeout === 0 || server.requestTimeout > 40_000).toBe(true);
+    server.close();
+  });
 });

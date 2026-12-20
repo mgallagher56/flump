@@ -4589,19 +4589,24 @@ Measured with `bunx stryker run --mutate src/debt-payoff-goal.ts` in `packages/f
 | ---- | ----------------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | L207 | StringLiteral `"Stryker was here!"` (two, NoCo, destructuring defaults) | Equivalent | `monthStretch` reads an ISO date (`YYYY-MM-DD`, checked by the contract), so `split("-")` always gives a year and a month and the `""` defaults are never used |
 
-## In-app AI questions: figure packs and answer checks (19 December 2026)
+## In-app AI questions: figure packs and answer checks (19 December 2026, ideas questions 20 December 2026)
 
-Measured with `bunx stryker run --mutate "src/ask/answer.ts,src/ask/figure-pack.ts,src/ask/questions.ts" --force` in `packages/finance-engine`: `questions.ts` 100%, the rest below.
+Measured with `bunx stryker run --mutate "src/ask/answer.ts,src/ask/figure-pack.ts,src/ask/questions.ts" --force` in `packages/finance-engine` after the move to two budget ideas questions (20 December 2026): `answer.ts` 99.4%, `figure-pack.ts` 94.3% and `questions.ts` 91.4% before the notice and "benefit" tests were added, which killed the rest bar the rows below. After the review fixes (narrower fenced words, more fence words, debt-like names left out of the pack, 20 December 2026): `answer.ts` 99.4%, `figure-pack.ts` 96.1% (3 runtime errors, mutants that break the build of the pack) and `questions.ts` 97.8%, every regex fault killed; the survivors are the rows below.
 
 ### `src/ask/answer.ts`
 
 | Line | Fault                                     | Class      | Reason                                                                                    |
 | ---- | ----------------------------------------- | ---------- | ----------------------------------------------------------------------------------------- |
-| L111 | OptionalChaining `slots.get(p.slot).sent` | Equivalent | `readableText` runs only after every slot is checked to exist, so the lookup never misses |
+| L112 | OptionalChaining `slots.get(p.slot).sent` | Equivalent | `readableText` runs only after every slot is checked to exist, so the lookup never misses |
 
 ### `src/ask/figure-pack.ts`
 
-| Line | Fault                                                     | Class      | Reason                                                                                             |
-| ---- | --------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------- |
-| L299 | ArrayDeclaration `["Stryker was here"]` (no series given) | Equivalent | One point is still fewer than the two months the pack needs, so the answer is "missing" either way |
-| L334 | EqualityOperator `effect >= 0`                            | Equivalent | Groups with no change are filtered out just above, so `effect` is never 0 here                     |
+| Line | Fault                                                                                            | Class      | Reason                                                                                                                                                                    |
+| ---- | ------------------------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L221 | EqualityOperator and ConditionalExpression in `byCodeUnit` (`a <= b`, `a >= b`, `true`, `false`) | Equivalent | Slot ids and flag keys are unique, so two equal keys are never compared, and the engine's sort reads only whether the result is below 0, which `a < b ? -1` alone decides |
+
+### `src/ask/questions.ts`
+
+| Line | Fault                                                                   | Class      | Reason                                                                                              |
+| ---- | ----------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------- |
+| L149 | ConditionalExpression `true`, ArrayDeclaration in `askQuestionsForPage` | Equivalent | `AskPage` has the one value `"budget"` and every question is on it, so the page test is always true |

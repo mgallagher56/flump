@@ -3,8 +3,9 @@ import { IsoDate } from "../primitives.js";
 
 /**
  * In-app AI questions ("Ask about this page", design 19 December 2026). The person picks one of
- * Flump's own preset questions; the backend builds the figures from their saved data, asks the
- * model for an explanation that points at those figures, checks it and fills in Flump's own
+ * Flump's own preset questions (two budget ideas questions since 20 December 2026); the backend
+ * builds the figures from their saved data, asks the model for general ideas that point at those
+ * figures, checks it and fills in Flump's own
  * values. Behind the `ask` rollout flag (default off) and the ASK_ENABLED switch, and only for a
  * person who has turned AI answers on.
  */
@@ -13,13 +14,7 @@ import { IsoDate } from "../primitives.js";
  * The preset questions. The same list as `ASK_QUESTION_IDS` in finance-engine
  * (`ask/questions.ts`), which the contract cannot import at runtime; ask.test.ts keeps them equal.
  */
-export const ASK_QUESTION_IDS = [
-  "budget-look-over",
-  "tax-estimate",
-  "mortgage-fix-end",
-  "home-month-change",
-  "pay-explained",
-] as const;
+export const ASK_QUESTION_IDS = ["budget-improve", "budget-keep-to"] as const;
 export const AskQuestionId = z.enum(ASK_QUESTION_IDS);
 export type AskQuestionId = z.infer<typeof AskQuestionId>;
 
@@ -34,11 +29,20 @@ export type AskSlotKind = z.infer<typeof AskSlotKind>;
 /**
  * One piece of a shown answer: the model's own words, or a slot filled with Flump's exact value
  * (an amount, a percent, a count of months or the person's own label), which the apps format and
- * mask like any other figure.
+ * mask like any other figure. `sent` is the slot's value as the model was given it (amounts
+ * rounded, labels Flump's neutral ones), for "What was sent"; null from a backend that does not
+ * send it yet, when the apps leave that figure out of "What was sent" rather than show the exact
+ * value as if it had been sent.
  */
+const AskSlotValue = z.union([z.number(), z.string()]);
 export const AskShownPiece = z.union([
   z.strictObject({ text: z.string() }),
-  z.strictObject({ slot: z.string(), kind: AskSlotKind, value: z.union([z.number(), z.string()]) }),
+  z.strictObject({
+    slot: z.string(),
+    kind: AskSlotKind,
+    value: AskSlotValue,
+    sent: AskSlotValue.nullable().default(null),
+  }),
 ]);
 export type AskShownPiece = z.infer<typeof AskShownPiece>;
 
