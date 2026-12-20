@@ -4,7 +4,7 @@ import { data } from "react-router";
 import TakeHomeContainer from "~/containers/takeHome/TakeHomeContainer";
 import { loadWorkspaceSnapshot } from "~/services/backend-client.server";
 
-export const meta: MetaFunction = () => [{ title: "Take-home pay | Flump" }];
+export const meta: MetaFunction = () => [{ title: "Income | Flump" }];
 
 export const loader = async (args: LoaderFunctionArgs) => {
   const { userProfile, user } = await loadWorkspaceSnapshot(args);

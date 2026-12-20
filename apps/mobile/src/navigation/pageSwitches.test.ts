@@ -24,13 +24,13 @@ describe("pageSwitches", () => {
     expect(isPageEnabled(["accounts", "invoicing"], "invoicing")).toBe(true);
   });
 
-  it("with Self Assessment and the invoicing switch on, Pay's group holds both", () => {
+  it("with Self Assessment and the invoicing switch on, Income's group holds both", () => {
     const list = withSectionSwitches([], { tax: true, invoicing: true });
     const pay = moreEntries(list)[0];
     expect(pay).toEqual({
       kind: "group",
       key: "taxAndPay",
-      label: "Pay",
+      label: "Income",
       pages: [
         {
           key: "tax",
@@ -146,7 +146,7 @@ describe("pageSwitches", () => {
     expect(entries[1]).toEqual({
       kind: "row",
       key: "taxAndPay",
-      label: "Pay",
+      label: "Income",
       icon: "calculator",
       webRoute: "/app/take-home",
       pageKey: "takeHome",
@@ -158,7 +158,7 @@ describe("pageSwitches", () => {
     expect(savingsAndPension.pages.map((p) => p.key)).toEqual(["savings", "retirement"]);
   });
 
-  it("when Tax is a tab, Pay keeps Take-home pay and Work log and invoicing in More", () => {
+  it("when Tax is a tab, Income keeps its Income page and Work log and invoicing in More", () => {
     const entries = moreEntries(
       ["accounts", "budget", "tax", "invoicing"],
       new Set(["tax", "accounts", "budget"]),
@@ -167,11 +167,11 @@ describe("pageSwitches", () => {
       {
         kind: "group",
         key: "taxAndPay",
-        label: "Pay",
+        label: "Income",
         pages: [
           {
             key: "takeHome",
-            label: "Take-home pay",
+            label: "Income",
             icon: "calculator",
             webRoute: "/app/take-home",
             alwaysOn: true,
@@ -188,13 +188,13 @@ describe("pageSwitches", () => {
     ]);
   });
 
-  it("shows Work log and invoicing under Pay by the invoicing switch alone (owner, 16 Dec 2026)", () => {
+  it("shows Work log and invoicing under Income by the invoicing switch alone (owner, 16 Dec 2026)", () => {
     expect(
       moreEntries(["accounts", "budget", "debt", "savings", "pension", "mortgage", "invoicing"])[0],
     ).toEqual({
       kind: "group",
       key: "taxAndPay",
-      label: "Pay",
+      label: "Income",
       pages: [
         {
           key: "invoicing",

@@ -169,20 +169,20 @@ describe("MortgageEstimates", () => {
       );
     });
 
-    it("no salary: the figure's prompt and Your details say Pay, and open Pay and Budget", async () => {
+    it("no salary: the figure's prompt and Your details say Income, and open Income and Budget", async () => {
       const props = await estimates(fakeApi(routes(noSalary())));
       expect(
         await screen.findByText(
-          "Add your salary in Pay and your essentials in Budget to see what your figures leave.",
+          "Add your salary in Income and your essentials in Budget to see what your figures leave.",
         ),
       ).toBeOnTheScreen();
       expect(
         screen.getByText(
-          "Add your salary in Pay and your essentials in Budget to see what your figures leave each month before housing.",
+          "Add your salary in Income and your essentials in Budget to see what your figures leave each month before housing.",
         ),
       ).toBeOnTheScreen();
       expect(screen.queryByText("£0")).toBeNull();
-      await user().press(screen.getByRole("button", { name: "Open Pay" }));
+      await user().press(screen.getByRole("button", { name: "Open Income" }));
       expect(props.onOpenPay).toHaveBeenCalledTimes(1);
       await user().press(screen.getByRole("button", { name: "Open Budget" }));
       expect(props.onOpenBudget).toHaveBeenCalledTimes(1);

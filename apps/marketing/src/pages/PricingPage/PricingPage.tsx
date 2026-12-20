@@ -50,7 +50,7 @@ export const BETA_STATEMENT = "One plan you can use today.";
 
 /** What the beta includes: the five areas, as the app names them, and how figures get in (E42 S6). */
 export const BETA_FEATURES = [
-  "All five areas of the Flump app: accounts, budget, pay, savings and retirement, and debt and borrowing",
+  "All five areas of the Flump app: accounts, budget, income, savings and retirement, and debt and borrowing",
   "Your own figures, typed in. No bank login is needed",
 ] as const;
 

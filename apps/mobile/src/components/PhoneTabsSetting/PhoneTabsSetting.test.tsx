@@ -20,10 +20,10 @@ function renderSetting(over: Partial<PhoneTabsSettingProps> = {}) {
 const slot = (n: number) => within(screen.getByTestId(`settings-phone-tab-field-${n}`));
 
 describe("PhoneTabsSetting", () => {
-  it("shows Budget, Pay and Savings by default with the reset button disabled", async () => {
+  it("shows Budget, Income and Savings by default with the reset button disabled", async () => {
     await render(renderSetting().ui);
     expect(screen.getByRole("button", { name: "Second tab, Budget" })).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Third tab, Pay" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Third tab, Income" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Fourth tab, Savings" })).toBeOnTheScreen();
     expect(
       screen.getByRole("button", { name: PHONE_TABS.defaultButton }).props.accessibilityState,
@@ -39,7 +39,7 @@ describe("PhoneTabsSetting", () => {
     const expectedLabels = [
       "Accounts",
       "Budget",
-      "Pay",
+      "Income",
       "Tax (switched off)",
       "Savings",
       "Pension",
@@ -83,7 +83,7 @@ describe("PhoneTabsSetting", () => {
     await render(ui);
     const user = userEvent.setup();
     await user.press(screen.getByTestId("settings-phone-tab-2"));
-    await user.press(screen.getByRole("radio", { name: "Pay" }));
+    await user.press(screen.getByRole("radio", { name: "Income" }));
     expect(onChange).toHaveBeenCalledWith(["takeHome", "budget", "accounts"]);
   });
 

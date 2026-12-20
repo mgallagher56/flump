@@ -656,7 +656,7 @@ export const START_HERE: ReadonlyArray<{ goal: string; lines: ReadonlyArray<stri
     goal: "See what is left over each month",
     lines: ["income-and-spending", "left-over", "breathing-room"],
   },
-  { goal: "Understand your pay", lines: ["take-home-pay", "pay-rise", "self-assessment"] },
+  { goal: "Understand your income", lines: ["take-home-pay", "pay-rise", "self-assessment"] },
   {
     goal: "See when debts could be paid off",
     lines: ["cards-and-loans", "pay-extra", "overpayment"],

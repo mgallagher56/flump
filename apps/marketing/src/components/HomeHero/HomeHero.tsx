@@ -284,7 +284,7 @@ export const HomeHero: FC = () => {
             All your money. One clear picture.
           </h1>
           <p className={heroLead}>
-            Accounts, budget, pay, savings, pension and debts in one place.
+            Accounts, budget, income, savings, pension and debts in one place.
           </p>
           {/* To the steps below, where the visitor tries their own ballpark figures (owner, 16
               Dec 2026). The header, the journey's last stop and the close keep the preview. */}

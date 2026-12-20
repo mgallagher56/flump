@@ -20,7 +20,7 @@ const page = (
 
 // The order money moves (feature review, 9 Dec 2026): pay, budget, debt, savings, accounts.
 const TITLES = [
-  "Take-home pay",
+  "Income and take-home pay",
   "Budget and breathing room",
   "Debt and borrowing",
   "Savings and retirement",
@@ -96,7 +96,7 @@ describe("HomeJourney", () => {
     const host = serverDom();
     const stops = Array.from(host.querySelectorAll("[data-home-section]"));
     expect(stops.map((el) => el.getAttribute("data-home-section-name"))).toEqual([
-      "Pay",
+      "Income",
       "Budget",
       "Debt",
       "Savings",
@@ -132,7 +132,7 @@ describe("HomeJourney", () => {
     expect(path?.tagName).toBe("OL");
     expect(path?.getAttribute("aria-label")).toBe("The five areas, in order");
     expect(Array.from(path?.querySelectorAll("li") ?? [], (li) => li.textContent)).toEqual([
-      "Your pay",
+      "Your income",
       "What goes out each month",
       "What you owe",
       "What you put by",

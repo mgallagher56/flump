@@ -136,7 +136,7 @@ export const WORKINGS = {
    * takes a salary typed here; the phone changes it in the Pay tab's pay details.
    */
   figuresTitle: "Your figures",
-  editSalary: "Edit pay details on the Pay tab",
+  editSalary: "Edit pay details on the Income tab",
   /** Web's `NotSet` link on the salary line. */
   notSet: "Not set",
   /** Web's hint on its salary field, so the line says which salary it means. */

@@ -150,7 +150,7 @@ describe("More", () => {
       "employed",
     );
     expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
-      "Pay",
+      "Income",
       "Savings and retirement",
       "Debt and borrowing",
       "Accounts, settings and tools",
@@ -167,7 +167,7 @@ describe("More", () => {
       "employed",
     );
     expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).not.toContain(
-      "Pay",
+      "Income",
     );
     expect(screen.getByRole("link", { name: "Work log and invoicing" })).toBeTruthy();
   });
@@ -187,11 +187,11 @@ describe("More", () => {
     const { onOpenPage } = await more(undefined, null, new Set(["debt", "pension", "mortgage"]));
     expect(screen.getByRole("link", { name: "Accounts" })).toBeOnTheScreen();
     expect(screen.getByRole("link", { name: "Budget" })).toBeOnTheScreen();
-    expect(screen.getByRole("link", { name: "Pay" })).toBeOnTheScreen();
+    expect(screen.getByRole("link", { name: "Income" })).toBeOnTheScreen();
     expect(screen.queryByRole("link", { name: "Cards and loans" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Pension" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Mortgage" })).toBeNull();
-    await userEvent.setup().press(screen.getByRole("link", { name: "Pay" }));
+    await userEvent.setup().press(screen.getByRole("link", { name: "Income" }));
     expect(onOpenPage.mock.calls).toEqual([["takeHome"]]);
 
     await more(["savings", "mortgage"], null, new Set(["savings", "takeHome", "mortgage"]));

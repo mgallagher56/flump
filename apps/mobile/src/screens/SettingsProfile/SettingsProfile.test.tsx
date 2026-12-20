@@ -90,7 +90,7 @@ describe("SettingsProfile", () => {
     const editPay = screen.getByRole("link", { name: "Edit pay details" });
     // It moves to Pay, whose sheet also changes the tax region: the hint says both.
     expect(editPay.props.accessibilityHint).toBe(
-      "Opens Pay, where you can change your pay and tax region.",
+      "Opens Income, where you can change your pay and tax region.",
     );
     await user.press(editPay);
     expect(onEditPayDetails).toHaveBeenCalledTimes(1);

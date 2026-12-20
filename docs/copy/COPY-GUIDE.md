@@ -416,6 +416,15 @@ These are banned by the advice boundary policy or the claims rule, not by taste.
 
 you should, we recommend, recommended, recommendation, best option (or choice, strategy, product, deal, move), optimal, optimise your pension (or ISA, savings, wealth, tax), maximise, actionable, highest-impact, top-tier, high-yield, low-yielding, guaranteed, risk-free, tax trap, escape, save tax, tax-efficient, tax saving, loophole, "move (or put, invest, switch) … into an ISA (or SIPP, pension, savings account)", FCA (owner-only wording), regulated, authorised, approved, certified, compliant, bank-grade.
 
+### 6.4 Area and page names
+
+The five areas have one name each, the same on the marketing site, the web app and the phone app: Accounts, Budget, Income, Savings and retirement, and Debt and borrowing. The menus, the phone tabs, the page helps ("How Income works"), the intro tour, the "Coming soon" pages and the marketing pages all read the same name.
+
+- **Income** (owner, 20 December 2026; was Pay). The area holds take-home pay, Self Assessment and Work log and invoicing. Its first page is headed Income too (owner's pick), and the phone tab and the menu link to it say Income.
+- **take-home pay** stays the name of the figure: the hero figure, budget rows, workings and calculators. Do not rename the figure to "income"; "income" is everything that comes in, and take-home pay is one part of it.
+- In a list of areas in running text, write them in lower case: "accounts, budget, income, savings and retirement, and debt and borrowing".
+- Addresses and keys do not change with a name: the Income page stays at `/app/take-home` and `/features/pay`, the phone route at `/pay`, and the key `taxAndPay`.
+
 ## 7. Regulated wording
 
 Flump shows people their own figures and lets them model changes. It does not give advice. The rules below restate the policy in copy terms. They are the working standard until a solicitor view (E29b) says otherwise. Nothing here loosens R1 to R8; cite the rule id in reviews.

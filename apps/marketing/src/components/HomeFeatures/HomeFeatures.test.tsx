@@ -152,7 +152,7 @@ describe("HomeFeatures: the carousel dots (MK9)", () => {
     expect(dots.map((b) => b.textContent)).toEqual([
       "Accounts",
       "Budget",
-      "Pay",
+      "Income",
       "Savings and retirement",
       "Debt and borrowing",
       "Connect AI",
@@ -168,12 +168,12 @@ describe("HomeFeatures: the carousel dots (MK9)", () => {
 
   it("scrolls to the chosen tile, then marks its dot once the row has moved there", () => {
     renderFeatures();
-    fireEvent.click(dot("Pay"));
+    fireEvent.click(dot("Income"));
     // Pay is the third tile: 2 × 300px along the row, from a row scrolled to 0.
     expect(scrollTo).toHaveBeenCalledWith({ left: 600, behavior: "smooth" });
 
     scrollRowTo(600);
-    expect(currentDot()).toEqual(["Pay"]);
+    expect(currentDot()).toEqual(["Income"]);
     expect(screen.getByRole("button", { name: "Previous: Budget" })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Next: Savings and retirement" }));
     // From 600px, the fourth tile sits 300px further on.
@@ -187,15 +187,15 @@ describe("HomeFeatures: the carousel dots (MK9)", () => {
     // Nothing has scrolled yet (on a slow device the smooth scroll takes seconds): Budget is current.
     expect(currentDot()).toEqual(["Budget"]);
     // A second quick press steps on from Budget, not from where the row still is.
-    fireEvent.click(screen.getByRole("button", { name: "Next: Pay" }));
-    expect(currentDot()).toEqual(["Pay"]);
+    fireEvent.click(screen.getByRole("button", { name: "Next: Income" }));
+    expect(currentDot()).toEqual(["Income"]);
     expect(scrollTo).toHaveBeenLastCalledWith({ left: 600, behavior: "smooth" });
   });
 
   it("changes the chosen dot's current state once, not again when the scroll lands there", async () => {
     renderFeatures();
     const list = screen.getByRole("list", { name: "Flump features" });
-    const pay = dot("Pay");
+    const pay = dot("Income");
     const changes: Array<string | null> = [];
     const observer = new MutationObserver(() => changes.push(pay.getAttribute("aria-current")));
     observer.observe(pay, { attributes: true, attributeFilter: ["aria-current"] });
@@ -207,14 +207,14 @@ describe("HomeFeatures: the carousel dots (MK9)", () => {
     observer.disconnect();
     // One change for a screen reader to announce: to current at the press, then nothing.
     expect(changes).toEqual(["true"]);
-    expect(currentDot()).toEqual(["Pay"]);
+    expect(currentDot()).toEqual(["Income"]);
   });
 
   it("follows the row again once the scroll ends or the visitor scrolls it", () => {
     renderFeatures();
     const list = screen.getByRole("list", { name: "Flump features" });
-    fireEvent.click(dot("Pay"));
-    expect(currentDot()).toEqual(["Pay"]);
+    fireEvent.click(dot("Income"));
+    expect(currentDot()).toEqual(["Income"]);
     // The scroll stopped short (say the visitor caught it): the measured tile wins at its end.
     scrollX = 300;
     fireEvent(list, new Event("scrollend"));
@@ -228,7 +228,7 @@ describe("HomeFeatures: the carousel dots (MK9)", () => {
   it("follows the row again after a key that scrolls it", () => {
     renderFeatures();
     const list = screen.getByRole("list", { name: "Flump features" });
-    fireEvent.click(dot("Pay"));
+    fireEvent.click(dot("Income"));
     scrollX = 300;
     fireEvent.keyDown(list, { key: "ArrowLeft" });
     expect(currentDot()).toEqual(["Budget"]);
@@ -295,14 +295,14 @@ describe("HomeFeatures: the carousel where the browser has no scrollend (Safari 
 
   it("follows the row again a short time after its last scroll event", () => {
     renderFeatures();
-    fireEvent.click(dot("Pay"));
-    expect(currentDot()).toEqual(["Pay"]);
+    fireEvent.click(dot("Income"));
+    expect(currentDot()).toEqual(["Income"]);
     // The smooth scroll is under way: its scroll events keep the chosen dot.
     scrollRowTo(150);
     act(() => vi.advanceTimersByTime(100));
     scrollRowTo(300);
     act(() => vi.advanceTimersByTime(100));
-    expect(currentDot()).toEqual(["Pay"]);
+    expect(currentDot()).toEqual(["Income"]);
     // It stopped short at Budget, and no scroll event has come since: the row's position wins.
     act(() => vi.advanceTimersByTime(100));
     expect(currentDot()).toEqual(["Budget"]);
@@ -310,9 +310,9 @@ describe("HomeFeatures: the carousel where the browser has no scrollend (Safari 
 
   it("does not settle a button's choice before the row starts to move", () => {
     renderFeatures();
-    fireEvent.click(dot("Pay"));
+    fireEvent.click(dot("Income"));
     act(() => vi.advanceTimersByTime(1000));
-    expect(currentDot()).toEqual(["Pay"]);
+    expect(currentDot()).toEqual(["Income"]);
   });
 });
 

@@ -45,7 +45,7 @@ export type FeatureKey = z.infer<typeof FeatureKey>;
  * page and the marketing site say it. One list, so every surface names an area the same way.
  */
 export const FEATURE_NAME: Readonly<Record<FeatureKey, string>> = {
-  pay: "Take-home pay",
+  pay: "Income",
   budget: "Budget",
   checkIn: "Monthly check-in",
   calculators: "Calculators",

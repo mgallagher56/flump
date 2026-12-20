@@ -19,7 +19,7 @@ import * as s from "./HomeJourney.styles";
 
 /** The journey's path in the reader's words, in the stops' order (pay, budget, debt, savings, accounts). */
 const JOURNEY_PATH = [
-  "Your pay",
+  "Your income",
   "What goes out each month",
   "What you owe",
   "What you put by",

@@ -44,7 +44,7 @@ export const HomePage: FC = () => (
   <MarketingPageShell>
     <PageMeta
       title={SITE_TAGLINE}
-      description={`${SITE_TAGLINE}. Accounts, budget, pay, savings, pension and debts in one place, under UK rules, from figures you type in.`}
+      description={`${SITE_TAGLINE}. Accounts, budget, income, savings, pension and debts in one place, under UK rules, from figures you type in.`}
     />
 
     <Header />

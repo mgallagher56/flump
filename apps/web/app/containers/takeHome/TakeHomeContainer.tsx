@@ -30,7 +30,7 @@ const TakeHomeContainer: FC = () => {
       <PageHeader
         titleAside={<PageHelp page="pay" />}
         description="What you take home each month, and what a change in pay would do to it."
-        title="Take-home pay"
+        title="Income"
       />
       <TakeHomeCalculator
         initialSalary={effectiveSalary}
