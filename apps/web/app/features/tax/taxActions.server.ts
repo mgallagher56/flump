@@ -1,5 +1,7 @@
 import {
   DeleteTaxRecordResponse,
+  DRIVE_FILE_ID_PATTERN,
+  RECEIPT_DRIVE_FILE_ID_HEADER,
   RECEIPT_ERROR_CODES,
   RECEIPT_FILENAME_HEADER,
   TaxRecordListResponse,
@@ -59,6 +61,30 @@ const receiptFileFrom = (formData: FormData): File | null => {
   return file instanceof File && file.size > 0 ? file : null;
 };
 
+/** A posted Drive file id that is not of a Drive file id's shape. */
+class MalformedDriveFileIdError extends Error {
+  constructor() {
+    super("receiptDriveFileId is not a Drive file id");
+    this.name = "MalformedDriveFileIdError";
+  }
+}
+
+/**
+ * The Google Drive file a new receipt was copied from (a form field beside the file part), or
+ * null when the form sent none. A value not of a Drive file id's shape is refused (400) before
+ * anything is saved, as the backend would refuse the header.
+ */
+const receiptDriveFileIdFrom = (formData: FormData): string | null => {
+  const id = formData.get("receiptDriveFileId");
+  if (id === null || id === "") {
+    return null;
+  }
+  if (typeof id !== "string" || !DRIVE_FILE_ID_PATTERN.test(id)) {
+    throw new MalformedDriveFileIdError();
+  }
+  return id;
+};
+
 /** Why a receipt upload failed, for a record that did save. Never a code or a server message. */
 const receiptUploadError = (error: unknown): string => {
   const code = error instanceof BackendError ? error.code : undefined;
@@ -76,6 +102,16 @@ const receiptUploadError = (error: unknown): string => {
   return RECEIPT.uploadFailed;
 };
 
+/**
+ * The receipt upload's own headers: the file name, percent-encoded so any name fits in a header,
+ * and the Drive file id for a file copied from Google Drive. A plain upload sends no id, which
+ * clears any the record had.
+ */
+const receiptHeaders = (file: File, driveFileId: string | null) => {
+  const named = { [RECEIPT_FILENAME_HEADER]: encodeURIComponent(file.name) };
+  return driveFileId ? { ...named, [RECEIPT_DRIVE_FILE_ID_HEADER]: driveFileId } : named;
+};
+
 /** A receipt of up to 4 MB on a slow connection to the bucket takes longer than a JSON write. */
 const RECEIPT_UPLOAD_TIMEOUT_MS = 30_000;
 
@@ -90,6 +126,7 @@ const uploadReceipt = async (
   accessToken: string,
   saved: { id: string; updatedAt?: unknown },
   file: File,
+  driveFileId: string | null,
 ) => {
   try {
     await backendFetch(`/tax-records/${encodeURIComponent(saved.id)}/receipt`, {
@@ -100,7 +137,7 @@ const uploadReceipt = async (
         bytes: await file.arrayBuffer(),
         contentType: file.type,
         // Percent-encoded, so any file name fits in a header.
-        headers: { [RECEIPT_FILENAME_HEADER]: encodeURIComponent(file.name) },
+        headers: receiptHeaders(file, driveFileId),
       },
       ifMatch: versionEtag(saved.updatedAt),
       timeoutMs: RECEIPT_UPLOAD_TIMEOUT_MS,
@@ -150,6 +187,7 @@ export const taxAction = async (args: ActionFunctionArgs) => {
       const endDate = formData.get("endDate") || null;
       const notes = formData.get("notes") || null;
       const receiptFile = receiptFileFrom(formData);
+      const receiptDriveFileId = receiptDriveFileIdFrom(formData);
       const accountId = accountIdFrom(formData);
 
       const created = await backendFetch(`/tax-records`, {
@@ -170,7 +208,8 @@ export const taxAction = async (args: ActionFunctionArgs) => {
         },
       });
       // The file goes as bytes to its own route once the record exists.
-      const receiptFailed = receiptFile && (await uploadReceipt(token, created, receiptFile));
+      const receiptFailed =
+        receiptFile && (await uploadReceipt(token, created, receiptFile, receiptDriveFileId));
       if (receiptFailed) {
         return receiptFailed;
       }
@@ -186,6 +225,7 @@ export const taxAction = async (args: ActionFunctionArgs) => {
       const endDate = formData.get("endDate") || null;
       const notes = formData.get("notes") || null;
       const receiptFile = receiptFileFrom(formData);
+      const receiptDriveFileId = receiptDriveFileIdFrom(formData);
       const receiptClear = formData.get("receiptClear") === "1";
       const accountId = accountIdFrom(formData);
 
@@ -211,7 +251,8 @@ export const taxAction = async (args: ActionFunctionArgs) => {
         ifMatch: ifMatchFromForm(formData),
         body,
       });
-      const receiptFailed = receiptFile && (await uploadReceipt(token, updated, receiptFile));
+      const receiptFailed =
+        receiptFile && (await uploadReceipt(token, updated, receiptFile, receiptDriveFileId));
       if (receiptFailed) {
         return receiptFailed;
       }
@@ -317,6 +358,15 @@ export const taxAction = async (args: ActionFunctionArgs) => {
     }
     return data({ success: true });
   } catch (error) {
+    if (error instanceof MalformedDriveFileIdError) {
+      return data(
+        {
+          success: false,
+          error: "We could not read the Google Drive file. Nothing was saved. Try again.",
+        },
+        { status: 400 },
+      );
+    }
     if (error instanceof SyntaxError) {
       return data(
         {

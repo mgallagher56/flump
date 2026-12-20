@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data, Navigate, useLoaderData } from "react-router";
 import TaxSourceContainer from "~/containers/tax/TaxSourceContainer";
+import { driveReceiptsConfig } from "~/features/tax/driveReceipts.server";
 import { isSourcePageSource } from "~/features/tax/source-pages";
 import { SOURCE_LABEL } from "~/features/tax/tax-labels";
 import { taxAction } from "~/features/tax/taxActions.server";
@@ -48,6 +49,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
     accounts: optedIn ? accounts : [],
     user,
     optedIn,
+    // The Google Drive Picker's three public values, as on the list page.
+    driveReceipts: optedIn ? driveReceiptsConfig() : null,
   });
 };
 

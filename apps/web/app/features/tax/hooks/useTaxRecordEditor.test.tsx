@@ -2,7 +2,17 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FC } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
+import type { RolloutFeatures } from "~/utils/rollout";
+import type { DrivePick } from "../googleDrivePicker";
 import { useTaxRecordEditor } from "./useTaxRecordEditor";
+
+// Google's side of "Choose from Google Drive" is the boundary: a test sets how a pick ends.
+const drivePick = vi.hoisted(() => ({ result: { kind: "cancelled" } as DrivePick }));
+vi.mock("../googleDrivePicker", async () => ({
+  ...(await vi.importActual<typeof import("../googleDrivePicker")>("../googleDrivePicker")),
+  chooseDriveReceipt: () => Promise.resolve(drivePick.result),
+}));
 
 // A fetcher the test drives: submit records the form, `land` finishes the save.
 const fetcherState = vi.hoisted(() => ({
@@ -167,5 +177,91 @@ describe("useTaxRecordEditor: add and start another (E38 S2)", () => {
     fetcherState.data = { success: true };
     rerender(<Page />);
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+});
+
+const DRIVE_CONFIG = { clientId: "client-id", apiKey: "api-key", projectNumber: "123456789012" };
+/** A Drive file id of the shape Google gives, built at run time. */
+const DRIVE_ID = ["1AbC", "dEfG", "hIjK", "lMnO", "pQrS", "tUvW", "xYz0", "12_-"].join("");
+
+const DrivePage: FC<{ config: typeof DRIVE_CONFIG | null }> = ({ config }) => {
+  const editor = useTaxRecordEditor({ records: [], taxYear: "2026/27", driveReceipts: config });
+  return (
+    <>
+      <button onClick={() => editor.openAdd("self-employed", "expense")} type="button">
+        Open
+      </button>
+      {editor.dialogs}
+    </>
+  );
+};
+
+const openWith = async (features: RolloutFeatures, config: typeof DRIVE_CONFIG | null) => {
+  render(
+    <RolloutFeaturesContext.Provider value={features}>
+      <DrivePage config={config} />
+    </RolloutFeaturesContext.Provider>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Open" }));
+  return screen.getByRole("dialog", { name: "Add a record" });
+};
+
+const DRIVE_BUTTON = { name: "Choose from Google Drive" };
+
+describe("useTaxRecordEditor: receipts from Google Drive", () => {
+  beforeEach(() => {
+    fetcherState.state = "idle";
+    fetcherState.data = undefined;
+    fetcherState.submit.mockClear();
+    drivePick.result = { kind: "cancelled" };
+  });
+
+  it("offers Choose from Google Drive when the flag is on and the config is set", async () => {
+    const dialog = await openWith(["selfAssessment", "driveReceipts"], DRIVE_CONFIG);
+    expect(within(dialog).getByRole("button", DRIVE_BUTTON)).toBeTruthy();
+  });
+
+  it.each([
+    ["the flag is off", ["selfAssessment"] as RolloutFeatures, DRIVE_CONFIG],
+    ["the flags could not be read", null, DRIVE_CONFIG],
+    ["the config is not set", ["driveReceipts"] as RolloutFeatures, null],
+  ])("leaves it out when %s", async (_case, features, config) => {
+    const dialog = await openWith(features, config);
+    expect(within(dialog).queryByRole("button", DRIVE_BUTTON)).toBeNull();
+  });
+
+  it("sends the Drive file id as a field beside the copied file", async () => {
+    drivePick.result = {
+      kind: "picked",
+      file: new File(["%PDF-1.4"], "boiler.pdf", { type: "application/pdf" }),
+      driveFileId: DRIVE_ID,
+    };
+    const dialog = await openWith(["driveReceipts"], DRIVE_CONFIG);
+    await userEvent.type(within(dialog).getByLabelText(/^Name/), "Boiler");
+    await userEvent.type(within(dialog).getByLabelText(/^Amount/), "380");
+    await userEvent.click(within(dialog).getByRole("button", DRIVE_BUTTON));
+    await within(dialog).findByText("boiler.pdf");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+    const [sent] = fetcherState.submit.mock.calls[0] ?? [];
+    if (!(sent instanceof FormData)) {
+      throw new Error("expected the form to be sent as FormData");
+    }
+    expect(sent.get("receiptDriveFileId")).toBe(DRIVE_ID);
+    expect(sent.get("receiptFile")).toBeInstanceOf(File);
+  });
+
+  it("sends no Drive file id with a file from the device", async () => {
+    const dialog = await openWith(["driveReceipts"], DRIVE_CONFIG);
+    await userEvent.type(within(dialog).getByLabelText(/^Name/), "Boiler");
+    await userEvent.type(within(dialog).getByLabelText(/^Amount/), "380");
+    const pdf = new File(["%PDF-1.4"], "scan.pdf", { type: "application/pdf" });
+    await userEvent.upload(within(dialog).getByLabelText("Upload a file"), pdf);
+    await within(dialog).findByText("scan.pdf");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+    const [sent] = fetcherState.submit.mock.calls[0] ?? [];
+    if (!(sent instanceof FormData)) {
+      throw new Error("expected the form to be sent as FormData");
+    }
+    expect(sent.has("receiptDriveFileId")).toBe(false);
   });
 });

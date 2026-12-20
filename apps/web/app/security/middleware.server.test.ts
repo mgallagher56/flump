@@ -331,6 +331,31 @@ describe("securityMiddleware session refresh cookies (E20-N2)", () => {
       }
     });
 
+    it("adds Google's Drive Picker sources only while all three Drive values are set", async () => {
+      // Sample values of the shapes Google gives, built at run time.
+      const clientId = ["1234", "sample.apps.googleusercontent.com"].join("-");
+      const apiKey = ["sample", "picker", "key", "0123456789"].join("-");
+      vi.stubEnv("GOOGLE_DRIVE_CLIENT_ID", clientId);
+      vi.stubEnv("GOOGLE_PICKER_API_KEY", apiKey);
+      vi.stubEnv("GOOGLE_CLOUD_PROJECT_NUMBER", "123456789012");
+      try {
+        const on = await run(new Request(`${APP}/app`), html);
+        const policy = on.headers.get("content-security-policy") ?? "";
+        expect(policy).toContain("https://accounts.google.com/gsi/client https://apis.google.com");
+        expect(policy).toContain(
+          "frame-src 'self' https://docs.google.com https://accounts.google.com",
+        );
+        expect(policy).toContain("https://www.googleapis.com https://accounts.google.com");
+        vi.stubEnv("GOOGLE_CLOUD_PROJECT_NUMBER", "");
+        const off = await run(new Request(`${APP}/app`), html);
+        const without = off.headers.get("content-security-policy") ?? "";
+        expect(without).not.toContain("google");
+        expect(without).not.toContain("frame-src");
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
     it("skips non-document responses", async () => {
       const res = await run(new Request(`${APP}/app.data`), data);
       expect(res.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");

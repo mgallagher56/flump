@@ -404,7 +404,7 @@ Mapped pages: 86 | Sections: 569 | Excluded routes: 24
 ### self-assessment: Self Assessment
 
 - Route: `/app/self-assessment` (auth: `required`, file: `apps/web/app/routes/app.self-assessment.tsx`)
-- Purpose: Turn on the opt-in Self Assessment module, then track income and expenses outside PAYE for each tax year, view the estimated tax bill, open how it is worked out from the bill's info button (the PAYE salary, the workings and the payment dates, viewed as payments on account or all at once) in a dialog, add calculated savings figures, copy records from last year, compare years, and manage records and receipts.
+- Purpose: Turn on the opt-in Self Assessment module, then track income and expenses outside PAYE for each tax year, view the estimated tax bill, open how it is worked out from the bill's info button (the PAYE salary, the workings and the payment dates, viewed as payments on account or all at once) in a dialog, add calculated savings figures, copy records from last year, compare years, and manage records and receipts (from a file, a photo or, while the driveReceipts rollout flag is on and the Drive config is set, a copy of a file chosen in Google Drive, with an "Open in Google Drive" link on the saved receipt).
 
 | Section               | Component                                                                              | Facts read                                                                                                             | Figures                                                               |
 | --------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -428,7 +428,7 @@ Mapped pages: 86 | Sections: 569 | Excluded routes: 24
 ### self-assessment-source: The income source's name (Employment (PAYE), Rental property, Self-employed or Savings and dividends)
 
 - Route: `/app/self-assessment/:source` (auth: `required`, file: `apps/web/app/routes/app.self-assessment_.$source.tsx`)
-- Purpose: Inspect and manage income, expenses, the trading or property allowance comparison, calculated savings figures and receipts for a single Self Assessment income source (self-employed, rental, savings, or PAYE) in one tax year, switch tax year, and go back to Self Assessment.
+- Purpose: Inspect and manage income, expenses, the trading or property allowance comparison, calculated savings figures and receipts (a file, a photo or, behind the driveReceipts rollout flag, a copy from Google Drive) for a single Self Assessment income source (self-employed, rental, savings, or PAYE) in one tax year, switch tax year, and go back to Self Assessment.
 
 | Section                | Component                                                                          | Facts read                                                       | Figures         |
 | ---------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------- |

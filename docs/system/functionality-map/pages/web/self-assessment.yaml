@@ -3,7 +3,7 @@ app: web
 route: /app/self-assessment
 title: Self Assessment
 auth: required
-purpose: Turn on the opt-in Self Assessment module, then track income and expenses outside PAYE for each tax year, view the estimated tax bill, open how it is worked out from the bill's info button (the PAYE salary, the workings and the payment dates, viewed as payments on account or all at once) in a dialog, add calculated savings figures, copy records from last year, compare years, and manage records and receipts.
+purpose: Turn on the opt-in Self Assessment module, then track income and expenses outside PAYE for each tax year, view the estimated tax bill, open how it is worked out from the bill's info button (the PAYE salary, the workings and the payment dates, viewed as payments on account or all at once) in a dialog, add calculated savings figures, copy records from last year, compare years, and manage records and receipts (from a file, a photo or, while the driveReceipts rollout flag is on and the Drive config is set, a copy of a file chosen in Google Drive, with an "Open in Google Drive" link on the saved receipt).
 route_file: apps/web/app/routes/app.self-assessment.tsx
 
 sections:

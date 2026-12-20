@@ -56,7 +56,13 @@ import { addActions, errorText, headerActions, pageRoot } from "./TaxSourceConta
  * default; changing it keeps the page and updates the link.
  */
 const TaxSourceContainer: FC = () => {
-  const { source, records = [], userProfile, accounts = [] } = useLoaderData<typeof loader>();
+  const {
+    source,
+    records = [],
+    userProfile,
+    accounts = [],
+    driveReceipts = null,
+  } = useLoaderData<typeof loader>();
   const taxAccounts = accounts as ReadonlyArray<TaxAccount>;
   const [searchParams, setSearchParams] = useSearchParams();
   const currentTaxYear = getCurrentUKTaxYear();
@@ -98,7 +104,7 @@ const TaxSourceContainer: FC = () => {
     setSearchParams({ year: taxYearToParam(year) }, { replace: true, preventScrollReset: true });
 
   const rateDates = useRatePeriodsEditor({ taxYear });
-  const editor = useTaxRecordEditor({ records, taxYear, accounts: taxAccounts });
+  const editor = useTaxRecordEditor({ records, taxYear, accounts: taxAccounts, driveReceipts });
 
   // One share for every rental record in the year, when they share one, for the comparison's note.
   const rentalShare = page.rentalShare;
