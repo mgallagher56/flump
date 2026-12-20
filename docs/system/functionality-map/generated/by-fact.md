@@ -45,6 +45,7 @@
 | `account-balance`                 | `mobile.mobile-mortgage.empty-or-partial-state`                   | mobile/mobile-mortgage               | `/mortgage`                    |
 | `account-balance`                 | `mobile.mobile-mortgage.header`                                   | mobile/mobile-mortgage               | `/mortgage`                    |
 | `account-balance`                 | `mobile.mobile-mortgage.hero-and-kpis`                            | mobile/mobile-mortgage               | `/mortgage`                    |
+| `account-balance`                 | `mobile.mobile-mortgage.recorded-history`                         | mobile/mobile-mortgage               | `/mortgage`                    |
 | `account-balance`                 | `mobile.mobile-mortgage.scenario-zone`                            | mobile/mobile-mortgage               | `/mortgage`                    |
 | `account-balance`                 | `mobile.mobile-net-worth-history.debts-over-time`                 | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `account-balance`                 | `mobile.mobile-net-worth-history.download-spreadsheet`            | mobile/mobile-net-worth-history      | `/accounts/history`            |
@@ -144,6 +145,7 @@
 | `account-monthly-amount`          | `mobile.mobile-more-page.savings-recorded-returns`                | mobile/mobile-more-page              | `/page/:key`                   |
 | `account-monthly-amount`          | `mobile.mobile-more-page.savings-scenario-zone`                   | mobile/mobile-more-page              | `/page/:key`                   |
 | `account-monthly-amount`          | `mobile.mobile-mortgage.hero-and-kpis`                            | mobile/mobile-mortgage               | `/mortgage`                    |
+| `account-monthly-amount`          | `mobile.mobile-mortgage.recorded-history`                         | mobile/mobile-mortgage               | `/mortgage`                    |
 | `account-monthly-amount`          | `mobile.mobile-net-worth-history.forecast-drawer`                 | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `account-monthly-amount`          | `mobile.mobile-pension.details`                                   | mobile/mobile-pension                | `/pension`                     |
 | `account-monthly-amount`          | `mobile.mobile-pension.hero-and-kpis`                             | mobile/mobile-pension                | `/pension`                     |
@@ -233,6 +235,7 @@
 | `account-rate`                    | `mobile.mobile-mortgage.cost-details`                             | mobile/mobile-mortgage               | `/mortgage`                    |
 | `account-rate`                    | `mobile.mobile-mortgage.empty-or-partial-state`                   | mobile/mobile-mortgage               | `/mortgage`                    |
 | `account-rate`                    | `mobile.mobile-mortgage.hero-and-kpis`                            | mobile/mobile-mortgage               | `/mortgage`                    |
+| `account-rate`                    | `mobile.mobile-mortgage.recorded-history`                         | mobile/mobile-mortgage               | `/mortgage`                    |
 | `account-rate`                    | `mobile.mobile-mortgage.scenario-zone`                            | mobile/mobile-mortgage               | `/mortgage`                    |
 | `account-rate`                    | `mobile.mobile-net-worth-history.forecast-drawer`                 | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `account-rate`                    | `mobile.mobile-pension.details`                                   | mobile/mobile-pension                | `/pension`                     |
@@ -276,6 +279,7 @@
 | `account-type`                    | `mobile.mobile-more-page.savings-accounts-list`                   | mobile/mobile-more-page              | `/page/:key`                   |
 | `account-type`                    | `mobile.mobile-more-page.savings-hero-and-kpis`                   | mobile/mobile-more-page              | `/page/:key`                   |
 | `account-type`                    | `mobile.mobile-mortgage.header`                                   | mobile/mobile-mortgage               | `/mortgage`                    |
+| `account-type`                    | `mobile.mobile-mortgage.recorded-history`                         | mobile/mobile-mortgage               | `/mortgage`                    |
 | `account-type`                    | `mobile.mobile-net-worth-history.debts-over-time`                 | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `account-type`                    | `mobile.mobile-net-worth-history.download-spreadsheet`            | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `account-type`                    | `mobile.mobile-net-worth-history.holdings-over-time`              | mobile/mobile-net-worth-history      | `/accounts/history`            |
@@ -312,6 +316,7 @@
 | `balance-history`                 | `mobile.mobile-accounts.net-worth-summary`                        | mobile/mobile-accounts               | `/accounts`                    |
 | `balance-history`                 | `mobile.mobile-more-page.retirement-scenario-zone`                | mobile/mobile-more-page              | `/page/:key`                   |
 | `balance-history`                 | `mobile.mobile-more-page.savings-recorded-returns`                | mobile/mobile-more-page              | `/page/:key`                   |
+| `balance-history`                 | `mobile.mobile-mortgage.recorded-history`                         | mobile/mobile-mortgage               | `/mortgage`                    |
 | `balance-history`                 | `mobile.mobile-net-worth-history.changes-by-account`              | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `balance-history`                 | `mobile.mobile-net-worth-history.debts-over-time`                 | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `balance-history`                 | `mobile.mobile-net-worth-history.download-spreadsheet`            | mobile/mobile-net-worth-history      | `/accounts/history`            |
@@ -544,6 +549,7 @@
 | `mortgage-property-link`          | `mobile.mobile-account-edit.edit-account-form`                    | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
 | `mortgage-property-link`          | `mobile.mobile-more-page.mortgage-hero-and-kpis`                  | mobile/mobile-more-page              | `/page/:key`                   |
 | `mortgage-property-link`          | `mobile.mobile-mortgage.hero-and-kpis`                            | mobile/mobile-mortgage               | `/mortgage`                    |
+| `mortgage-property-link`          | `mobile.mobile-mortgage.recorded-history`                         | mobile/mobile-mortgage               | `/mortgage`                    |
 | `mortgage-property-link`          | `web.account-detail.edit-account-dialog`                          | web/account-detail                   | `/app/accounts/:account`       |
 | `mortgage-property-link`          | `web.mortgage.hero-and-kpis`                                      | web/mortgage                         | `/app/mortgage`                |
 | `mortgage-property-link`          | `web.mortgage.recorded-history`                                   | web/mortgage                         | `/app/mortgage`                |
@@ -623,6 +629,7 @@
 | `ownership-share`                 | `mobile.mobile-more-page.savings-hero-and-kpis`                   | mobile/mobile-more-page              | `/page/:key`                   |
 | `ownership-share`                 | `mobile.mobile-mortgage.details`                                  | mobile/mobile-mortgage               | `/mortgage`                    |
 | `ownership-share`                 | `mobile.mobile-mortgage.hero-and-kpis`                            | mobile/mobile-mortgage               | `/mortgage`                    |
+| `ownership-share`                 | `mobile.mobile-mortgage.recorded-history`                         | mobile/mobile-mortgage               | `/mortgage`                    |
 | `ownership-share`                 | `mobile.mobile-net-worth-history.debts-over-time`                 | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `ownership-share`                 | `mobile.mobile-net-worth-history.forecast-drawer`                 | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `ownership-share`                 | `mobile.mobile-net-worth-history.holdings-over-time`              | mobile/mobile-net-worth-history      | `/accounts/history`            |
@@ -727,6 +734,7 @@
 | `repayment-type`                  | `mobile.mobile-mortgage.cost-details`                             | mobile/mobile-mortgage               | `/mortgage`                    |
 | `repayment-type`                  | `mobile.mobile-mortgage.details`                                  | mobile/mobile-mortgage               | `/mortgage`                    |
 | `repayment-type`                  | `mobile.mobile-mortgage.hero-and-kpis`                            | mobile/mobile-mortgage               | `/mortgage`                    |
+| `repayment-type`                  | `mobile.mobile-mortgage.recorded-history`                         | mobile/mobile-mortgage               | `/mortgage`                    |
 | `repayment-type`                  | `mobile.mobile-mortgage.scenario-zone`                            | mobile/mobile-mortgage               | `/mortgage`                    |
 | `repayment-type`                  | `web.account-detail.edit-account-dialog`                          | web/account-detail                   | `/app/accounts/:account`       |
 | `repayment-type`                  | `web.mortgage.cost-details-drawer`                                | web/mortgage                         | `/app/mortgage`                |
@@ -1019,6 +1027,7 @@
 | `mortgage-rate-comparison`          | `mobile.mobile-more-page.mortgage-scenario-zone`                  | mobile/mobile-more-page         | `/page/:key`                   |
 | `mortgage-rate-comparison`          | `mobile.mobile-mortgage.scenario-zone`                            | mobile/mobile-mortgage          | `/mortgage`                    |
 | `mortgage-rate-comparison`          | `web.mortgage.scenario-zone`                                      | web/mortgage                    | `/app/mortgage`                |
+| `mortgage-recorded-history`         | `mobile.mobile-mortgage.recorded-history`                         | mobile/mobile-mortgage          | `/mortgage`                    |
 | `mortgage-recorded-history`         | `web.mortgage.recorded-history`                                   | web/mortgage                    | `/app/mortgage`                |
 | `mtd-qualifying-income`             | `mobile.mobile-more-page.self-assessment-mtd-notice`              | mobile/mobile-more-page         | `/page/:key`                   |
 | `mtd-qualifying-income`             | `mobile.mobile-tax.mtd-notice`                                    | mobile/mobile-tax               | `/tax`                         |

@@ -32,6 +32,9 @@ describe("the mortgage entry", () => {
 
   it("exports what the mobile Mortgage screen uses", () => {
     for (const name of [
+      // "Your recorded balances" (E30 v2 V3 on the phone).
+      "selectMortgageHistory",
+      "mortgageHistoryMonthName",
       "selectMortgagePageFromRows",
       "selectMortgagePage",
       "selectRateChange",

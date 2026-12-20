@@ -7,6 +7,7 @@ import {
 } from "@flump/finance-engine/mortgage";
 import type {
   MortgageCategory,
+  MortgageHistory,
   MortgagePageFromRows,
   MortgageScenarioValues,
 } from "@flump/finance-engine/mortgage";
@@ -28,6 +29,7 @@ import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { formatWholePounds } from "../../components/Money/Money";
 import { MortgageDetails } from "../../components/MortgageDetails/MortgageDetails";
+import { MortgageRecordedHistory } from "../../components/MortgageRecordedHistory/MortgageRecordedHistory";
 import { MortgageWhatIf } from "../../components/MortgageWhatIf/MortgageWhatIf";
 import type { MortgageTool } from "../../components/MortgageWhatIf/MortgageWhatIf";
 import { OptionList } from "../../components/OptionList/OptionList";
@@ -321,12 +323,13 @@ function Body({
       />
     ) : null;
   }
-  return <Ready page={data.page} btlTerm={data.btlTerm} {...props} />;
+  return <Ready page={data.page} btlTerm={data.btlTerm} history={data.history} {...props} />;
 }
 
 function Ready({
   page,
   btlTerm,
+  history,
   links,
   onOpenOverpayOrSave,
   onAddMortgage,
@@ -335,7 +338,11 @@ function Ready({
   rateChangeAsked,
   rateChangeHandled,
   today,
-}: { page: MortgagePageFromRows; btlTerm: number } & ReadyProps) {
+}: {
+  page: MortgagePageFromRows;
+  btlTerm: number;
+  history: MortgageHistory | null;
+} & ReadyProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   // Restored offline (E12 S7): no add or edit, since each writes. The what-if stays.
@@ -508,17 +515,23 @@ function Ready({
         rateChangeHandled={rateChangeHandled}
         today={today}
         details={
-          <MortgageDetails
-            isBtl={page.isBtl}
-            mortgageType={page.mortgageType}
-            remainingTerm={page.remainingTerm}
-            accountName={
-              page.selectedAccount ? (page.selectedAccount.name ?? MORTGAGE.accountFallback) : null
-            }
-            savedLine={savedLine(page.lastUpdated)}
-            homeEquity={page.homeEquity}
-            onEdit={offline ? undefined : editChosen}
-          />
+          <>
+            <MortgageDetails
+              isBtl={page.isBtl}
+              mortgageType={page.mortgageType}
+              remainingTerm={page.remainingTerm}
+              accountName={
+                page.selectedAccount
+                  ? (page.selectedAccount.name ?? MORTGAGE.accountFallback)
+                  : null
+              }
+              savedLine={savedLine(page.lastUpdated)}
+              homeEquity={page.homeEquity}
+              onEdit={offline ? undefined : editChosen}
+            />
+            {/* Web's "Your recorded balances", closed, after Your details (E30 v2 V3). */}
+            {history ? <MortgageRecordedHistory history={history} /> : null}
+          </>
         }
       />
       {page.isBtl ? null : <CostDetails page={page} />}

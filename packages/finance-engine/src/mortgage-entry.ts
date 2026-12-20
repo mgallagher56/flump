@@ -76,4 +76,13 @@ export {
   fixedRateEnd,
   selectFixedRateEnds,
 } from "./picture/selectors/housing-cost.js";
+// "Your recorded balances" (E30 v2 V3), for the phone's Mortgage page.
+export {
+  type MortgageHistory,
+  type MortgageHistoryAccount,
+  type MortgageHistorySource,
+  type MortgageScheduleMissing,
+  mortgageHistoryMonthName,
+  selectMortgageHistory,
+} from "./mortgage-history.js";
 export { roundEstimate } from "./round-estimate.js";
