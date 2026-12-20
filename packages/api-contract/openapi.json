@@ -11361,7 +11361,8 @@
                           "connectAi",
                           "household",
                           "plus",
-                          "ask"
+                          "ask",
+                          "driveReceipts"
                         ],
                         "type": "string"
                       },
@@ -11474,7 +11475,8 @@
                               "connectAi",
                               "household",
                               "plus",
-                              "ask"
+                              "ask",
+                              "driveReceipts"
                             ],
                             "type": "string"
                           },
@@ -12064,7 +12066,8 @@
                         "connectAi",
                         "household",
                         "plus",
-                        "ask"
+                        "ask",
+                        "driveReceipts"
                       ],
                       "type": "string"
                     },
@@ -12286,7 +12289,8 @@
                           "connectAi",
                           "household",
                           "plus",
-                          "ask"
+                          "ask",
+                          "driveReceipts"
                         ],
                         "type": "string"
                       },

@@ -6,12 +6,13 @@ import { FEATURE_DEFAULTS, featuresOnFor, isOnFor, stateOf } from "./feature-fla
 const saved = (entries: Array<[FeatureKey, FeatureState]>) => new Map(entries);
 
 describe("rollout flag rules", () => {
-  it("every area that existed on 12 Dec 2026 defaults to on, and plus and ask default to off", () => {
+  it("every area that existed on 12 Dec 2026 defaults to on, and plus, ask and driveReceipts default to off", () => {
     expect(Object.keys(FEATURE_DEFAULTS).sort()).toEqual([...FEATURE_KEYS].sort());
     expect(FEATURE_DEFAULTS.plus).toBe("off");
     expect(FEATURE_DEFAULTS.ask).toBe("off");
+    expect(FEATURE_DEFAULTS.driveReceipts).toBe("off");
     for (const key of FEATURE_KEYS) {
-      if (key === "plus" || key === "ask") {
+      if (key === "plus" || key === "ask" || key === "driveReceipts") {
         continue;
       }
       expect(FEATURE_DEFAULTS[key], key).toBe("on");
@@ -46,15 +47,17 @@ describe("rollout flag rules", () => {
     expect(everyone).not.toContain("debt");
     expect(everyone).not.toContain("plus");
     expect(everyone).not.toContain("ask");
+    expect(everyone).not.toContain("driveReceipts");
     expect(everyone.slice(0, 3)).toEqual(["pay", "budget", "checkIn"]);
-    // savings, debt, plus and ask are off for everyone.
-    expect(everyone).toHaveLength(FEATURE_KEYS.length - 4);
+    // savings, debt, plus, ask and driveReceipts are off for everyone.
+    expect(everyone).toHaveLength(FEATURE_KEYS.length - 5);
 
     const tester = featuresOnFor(states, true);
     expect(tester).toContain("savings");
     expect(tester).not.toContain("debt");
     expect(tester).not.toContain("plus");
-    // debt, plus and ask are off for a tester too.
-    expect(tester).toHaveLength(FEATURE_KEYS.length - 3);
+    expect(tester).not.toContain("driveReceipts");
+    // debt, plus, ask and driveReceipts are off for a tester too.
+    expect(tester).toHaveLength(FEATURE_KEYS.length - 4);
   });
 });
