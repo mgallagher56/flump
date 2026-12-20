@@ -2,6 +2,7 @@ import type {
   AccountOwnership,
   HouseholdJointSummaryItem,
   HouseholdResponse,
+  HouseholdRetirementResponse,
   HouseholdViewAccount,
   HouseholdViewResponse,
 } from "@flump/api-contract";
@@ -44,15 +45,27 @@ export interface HouseholdPageViewData {
   view: HouseholdViewResponse | null;
 }
 
-/** The Me / Household switch choice on Dashboard, Accounts and History. */
+/**
+ * What the Retirement loader hands the page for the Me / Household switch (E34 C6). Null when the
+ * household switch is off, the user is not in a household, or the probe fails (fail closed).
+ */
+export interface HouseholdRetirementViewData {
+  withName: string | null;
+  /** From GET /household/retirement; null when it could not be read while in a household. */
+  retirement: HouseholdRetirementResponse | null;
+}
+
+/** The Me / Household switch choice on Dashboard, Accounts, History and Retirement. */
 export type HouseholdViewMode = "me" | "household";
 
-/** The settings route action's household intents. */
+/** The settings and retirement route actions' household intents. */
 export const HOUSEHOLD_INTENT = {
   createLink: "household-create-link",
   cancelLink: "household-cancel-link",
   sharing: "household-sharing",
   shareAccount: "household-share-account",
+  retirementSharing: "household-retirement-sharing",
+  retirementTarget: "household-retirement-target",
   leave: "household-leave",
 } as const;
 export type HouseholdIntent = (typeof HOUSEHOLD_INTENT)[keyof typeof HOUSEHOLD_INTENT];
@@ -65,6 +78,8 @@ export type HouseholdActionData =
   | { intent: typeof HOUSEHOLD_INTENT.cancelLink | typeof HOUSEHOLD_INTENT.leave; success: true }
   | { intent: typeof HOUSEHOLD_INTENT.sharing; sharesJointSummary: boolean }
   | { intent: typeof HOUSEHOLD_INTENT.shareAccount; accountId: string; shared: boolean }
+  | { intent: typeof HOUSEHOLD_INTENT.retirementSharing; sharesRetirementEstimate: boolean }
+  | { intent: typeof HOUSEHOLD_INTENT.retirementTarget; yearlyGbp: number | null }
   | { success: false; error: string };
 
 /** One message for every unusable link (expired, used, cancelled, unknown, your own): 410. */

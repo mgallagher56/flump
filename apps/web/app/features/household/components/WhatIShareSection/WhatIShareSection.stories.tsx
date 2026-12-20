@@ -1,12 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { WhatIShareSection } from "./WhatIShareSection";
+import { SHARE_RETIREMENT_LABEL, SHARE_SWITCH_LABEL, WhatIShareSection } from "./WhatIShareSection";
 
 const meta: Meta<typeof WhatIShareSection> = {
   title: "3. Patterns/Household/WhatIShareSection",
   component: WhatIShareSection,
   parameters: { layout: "padded" },
-  args: { sharesJointSummary: false, pending: false, error: null, onChange: fn() },
+  args: {
+    sharesJointSummary: false,
+    sharesRetirementEstimate: false,
+    pending: false,
+    error: null,
+    onChange: fn(),
+    onRetirementShareChange: fn(),
+  },
 };
 
 export default meta;
@@ -14,16 +21,22 @@ type Story = StoryObj<typeof WhatIShareSection>;
 
 export const Off: Story = {
   play: async ({ canvasElement, args }) => {
-    await userEvent.click(within(canvasElement).getByRole("switch"));
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("switch", { name: SHARE_SWITCH_LABEL }));
     await expect(args.onChange).toHaveBeenCalledWith(true);
+    await userEvent.click(canvas.getByRole("switch", { name: SHARE_RETIREMENT_LABEL }));
+    await expect(args.onRetirementShareChange).toHaveBeenCalledWith(true);
   },
 };
 
 export const OffDark: Story = { globals: { theme: "dark" } };
 
-export const On: Story = { args: { sharesJointSummary: true } };
+export const On: Story = { args: { sharesJointSummary: true, sharesRetirementEstimate: true } };
 
-export const OnDark: Story = { args: { sharesJointSummary: true }, globals: { theme: "dark" } };
+export const OnDark: Story = {
+  args: { sharesJointSummary: true, sharesRetirementEstimate: true },
+  globals: { theme: "dark" },
+};
 
 export const WithAccounts: Story = {
   args: {

@@ -28,6 +28,7 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
   const linkFetcher = useFetcher<HouseholdActionData>();
   const shareFetcher = useFetcher<HouseholdActionData>();
   const accountShareFetcher = useFetcher<HouseholdActionData>();
+  const retirementShareFetcher = useFetcher<HouseholdActionData>();
   const leaveFetcher = useFetcher<HouseholdActionData>();
   const { household, invitation } = data.state;
 
@@ -50,8 +51,14 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
             : account,
         )
       : data.shareableAccounts;
+    const retirementSharingPending = retirementShareFetcher.formData?.get("shares");
+    const sharesRetirementEstimate =
+      typeof retirementSharingPending === "string"
+        ? retirementSharingPending === "true"
+        : household.sharesRetirementEstimate;
     const shareError =
       errorOf(accountShareFetcher.data, accountShareFetcher.state === "idle") ??
+      errorOf(retirementShareFetcher.data, retirementShareFetcher.state === "idle") ??
       errorOf(shareFetcher.data, shareFetcher.state === "idle");
     return (
       <div
@@ -78,7 +85,9 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
           accounts={shareableAccounts}
           error={shareError}
           pending={shareFetcher.state !== "idle"}
+          retirementPending={retirementShareFetcher.state !== "idle"}
           sharesJointSummary={sharesJointSummary}
+          sharesRetirementEstimate={sharesRetirementEstimate}
           onAccountShareChange={(accountId, shared) =>
             void submit(accountShareFetcher, {
               intent: HOUSEHOLD_INTENT.shareAccount,
@@ -90,6 +99,12 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
             void submit(shareFetcher, {
               intent: HOUSEHOLD_INTENT.sharing,
               sharesJointSummary: String(next),
+            })
+          }
+          onRetirementShareChange={(shares) =>
+            void submit(retirementShareFetcher, {
+              intent: HOUSEHOLD_INTENT.retirementSharing,
+              shares: String(shares),
             })
           }
         />

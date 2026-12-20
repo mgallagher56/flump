@@ -513,6 +513,7 @@
 | `home-value`                      | `web.mortgage.edit-dialog`                                        | web/mortgage                         | `/app/mortgage`                |
 | `home-value`                      | `web.mortgage.hero-and-kpis`                                      | web/mortgage                         | `/app/mortgage`                |
 | `home-value`                      | `web.onboarding.step-review`                                      | web/onboarding                       | `/app/onboarding`              |
+| `household-retirement-target`     | `web.retirement.household-view`                                   | web/retirement                       | `/app/retirement`              |
 | `housing-cost`                    | `mobile.mobile-budget.category-list`                              | mobile/mobile-budget                 | `/budget`                      |
 | `housing-cost`                    | `mobile.mobile-budget.overview`                                   | mobile/mobile-budget                 | `/budget`                      |
 | `housing-cost`                    | `mobile.mobile-budget.setup-wizard`                               | mobile/mobile-budget                 | `/budget`                      |
@@ -996,6 +997,7 @@
 | `household-net-worth`               | `web.accounts.household-view`                                     | web/accounts                    | `/app/accounts`                |
 | `household-net-worth`               | `web.dashboard.household-view`                                    | web/dashboard                   | `/`                            |
 | `household-net-worth-over-time`     | `web.history.household-view`                                      | web/history                     | `/app/accounts/history`        |
+| `household-retirement-income`       | `web.retirement.household-view`                                   | web/retirement                  | `/app/retirement`              |
 | `housing-room`                      | `mobile.mobile-more-page.mortgage-estimates-hero-and-kpis`        | mobile/mobile-more-page         | `/page/:key`                   |
 | `housing-room`                      | `mobile.mobile-more-page.mortgage-estimates-housing-room-details` | mobile/mobile-more-page         | `/page/:key`                   |
 | `housing-room`                      | `web.mortgage-estimates.hero-and-kpis`                            | web/mortgage-estimates          | `/app/mortgage-estimates`      |

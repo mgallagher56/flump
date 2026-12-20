@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
 import type { HouseholdActionData, HouseholdSettingsData } from "../../household";
+import { SHARE_RETIREMENT_LABEL, SHARE_SWITCH_LABEL } from "../WhatIShareSection/WhatIShareSection";
 import { HouseholdTab } from "./HouseholdTab";
 
 const NOT_IN_ONE: HouseholdSettingsData = {
@@ -20,7 +21,7 @@ const inOne = (
   shareableAccounts: HouseholdSettingsData["shareableAccounts"] = [],
 ): HouseholdSettingsData => ({
   state: {
-    household: { sharesJointSummary, withName },
+    household: { sharesJointSummary, withName, sharesRetirementEstimate: false },
     invitation: null,
   },
   jointSummary: [],
@@ -55,8 +56,8 @@ describe("<HouseholdTab />", () => {
     expect(status.textContent).toBe("You share a household with Sam.");
     const tab = screen.getByTestId("settings-household-tab");
     const leave = within(tab).getByTestId("household-leave");
-    // Who and how to leave come before the sharing switch in reading order.
-    const share = within(tab).getByRole("switch");
+    // Who and how to leave come before the sharing switches in reading order.
+    const share = within(tab).getByRole("switch", { name: SHARE_SWITCH_LABEL });
     expect(status.compareDocumentPosition(share) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
@@ -78,11 +79,30 @@ describe("<HouseholdTab />", () => {
       intent: "household-sharing",
       sharesJointSummary: true,
     }));
-    const toggle = (await screen.findByRole("switch")) as HTMLInputElement;
+    const toggle = (await screen.findByRole("switch", {
+      name: SHARE_SWITCH_LABEL,
+    })) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
     await act(async () => fireEvent.click(toggle));
     await waitFor(() => expect(submitted).toHaveLength(1));
     expect(submitted[0]).toEqual({ intent: "household-sharing", sharesJointSummary: "true" });
+  });
+
+  it("toggling the retirement estimate switch submits household-retirement-sharing", async () => {
+    const { submitted } = renderTab(inOne("Sam"), () => ({
+      intent: "household-retirement-sharing",
+      sharesRetirementEstimate: true,
+    }));
+    const toggle = await screen.findByRole<HTMLInputElement>("switch", {
+      name: SHARE_RETIREMENT_LABEL,
+    });
+    expect(toggle.checked).toBe(false);
+    await act(async () => fireEvent.click(toggle));
+    await waitFor(() => expect(submitted).toHaveLength(1));
+    expect(submitted[0]).toEqual({
+      intent: "household-retirement-sharing",
+      shares: "true",
+    });
   });
 
   it("toggling an account share switch submits household-share-account", async () => {
