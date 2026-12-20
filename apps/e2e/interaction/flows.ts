@@ -254,7 +254,17 @@ export const FLOWS: Array<Flow> = [
         () => false,
       );
       if (shown) {
+        // Close saves the intro as seen (PATCH /user-profile) without waiting for it, and the run
+        // reloads the page straight after set-up. Wait for the save, or the reload can read the
+        // profile first and show the intro again over the page (seen in CI, 20 Dec 2026).
+        const saved = page.waitForResponse(
+          (response) =>
+            response.request().method() === "PATCH" &&
+            new URL(response.url()).pathname === "/api/user-profile" &&
+            response.ok(),
+        );
         await intro.click();
+        await saved;
       }
       await expect(page.getByRole("combobox", { name: "Tax year" })).toBeVisible();
     },
