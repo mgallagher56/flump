@@ -225,12 +225,24 @@ export type DocumentShape =
   | DocumentPath
   | DocumentPiece;
 
+/** A point in a picture's own grid: `DOCUMENT_GRID_WIDTH` wide, the picture's `height` tall. */
+export interface DocumentPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
 export interface DocumentPicture {
   /** Height in grid units; the width is always `DOCUMENT_GRID_WIDTH`. */
   height: number;
   /** What the picture shows, for stories and the image sheet. The picture itself is decorative. */
   subject: string;
   pieces: ReadonlyArray<DocumentPiece>;
+  /**
+   * Just under the middle of the picture's key figure (a slip's total), in the picture's grid,
+   * with the piece's tilt applied. A note's arrow points here (the intro's example pictures), so
+   * it points at the figure and not at the picture as a whole (owner, 20 December 2026).
+   */
+  focus?: DocumentPoint;
 }
 
 /* ---------------------------------------------------------------------------------------------
@@ -563,6 +575,91 @@ const CHECK_ROWS = [
 const P = S.cardPadding;
 const T = S.titleBaseline;
 
+/**
+ * A point given in a piece's own grid, placed in the picture: moved by the piece's x and y and
+ * turned by its tilt about its centre, as `DocumentShapeList` draws it.
+ */
+export function pointOnPiece(on: DocumentPiece, x: number, y: number): DocumentPoint {
+  const cx = on.width / 2;
+  const cy = on.height / 2;
+  const turn = (on.rotate * Math.PI) / 180;
+  const dx = x - cx;
+  const dy = y - cy;
+  return {
+    x: on.x + cx + dx * Math.cos(turn) - dy * Math.sin(turn),
+    y: on.y + cy + dx * Math.sin(turn) + dy * Math.cos(turn),
+  };
+}
+
+/** A total's figure is drawn at 17 units; an average character is about 0.55 of that wide. */
+const TOTAL_SIZE = 17;
+const TOTAL_CHAR_WIDTH = TOTAL_SIZE * 0.55;
+/** The arrow's tip sits this far under the total's baseline, clear of the figure. */
+const FOCUS_BELOW_BASELINE = 6;
+
+/**
+ * Just under the middle of the total in a piece's `rows`: the figure is right-aligned at `right`,
+ * on the total row's baseline.
+ */
+function totalFocus(
+  on: DocumentPiece,
+  right: number,
+  top: number,
+  list: ReadonlyArray<Row>,
+): DocumentPoint {
+  const index = list.findIndex((row) => row.total === true);
+  const total = list[index];
+  if (!total) {
+    throw new Error("totalFocus needs a total row");
+  }
+  const baseline = top + index * S.rowStep;
+  const halfWidth = (total.value.length * TOTAL_CHAR_WIDTH) / 2;
+  return pointOnPiece(on, right - halfWidth, baseline + FOCUS_BELOW_BASELINE);
+}
+
+const BUDGET_ROWS: ReadonlyArray<Row> = [
+  { label: "Comes in", value: "£2,277" },
+  { label: "Goes out", value: "£1,970" },
+  { label: "Left over", value: "£307", total: true },
+];
+const budgetSlip = piece(
+  46,
+  16,
+  208,
+  156,
+  2,
+  "paper",
+  [
+    title(P, T, "This month", 16),
+    tag(208 - S.tagInset, S.tagInset),
+    ...rows(P, 188, 70, BUDGET_ROWS),
+  ],
+  { torn: true },
+);
+
+const PAYSLIP_ROWS: ReadonlyArray<Row> = [
+  { label: "Salary a year", value: "£35,000" },
+  { label: "Gross this month", value: "£2,917" },
+  { label: "Net pay", value: "£2,277", total: true },
+];
+const payslip = piece(26, 16, 248, 166, -1, "paper", [
+  { kind: "path", d: "M20 14H228", stroke: "slot", strokeWidth: 1, dashed: true },
+  title(P, 46, "Payslip", 16),
+  tag(248 - S.tagInset, 30),
+  ...rows(P, 228, 78, PAYSLIP_ROWS),
+]);
+
+const SAVINGS_ROWS: ReadonlyArray<Row> = [
+  { label: "Cash and savings", value: "£5,000" },
+  { label: "Pension", value: "£21,000" },
+  { label: "Together", value: "£26,000", total: true },
+];
+const savingsStatement = piece(10, 14, 280, 160, -2, "paper", [
+  title(P, T, "Savings and retirement", 14),
+  tag(280 - S.tagInset, S.tagInset),
+  ...rows(P, 260, 72, SAVINGS_ROWS),
+]);
+
 /** The "Where next?" card the not-found pictures share. */
 const whereNext = () =>
   piece(70, 10, 180, 136, -2, "paper", [
@@ -853,61 +950,23 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
   "feature-budget": {
     height: 200,
     subject: "This month's budget slip",
-    pieces: [
-      piece(
-        46,
-        16,
-        208,
-        156,
-        2,
-        "paper",
-        [
-          title(P, T, "This month", 16),
-          tag(208 - S.tagInset, S.tagInset),
-          ...rows(P, 188, 70, [
-            { label: "Comes in", value: "£2,277" },
-            { label: "Goes out", value: "£1,970" },
-            { label: "Left over", value: "£307", total: true },
-          ]),
-        ],
-        { torn: true },
-      ),
-    ],
+    pieces: [budgetSlip],
+    focus: totalFocus(budgetSlip, 188, 70, BUDGET_ROWS),
   },
 
   "feature-pay": {
     height: 200,
     subject: "A payslip",
-    pieces: [
-      piece(26, 16, 248, 166, -1, "paper", [
-        { kind: "path", d: "M20 14H228", stroke: "slot", strokeWidth: 1, dashed: true },
-        title(P, 46, "Payslip", 16),
-        tag(248 - S.tagInset, 30),
-        ...rows(P, 228, 78, [
-          { label: "Salary a year", value: "£35,000" },
-          { label: "Gross this month", value: "£2,917" },
-          { label: "Net pay", value: "£2,277", total: true },
-        ]),
-      ]),
-    ],
+    pieces: [payslip],
+    focus: totalFocus(payslip, 228, 78, PAYSLIP_ROWS),
   },
 
   /** Option B: one statement, cash and savings, pension, together. */
   "feature-savings-pension": {
     height: 200,
     subject: "One statement: cash and savings, pension, together",
-    pieces: [
-      underSheet(60, 26, 222, 146, 4),
-      piece(10, 14, 280, 160, -2, "paper", [
-        title(P, T, "Savings and retirement", 14),
-        tag(280 - S.tagInset, S.tagInset),
-        ...rows(P, 260, 72, [
-          { label: "Cash and savings", value: "£5,000" },
-          { label: "Pension", value: "£21,000" },
-          { label: "Together", value: "£26,000", total: true },
-        ]),
-      ]),
-    ],
+    pieces: [underSheet(60, 26, 222, 146, 4), savingsStatement],
+    focus: totalFocus(savingsStatement, 260, 72, SAVINGS_ROWS),
   },
 
   "feature-debt": {

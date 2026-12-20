@@ -19,6 +19,7 @@ import {
   documentSceneIds,
   documentScenes,
   EXAMPLE_TAG,
+  pointOnPiece,
   walkDocument,
 } from "./Illustration.documents";
 import type { DocumentOrbAccent, DocumentPiece, DocumentShape } from "./Illustration.documents";
@@ -813,6 +814,40 @@ describe('the opt-in orb look (palette="orb")', () => {
           ratio(documentOrbRoleTokens[mark], "material.paper.fill", theme),
         ).toBeGreaterThanOrEqual(3);
       }
+    }
+  });
+});
+
+describe("document picture focus (owner, 20 December 2026)", () => {
+  it("places a point on a tilted piece as the piece is drawn", () => {
+    // A 100 by 50 piece at (10, 20) turned 90 degrees: its centre is (60, 45); the local point
+    // (100, 25) is 50 right of the centre, which a quarter turn carries to 50 below it: (60, 95).
+    const on = { x: 10, y: 20, width: 100, height: 50, rotate: 90 } as DocumentPiece;
+    const point = pointOnPiece(on, 100, 25);
+    expect(point.x).toBeCloseTo(60, 6);
+    expect(point.y).toBeCloseTo(95, 6);
+  });
+
+  it("puts the budget slip's focus just under its left over figure", () => {
+    // The slip: piece (46, 16), 208 by 156, turned 2 degrees; centre (104, 78) in its grid.
+    // The total "£307" is the third row: baseline 70 + 2 x 32 = 134, right-aligned at 188.
+    // Four characters at 17 x 0.55 = 9.35 each: 37.4 wide, so its middle is at 188 - 18.7 = 169.3;
+    // the tip sits 6 under the baseline, y 140. From the centre: dx 65.3, dy 62.
+    // x = 46 + 104 + 65.3 cos 2 - 62 sin 2 = 150 + 65.2602 - 2.1637 = 213.0965
+    // y = 16 + 78 + 65.3 sin 2 + 62 cos 2 = 94 + 2.2789 + 61.9622 = 158.2411
+    const focus = documentDefinitions["feature-budget"].focus;
+    expect(focus?.x).toBeCloseTo(213.1, 1);
+    expect(focus?.y).toBeCloseTo(158.24, 1);
+  });
+
+  it("gives every scene with a note's arrow a focus inside the picture", () => {
+    for (const scene of ["feature-budget", "feature-pay", "feature-savings-pension"] as const) {
+      const picture = documentDefinitions[scene];
+      expect(picture.focus, scene).toBeDefined();
+      expect(picture.focus?.x, scene).toBeGreaterThan(0);
+      expect(picture.focus?.x, scene).toBeLessThan(DOCUMENT_GRID_WIDTH);
+      expect(picture.focus?.y, scene).toBeGreaterThan(0);
+      expect(picture.focus?.y, scene).toBeLessThan(picture.height);
     }
   });
 });
