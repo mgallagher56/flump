@@ -103,6 +103,19 @@ const ROUTES: Array<RouteCase> = [
     body: { accountId: MISSING_ID, shared: true },
   },
   { key: "GET /household/view", method: "get", path: "/household/view" },
+  {
+    key: "POST /household/retirement-sharing",
+    method: "post",
+    path: "/household/retirement-sharing",
+    body: { shares: true },
+  },
+  {
+    key: "POST /household/retirement-target",
+    method: "post",
+    path: "/household/retirement-target",
+    body: { yearlyGbp: 40_000 },
+  },
+  { key: "GET /household/retirement", method: "get", path: "/household/retirement" },
 ];
 
 /** Headers that differ per request (ids, timing) and so are not compared. */
@@ -242,6 +255,36 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       [accountId, userId, month, value],
     );
 
+  /** A saved retirement plan with no pots: income is the State Pension alone. */
+  const seedRetirement = async (userId: string, birthYear: number, statePensionGbp: number) => {
+    const profiles = h.dataSource.getRepository(UserProfile);
+    await profiles.save(profiles.create({ userId, birthYear }));
+    await h.dataSource.query(
+      `INSERT INTO retirement_plans
+         (user_id, retirement_age, plan_to_age, state_pension_age, state_pension_annual_forecast_gbp)
+       VALUES ($1, 67, 90, 67, $2)`,
+      [userId, statePensionGbp],
+    );
+  };
+  const shareRetirement = (token: string, shares: unknown) =>
+    h.call("post", "/household/retirement-sharing", token, { shares });
+  const setTarget = (token: string, yearlyGbp: unknown) =>
+    h.call("post", "/household/retirement-target", token, { yearlyGbp });
+  const retirement = (token: string) => h.call("get", "/household/retirement", token);
+  const retirementState = async () => {
+    const rows: Array<{ user_id: string; shares_retirement_estimate: boolean }> =
+      await h.dataSource.query(
+        `SELECT user_id, shares_retirement_estimate FROM household_members ORDER BY slot`,
+      );
+    return rows;
+  };
+  const targets = async () => {
+    const rows: Array<{ t: string | null }> = await h.dataSource.query(
+      `SELECT retirement_target_yearly_gbp AS t FROM households ORDER BY id`,
+    );
+    return rows.map((r) => r.t);
+  };
+
   describe("with the switch off, every route is an unknown route", () => {
     it.each(ROUTES.flatMap((r) => ["", "/v1"].map((prefix) => [r.key, prefix, r] as const)))(
       "%s (prefix '%s'): signed in and signed out, identical to an unknown route",
@@ -293,6 +336,13 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         status: 404,
       });
       await expect(service.view(USER_A)).rejects.toMatchObject({ status: 404 });
+      await expect(service.updateRetirementSharing(USER_A, true)).rejects.toMatchObject({
+        status: 404,
+      });
+      await expect(service.updateRetirementTarget(USER_A, 40_000)).rejects.toMatchObject({
+        status: 404,
+      });
+      await expect(service.retirement(USER_A)).rejects.toMatchObject({ status: 404 });
       expect(await tables()).toEqual({ households: 0, members: 0, invitations: 1 });
     });
 
@@ -401,20 +451,40 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       await addAccount(USER_A, { name: "A joint", ownership: "joint" });
       await addAccount(USER_B, { name: "B joint", ownership: "joint" });
       await joinAandB();
-      const members: Array<{ user_id: string; slot: number; shares_joint_summary: boolean }> =
-        await h.dataSource.query(
-          `SELECT user_id, slot, shares_joint_summary FROM household_members ORDER BY slot`,
-        );
+      const members: Array<{
+        user_id: string;
+        slot: number;
+        shares_joint_summary: boolean;
+        shares_retirement_estimate: boolean;
+      }> = await h.dataSource.query(
+        `SELECT user_id, slot, shares_joint_summary, shares_retirement_estimate
+         FROM household_members ORDER BY slot`,
+      );
       expect(members).toEqual([
-        { user_id: USER_A, slot: 1, shares_joint_summary: false },
-        { user_id: USER_B, slot: 2, shares_joint_summary: false },
+        {
+          user_id: USER_A,
+          slot: 1,
+          shares_joint_summary: false,
+          shares_retirement_estimate: false,
+        },
+        {
+          user_id: USER_B,
+          slot: 2,
+          shares_joint_summary: false,
+          shares_retirement_estimate: false,
+        },
       ]);
       expect(await tables()).toEqual({ households: 1, members: 2, invitations: 0 });
       for (const token of [h.tokens.a, h.tokens.b]) {
         const state = await getHousehold(token);
         expect(Object.keys(state).sort()).toEqual(["household", "invitation"]);
-        expect(Object.keys(state.household).sort()).toEqual(["sharesJointSummary", "withName"]);
+        expect(Object.keys(state.household).sort()).toEqual([
+          "sharesJointSummary",
+          "sharesRetirementEstimate",
+          "withName",
+        ]);
         expect(state.household.sharesJointSummary).toBe(false);
+        expect(state.household.sharesRetirementEstimate).toBe(false);
         expect(state.invitation).toBeNull();
         const s = await summary(token);
         expect(s.status).toBe(200);
@@ -1029,6 +1099,151 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       );
       expect(text).not.toContain(USER_A);
       expect(text).not.toContain("Only A has this");
+    });
+
+    // By hand: A's State Pension is £10,000.00 a year and B's £8,000.00, each under the £12,570
+    // personal allowance, so neither pays income tax on it; neither has a pot, so each member's
+    // after-tax income is their State Pension in every growth case.
+    const A_INCOME = { lower: 10_000, middle: 10_000, higher: 10_000 };
+    const B_INCOME = { lower: 8000, middle: 8000, higher: 8000 };
+
+    it("GET /household/retirement: only members who share, figures only; a non-sharer is left out (G3)", async () => {
+      await seedRetirement(USER_A, 1980, 10_000);
+      await seedRetirement(USER_B, 1985, 8000);
+      await addAccount(USER_B, { name: "B pension", type: "Pension", balance: 0 });
+      await joinAandB();
+      // Nobody shares: no member, no total, no placeholder.
+      for (const token of [h.tokens.a, h.tokens.b]) {
+        const res = await retirement(token);
+        expect(res.status).toBe(200);
+        expect(res.body).toEqual({ members: [], combined: null, target: null });
+      }
+      // A shares and B does not: A's own figures only, to both of them.
+      expect((await shareRetirement(h.tokens.a, true)).body).toEqual({
+        sharesRetirementEstimate: true,
+      });
+      const aFigures = {
+        fromAge: 67,
+        yearlyIncomeAfterTaxGbp: A_INCOME,
+        statePensionYearlyGbp: 10_000,
+      };
+      const onlyA = await retirement(h.tokens.a);
+      expect(onlyA.body.members).toEqual([{ addedBy: "you", ...aFigures }]);
+      expect(onlyA.body.combined).toMatchObject({
+        ages: [{ addedBy: "you", age: 67 }],
+        fromLaterRetirement: false,
+        yearlyIncomeAfterTaxGbp: A_INCOME,
+      });
+      const toB = await retirement(h.tokens.b);
+      expect(toB.body.members).toEqual([{ addedBy: "other", ...aFigures }]);
+      for (const hidden of ["8000", "B pension", USER_B, USER_A, "1985", "1980"]) {
+        expect(JSON.stringify(onlyA.body)).not.toContain(hidden);
+      }
+      // B sharing with no plan reads to A exactly as B not sharing: nothing says B has a plan.
+      await h.dataSource.query(`DELETE FROM retirement_plans WHERE user_id = $1`, [USER_B]);
+      await shareRetirement(h.tokens.b, true);
+      expect((await retirement(h.tokens.a)).body).toEqual(onlyA.body);
+      // Both share with plans. By hand: A is 5 years older than B, so when B retires at 67 A is
+      // 72, on their State Pension: 10,000 + 8,000 = 18,000 in every case, from the later retirement.
+      await h.dataSource.query(
+        `INSERT INTO retirement_plans
+           (user_id, retirement_age, plan_to_age, state_pension_age, state_pension_annual_forecast_gbp)
+         VALUES ($1, 67, 90, 67, 8000)`,
+        [USER_B],
+      );
+      const both = await retirement(h.tokens.a);
+      expect(both.body.members).toEqual([
+        { addedBy: "you", ...aFigures },
+        {
+          addedBy: "other",
+          fromAge: 67,
+          yearlyIncomeAfterTaxGbp: B_INCOME,
+          statePensionYearlyGbp: 8000,
+        },
+      ]);
+      expect(both.body.combined).toMatchObject({
+        ages: [
+          { addedBy: "you", age: 72 },
+          { addedBy: "other", age: 67 },
+        ],
+        fromLaterRetirement: true,
+        yearlyIncomeAfterTaxGbp: { lower: 18_000, middle: 18_000, higher: 18_000 },
+      });
+      // Someone outside the household: the household 404.
+      const outside = await retirement((await thirdPerson()).token);
+      expect(outside.status).toBe(404);
+      expect(outside.body.code).toBe("household_not_found");
+      ran("GET /household/retirement");
+    });
+
+    it("retirement sharing is the caller's own choice only: B cannot change A's (G2, G6)", async () => {
+      await joinAandB();
+      expect((await shareRetirement(h.tokens.b, true)).status).toBe(200);
+      expect(await retirementState()).toEqual([
+        { user_id: USER_A, shares_retirement_estimate: false },
+        { user_id: USER_B, shares_retirement_estimate: true },
+      ]);
+      // Anything but a boolean is a 400, never read as "stop sharing".
+      for (const shares of ["false", 0, null]) {
+        expect((await shareRetirement(h.tokens.b, shares)).status, String(shares)).toBe(400);
+      }
+      expect((await getHousehold(h.tokens.b)).household.sharesRetirementEstimate).toBe(true);
+      expect((await getHousehold(h.tokens.a)).household.sharesRetirementEstimate).toBe(false);
+      const outsider = await thirdPerson();
+      const res = await shareRetirement(outsider.token, true);
+      expect(res.status).toBe(404);
+      expect(res.body.code).toBe("household_not_found");
+      ran("POST /household/retirement-sharing");
+    });
+
+    it("the target: either member sets or clears it; a non-member can neither read nor set it", async () => {
+      await joinAandB();
+      expect((await setTarget(h.tokens.a, 40_000.5)).body).toEqual({ yearlyGbp: 40_000.5 });
+      expect(await targets()).toEqual(["40000.50"]);
+      // B reads the same household figure, with nothing saying who set it (G4).
+      expect((await retirement(h.tokens.b)).body).toEqual({
+        members: [],
+        combined: null,
+        target: { yearlyGbp: 40_000.5, differenceGbp: null },
+      });
+      const outsider = await thirdPerson();
+      const read = await retirement(outsider.token);
+      expect(read.status).toBe(404);
+      expect(JSON.stringify(read.body)).not.toContain("40000");
+      for (const value of [1, null]) {
+        const res = await setTarget(outsider.token, value);
+        expect(res.status).toBe(404);
+        expect(res.body.code).toBe("household_not_found");
+      }
+      expect(await targets()).toEqual(["40000.50"]);
+      for (const value of [-1, "40000", 1.234]) {
+        expect((await setTarget(h.tokens.b, value)).status, String(value)).toBe(400);
+      }
+      expect((await setTarget(h.tokens.b, null)).body).toEqual({ yearlyGbp: null });
+      expect(await targets()).toEqual([null]);
+      ran("POST /household/retirement-target");
+    });
+
+    it("leaving removes the member's retirement sharing and the target; a new household starts with none (G5, G8)", async () => {
+      await seedRetirement(USER_A, 1980, 10_000);
+      await joinAandB();
+      await shareRetirement(h.tokens.a, true);
+      await shareRetirement(h.tokens.b, true);
+      await setTarget(h.tokens.b, 30_000);
+      expect((await h.call("post", "/household/leave", h.tokens.a, {})).status).toBe(200);
+      expect(await retirementState()).toEqual([]);
+      expect(await targets()).toEqual([]);
+      expect((await retirement(h.tokens.b)).status).toBe(404);
+      await joinAandB();
+      expect(await retirementState()).toEqual([
+        { user_id: USER_A, shares_retirement_estimate: false },
+        { user_id: USER_B, shares_retirement_estimate: false },
+      ]);
+      expect((await retirement(h.tokens.b)).body).toEqual({
+        members: [],
+        combined: null,
+        target: null,
+      });
     });
 
     it("rate limits: five previews or accepts an hour per person and per address", async () => {

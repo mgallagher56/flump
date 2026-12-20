@@ -25,6 +25,7 @@ export * from "./home-equity.js";
 export * from "./home-form.js";
 export * from "./home-strip.js";
 export * from "./household-joint-summary.js";
+export * from "./household-retirement.js";
 export * from "./joint-share.js";
 export * from "./mortgage.js";
 export * from "./mortgage-affordability.js";

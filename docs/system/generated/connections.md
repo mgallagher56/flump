@@ -1095,6 +1095,8 @@ flowchart LR
   s_retirement["Retirement plan"]
   s_mcp_read["AI read tools"]
   s_mcp_simulate["AI simulate tools"]
+  s_export["Data export and erasure"]
+  s_household_retirement["Backend household retirement (GET /household/retirement)"]
   f_retirement_plan(["Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts)"])
   s_retirement --> f_retirement_plan
   s_mobile_retirement --> f_retirement_plan
@@ -1102,6 +1104,10 @@ flowchart LR
   f_retirement_plan -.-> s_mcp_read
   f_retirement_plan -.-> s_mcp_simulate
   f_retirement_plan -.-> s_mobile_retirement
+  f_household_retirement_target(["Household yearly retirement target"])
+  s_household_retirement --> f_household_retirement_target
+  f_household_retirement_target -.-> s_household_retirement
+  f_household_retirement_target -.-> s_export
   g_retirement_income{{"Estimated income in retirement"}}
   f_retirement_plan ==> g_retirement_income
   f_account_balance(["Account balance today"])
@@ -1127,7 +1133,20 @@ flowchart LR
   g_retirement_income -.-> s_retirement
   g_retirement_income -.-> s_mcp_read
   g_retirement_income -.-> s_mcp_simulate
+  g_retirement_income -.-> s_household_retirement
   g_retirement_income -.-> s_mobile_retirement
+  g_household_retirement_income{{"Household retirement income over shared estimates"}}
+  f_retirement_plan ==> g_household_retirement_income
+  f_account_balance ==> g_household_retirement_income
+  f_salary ==> g_household_retirement_income
+  f_pension_rates ==> g_household_retirement_income
+  f_birth_year ==> g_household_retirement_income
+  f_housing_cost ==> g_household_retirement_income
+  f_housing_status ==> g_household_retirement_income
+  f_budget_entries ==> g_household_retirement_income
+  f_tax_region ==> g_household_retirement_income
+  f_household_retirement_target ==> g_household_retirement_income
+  g_household_retirement_income -.-> s_household_retirement
 ```
 
 ## mortgage

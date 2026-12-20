@@ -1,6 +1,6 @@
 import type { EntityManager } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { householdVisibleAccounts } from "./household-visibility";
+import { householdRetirementSources, householdVisibleAccounts } from "./household-visibility";
 
 const HOUSEHOLD = "11111111-1111-4111-8111-111111111111";
 const VIEWER = "user_viewer";
@@ -157,5 +157,54 @@ describe("householdVisibleAccounts (E34 C4)", () => {
       ["p1", null],
       ["m2", null],
     ]);
+  });
+});
+
+/** A manager answering the household statement, then the sharers statement. */
+const managerWith = (household: Array<object>, sharers: Array<{ user_id: string }>) => {
+  const query = vi.fn(async (sql: string, _params?: Array<unknown>) =>
+    sql.includes("FOR KEY SHARE") ? household : sharers,
+  );
+  const manager: EntityManager = Object.assign(Object.create(null), { query });
+  return { manager, query };
+};
+
+describe("householdRetirementSources (E34 C6)", () => {
+  it("null for a viewer in no household, without reading who shares", async () => {
+    const { manager, query } = managerWith([], [{ user_id: OTHER }]);
+    expect(await householdRetirementSources(manager, VIEWER)).toBeNull();
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+
+  it("the target as a number and only the sharers, each named you or other, never by id to the caller", async () => {
+    const { manager, query } = managerWith(
+      [{ household_id: HOUSEHOLD, retirement_target_yearly_gbp: "40000.50" }],
+      [{ user_id: VIEWER }, { user_id: OTHER }],
+    );
+    expect(await householdRetirementSources(manager, VIEWER)).toEqual({
+      householdId: HOUSEHOLD,
+      targetYearlyGbp: 40_000.5,
+      members: [
+        { userId: VIEWER, addedBy: "you" },
+        { userId: OTHER, addedBy: "other" },
+      ],
+    });
+    // The household is the viewer's own; the sharers are read from that household only.
+    expect(query.mock.calls[0]?.[1]).toEqual([VIEWER]);
+    expect(query.mock.calls[0]?.[0]).toContain(`WHERE v."user_id" = $1`);
+    expect(query.mock.calls[1]?.[1]).toEqual([HOUSEHOLD, VIEWER]);
+    expect(query.mock.calls[1]?.[0]).toContain(`"shares_retirement_estimate" = true`);
+  });
+
+  it("no target and no sharers: null and an empty list, nothing else", async () => {
+    const { manager } = managerWith(
+      [{ household_id: HOUSEHOLD, retirement_target_yearly_gbp: null }],
+      [],
+    );
+    expect(await householdRetirementSources(manager, VIEWER)).toEqual({
+      householdId: HOUSEHOLD,
+      targetYearlyGbp: null,
+      members: [],
+    });
   });
 });

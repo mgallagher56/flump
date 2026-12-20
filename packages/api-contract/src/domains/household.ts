@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { IsoDateTime, ResponseMoney, Uuid } from "../primitives.js";
+import { IsoDateTime, MoneyNonNegative, ResponseMoney, Uuid } from "../primitives.js";
 import { AccountOwnership, AccountSubtype, StoredAccountType } from "./accounts.js";
 
 /**
@@ -44,6 +44,11 @@ export const HouseholdMembershipDto = z.strictObject({
    * null (the screen then says "the other person"). Nothing else about them.
    */
   withName: z.string().nullable(),
+  /**
+   * Whether the caller shares their own retirement estimate with the household (E34 C6). Off by
+   * default; false from a backend that does not send it, which is the true state there.
+   */
+  sharesRetirementEstimate: z.boolean().default(false),
 });
 export type HouseholdMembershipDto = z.infer<typeof HouseholdMembershipDto>;
 
@@ -238,3 +243,105 @@ export const HouseholdViewResponse = z.strictObject({
   netWorthHistory: z.array(HouseholdViewNetWorthMonth).default([]),
 });
 export type HouseholdViewResponse = z.infer<typeof HouseholdViewResponse>;
+
+/**
+ * POST /household/retirement-sharing (E34 C6): the caller shares their own retirement estimate with
+ * the household, or stops. Off by default; only the caller's own choice (G2, G6). Leaving removes
+ * it with the membership. A single switch, so no If-Match: POST, not PUT.
+ */
+export const UpdateHouseholdRetirementSharingRequest = z.strictObject({
+  shares: z.boolean(),
+});
+export type UpdateHouseholdRetirementSharingRequest = z.infer<
+  typeof UpdateHouseholdRetirementSharingRequest
+>;
+
+export const UpdateHouseholdRetirementSharingResponse = z.strictObject({
+  sharesRetirementEstimate: z.boolean(),
+});
+export type UpdateHouseholdRetirementSharingResponse = z.infer<
+  typeof UpdateHouseholdRetirementSharingResponse
+>;
+
+/**
+ * POST /household/retirement-target (E34 C6): the household's own yearly retirement income target,
+ * in today's prices, or null to clear it. Either member sets or clears it: members are equal, and
+ * who set it is not stored (G4, G6). One figure the client sends whole, so no If-Match.
+ */
+export const UpdateHouseholdRetirementTargetRequest = z.strictObject({
+  yearlyGbp: MoneyNonNegative.nullable(),
+});
+export type UpdateHouseholdRetirementTargetRequest = z.infer<
+  typeof UpdateHouseholdRetirementTargetRequest
+>;
+
+export const UpdateHouseholdRetirementTargetResponse = z.strictObject({
+  yearlyGbp: ResponseMoney.nullable(),
+});
+export type UpdateHouseholdRetirementTargetResponse = z.infer<
+  typeof UpdateHouseholdRetirementTargetResponse
+>;
+
+/** A yearly figure for each growth case, in today's prices. */
+export const HouseholdRetirementBand = z.strictObject({
+  lower: ResponseMoney,
+  middle: ResponseMoney,
+  higher: ResponseMoney,
+});
+export type HouseholdRetirementBand = z.infer<typeof HouseholdRetirementBand>;
+
+/**
+ * One member's own estimate, from their own saved rows: figures only, never an input, an account or
+ * a budget line. Each person's tax and State Pension stay their own.
+ */
+export const HouseholdRetirementMember = z.strictObject({
+  addedBy: z.enum(["you", "other"]),
+  /** The member's own retirement age: their figure starts then. */
+  fromAge: z.number().int(),
+  /** Yearly income after the member's own income tax; null when that tax cannot be worked out. */
+  yearlyIncomeAfterTaxGbp: HouseholdRetirementBand.nullable(),
+  /** The member's own State Pension a year, before tax; null when it is left out of their plan. */
+  statePensionYearlyGbp: ResponseMoney.nullable().default(null),
+});
+export type HouseholdRetirementMember = z.infer<typeof HouseholdRetirementMember>;
+
+/** Each member's age when the combined figure starts. */
+export const HouseholdRetirementAge = z.strictObject({
+  addedBy: z.enum(["you", "other"]),
+  age: z.number().int(),
+});
+export type HouseholdRetirementAge = z.infer<typeof HouseholdRetirementAge>;
+
+/**
+ * The members' after-tax incomes added together, once every sharing member has retired
+ * (combineHouseholdRetirement). `fromLaterRetirement` is true when they retire in different years,
+ * so the figure starts at the later one and the page says so.
+ */
+export const HouseholdRetirementCombined = z.strictObject({
+  yearsFromNow: z.number().int().min(0),
+  ages: z.array(HouseholdRetirementAge),
+  fromLaterRetirement: z.boolean(),
+  yearlyIncomeAfterTaxGbp: HouseholdRetirementBand,
+});
+export type HouseholdRetirementCombined = z.infer<typeof HouseholdRetirementCombined>;
+
+/** The household target and the combined figure less it, per case (null with no combined figure). */
+export const HouseholdRetirementTarget = z.strictObject({
+  yearlyGbp: ResponseMoney,
+  differenceGbp: HouseholdRetirementBand.nullable().default(null),
+});
+export type HouseholdRetirementTarget = z.infer<typeof HouseholdRetirementTarget>;
+
+/**
+ * GET /household/retirement (E34 C6): the estimate of each member who shares it, the caller
+ * included when they share, and the combined figure and the household target. A member who does
+ * not share is left out with no placeholder, and nothing says whether they have a plan (G3): a
+ * member who shares but has no estimate reads the same. 404 `household_not_found` when the caller
+ * is in no household.
+ */
+export const HouseholdRetirementResponse = z.strictObject({
+  members: z.array(HouseholdRetirementMember),
+  combined: HouseholdRetirementCombined.nullable().default(null),
+  target: HouseholdRetirementTarget.nullable().default(null),
+});
+export type HouseholdRetirementResponse = z.infer<typeof HouseholdRetirementResponse>;

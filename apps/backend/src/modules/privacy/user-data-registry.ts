@@ -1398,8 +1398,8 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     userColumn: "userId",
     erasure: "delete-rows",
     export: {
-      via: "the export's notes: that the person is in a household, since when, and their own sharing choice",
-      columns: ["joinedAt", "sharesJointSummary"],
+      via: "the export's notes: that the person is in a household, since when, their own sharing choices and the household's retirement target",
+      columns: ["joinedAt", "sharesJointSummary", "sharesRetirementEstimate"],
       excluded: {
         householdId:
           "an internal id that would only link the person to the other member, never exported",
@@ -1413,8 +1413,15 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     },
     valueMap: {
       noUserFacts:
-        "who is in which household and whether they share their joint accounts, not a fact about the person's money",
-      columns: ["householdId", "userId", "slot", "sharesJointSummary", "joinedAt"],
+        "who is in which household and whether they share their joint accounts or their retirement estimate, not a fact about the person's money",
+      columns: [
+        "householdId",
+        "userId",
+        "slot",
+        "sharesJointSummary",
+        "sharesRetirementEstimate",
+        "joinedAt",
+      ],
     },
   }),
   table({
@@ -1478,7 +1485,7 @@ export const NON_USER_ENTITIES: Readonly<Record<string, string>> = {
   AccountDeletionTombstone:
     "proof of erasure: a keyed hash of the user id and timestamps, no user id and no personal data",
   Household:
-    "a household's id and creation time only; who is in it lives in household_members (a linked table)",
+    "a household's id, creation time and the household's own retirement target (E34 C6, set by either member, no user id); who is in it lives in household_members (a linked table), the export notes the target for each member, and the household goes on leaving or erasure",
   FeatureState:
     "the rollout state the owner set for an area of Flump: an area key, off, testers or on, and when; no user id (testers are the beta admins)",
   FeatureReview:

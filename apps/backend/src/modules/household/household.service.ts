@@ -4,6 +4,8 @@ import {
   HouseholdInvitationToken,
   issuesFromZodError,
   StoredAccountType,
+  UpdateHouseholdRetirementSharingRequest,
+  UpdateHouseholdRetirementTargetRequest,
   UpdateHouseholdSharedAccountRequest,
   Uuid,
 } from "@flump/api-contract";
@@ -15,20 +17,25 @@ import type {
   HouseholdJointSummaryItem,
   HouseholdJointSummaryResponse,
   HouseholdResponse,
+  HouseholdRetirementResponse,
   HouseholdViewAccount,
   HouseholdViewResponse,
+  UpdateHouseholdRetirementSharingResponse,
+  UpdateHouseholdRetirementTargetResponse,
   UpdateHouseholdSharedAccountResponse,
   UpdateHouseholdSharingResponse,
 } from "@flump/api-contract";
 import {
   applyAccountShare,
   buildHouseholdPicture,
+  combineHouseholdRetirement,
+  householdRetirementMemberFromPlan,
   profileFactsFromProfile,
   resolveAccountOwnership,
   selectHouseholdNetWorthSeries,
   selectJointSummaryItems,
 } from "@flump/finance-engine";
-import type { RawAccount } from "@flump/finance-engine";
+import type { HouseholdRetirementMember, RawAccount } from "@flump/finance-engine";
 import {
   BadRequestException,
   ConflictException,
@@ -47,7 +54,12 @@ import { readName } from "../../security/name-cipher";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
 import { leaveHousehold } from "../privacy/household-leave";
 import { lockUserDataShared } from "../privacy/user-data-lock";
-import { householdVisibleAccounts, jointSummarySourceUserIds } from "./household-visibility";
+import { computeMemberRetirement } from "./household-retirement-rows";
+import {
+  householdRetirementSources,
+  householdVisibleAccounts,
+  jointSummarySourceUserIds,
+} from "./household-visibility";
 import type { HouseholdVisibleAccount } from "./household-visibility";
 
 /**
@@ -87,21 +99,24 @@ const householdNotFound = () =>
 const accountNotFound = () => new NotFoundException("Account not found");
 
 /**
- * The share choice read with the contract's own body schema: anything but a real boolean is the
- * 400 the contract interceptor gives, also given here so it holds with enforcement off. Never read
- * as "stop sharing".
+ * One body field read with the contract's own body schema: anything that fails it is the 400 the
+ * contract interceptor gives, also given here so it holds with enforcement off. A share choice that
+ * is not a real boolean is never read as "stop sharing".
  */
-function parseSharedChoice(shared: unknown): boolean {
-  const result = UpdateHouseholdSharedAccountRequest.shape.shared.safeParse(shared);
+function parseBodyField<T>(schema: z.ZodType<T>, value: unknown, field: string): T {
+  const result = schema.safeParse(value);
   if (result.success) {
     return result.data;
   }
   throw new BadRequestException({
     code: "validation_failed",
     message: "Request failed validation",
-    issues: issuesFromZodError(result.error).map((issue) => ({ ...issue, path: "body.shared" })),
+    issues: issuesFromZodError(result.error).map((issue) => ({ ...issue, path: `body.${field}` })),
   });
 }
+
+const parseSharedChoice = (shared: unknown): boolean =>
+  parseBodyField(UpdateHouseholdSharedAccountRequest.shape.shared, shared, "shared");
 
 /** The switch is off: the same answer as a route that does not exist. Defence in depth only. */
 const switchedOff = () => new NotFoundException("Not found");
@@ -117,7 +132,13 @@ const iso = (value: Date): string => value.toISOString();
 
 /** Row shapes of the raw queries below, as `pg` returns them (timestamptz as Date, numeric as string). */
 const AnyRow = z.object({});
-const MemberRow = z.object({ household_id: z.string(), shares_joint_summary: z.boolean() });
+const MemberRow = z.object({
+  household_id: z.string(),
+  shares_joint_summary: z.boolean(),
+  shares_retirement_estimate: z.boolean(),
+});
+const RetirementSharingRow = z.object({ shares_retirement_estimate: z.boolean() });
+const RetirementTargetRow = z.object({ retirement_target_yearly_gbp: z.string().nullable() });
 const ExpiresRow = z.object({ expires_at: z.date() });
 const NameRow = z.object({ name: z.string().nullable() });
 const InviterRow = z.object({ inviter_user_id: z.string() });
@@ -258,7 +279,7 @@ export class HouseholdService {
       "household.get.member",
       MemberRow,
       await this.dataSource.query(
-        `SELECT "household_id", "shares_joint_summary"
+        `SELECT "household_id", "shares_joint_summary", "shares_retirement_estimate"
          FROM "household_members" WHERE "user_id" = $1`,
         [userId],
       ),
@@ -289,6 +310,7 @@ export class HouseholdService {
       household = {
         sharesJointSummary: member.shares_joint_summary === true,
         withName: names[0]?.name ?? null,
+        sharesRetirementEstimate: member.shares_retirement_estimate === true,
       };
     }
     const invitation = invitations[0];
@@ -727,5 +749,109 @@ export class HouseholdService {
       },
       netWorthHistory,
     };
+  }
+
+  /**
+   * Share the caller's own retirement estimate with their household, or stop (E34 C6). Only the
+   * caller's own row is written (G2, G6); a `shares` that is not a boolean is a 400, never an
+   * unshare. 404 `household_not_found` when the caller is in no household. Nothing is logged or
+   * told to the other member (G4).
+   */
+  async updateRetirementSharing(
+    userId: string,
+    sharesInput: unknown,
+  ): Promise<UpdateHouseholdRetirementSharingResponse> {
+    this.assertEnabled();
+    const shares = parseBodyField(
+      UpdateHouseholdRetirementSharingRequest.shape.shares,
+      sharesInput,
+      "shares",
+    );
+    const rows = await this.dataSource.transaction(async (m) => {
+      await lockUserDataShared(m, userId);
+      return parseRows(
+        "household.retirement-sharing",
+        RetirementSharingRow,
+        await m.query(
+          `UPDATE "household_members" SET "shares_retirement_estimate" = $2
+           WHERE "user_id" = $1 RETURNING "shares_retirement_estimate"`,
+          [userId, shares],
+        ),
+      );
+    });
+    const row = rows[0];
+    if (!row) {
+      throw householdNotFound();
+    }
+    return { sharesRetirementEstimate: row.shares_retirement_estimate === true };
+  }
+
+  /**
+   * Set or clear the household's yearly retirement target (E34 C6). Either member may (equal
+   * members, G6); who set it is not stored (G4). The UPDATE itself checks that the caller is a
+   * member of the household it writes. 404 `household_not_found` when the caller is in none.
+   */
+  async updateRetirementTarget(
+    userId: string,
+    yearlyGbpInput: unknown,
+  ): Promise<UpdateHouseholdRetirementTargetResponse> {
+    this.assertEnabled();
+    const yearlyGbp = parseBodyField(
+      UpdateHouseholdRetirementTargetRequest.shape.yearlyGbp,
+      yearlyGbpInput,
+      "yearlyGbp",
+    );
+    const rows = await this.dataSource.transaction(async (m) => {
+      await lockUserDataShared(m, userId);
+      return parseRows(
+        "household.retirement-target",
+        RetirementTargetRow,
+        await m.query(
+          `UPDATE "households" h SET "retirement_target_yearly_gbp" = $2
+           FROM "household_members" v
+           WHERE v."household_id" = h."id" AND v."user_id" = $1
+           RETURNING h."retirement_target_yearly_gbp"`,
+          [userId, yearlyGbp],
+        ),
+      );
+    });
+    const row = rows[0];
+    if (!row) {
+      throw householdNotFound();
+    }
+    const saved = row.retirement_target_yearly_gbp;
+    return { yearlyGbp: saved === null ? null : Number(saved) };
+  }
+
+  /**
+   * The household retirement view (E34 C6). Whose estimate may be read is decided by
+   * householdRetirementSources alone. For each member who shares, their own estimate is worked out
+   * from their own saved rows (computeRetirementPlan, as their own Retirement page does) and only
+   * figures are returned: no input, account or budget line. A member who does not share, and one
+   * who shares with no estimate, are both left out with no placeholder (G3). One transaction: the
+   * sources hold the household and the sharers' rows while their estimates are read, so a member
+   * who leaves or stops sharing is never read after they have. 404 `household_not_found` when the
+   * caller is in no household.
+   */
+  async retirement(userId: string, now: Date = new Date()): Promise<HouseholdRetirementResponse> {
+    this.assertEnabled();
+    const result = await this.dataSource.transaction(async (m) => {
+      const sources = await householdRetirementSources(m, userId);
+      if (!sources) {
+        return null;
+      }
+      const members: Array<HouseholdRetirementMember> = [];
+      for (const source of sources.members) {
+        const computed = await computeMemberRetirement(m, source.userId, now);
+        if (computed.plan) {
+          members.push(householdRetirementMemberFromPlan(source.addedBy, computed.plan));
+        }
+      }
+      return combineHouseholdRetirement(members, sources.targetYearlyGbp);
+    });
+    if (!result) {
+      throw householdNotFound();
+    }
+    return { members: result.members, combined: result.combined, target: result.target };
   }
 }

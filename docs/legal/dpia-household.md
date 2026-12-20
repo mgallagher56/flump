@@ -284,6 +284,18 @@ The reviewer required four changes, all made in this version: an existing "joint
 
 An AI review is not a legal opinion and does not stand in for any row of the sign-off table.
 
+## 12A. Addendum: C6 retirement estimate sharing and the household target (unsigned)
+
+> **Unsigned AI draft, 20 December 2026, written by Claude (an AI model) from the C6 backend code behind the off switch.** Not reviewed by the owner, a solicitor or the specialist charity. The sign-off table in section 12 does not cover this addendum until the owner signs it.
+
+**What is newly stored.** `household_members.shares_retirement_estimate` (off by default) records whether a person shares their own retirement estimate with their household. `households.retirement_target_yearly_gbp` holds one yearly retirement income target for the household, which either member can set or clear. Who set it is not stored (G4). Both go when the household closes, on leaving or erasure, so a later household starts with nothing shared.
+
+**What the other member sees.** Only for a member who shares, and only figures worked out from that member's own saved rows: the age their estimate starts, their yearly income after their own income tax in the lower, middle and higher cases, and their own State Pension a year. No inputs, accounts, budget lines, birth year or salary. Tax and State Pension stay per person. A member who does not share is left out with no placeholder, and a member who shares but has no estimate reads the same, so nothing says whether the other person has a plan (G3). The combined figure adds the after-tax incomes and starts at the later of the two retirements. It is an illustration, not advice.
+
+**Rights.** Each person's export notes their own sharing choice and the household target. The target is a figure both members can change, so it is treated like a joint item (section 5.1): it is in both exports, and leaving removes it for both. AI connections read none of it (G9).
+
+**Risks for the owner to weigh.** The target could be used to pressure a partner about money in later life (risk H17 applies). An estimate shared under coercion shows the other person a figure built from income and pension details (H14, H17). Stopping sharing and leaving are at once and silent (G5). No new risk ID is added; the solicitor question, if any, is whether a target either member can edit needs any wording in the privacy notice.
+
 ## 13. Sources read on 25 November 2026
 
 - legislation.gov.uk, latest revised text: UK GDPR Articles 2, 15, 17, 20, 26 and 35; Data Protection Act 2018, Schedule 2, paragraph 16.

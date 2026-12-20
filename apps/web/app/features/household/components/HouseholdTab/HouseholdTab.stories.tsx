@@ -12,6 +12,7 @@ const meta: Meta<typeof HouseholdTab> = {
         household: {
           sharesJointSummary: true,
           withName: "Sam",
+          sharesRetirementEstimate: false,
         },
         invitation: null,
       },

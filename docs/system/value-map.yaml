@@ -321,6 +321,12 @@ surfaces:
       kind: service,
       path: apps/backend/src/modules/household/household.service.ts,
     }
+  - {
+      id: household-retirement,
+      name: Backend household retirement (GET /household/retirement),
+      kind: service,
+      path: apps/backend/src/modules/household/household.service.ts,
+    }
 
 links:
   # A. Accounts and balances
@@ -2685,6 +2691,34 @@ facts:
     verdict: holds
     note: The plan itself has one store. What it reads from elsewhere is where the gaps are (see retirement-income).
 
+  - id: household-retirement-target
+    name: Household yearly retirement target
+    area: retirement
+    source_of_truth:
+      {
+        ref: households.retirement_target_yearly_gbp,
+        path: apps/backend/src/entities/household.entity.ts,
+      }
+    writers:
+      - {
+          surface: household-retirement,
+          path: apps/backend/src/modules/household/household.service.ts,
+          note: "POST /household/retirement-target, by either member (E34 C6, behind the household switch)",
+        }
+    readers:
+      - {
+          surface: household-retirement,
+          path: apps/backend/src/modules/household/household-visibility.ts,
+          note: "householdRetirementSources, for GET /household/retirement",
+        }
+      - {
+          surface: export,
+          path: apps/backend/src/modules/privacy/account-export.service.ts,
+          note: "a note in each member's own export",
+        }
+    verdict: holds
+    note: "E34 C6: the household's own figure, separate from each person's own retirement-plan target. Who set it is not stored (G4). It goes with the household on leaving or erasure. Households is not a user table (user-data-registry.ts, NON_USER_ENTITIES). Not shown to AI connections."
+
   # ---------- preferences ----------
   - id: partner-mode
     name: Partner mode toggle
@@ -4140,6 +4174,11 @@ figures:
       - { surface: mcp-read, path: packages/mcp/src/tools/read/getRetirementPicture.ts }
       - { surface: mcp-simulate, path: packages/mcp/src/tools/simulate/simulateRetirement.ts }
       - {
+          surface: household-retirement,
+          path: apps/backend/src/modules/household/household-retirement-rows.ts,
+          note: "each sharing member's own estimate for GET /household/retirement, figures only (E34 C6, behind the household switch)",
+        }
+      - {
           surface: mobile-retirement,
           path: apps/mobile/src/features/retirement/useRetirementData.ts,
           note: "through selectRetirementPage",
@@ -4419,6 +4458,37 @@ figures:
         }
     verdict: not-checked
     note: "E34 C4: each month any shared account has a saved value, each account at its latest saved value on or before that month, through the same combined rows, snapshot and net worth as household-net-worth (buildHouseholdPicture), so a debt saved either sign counts as owed and student loans and pensions are left out by default. The web only charts the figures; it adds nothing up. Not shown to AI connections."
+
+  - id: household-retirement-income
+    name: Household retirement income over shared estimates
+    area: retirement
+    computed_by:
+      {
+        function: combineHouseholdRetirement,
+        path: packages/finance-engine/src/household-retirement.ts,
+      }
+    other_paths: []
+    inputs:
+      [
+        retirement-plan,
+        account-balance,
+        salary,
+        pension-rates,
+        birth-year,
+        housing-cost,
+        housing-status,
+        budget-entries,
+        tax-region,
+        household-retirement-target,
+      ]
+    shown_on:
+      - {
+          surface: household-retirement,
+          path: apps/backend/src/modules/household/household.service.ts,
+          note: "GET /household/retirement (E34 C6, behind the household switch)",
+        }
+    verdict: not-checked
+    note: "E34 C6: each sharing member's own estimate is retirement-income worked out on their own saved rows (computeRetirementPlan, apps/backend/src/modules/household/household-retirement-rows.ts); the household figure adds their after-tax incomes per case, keeps State Pension per person, starts at the later retirement, and is compared with the household target. Whose estimate may be read is decided by householdRetirementSources (apps/backend/src/modules/household/household-visibility.ts); the sharing choice holds no fact about the person's money (user-data-registry.ts, noUserFacts). Not shown to AI connections."
 
   - id: net-worth-trend
     name: Net worth trend bars (recent months)

@@ -236,6 +236,7 @@ describe("<SettingsPage />", () => {
                   household: {
                     sharesJointSummary: false,
                     withName: "Sam",
+                    sharesRetirementEstimate: false,
                   },
                   invitation: null,
                 },

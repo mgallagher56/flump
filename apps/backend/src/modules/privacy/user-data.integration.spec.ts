@@ -378,10 +378,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     // E34 C3: in a household with a partner of their own (never the other seeded user), sharing
     // their joint accounts, and holding an open invitation link.
     const partner = partnerOf(label);
-    const [household] = await m.query(`INSERT INTO households DEFAULT VALUES RETURNING id`);
+    // E34 C6: sharing their retirement estimate, with a household target of 41,250.50.
+    const [household] = await m.query(
+      `INSERT INTO households (retirement_target_yearly_gbp) VALUES (41250.50) RETURNING id`,
+    );
     await m.query(
-      `INSERT INTO household_members (household_id, user_id, slot, shares_joint_summary, joined_at)
-       VALUES ($1, $2, 1, true, '2026-11-02T10:00:00Z'), ($1, $3, 2, false, '2026-11-02T10:00:00Z')`,
+      `INSERT INTO household_members
+         (household_id, user_id, slot, shares_joint_summary, shares_retirement_estimate, joined_at)
+       VALUES ($1, $2, 1, true, true, '2026-11-02T10:00:00Z'),
+              ($1, $3, 2, false, false, '2026-11-02T10:00:00Z')`,
       [household.id, userId, partner],
     );
     // E34 C4: sharing their saver with that household.
@@ -1154,6 +1159,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     );
     expect(doc.notes).toContain(
       "Household invitation link: you have an open link that stops working on 2026-11-20.",
+    );
+    // E34 C6: the person's own retirement sharing choice and the household's target.
+    expect(doc.notes).toContain(
+      "Household retirement: you share your retirement estimate with your household.",
+    );
+    expect(doc.notes).toContain(
+      "Household retirement target: your household's yearly retirement income target is £41,250.50.",
     );
     // E34 C4: the ids of the person's own shared accounts, and never the partner's or B's.
     const [ownShared] = await ds.query(

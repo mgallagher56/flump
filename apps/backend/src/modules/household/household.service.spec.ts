@@ -1,9 +1,13 @@
-import { HouseholdViewResponse } from "@flump/api-contract";
+import { HouseholdRetirementResponse, HouseholdViewResponse } from "@flump/api-contract";
+import { computeRetirementPlan, retirementArgsFromRows } from "@flump/finance-engine/retirement";
 import type { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { describeException } from "../../contract/api-exception.filter";
 import type { AccountDeletionService } from "../privacy/account-deletion.service";
+import { computeMemberRetirement } from "./household-retirement-rows";
 import { HouseholdService } from "./household.service";
+
+vi.mock("./household-retirement-rows", () => ({ computeMemberRetirement: vi.fn() }));
 
 const HOUSEHOLD = "11111111-1111-4111-8111-111111111111";
 const ACCOUNT = "22222222-2222-4222-8222-222222222222";
@@ -424,6 +428,227 @@ describe("HouseholdService per-item sharing and the household view (E34 C4)", ()
         },
       ]);
       expect(body.netWorth.netWorth).toBe(6400);
+    });
+  });
+});
+
+const NOW = new Date("2026-12-20T12:00:00Z");
+
+/** The same figure in every growth case. */
+const all = (n: number) => ({ lower: n, middle: n, higher: n });
+
+/**
+ * A member's own estimate, worked out by the engine from saved rows with no pots: retiring at 67
+ * with a State Pension of `statePensionGbp` a year from 67, born in 1980, so their income is the
+ * State Pension alone. Under the £12,570 personal allowance it carries no income tax.
+ */
+const estimate = (statePensionGbp: number) =>
+  computeRetirementPlan(
+    retirementArgsFromRows(
+      {
+        userProfile: { birthYear: 1980 },
+        accounts: [],
+        budgetEntries: [],
+        retirementPlan: {
+          retirementAge: 67,
+          planToAge: 90,
+          statePensionAge: 67,
+          statePensionAnnualForecastGbp: statePensionGbp,
+        },
+      },
+      NOW,
+    ),
+  );
+/** No saved plan: no estimate. */
+const noEstimate = () =>
+  computeRetirementPlan(
+    retirementArgsFromRows(
+      { userProfile: { birthYear: 1980 }, accounts: [], budgetEntries: [], retirementPlan: null },
+      NOW,
+    ),
+  );
+
+/** The sources statements: the viewer's household with its target, then who shares. */
+const sources =
+  (target: string | null, sharers: Array<string>): Handler =>
+  (sql) => {
+    if (sql.includes("FOR KEY SHARE OF h")) {
+      return [{ household_id: HOUSEHOLD, retirement_target_yearly_gbp: target }];
+    }
+    if (sql.includes(`"shares_retirement_estimate" = true`)) {
+      return sharers.map((user_id) => ({ user_id }));
+    }
+    return [];
+  };
+
+describe("HouseholdService retirement for two (E34 C6)", () => {
+  const saved = process.env.HOUSEHOLD_ENABLED;
+  beforeEach(() => {
+    process.env.HOUSEHOLD_ENABLED = "true";
+    vi.mocked(computeMemberRetirement).mockReset();
+  });
+  afterEach(() => {
+    if (saved === undefined) {
+      delete process.env.HOUSEHOLD_ENABLED;
+    } else {
+      process.env.HOUSEHOLD_ENABLED = saved;
+    }
+  });
+
+  describe("updateRetirementSharing", () => {
+    it("with the switch off, refuses before any query", async () => {
+      delete process.env.HOUSEHOLD_ENABLED;
+      const { service, query } = serviceWith(() => []);
+      const error = await caught(service.updateRetirementSharing(VIEWER, true));
+      expect(describeException(error)).toMatchObject({ status: 404, code: "not_found" });
+      expect(query).not.toHaveBeenCalled();
+    });
+
+    it("writes only the caller's own row, under the user-data lock", async () => {
+      const { service, query } = serviceWith((sql) =>
+        sql.includes("UPDATE") ? [{ shares_retirement_estimate: true }] : [],
+      );
+      await expect(service.updateRetirementSharing(VIEWER, true)).resolves.toEqual({
+        sharesRetirementEstimate: true,
+      });
+      const sqls = sqlOf(query);
+      expect(sqls[0]).toContain("pg_advisory_xact_lock_shared");
+      expect(sqls[1]).toContain(`SET "shares_retirement_estimate" = $2`);
+      expect(sqls[1]).toContain(`WHERE "user_id" = $1`);
+      expect(query.mock.calls[1]?.[1]).toEqual([VIEWER, true]);
+    });
+
+    it("a `shares` that is not a boolean is a 400 before any query, never an unshare", async () => {
+      for (const shares of ["false", undefined, null, 0]) {
+        const { service, query } = serviceWith(() => []);
+        const error = await caught(service.updateRetirementSharing(VIEWER, shares));
+        expect(describeException(error)).toMatchObject({ status: 400, code: "validation_failed" });
+        expect(error).toMatchObject({
+          response: { issues: [expect.objectContaining({ path: "body.shares" })] },
+        });
+        expect(query).not.toHaveBeenCalled();
+      }
+    });
+
+    it("in no household: 404 household_not_found", async () => {
+      const { service } = serviceWith(() => []);
+      const error = await caught(service.updateRetirementSharing(VIEWER, false));
+      expect(describeException(error)).toMatchObject({ status: 404, code: "household_not_found" });
+    });
+  });
+
+  describe("updateRetirementTarget", () => {
+    it("the UPDATE itself checks the caller is a member of the household it writes", async () => {
+      const { service, query } = serviceWith((sql) =>
+        sql.includes("UPDATE") ? [{ retirement_target_yearly_gbp: "40000.50" }] : [],
+      );
+      await expect(service.updateRetirementTarget(VIEWER, 40_000.5)).resolves.toEqual({
+        yearlyGbp: 40_000.5,
+      });
+      const write = query.mock.calls[1] ?? ["", []];
+      expect(write[0]).toContain(`UPDATE "households" h SET "retirement_target_yearly_gbp" = $2`);
+      expect(write[0]).toContain(`v."household_id" = h."id" AND v."user_id" = $1`);
+      expect(write[1]).toEqual([VIEWER, 40_000.5]);
+    });
+
+    it("null clears it", async () => {
+      const { service, query } = serviceWith((sql) =>
+        sql.includes("UPDATE") ? [{ retirement_target_yearly_gbp: null }] : [],
+      );
+      await expect(service.updateRetirementTarget(VIEWER, null)).resolves.toEqual({
+        yearlyGbp: null,
+      });
+      expect(query.mock.calls[1]?.[1]).toEqual([VIEWER, null]);
+    });
+
+    it("a negative, string, missing or over-precise target is a 400 before any query", async () => {
+      for (const value of [-0.01, "40000", undefined, 1.234, 1e10]) {
+        const { service, query } = serviceWith(() => []);
+        const error = await caught(service.updateRetirementTarget(VIEWER, value));
+        expect(describeException(error), String(value)).toMatchObject({ status: 400 });
+        expect(error).toMatchObject({
+          response: { issues: [expect.objectContaining({ path: "body.yearlyGbp" })] },
+        });
+        expect(query).not.toHaveBeenCalled();
+      }
+    });
+
+    it("in no household (no row updated): 404 household_not_found", async () => {
+      const { service } = serviceWith(() => []);
+      const error = await caught(service.updateRetirementTarget(VIEWER, 1));
+      expect(describeException(error)).toMatchObject({ status: 404, code: "household_not_found" });
+    });
+  });
+
+  describe("retirement", () => {
+    it("with the switch off, refuses before any query", async () => {
+      delete process.env.HOUSEHOLD_ENABLED;
+      const { service, query } = serviceWith(sources(null, [OTHER]));
+      const error = await caught(service.retirement(VIEWER, NOW));
+      expect(describeException(error)).toMatchObject({ status: 404, code: "not_found" });
+      expect(query).not.toHaveBeenCalled();
+    });
+
+    it("in no household: 404 household_not_found, and no one's rows are read", async () => {
+      const { service } = serviceWith(() => []);
+      const error = await caught(service.retirement(VIEWER, NOW));
+      expect(describeException(error)).toMatchObject({ status: 404, code: "household_not_found" });
+      expect(computeMemberRetirement).not.toHaveBeenCalled();
+    });
+
+    it("reads only the members who share, holding their rows in the same transaction", async () => {
+      vi.mocked(computeMemberRetirement).mockResolvedValue(estimate(10_000));
+      const { service, query, dataSource } = serviceWith(sources(null, [OTHER]));
+      const body = HouseholdRetirementResponse.parse(await service.retirement(VIEWER, NOW));
+      const sqls = sqlOf(query);
+      expect(sqls[0]).toContain("FOR KEY SHARE OF h");
+      expect(sqls[1]).toContain(`m."household_id" = $1 AND m."shares_retirement_estimate" = true`);
+      expect(sqls[1]).toContain("FOR SHARE");
+      expect(query.mock.calls[1]?.[1]).toEqual([HOUSEHOLD, VIEWER]);
+      // Only the sharer's rows are read, with the transaction's own manager.
+      expect(vi.mocked(computeMemberRetirement).mock.calls).toEqual([
+        [dataSource.manager, OTHER, NOW],
+      ]);
+      // By hand: a £10,000.00 State Pension under the personal allowance, no pots: £10,000.00.
+      expect(body.members).toEqual([
+        {
+          addedBy: "other",
+          fromAge: 67,
+          yearlyIncomeAfterTaxGbp: { lower: 10_000, middle: 10_000, higher: 10_000 },
+          statePensionYearlyGbp: 10_000,
+        },
+      ]);
+    });
+
+    it("a sharer with no estimate reads the same as a member who does not share (G3)", async () => {
+      vi.mocked(computeMemberRetirement).mockResolvedValue(noEstimate());
+      const sharing = serviceWith(sources("30000.00", [OTHER]));
+      const notSharing = serviceWith(sources("30000.00", []));
+      const a = await sharing.service.retirement(VIEWER, NOW);
+      const b = await notSharing.service.retirement(VIEWER, NOW);
+      expect(a).toEqual(b);
+      // By hand: no one to add up, so no total and nothing to compare with the £30,000.00 target.
+      expect(a).toEqual({
+        members: [],
+        combined: null,
+        target: { yearlyGbp: 30_000, differenceGbp: null },
+      });
+    });
+
+    it("adds both shared estimates and compares the total with the household target", async () => {
+      vi.mocked(computeMemberRetirement).mockImplementation(async (_m, userId) =>
+        userId === VIEWER ? estimate(10_000) : estimate(8000.5),
+      );
+      const { service } = serviceWith(sources("25000.00", [VIEWER, OTHER]));
+      const body = await service.retirement(VIEWER, NOW);
+      // By hand: £10,000.00 + £8,000.50 = £18,000.50 in every case (no pots, no tax); less the
+      // £25,000.00 target: -£6,999.50. Each State Pension stays with its person.
+      expect(body.combined?.yearlyIncomeAfterTaxGbp).toEqual(all(18_000.5));
+      expect(body.target).toEqual({ yearlyGbp: 25_000, differenceGbp: all(-6999.5) });
+      expect(body.members.map((m) => [m.addedBy, m.statePensionYearlyGbp])).toEqual([
+        ["you", 10_000],
+        ["other", 8000.5],
+      ]);
     });
   });
 });

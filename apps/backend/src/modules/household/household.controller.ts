@@ -6,7 +6,12 @@ import type {
   HouseholdInvitationTokenRequest,
   HouseholdJointSummaryResponse,
   HouseholdResponse,
+  HouseholdRetirementResponse,
   HouseholdViewResponse,
+  UpdateHouseholdRetirementSharingRequest,
+  UpdateHouseholdRetirementSharingResponse,
+  UpdateHouseholdRetirementTargetRequest,
+  UpdateHouseholdRetirementTargetResponse,
   UpdateHouseholdSharedAccountRequest,
   UpdateHouseholdSharedAccountResponse,
   UpdateHouseholdSharingRequest,
@@ -108,5 +113,31 @@ export class HouseholdController {
   @HttpCode(200)
   view(@Req() req: AuthenticatedRequest): Promise<HouseholdViewResponse> {
     return this.households.view(req.user.id);
+  }
+
+  /** The caller's own choice only. `shares` goes on as sent; anything but a boolean is a 400. */
+  @Post("retirement-sharing")
+  @HttpCode(200)
+  updateRetirementSharing(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: UpdateHouseholdRetirementSharingRequest,
+  ): Promise<UpdateHouseholdRetirementSharingResponse> {
+    return this.households.updateRetirementSharing(req.user.id, body?.shares);
+  }
+
+  /** The caller's own household's target; `yearlyGbp` goes on as sent for the service to check. */
+  @Post("retirement-target")
+  @HttpCode(200)
+  updateRetirementTarget(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: UpdateHouseholdRetirementTargetRequest,
+  ): Promise<UpdateHouseholdRetirementTargetResponse> {
+    return this.households.updateRetirementTarget(req.user.id, body?.yearlyGbp);
+  }
+
+  @Get("retirement")
+  @HttpCode(200)
+  retirement(@Req() req: AuthenticatedRequest): Promise<HouseholdRetirementResponse> {
+    return this.households.retirement(req.user.id);
   }
 }
