@@ -96,6 +96,7 @@ import {
   VoidInvoiceRequest,
   WorkLogListQuery,
 } from "./domains/invoicing.js";
+import { SendLegalNoticesRequest, SendLegalNoticesResponse } from "./domains/legal-notices.js";
 import { CreateMcpTokenRequest } from "./domains/mcp-tokens.js";
 import {
   AcceptTermsRequest,
@@ -1333,6 +1334,24 @@ export const routes = {
       params: BetaMemberParams,
       group: "beta",
       response: BetaAdminDeleteResponse,
+    }),
+    /**
+     * Legal change emails (20 Dec 2026), admin only: counts (`dryRun`) or emails one batch about the
+     * newest terms or privacy version. A batch with no ETag, so POST returning 200. 503
+     * `mail_not_configured` for a real send while email is off; 409 `notice_not_ready` when the
+     * version has no change summary or a send is already running; 502 `mail_rejected` when the
+     * provider refuses the send itself (a bad key, a domain not verified) and the batch stopped.
+     */
+    sendLegalNotices: defineRoute({
+      id: "beta.sendLegalNotices",
+      method: "POST",
+      path: "beta/admin/legal-notices",
+      auth: "user",
+      ownership: "none",
+      status: 200,
+      body: SendLegalNoticesRequest,
+      group: "beta",
+      response: SendLegalNoticesResponse,
     }),
   },
   /**

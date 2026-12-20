@@ -23,6 +23,7 @@ import { IdempotencyKey } from "../../entities/idempotency-key.entity";
 import { ImportBatch } from "../../entities/import-batch.entity";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
+import { LegalNotice } from "../../entities/legal-notice.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
 import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
@@ -946,6 +947,35 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
       noUserFacts:
         "a record of which terms of use the person agreed to, which privacy notice they were shown, and when; not a fact about their money",
       columns: ["userId", "termsVersionAgreed", "privacyNoticeVersionShown", "acceptedAt"],
+    },
+  }),
+  table({
+    entity: LegalNotice,
+    key: "legalNotices",
+    deleteOnErasure: true,
+    export: {
+      shape: "rows",
+      columns: ["document", "version", "claimedAt", "sentAt", "skippedReason"],
+      excluded: { userId: USER_ID_IN_ENVELOPE },
+      orderBy: ["claimedAt", "document", "version"],
+      batchSize: 500,
+    },
+    reset: {
+      kind: "keep",
+      reason:
+        "the record of which legal change emails the person was sent is not financial data; without it a new send would email them again",
+    },
+    valueMap: {
+      facts: {
+        claimedAt: "legal-notice-sent",
+        sentAt: "legal-notice-sent",
+        skippedReason: "legal-notice-sent",
+      },
+      notFacts: {
+        userId: OWNER,
+        document: "which legal page the email was about (terms or privacy), part of the key",
+        version: "which version of that page the email was about, part of the key",
+      },
     },
   }),
   table({

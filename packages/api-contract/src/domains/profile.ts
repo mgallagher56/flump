@@ -926,6 +926,19 @@ export const AccountExportTermsAcceptance = z.strictObject({
   acceptedAt: ExportTimestamp,
 });
 
+/**
+ * `legalNotices`: each email Flump sent, or meant to send, to say the terms of use or the privacy
+ * notice changed: which document, which version, when the send took the person, and then when it
+ * was sent or why it was not (`no_address`, `address_rejected`). The address is not stored.
+ */
+export const AccountExportLegalNotice = z.strictObject({
+  document: z.string(),
+  version: z.string(),
+  claimedAt: ExportTimestamp,
+  sentAt: ExportTimestamp.nullable(),
+  skippedReason: z.string().nullable(),
+});
+
 export const AccountExportRetirementPlan = z.strictObject({
   id: Uuid,
   retirementAge: z.number().int().nullable(),
@@ -1120,6 +1133,8 @@ export const AccountExportDocument = z.strictObject({
   askAnswers: z.array(AccountExportAskAnswer).default([]),
   /** Added 19 Dec 2026 with in-app AI questions; empty against an older backend. */
   askUsage: z.array(AccountExportAskUsage).default([]),
+  /** Added 20 Dec 2026 with legal change emails; empty against an older backend. */
+  legalNotices: z.array(AccountExportLegalNotice).default([]),
 });
 export type AccountExportDocument = z.infer<typeof AccountExportDocument>;
 
@@ -1171,4 +1186,5 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   payHours: AccountExportPayHoursEntry,
   askAnswers: AccountExportAskAnswer,
   askUsage: AccountExportAskUsage,
+  legalNotices: AccountExportLegalNotice,
 } as const satisfies Record<AccountExportKey, z.ZodType>;

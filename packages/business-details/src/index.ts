@@ -98,6 +98,12 @@ export interface LegalPageVersion {
    * Until then the version before it still applies and people may agree to the new one early.
    */
   effectiveFrom: string;
+  /**
+   * The change in one line, as the page's own version list words it (without the version and
+   * dates). The legal change notice email quotes it, so set it on every terms or privacy version
+   * whose change is more than a wording fix.
+   */
+  summary?: string;
 }
 
 export interface LegalPage {
@@ -162,7 +168,13 @@ export const LEGAL_PAGES: ReadonlyArray<LegalPage> = [
     history: [
       // 0.9 (Flump Plus payments through Stripe) applies the day it was written, as earlier notice
       // versions did. If it deploys later, the date moves to the deploy day here and on the page.
-      { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
+      {
+        version: "0.9",
+        updated: "20 December 2026",
+        effectiveFrom: "2026-12-20",
+        summary:
+          "Adds Flump Plus payments through Stripe and our phone app, what we keep about your plan and how long we keep it. Adds Resend and RevenueCat, and the emails we send about changes to our terms or this notice.",
+      },
       // 0.8 ("Send feedback" notes) applies the day it was written, as earlier notice versions
       // did. If it deploys later, the date moves to the deploy day here and on the privacy page.
       { version: "0.8", updated: "11 December 2026", effectiveFrom: "2026-12-11" },
@@ -189,11 +201,15 @@ export const LEGAL_PAGES: ReadonlyArray<LegalPage> = [
         version: "0.3",
         updated: "20 December 2026",
         effectiveFrom: TERMS_PLUS_EFFECTIVE_FROM,
+        summary:
+          "Adds Flump Plus, the paid plan. The free plan now has limits on invoices and receipts, and the AI connection becomes part of Flump Plus. Removes the line that Flump takes no payment details.",
       },
       {
         version: "0.2",
         updated: "11 December 2026",
         effectiveFrom: TERMS_AI_CHANGES_EFFECTIVE_FROM,
+        summary:
+          "The AI connection can propose changes, and you are responsible for those you save.",
       },
       { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
     ],

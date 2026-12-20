@@ -43,6 +43,8 @@ export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>
   ask: ["agent"],
   // privacy: Stripe webhook writes run under the shared user-data lock and erased-account check.
   billing: ["privacy"],
+  // privacy: each legal change email is sent under the shared user-data lock and erased-account check.
+  "legal-notices": ["privacy"],
   // GET /workspace: each list read by its own module's service inside one read-only transaction;
   // privacy: that transaction runs outside the user-data write fence, as the export's does.
   workspace: ["budget", "finance", "privacy", "profile", "tax"],

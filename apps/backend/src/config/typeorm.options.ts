@@ -28,6 +28,7 @@ import { IdempotencyKey } from "../entities/idempotency-key.entity";
 import { ImportBatch } from "../entities/import-batch.entity";
 import { Invoice } from "../entities/invoice.entity";
 import { InvoicingSettings } from "../entities/invoicing-settings.entity";
+import { LegalNotice } from "../entities/legal-notice.entity";
 import { McpToken } from "../entities/mcp-token.entity";
 import { PayHoursEntry } from "../entities/pay-hours-entry.entity";
 import { ReceiptObjectDeletion } from "../entities/receipt-object-deletion.entity";
@@ -55,6 +56,7 @@ export const ENTITIES: Array<Function> = [
   BudgetEntry,
   TaxRecord,
   TermsAcceptance,
+  LegalNotice,
   McpToken,
   AskAnswer,
   AskUsage,

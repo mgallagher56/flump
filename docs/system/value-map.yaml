@@ -3052,7 +3052,7 @@ facts:
       }
     other_stores: []
     verdict: not-checked
-    note: "Held only by WorkOS; Flump stores no copy. Read for the password reset and, since PR 976, by GET /v1/user-profile/email for Settings > Security (the token claim when present, else WorkOS, 2 s timeout, 30 a minute per user). Passed to the web page (no-store) and the mobile app's in-memory query; not stored, not logged, not in the mobile offline cache."
+    note: "Held only by WorkOS; Flump stores no copy. Read for the password reset and, since PR 976, by GET /v1/user-profile/email for Settings > Security (the token claim when present, else WorkOS, 2 s timeout, 30 a minute per user). Passed to the web page (no-store) and the mobile app's in-memory query; not stored, not logged, not in the mobile offline cache. Since 20 Dec 2026 also read by LegalNoticesService to send the legal change email (Resend), never stored or logged."
   - id: billing-customer
     name: Billing Stripe customer id
     area: preferences
@@ -3081,6 +3081,24 @@ facts:
         }
     verdict: holds
     note: "Added by Flump Plus PR A. One grant row per provider subscription, payment, or admin manual toggle (source 'manual', plan 'manual', provider_ref 'admin:<userId>'); computeEntitlement computes active Plus status, end time, and source from these rows. PlanService.getEntitlement ignores an admin manual grant once its user is no longer in BETA_ADMIN_USER_IDS."
+
+  - id: legal-notice-sent
+    name: Legal change emails sent
+    area: preferences
+    source_of_truth:
+      {
+        ref: "legal_notices (user_id, document, version, claimed_at, sent_at, skipped_reason)",
+        path: apps/backend/src/entities/legal-notice.entity.ts,
+      }
+    other_stores: []
+    writers:
+      - {
+          surface: settings,
+          path: apps/backend/src/modules/legal-notices/legal-notices.service.ts,
+          note: "POST /v1/beta/admin/legal-notices (admin only) claims one row per person before emailing them about the newest terms or privacy version, then sets sent_at after the send, or skipped_reason (no_address, address_rejected) when they cannot be emailed, called from the Settings route action (apps/web/app/routes/app.settings.tsx).",
+        }
+    verdict: holds
+    note: "Added 20 Dec 2026 with Flump's own email (Resend). Read only to skip people already emailed or recorded as skipped for a version; a claimed row with neither is retried with the same Idempotency-Key. No address is stored: it is read from WorkOS at send time (sign-in-email). Deleted with the account, kept on a financial reset, in the export as legalNotices."
 
 figures:
   - id: net-worth

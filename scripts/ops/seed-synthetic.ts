@@ -122,6 +122,9 @@ export const USER_DATA_TABLES = [
   // stripe_customer_deletions (an operational table, kept below) through the delete trigger.
   "entitlement_grants",
   "billing_customers",
+  // Legal change emails already sent (user_id, document, version): cleared so a reseeded persona
+  // counts as not yet told about the newest terms or privacy notice.
+  "legal_notices",
 ] as const;
 
 /**

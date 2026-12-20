@@ -179,6 +179,8 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "DELETE /beta/admin/members/:userId": beta,
   "GET /beta/admin/plus": beta,
   "POST /beta/admin/plus": beta,
+  // Legal change emails: admin only (BetaAdminGuard), the 404 of an unknown route otherwise.
+  "POST /beta/admin/legal-notices": beta,
   // Send feedback: any signed-in member sends; the inbox is admin only (BetaAdminGuard).
   "POST /feedback": feedback,
   "GET /beta/admin/feedback": feedback,

@@ -31,6 +31,7 @@ import { IdempotencyKey } from "../../entities/idempotency-key.entity";
 import { ImportBatch } from "../../entities/import-batch.entity";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
+import { LegalNotice } from "../../entities/legal-notice.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
 import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
@@ -364,6 +365,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         privacyNoticeVersionShown: "0.2",
       }),
     );
+    await m.save(m.create(LegalNotice, { userId, document: "terms", version: "0.2" }));
     // Invite-only beta: the link they used (the admin's row) and their member row.
     const [invite] = await m.query(
       `INSERT INTO beta_invites (token_hash, label, created_by, expires_at, redeemed_by_user_id, redeemed_at)
@@ -1402,6 +1404,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       tax_records: 0,
       // The record of the terms agreed to is not financial data: a reset keeps it.
       terms_acceptances: 1,
+      // Nor is the record of legal change emails: a reset keeps it, so nobody is emailed twice.
+      legal_notices: 1,
       transactions: 0,
       user_profiles: 1,
       work_log_entries: 0,
