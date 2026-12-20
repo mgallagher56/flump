@@ -36,6 +36,8 @@ import { ChangesToCheck } from "../../components/ChangesToCheck/ChangesToCheck";
 import { changesToCheckStates } from "../../components/ChangesToCheck/ChangesToCheck.states";
 import { ChartFigure } from "../../components/ChartFigure/ChartFigure";
 import { chartFigureStates } from "../../components/ChartFigure/ChartFigure.states";
+import { CheckInEmailReminder } from "../../components/CheckInEmailReminder/CheckInEmailReminder";
+import { checkInEmailReminderStates } from "../../components/CheckInEmailReminder/CheckInEmailReminder.states";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
 import { collapsibleDrawerStates } from "../../components/CollapsibleDrawer/CollapsibleDrawer.states";
 import { CollapsibleSection } from "../../components/CollapsibleSection/CollapsibleSection";
@@ -706,6 +708,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PhraseConfirm", PhraseConfirm, phraseConfirmStates),
   entry("AppLockSetting", AppLockSetting, appLockSettingStates),
   entry("HideAmountsSetting", HideAmountsSetting, hideAmountsSettingStates),
+  entry("CheckInEmailReminder", CheckInEmailReminder, checkInEmailReminderStates),
   entry("PhoneTabsSetting", PhoneTabsSetting, phoneTabsSettingStates),
   entry("PlanSection", PlanSection, planSectionStates),
   entry("PlanAction", PlanAction, planActionStates),

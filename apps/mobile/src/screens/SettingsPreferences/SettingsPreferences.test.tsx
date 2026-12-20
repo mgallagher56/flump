@@ -1,4 +1,9 @@
-import { SECTION_SWITCH_COPY, SECTION_SWITCH_KEYS } from "@flump/api-contract";
+import {
+  CHECK_IN_REMINDER_CONSENT,
+  SECTION_SWITCH_COPY,
+  SECTION_SWITCH_KEYS,
+  UpdateCheckInRemindersRequest,
+} from "@flump/api-contract";
 import { durations, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet } from "react-native";
@@ -41,6 +46,10 @@ async function preferencesPage(
 
 const patchProfile = (profile: AppProfile, body: unknown, extra: Partial<AppProfile> = {}) =>
   Object.assign({}, profile, body, extra);
+
+const emailSwitch = () => screen.queryByRole("switch", { name: CHECK_IN_REMINDER_CONSENT.label });
+const pressEmailSwitch = (user: ReturnType<typeof userEvent.setup>) =>
+  user.press(screen.getByRole("switch", { name: CHECK_IN_REMINDER_CONSENT.label }));
 
 const pensionSwitch = () =>
   screen.getByRole("switch", { name: "Count your pensions in what you own" });
@@ -1133,5 +1142,77 @@ describe("SettingsPreferences", () => {
     }
     expect(screen.queryByTestId("settings-quick-action-1-sheet")).toBeNull();
     expect(patch).not.toHaveBeenCalled();
+  });
+
+  it("check-in reminder email: no switch while Flump cannot send them, or when the read fails", async () => {
+    await preferencesPage(
+      fakeApi(
+        routes(household(OWNER), {
+          "GET /check-in-reminders": () => ({ available: false, optedIn: true }),
+        }),
+      ),
+    );
+    await arrive();
+    await arrive();
+    expect(screen.getByTestId("settings-check-in")).toBeOnTheScreen();
+    expect(emailSwitch()).toBeNull();
+
+    await preferencesPage(
+      fakeApi(
+        routes(household(OWNER), {
+          "GET /check-in-reminders": () => fail("unavailable", 503),
+        }),
+      ),
+    );
+    await act(async () => jest.advanceTimersByTimeAsync(60_000));
+    expect(screen.getByTestId("settings-check-in")).toBeOnTheScreen();
+    expect(emailSwitch()).toBeNull();
+  });
+
+  it("check-in reminder email: turning it on sends PUT with the consent version, then off with none", async () => {
+    let optedIn = false;
+    const put = jest.fn((body: unknown) => {
+      optedIn = UpdateCheckInRemindersRequest.parse(body).optedIn;
+      return { available: true, optedIn };
+    });
+    const api = fakeApi(
+      routes(household(OWNER), {
+        "GET /check-in-reminders": () => ({ available: true, optedIn }),
+        "PUT /check-in-reminders": put,
+      }),
+    );
+    await preferencesPage(api);
+    await arrive();
+    expect(emailSwitch()?.props.accessibilityState.checked).toBe(false);
+
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await pressEmailSwitch(user);
+    await settle();
+    expect(emailSwitch()?.props.accessibilityState.checked).toBe(true);
+    await pressEmailSwitch(user);
+    await settle();
+    expect(emailSwitch()?.props.accessibilityState.checked).toBe(false);
+    expect(put.mock.calls).toEqual([
+      [{ optedIn: true, consentVersion: CHECK_IN_REMINDER_CONSENT.version }],
+      [{ optedIn: false }],
+    ]);
+    expect(screen.queryByTestId("settings-check-in-email-reminder-error")).toBeNull();
+  });
+
+  it("check-in reminder email: a refused change says so and keeps the switch as the server holds it", async () => {
+    const api = fakeApi(
+      routes(household(OWNER), {
+        "GET /check-in-reminders": () => ({ available: true, optedIn: false }),
+        "PUT /check-in-reminders": () => fail("client", 409, "consent_outdated"),
+      }),
+    );
+    await preferencesPage(api);
+    await arrive();
+    await pressEmailSwitch(userEvent.setup({ advanceTimers: jest.advanceTimersByTime }));
+    await settle();
+    expect(screen.getByTestId("settings-check-in-email-reminder-error")).toHaveTextContent(
+      SAVE.failed,
+    );
+    expect(emailSwitch()?.props.accessibilityState.checked).toBe(false);
   });
 });
