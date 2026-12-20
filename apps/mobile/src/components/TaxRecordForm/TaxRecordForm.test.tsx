@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { TaxRecordForm } from "./TaxRecordForm";
@@ -32,6 +32,24 @@ const fillIn = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.type(screen.getByTestId("tax-record-form-name"), "Printer ink");
   await user.type(screen.getByTestId("tax-record-form-amount"), "40");
 };
+
+/** A chosen receipt: the JPEG to upload and the picker's copy it was made from. */
+const file = (n: number) => ({
+  uri: `file:///cache/ImageManipulator/${n}.jpg`,
+  sourceUri: `file:///cache/ImagePicker/${n}.heic`,
+  name: `till-${n}.jpg`,
+  mimeType: "image/jpeg" as const,
+});
+const ready = (n: number) => ({ kind: "ready" as const, file: file(n) });
+
+/** A promise the test settles when it chooses. */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
 
 /** A pick that never ends, as a large image still being made smaller. */
 const neverSettles = () =>
@@ -317,6 +335,126 @@ describe("TaxRecordForm", () => {
       expect(onSave).toHaveBeenLastCalledWith(expect.anything(), {
         kind: "upload",
         file: READY.file,
+      });
+    });
+
+    describe("the files it chose", () => {
+      it("removes the chosen file when it is replaced, keeping the new one", async () => {
+        const discardReceipt = jest.fn();
+        const pickReceipt = jest
+          .fn()
+          .mockResolvedValueOnce(ready(1))
+          .mockResolvedValueOnce(ready(2));
+        await draw({ ...taxRecordFormStates.addWithReceipt, pickReceipt, discardReceipt });
+        const user = userEvent.setup();
+        await user.press(screen.getByTestId("tax-record-form-receipt-add"));
+        await user.press(screen.getByTestId("tax-record-form-receipt-photos"));
+        expect(await screen.findByText("till-1.jpg")).toBeOnTheScreen();
+        expect(discardReceipt).not.toHaveBeenCalled();
+        await user.press(screen.getByTestId("tax-record-form-receipt-replace"));
+        await user.press(screen.getByTestId("tax-record-form-receipt-files"));
+        expect(await screen.findByText("till-2.jpg")).toBeOnTheScreen();
+        expect(discardReceipt).toHaveBeenCalledTimes(1);
+        expect(discardReceipt).toHaveBeenCalledWith(file(1));
+      });
+
+      it("keeps the chosen file when the replacement is refused", async () => {
+        const discardReceipt = jest.fn();
+        const pickReceipt = jest
+          .fn()
+          .mockResolvedValueOnce(ready(1))
+          .mockResolvedValueOnce({ kind: "refused", error: "Use a PNG, JPEG, WebP or PDF file." });
+        await draw({ ...taxRecordFormStates.addWithReceipt, pickReceipt, discardReceipt });
+        const user = userEvent.setup();
+        await user.press(screen.getByTestId("tax-record-form-receipt-add"));
+        await user.press(screen.getByTestId("tax-record-form-receipt-photos"));
+        expect(await screen.findByText("till-1.jpg")).toBeOnTheScreen();
+        await user.press(screen.getByTestId("tax-record-form-receipt-replace"));
+        await user.press(screen.getByTestId("tax-record-form-receipt-files"));
+        expect(await screen.findByText("Use a PNG, JPEG, WebP or PDF file.")).toBeOnTheScreen();
+        expect(discardReceipt).not.toHaveBeenCalled();
+      });
+
+      it("removes the chosen file when Remove receipt is pressed, and only that once", async () => {
+        const discardReceipt = jest.fn();
+        const pickReceipt = jest.fn(async () => ready(1));
+        const view = await draw({
+          ...taxRecordFormStates.addWithReceipt,
+          pickReceipt,
+          discardReceipt,
+        });
+        const user = userEvent.setup();
+        await user.press(screen.getByTestId("tax-record-form-receipt-add"));
+        await user.press(screen.getByTestId("tax-record-form-receipt-photos"));
+        expect(await screen.findByText("till-1.jpg")).toBeOnTheScreen();
+        await user.press(screen.getByTestId("tax-record-form-receipt-remove"));
+        expect(discardReceipt).toHaveBeenCalledTimes(1);
+        expect(discardReceipt).toHaveBeenCalledWith(file(1));
+        // Nothing is chosen any more, so closing the form removes nothing more.
+        await view.unmount();
+        expect(discardReceipt).toHaveBeenCalledTimes(1);
+      });
+
+      it("removes the chosen file when the form closes without saving", async () => {
+        const discardReceipt = jest.fn();
+        const pickReceipt = jest.fn(async () => ready(1));
+        const view = await draw({
+          ...taxRecordFormStates.addWithReceipt,
+          pickReceipt,
+          discardReceipt,
+        });
+        const user = userEvent.setup();
+        await user.press(screen.getByTestId("tax-record-form-receipt-add"));
+        await user.press(screen.getByTestId("tax-record-form-receipt-photos"));
+        expect(await screen.findByText("till-1.jpg")).toBeOnTheScreen();
+        await view.unmount();
+        expect(discardReceipt).toHaveBeenCalledTimes(1);
+        expect(discardReceipt).toHaveBeenCalledWith(file(1));
+      });
+
+      it("removes nothing on close when no file was chosen", async () => {
+        const discardReceipt = jest.fn();
+        const view = await draw({ ...taxRecordFormStates.addWithReceipt, discardReceipt });
+        await view.unmount();
+        expect(discardReceipt).not.toHaveBeenCalled();
+      });
+
+      it("removes a file that came in after the form closed", async () => {
+        const discardReceipt = jest.fn();
+        const pending = deferred<ReturnType<typeof ready>>();
+        const pickReceipt = jest.fn(() => pending.promise);
+        const view = await draw({
+          ...taxRecordFormStates.addWithReceipt,
+          pickReceipt,
+          discardReceipt,
+        });
+        const user = userEvent.setup();
+        await user.press(screen.getByTestId("tax-record-form-receipt-add"));
+        await user.press(screen.getByTestId("tax-record-form-receipt-photos"));
+        await view.unmount();
+        expect(discardReceipt).not.toHaveBeenCalled();
+        await act(async () => {
+          pending.resolve(ready(1));
+        });
+        expect(discardReceipt).toHaveBeenCalledTimes(1);
+        expect(discardReceipt).toHaveBeenCalledWith(file(1));
+      });
+
+      it("removes a file whose pick was overtaken by Remove receipt", async () => {
+        const discardReceipt = jest.fn();
+        const pending = deferred<ReturnType<typeof ready>>();
+        const pickReceipt = jest.fn(() => pending.promise);
+        await draw({ ...taxRecordFormStates.editWithReceipt, pickReceipt, discardReceipt });
+        const user = userEvent.setup();
+        await user.press(screen.getByTestId("tax-record-form-receipt-replace"));
+        await user.press(screen.getByTestId("tax-record-form-receipt-photos"));
+        await user.press(screen.getByTestId("tax-record-form-receipt-remove"));
+        await act(async () => {
+          pending.resolve(ready(1));
+        });
+        expect(discardReceipt).toHaveBeenCalledTimes(1);
+        expect(discardReceipt).toHaveBeenCalledWith(file(1));
+        expect(screen.queryByText("till-1.jpg")).toBeNull();
       });
     });
 

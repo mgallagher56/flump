@@ -1,4 +1,12 @@
-import { createReceiptDownload, prepareReceipt, shareReceipt } from "./receiptFiles";
+import { RECEIPT_MIME_TYPES } from "@flump/api-contract";
+import {
+  createCacheDiscard,
+  createReceiptDownload,
+  discardReceiptFiles,
+  prepareReceipt,
+  RECEIPT_PICKER_TYPES,
+  shareReceipt,
+} from "./receiptFiles";
 import type { OpenedReceiptImage, PickedReceipt, ReceiptNative } from "./receiptFiles";
 
 const MIB = 1024 * 1024;
@@ -63,7 +71,7 @@ const pdfSized = (size: number) =>
 
 describe("prepareReceipt", () => {
   it("refuses types the API does not take, in web's words", async () => {
-    for (const mimeType of ["image/heic", "image/gif", "text/plain", null]) {
+    for (const mimeType of ["image/heic-sequence", "image/gif", "text/plain", null]) {
       await expect(prepareReceipt(picked({ mimeType }), unreadable)).resolves.toEqual({
         kind: "refused",
         error: "Use a PNG, JPEG, WebP or PDF file.",
@@ -116,9 +124,50 @@ describe("prepareReceipt", () => {
         uri: "file:///cache/manipulated/1.jpg",
         name: "IMG_0042.jpg",
         mimeType: "image/jpeg",
+        sourceUri: "file:///cache/picked",
       },
     });
     expect(p.isClosed()).toBe(true);
+  });
+
+  it.each(["image/heic", "image/heif"])(
+    "takes %s as input to the redraw and sends a JPEG",
+    async (mimeType) => {
+      const p = phone(4032, 3024, [800_000]);
+      const result = await prepareReceipt(
+        picked({ name: "IMG_0042.HEIC", mimeType, source: "photos" }),
+        p.native,
+      );
+      expect(p.draws).toEqual([{ width: 2000, height: 1500, quality: 0.82 }]);
+      expect(result).toEqual({
+        kind: "ready",
+        file: {
+          uri: "file:///cache/manipulated/1.jpg",
+          name: "IMG_0042.jpg",
+          mimeType: "image/jpeg",
+          sourceUri: "file:///cache/picked",
+        },
+      });
+    },
+  );
+
+  it("refuses a HEIC photo whose name is too long or the phone cannot open, in web's words", async () => {
+    await expect(
+      prepareReceipt(picked({ mimeType: "image/heic", name: "a".repeat(256) }), unreadable),
+    ).resolves.toEqual({
+      kind: "refused",
+      error: "Use a file with a name of 255 characters or fewer.",
+    });
+    await expect(prepareReceipt(picked({ mimeType: "image/heif" }), unreadable)).resolves.toEqual({
+      kind: "refused",
+      error: "We could not open this image. Try another file.",
+    });
+  });
+
+  it("offers the file picker the contract's types and the two HEIC types, and no others", () => {
+    expect([...RECEIPT_PICKER_TYPES]).toEqual([...RECEIPT_MIME_TYPES, "image/heic", "image/heif"]);
+    // The contract's list is the stored types: the phone-only types are not added to it.
+    expect([...RECEIPT_MIME_TYPES]).not.toContain("image/heic");
   });
 
   it("names a camera photo with no name receipt.jpg", async () => {
@@ -149,8 +198,59 @@ describe("prepareReceipt", () => {
       kind: "refused",
       error: "We could not make this image small enough. Try another file.",
     });
-    expect(p.discarded).toHaveLength(3);
+    // The three JPEGs that did not fit, then the picker's copy.
+    expect(p.discarded).toEqual([
+      "file:///cache/manipulated/1.jpg",
+      "file:///cache/manipulated/2.jpg",
+      "file:///cache/manipulated/3.jpg",
+      "file:///cache/picked",
+    ]);
     expect(p.isClosed()).toBe(true);
+  });
+
+  it("removes the picker's copy of every file it refuses, and of none it accepts", async () => {
+    const removed: Array<string> = [];
+    const native: ReceiptNative = {
+      ...unreadable,
+      sizeOf: async () => 5 * MIB,
+      discard: async (uri) => {
+        removed.push(uri);
+      },
+    };
+    const refusals = [
+      picked({ uri: "file:///cache/a.gif", mimeType: "image/gif" }),
+      picked({ uri: "file:///cache/b.pdf", mimeType: "application/pdf", name: "" }),
+      picked({
+        uri: "file:///cache/c.pdf",
+        mimeType: "application/pdf",
+        name: "c.pdf",
+        size: null,
+      }),
+      picked({ uri: "file:///cache/d.png" }),
+    ];
+    for (const file of refusals) {
+      await expect(prepareReceipt(file, native)).resolves.toMatchObject({ kind: "refused" });
+    }
+    expect(removed).toEqual([
+      "file:///cache/a.gif",
+      "file:///cache/b.pdf",
+      "file:///cache/c.pdf",
+      "file:///cache/d.png",
+    ]);
+
+    removed.length = 0;
+    await expect(
+      prepareReceipt(
+        picked({
+          uri: "file:///cache/ok.pdf",
+          mimeType: "application/pdf",
+          name: "ok.pdf",
+          size: 1,
+        }),
+        native,
+      ),
+    ).resolves.toMatchObject({ kind: "ready" });
+    expect(removed).toEqual([]);
   });
 
   it("refuses an image the phone cannot open, in web's words", async () => {
@@ -162,6 +262,90 @@ describe("prepareReceipt", () => {
 });
 
 const CACHE = "file:///cache/";
+
+describe("createCacheDiscard", () => {
+  const setUp = (cacheDirectory: string | null = CACHE) => {
+    const remove = jest.fn(async () => undefined);
+    return { remove, discard: createCacheDiscard({ cacheDirectory, remove }) };
+  };
+
+  it.each([
+    `${CACHE}ImagePicker/abc.jpg`,
+    `${CACHE}DocumentPicker/def.pdf`,
+    `${CACHE}ImageManipulator/ghi.jpg`,
+  ])("removes %s, inside the cache folder", async (uri) => {
+    const { remove, discard } = setUp();
+    await discard(uri);
+    expect(remove).toHaveBeenCalledWith(uri);
+  });
+
+  it.each([
+    ["the documents folder", "file:///documents/receipt.pdf"],
+    ["the photo library's own file", "ph://ABCD-1234/L0/001"],
+    ["a folder that only starts like the cache", "file:///cache-other/x.jpg"],
+    ["the cache folder itself", CACHE],
+    ["a path that climbs out of the cache", `${CACHE}ImagePicker/../../documents/x.pdf`],
+    ["a path that climbs out, encoded", `${CACHE}ImagePicker/%2e%2E/%2e%2e/documents/x.pdf`],
+    ["a path that ends by climbing", `${CACHE}ImagePicker/..`],
+    ["an empty URI", ""],
+  ])("refuses %s", async (_name, uri) => {
+    const { remove, discard } = setUp();
+    await discard(uri);
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("keeps a file whose name merely contains two dots", async () => {
+    const { remove, discard } = setUp();
+    await discard(`${CACHE}ImagePicker/receipt..final.jpg`);
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it("removes nothing off a phone, where there is no cache folder", async () => {
+    const { remove, discard } = setUp(null);
+    await discard(`${CACHE}ImagePicker/abc.jpg`);
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("takes a cache folder given with no trailing slash", async () => {
+    const { remove, discard } = setUp("file:///cache");
+    await discard("file:///cache/ImagePicker/abc.jpg");
+    await discard("file:///cache-other/abc.jpg");
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it("never throws when the phone will not remove it", async () => {
+    const remove = jest.fn(async () => {
+      throw new Error("busy");
+    });
+    await expect(
+      createCacheDiscard({ cacheDirectory: CACHE, remove })(`${CACHE}ImagePicker/a.jpg`),
+    ).resolves.toBeUndefined();
+  });
+});
+
+describe("discardReceiptFiles", () => {
+  it("removes the file to upload and the picker's copy it was made from", async () => {
+    const discard = jest.fn(async () => undefined);
+    await discardReceiptFiles(
+      { uri: `${CACHE}ImageManipulator/1.jpg`, sourceUri: `${CACHE}ImagePicker/1.heic` },
+      discard,
+    );
+    expect(discard.mock.calls).toEqual([
+      [`${CACHE}ImageManipulator/1.jpg`],
+      [`${CACHE}ImagePicker/1.heic`],
+    ]);
+  });
+
+  it("removes a PDF, which has no other copy, once", async () => {
+    const discard = jest.fn(async () => undefined);
+    await discardReceiptFiles({ uri: `${CACHE}DocumentPicker/1.pdf` }, discard);
+    await discardReceiptFiles(
+      { uri: `${CACHE}DocumentPicker/2.pdf`, sourceUri: `${CACHE}DocumentPicker/2.pdf` },
+      discard,
+    );
+    expect(discard).toHaveBeenCalledTimes(2);
+  });
+});
 
 /** The export's file calls, in memory: each download answers with the next status given. */
 function memoryFiles(statuses: Array<number | "offline">) {

@@ -7,14 +7,20 @@
  * build from before receipts says it cannot open the file instead of failing to start. `receiptFiles.test.ts` drives
  * the rules with stand-ins.
  */
-import { RECEIPT_MIME_TYPES } from "@flump/api-contract";
-import { deleteAsync, getInfoAsync } from "expo-file-system/legacy";
+import { getInfoAsync } from "expo-file-system/legacy";
 import type * as ImagePicker from "expo-image-picker";
 import { RECEIPT } from "../copy/selfAssessment";
 import type { ApiClient } from "./apiClient";
 import { documentPicker, imageManipulator, imagePicker } from "./deviceFiles";
 import type { ShareSheet } from "./exportData";
-import { createReceiptDownload, prepareReceipt, shareReceipt } from "./receiptFiles";
+import {
+  createCacheDiscard,
+  createReceiptDownload,
+  discardReceiptFiles,
+  prepareReceipt,
+  RECEIPT_PICKER_TYPES,
+  shareReceipt,
+} from "./receiptFiles";
 import type {
   PickResult,
   ReceiptDevice,
@@ -72,7 +78,7 @@ async function pickFile(): Promise<PickResult> {
   }
   // Copied into the cache folder, so the manipulator and the upload can read it.
   const result = await picker.getDocumentAsync({
-    type: [...RECEIPT_MIME_TYPES],
+    type: [...RECEIPT_PICKER_TYPES],
     copyToCacheDirectory: true,
     multiple: false,
   });
@@ -104,7 +110,7 @@ const deviceReceiptPicker: ReceiptPicker = async (source: ReceiptSource) => {
  * expo-image-manipulator draws the image the right way up (its orientation tag applied) and saves
  * a new JPEG with no metadata, so a photo's location does not travel with it.
  */
-function createReceiptNative(): ReceiptNative {
+function createReceiptNative(discard: (uri: string) => Promise<void>): ReceiptNative {
   return {
     async openImage(uri) {
       const manipulator = imageManipulator();
@@ -137,13 +143,7 @@ function createReceiptNative(): ReceiptNative {
         return null;
       }
     },
-    async discard(uri) {
-      try {
-        await deleteAsync(uri, { idempotent: true });
-      } catch {
-        // The phone clears its own cache folder in time.
-      }
-    },
+    discard,
   };
 }
 
@@ -156,7 +156,9 @@ export function createReceiptDevice(deps: {
   files: ReceiptDownloadDeps["files"];
   share: ShareSheet;
 }): ReceiptDevice {
-  const native = createReceiptNative();
+  // Only ever inside the cache folder: the pickers' copies and the manipulator's JPEGs live there.
+  const discard = createCacheDiscard(deps.files);
+  const native = createReceiptNative(discard);
   const viewer = createReceiptDownload({
     apiBaseUrl: deps.apiBaseUrl,
     session: deps.session,
@@ -171,6 +173,7 @@ export function createReceiptDevice(deps: {
     prepare: (picked) => prepareReceipt(picked, native),
     download: viewer.download,
     discard: viewer.discard,
+    discardChosen: (file) => discardReceiptFiles(file, discard),
     open: (uri, mimeType) => shareReceipt(deps.share, uri, mimeType),
   };
 }

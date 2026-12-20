@@ -40,7 +40,12 @@ import { ShellContext } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { Offline } from "../Offline/Offline";
-import { RecordSheet, SelfAssessmentOff, WebsiteLink } from "../SelfAssessment/SelfAssessment";
+import {
+  RecordSheet,
+  SelfAssessmentOff,
+  useReceiptNoticeShown,
+  WebsiteLink,
+} from "../SelfAssessment/SelfAssessment";
 import type {
   ReceiptNotice,
   RecordSheetState,
@@ -215,6 +220,7 @@ function Ready({
       onMessage();
     }
   }, [toast, onMessage]);
+  useReceiptNoticeShown(receiptNotice, onMessage);
   const openAdd = (type: "income" | "expense") =>
     setSheet({ mode: "add", source, type, requestKey: Crypto.randomUUID() });
   const missingFact = addableEstimateFact(page.missing);
@@ -251,6 +257,8 @@ function Ready({
         <InlineAlert
           tone={receiptNotice.tone}
           message={receiptNotice.message}
+          // Said by `useReceiptNoticeShown` on both platforms, after the saved toast, so once.
+          announce={false}
           testID="self-assessment-source-receipt-notice"
         />
       ) : null}

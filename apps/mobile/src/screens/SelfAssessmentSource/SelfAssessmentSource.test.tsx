@@ -3,11 +3,12 @@ import type { TaxRecordDto } from "@flump/api-contract";
 import type { TaxSource } from "@flump/finance-engine/self-assessment";
 import { act, render, screen, userEvent, within } from "@testing-library/react-native";
 import * as Crypto from "expo-crypto";
-import { Linking } from "react-native";
+import { AccessibilityInfo, Linking, ScrollView } from "react-native";
 import { OFFLINE_HEADING } from "../../copy/auth";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
+import type { ReceiptDevice } from "../../data/receiptFiles";
 import { NOW } from "../../features/check-in/checkInTestData";
 import {
   EMPLOYED,
@@ -58,7 +59,13 @@ async function sourcePage(
     source = "self-employed",
     yearParam = "2026-27",
     offline = false,
-  }: { source?: TaxSource; yearParam?: string; offline?: boolean } = {},
+    receipts = null,
+  }: {
+    source?: TaxSource;
+    yearParam?: string;
+    offline?: boolean;
+    receipts?: ReceiptDevice | null;
+  } = {},
 ) {
   const props = {
     onOpenSource: jest.fn(),
@@ -92,6 +99,7 @@ async function sourcePage(
       </ThemeProvider>,
       api.client,
       queryClient,
+      receipts,
     ).ui;
   const view = await render(build(offline));
   return {
@@ -259,6 +267,65 @@ describe("SelfAssessmentSource", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]?.idempotencyKey).toBe("00000000-0000-4000-8000-000000000718");
     expect(screen.getByText("Saved")).toBeOnTheScreen();
+  });
+
+  it("a receipt that does not save: the notice is announced, the page scrolls up to it, and the files go", async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => {});
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+    const file = {
+      uri: "file:///cache/ImageManipulator/1.jpg",
+      sourceUri: "file:///cache/ImagePicker/1.heic",
+      name: "till.jpg",
+      mimeType: "image/jpeg",
+    } as const;
+    const uploadApi = fakeApi({
+      [`PUT /tax-records/${IDS.trading}/receipt`]: () => fail("client", 403, "plus_required"),
+    });
+    const receipts: ReceiptDevice = {
+      uploadApi: uploadApi.client,
+      bytesOf: jest.fn(async () => new Blob(["x"])),
+      pick: jest.fn(),
+      prepare: jest.fn(),
+      download: jest.fn(),
+      discard: jest.fn(),
+      discardChosen: jest.fn(async () => undefined),
+      open: jest.fn(),
+    };
+    jest.mocked(receipts.pick).mockResolvedValue({
+      kind: "picked",
+      file: {
+        uri: "file:///p.heic",
+        name: null,
+        mimeType: "image/heic",
+        size: 1,
+        source: "photos",
+      },
+    });
+    jest.mocked(receipts.prepare).mockResolvedValue({ kind: "ready", file });
+    const post = jest.fn((body: unknown) =>
+      taxRecord({ id: IDS.trading, ...CreateTaxRecordRequest.parse(body) }),
+    );
+    const api = fakeApi(routesFor({ records: [], overrides: { "POST /tax-records": post } }));
+    await sourcePage(api, { receipts });
+    expect(await screen.findByText("No records for 2026/27")).toBeOnTheScreen();
+    await user().press(screen.getByRole("button", { name: "Add income" }));
+    await user().type(await screen.findByTestId("tax-record-form-name"), "Design work");
+    await user().type(screen.getByTestId("tax-record-form-amount"), "2000");
+    await user().press(screen.getByTestId("tax-record-form-receipt-add"));
+    await user().press(screen.getByTestId("tax-record-form-receipt-photos"));
+    expect(await screen.findByText("till.jpg")).toBeOnTheScreen();
+    announce.mockClear();
+    scrollTo.mockClear();
+    await user().press(screen.getByTestId("tax-record-form-save"));
+    await act(async () => jest.advanceTimersByTimeAsync(0));
+    const words =
+      "We saved the record without the receipt. You have attached 20 receipts this tax year, the most on Flump. Flump Plus has no limit.";
+    expect(screen.getByTestId("self-assessment-source-receipt-notice")).toHaveTextContent(words);
+    expect(announce.mock.calls.filter(([said]) => said === words)).toHaveLength(1);
+    expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+    expect(receipts.discardChosen).toHaveBeenCalledWith(file);
   });
 
   describe("on a tablet (tablet plan, piece 3)", () => {

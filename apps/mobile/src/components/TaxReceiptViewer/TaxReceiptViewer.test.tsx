@@ -34,6 +34,12 @@ describe("TaxReceiptViewer", () => {
     expect(await screen.findByText("No preview for this file")).toBeOnTheScreen();
   });
 
+  it("labels its spinner with the receipt being fetched, not the words for making a file smaller", async () => {
+    await show(taxReceiptViewerStates.loading);
+    const spinner = screen.getByTestId("tax-receipt-viewer-loading");
+    expect(spinner.props.accessibilityLabel).toBe("Getting the receipt.");
+  });
+
   it("keeps Open off until the file is here, and says when it could not be fetched", async () => {
     const onOpen = jest.fn();
     const view = await show({ ...taxReceiptViewerStates.loading, onOpen });

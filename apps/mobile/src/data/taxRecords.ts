@@ -322,7 +322,7 @@ export interface TaxRecordWrites {
     options?: { clearReceipt?: boolean },
   ): Promise<TaxRecordSaved>;
   remove(id: string): Promise<TaxRecordWriteResult>;
-  /** Sends a new receipt for a saved record, replacing any it had. */
+  /** Sends a new receipt for a saved record, replacing any it had, then removes the file. */
   uploadReceipt(id: string, file: ReadyReceipt): Promise<ReceiptUploadResult>;
 }
 
@@ -420,6 +420,9 @@ export function useTaxRecordWrites(): TaxRecordWrites {
           return { kind: "note", message: RECEIPT.plusNote };
         }
         return { kind: "error", message: receiptUploadError(error) };
+      } finally {
+        // Saved, refused or failed, the upload is over: the file and the picker's copy go.
+        await receipts?.discardChosen(file).catch(() => undefined);
       }
     },
     [queryClient, receipts, setRows],

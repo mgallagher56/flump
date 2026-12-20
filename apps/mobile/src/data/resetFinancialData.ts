@@ -36,6 +36,11 @@ export type ResetFinancialDataOutcome =
 
 export function createResetFinancialData(
   client: ApiClient,
+  /**
+   * Runs once the reset landed, to clear what the phone kept of the data (the receipt files in the
+   * cache folder); the reset is reported whatever it does.
+   */
+  afterReset?: () => Promise<void>,
 ): () => Promise<ResetFinancialDataOutcome> {
   return async () => {
     try {
@@ -44,6 +49,11 @@ export function createResetFinancialData(
         body: { confirmation: RESET_FINANCIAL_DATA_CONFIRMATION },
         schema: ResetAnswer,
       });
+      try {
+        await afterReset?.();
+      } catch {
+        // Swept on the next launch, sign-out or deletion.
+      }
       return { status: "reset", profile: result.profile };
     } catch (error) {
       if (!(error instanceof BackendError)) {

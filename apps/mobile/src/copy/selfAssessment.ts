@@ -606,6 +606,8 @@ export const RECEIPT = {
   replace: "Replace",
   /** Mobile only: the phone's camera access is off for Flump. */
   cameraDenied: "Flump cannot use the camera. Turn on camera access for Flump in Settings.",
+  /** Mobile only: the viewer's spinner while the stored receipt downloads (web shows its own). */
+  gettingReceipt: "Getting the receipt.",
   /** Mobile only: the stored receipt could not be fetched to show it. */
   viewFailed: "We could not open this receipt. Check your connection and try again.",
   /** Mobile only: the share sheet could not open the file. */
