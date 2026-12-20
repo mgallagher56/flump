@@ -90,7 +90,7 @@ export function isPhoneTabEnabled(
     : isPageShown(enabledPages, key, facts);
 }
 
-/** A phone tab's short English label, as the bar shows it ("Pay", "Tax", "Debt"). */
+/** A phone tab's short English label, as the bar shows it ("Income", "Tax", "Debt"). */
 export function phoneTabLabel(key: PhoneTabKey): string {
   return TAB_ITEMS_BY_KEY[key].label;
 }

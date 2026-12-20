@@ -94,7 +94,7 @@ export interface TabItem {
 
 /**
  * The tabs a person can put between Home and More (owner decision, 9 Dec 2026), by phone tab key,
- * with web's short labels ("Pay", "Tax", "Debt") and icons (Pay keeps `banknote`, as in `TABS`).
+ * with web's short labels ("Income", "Tax", "Debt") and icons (Income keeps `banknote`, as in `TABS`).
  */
 export const PHONE_TAB_ITEMS = {
   accounts: {

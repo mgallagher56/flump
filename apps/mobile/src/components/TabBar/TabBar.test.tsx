@@ -312,7 +312,8 @@ describe("TabBar", () => {
       ["tab-home", "tab-accounts", "tab-budget", "tab-taxAndPay", "tab-more"],
     ]);
     expect(screen.getByTestId("tab-scroll").props.horizontal).toBe(true);
-    // Device widths at 2x (Pixel, 320 dp) + 16 padding: [79.5, 115, 90.4, 88, 70.4]. Three over two
+    // Device widths at 2x (Pixel, 320 dp; Income estimated at about Budget's) + 16 padding:
+    // [79.5, 115, 90.4, 88, 70.4]. Three over two
     // fits (284.9 + 3 * 4 = 296.9 <= 312): the first row by label width, the second equal.
     await measureLabels({ home: 63.5, accounts: 99, budget: 74.4, taxAndPay: 72, more: 54.4 });
     expect(rows().map((row) => row.tabs)).toEqual([
@@ -546,6 +547,10 @@ describe("TabBar", () => {
       phone(scale, width);
       await renderBar("home", "light", scale);
       expect(screen.queryByTestId("tab-scroll") !== null).toBe(scrollsUntilMeasured);
+      if (!scrollsUntilMeasured) {
+        // Two rows from the first frame, on the safe estimate alone.
+        expect(rows()).toHaveLength(2);
+      }
       await measureLabels(measuredAt(scale));
       expect(screen.queryByTestId("tab-scroll")).toBeNull();
       const shown = rows();

@@ -11,8 +11,8 @@ import { findMorePage } from "./navItems";
 
 /**
  * Web's own page titles where they differ from the page's short name: "Your accounts" over
- * Accounts, "Take-home pay" over Pay, and so on. Keyed by both the More page key and the tab key
- * (Pay's tab key is web's `taxAndPay`, its page key `takeHome`).
+ * Accounts, "Income" over Income, and so on. Keyed by both the More page key and the tab key
+ * (Income's tab key is web's `taxAndPay`, its page key `takeHome`).
  */
 const OWN_TITLES = new Map<string, string>([
   ["accounts", ACCOUNTS.pageTitle],

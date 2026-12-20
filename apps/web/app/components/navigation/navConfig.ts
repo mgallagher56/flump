@@ -86,7 +86,7 @@ export const HOME_NAV_ROUTE: NavRouteItem = { key: "home", route: "/", icon: Hou
 
 /**
  * Signed-in navigation: the single source for the desktop header and the mobile drawer (IA review
- * T-IA-5). Order: Budget, Pay, Savings and retirement, Debt and borrowing. Accounts is not listed: it
+ * T-IA-5). Order: Budget, Income, Savings and retirement, Debt and borrowing. Accounts is not listed: it
  * is the data every area reads and writes, so it is reached from Home, the header's Accounts link
  * and the drawer's footer rows (owner decision, 12 December 2026). Forecast is not
  * listed (it redirects to Savings) and Self Assessment is opt-in, so it only appears when enabled.
@@ -325,7 +325,7 @@ export interface PhoneBarProfile {
  * The phone bottom bar's tabs: Home, then the three the person picked in Settings
  * (`resolvePhoneTabs` skips switched-off pages, and pages whose area is off, and fills gaps from
  * the defaults). With no profile
- * (signed out) it is Home and the default three: Budget, Pay and Savings.
+ * (signed out) it is Home and the default three: Budget, Income and Savings.
  */
 export function bottomBarTabs(
   profile?: PhoneBarProfile | null,
@@ -344,5 +344,5 @@ export function bottomBarTabs(
   ];
 }
 
-/** The default bar (Home, Budget, Pay, Savings): signed out and the mobile app. */
+/** The default bar (Home, Budget, Income, Savings): signed out and the mobile app. */
 export const DEFAULT_BOTTOM_BAR_TABS: ReadonlyArray<BottomBarTab> = bottomBarTabs(null);
