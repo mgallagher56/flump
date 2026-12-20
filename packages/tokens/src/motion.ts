@@ -104,6 +104,30 @@ export const motionKeyframes = {
     from: { opacity: "0", transform: "scale(0.96)" },
     to: { opacity: "1", transform: "scale(1)" },
   },
+  // Exits for the modals (Dialog, Sheet, ConfirmDialog), the enter keyframes run backwards. Each
+  // has its own name because Radix keeps a closing modal mounted only while a different animation
+  // from its enter one runs on `data-state="closed"`; with none it unmounts at once (owner A4,
+  // 20 December 2026: a modal that just vanished read as jarring).
+  fadeOut: {
+    from: { opacity: "1" },
+    to: { opacity: "0" },
+  },
+  slideOutDown: {
+    from: { opacity: "1", transform: "translateY(0)" },
+    to: { opacity: "0", transform: "translateY(8px)" },
+  },
+  scaleOut: {
+    from: { opacity: "1", transform: "scale(1)" },
+    to: { opacity: "0", transform: "scale(0.96)" },
+  },
+  sheetDown: {
+    from: { transform: "translateY(0)" },
+    to: { transform: "translateY(8px)" },
+  },
+  sheetOutRight: {
+    from: { transform: "translateX(0)" },
+    to: { transform: "translateX(24px)" },
+  },
   // A gentle placeholder pulse for skeletons and the navigation bar: run it with `durations.loop`
   // and `animationDirection: alternate` (a 1.6s breath), never a sweep.
   pulse: {

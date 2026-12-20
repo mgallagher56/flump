@@ -1,4 +1,9 @@
 import { cva } from "../../../styled-system/css";
+import {
+  modalEnterTiming,
+  modalExitTiming,
+  modalOverlayMotion,
+} from "../../primitives/Dialog/Dialog.styles";
 
 export const confirmOverlay = cva({
   base: {
@@ -7,11 +12,7 @@ export const confirmOverlay = cva({
     backgroundColor: "surface.scrim",
     // Above MobileBottomBar (80), the nav drawer (90/100) and the Dialog layer.
     zIndex: 200,
-    _motionSafe: {
-      animationName: "fadeIn",
-      animationDuration: "base",
-      animationTimingFunction: "enter",
-    },
+    _motionSafe: modalOverlayMotion,
   },
 });
 
@@ -40,9 +41,9 @@ export const confirmContent = cva({
     zIndex: 201,
     outline: "none",
     _motionSafe: {
+      ...modalEnterTiming,
       animationName: "scaleIn",
-      animationDuration: "base",
-      animationTimingFunction: "enter",
+      _closed: { ...modalExitTiming, animationName: "scaleOut" },
     },
   },
 });
