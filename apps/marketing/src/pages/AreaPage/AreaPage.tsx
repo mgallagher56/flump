@@ -41,6 +41,7 @@ import {
   factFooter,
   facts,
   factText,
+  factTitle,
   heroBadge,
   mainContent,
   retirementBody,
@@ -56,12 +57,24 @@ export interface AreaPageProps {
 const next = (tone: MarketingSectionTone): MarketingSectionTone =>
   tone === "card" ? "canvas" : "card";
 
-/** The working sample for an area (D6): the same sample components the preview page uses. */
+/**
+ * The working sample for an area (D6). Only the samples where renting or a mortgage changes what
+ * they show offer the switch: Home (rent or mortgage card) and Debt and borrowing (owner feedback,
+ * 20 Dec 2026: none on Budget or Savings and retirement).
+ */
 const SAMPLES = {
-  dashboard: { title: "Home", Preview: DashboardPreview },
-  "breathing-room": { title: "Breathing room", Preview: BreathingRoomPreview },
-  "savings-pension": { title: "Savings and retirement", Preview: SavingsPensionPreview },
-  "debt-borrowing": { title: "Debt and borrowing", Preview: DebtBorrowingPreview },
+  dashboard: { title: "Home", Preview: DashboardPreview, switchable: true },
+  "breathing-room": { title: "Breathing room", Preview: BreathingRoomPreview, switchable: false },
+  "savings-pension": {
+    title: "Savings and retirement",
+    Preview: SavingsPensionPreview,
+    switchable: false,
+  },
+  "debt-borrowing": {
+    title: "Debt and borrowing",
+    Preview: DebtBorrowingPreview,
+    switchable: true,
+  },
 } as const;
 
 const factsArrive = arriveMoment("[data-arrive-item]", 16);
@@ -75,7 +88,7 @@ const samplePlays: BandMoment = (kit, root) => {
   }
 };
 
-/** "What you see": the three facts as cards beside the area's set piece from the journey. */
+/** "What you see": three short facts (a title and one line each) as cards beside the area's set piece from the journey. */
 const WhatYouSee: FC<{ feature: MoneyArea }> = ({ feature }) => {
   const factsRef = useRef<HTMLDivElement>(null);
   const pieceRef = useRef<HTMLDivElement>(null);
@@ -87,9 +100,10 @@ const WhatYouSee: FC<{ feature: MoneyArea }> = ({ feature }) => {
         <div ref={factsRef}>
           <ul className={facts}>
             {feature.facts.map((fact) => (
-              <TiltLight as="li" data-arrive-item="" key={fact}>
+              <TiltLight as="li" data-arrive-item="" key={fact.title}>
                 <SoftCard className={factCard} radius="panel">
-                  <p className={factText}>{fact}</p>
+                  <h3 className={factTitle}>{fact.title}</h3>
+                  <p className={factText}>{fact.text}</p>
                 </SoftCard>
               </TiltLight>
             ))}
@@ -114,18 +128,22 @@ const SampleBand: FC<{ sample: MoneyArea["sample"] }> = ({ sample }) => {
   if (sample === "none") {
     return null;
   }
-  const { title, Preview } = SAMPLES[sample];
+  const { title, Preview, switchable } = SAMPLES[sample];
   return (
     <MarketingBand
       id="see-it"
-      subtitle="Sample figures for an example household. Switch between renting and paying a mortgage."
+      subtitle={
+        switchable
+          ? "Sample figures for an example household. Switch between renting and paying a mortgage."
+          : "Sample figures for an example household."
+      }
       title="See it with sample figures"
       tone="canvas"
     >
       <PreviewFrame
         household={household}
         id={`feature-frame-${sample}`}
-        onHouseholdChange={setHousehold}
+        onHouseholdChange={switchable ? setHousehold : undefined}
         title={title}
         titleAs="p"
       >

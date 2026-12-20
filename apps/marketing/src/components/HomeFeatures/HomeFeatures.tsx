@@ -18,7 +18,7 @@ import {
   FEATURES,
   FEATURES_INDEX,
 } from "../../utils/featureAreas";
-import type { Feature } from "../../utils/featureAreas";
+import type { FeatureSummary } from "../../utils/featureAreas";
 import { isComingSoon } from "../../utils/openAreas";
 import { ComingSoonBadge } from "../ComingSoonBadge/ComingSoonBadge";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
@@ -39,7 +39,7 @@ import {
   strip,
 } from "./HomeFeatures.styles";
 
-type FeatureKey = Feature["key"];
+type FeatureKey = FeatureSummary["key"];
 
 /** Each tile's document picture (STYLE-GUIDE 8.3, the F3 feature pieces). */
 export const FEATURE_PICTURES: Record<FeatureKey, DocumentScene> = {
@@ -210,7 +210,7 @@ export function featuresMoment({ gsap }: GsapKit, root: HTMLElement): undefined 
   });
 }
 
-const FeatureTile: FC<{ feature: Feature }> = ({ feature }) => {
+const FeatureTile: FC<{ feature: FeatureSummary }> = ({ feature }) => {
   const isAi = feature.key === AI_CONNECTION.key;
   return (
     <TiltLight as="li" className={featureItem} data-feature={feature.key}>

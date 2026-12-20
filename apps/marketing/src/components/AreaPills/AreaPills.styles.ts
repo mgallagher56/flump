@@ -53,4 +53,3 @@ export const pillArrow = css({ flexShrink: "0", color: "text.secondary" });
 export const pillOrb = css({ "--orb-size": "26px" });
 
 /** The prototype's 13px is not on the type scale: the nearest step, 14px. */
-export const pillHere = css({ fontSize: "sm", fontWeight: "medium", color: "text.secondary" });

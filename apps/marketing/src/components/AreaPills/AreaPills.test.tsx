@@ -18,8 +18,10 @@ describe("AreaPills", () => {
     render(<AreaPills current="pay" tone="canvas" />);
     const current = screen.getByRole("link", { current: "page" });
     expect(current.getAttribute("href")).toBe("/features/pay");
-    expect(within(current).getByText("You are here")).toBeDefined();
-    expect(screen.getAllByText("You are here")).toHaveLength(1);
+    expect(screen.getAllByRole("link", { current: "page" })).toHaveLength(1);
+    // No "You are here" text (owner feedback, 20 Dec 2026): the pill's name is all it says.
+    expect(current.textContent).not.toContain("You are here");
+    expect(screen.queryByText("You are here")).toBeNull();
   });
 
   it("ends each pill to another page with an arrow, and the current page's pill with none", () => {

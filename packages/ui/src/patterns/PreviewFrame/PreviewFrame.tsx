@@ -11,8 +11,6 @@ import {
   previewTitleGroup,
 } from "./PreviewFrame.styles";
 
-export const DEFAULT_PREVIEW_CAPTION = "Example household. These are sample figures.";
-
 export type SampleHouseholdKey = "renter" | "homeowner";
 
 export interface PreviewFrameProps {
@@ -31,7 +29,10 @@ export interface PreviewFrameProps {
   household?: SampleHouseholdKey;
   /** Callback when user changes household. Switcher is rendered when provided. */
   onHouseholdChange?: (household: SampleHouseholdKey) => void;
-  /** Caption describing the sample nature of figures. Defaults to DEFAULT_PREVIEW_CAPTION. */
+  /**
+   * A caption under the frame, for what the figures leave out. None by default: the Example badge
+   * already says the figures are a sample (owner feedback, 20 Dec 2026).
+   */
   caption?: ReactNode;
   /** Content rendered inside the frame. */
   children: ReactNode;
@@ -40,7 +41,8 @@ export interface PreviewFrameProps {
 
 /**
  * Accessible frame wrapping live illustrative previews across marketing and sandbox surfaces.
- * Marks figures clearly as example data, with optional household switcher and figcaption.
+ * Marks figures clearly as example data with the badge, with an optional household switcher and
+ * figcaption.
  */
 export const PreviewFrame: FC<PreviewFrameProps> = ({
   id,
@@ -49,7 +51,7 @@ export const PreviewFrame: FC<PreviewFrameProps> = ({
   badge = "Example",
   household = "renter",
   onHouseholdChange,
-  caption = DEFAULT_PREVIEW_CAPTION,
+  caption,
   children,
   className,
 }) => {
@@ -108,9 +110,11 @@ export const PreviewFrame: FC<PreviewFrameProps> = ({
         {children}
       </div>
 
-      <figcaption className={previewCaption()} data-testid={captionId} id={captionId}>
-        {caption}
-      </figcaption>
+      {caption ? (
+        <figcaption className={previewCaption()} data-testid={captionId} id={captionId}>
+          {caption}
+        </figcaption>
+      ) : null}
     </figure>
   );
 };
