@@ -232,23 +232,25 @@ export class CheckInReminderSender {
       noteKind(report, error);
       return "failed";
     }
-    let token: string | null;
+    // The claim answers the person's unsubscribe link value, or null when another run holds the
+    // month or the consent ended under the lock. Named `claimed`, not a secret compared by value.
+    let claimed: string | null;
     try {
-      token = await this.claim(userId, month, to === null ? "no_address" : null);
+      claimed = await this.claim(userId, month, to === null ? "no_address" : null);
     } catch (error) {
       noteKind(report, error);
       return "failed";
     }
     if (to === null) {
-      return token === null ? "skipped" : "no_address";
+      return claimed === null ? "skipped" : "no_address";
     }
-    if (token === null) {
+    if (claimed === null) {
       return "skipped";
     }
     try {
       await this.mailer.send({
         to,
-        ...checkInReminderEmail({ month, webOrigin, unsubscribeToken: token }),
+        ...checkInReminderEmail({ month, webOrigin, unsubscribeToken: claimed }),
         idempotencyKey: checkInReminderIdempotencyKey(userId, month),
       });
     } catch (error) {
