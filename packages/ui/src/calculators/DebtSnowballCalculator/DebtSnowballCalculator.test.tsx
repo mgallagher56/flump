@@ -10,6 +10,7 @@ import {
   DebtSnowballCalculator,
   debtSnowballAnnouncement,
   formatPayoffDuration,
+  SHORT_FORM_STARTING_DEBTS,
   STARTING_DEBTS,
 } from "./DebtSnowballCalculator";
 import { debtRow, debtRowActions, debtRowFields } from "./DebtSnowballCalculator.styles";
@@ -29,9 +30,9 @@ const enter = (input: HTMLElement, value: string) => {
   fireEvent.blur(input);
 };
 
-const engineStart = () =>
+const engineStart = (debts = STARTING_DEBTS) =>
   compareAvalancheAndSnowball(
-    STARTING_DEBTS.map((d) => ({
+    debts.map((d) => ({
       id: d.id,
       name: d.kind ?? d.id,
       type: d.type,
@@ -43,6 +44,19 @@ const engineStart = () =>
   );
 
 const toggle = () => screen.getByRole("button", { name: "Change the debt details" });
+
+/** The debt ids in the order each one's balance reaches zero. */
+const clearingOrder = (result: PayoffResult) => {
+  const order: Array<string> = [];
+  for (const month of result.monthlySchedule) {
+    for (const [id, balance] of Object.entries(month.debtBalances)) {
+      if (balance <= 0 && !order.includes(id)) {
+        order.push(id);
+      }
+    }
+  }
+  return order;
+};
 
 /** The required fields of a payoff result that the announcement does not read. */
 const payoffResult: PayoffResult = {
@@ -405,8 +419,8 @@ describe("DebtSnowballCalculator", () => {
   it("hides Add a debt in the short form once there are six debts", () => {
     render(<DebtSnowballCalculator shortForm />);
     fireEvent.click(screen.getByRole("button", { name: "Change the debt details" }));
-    // Two examples plus four added makes six, the most allowed.
-    for (let i = 0; i < 4; i++) {
+    // Four examples plus two added makes six, the most allowed.
+    for (let i = 0; i < 2; i++) {
       fireEvent.click(screen.getByRole("button", { name: DEBT_SNOWBALL_COPY.add }));
     }
     expect(screen.getAllByLabelText(DEBT_SNOWBALL_COPY.balance)).toHaveLength(6);
@@ -426,17 +440,52 @@ describe("DebtSnowballCalculator", () => {
   });
 
   describe("short form (E42 section 4.4)", () => {
-    it("shows only the two example balances and the extra payment on first view", () => {
+    it("starts from four examples that the two ways clear in different orders (engine check)", () => {
+      const engine = engineStart(SHORT_FORM_STARTING_DEBTS);
+      // Month 1: every minimum is paid and the £75 extra goes to one debt. Highest rate first puts
+      // it on the store card (29.9%): £60 + £75 = £135, the loan gets its £50 minimum. Smallest
+      // balance first puts it on the personal loan (£1,500): £50 + £75 = £125, the store card £60.
+      expect(engine.avalanche.monthlySchedule[0]?.paymentsMade).toEqual({
+        d1: 145,
+        d2: 135,
+        d3: 50,
+        d4: 230,
+      });
+      expect(engine.snowball.monthlySchedule[0]?.paymentsMade).toEqual({
+        d1: 145,
+        d2: 60,
+        d3: 125,
+        d4: 230,
+      });
+      expect(clearingOrder(engine.avalanche)[0]).toBe("d2");
+      expect(clearingOrder(engine.snowball)[0]).toBe("d3");
+      expect(clearingOrder(engine.avalanche)).not.toEqual(clearingOrder(engine.snowball));
+      expect(engine.avalanche.totalInterest).toBeLessThan(engine.snowball.totalInterest);
+    });
+
+    it("shows only the four example balances and the extra payment on first view", () => {
       render(<DebtSnowballCalculator shortForm />);
       expect(screen.getByRole("group", { name: "Example debt 1: credit card" })).toBeDefined();
-      expect(screen.getByRole("group", { name: "Example debt 2: personal loan" })).toBeDefined();
-      expect(screen.getAllByLabelText("Balance")).toHaveLength(2);
+      expect(screen.getByRole("group", { name: "Example debt 2: store card" })).toBeDefined();
+      expect(screen.getByRole("group", { name: "Example debt 3: personal loan" })).toBeDefined();
+      expect(screen.getByRole("group", { name: "Example debt 4: car finance" })).toBeDefined();
+      expect(
+        screen.getAllByLabelText("Balance").map((input) => domAs(input, HTMLInputElement).value),
+      ).toEqual(["4,800", "2,000", "1,500", "7,200"]);
       expect(screen.queryByLabelText("Interest rate (APR)")).toBeNull();
       expect(screen.queryByLabelText("Minimum payment a month")).toBeNull();
       expect(extraSlider()).toBeDefined();
       expect(screen.queryByRole("button", { name: /^Edit debt/ })).toBeNull();
       expect(screen.queryByRole("button", { name: /^Remove debt/ })).toBeNull();
       expect(screen.queryByRole("button", { name: "Add a debt" })).toBeNull();
+    });
+
+    it("drops the extra payment's helper line, which the full form keeps", () => {
+      const { unmount } = render(<DebtSnowballCalculator shortForm />);
+      expect(screen.queryByText(DEBT_SNOWBALL_COPY.extraHelp)).toBeNull();
+      unmount();
+      render(<DebtSnowballCalculator />);
+      expect(screen.getByText(DEBT_SNOWBALL_COPY.extraHelp)).toBeDefined();
     });
 
     it("has no title, intro, sign-up button or details table, and writes no seed", () => {
@@ -460,14 +509,15 @@ describe("DebtSnowballCalculator", () => {
       expect(panel).not.toBeNull();
       fireEvent.click(button);
       expect(button.getAttribute("aria-expanded")).toBe("true");
-      expect(screen.getAllByLabelText("Interest rate (APR)")).toHaveLength(2);
-      expect(screen.getAllByLabelText("Minimum payment a month")).toHaveLength(2);
-      expect(screen.getAllByRole("button", { name: /^Remove debt/ })).toHaveLength(2);
+      expect(screen.getAllByLabelText("Interest rate (APR)")).toHaveLength(4);
+      expect(screen.getAllByLabelText("Minimum payment a month")).toHaveLength(4);
+      expect(screen.getAllByRole("button", { name: /^Remove debt/ })).toHaveLength(4);
       fireEvent.click(screen.getByRole("button", { name: "Add a debt" }));
-      expect(screen.getByRole("group", { name: "Debt 3" })).toBeDefined();
+      expect(screen.getByRole("group", { name: "Debt 5" })).toBeDefined();
       // With one debt left there is nothing to remove.
-      fireEvent.click(screen.getByRole("button", { name: "Remove debt 3" }));
-      fireEvent.click(screen.getByRole("button", { name: "Remove debt 2" }));
+      for (const n of [5, 4, 3, 2]) {
+        fireEvent.click(screen.getByRole("button", { name: `Remove debt ${n}` }));
+      }
       expect(screen.queryByRole("button", { name: /^Remove debt/ })).toBeNull();
       fireEvent.click(button);
       expect(screen.queryByLabelText("Interest rate (APR)")).toBeNull();
@@ -475,17 +525,18 @@ describe("DebtSnowballCalculator", () => {
 
     it("shows each way's date and interest in two equal cards, neither marked as better", () => {
       render(<DebtSnowballCalculator shortForm />);
-      const engine = engineStart();
+      const engine = engineStart(SHORT_FORM_STARTING_DEBTS);
       const cards = outcomes();
       const labels = within(screen.getByTestId("debt-snowball-outcomes"))
         .getAllByText(/first$/)
         .map((el) => el.textContent);
       expect(labels).toEqual(["Highest rate first", "Smallest balance first"]);
+      expect(engine.avalanche.debtFreeDate).not.toBe(engine.snowball.debtFreeDate);
       expect(cards.getByText(engine.avalanche.debtFreeDate)).toBeDefined();
       expect(cards.getByText(engine.snowball.debtFreeDate)).toBeDefined();
-      // Engine: £1,863.89 highest rate first, £2,130.69 smallest balance first, in whole pounds.
-      expect(cards.getByText("Estimated interest £1,864")).toBeDefined();
-      expect(cards.getByText("Estimated interest £2,131")).toBeDefined();
+      // Engine: £4,397.19 highest rate first, £4,958.58 smallest balance first, in whole pounds.
+      expect(cards.getByText("Estimated interest £4,397")).toBeDefined();
+      expect(cards.getByText("Estimated interest £4,959")).toBeDefined();
       expect(cards.queryByText(DEBT_SNOWBALL_COPY.kpiDate)).toBeNull();
       expect(toolText()).not.toMatch(/sooner|better|best|should/i);
     });

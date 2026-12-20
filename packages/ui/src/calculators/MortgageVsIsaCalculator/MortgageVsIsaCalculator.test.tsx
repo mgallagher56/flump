@@ -19,8 +19,6 @@ const explainer = () => {
   return screen.getByText(new RegExp(MORTGAGE_ISA_COPY.explainer.slice(0, 30))).textContent;
 };
 
-const line = () => screen.getByTestId("mortgage-isa-assumptions").textContent;
-
 describe("MortgageVsIsaCalculator", () => {
   it("leads with the difference between the two options, then each option, for the defaults", () => {
     render(<MortgageVsIsaCalculator />);
@@ -225,18 +223,35 @@ describe("MortgageVsIsaCalculator", () => {
   });
 
   describe("short form (E42 section 4.4)", () => {
-    it("shows balance, rate and extra a month, with the assumptions behind Change the details", () => {
+    it("shows the shared amount above two labelled groups, every slider in view, no drawer", () => {
       render(<MortgageVsIsaCalculator shortForm />);
-      expect(slider(MORTGAGE_ISA_COPY.balance)).toBeDefined();
-      expect(slider(MORTGAGE_ISA_COPY.rate)).toBeDefined();
-      expect(slider(MORTGAGE_ISA_COPY.extra)).toBeDefined();
+      const mortgage = screen.getByRole("group", { name: MORTGAGE_ISA_COPY.mortgageGroup });
+      const isa = screen.getByRole("group", { name: MORTGAGE_ISA_COPY.isaGroup });
+      expect(within(mortgage).getAllByRole("slider")).toHaveLength(3);
+      expect(within(mortgage).getByLabelText(MORTGAGE_ISA_COPY.balance)).toBeDefined();
+      expect(within(mortgage).getByLabelText(MORTGAGE_ISA_COPY.rate)).toBeDefined();
+      expect(within(mortgage).getByLabelText(MORTGAGE_ISA_COPY.term)).toBeDefined();
+      expect(within(isa).getAllByRole("slider")).toHaveLength(1);
+      expect(within(isa).getByLabelText(MORTGAGE_ISA_COPY.isaGrowth)).toBeDefined();
+      // "Extra money a month" sits in neither group, before both.
+      const extra = slider(MORTGAGE_ISA_COPY.extra);
+      expect(mortgage.contains(extra)).toBe(false);
+      expect(isa.contains(extra)).toBe(false);
+      expect(
+        extra.compareDocumentPosition(mortgage) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(mortgage.compareDocumentPosition(isa) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      // No drawer hides any of them, and the assumptions line has gone.
       expect(screen.queryByRole("button", { name: MORTGAGE_ISA_COPY.moreOptions })).toBeNull();
-      const toggle = screen.getByRole("button", { name: "Change the mortgage details" });
-      expect(toggle.getAttribute("aria-expanded")).toBe("false");
-      fireEvent.click(toggle);
-      expect(toggle.getAttribute("aria-expanded")).toBe("true");
-      expect(pill(MORTGAGE_ISA_COPY.isaGrowth)).toBeDefined();
-      expect(pill(MORTGAGE_ISA_COPY.term)).toBeDefined();
+      expect(screen.queryByRole("button", { name: "Change the mortgage details" })).toBeNull();
+      expect(toolText()).not.toContain("Assumes ISA growth");
+    });
+
+    it("keeps the full form's three sliders and its drawer", () => {
+      render(<MortgageVsIsaCalculator />);
+      expect(screen.queryByRole("group", { name: MORTGAGE_ISA_COPY.mortgageGroup })).toBeNull();
+      expect(screen.getAllByRole("slider")).toHaveLength(3);
+      expect(screen.getByRole("button", { name: MORTGAGE_ISA_COPY.moreOptions })).toBeDefined();
     });
 
     it("has no title, intro or sign-up button, and writes no seed", () => {
@@ -266,20 +281,16 @@ describe("MortgageVsIsaCalculator", () => {
       expect(outcomes().getByText("£63,039")).toBeDefined();
     });
 
-    it("states both assumptions under the result and updates them as the sliders move", () => {
+    it("recalculates as the growth and years left sliders move, with no drawer to open", () => {
       render(<MortgageVsIsaCalculator shortForm />);
-      expect(line()).toBe("Assumes ISA growth of 7% a year and 20 years left on the mortgage.");
-      fireEvent.click(screen.getByRole("button", { name: "Change the mortgage details" }));
       fireEvent.change(slider(MORTGAGE_ISA_COPY.isaGrowth), { target: { value: "5.25" } });
       fireEvent.change(slider(MORTGAGE_ISA_COPY.term), { target: { value: "1" } });
-      expect(line()).toBe("Assumes ISA growth of 5.25% a year and 1 year left on the mortgage.");
       const res = calculateMortgageVsIsa(240_000, 4.5, 1, 350, 5.25);
       expect(outcomes().getByText(pounds(res.isaGrowth))).toBeDefined();
     });
 
     it("never says better, best or should", () => {
       render(<MortgageVsIsaCalculator shortForm />);
-      fireEvent.click(screen.getByRole("button", { name: "Change the mortgage details" }));
       fireEvent.click(screen.getByRole("button", { name: MORTGAGE_ISA_COPY.explainerTitle }));
       expect(toolText()).not.toMatch(/\b(better|best|should)\b/i);
     });

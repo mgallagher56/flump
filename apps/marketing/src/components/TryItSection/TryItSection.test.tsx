@@ -11,8 +11,19 @@ const renderSection = (area: "pay" | "debt-and-borrowing") =>
     </MemoryRouter>,
   );
 
+/** Radix tabs switch on pointer down or a key press, not on a synthetic click in jsdom. */
+const choose = (name: string) => {
+  const tab = screen.getByRole("tab", { name });
+  fireEvent.pointerDown(tab, { button: 0 });
+  fireEvent.keyDown(tab, { key: "Enter", code: "Enter" });
+  return tab;
+};
+
+const DEBT_TITLE = "Two ways to pay off debts";
+const MORTGAGE_TITLE = "Stocks and Shares ISA or overpay mortgage";
+
 describe("TryItSection (D9)", () => {
-  it("on Pay: the two-slider pay rise tool, no link, and where the app does it with saved figures", () => {
+  it("on Pay: the two-slider pay rise tool, no link and no In the app line", () => {
     renderSection("pay");
     const section = screen.getByRole("region", { name: "Try it with your own numbers" });
     expect(
@@ -20,31 +31,64 @@ describe("TryItSection (D9)", () => {
     ).toBeDefined();
     expect(within(section).getAllByRole("slider")).toHaveLength(2);
     expect(within(section).queryByRole("link")).toBeNull();
-    expect(
-      within(section).getByText(
-        "In the app, the pay rise tool on the Income page uses your saved salary.",
-      ),
-    ).toBeDefined();
+    expect(within(section).queryByText(/^In the app,/)).toBeNull();
+    expect(within(section).queryByRole("tablist")).toBeNull();
   });
 
-  it("on Debt and borrowing: the two short forms under their plain names, the mortgage part last", () => {
+  it("on Debt and borrowing: one toggle, debt payoff first and shown, the mortgage one hidden", () => {
     renderSection("debt-and-borrowing");
-    const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(headings).toEqual([
-      "Two ways to pay off debts",
-      "Mortgage overpayment or ISA, compared",
+    const tablist = screen.getByRole("tablist", { name: "Choose a calculator" });
+    const tabs = within(tablist).getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Debt payoff", "ISA or overpay mortgage"]);
+    expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
+    // One calculator at a time: only the debt one is visible.
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      DEBT_TITLE,
     ]);
-    const mortgage = screen.getByRole("region", { name: "Mortgage overpayment or ISA, compared" });
+    expect(screen.queryByRole("region", { name: MORTGAGE_TITLE })).toBeNull();
+    expect(screen.getByTestId("debt-snowball-tool")).toBeDefined();
+  });
+
+  it("switches to the mortgage calculator and back, keeping one shown at a time", () => {
+    renderSection("debt-and-borrowing");
+    choose("ISA or overpay mortgage");
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      MORTGAGE_TITLE,
+    ]);
+    const mortgage = screen.getByRole("region", { name: MORTGAGE_TITLE });
     expect(within(mortgage).getByText("If you have a mortgage")).toBeDefined();
+    expect(screen.queryByRole("region", { name: DEBT_TITLE })).toBeNull();
+    choose("Debt payoff");
+    expect(screen.getByRole("region", { name: DEBT_TITLE })).toBeDefined();
+    expect(screen.queryByRole("region", { name: MORTGAGE_TITLE })).toBeNull();
+  });
+
+  it("names the two debt ways in two bullets of one sentence each, the same weight", () => {
+    renderSection("debt-and-borrowing");
+    const debts = screen.getByRole("region", { name: DEBT_TITLE });
+    const items = within(within(debts).getByRole("list")).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Highest rate first puts any extra on the debt with the highest interest rate.",
+      "Smallest balance first puts any extra on the debt with the smallest balance.",
+    ]);
+    expect(items[0]?.className).toBe(items[1]?.className);
+    expect(within(debts).queryByText(/^Highest rate first or smallest balance first:/)).toBeNull();
+  });
+
+  it("has no In the app lines, no sign-up button and no judging words", () => {
+    renderSection("debt-and-borrowing");
+    expect(screen.queryByText(/^In the app,/)).toBeNull();
+    choose("ISA or overpay mortgage");
+    expect(screen.queryByText(/^In the app,/)).toBeNull();
     // Short forms: no calculator title of their own, no sign-up button.
     expect(screen.queryByText("Debt payoff methods compared")).toBeNull();
     expect(screen.queryByRole("button", { name: /sign up/i })).toBeNull();
     expect(screen.queryByText(/better|best|should/i)).toBeNull();
   });
 
-  it("opens each short form's details on request", () => {
+  it("opens the debt short form's details on request", () => {
     renderSection("debt-and-borrowing");
-    const debts = screen.getByRole("region", { name: "Two ways to pay off debts" });
+    const debts = screen.getByRole("region", { name: DEBT_TITLE });
     const toggle = within(debts).getByRole("button", { name: "Change the debt details" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(toggle);
@@ -54,10 +98,12 @@ describe("TryItSection (D9)", () => {
 
   it("keeps one notice in each calculator and no primary button", () => {
     renderSection("debt-and-borrowing");
-    for (const name of ["Two ways to pay off debts", "Mortgage overpayment or ISA, compared"]) {
-      const region = screen.getByRole("region", { name });
-      expectPageRules(region, { projectionNotices: 1 });
-      expect(region.querySelector('[data-variant="primary"]')).toBeNull();
-    }
+    const debts = screen.getByRole("region", { name: DEBT_TITLE });
+    expectPageRules(debts, { projectionNotices: 1 });
+    expect(debts.querySelector('[data-variant="primary"]')).toBeNull();
+    choose("ISA or overpay mortgage");
+    const mortgage = screen.getByRole("region", { name: MORTGAGE_TITLE });
+    expectPageRules(mortgage, { projectionNotices: 1 });
+    expect(mortgage.querySelector('[data-variant="primary"]')).toBeNull();
   });
 });

@@ -58,28 +58,34 @@ export const Mobile: Story = {
   parameters: { viewport: { defaultViewport: "mobile1" } },
 };
 
-/** Short form on a marketing page: three sliders, the assumptions behind "Change the details". */
+/**
+ * Short form on a marketing page: "Extra money a month" first, then "Mortgage details" and "ISA
+ * details", every slider in view and no drawer.
+ */
 const shortFormPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await expect(canvas.queryByText(MORTGAGE_ISA_COPY.title)).not.toBeInTheDocument();
   await expect(
     canvas.queryByRole("button", { name: /Continue to sign up/ }),
   ).not.toBeInTheDocument();
-  const assumptions = canvas.getByTestId("mortgage-isa-assumptions");
-  await expect(assumptions).toHaveTextContent(
-    "Assumes ISA growth of 7% a year and 20 years left on the mortgage.",
-  );
+  await expect(canvas.queryByText(/Assumes ISA growth/)).not.toBeInTheDocument();
+  await expect(
+    canvas.queryByRole("button", { name: MORTGAGE_ISA_COPY.moreOptions }),
+  ).not.toBeInTheDocument();
 
-  const toggle = canvas.getByRole("button", { name: MORTGAGE_ISA_COPY.changeDetails });
-  await userEvent.click(toggle);
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  const term = canvas.getByLabelText(`${MORTGAGE_ISA_COPY.term} input`);
+  const mortgage = canvas.getByRole("group", { name: MORTGAGE_ISA_COPY.mortgageGroup });
+  const isa = canvas.getByRole("group", { name: MORTGAGE_ISA_COPY.isaGroup });
+  await expect(within(mortgage).getAllByRole("slider")).toHaveLength(3);
+  await expect(within(isa).getAllByRole("slider")).toHaveLength(1);
+  await expect(canvas.getByLabelText(MORTGAGE_ISA_COPY.extra)).toBeVisible();
+
+  const outcomes = within(canvas.getByTestId("mortgage-isa-outcomes"));
+  await expect(outcomes.getByText("£99,388")).toBeInTheDocument();
+  const term = within(mortgage).getByLabelText(`${MORTGAGE_ISA_COPY.term} input`);
   await userEvent.clear(term);
   await userEvent.type(term, "25");
   await userEvent.tab();
-  await expect(assumptions).toHaveTextContent(
-    "Assumes ISA growth of 7% a year and 25 years left on the mortgage.",
-  );
+  await expect(outcomes.queryByText("£99,388")).not.toBeInTheDocument();
 };
 
 export const ShortFormLight: Story = {

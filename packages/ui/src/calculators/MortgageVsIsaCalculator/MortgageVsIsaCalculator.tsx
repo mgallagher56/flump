@@ -22,12 +22,13 @@ import { formatMoney, Money } from "../../primitives/Money/Money";
 import { SliderField } from "../../primitives/SliderField/SliderField";
 import { ctaLabel } from "../ctaLabel";
 import {
-  mortgageIsaAssumptions,
   mortgageIsaContent,
   mortgageIsaControls,
   mortgageIsaCta,
   mortgageIsaDrawerBody,
   mortgageIsaExplainer,
+  mortgageIsaGroup,
+  mortgageIsaGroupLegend,
   mortgageIsaHeader,
   mortgageIsaIntro,
   mortgageIsaOutcomes,
@@ -63,14 +64,10 @@ export const MORTGAGE_ISA_COPY = {
     "Both are compared over the years left that you set. This does not count investing the mortgage payment once the mortgage is paid off early, charges, or early repayment limits on your mortgage.",
   controlsLabel: "Mortgage and ISA details",
   contentLabel: "Estimated interest saved and ISA growth",
-  /** Short form (E42): the drawer that holds the two assumptions. */
-  changeDetails: "Change the mortgage details",
-  /** "Assumes ISA growth of 7% a year and 20 years left on the mortgage." */
-  assumptions: (growth: string, years: number) =>
-    `Assumes ISA growth of ${growth}% a year and ${years} ${years === 1 ? "year" : "years"} left on the mortgage.`,
+  /** Short form (owner, 20 December 2026): the two labelled groups under the shared amount. */
+  mortgageGroup: "Mortgage details",
+  isaGroup: "ISA details",
 } as const;
-
-const percentFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 
 export const MORTGAGE_ISA_DEFAULT_CTA = "Continue to sign up";
 
@@ -101,10 +98,11 @@ export interface MortgageVsIsaCalculatorProps {
   /** Inside a tool page that already shows the title and description: hide this calculator's own title and intro. */
   embedded?: boolean;
   /**
-   * The short form for a marketing page (E42 section 4.4): no title, intro or button, the seed is
-   * never written, the two assumptions sit behind "Change the details" and are stated in a line
-   * under the result, and the figures read interest saved, ISA growth, then the difference.
-   * Default false.
+   * The short form for a marketing page (E42 section 4.4): no title, intro or button, and the seed
+   * is never written. "Extra money a month" comes first as the shared amount, then every slider
+   * shows in two labelled groups, "Mortgage details" (balance, rate, years left) and "ISA details"
+   * (assumed growth), with no drawer (owner, 20 December 2026). The figures read interest saved,
+   * ISA growth, then the difference. Default false.
    */
   shortForm?: boolean;
 }
@@ -163,60 +161,87 @@ export const MortgageVsIsaCalculator: FC<MortgageVsIsaCalculatorProps> = ({
     }
   };
 
-  const controls = (
+  const balanceSlider = (
+    <SliderField
+      format="currency"
+      label={MORTGAGE_ISA_COPY.balance}
+      max={MORTGAGE_ISA_LIMITS.balance.max}
+      min={MORTGAGE_ISA_LIMITS.balance.min}
+      step={MORTGAGE_ISA_LIMITS.balance.step}
+      value={balance}
+      onChange={(v) => setBalance(floorAtZero(v))}
+    />
+  );
+  const rateSlider = (
+    <SliderField
+      format="percent"
+      fractionDigits={2}
+      label={MORTGAGE_ISA_COPY.rate}
+      max={MORTGAGE_ISA_LIMITS.rate.max}
+      min={MORTGAGE_ISA_LIMITS.rate.min}
+      step={MORTGAGE_ISA_LIMITS.rate.step}
+      value={rate}
+      onChange={(v) => setRate(floorAtZero(v))}
+    />
+  );
+  const extraSlider = (
+    <SliderField
+      format="currency"
+      label={MORTGAGE_ISA_COPY.extra}
+      max={MORTGAGE_ISA_LIMITS.extra.max}
+      min={MORTGAGE_ISA_LIMITS.extra.min}
+      step={MORTGAGE_ISA_LIMITS.extra.step}
+      value={extra}
+      onChange={(v) => setExtra(floorAtZero(v))}
+    />
+  );
+  const isaGrowthSlider = (
+    <SliderField
+      format="percent"
+      fractionDigits={2}
+      label={MORTGAGE_ISA_COPY.isaGrowth}
+      max={MORTGAGE_ISA_LIMITS.isaGrowth.max}
+      min={MORTGAGE_ISA_LIMITS.isaGrowth.min}
+      step={MORTGAGE_ISA_LIMITS.isaGrowth.step}
+      value={isaGrowth}
+      onChange={(v) => setIsaGrowth(floorAtZero(v))}
+    />
+  );
+  const termSlider = (
+    <SliderField
+      label={MORTGAGE_ISA_COPY.term}
+      max={MORTGAGE_ISA_LIMITS.termYears.max}
+      min={MORTGAGE_ISA_LIMITS.termYears.min}
+      step={MORTGAGE_ISA_LIMITS.termYears.step}
+      value={termYears}
+      onChange={(v) => setTermYears(mortgageTermYears(v))}
+    />
+  );
+
+  // Short form: the shared amount, then the two labelled groups, every slider in view.
+  const controls = shortForm ? (
     <div className={mortgageIsaControls()}>
-      <SliderField
-        format="currency"
-        label={MORTGAGE_ISA_COPY.balance}
-        max={MORTGAGE_ISA_LIMITS.balance.max}
-        min={MORTGAGE_ISA_LIMITS.balance.min}
-        step={MORTGAGE_ISA_LIMITS.balance.step}
-        value={balance}
-        onChange={(v) => setBalance(floorAtZero(v))}
-      />
-      <SliderField
-        format="percent"
-        fractionDigits={2}
-        label={MORTGAGE_ISA_COPY.rate}
-        max={MORTGAGE_ISA_LIMITS.rate.max}
-        min={MORTGAGE_ISA_LIMITS.rate.min}
-        step={MORTGAGE_ISA_LIMITS.rate.step}
-        value={rate}
-        onChange={(v) => setRate(floorAtZero(v))}
-      />
-      <SliderField
-        format="currency"
-        label={MORTGAGE_ISA_COPY.extra}
-        max={MORTGAGE_ISA_LIMITS.extra.max}
-        min={MORTGAGE_ISA_LIMITS.extra.min}
-        step={MORTGAGE_ISA_LIMITS.extra.step}
-        value={extra}
-        onChange={(v) => setExtra(floorAtZero(v))}
-      />
-      <CollapsibleDrawer
-        closedLabel=""
-        openLabel=""
-        title={shortForm ? MORTGAGE_ISA_COPY.changeDetails : MORTGAGE_ISA_COPY.moreOptions}
-      >
+      {extraSlider}
+      <fieldset className={mortgageIsaGroup()}>
+        <legend className={mortgageIsaGroupLegend()}>{MORTGAGE_ISA_COPY.mortgageGroup}</legend>
+        {balanceSlider}
+        {rateSlider}
+        {termSlider}
+      </fieldset>
+      <fieldset className={mortgageIsaGroup()}>
+        <legend className={mortgageIsaGroupLegend()}>{MORTGAGE_ISA_COPY.isaGroup}</legend>
+        {isaGrowthSlider}
+      </fieldset>
+    </div>
+  ) : (
+    <div className={mortgageIsaControls()}>
+      {balanceSlider}
+      {rateSlider}
+      {extraSlider}
+      <CollapsibleDrawer closedLabel="" openLabel="" title={MORTGAGE_ISA_COPY.moreOptions}>
         <div className={mortgageIsaDrawerBody()}>
-          <SliderField
-            format="percent"
-            fractionDigits={2}
-            label={MORTGAGE_ISA_COPY.isaGrowth}
-            max={MORTGAGE_ISA_LIMITS.isaGrowth.max}
-            min={MORTGAGE_ISA_LIMITS.isaGrowth.min}
-            step={MORTGAGE_ISA_LIMITS.isaGrowth.step}
-            value={isaGrowth}
-            onChange={(v) => setIsaGrowth(floorAtZero(v))}
-          />
-          <SliderField
-            label={MORTGAGE_ISA_COPY.term}
-            max={MORTGAGE_ISA_LIMITS.termYears.max}
-            min={MORTGAGE_ISA_LIMITS.termYears.min}
-            step={MORTGAGE_ISA_LIMITS.termYears.step}
-            value={termYears}
-            onChange={(v) => setTermYears(mortgageTermYears(v))}
-          />
+          {isaGrowthSlider}
+          {termSlider}
         </div>
       </CollapsibleDrawer>
     </div>
@@ -260,11 +285,7 @@ export const MortgageVsIsaCalculator: FC<MortgageVsIsaCalculatorProps> = ({
         {shortForm ? differenceCard : null}
       </div>
 
-      {shortForm ? (
-        <p className={mortgageIsaAssumptions()} data-testid="mortgage-isa-assumptions">
-          {MORTGAGE_ISA_COPY.assumptions(percentFormat.format(isaGrowth), termYears)}
-        </p>
-      ) : (
+      {shortForm ? null : (
         <Button className={mortgageIsaCta()} size="md" variant="primary" onClick={handleSave}>
           {ctaLabel(ctaText)} <Icon icon={ArrowRight} size="sm" />
         </Button>

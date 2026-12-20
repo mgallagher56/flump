@@ -49,22 +49,32 @@ const defaultPlay: Story["play"] = async ({ canvasElement }) => {
 /** The quiet `note` style: secondary text, small info icon, top hairline, no fill. */
 export const Default: Story = { play: defaultPlay };
 
-/** One tap on "About these estimates" shows the rest of the wording, inline. */
-export const Expanded: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const more = canvas.getByRole("button", { name: "About these estimates" });
-    await userEvent.click(more);
-    await expect(more).toHaveAttribute("aria-expanded", "true");
-    // The rest of the wording sits in the region the button controls, after the short line.
-    const rest = canvasElement.querySelector(
-      `#${CSS.escape(more.getAttribute("aria-controls") ?? "")}`,
-    );
-    await expect(rest).toHaveTextContent(PROJECTION_NOTICE_REST);
-    const note = canvas.getByRole("note", { name: "Guidance, not advice" });
-    await expect(note.textContent?.startsWith(PROJECTION_NOTICE_SHORT_TEXT)).toBe(true);
-  },
+/**
+ * One tap on "About these estimates" shows the rest of the wording below it. The control is an
+ * expander, drawn as the quiet drawer's outline pill with a chevron that turns, not as a link.
+ */
+const expandedPlay: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const more = canvas.getByRole("button", { name: "About these estimates" });
+  // The pill has a border and no underline, like every other expander.
+  await expect(getComputedStyle(more).textDecorationLine).toBe("none");
+  await expect(getComputedStyle(more).borderTopStyle).toBe("solid");
+  const chevron = more.querySelector<HTMLElement>('[aria-hidden="true"]');
+  await expect(chevron).not.toBeNull();
+  await userEvent.click(more);
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+  // The rest of the wording sits in the region the button controls, after the short line.
+  const rest = canvasElement.querySelector(
+    `#${CSS.escape(more.getAttribute("aria-controls") ?? "")}`,
+  );
+  await expect(rest).toHaveTextContent(PROJECTION_NOTICE_REST);
+  const note = canvas.getByRole("note", { name: "Guidance, not advice" });
+  await expect(note.textContent?.startsWith(PROJECTION_NOTICE_SHORT_TEXT)).toBe(true);
 };
+
+export const Expanded: Story = { play: expandedPlay };
+
+export const ExpandedDark: Story = { globals: { theme: "dark" }, play: expandedPlay };
 
 export const Dark: Story = { globals: { theme: "dark" }, play: defaultPlay };
 
