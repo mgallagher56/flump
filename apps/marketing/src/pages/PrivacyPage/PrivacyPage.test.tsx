@@ -67,13 +67,22 @@ describe("PrivacyPage", () => {
       "Messages you send us",
       "Notes you send from the app",
       "Flump Plus and payments",
+      "Emails about changes to our terms or this notice",
       "What we do not hold",
     ]);
     // Nine groups of data, each with its own "Lawful basis:" sentence, and a second one in
     // "Security records" for the record of which terms were agreed to (privacy notice 0.2). The
     // group for the questions after a check-in went with them (privacy notice 0.5); "Send
-    // feedback" notes came in privacy notice 0.8, Flump Plus and payments in 0.9.
-    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(11);
+    // feedback" notes came in privacy notice 0.8, Flump Plus and payments in 0.9 (one basis for
+    // Stripe plans and one for phone purchases) with the emails about changes.
+    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(12);
+    // The emails about changes give two bases, one for the terms and one for this notice.
+    expect(what.textContent).toContain(
+      "Lawful basis for emails about our terms: our contract with you",
+    );
+    expect(what.textContent).toContain(
+      "Lawful basis for emails about this notice: our legitimate interests",
+    );
     expect(what.textContent).not.toMatch(/questions after a check-in|feel worse|does people good/);
     expect(what.textContent).toContain(
       "Lawful basis: our legitimate interest in keeping a record of the agreement between us.",
@@ -151,16 +160,25 @@ describe("PrivacyPage", () => {
       "We may write our own summary of a note in our list of planned work. We keep that list on GitHub (GitHub, Inc., a US company) and may later keep it on a public board. The summary does not use your words and leaves out your name, your email address and anything else that identifies you.",
     );
     const rights = sectionText("Your rights");
-    expect(rights).toContain("invite records and notes you send from the app.");
+    expect(rights).toContain(
+      "invite records, notes you send from the app and emails about this notice.",
+    );
   });
 
   it("names each provider and its country, and says data leaves the UK", () => {
     renderPage();
     const sharing = sectionText("Who we share data with");
-    for (const provider of ["Railway Corporation", "WorkOS, Inc.", "Functional Software, Inc."]) {
+    for (const provider of [
+      "Railway Corporation",
+      "WorkOS, Inc.",
+      "Functional Software, Inc.",
+      "Resend, Inc.",
+      "RevenueCat, Inc.",
+    ]) {
       expect(sharing).toContain(provider);
     }
-    expect((sharing.match(/a US company/g) ?? []).length).toBe(3);
+    expect((sharing.match(/a US company/g) ?? []).length).toBe(5);
+    expect(sectionText("Where your data is kept")).toContain("all five providers above");
     const where = sectionText("Where your data is kept");
     expect(where).toContain("So your data leaves the UK.");
     expect(where).toContain("UK-US data bridge");

@@ -105,7 +105,7 @@ describe("TermsPage", () => {
   it("says deleting the account ends Flump Plus, as the Stripe clean-up does", () => {
     renderPage();
     expect(sectionText("Ending your account")).toContain(
-      "deleting your account cancels any subscription straight away and ends Flump Plus, including lifetime.",
+      "deleting your account ends it, including lifetime. We cancel a subscription bought on the web straight away. You cancel one bought in our phone app in the store.",
     );
   });
 
