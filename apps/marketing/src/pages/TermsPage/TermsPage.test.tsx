@@ -169,6 +169,17 @@ describe("TermsPage", () => {
     expect(sectionText("Changes to these terms")).toContain("at least 14 days before it applies");
   });
 
+  it("refunds only the unused part of an annual payment if Flump ends an account without fault or closes (owner, 20 December 2026)", () => {
+    renderPage();
+    const ending = sectionText("Ending your account");
+    expect(ending).toContain(
+      "If you paid for a year, we refund the part of that year you have not used.",
+    );
+    expect(ending).toContain(
+      "Lifetime ends with no refund. If Flump closes, that is because lifetime lasts only for as long as Flump runs.",
+    );
+  });
+
   it("leaves a consumer free to use the courts where they live", () => {
     renderPage();
     expect(sectionText("Complaints and disputes")).toContain(
