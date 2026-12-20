@@ -57,7 +57,7 @@ export type PurchaseOutcome =
   /** Waiting on the store (Ask to Buy, a slow payment method). */
   | { kind: "pending" }
   | { kind: "failed" }
-  /** No SDK key in this build, or nobody signed in yet. */
+  /** No SDK key in this build, nobody signed in, or RevenueCat still refuses the sign-in. */
   | { kind: "unavailable" };
 
 /**
@@ -100,7 +100,10 @@ export function createPlusPurchases<Pkg>(deps: {
 }): PlusPurchases<Pkg> {
   const apiKey = revenueCatApiKey(deps.os, deps.source);
   let configured = false;
+  /** The Flump user RevenueCat has confirmed. */
   let userId: string | null = null;
+  /** The Flump user signed in now, kept so a failed `logIn` can be tried again before buying. */
+  let wantedUserId: string | null = null;
 
   const configure = (): boolean => {
     if (!apiKey) {
@@ -113,18 +116,46 @@ export function createPlusPurchases<Pkg>(deps: {
     return true;
   };
 
+  const logIn = async (flumpUserId: string): Promise<void> => {
+    if (!configure()) {
+      return;
+    }
+    wantedUserId = flumpUserId;
+    if (userId === flumpUserId) {
+      return;
+    }
+    await deps.sdk.logIn(flumpUserId);
+    if (wantedUserId === flumpUserId) {
+      userId = flumpUserId;
+    }
+  };
+
+  /**
+   * True once RevenueCat knows this phone as the signed-in Flump user, never an earlier one. A
+   * `logIn` that failed at sign-in (no network, a store hiccup) is tried again here, so buying
+   * recovers without a restart.
+   */
+  const ensureIdentity = async (): Promise<boolean> => {
+    if (!configure()) {
+      return false;
+    }
+    if (wantedUserId !== null && userId !== wantedUserId) {
+      try {
+        await logIn(wantedUserId);
+      } catch {
+        return false;
+      }
+    }
+    return userId !== null && userId === wantedUserId;
+  };
+
   return {
     configure,
     isAvailable: () => apiKey !== null,
     currentUserId: () => userId,
-    async logIn(flumpUserId) {
-      if (!configure() || userId === flumpUserId) {
-        return;
-      }
-      await deps.sdk.logIn(flumpUserId);
-      userId = flumpUserId;
-    },
+    logIn,
     async logOut() {
+      wantedUserId = null;
       if (!configured || userId === null) {
         return;
       }
@@ -143,7 +174,7 @@ export function createPlusPurchases<Pkg>(deps: {
       return offerings.current?.availablePackages ?? [];
     },
     async purchase(pkg) {
-      if (!configure() || userId === null) {
+      if (!(await ensureIdentity())) {
         return { kind: "unavailable" };
       }
       try {
@@ -160,7 +191,7 @@ export function createPlusPurchases<Pkg>(deps: {
       }
     },
     async restorePurchases() {
-      if (!configure() || userId === null) {
+      if (!(await ensureIdentity())) {
         return false;
       }
       try {

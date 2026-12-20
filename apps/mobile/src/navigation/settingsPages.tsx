@@ -1,3 +1,4 @@
+import type { EntitlementsResponse } from "@flump/api-contract";
 import { router } from "expo-router";
 import { PlanAction } from "../components/PlanAction/PlanAction";
 import { usePlusPurchase } from "../features/plus/usePlusPurchase";
@@ -61,15 +62,23 @@ export function PreferencesSettingsPage({ focus }: Pick<SettingsPreferencesProps
  */
 export function SecuritySettingsPage() {
   const shell = useShell();
-  const store = usePlusPurchase();
   return (
     <SettingsSecurity
       offline={shell.offline}
       changePassword={webLink(shell, SECURITY_SETTINGS_WEB_ROUTE)}
       onOpenConnectAi={openConnectAi}
-      planAction={(entitlements) => <PlanAction entitlements={entitlements} store={store} />}
+      planAction={(entitlements) => <StorePlanAction entitlements={entitlements} />}
     />
   );
+}
+
+/**
+ * `PlanAction` on the app's store. The store's offering is read only here, so only once "Your
+ * plan" shows a read plan: never while the `plus` area is closed or the plan is still loading.
+ */
+function StorePlanAction({ entitlements }: { entitlements: EntitlementsResponse }) {
+  const store = usePlusPurchase();
+  return <PlanAction entitlements={entitlements} store={store} />;
 }
 
 /** Data: download, delete your financial data, delete your account, each on a page of its own. */

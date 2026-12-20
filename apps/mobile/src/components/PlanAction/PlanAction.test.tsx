@@ -176,6 +176,24 @@ describe("PlanAction", () => {
       expect(screen.queryByTestId("plan-action-notice")).toBeNull();
     });
 
+    it("says the store is not ready when it refuses to buy yet, and clears it on the next try", async () => {
+      const purchase = jest
+        .fn(async (): Promise<PurchaseOutcome> => ({ kind: "cancelled" }))
+        .mockResolvedValueOnce({ kind: "unavailable" });
+      const plus = fakePlus({ purchase });
+      const { reads } = await showWired(plus);
+      const user = userEvent.setup();
+      await user.press(screen.getByRole("button", { name: "Buy Flump Plus annual" }));
+      expect(await screen.findByTestId("plan-action-problem")).toHaveTextContent(
+        "The store is not ready. Try again in a moment.",
+      );
+      expect(screen.queryByTestId("plan-action-notice")).toBeNull();
+      expect(reads()).toBe(1);
+      await user.press(screen.getByRole("button", { name: "Buy Flump Plus annual" }));
+      await waitFor(() => expect(screen.queryByTestId("plan-action-problem")).toBeNull());
+      expect(purchase).toHaveBeenCalledTimes(2);
+    });
+
     it("marks the pressed plan busy and holds the others while the store sheet is open", async () => {
       const sheet: OpenStoreSheet = {};
       const purchase = jest.fn(
@@ -224,13 +242,30 @@ describe("PlanAction", () => {
     });
   });
 
-  it("draws nothing in a build without a RevenueCat key, on Flump or on Plus", async () => {
+  it("offers no store controls in a build without a RevenueCat key, on Flump or store Plus", async () => {
     await show(states.noStore);
     expect(screen.queryByTestId("plan-action")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
     await show({ ...states.appStore, store: states.noStore.store });
     expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByTestId("plan-action-other-store")).toBeNull();
   });
+
+  it.each([
+    [
+      "stripe",
+      "You pay for Flump Plus on the website. To cancel or change plan, use Manage subscription in Settings there.",
+    ],
+    ["manual", "Your Flump Plus is managed on the website."],
+  ] as const)(
+    "still says Plus from %s is managed on the website without a RevenueCat key",
+    async (state, line) => {
+      await show({ ...states[state], store: states.noStore.store });
+      expect(screen.getByTestId("plan-action-web")).toHaveTextContent(line);
+      expect(screen.queryByRole("button")).toBeNull();
+      expect(screen.queryByRole("link")).toBeNull();
+    },
+  );
 
   describe("on Flump Plus", () => {
     it.each([
