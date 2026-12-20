@@ -60,6 +60,7 @@ export {
   getFirstUnsupportedUkTaxYear,
   getLatestSupportedUkTaxYear,
   getUkCalendarDate,
+  getUkClockHour,
   getUkTaxYearContext,
   getUkTaxYearForDate,
   isProvisionalUkTaxYear,

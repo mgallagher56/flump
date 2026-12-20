@@ -51,3 +51,17 @@ describe("UK calendar date whatever the server's time zone", () => {
     expect(m.getCurrentUkTaxYear()).toBe("2026/27");
   });
 });
+
+describe("UK clock hour whatever the server's time zone", () => {
+  it("reads GMT in winter and BST in summer, never the server's own clock", async () => {
+    const m = await loadUnder("Pacific/Kiritimati");
+    // 08:59 UTC on 15 January 2026 is 08:59 GMT in London (22:59 in Kiritimati): hour 8.
+    expect(m.getUkClockHour(new Date("2026-01-15T08:59:00Z"))).toBe(8);
+    // 09:00 UTC on 15 January is 09:00 GMT: hour 9.
+    expect(m.getUkClockHour(new Date("2026-01-15T09:00:00Z"))).toBe(9);
+    // 08:00 UTC on 15 July 2026 is 09:00 BST (UTC+1): hour 9.
+    expect(m.getUkClockHour(new Date("2026-07-15T08:00:00Z"))).toBe(9);
+    // 23:30 UTC on 15 July is 00:30 BST on 16 July: hour 0, not 24.
+    expect(m.getUkClockHour(new Date("2026-07-15T23:30:00Z"))).toBe(0);
+  });
+});

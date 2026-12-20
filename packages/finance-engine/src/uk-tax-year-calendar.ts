@@ -74,6 +74,17 @@ export function getUkCalendarDate(now: Date): string {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
+const londonHour = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/London",
+  hour: "2-digit",
+  hourCycle: "h23",
+});
+
+/** The hour (0 to 23) on the UK clock at the given instant: GMT in winter, BST in summer. */
+export function getUkClockHour(now: Date): number {
+  return Number(londonHour.format(now));
+}
+
 /**
  * The year, month and day numbers of `getUkCalendarDate(now)`, split on "-" as `Number` reads
  * them. That date is built as "year-month-day", so the split always has at least three parts and

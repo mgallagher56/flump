@@ -1,10 +1,8 @@
-import type { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   CHECK_IN_REMINDER_LOCK_KEY,
   CheckInReminderScheduler,
   inSendingWindow,
-  londonHour,
 } from "./check-in-reminder.scheduler";
 import type { CheckInReminderRunReport } from "./check-in-reminder.sender";
 
@@ -29,7 +27,7 @@ function harness(locked: boolean) {
     release: vi.fn(async () => undefined),
     query,
   };
-  const dataSource = { createQueryRunner: () => runner } as unknown as DataSource;
+  const dataSource = { createQueryRunner: () => runner };
   const run = vi.fn(async () => ({ ...empty, sent: 1 }));
   const scheduler = new CheckInReminderScheduler(dataSource, { run }, { configured: true });
   return { scheduler, run, runner, query };
@@ -49,10 +47,6 @@ describe("sending window (Europe/London)", () => {
     ["2026-06-15T19:00:00Z", false],
   ])("%s is in the window: %s", (iso, expected) => {
     expect(inSendingWindow(new Date(iso))).toBe(expected);
-  });
-
-  it("reads midnight as hour 0, not 24", () => {
-    expect(londonHour(new Date("2026-12-20T00:30:00Z"))).toBe(0);
   });
 });
 
@@ -108,9 +102,13 @@ describe("CheckInReminderScheduler.check", () => {
 
   it("does nothing while the mailer is not set up, even with the switch on", async () => {
     const { run } = harness(true);
-    const runner = { connect: vi.fn(), release: vi.fn(), query: vi.fn() };
+    const runner = {
+      connect: vi.fn(async () => undefined),
+      release: vi.fn(async () => undefined),
+      query: vi.fn(async () => []),
+    };
     const scheduler = new CheckInReminderScheduler(
-      { createQueryRunner: () => runner } as unknown as DataSource,
+      { createQueryRunner: () => runner },
       { run },
       { configured: false },
     );
