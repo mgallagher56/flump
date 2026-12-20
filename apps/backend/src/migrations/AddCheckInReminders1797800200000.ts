@@ -8,8 +8,9 @@ import { takeMigrationLock } from "../config/migration-lock";
  *
  * - `check_in_reminder_consents`: one row per person, their opt-in (D12) with when they consented
  *   and to which wording version, or when and where they opted out (`settings` or `email_link`).
- *   `unsubscribe_token` is the email link's secret, 32 random bytes base64url, new on each opt-in,
- *   kept as it is (it can only turn reminders off) under a unique index.
+ *   `unsubscribe_token` is the email link's secret, 32 random bytes base64url, made on the first
+ *   opt-in and kept after it, so a sent email's link keeps working (it can only turn reminders
+ *   off), under a unique index.
  * - `check_in_reminder_sends`: one row per person and Europe/London month, claimed before the send
  *   and closed with an outcome (`sent`, `no_address`, `address_rejected`) after it, so nobody gets
  *   two reminders in a month. No address is stored.

@@ -18,8 +18,8 @@ import { checkInReminderEmail } from "./check-in-reminder-email";
 
 /**
  * One run's limits. Resend allows 2 requests a second by default, so sends are at least 600 ms
- * apart; a run sends at most 200 emails (about two minutes) and the next run, 15 minutes later,
- * carries on. People are read 100 at a time while looking for the next one due.
+ * apart; a run makes at most 200 attempts (about two minutes), failed ones included, and the next
+ * run, 15 minutes later, carries on after the last person tried. People are read 100 at a time while looking for the next one due.
  */
 export const CHECK_IN_REMINDER_LIMITS = {
   sendsPerRun: 200,
@@ -125,7 +125,19 @@ export class CheckInReminderSender {
     @Inject(CHECK_IN_REMINDER_CLOCK) private readonly clock: CheckInReminderClock,
   ) {}
 
-  async run(now: Date): Promise<CheckInReminderRunReport> {
+  /**
+   * Where the last run stopped, for the month it ran in: the last person it finished with. The
+   * next run starts after them and comes round to the start, so people whose attempts keep failing
+   * (a failed lookup or claim) use up one run's cap at most once a lap and never hold back those
+   * after them. Kept in memory on this instance: a restart, or a run on another instance, starts
+   * from the first person again, which is safe (a closed row is never tried again).
+   */
+  private resume: { month: string; after: string } | null = null;
+
+  async run(
+    now: Date,
+    limits: { sendsPerRun: number; pageSize: number } = CHECK_IN_REMINDER_LIMITS,
+  ): Promise<CheckInReminderRunReport> {
     const report: CheckInReminderRunReport = {
       sent: 0,
       noAddress: 0,
@@ -140,64 +152,59 @@ export class CheckInReminderSender {
     }
     const today = londonDate(now);
     const month = today.slice(0, 7);
-    let after = "";
+    const start = this.resume?.month === month ? this.resume.after : "";
+    // From after where the last run stopped to the end, then from the first person up to there.
+    const laps: Array<{ from: string; upTo: string | null }> =
+      start === ""
+        ? [{ from: "", upTo: null }]
+        : [
+            { from: start, upTo: null },
+            { from: "", upTo: start },
+          ];
     let attempts = 0;
-    for (;;) {
-      const page = parseRows(
-        "checkInReminders.candidates",
-        CandidateRow,
-        await this.dataSource.query(CANDIDATES, [
-          month,
-          today,
-          after,
-          CHECK_IN_REMINDER_LIMITS.pageSize,
-        ]),
-      );
-      for (const person of page) {
-        after = person.user_id;
-        // The engine's rule: the chosen day (null is the 1st), or the month's last day if shorter.
-        if (today < checkInDateForMonth(month, person.check_in_day)) {
-          continue;
-        }
-        if (attempts >= CHECK_IN_REMINDER_LIMITS.sendsPerRun) {
-          return report;
-        }
-        if (!(await this.checkInOpen(person.user_id, report))) {
-          continue;
-        }
-        if (attempts > 0) {
-          await this.clock.sleep(CHECK_IN_REMINDER_LIMITS.sendIntervalMs);
-        }
-        const outcome = await this.sendOne(person, month, webOrigin, report);
-        if (outcome === "skipped") {
-          continue;
-        }
-        attempts += 1;
-        switch (outcome) {
-          case "sent":
-            report.sent += 1;
-            break;
-          case "no_address":
-            report.noAddress += 1;
-            break;
-          case "address_rejected":
-            report.addressRejected += 1;
-            break;
-          case "failed":
-            report.failed += 1;
-            break;
-          case "rate_limited":
-          case "refused":
-            // Slow down, or every send would be refused: stop; the claim stays open for later.
-            report.failed += 1;
-            report.stopped = outcome === "refused" ? "mail_rejected" : "rate_limited";
+    for (const { from, upTo } of laps) {
+      let after = from;
+      for (;;) {
+        const page = parseRows(
+          "checkInReminders.candidates",
+          CandidateRow,
+          await this.dataSource.query(CANDIDATES, [month, today, after, limits.pageSize]),
+        );
+        for (const person of page) {
+          // The second lap ends with the person the last run stopped after, so everyone is seen once.
+          if (upTo !== null && person.user_id > upTo) {
             return report;
+          }
+          after = person.user_id;
+          // The engine's rule: the chosen day (null is the 1st), or the month's last day if shorter.
+          if (today >= checkInDateForMonth(month, person.check_in_day)) {
+            // Every attempt counts, a failed one too, so a run's work stays bounded; the resume
+            // point moves past it, so the next run goes on to the people after it.
+            if (attempts >= limits.sendsPerRun) {
+              return report;
+            }
+            if (await this.checkInOpen(person.user_id, report)) {
+              if (attempts > 0) {
+                await this.clock.sleep(CHECK_IN_REMINDER_LIMITS.sendIntervalMs);
+              }
+              const outcome = await this.sendOne(person, month, webOrigin, report);
+              if (outcome !== "skipped") {
+                attempts += 1;
+              }
+              if (tally(report, outcome) === "stop") {
+                // This person is tried first next time.
+                return report;
+              }
+            }
+          }
+          this.resume = { month, after: person.user_id };
         }
-      }
-      if (page.length < CHECK_IN_REMINDER_LIMITS.pageSize) {
-        return report;
+        if (page.length < limits.pageSize) {
+          break;
+        }
       }
     }
+    return report;
   }
 
   /** The check-in area is open to the person: no email about a check-in they cannot open. */
@@ -342,6 +349,32 @@ export class CheckInReminderSender {
        WHERE "user_id" = $1 AND "month" = $2 AND "outcome" IS NULL`,
       [userId, month, outcome],
     );
+  }
+}
+
+/** Counts an outcome in the report; "stop" when the provider says to stop the run. */
+function tally(report: CheckInReminderRunReport, outcome: Outcome): "next" | "stop" {
+  switch (outcome) {
+    case "skipped":
+      return "next";
+    case "sent":
+      report.sent += 1;
+      return "next";
+    case "no_address":
+      report.noAddress += 1;
+      return "next";
+    case "address_rejected":
+      report.addressRejected += 1;
+      return "next";
+    case "failed":
+      report.failed += 1;
+      return "next";
+    case "rate_limited":
+    case "refused":
+      // Slow down, or every send would be refused: stop; the claim stays open for later.
+      report.failed += 1;
+      report.stopped = outcome === "refused" ? "mail_rejected" : "rate_limited";
+      return "stop";
   }
 }
 

@@ -98,7 +98,9 @@ describe("isOneClickUnsubscribe", () => {
       FORM,
       "https://app.flump.test/email/unsubscribe/x?token=abc",
     ],
-    ["the .data route", "POST", FORM, "https://app.flump.test/email/unsubscribe.data?token=abc"],
+    // Only as a raw URL: React Router strips ".data" before the middleware calls this, so a real
+    // .data POST to the page arrives as the page's own path (middleware.server.test.ts).
+    ["a raw .data path", "POST", FORM, "https://app.flump.test/email/unsubscribe.data?token=abc"],
     ["no token", "POST", FORM, "https://app.flump.test/email/unsubscribe"],
     ["an empty token", "POST", FORM, "https://app.flump.test/email/unsubscribe?token="],
     ["a JSON body", "POST", { "content-type": "application/json" }, URL_WITH_TOKEN],

@@ -272,6 +272,38 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(mailer.sent.map((m) => m.to)).toEqual([`${B}@example.invalid`]);
     });
 
+    it("people whose attempts keep failing do not hold back those after them: the next run goes on after where the cap stopped", async () => {
+      const D = user("d");
+      for (const id of [A, B, C, D]) {
+        await optIn(id);
+      }
+      identity.emails.set(D, `${D}@example.invalid`);
+      // A's and B's lookups always fail.
+      const lookup = identity.getUserContact.bind(identity);
+      vi.spyOn(identity, "getUserContact").mockImplementation(async (userId) => {
+        if (userId === A || userId === B) {
+          throw new Error("lookup failed");
+        }
+        return lookup(userId);
+      });
+      const limits = { sendsPerRun: 2, pageSize: 2 };
+
+      // The first run's two attempts go to A and B, and both fail.
+      expect(await sender.run(NOW, limits)).toMatchObject({ sent: 0, failed: 2 });
+      expect(mailer.sent).toEqual([]);
+
+      // The next run starts after B, so C and D are emailed, not A and B again.
+      expect(await sender.run(NOW, limits)).toMatchObject({ sent: 2, failed: 0 });
+      expect(mailer.sent.map((m) => m.to)).toEqual([C, D].map((id) => `${id}@example.invalid`));
+
+      // Then it comes round to A and B again, still open to retry.
+      expect(await sender.run(NOW, limits)).toMatchObject({ sent: 0, failed: 2 });
+      expect(await sendRows()).toEqual([
+        [C, "2026-12", "sent"],
+        [D, "2026-12", "sent"],
+      ]);
+    });
+
     it("waits between sends to keep to the provider's rate", async () => {
       await optIn(A);
       await optIn(B);

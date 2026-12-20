@@ -38,8 +38,8 @@ export function unsubscribeUrl(webOrigin: string, token: string): string {
  * The monthly check-in reminder (E30 PR3): plain en-GB, plain text with the same words as simple
  * HTML. It carries no figures and no account data (D12), and no streak or "overdue" wording (D11).
  * Every person gets the same words apart from the unsubscribe link, which also goes in the
- * `List-Unsubscribe` header with RFC 8058's one-click `List-Unsubscribe-Post`. The copy waits on
- * an independent sign-off.
+ * `List-Unsubscribe` header with RFC 8058's one-click `List-Unsubscribe-Post`. The copy is signed
+ * off (Fable decider, 20 Dec 2026).
  */
 export function checkInReminderEmail({
   month,
@@ -51,14 +51,15 @@ export function checkInReminderEmail({
   const when = longMonth(month);
   const footer = companyLine(Number(month.slice(0, 4)));
 
-  const body = `It is your check-in day. When you have a few minutes, open Flump to update your balances for ${when}.`;
+  const body = `Your monthly check-in is ready. When you have a few minutes, open Flump to update your balances for ${when}.`;
   const why = "You get this email because you turned on check-in reminders.";
   const settings = "You can also turn them off in Settings.";
 
   const text = [
     body,
     `Open your check-in: ${checkInUrl}`,
-    `${why} Stop these emails: ${stopUrl}. ${settings}`,
+    // The link alone on its line, no full stop touching it, so a mail client links all of it.
+    `${why} Stop these emails:\n${stopUrl}\n${settings}`,
     `--\n${footer}\n`,
   ].join("\n\n");
   const html = [

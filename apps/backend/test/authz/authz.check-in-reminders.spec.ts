@@ -7,6 +7,7 @@ import {
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { InMemoryMailer, MAILER } from "../../src/mail/mailer";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
+import { must } from "../../src/testing/must";
 import { parseBody } from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
 import { bootAuthzHarness, truncateAll, USER_A, USER_B } from "./support";
@@ -181,12 +182,49 @@ describe.skipIf(dbMode === "skip")("authz: check-in reminders (real Postgres)", 
         .status,
     ).toBe(204);
 
-    // Turning on again makes a new token, so the old link no longer works.
+    // Turning on again keeps the token, so the link in an email already sent still works.
     await h.call("put", "/check-in-reminders", h.tokens.a, optIn);
-    const fresh = (await consentRows()).find((r) => r.user_id === USER_A)?.token;
-    expect(fresh).not.toBe(tokenA);
+    const again = (await consentRows()).find((r) => r.user_id === USER_A);
+    expect(again).toMatchObject({ opted_in: true, opt_out_source: null, token: tokenA });
     await h.call("post", "/check-in-reminders/unsubscribe", undefined, { token: tokenA });
-    expect((await consentRows()).find((r) => r.user_id === USER_A)?.opted_in).toBe(true);
+    expect((await consentRows()).find((r) => r.user_id === USER_A)).toMatchObject({
+      opted_in: false,
+      opt_out_source: "email_link",
+    });
     exercised.add("POST /check-in-reminders/unsubscribe:public");
+  });
+
+  it("a repeat opt-in changes nothing; off then on records a new consent time and keeps the token", async () => {
+    const consent = async () =>
+      (
+        await h.dataSource.query<
+          Array<{ consented_at: Date; opted_out_at: Date | null; token: string; version: string }>
+        >(
+          `SELECT "consented_at", "opted_out_at", "unsubscribe_token" AS "token",
+             "consent_version" AS "version"
+           FROM "check_in_reminder_consents" WHERE "user_id" = $1`,
+          [USER_A],
+        )
+      )[0];
+    await h.call("put", "/check-in-reminders", h.tokens.a, optIn);
+    // Backdate the consent, so a rewrite would show.
+    await h.dataSource.query(
+      `UPDATE "check_in_reminder_consents" SET "consented_at" = '2026-01-01T00:00:00Z' WHERE "user_id" = $1`,
+      [USER_A],
+    );
+    const first = await consent();
+
+    const repeat = await h.call("put", "/check-in-reminders", h.tokens.a, optIn);
+    expect(repeat.status).toBe(200);
+    expect(await consent()).toEqual(first);
+
+    await h.call("put", "/check-in-reminders", h.tokens.a, { optedIn: false });
+    expect((await consent())?.opted_out_at).not.toBeNull();
+    await h.call("put", "/check-in-reminders", h.tokens.a, optIn);
+    const back = await consent();
+    expect(back?.token).toBe(first?.token);
+    expect(back?.opted_out_at).toBeNull();
+    expect(back?.version).toBe(CHECK_IN_REMINDER_CONSENT.version);
+    expect(back?.consented_at.getTime()).toBeGreaterThan(must(first).consented_at.getTime());
   });
 });

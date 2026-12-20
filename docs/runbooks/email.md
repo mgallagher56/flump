@@ -32,7 +32,7 @@ Each person gets one email per version. A repeated or interrupted send skips eve
 
 ## 3. Monthly check-in reminders (off until the owner turns them on)
 
-People who turn on "Email me a reminder" in Settings get one email a month on their check-in day, if they have not done that month's check-in yet (E30 PR3). The email has no figures in it, and has a one-click unsubscribe link and the `List-Unsubscribe` and `List-Unsubscribe-Post` headers (RFC 8058). Opting in never sends an email the same day.
+People who turn on "Email me a reminder" in Settings get one email a month, on or after their check-in day, if they have not done that month's check-in yet (E30 PR3). The email has no figures in it, and has a one-click unsubscribe link and the `List-Unsubscribe` and `List-Unsubscribe-Post` headers (RFC 8058). Opting in never sends an email the same day.
 
 Reminders are off unless both are true:
 
@@ -44,7 +44,7 @@ Reminders are off unless both are true:
 This switch honours E30 O2: no reminders until the PECR opinion lands. Before turning it on, check:
 
 1. The PECR opinion on reminder emails has landed and allows them, including for existing beta users who opt in.
-2. The switch wording and the email wording have their independent copy sign-off (`CHECK_IN_REMINDER_CONSENT` in `packages/api-contract/src/domains/check-in-reminders.ts`, and `check-in-reminder-email.ts`). A change to the switch wording needs a new consent version.
+2. The switch wording and the email wording have their independent copy sign-off (given by the Fable decider, 20 December 2026: `CHECK_IN_REMINDER_CONSENT` in `packages/api-contract/src/domains/check-in-reminders.ts`, and `check-in-reminder-email.ts`). A change to the switch wording needs a new consent version.
 3. The privacy notice names check-in reminder emails and the consent record (docs/legal/data-map.md).
 4. Resend's domain is verified and a legal change notice has been sent successfully, so the key and domain are known to work.
 5. `WEB_ORIGIN` is set, and `https://<web origin>/email/unsubscribe` opens.

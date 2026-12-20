@@ -82,16 +82,20 @@ export class CheckInRemindersService {
     }
     await this.dataSource.transaction(async (em) => {
       if (request.optedIn) {
-        // A fresh token on each opt-in, so a link from an earlier email stops working.
+        // Only a row that is off (or new) changes, so a repeat opt-in keeps the first consent's
+        // time and version. Off then on keeps the token it had (one is made only when there is
+        // none), so the link in an email already sent still turns reminders off.
         await em.query(
-          `INSERT INTO "check_in_reminder_consents"
+          `INSERT INTO "check_in_reminder_consents" AS c
              ("user_id", "opted_in", "consented_at", "consent_version", "opted_out_at",
               "opt_out_source", "unsubscribe_token", "updated_at")
            VALUES ($1, true, now(), $2, NULL, NULL, $3, now())
            ON CONFLICT ("user_id") DO UPDATE SET
              "opted_in" = true, "consented_at" = now(), "consent_version" = EXCLUDED."consent_version",
              "opted_out_at" = NULL, "opt_out_source" = NULL,
-             "unsubscribe_token" = EXCLUDED."unsubscribe_token", "updated_at" = now()`,
+             "unsubscribe_token" = COALESCE(c."unsubscribe_token", EXCLUDED."unsubscribe_token"),
+             "updated_at" = now()
+           WHERE c."opted_in" = false OR c."unsubscribe_token" IS NULL`,
           [userId, CHECK_IN_REMINDER_CONSENT.version, newUnsubscribeToken()],
         );
         return;
@@ -111,7 +115,8 @@ export class CheckInRemindersService {
   /**
    * The email link's unsubscribe: turns reminders off for the token's owner, source `email_link`.
    * Says nothing about whether the token matched (the controller always answers 204). The token
-   * stays, so a second click is harmless; a new opt-in replaces it. An erasure deletes the row,
+   * stays, so a second click is harmless, and turning on again keeps it, so the link in any email
+   * already sent goes on working. An erasure deletes the row,
    * and an UPDATE never brings a deleted row back, so no lock is needed.
    */
   async unsubscribe(body: unknown): Promise<void> {
