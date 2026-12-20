@@ -22,7 +22,7 @@ export const SelfAssessment: Story = {
     // The dialog fades in (slideUp from opacity 0), so wait for it to be seen.
     const dialog = await screen.findByRole("dialog", { name: "New to you: Self Assessment" });
     await waitFor(() => expect(dialog).toBeVisible());
-    await userEvent.click(screen.getByRole("button", { name: "Add a first record" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add a record" }));
     await expect(args.onSeen).toHaveBeenCalledWith(["tour", "tax"]);
     await expect(args.onAction).toHaveBeenCalledWith("tax");
   },

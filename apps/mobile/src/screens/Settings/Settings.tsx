@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { AccessibilityInfo, findNodeHandle, View } from "react-native";
+import { AccessibilityInfo, findNodeHandle, useWindowDimensions, View } from "react-native";
 import { Card } from "../../components/Card/Card";
 import { ListDetailLayout } from "../../components/ListDetailLayout/ListDetailLayout";
 import { ListRow } from "../../components/ListRow/ListRow";
@@ -8,6 +8,7 @@ import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import type { TextRef } from "../../components/Text/Text";
 import { SETTINGS } from "../../copy/settings";
+import { useScreenFocused } from "../../navigation/screenFocus";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./Settings.styles";
@@ -60,11 +61,28 @@ export function Settings({ onOpen, pane }: SettingsProps) {
   // scrolling), and the page picked has to outlive that.
   const [picked, setPicked] = useState<SettingsPaneKey | null>(null);
   const wasSplit = useRef<boolean | null>(null);
+  // Whether the window changed size while another page covered this one. A covered page does not
+  // draw again until it is back in front, so it learns of a turn only then, and that late news
+  // must not push a page: the person had already left Settings (iPad device pass, 20 December
+  // 2026: Delete account opened from the Data pane, the iPad turned upright, and Back landed on a
+  // Data page pushed on return, a second Back from the list). The window's own size reaches this
+  // page at once, covered or not, so it tells the two apart.
+  const focused = useScreenFocused();
+  const { width: windowWidth } = useWindowDimensions();
+  const lastWindowWidth = useRef(windowWidth);
+  const turnedWhileCovered = useRef(false);
+  useEffect(() => {
+    if (windowWidth !== lastWindowWidth.current) {
+      lastWindowWidth.current = windowWidth;
+      turnedWhileCovered.current = !focused;
+    }
+  }, [windowWidth, focused]);
   const onSplit = useCallback(
     (split: boolean) => {
-      if (wasSplit.current === true && !split && picked !== null) {
+      if (wasSplit.current === true && !split && picked !== null && !turnedWhileCovered.current) {
         onOpen(picked);
       }
+      turnedWhileCovered.current = false;
       wasSplit.current = split;
     },
     [picked, onOpen],
@@ -102,7 +120,8 @@ interface SettingsBodyProps extends SettingsProps {
  * Narrowing under 840 with a picked page opens it on its own page, so the person stays on it.
  * That page is drawn afresh: a value typed in the pane and not yet saved is not carried over.
  * Likewise, picking another row drops unsaved edits in the pane left. Narrowing while a page opened
- * from a pane is on top leaves that page on top, and Back goes to the list.
+ * from a pane is on top leaves that page on top, and Back goes to the list (also when the page
+ * only learns of the narrowing as Back brings it forward).
  */
 function SettingsBody({ onOpen, pane, picked, onPick, onSplit }: SettingsBodyProps) {
   const theme = useTheme();

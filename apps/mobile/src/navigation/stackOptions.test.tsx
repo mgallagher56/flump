@@ -1,7 +1,9 @@
 import { renderHook } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
-import { useSignedInStackOptions } from "./stackOptions";
+import { SidebarModeContext } from "./sidebarMode";
+import { useSignedInStackOptions } from "./signedInStackOptions";
+import { useStackScreenOptions } from "./stackOptions";
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <ThemeProvider scheme="light">{children}</ThemeProvider>
@@ -25,5 +27,60 @@ describe("useSignedInStackOptions", () => {
     expect(estimates.props.routeKey).toBe("page-mortgage-estimates");
     const mortgage = await headerFor("mortgage");
     expect(mortgage.props.titleAlwaysScrolls).toBe(false);
+  });
+});
+
+describe("useStackScreenOptions status bar", () => {
+  it.each([
+    ["light", "dark"],
+    ["dark", "light"],
+  ] as const)(
+    "gives every screen its own %s-scheme status bar text colour",
+    async (scheme, text) => {
+      const { result } = await renderHook(() => useStackScreenOptions(), {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <ThemeProvider scheme={scheme}>{children}</ThemeProvider>
+        ),
+      });
+      expect(result.current.statusBarStyle).toBe(text);
+    },
+  );
+});
+
+describe("useSignedInStackOptions Back beside the sidebar", () => {
+  const headerAt = async (sidebar: boolean, name: string, key?: string) => {
+    const { result } = await renderHook(() => useSignedInStackOptions(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <SidebarModeContext.Provider value={sidebar}>
+          <ThemeProvider scheme="light">{children}</ThemeProvider>
+        </SidebarModeContext.Provider>
+      ),
+    });
+    return result.current.header({
+      options: { title: "A page" },
+      navigation: { goBack: () => {} },
+      route: { key: name, name, params: key ? { key } : undefined },
+      back: {},
+    }) as ReactElement<{ onBack?: () => void }>;
+  };
+
+  it.each([
+    ["settings/index", undefined],
+    ["profile", undefined],
+    ["page/[key]", "tools"],
+  ])(
+    "%s %s is a place of its own: no Back beside the sidebar, Back without it",
+    async (name, key) => {
+      expect((await headerAt(true, name, key)).props.onBack).toBeUndefined();
+      expect((await headerAt(false, name, key)).props.onBack).toBeDefined();
+    },
+  );
+
+  it.each([
+    ["settings/data", undefined],
+    ["calculators/[slug]", undefined],
+    ["accounts/history", undefined],
+  ])("%s sits under a place: it keeps Back to it", async (name, key) => {
+    expect((await headerAt(true, name, key)).props.onBack).toBeDefined();
   });
 });
