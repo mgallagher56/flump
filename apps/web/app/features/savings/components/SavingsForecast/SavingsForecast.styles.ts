@@ -10,7 +10,7 @@ export const forecastContent = cva({
 
 /** The split behind the result, shown with the chart's data table. */
 export const outcomeSupport = cva({
-  base: { display: "flex", flexWrap: "wrap", gap: "6", margin: "0", mt: "2" },
+  base: { display: "flex", flexWrap: "wrap", gap: "6", margin: "0" },
 });
 
 export const outcomeSupportItem = cva({

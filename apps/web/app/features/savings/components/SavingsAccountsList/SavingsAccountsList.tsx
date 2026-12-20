@@ -113,7 +113,6 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
 
   return (
     <PageSection
-      description="Select edit on an account to see or change its details."
       domain="savings"
       headingId="savings-accounts-heading"
       pageActions={pageActions}

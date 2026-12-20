@@ -20,6 +20,7 @@ import {
 } from "~/components/accounts/RecordedReturn/RecordedReturn";
 import {
   DEPOSIT_EMPTY_TEXT,
+  depositRateNote,
   DEPOSIT_OUTCOME_LABEL,
   depositOutcomeText,
 } from "./components/DepositTimeline/DepositTimeline";
@@ -93,7 +94,6 @@ describe("the mobile Savings screen says what web's Savings page says", () => {
   it("the page header, the add buttons and the empty state", async () => {
     const { SAVINGS, SAVINGS_EMPTY } = await load();
     expect(container).toContain(`title="${SAVINGS.title}"`);
-    expect(container).toContain(`description="${SAVINGS.description}"`);
     // The page's main action is a PageAction, labelled once for the section and header spots.
     expect(container).toContain(`label: "${SAVINGS.addAccount}"`);
     expect(container).toContain(`title="${SAVINGS_EMPTY.title}"`);
@@ -111,12 +111,7 @@ describe("the mobile Savings screen says what web's Savings page says", () => {
     expect(m.acrossAccounts(1)).toBe("Across 1 savings or investment account");
     expect(m.acrossAccounts(3)).toBe("Across 3 savings and investment accounts");
     expect(summary).toContain(`label="${s.monthly}"`);
-    expect(summary).toContain(`subtext={single ? "${s.monthlyOne}" : "${s.monthlyMany}"}`);
-    expect(m.monthlyCaption(1)).toBe(s.monthlyOne);
-    expect(m.monthlyCaption(2)).toBe(s.monthlyMany);
-    expect(s.interest).toBe(INTEREST_LABEL);
     expect(summary).toContain(`label="${s.isa}"`);
-    expect(summary).toContain(`subtext="${s.isaCaption}"`);
     expect(s.isaNone).toBe(ISA_NONE);
     expect(s.promptTitle).toBe(KPI_PROMPT_TITLE);
     expect(summary).toContain(`description: "${s.promptDescription}"`);
@@ -125,10 +120,6 @@ describe("the mobile Savings screen says what web's Savings page says", () => {
   it("Your accounts: the heading, the kinds, the drawer and the edit name", async () => {
     const m = await load();
     expect(list).toContain(`title="${m.LIST.title}"`);
-    // Mobile's row is the edit link, with no Edit control, so its sentence names the account
-    // instead (as the Debt list, deviation C4). Web keeps its own.
-    expect(list).toContain('description="Select edit on an account to see or change its details."');
-    expect(m.LIST.description).toBe("Select an account to see or change its details.");
     expect(list).toContain(
       `(acc.type === "Investment" ? "${m.LIST.investment}" : "${m.LIST.savings}")`,
     );
@@ -141,15 +132,8 @@ describe("the mobile Savings screen says what web's Savings page says", () => {
     expect(m.editAccount("Cash ISA")).toBe("Edit Cash ISA");
   });
 
-  it("the recorded returns' closed summary and section name (collapsible sections)", async () => {
-    const m = await load();
-    const section = source("./components/InvestmentReturns/InvestmentReturns.tsx");
-    expect(section).toContain('`${count} investment ${count === 1 ? "account" : "accounts"}`');
-    expect(m.investmentReturnsSummary(1)).toBe("1 investment account");
-    expect(m.investmentReturnsSummary(2)).toBe("2 investment accounts");
-    expect(section).toContain('persistKey="savings.investment-returns"');
-  });
-
+  // Web shows these on an investment account's own page (AccountDetails); the Savings page's
+  // section left on 20 December 2026 (owner, S6).
   it("the recorded returns: heading, figures and every note", async () => {
     const m = await load();
     expect(m.RETURNS.heading).toBe(RECORDED_RETURN_HEADING);
@@ -305,11 +289,12 @@ describe("the mobile Savings screen says what web's Savings page says", () => {
     const m = await load();
     const d = m.DEPOSIT;
     expect(d.empty).toBe(DEPOSIT_EMPTY_TEXT);
-    expect(d.outcomeLabel).toBe(DEPOSIT_OUTCOME_LABEL);
     expect(deposit).toContain(`label="${d.target}"`);
     expect(deposit).toContain(`label="${d.monthly}"`);
     expect(deposit).toContain(`{ label: "${d.reachedBy}", value:`);
-    expect(deposit).toContain("`Still to save: ${money(outcome.stillToSave)}.`");
+    expect(deposit).toContain(
+      "`Still to save: ${money(outcome.stillToSave)}. ${depositRateNote(annualRate)}`",
+    );
     expect(m.stillToSave(2400)).toBe("Still to save: £2,400.");
     expect(m.reachedByLabel({ year: 2027, month: 7 })).toBe("Jul 2027");
     const cases: Array<DepositTimelineValues> = [
@@ -317,10 +302,46 @@ describe("the mobile Savings screen says what web's Savings page says", () => {
       { targetDeposit: 10_000, monthlySaving: 300, startingAmount: 17_600 },
       { targetDeposit: 20_000, monthlySaving: null, startingAmount: 17_600 },
       { targetDeposit: 20_000, monthlySaving: 300, startingAmount: 17_600 },
+      // Past the 50-year search: 500,000 / 25 = 20,000 months.
+      { targetDeposit: 500_000, monthlySaving: 25, startingAmount: 0 },
     ];
+    // No rate: the phone counts no interest yet, so both apps agree on these.
     for (const values of cases) {
       expect(m.depositOutcomeText(depositOutcome(values))).toBe(depositOutcomeText(values));
     }
+  });
+
+  /**
+   * The owner's 20 December 2026 Savings feedback (S2 to S7) changed web only; the phone's
+   * Savings screen is a separate change. Each line pins what the phone still says and that web
+   * no longer says it, so the gap is listed here and closes the moment either side moves.
+   */
+  it("web changes the phone has not had yet", async () => {
+    const m = await load();
+    // S2: the subtitle.
+    expect(container).toContain(
+      'description="Your balances, history, what you save each month and how it could grow."',
+    );
+    expect(container).not.toContain(`description="${m.SAVINGS.description}"`);
+    // S3: the interest label.
+    expect(INTEREST_LABEL).toBe("Interest earned over the next year");
+    expect(m.SUMMARY.interest).toBe("Interest over the next 12 months");
+    // S4: the strip's captions (the phone keeps them; web shows none).
+    expect(summary).not.toContain("subtext=");
+    expect(m.monthlyCaption(2)).toBe(m.SUMMARY.monthlyMany);
+    expect(m.SUMMARY.isaCaption).toBe("From what you save each month, since 6 April");
+    // S5: Your accounts has no description on web.
+    expect(list).not.toContain("Select edit on an account");
+    expect(m.LIST.description).toBe("Select an account to see or change its details.");
+    // S6: the recorded returns section left web's Savings page; the phone still shows it.
+    expect(container).not.toContain("InvestmentReturns");
+    expect(m.investmentReturnsSummary(1)).toBe("1 investment account");
+    // S7: Time to a target counts interest at the accounts' rate on web only.
+    expect(DEPOSIT_OUTCOME_LABEL).toBe("Time to your target");
+    expect(m.DEPOSIT.outcomeLabel).toBe("Time to your target, not counting interest");
+    expect(container).toContain("annualRate={saved.seedRate}");
+    expect(depositRateNote(4.1)).toBe("Includes interest at 4.1% a year.");
+    expect(depositRateNote(null)).toBe("No interest is included, as no account has a rate.");
   });
 
   it("long-range estimates read as web's: three significant figures with a tilde", async () => {

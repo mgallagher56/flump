@@ -13,7 +13,6 @@ import {
   HeroFigure,
   KpiCard,
   KpiStrip,
-  Money,
   ProjectionNotice,
   ScenarioZone,
   TaxRatesStatusBanner,
@@ -21,26 +20,14 @@ import {
 import { useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useInRouterContext } from "react-router";
-import { TaxEstimateNote } from "~/components/tax/TaxEstimateNote/TaxEstimateNote";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { PayChangeTool } from "../PayChangeTool/PayChangeTool";
 import { PayDayFigures } from "../PayDayFigures/PayDayFigures";
 import { TakeHomeBreakdown } from "../TakeHomeBreakdown/TakeHomeBreakdown";
-import {
-  calculatorRoot,
-  detailHint,
-  detailItem,
-  detailLabel,
-  detailList,
-  detailNote,
-  detailValue,
-  zoneLink,
-} from "./TakeHomeCalculator.styles";
+import { calculatorRoot } from "./TakeHomeCalculator.styles";
 
-/** The pay rise calculator: every other salary, bonus and pension option. */
-const CALCULATOR_HREF = "/tools/uk-pay-rise-take-home-calculator";
 const PROFILE_HREF = "/app/profile";
 /** Salary lives in the age and pay section of the Profile page. */
 const SALARY_HREF = "/app/profile#settings-age-and-pay";
@@ -52,12 +39,6 @@ const THIRD_CARD_LABELS: Record<PayThirdCard, string> = {
   studentLoan: "Student loan",
 };
 
-/** en-GB whole-number percentage, e.g. 0.234 to "23%". */
-const percentFormat = new Intl.NumberFormat("en-GB", {
-  style: "percent",
-  maximumFractionDigits: 0,
-});
-
 export interface TakeHomeCalculatorProps {
   /** Saved salary before tax, a year; 0, null or undefined when none is saved. */
   initialSalary?: number | null;
@@ -67,23 +48,20 @@ export interface TakeHomeCalculatorProps {
    * so the strip, breakdown and zone changed size once it arrived (phone audit P61).
    */
   profile?: UserProfile | null;
-  /** Opens the savings forecast with the change in monthly take-home pay (above or below £0). */
-  onTryInSavings: (monthlyChange: number) => void;
 }
 
 /**
- * Take-home page body: the estimated monthly take-home pay as the hero, labelled "Unverified
- * estimate" inside it (owner ruling 2026-11-15: a calculator-style page leads with the answer it
- * exists to give), the saved pay before tax and what comes off it in the strip, every part of the
- * pay behind one quiet "Show details",
- * then one ScenarioZone holding the one what-if, "Change your pay" (owner, 10 December 2026: the
- * "next £1,000" chart and its options left this page; the pay rise calculator keeps the options,
- * and, since 18 December 2026, no chart either).
+ * Take-home page body: the estimated monthly take-home pay as the hero, tagged "Estimated" inside
+ * it (owner ruling 2026-11-15: a calculator-style page leads with the answer it exists to give;
+ * the tag's wording, owner 20 December 2026), the saved pay before tax and what comes off it in
+ * the strip, every part of the pay behind one quiet "Show details", then one ScenarioZone holding
+ * the one what-if, "Change your pay" (owner, 10 December 2026: the "next £1,000" chart and its
+ * options left this page; 20 December 2026: so did the savings forecast hand-over and the link to
+ * the pay rise calculator).
  */
 export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   initialSalary,
   profile: savedProfile,
-  onTryInSavings,
 }) => {
   const { profile: rootProfile } = useUserProfile();
   // Loader data only (audit slice 8): the page's saved row, else the root loader's. Both reload
@@ -112,23 +90,13 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   const changeModified = change !== DEFAULT_PAY_CHANGE;
   const resetScenario = () => setChange(DEFAULT_PAY_CHANGE);
 
-  const profileLink = (label: string, variant: "primary" | "link", href = PROFILE_HREF) =>
-    variant === "primary" ? (
-      inRouter ? (
-        <ButtonLink asChild>
-          <Link to={href}>{label}</Link>
-        </ButtonLink>
-      ) : (
-        <ButtonLink href={href}>{label}</ButtonLink>
-      )
-    ) : inRouter ? (
-      <Link className={zoneLink()} to={href}>
-        {label}
-      </Link>
+  const profileLink = (label: string, href = PROFILE_HREF) =>
+    inRouter ? (
+      <ButtonLink asChild>
+        <Link to={href}>{label}</Link>
+      </ButtonLink>
     ) : (
-      <a className={zoneLink()} href={href}>
-        {label}
-      </a>
+      <ButtonLink href={href}>{label}</ButtonLink>
     );
 
   const heroLabel = "Monthly take-home pay";
@@ -149,7 +117,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
     return (
       <div className={calculatorRoot()}>
         <HeroFigure
-          emptyAction={profileLink("Add salary", "primary", SALARY_HREF)}
+          emptyAction={profileLink("Add salary", SALARY_HREF)}
           emptyPrompt="Add your salary before tax to see an estimate of your take-home pay."
           label={heroLabel}
           value={undefined}
@@ -162,7 +130,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
     return (
       <div className={calculatorRoot()}>
         <HeroFigure
-          emptyAction={missing ? profileLink("Add your details", "primary") : undefined}
+          emptyAction={missing ? profileLink("Add your details") : undefined}
           emptyPrompt={
             missing
               ? `Add your ${state.missingWords} to see an estimate of your take-home pay.`
@@ -194,7 +162,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
           emptyPrompt={{
             title: "Add your salary before tax to see what comes off your pay",
             description: "Income Tax, National Insurance and pension are worked out from it.",
-            action: profileLink("Add salary", "primary", SALARY_HREF),
+            action: profileLink("Add salary", SALARY_HREF),
           }}
           items={[
             salaryCard,
@@ -207,7 +175,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   }
 
   const salary = savedSalary;
-  const { loanLeftOutNotice, otherAssumptions, payAfterPension, shareNotTakenHome, strip } = state;
+  const { loanLeftOutNotice, strip } = state;
   const v = state.takeHome;
   // The engine's own monthly parts and card totals, from the same call as the workings (Law 16):
   // nothing is re-worked or added up here, pay before tax and the details table included.
@@ -221,7 +189,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   // part that is nothing reads "None", never £0.
   const takeHomeHero = (
     <HeroFigure
-      estimateLabel={DELTA_PANEL_COPY.unverifiedBadge}
+      estimateLabel={DELTA_PANEL_COPY.takeHomeEstimateBadge}
       label={heroLabel}
       subline={loanLeftOutNotice ?? "After tax and deductions"}
       value={parts.takeHome}
@@ -235,7 +203,6 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
       id="take-home-pay-before-tax"
       key="pay-before-tax"
       label="Monthly pay before tax"
-      subtext="Your saved salary, a month"
       value={v.workings.payBeforeTax.total ?? null}
       valueFormat={{ fractionDigits: 0 }}
       working={v.workings.payBeforeTax}
@@ -284,35 +251,13 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
       />
     );
 
-  // Content for the breakdown's one quiet "Show details" disclosure, under its table.
+  // Under the breakdown's table, for pay that is not monthly: what one pay day brings (owner,
+  // 20 December 2026: the share not taken home, pay after pension, the estimate note and the
+  // assumption lines left the details).
   const details = (
-    <>
-      <PayDayFigures
-        figures={selectPayDayFigures(page.takeHome, payFrequencyOrMonthly(profile?.payFrequency))}
-      />
-      <dl className={detailList()}>
-        <div className={detailItem()}>
-          <dt className={detailLabel()}>Share of pay not taken home</dt>
-          <dd className={detailValue()}>{percentFormat.format(shareNotTakenHome)}</dd>
-          <dd className={detailHint()}>
-            Tax, National Insurance, pension and student loan as a share of pay before tax
-          </dd>
-        </div>
-        <div className={detailItem()}>
-          <dt className={detailLabel()}>Pay after pension, before tax</dt>
-          <dd className={detailValue()}>
-            <Money size="md" value={payAfterPension} />
-          </dd>
-          <dd className={detailHint()}>Your salary before tax, less your pension contribution</dd>
-        </div>
-      </dl>
-      <TaxEstimateNote className={detailNote()} taxYear={taxYear} />
-      {otherAssumptions.map((a) => (
-        <p key={a} className={detailNote()}>
-          {a}
-        </p>
-      ))}
-    </>
+    <PayDayFigures
+      figures={selectPayDayFigures(page.takeHome, payFrequencyOrMonthly(profile?.payFrequency))}
+    />
   );
 
   return (
@@ -341,7 +286,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
         id="scenario-zone"
         isModified={changeModified}
         notice={<ProjectionNotice lead={DELTA_PANEL_COPY.unverifiedBanner} />}
-        intro="See how your take-home pay would change."
+        intro="See how your take-home pay would change with an increase or decrease."
         showLabel="Show estimate: change your pay"
         summary={
           changeModified && monthly !== 0
@@ -358,13 +303,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
           min={payChangeMin(salary)}
           payChange={payChange}
           onChangeChange={setChange}
-          onTryInSavings={onTryInSavings}
         />
-        {profileLink(
-          "Try other salaries, bonuses and pensions in the pay rise calculator",
-          "link",
-          CALCULATOR_HREF,
-        )}
       </ScenarioZone>
     </div>
   );

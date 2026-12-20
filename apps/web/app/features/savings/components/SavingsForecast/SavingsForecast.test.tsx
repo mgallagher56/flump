@@ -1,13 +1,16 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
+import { cloneElement, useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("recharts", async () => {
   const actual: any = await vi.importActual("recharts");
   return {
     ...actual,
+    // A fixed size, so recharts draws its SVG (axes included) in jsdom.
     ResponsiveContainer: ({ children }: any) => (
-      <div style={{ width: 500, height: 300 }}>{children}</div>
+      <div style={{ width: 500, height: 300 }}>
+        {cloneElement(children, { width: 500, height: 300 })}
+      </div>
     ),
   };
 });
@@ -47,6 +50,24 @@ describe("SavingsForecast", () => {
     expect(split.textContent).toContain("You pay in£18,000");
     expect(split.textContent).toMatch(/Interest~£[\d,]+/);
     expect(screen.queryByText(FORECAST_PROMPT)).toBeNull();
+  });
+
+  it("explains the outcome figure from an info button in the card's corner (S7)", () => {
+    render(<Harness initial={filled} />);
+    const info = screen.getByRole("button", { name: "About Estimated balance in 5 years" });
+    expect(info.parentElement?.previousElementSibling?.textContent).toBe(
+      "Estimated balance in 5 years",
+    );
+  });
+
+  it("draws the x and y axis lines on the chart (S7)", () => {
+    const { container } = render(<Harness initial={filled} />);
+    for (const axis of [".recharts-xAxis", ".recharts-yAxis"]) {
+      const line = container.querySelector(`${axis} .recharts-cartesian-axis-line`);
+      expect(line, axis).not.toBeNull();
+      // The shared axis colour (chart.grid), as every chart's x axis.
+      expect(line?.getAttribute("stroke")).toBe("var(--colors-chart-grid)");
+    }
   });
 
   it("draws no chart and no outcome when nothing is paid in and there is no rate", () => {

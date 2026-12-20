@@ -29,14 +29,16 @@ export interface SavingsSummaryCardsProps {
 
 export const ISA_NONE = "None";
 
-export const INTEREST_LABEL = "Interest over the next 12 months";
+export const INTEREST_LABEL = "Interest earned over the next year";
 
 export const KPI_PROMPT_TITLE =
   "Add what you save each month and your interest rates to see more here";
 
 /**
  * The saved facts at the top of the page: the hero "Total savings", then a strip of up to 3 real
- * values. A card without a real value is hidden (P3.3), never shown as £0 or 0%; when none is
+ * values, each a label and a figure with no caption under it (owner, 20 December 2026: the
+ * "Across your accounts", interest and "since 6 April" captions left; each card's working still
+ * says how its figure is made). A card without a real value is hidden (P3.3), never shown as £0 or 0%; when none is
  * set, one prompt replaces the strip (P3.2).
  */
 export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
@@ -48,7 +50,6 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
   hasIsaAccount,
   workings,
 }) => {
-  const single = accountCount === 1;
   // Which cards show, their rounding and the interest sentence are the engine's (E12 S12).
   const cards: Array<ReactElement> = selectSavingsStrip({
     monthlySaving,
@@ -63,7 +64,6 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
           id="savings-monthly"
           key="monthly"
           label="Saved each month"
-          subtext={single ? "Into your account" : "Across your accounts"}
           value={card.value}
           valueFormat={{ fractionDigits: 0 }}
           working={card.working ?? undefined}
@@ -76,7 +76,6 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
           id="savings-interest"
           key="interest"
           label={INTEREST_LABEL}
-          subtext={card.subtext}
           value={card.value}
           valueFormat={{ fractionDigits: 0 }}
           working={card.working ?? undefined}
@@ -88,7 +87,6 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
         id="savings-isa-used"
         key="isa"
         label="Paid into ISAs this tax year"
-        subtext="From what you save each month, since 6 April"
         value={card.value ?? <span className={kpiFigure()}>{ISA_NONE}</span>}
         valueFormat={{ fractionDigits: 0 }}
         working={card.working ?? undefined}

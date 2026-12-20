@@ -4610,3 +4610,13 @@ Measured with `bunx stryker run --mutate "src/ask/answer.ts,src/ask/figure-pack.
 | Line | Fault                                                                   | Class      | Reason                                                                                              |
 | ---- | ----------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------- |
 | L149 | ConditionalExpression `true`, ArrayDeclaration in `askQuestionsForPage` | Equivalent | `AskPage` has the one value `"budget"` and every question is on it, so the page test is always true |
+
+## Time to a target counts interest (20 December 2026)
+
+Stryker on `packages/finance-engine/src/deposit-timeline.ts`: 55 killed, 1 survivor (98.2%).
+
+### `src/deposit-timeline.ts`
+
+| Line | Fault                           | Class      | Reason                                                                      |
+| ---- | ------------------------------- | ---------- | --------------------------------------------------------------------------- |
+| L51  | EqualityOperator `monthly >= 0` | Equivalent | A monthly saving of exactly 0 becomes 0 either way, so `saving` is the same |

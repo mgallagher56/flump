@@ -184,7 +184,7 @@ export function estimateSavingsInterestNext12Months(
     accountsCounted === 1 && singleAccount
       ? {
           kind: "formula",
-          figureLabel: "interest over the next 12 months",
+          figureLabel: "interest earned over the next year",
           sentence: `${singleAccount.rate}% AER on ${formatWorkingPounds(singleAccount.balance)} in ${singleAccount.name}${singleAccount.monthly > 0 ? ` with ${formatWorkingPounds(singleAccount.monthly)} a month` : ""} = ${formatWorkingPounds(total)} over 12 months.`,
           // Facts, not a sum: interest is worked out month by month, so no signs are written.
           lines: [
@@ -205,7 +205,7 @@ export function estimateSavingsInterestNext12Months(
         }
       : {
           kind: "sum",
-          figureLabel: "interest over the next 12 months",
+          figureLabel: "interest earned over the next year",
           parts,
           total,
           resultLabel: "over the next 12 months",

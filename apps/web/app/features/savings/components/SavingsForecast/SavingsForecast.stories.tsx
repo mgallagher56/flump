@@ -32,6 +32,18 @@ export const Filled: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getAllByRole("button", { name: /Goal and inflation options/ })[0]);
     await expect(canvas.getAllByLabelText("Your own goal")[0]).toBeDefined();
+    // The result card's info button, and both axis lines on the chart (owner, 20 Dec 2026).
+    await expect(
+      canvas.getAllByRole("button", { name: "About Estimated balance in 5 years" })[0],
+    ).toBeDefined();
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelectorAll(".recharts-xAxis .recharts-cartesian-axis-line").length,
+      ).toBeGreaterThan(0),
+    );
+    await expect(
+      canvasElement.querySelectorAll(".recharts-yAxis .recharts-cartesian-axis-line").length,
+    ).toBeGreaterThan(0);
   },
 };
 

@@ -1,5 +1,5 @@
 import type { PayChange } from "@flump/finance-engine";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { PayChangeTool } from "./PayChangeTool";
 
@@ -24,7 +24,6 @@ const renderTool = (overrides: Partial<Parameters<typeof PayChangeTool>[0]> = {}
     min: -31_500,
     payChange: RISE,
     onChangeChange: vi.fn(),
-    onTryInSavings: vi.fn(),
     ...overrides,
   };
   render(<PayChangeTool {...props} />);
@@ -51,11 +50,12 @@ describe("<PayChangeTool />", () => {
     expect(outcomeText()).toBe("Change in take-home pay-£284minus £284 a month");
   });
 
-  it("lists what changes each month, leaving out a part that does not change", () => {
+  it("lists the changes each month, leaving out a part that does not change", () => {
     renderTool();
-    expect(screen.getByRole("heading", { name: "What changes each month" })).toBeDefined();
+    // Owner, 20 December 2026 (T8): the heading reads "Changes".
+    expect(screen.getByRole("heading", { name: "Changes" })).toBeDefined();
     // Named by the heading, not a second label, so a screen reader hears it once.
-    const list = screen.getByRole("list", { name: "What changes each month" });
+    const list = screen.getByRole("list", { name: "Changes" });
     expect(list.getAttribute("aria-label")).toBeNull();
     expect(rowTexts()).toEqual([
       "Pay before tax+£416",
@@ -91,52 +91,26 @@ describe("<PayChangeTool />", () => {
     expect(slider.getAttribute("step")).toBe("500");
     fireEvent.change(slider, { target: { value: "-7500" } });
     expect(props.onChangeChange).toHaveBeenLastCalledWith(-7500);
-    const pill = screen.getByLabelText("Change in pay a year, before tax input");
+    const pill = screen.getByLabelText("Increase or decrease in pay a year, before tax input");
     expect(pill.getAttribute("type")).not.toBe("number");
     expect(pill).toHaveProperty("value", "£5,000");
-    expect(screen.getByText("For less pay, use a minus, such as -£5,000.")).toBeDefined();
   });
 
-  it("opens a rise in the savings forecast and says what that does", () => {
+  it("names a decrease in its label and takes a minus in the pill, with no hint (T7)", () => {
     const props = renderTool();
-    expect(
-      screen.getByText(
-        "Opens your savings forecast with this £283 a month added to what you save. Your saved figures do not change.",
-      ),
-    ).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Try this in your savings forecast" }));
-    expect(props.onTryInSavings).toHaveBeenCalledWith(283);
+    // The slider runs below £0 (min -£31,500, above) and the label says so: no minus hint.
+    expect(screen.queryByText(/use a minus/)).toBeNull();
+    const pill = screen.getByLabelText("Increase or decrease in pay a year, before tax input");
+    // Text, not numeric, input mode so a phone keyboard offers the minus sign.
+    expect(pill.getAttribute("inputmode")).toBe("text");
+    fireEvent.focus(pill);
+    fireEvent.change(pill, { target: { value: "-5000" } });
+    expect(props.onChangeChange).toHaveBeenLastCalledWith(-5000);
   });
 
-  it("opens less pay in the savings forecast as the fall, signed, and says it comes off", () => {
-    const props = renderTool({ change: -5000, payChange: FALL });
-    // No minus sign in the words: £284 "taken off".
-    expect(
-      screen.getByText(
-        "Opens your savings forecast with this £284 a month taken off what you save. Your saved figures do not change.",
-      ),
-    ).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Try this in your savings forecast" }));
-    // The forecast gets the signed change, so it can take it off.
-    expect(props.onTryInSavings).toHaveBeenCalledWith(-284);
-  });
-
-  it("offers no savings forecast for no change", () => {
-    renderTool({ change: 0, payChange: null });
-    expect(screen.queryByRole("button", { name: "Try this in your savings forecast" })).toBeNull();
-  });
-
-  it("offers the savings forecast from the smallest change either way, £1 a month", () => {
-    renderTool({
-      change: 500,
-      payChange: { ...RISE, monthly: 1, parts: { ...RISE.parts, takeHome: 1 } },
-    });
-    expect(screen.getByRole("button", { name: "Try this in your savings forecast" })).toBeDefined();
-    cleanup();
-    renderTool({
-      change: -500,
-      payChange: { ...FALL, monthly: -1, parts: { ...FALL.parts, takeHome: -1 } },
-    });
-    expect(screen.getByRole("button", { name: "Try this in your savings forecast" })).toBeDefined();
+  it("offers no savings forecast hand-over for a rise or a fall (T9)", () => {
+    renderTool();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByText(/savings forecast/)).toBeNull();
   });
 });

@@ -4,10 +4,17 @@ import { expect, userEvent, within } from "storybook/test";
 import { DepositTimeline } from "./DepositTimeline";
 import type { DepositTimelineValues } from "./DepositTimeline";
 
-const Stateful = ({ initial }: { initial: DepositTimelineValues }) => {
+const Stateful = ({
+  initial,
+  annualRate = null,
+}: {
+  initial: DepositTimelineValues;
+  annualRate?: number | null;
+}) => {
   const [values, setValues] = useState(initial);
   return (
     <DepositTimeline
+      annualRate={annualRate}
       values={values}
       onChange={(key, value) => setValues((prev) => ({ ...prev, [key]: value }))}
     />
@@ -29,8 +36,9 @@ export const Default: Story = {
   args: { initial: { targetDeposit: 6000, monthlySaving: 400, startingAmount: 5000 } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await expect(canvas.getAllByText("Time to your target").length).toBeGreaterThan(0);
     await expect(
-      canvas.getAllByText("Time to your target, not counting interest").length,
+      canvas.getAllByRole("button", { name: "About Time to your target" }).length,
     ).toBeGreaterThan(0);
     const before = canvas.getAllByText("3 months").length;
     await expect(before).toBeGreaterThan(0);
@@ -44,8 +52,16 @@ export const Default: Story = {
   },
 };
 
+/** The accounts' rate weighted by balance, 4%: interest is added each month. */
 export const WithTarget: Story = {
-  args: { initial: { targetDeposit: 25_000, monthlySaving: 600, startingAmount: 8000 } },
+  args: {
+    initial: { targetDeposit: 25_000, monthlySaving: 600, startingAmount: 8000 },
+    annualRate: 4,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByText(/Includes interest at 4% a year\./).length).toBeGreaterThan(0);
+  },
 };
 
 export const AlreadyReached: Story = {

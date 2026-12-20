@@ -24,7 +24,7 @@ import {
 import type { PageAction } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
-import { Link, useFetcher, useLoaderData, useLocation, useNavigate } from "react-router";
+import { Link, useFetcher, useLoaderData, useNavigate } from "react-router";
 import type { Account } from "~/containers/accounts/types";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
@@ -34,8 +34,6 @@ import {
   depositOutcomeText,
 } from "~/features/savings/components/DepositTimeline/DepositTimeline";
 import type { DepositTimelineValues } from "~/features/savings/components/DepositTimeline/DepositTimeline";
-import { InvestmentReturns } from "~/features/savings/components/InvestmentReturns/InvestmentReturns";
-import { PayChangeScenario } from "~/features/savings/components/PayChangeScenario/PayChangeScenario";
 import { SavingsAccountsList } from "~/features/savings/components/SavingsAccountsList/SavingsAccountsList";
 import {
   forecastOutcomeText,
@@ -54,16 +52,6 @@ import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { emptyWrap, toolPanel, zoneSummary } from "./SavingsContainer.styles";
-
-/**
- * The change in monthly take-home pay handed over from Take-home pay in router state (never the
- * URL), in whole pounds: above 0 for a rise, below 0 for less pay; 0 when absent or invalid.
- */
-export const parsePayChange = (state: unknown): number => {
-  const value = Number((state as { payChange?: unknown } | null)?.payChange);
-  // `|| 0` turns a -0 (a fall of under 50p) into a plain 0.
-  return Number.isFinite(value) ? Math.round(value) || 0 : 0;
-};
 
 type Tool = "forecast" | "deposit";
 
@@ -97,21 +85,7 @@ const SavingsContainer: FC = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [tool, setTool] = useState<Tool>("forecast");
 
-  // Scenario input only: the change in monthly take-home from a pay change modelled on Take-home
-  // pay (arrives in router state). It feeds the forecast, never the saved figures above it.
-  const location = useLocation();
-  const [payChangeMonthly, setPayChangeMonthly] = useState(() => parsePayChange(location?.state));
   const navigate = useNavigate();
-  const removePayChange = () => {
-    setPayChangeMonthly(0);
-    // Clear the handed-over state so a reload does not bring the pay change back.
-    void navigate(`${location?.pathname ?? "/app/savings"}${location?.hash ?? ""}`, {
-      replace: true,
-      state: null,
-      // Same page: the reader stays where the button was, not at the top.
-      preventScrollReset: true,
-    });
-  };
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -122,13 +96,6 @@ const SavingsContainer: FC = () => {
       void navigate("/app/take-home", { replace: true });
     }
   }, [navigate]);
-
-  useEffect(() => {
-    const payChange = parsePayChange(location?.state);
-    if (payChange !== 0) {
-      setPayChangeMonthly(payChange);
-    }
-  }, [location?.state]);
 
   // No checklist write here: the Dashboard reads the savings step as done once a savings account
   // exists, so opening this page never writes to the profile (LD-2, CS-6).
@@ -203,23 +170,18 @@ const SavingsContainer: FC = () => {
   );
   const deposit = useScenarioState(savedDeposit);
 
-  // A handed-over pay change is a scenario input too: it marks the zone modified and Reset clears it.
-  const hasPayChange = payChangeMonthly !== 0;
-  const isModified = forecast.isModified || deposit.isModified || hasPayChange;
+  const isModified = forecast.isModified || deposit.isModified;
   const resetScenario = () => {
     forecast.reset();
     deposit.reset();
-    if (hasPayChange) {
-      removePayChange();
-    }
   };
   const announcement =
     tool === "forecast"
       ? forecast.isModified
-        ? forecastOutcomeText(forecast.values, saved.total, payChangeMonthly)
+        ? forecastOutcomeText(forecast.values, saved.total)
         : ""
       : deposit.isModified
-        ? depositOutcomeText(deposit.values)
+        ? depositOutcomeText(deposit.values, saved.seedRate)
         : "";
 
   const hasAccounts = saved.accountCount > 0;
@@ -243,7 +205,7 @@ const SavingsContainer: FC = () => {
       <PageHeader
         titleAside={<PageHelp page="savings" />}
         pageActions={hasAccounts ? pageActions : undefined}
-        description="Your balances, what you save each month and where it could get to."
+        description="Your balances, history, what you save each month and how it could grow."
         // The page icon, empty or filled in; the empty state below has none, so one is in view.
         illustration="empty-savings"
         title="Your savings"
@@ -292,21 +254,16 @@ const SavingsContainer: FC = () => {
             status={goalOutcome.status}
           />
 
-          <InvestmentReturns accounts={accounts} accountDetails={accountDetails} />
-
-          {/* Below saved figures, the model starts closed and keeps a one-line summary (UX S11).
-              A pay change handed over from Take-home pay opens it. */}
+          {/* Below saved figures, the model starts closed and keeps a one-line summary (UX S11). */}
           <ScenarioZone
             announcement={announcement}
             collapsible
-            defaultOpen={hasPayChange}
             footer={
               tool === "deposit" ? (
                 <Link to="/app/mortgage-estimates">See mortgage estimates</Link>
               ) : undefined
             }
-            // The anchor of /app/savings#forecast: Take-home pay's pay change and the old Forecast
-            // page land here.
+            // The anchor of /app/savings#forecast: the old Forecast page lands here.
             id="forecast"
             isModified={isModified}
             intro="See how your savings could grow and how long a goal could take."
@@ -329,16 +286,6 @@ const SavingsContainer: FC = () => {
                 panels={{
                   forecast: (
                     <SavingsForecast
-                      payChange={
-                        hasPayChange ? (
-                          <PayChangeScenario
-                            monthlyAmount={forecast.values.monthly}
-                            monthlyChange={payChangeMonthly}
-                            onRemove={removePayChange}
-                          />
-                        ) : undefined
-                      }
-                      payChangeMonthly={payChangeMonthly}
                       startingBalance={saved.total}
                       values={forecast.values}
                       onChange={(key, value) => forecast.set(key, value)}
@@ -346,6 +293,8 @@ const SavingsContainer: FC = () => {
                   ),
                   deposit: (
                     <DepositTimeline
+                      // The accounts' rate weighted by balance, as "How it could grow" opens on.
+                      annualRate={saved.seedRate}
                       saved={savedDeposit}
                       values={deposit.values}
                       onChange={(key, value) => deposit.set(key, value)}

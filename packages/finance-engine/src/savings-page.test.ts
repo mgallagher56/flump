@@ -16,13 +16,11 @@ import {
   interestSubtext,
   isRealFigure,
   isSavingsAccountType,
-  payRiseYearly,
   recordedReturnBalances,
   savingsPageAccounts,
   savingsRowBalance,
   savingsZoneSummary,
   selectRecordedReturns,
-  forecastMonthlyIn,
   selectSavingsForecast,
   selectSavingsPage,
   selectSavingsPageFromRows,
@@ -268,12 +266,6 @@ describe("the zone's starting line", () => {
       "Starting from your savings of £2,500.",
     );
   });
-
-  it("a pay rise a year in whole pounds", () => {
-    // 125.4 x 12 = 1,504.8, 1,505.
-    expect(payRiseYearly(125.4)).toBe(1505);
-    expect(payRiseYearly(125)).toBe(1500);
-  });
 });
 
 describe("How it could grow", () => {
@@ -287,54 +279,27 @@ describe("How it could grow", () => {
     expect(effectiveRateOf(1, true)).toBe(0);
   });
 
-  it("adds a handed-over pay rise to the monthly amount, and the goal on the same rate", () => {
-    // 0% for 1 year: 1,000 + (200 + 50) x 12 = 4,000. Goal 2,000: (2,000 - 1,000) / 250 = 4 months.
+  it("puts the monthly amount in each month, and the goal on the same rate", () => {
+    // 0% for 1 year: 1,000 + 200 x 12 = 3,400, paid in 2,400. Goal 2,000: 1,000 / 200 = 5 months.
     const f = selectSavingsForecast(
       { monthly: 200, rate: 0, years: 1, todaysMoney: false, goal: 2000 },
       1000,
-      50,
     );
-    expect(f.projection.final).toBe(4000);
-    expect(f.projection.paidIn).toBe(3000);
-    expect(f.goal).toEqual({ status: "months", months: 4 });
+    expect(f.projection.final).toBe(3400);
+    expect(f.projection.paidIn).toBe(2400);
+    expect(f.goal).toEqual({ status: "months", months: 5 });
     expect(f.goalSearchYears).toBe(50);
   });
 
-  it("takes a handed-over fall in take-home pay off the monthly amount", () => {
-    // 0% for 1 year: 1,000 + (200 - 50) x 12 = 2,800, paid in (200 - 50) x 12 = 1,800.
-    // Goal 2,000: (2,000 - 1,000) / 150 = 6.67, so 7 whole months.
+  it("a monthly amount below £0 puts in £0, never a draw-down", () => {
+    // -84 a month is held at 0, so 1,000 stays 1,000 at 0%.
     const f = selectSavingsForecast(
-      { monthly: 200, rate: 0, years: 1, todaysMoney: false, goal: 2000 },
+      { monthly: -84, rate: 0, years: 3, todaysMoney: false, goal: null },
       1000,
-      -50,
-    );
-    expect(f.projection.final).toBe(2800);
-    expect(f.projection.paidIn).toBe(1800);
-    expect(f.goal).toEqual({ status: "months", months: 7 });
-  });
-
-  it("a fall bigger than the monthly amount leaves £0 a month going in, never a draw-down", () => {
-    // 200 - 284 would be -84 a month; the forecast puts in 0, so 1,000 stays 1,000 at 0%.
-    const f = selectSavingsForecast(
-      { monthly: 200, rate: 0, years: 3, todaysMoney: false, goal: null },
-      1000,
-      -284,
     );
     expect(f.projection.final).toBe(1000);
     expect(f.projection.paidIn).toBe(0);
     expect(f.projection.flat).toBe(true);
-  });
-
-  it("forecastMonthlyIn: typed amount plus the change, floored at £0 on its edge", () => {
-    // 200 + 30 = 230; 200 - 30 = 170; 200 - 200 = 0 (the edge); 200 - 201 = -1, floored to 0.
-    expect(forecastMonthlyIn(200, 30)).toBe(230);
-    expect(forecastMonthlyIn(200, -30)).toBe(170);
-    expect(forecastMonthlyIn(200, -200)).toBe(0);
-    expect(forecastMonthlyIn(200, -201)).toBe(0);
-    // An empty monthly amount is 0: a rise is all that goes in, a fall leaves 0.
-    expect(forecastMonthlyIn(null, 75)).toBe(75);
-    expect(forecastMonthlyIn(null, -75)).toBe(0);
-    expect(forecastMonthlyIn(120)).toBe(120);
   });
 
   it("no goal above 0 means no goal line; an empty monthly amount and rate are 0", () => {
@@ -399,6 +364,25 @@ describe("Time to a target", () => {
       target: 20_000,
       stillToSave: 2400,
     });
+    // With the accounts' 4% AER: 7 months, not 8 (deposit-timeline.test.ts works it month by
+    // month: 19,763.34 after 6, 20,128.04 after 7). Still to save stays 2,400.
+    expect(
+      depositOutcome({ targetDeposit: 20_000, monthlySaving: 300, startingAmount: 17_600 }, 4),
+    ).toEqual({ kind: "months", months: 7, target: 20_000, stillToSave: 2400 });
+    // A null rate (no account has one) counts no interest: 8 months.
+    expect(
+      depositOutcome({ targetDeposit: 20_000, monthlySaving: 300, startingAmount: 17_600 }, null),
+    ).toMatchObject({ kind: "months", months: 8 });
+    // Interest alone at 4%: 17,600 x 1.04^y >= 20,000 needs 1.04^y >= 1.13636; 1.04^3 = 1.12486,
+    // 1.04^4 = 1.16986, so between 3 and 4 years: in months, 12 x ln(1.13636) / ln(1.04) =
+    // 12 x 0.127833 / 0.039221 = 39.11, so the 40th month. Without a rate: never reached.
+    expect(
+      depositOutcome({ targetDeposit: 20_000, monthlySaving: null, startingAmount: 17_600 }, 4),
+    ).toMatchObject({ kind: "months", months: 40 });
+    // £25 a month to £500,000 with no rate: 20,000 months, past the 50-year search.
+    expect(
+      depositOutcome({ targetDeposit: 500_000, monthlySaving: 25, startingAmount: 0 }),
+    ).toEqual({ kind: "not-within", years: 50 });
     // No starting amount counts as 0: 1,000 / 300 = 3.33, 4 months.
     expect(
       depositOutcome({ targetDeposit: 1000, monthlySaving: 300, startingAmount: null }),

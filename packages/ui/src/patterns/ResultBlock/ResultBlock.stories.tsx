@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
-import { InfoTip } from "../../primitives/InfoTip/InfoTip";
 import { Money } from "../../primitives/Money/Money";
 import { ResultBlock } from "./ResultBlock";
 
@@ -53,27 +52,26 @@ export const TwoRows: Story = { globals: { theme: "light" }, args: twoRowArgs };
 
 export const TwoRowsDark: Story = { globals: { theme: "dark" }, args: twoRowArgs };
 
-const withTip = (
-  <InfoTip term="Breathing room">
-    Savings means the accounts you can draw on. The essentials are your essential spending and
-    minimum debt payments.
-  </InfoTip>
-);
+const explain =
+  "Savings means the accounts you can draw on. The essentials are your essential spending and minimum debt payments.";
 
 const tipPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
-  await expect(canvas.getByRole("button", { name: "About Breathing room" })).toBeVisible();
+  const button = canvas.getByRole("button", { name: "About Breathing room" });
+  await expect(button).toBeVisible();
+  // The info button sits in the card's top right corner, after the label (H7).
+  await expect(button.closest("span")?.previousElementSibling).toHaveTextContent("Breathing room");
 };
 
 export const WithInfoTip: Story = {
   globals: { theme: "light" },
-  args: { labelAddon: withTip },
+  args: { explain },
   play: tipPlay,
 };
 
 export const WithInfoTipDark: Story = {
   globals: { theme: "dark" },
-  args: { labelAddon: withTip },
+  args: { explain },
   play: tipPlay,
 };
 

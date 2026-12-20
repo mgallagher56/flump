@@ -4,9 +4,6 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mockNavigate = vi.hoisted(() => vi.fn());
 const mockSubmit = vi.hoisted(() => vi.fn());
-const mockLocation = vi.hoisted(() => ({
-  current: { pathname: "/app/savings", hash: "", state: null as unknown },
-}));
 
 /** Realistic filled fixture: £21,000 at 4%, £300 a month (of which £200 into an ISA). */
 const FILLED = [
@@ -62,7 +59,6 @@ vi.mock("react-router", async () => {
       };
     },
     useNavigate: () => mockNavigate,
-    useLocation: () => mockLocation.current,
     useFetcher: () => ({ submit: mockSubmit, state: "idle", data: null }),
     Link: ({ to, children, ...rest }: any) => (
       <a href={to} {...rest}>
@@ -96,7 +92,7 @@ vi.mock("recharts", async () => {
 
 import { withFullStop } from "@flump/finance-engine";
 import { INTEREST_LABEL } from "~/features/savings/components/SavingsSummaryCards/SavingsSummaryCards";
-import SavingsContainer, { parsePayChange } from "./SavingsContainer";
+import SavingsContainer from "./SavingsContainer";
 
 const zone = () => screen.getByRole("region", { name: "Estimate a change" });
 
@@ -116,7 +112,6 @@ describe("SavingsContainer", () => {
     loader.accounts = FILLED;
     loader.accountDetails = [];
     loader.overrides = {};
-    mockLocation.current = { pathname: "/app/savings", hash: "", state: null };
     mockSubmit.mockClear();
   });
   loader.accounts = FILLED;
@@ -124,11 +119,20 @@ describe("SavingsContainer", () => {
   it("shows the h1, one hero and up to 3 real KPIs, and keeps the page rules", () => {
     const { container } = render(<SavingsContainer />);
     expect(screen.getByRole("heading", { level: 1, name: "Your savings" })).toBeDefined();
+    // Owner, 20 December 2026 (S2): the subtitle.
+    expect(
+      screen.getByText("Your balances, history, what you save each month and how it could grow."),
+    ).toBeDefined();
     expect(screen.getByTestId("hero-figure").textContent).toContain("£21,000");
     expect(screen.getByText("Saved each month")).toBeDefined();
     // Interest in pounds, split by ISA status, replaces a blended rate.
-    expect(screen.getByText("Interest over the next 12 months")).toBeDefined();
-    expect(screen.getByText("An estimate, before tax. ISA interest is tax-free.")).toBeDefined();
+    expect(screen.getByText("Interest earned over the next year")).toBeDefined();
+    // S4: no captions under the strip's cards.
+    expect(container.textContent).not.toContain("ISA interest is tax-free");
+    expect(container.textContent).not.toContain("Across your accounts");
+    expect(container.textContent).not.toContain("since 6 April");
+    // S5: no "Select edit" line under Your accounts.
+    expect(container.textContent).not.toContain("Select edit on an account");
     expect(screen.queryByText("Average rate")).toBeNull();
     // No page icon in the header: it went with the redesign (G10, the orbs took its place).
     expect(container.querySelectorAll("svg[data-scene]")).toHaveLength(0);
@@ -164,17 +168,6 @@ describe("SavingsContainer", () => {
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(zone()).toBeDefined();
-    expect(screen.getAllByRole("slider").length).toBeGreaterThan(0);
-  });
-
-  it("opens the model straight away when a pay change is handed over", () => {
-    mockLocation.current = { pathname: "/app/savings", hash: "", state: { payChange: 230 } };
-    render(<SavingsContainer />);
-    // Open, the same button reads "Hide estimate".
-    expect(screen.queryByRole("button", { name: "Show estimate: grow your savings" })).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Hide estimate" }).getAttribute("aria-expanded"),
-    ).toBe("true");
     expect(screen.getAllByRole("slider").length).toBeGreaterThan(0);
   });
 
@@ -264,16 +257,6 @@ describe("SavingsContainer", () => {
     );
   });
 
-  it("parses a pay change handed over from Take-home pay in router state, a fall too", () => {
-    expect(parsePayChange({ payChange: 150.4 })).toBe(150);
-    expect(parsePayChange({ payChange: -284.4 })).toBe(-284);
-    // Under 50p either way rounds to nothing: a plain 0, never -0.
-    expect(Object.is(parsePayChange({ payChange: -0.4 }), 0)).toBe(true);
-    expect(parsePayChange(null)).toBe(0);
-    expect(parsePayChange({ payChange: "abc" })).toBe(0);
-    expect(parsePayChange({ payChange: Number.NaN })).toBe(0);
-  });
-
   describe("saved versus scenario", () => {
     it("moving the forecast inputs never changes the hero, the KPIs or saved data", () => {
       const setItem = vi.spyOn(Storage.prototype, "setItem");
@@ -305,52 +288,6 @@ describe("SavingsContainer", () => {
       setItem.mockRestore();
     });
 
-    it("shows a handed-over pay rise as a removable input in the zone only", () => {
-      const { rerender } = render(<SavingsContainer />);
-      openModel();
-      const before = savedFacts();
-      mockLocation.current = { pathname: "/app/savings", hash: "", state: { payChange: 230 } };
-      rerender(<SavingsContainer />);
-      expect(zone().textContent).toContain(
-        "Estimated extra take-home pay from the pay rise you tried:",
-      );
-      expect(zone().textContent).toContain("£230 a month, added to what you save");
-      expect(screen.queryByText("Illustration, not saved")).toBeNull();
-      expect(savedFacts()).toBe(before);
-
-      expect(zone().textContent).toContain(
-        "Estimated extra take-home pay from the pay rise you tried:",
-      );
-      fireEvent.click(screen.getByRole("button", { name: "Remove pay change" }));
-      expect(
-        screen.queryByText(/Estimated extra take-home pay from the pay rise you tried:/),
-      ).toBeNull();
-      expect(mockNavigate).toHaveBeenCalledWith("/app/savings", {
-        replace: true,
-        state: null,
-        preventScrollReset: true,
-      });
-      expect(mockSubmit).not.toHaveBeenCalled();
-    });
-
-    it("counts a handed-over pay rise as a change, and Reset clears it", () => {
-      mockLocation.current = { pathname: "/app/savings", hash: "", state: { payChange: 230 } };
-      render(<SavingsContainer />);
-      const reset = screen.getByRole("button", { name: "Reset to saved figures" });
-      expect(reset.hasAttribute("disabled")).toBe(false);
-      fireEvent.click(reset);
-      expect(
-        screen.queryByText(/Estimated extra take-home pay from the pay rise you tried:/),
-      ).toBeNull();
-      expect(mockNavigate).toHaveBeenCalledWith("/app/savings", {
-        replace: true,
-        state: null,
-        preventScrollReset: true,
-      });
-      expect(screen.queryByRole("button", { name: "Reset to saved figures" })).toBeNull();
-      expect(mockSubmit).not.toHaveBeenCalled();
-    });
-
     it("models a target in the second tool, seeded from saved figures, and never saves it", () => {
       render(<SavingsContainer />);
       openModel();
@@ -365,9 +302,19 @@ describe("SavingsContainer", () => {
         "Enter a target amount to see an estimate.",
       );
       expect(screen.getByLabelText("Monthly saving").getAttribute("aria-valuenow")).toMatch(/300/);
+      // £21,000 at 4% AER with £300 a month, interest added monthly at r = 1.04^(1/12) - 1 =
+      // 0.0032737: the balance after n months is (21,000 + 300 / r) x (1 + r)^n - 300 / r =
+      // 112,638.32 x 1.0032737^n - 91,638.32. n = 26: £30,990.27 (short); n = 27: £31,391.72.
+      // So 27 months, 2 years 3 months (without interest it was 10,000 / 300 = 34 months).
       fireEvent.change(target, { target: { value: "31000" } });
-      expect(screen.getByTestId("deposit-timeline-outcome").textContent).toBe("2 years 10 months");
-      expect(screen.getByText("Time to your target, not counting interest")).toBeDefined();
+      expect(screen.getByTestId("deposit-timeline-outcome").textContent).toBe("2 years 3 months");
+      // S7: the label no longer says "not counting interest"; the rate is stated beside it.
+      expect(screen.getByText("Time to your target")).toBeDefined();
+      expect(screen.queryByText(/not counting interest/)).toBeNull();
+      expect(
+        screen.getByText("Still to save: £10,000. Includes interest at 4% a year."),
+      ).toBeDefined();
+      expect(screen.getByRole("button", { name: "About Time to your target" })).toBeDefined();
       expect(mockSubmit).not.toHaveBeenCalled();
     });
   });
@@ -403,18 +350,19 @@ describe("SavingsContainer", () => {
       expect(container.textContent).not.toContain("Everyday current account");
     });
 
-    it("works out an investment's recorded return from the loader's monthly rows", () => {
+    it("has no recorded returns section, even with an investment's monthly rows (S6)", () => {
       loader.accounts = [
         { id: "inv", name: "Stocks and Shares ISA", type: "Investment", balance: 1020 },
       ];
-      // 1,000 -> 1,010 -> 1,020.10 with nothing paid in: +1% a month twice, over 2 months.
       loader.accountDetails = [
         { accountId: "inv", year: 2026, month: 1, value: 1000 },
         { accountId: "inv", year: 2026, month: 2, value: 1010 },
         { accountId: "inv", year: 2026, month: 3, value: 1020.1 },
       ];
-      render(<SavingsContainer />);
-      expect(screen.getByText("Overall, over 2 months")).toBeDefined();
+      const { container } = render(<SavingsContainer />);
+      expect(container.querySelector("#investment-returns")).toBeNull();
+      expect(container.textContent).not.toContain("Estimated return from your recorded balances");
+      expect(screen.queryByText("Overall, over 2 months")).toBeNull();
     });
 
     it("shows the ISA allowance used that the loader sends", () => {
@@ -471,7 +419,7 @@ describe("SavingsContainer", () => {
       );
     });
 
-    it("is the #forecast anchor that Take-home pay's pay rise and the old Forecast page link to", () => {
+    it("is the #forecast anchor that the old Forecast page links to", () => {
       const { container } = render(<SavingsContainer />);
       const anchor = container.querySelector("#forecast");
       expect(anchor?.getAttribute("data-testid")).toBe("scenario-zone");
@@ -513,11 +461,11 @@ describe("SavingsContainer", () => {
         target: { value: "31000" },
       });
       hide();
-      // (31,000 - 21,000) / 300 = 33.3, so 34 months: 2 years 10 months.
-      expect(summaryText()).toMatch(/^Your illustration: .*2 years 10 months/);
+      // With 4% interest added monthly, 27 months (worked above): 2 years 3 months.
+      expect(summaryText()).toMatch(/^Your illustration: .*2 years 3 months/);
     });
 
-    it("resets the model without touching the address when no pay rise was handed over", () => {
+    it("resets the model without touching the address", () => {
       render(<SavingsContainer />);
       openModel();
       mockNavigate.mockClear();
@@ -540,54 +488,10 @@ describe("SavingsContainer", () => {
       expect(target().getAttribute("aria-valuenow")).toBe("25000");
     });
 
-    it("shows handed-over less pay as a removable fall taken off what you save", () => {
-      mockLocation.current = { pathname: "/app/savings", hash: "", state: { payChange: -284 } };
-      render(<SavingsContainer />);
-      expect(zone().textContent).toContain(
-        "Estimated fall in take-home pay from the lower pay you tried:",
-      );
-      expect(zone().textContent).toContain("£284 a month, taken off what you save");
-      expect(
-        screen.getByRole("button", { name: "Reset to saved figures" }).hasAttribute("disabled"),
-      ).toBe(false);
-      fireEvent.click(screen.getByRole("button", { name: "Remove pay change" }));
-      expect(
-        screen.queryByText(/Estimated fall in take-home pay from the lower pay you tried:/),
-      ).toBeNull();
-    });
-
     it("does not leave the page on load without the old #takehome link", () => {
       mockNavigate.mockClear();
       render(<SavingsContainer />);
       expect(mockNavigate).not.toHaveBeenCalled();
-    });
-
-    it("keeps the hash when a pay rise is removed, so the reader stays at the forecast", () => {
-      mockLocation.current = {
-        pathname: "/app/savings",
-        hash: "#forecast",
-        state: { payChange: 230 },
-      };
-      render(<SavingsContainer />);
-      fireEvent.click(screen.getByRole("button", { name: "Remove pay change" }));
-      expect(mockNavigate).toHaveBeenCalledWith("/app/savings#forecast", {
-        replace: true,
-        state: null,
-        preventScrollReset: true,
-      });
-    });
-
-    it("keeps a handed-over pay rise when the router state later changes without one", () => {
-      mockLocation.current = { pathname: "/app/savings", hash: "", state: { payChange: 230 } };
-      const { rerender } = render(<SavingsContainer />);
-      expect(zone().textContent).toContain(
-        "Estimated extra take-home pay from the pay rise you tried:",
-      );
-      mockLocation.current = { pathname: "/app/savings", hash: "", state: {} };
-      rerender(<SavingsContainer />);
-      expect(zone().textContent).toContain(
-        "Estimated extra take-home pay from the pay rise you tried:",
-      );
     });
 
     it("puts Add account on Your accounts from md, and none in the header", () => {

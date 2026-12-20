@@ -5,7 +5,7 @@ import { SavingsSummaryCards } from "./SavingsSummaryCards";
 
 const interestWorking: FigureWorking = {
   kind: "sum",
-  figureLabel: "interest over the next 12 months",
+  figureLabel: "interest earned over the next year",
   parts: [
     { labelKey: "s1", label: "Cash ISA", sign: "+", amount: 127 },
     { labelKey: "s2", label: "Easy access saver", sign: "+", amount: 123 },

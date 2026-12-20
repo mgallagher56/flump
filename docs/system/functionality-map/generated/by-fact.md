@@ -178,7 +178,6 @@
 | `account-monthly-amount`          | `web.pension.pots-list`                                           | web/pension                          | `/app/pension`                 |
 | `account-monthly-amount`          | `web.savings.account-dialog`                                      | web/savings                          | `/app/savings`                 |
 | `account-monthly-amount`          | `web.savings.hero-and-kpis`                                       | web/savings                          | `/app/savings`                 |
-| `account-monthly-amount`          | `web.savings.investment-returns`                                  | web/savings                          | `/app/savings`                 |
 | `account-monthly-amount`          | `web.savings.savings-goals`                                       | web/savings                          | `/app/savings`                 |
 | `account-monthly-amount`          | `web.savings.scenario-zone`                                       | web/savings                          | `/app/savings`                 |
 | `account-name`                    | `mobile.check-in.cards`                                           | mobile/check-in                      | `/check-in`                    |
@@ -363,7 +362,6 @@
 | `balance-history`                 | `web.mortgage.recorded-history`                                   | web/mortgage                         | `/app/mortgage`                |
 | `balance-history`                 | `web.retirement.counted-towards-retirement`                       | web/retirement                       | `/app/retirement`              |
 | `balance-history`                 | `web.retirement.what-if-zone`                                     | web/retirement                       | `/app/retirement`              |
-| `balance-history`                 | `web.savings.investment-returns`                                  | web/savings                          | `/app/savings`                 |
 | `birth-year`                      | `mobile.mobile-more-page.retirement-hero-and-kpis`                | mobile/mobile-more-page              | `/page/:key`                   |
 | `birth-year`                      | `mobile.mobile-onboarding.step-income`                            | mobile/mobile-onboarding             | `/onboarding`                  |
 | `birth-year`                      | `mobile.mobile-onboarding.step-review`                            | mobile/mobile-onboarding             | `/onboarding`                  |
@@ -556,7 +554,6 @@
 | `investment-return`               | `mobile.mobile-more-page.savings-recorded-returns`                | mobile/mobile-more-page              | `/page/:key`                   |
 | `investment-return`               | `mobile.mobile-savings.recorded-returns`                          | mobile/mobile-savings                | `/savings`                     |
 | `investment-return`               | `web.account-detail.balance-history`                              | web/account-detail                   | `/app/accounts/:account`       |
-| `investment-return`               | `web.savings.investment-returns`                                  | web/savings                          | `/app/savings`                 |
 | `invoices`                        | `mobile.mobile-invoicing.workspace`                               | mobile/mobile-invoicing              | `/invoicing`                   |
 | `invoices`                        | `web.invoicing.invoices-panel`                                    | web/invoicing                        | `/app/invoicing`               |
 | `invoices`                        | `web.invoicing.kpi-strip`                                         | web/invoicing                        | `/app/invoicing`               |

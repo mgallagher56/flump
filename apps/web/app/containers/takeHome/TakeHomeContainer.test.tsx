@@ -2,7 +2,6 @@ import { expectPageRules, findFigures } from "@repo/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const navigate = vi.fn();
 const profileState: { profile: object } = { profile: {} };
 /** The shared profile store; null means it holds the same row as the loader. */
 const storeState: { profile: object | null } = { profile: null };
@@ -19,7 +18,6 @@ const SAVED_PROFILE = {
 vi.mock("react-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react-router")>()),
   useLoaderData: () => ({ userProfile: profileState.profile }),
-  useNavigate: () => navigate,
 }));
 vi.mock("~/hooks/useUserProfile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~/hooks/useUserProfile")>()),
@@ -39,7 +37,6 @@ const openZone = () =>
 
 describe("<TakeHomeContainer /> with saved figures", () => {
   beforeEach(() => {
-    navigate.mockClear();
     profileState.profile = { ...SAVED_PROFILE };
     storeState.profile = null;
   });
@@ -117,14 +114,17 @@ describe("<TakeHomeContainer /> with saved figures", () => {
     expect(counts).toEqual(PAY_PARTS.map((label) => [label, 1]));
   });
 
-  it("the hero is the take-home estimate, labelled Unverified estimate inside the hero", () => {
+  it("the hero is the take-home estimate, tagged Estimated inside the hero", () => {
     const { container } = render(<TakeHomeContainer />);
     const hero = container.querySelector('[data-tone="hero"]');
     expect(hero?.textContent).toContain("Monthly take-home pay");
     expect(hero?.textContent).not.toContain("Salary before tax");
     expect(hero?.textContent).not.toContain("£45,000");
-    expect(hero?.querySelector("[data-estimate-label]")?.textContent).toBe("Unverified estimate");
+    // Owner, 20 December 2026: the tag reads "Estimated"; the full sentence stays in the notice.
+    expect(hero?.querySelector("[data-estimate-label]")?.textContent).toBe("Estimated");
     expect(screen.getByText("Monthly pay before tax")).toBeDefined();
+    // The strip's pay before tax card has no "Your saved salary, a month" caption (T3).
+    expect(container.textContent).not.toContain("Your saved salary, a month");
   });
 
   it("keeps the saved breakdown outside the scenario zone, which holds the one what-if", () => {
@@ -135,7 +135,12 @@ describe("<TakeHomeContainer /> with saved figures", () => {
     expect(zone.contains(breakdown)).toBe(false);
     expect(zone.contains(screen.getByTestId("hero-figure"))).toBe(false);
     expect(within(zone).queryAllByRole("tab")).toEqual([]);
-    expect(within(zone).getByLabelText("Change in pay a year, before tax")).toBeDefined();
+    expect(
+      within(zone).getByLabelText("Increase or decrease in pay a year, before tax"),
+    ).toBeDefined();
+    expect(zone.textContent).toContain(
+      "See how your take-home pay would change with an increase or decrease.",
+    );
     // The one notice sits in the zone and carries the "Unverified estimate" sentence.
     const notice = within(zone).getByRole("note");
     expect(notice.textContent).toMatch(/^Unverified estimate\./);
@@ -148,24 +153,24 @@ describe("<TakeHomeContainer /> with saved figures", () => {
     expect(text).not.toMatch(/gross|Qualifying/i);
   });
 
-  it("puts the share not taken home and pay after pension under Show details", () => {
-    render(<TakeHomeContainer />);
-    expect(screen.queryByText("Pay after pension, before tax")).toBeNull();
+  it("keeps Show details to the table: no share, pay after pension or estimate lines (T5)", () => {
+    const { container } = render(<TakeHomeContainer />);
     fireEvent.click(screen.getByRole("button", { name: "Show details" }));
-    expect(screen.getByText("Pay after pension, before tax")).toBeDefined();
-    expect(screen.getByText("Share of pay not taken home")).toBeDefined();
+    expect(screen.getByRole("table", { name: "Where your pay goes each month" })).toBeDefined();
+    const text = container.textContent ?? "";
+    expect(text).not.toContain("Share of pay not taken home");
+    expect(text).not.toContain("Pay after pension, before tax");
+    expect(text).not.toMatch(/Estimate for \d{4}\/\d{2}/);
+    expect(text).not.toMatch(/^Assuming|Assuming /);
   });
 
-  it("sends 'Try this in your savings forecast' to the forecaster with the monthly change, by router state", () => {
+  it("offers no savings forecast hand-over and no calculator link in the zone (T9)", () => {
     render(<TakeHomeContainer />);
     openZone();
-    fireEvent.click(screen.getByRole("button", { name: "Try this in your savings forecast" }));
-    expect(navigate).toHaveBeenCalledTimes(1);
-    const [to, opts] = navigate.mock.calls[0];
-    expect(to).toBe("/app/savings#forecast");
-    expect(opts.state.payChange).toBeGreaterThan(0);
-    // Only the change goes in router state: the old key is gone.
-    expect(opts.state).not.toHaveProperty("payRise");
+    const zone = screen.getByTestId("scenario-zone");
+    expect(within(zone).queryByRole("button", { name: /savings forecast/ })).toBeNull();
+    expect(within(zone).queryByRole("link")).toBeNull();
+    expect(zone.textContent).not.toMatch(/pay rise calculator|savings forecast/);
   });
 });
 

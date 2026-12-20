@@ -12,16 +12,3 @@ export const outcomeUnit = cva({
 export const partsHeading = cva({
   base: { margin: 0, marginBottom: "2" },
 });
-
-export const actionRow = cva({
-  base: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "3" },
-});
-
-export const actionNote = cva({
-  base: {
-    textStyle: "body.sm",
-    color: "text.muted",
-    margin: 0,
-    fontVariantNumeric: "tabular-nums",
-  },
-});

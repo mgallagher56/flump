@@ -285,9 +285,6 @@ export function savingsZoneSummary(
     : `Starting from your savings of ${formatPounds(total)}.`;
 }
 
-/** The pay rise handed over from Take-home pay, in whole pounds a year. */
-export const payRiseYearly = (monthlyIncrease: number): number => Math.round(monthlyIncrease * 12);
-
 // ---------------------------------------------------------------------------------------------
 // How it could grow
 
@@ -395,23 +392,14 @@ export interface SavingsForecast {
 }
 
 /**
- * What the forecast puts in each month: the typed monthly amount plus the change in monthly
- * take-home pay handed over from Take-home pay (below £0 for less pay). Less pay comes off what
- * you save but never below £0 a month: the forecast does not draw the savings down.
- */
-export const forecastMonthlyIn = (monthly: number | null, payChangeMonthly = 0): number =>
-  Math.max(0, (monthly ?? 0) + payChangeMonthly);
-
-/**
- * "How it could grow": the projection at the typed monthly amount plus any handed-over change in
- * take-home pay (`forecastMonthlyIn`), and the time to the goal on the same rate.
+ * "How it could grow": the projection at the typed monthly amount (never below £0: the forecast
+ * does not draw the savings down), and the time to the goal on the same rate.
  */
 export function selectSavingsForecast(
   values: SavingsForecastValues,
   starting: number,
-  payChangeMonthly = 0,
 ): SavingsForecast {
-  const monthly = forecastMonthlyIn(values.monthly, payChangeMonthly);
+  const monthly = Math.max(0, values.monthly ?? 0);
   const projection = projectSavings({
     starting,
     monthly,
@@ -483,10 +471,19 @@ export type DepositOutcome =
   | { kind: "empty" }
   | { kind: "reached" }
   | { kind: "not-reachable" }
+  | { kind: "not-within"; years: number }
   | { kind: "months"; months: number; target: number; stillToSave: number };
 
-/** The time to the target at the monthly saving, without interest. */
-export function depositOutcome(values: DepositTimelineValues): DepositOutcome {
+/**
+ * The time to the target at the monthly saving, with interest at `annualRatePct` (an AER, in
+ * percent) added monthly (owner, 20 December 2026). The Savings page passes the accounts' rate
+ * weighted by balance, the rate the forecast opens with (`seedRate`); 0 or none counts no
+ * interest. The search stops at `GOAL_SEARCH_MONTHS`, as the forecast's goal does.
+ */
+export function depositOutcome(
+  values: DepositTimelineValues,
+  annualRatePct: number | null = 0,
+): DepositOutcome {
   if (values.targetDeposit === null || !(values.targetDeposit > 0)) {
     return { kind: "empty" };
   }
@@ -495,12 +492,17 @@ export function depositOutcome(values: DepositTimelineValues): DepositOutcome {
     target: values.targetDeposit,
     starting,
     monthly: values.monthlySaving ?? 0,
+    annualRatePct: annualRatePct ?? 0,
+    maxMonths: GOAL_SEARCH_MONTHS,
   });
   if (result.status === "reached") {
     return { kind: "reached" };
   }
   if (result.status === "not-reachable") {
     return { kind: "not-reachable" };
+  }
+  if (result.status === "not-within") {
+    return { kind: "not-within", years: result.maxMonths / 12 };
   }
   return {
     kind: "months",
