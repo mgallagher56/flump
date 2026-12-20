@@ -12,6 +12,7 @@ import type { ScrollViewInstance } from "react-native";
 import { useCheckInReminder } from "../../auth/SessionProvider";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
+import { CheckInEmailReminder } from "../../components/CheckInEmailReminder/CheckInEmailReminder";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { FormField } from "../../components/FormField/FormField";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
@@ -35,6 +36,7 @@ import {
   SAVE,
 } from "../../copy/settings";
 import { useAccounts } from "../../data/checkIn";
+import { useCheckInReminders, useSetCheckInReminders } from "../../data/checkInReminders";
 import { isFeatureOn, useFeatures } from "../../data/features";
 import type { RolloutFeatures } from "../../data/features";
 import { classifyApiError } from "../../data/problems";
@@ -509,7 +511,33 @@ function CheckInDay({
           ) : null}
         </>
       ) : null}
+      <EmailReminder offline={saves.offline === true} />
     </Group>
+  );
+}
+
+/**
+ * The check-in reminder email (E30 PR3), web's switch under the check-in day. Read online only, and
+ * shown only while Flump can send them (`available`): a failed read or sending off shows nothing.
+ */
+function EmailReminder({ offline }: { offline: boolean }) {
+  const reminders = useCheckInReminders(!offline);
+  const change = useSetCheckInReminders();
+  if (!reminders.data?.available) {
+    return null;
+  }
+  return (
+    <CheckInEmailReminder
+      value={reminders.data.optedIn}
+      busy={change.isPending}
+      disabled={offline}
+      failed={change.isError}
+      onChange={(next) => {
+        if (!change.isPending) {
+          change.mutate(next);
+        }
+      }}
+    />
   );
 }
 
