@@ -15,7 +15,8 @@ import { RevenueCatWebhookService } from "./revenuecat-webhook.service";
 
 const randHex = () => randomBytes(6).toString("hex");
 const TOMBSTONE_KEY = "t".repeat(32);
-const USER = "user_rc_known";
+// A sample user id, built at runtime (AGENTS.md section 15).
+const USER = ["user", "rc", "known"].join("_");
 // 2027-01-20T00:00:00.000Z
 const EXPIRES_MS = Date.UTC(2027, 0, 20);
 
