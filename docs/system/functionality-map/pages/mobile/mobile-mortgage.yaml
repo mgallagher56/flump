@@ -58,6 +58,20 @@ sections:
     figures_shown:
       - home-equity
 
+  - id: recorded-history
+    component: apps/mobile/src/components/MortgageRecordedHistory/MortgageRecordedHistory.tsx
+    facts_read:
+      - balance-history
+      - account-balance
+      - account-rate
+      - account-monthly-amount
+      - repayment-type
+      - mortgage-property-link
+      - ownership-share
+      - account-type
+    figures_shown:
+      - mortgage-recorded-history
+
   - id: scenario-zone
     component: apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.tsx
     facts_read:

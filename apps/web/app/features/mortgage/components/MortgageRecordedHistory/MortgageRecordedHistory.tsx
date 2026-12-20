@@ -38,8 +38,8 @@ export interface MortgageRecordedHistoryProps {
 
 type Format = (value: number) => string;
 
-/** The section's fixed words. */
-const MORTGAGE_HISTORY_COPY = {
+/** The section's fixed words, also pinned by the mobile app's copy parity test. */
+export const MORTGAGE_HISTORY_COPY = {
   title: "Your recorded balances",
   description:
     "Your mortgage balance as recorded each month, beside the schedule, your equity and your savings.",
@@ -64,7 +64,7 @@ const MORTGAGE_HISTORY_COPY = {
 } as const;
 
 /** "Recorded each month since January 2026." Inside the drawer, so the date is no closed figure. */
-const historySince = (firstMonth: string): string =>
+export const historySince = (firstMonth: string): string =>
   `Recorded each month since ${mortgageHistoryMonthName(firstMonth)}.`;
 
 /** What the schedule is, said plainly, or what it is missing. Never a guess. */

@@ -901,3 +901,34 @@ describe("Mortgage after an edit kept on this phone (review 16 December 2026)", 
     expect(screen.queryByTestId("mortgage-kept")).toBeNull();
   });
 });
+
+/** The owner with October's mortgage balance recorded too: 187,000 owed, then 186,000. */
+function withOctober() {
+  const h = ownerHousehold();
+  const mortgageId = h.accounts.find((a) => a.type === "Mortgage")?.id;
+  const november = h.details.find((d) => d.accountId === mortgageId && Number(d.month) === 11);
+  if (!november) {
+    throw new Error("The owner household records November");
+  }
+  return { ...h, details: [...h.details, { ...november, id: 9999, month: 10, value: -187_000 }] };
+}
+
+describe("Mortgage: your recorded balances (E30 v2 V3 on the phone)", () => {
+  it("shows the closed section after Your details once the mortgage has two recorded months", async () => {
+    await mortgage(fakeApi(routes(withOctober())));
+    await screen.findByTestId("mortgage-hero");
+    expect(screen.getByText("Your recorded balances")).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByTestId("mortgage-history-toggle"));
+    // From October's 187,000 at 4.5% (0.375% a month) less £1,250: 187,000 + 701.25 - 1,250 =
+    // 186,451.25 scheduled for November; recorded 186,000 is 451.25 below, £451 in whole pounds.
+    expect(
+      screen.getByTestId("mortgage-history-schedule-difference").props.accessibilityLabel,
+    ).toBe("Difference in November 2026, £451 below the schedule");
+  });
+
+  it("is left out with one recorded month", async () => {
+    await mortgage(fakeApi(routes(ownerHousehold())));
+    await screen.findByTestId("mortgage-hero");
+    expect(screen.queryByText("Your recorded balances")).toBeNull();
+  });
+});

@@ -12,15 +12,20 @@ import {
   mortgageAccountFigures,
   selectFixedRateEnds,
   selectMortgagePage,
+  selectMortgageHistory,
   selectMortgagePageFromRows,
 } from "@flump/finance-engine/mortgage";
-import type { MortgageCategory, MortgagePageFromRows } from "@flump/finance-engine/mortgage";
+import type {
+  MortgageCategory,
+  MortgageHistory,
+  MortgagePageFromRows,
+} from "@flump/finance-engine/mortgage";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useCheckInQueries } from "../../data/checkIn";
 import type { ApiProblem } from "../../data/problems";
 import { queryKeys } from "../../data/queryKeys";
-import { useCheckInData } from "../check-in/useCheckInData";
+import { londonToday, useCheckInData } from "../check-in/useCheckInData";
 
 /** The profile facts the page reads, each optional, other fields ignored. */
 const MortgageProfile = UserProfileResponse.pick({
@@ -53,6 +58,11 @@ export type MortgageDataState =
       choices: ReadonlyArray<{ id: string; name: string | null; balance: number }>;
       /** Buy to let's what-if term: the one saved on the only buy-to-let mortgage, else 0 (P40). */
       btlTerm: number;
+      /**
+       * "Your recorded balances" for the shown mortgage (E30 v2 V3), from the same engine call as
+       * web's; null below two recorded months or with no mortgage shown.
+       */
+      history: MortgageHistory | null;
     };
 
 /**
@@ -126,6 +136,18 @@ export function useMortgageData(
     }
     return mortgagePageFor({ accounts: a, details: d, profile: facts, today }, choice);
   }, [facts, a, d, today, choice]);
+  const history = useMemo(
+    () =>
+      page && a && d
+        ? selectMortgageHistory({
+            accounts: a,
+            details: d,
+            mortgageId: page.selectedAccountId,
+            currentMonth: londonToday(today).month,
+          })
+        : null,
+    [page, a, d, today],
+  );
 
   if (checkIn.status === "notSetUp") {
     return checkIn;
@@ -156,5 +178,6 @@ export function useMortgageData(
         : [],
     ),
     btlTerm: btlAccountTerm(a),
+    history,
   };
 }

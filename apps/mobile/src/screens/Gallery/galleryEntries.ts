@@ -141,6 +141,8 @@ import { MortgageDetails } from "../../components/MortgageDetails/MortgageDetail
 import { mortgageDetailsStates } from "../../components/MortgageDetails/MortgageDetails.states";
 import { MortgageEstimateTools } from "../../components/MortgageEstimateTools/MortgageEstimateTools";
 import { mortgageEstimateToolsStates } from "../../components/MortgageEstimateTools/MortgageEstimateTools.states";
+import { MortgageRecordedHistory } from "../../components/MortgageRecordedHistory/MortgageRecordedHistory";
+import { mortgageRecordedHistoryStates } from "../../components/MortgageRecordedHistory/MortgageRecordedHistory.states";
 import { MortgageWhatIf } from "../../components/MortgageWhatIf/MortgageWhatIf";
 import { mortgageWhatIfStates } from "../../components/MortgageWhatIf/MortgageWhatIf.states";
 import { MtdNotice } from "../../components/MtdNotice/MtdNotice";
@@ -603,6 +605,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("OverTimeSection", OverTimeSection, overTimeSectionStates),
   entry("ForecastChart", ForecastChart, forecastChartStates),
   entry("ForecastComparison", ForecastComparison, forecastComparisonStates),
+  entry("MortgageRecordedHistory", MortgageRecordedHistory, mortgageRecordedHistoryStates),
   entry("CollapsibleDrawer", CollapsibleDrawer, collapsibleDrawerStates),
   entry("CollapsibleSection", CollapsibleSection, collapsibleSectionStates),
   entry("Switch", Switch, switchStates),
