@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { effectiveAnonymize, filterKnownScopes, MCP_SCOPES } from "./scopes.js";
+import { filterKnownScopes, MCP_SCOPES } from "./scopes.js";
 import type { McpScope } from "./scopes.js";
 
 export type { McpScope };
@@ -9,6 +9,10 @@ export interface VerifiedToken {
   userId: string;
   tokenId?: string;
   scopes: Array<McpScope>;
+  /**
+   * Whether names and the user's own text are hidden. True as verified; `createFlumpMcpServer`
+   * sets it per request to the opposite of the user's AI data access `showPersonalDetails`.
+   */
   anonymizeInstitutions: boolean;
   type: "pat" | "oauth" | "dev";
 }
@@ -18,6 +22,7 @@ export interface McpTokenRecord {
   userId: string;
   tokenHash: string;
   scopes: Array<string>;
+  /** Stored on the token at minting; no longer read (AI data access decides, 20 Dec 2026). */
   anonymizeInstitutions: boolean;
   expiresAt: Date | null;
   revokedAt: Date | null;
@@ -160,7 +165,9 @@ export class TokenVerifier {
         userId: record.userId,
         tokenId: record.id,
         scopes,
-        anonymizeInstitutions: effectiveAnonymize(record.anonymizeInstitutions, scopes),
+        // Always anonymised at token level: the stored flag no longer decides anything. The server
+        // sets it per request from the user's AI data access (showPersonalDetails).
+        anonymizeInstitutions: true,
         type: "pat",
       };
     }

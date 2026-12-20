@@ -1,7 +1,6 @@
 import { etagFor } from "@flump/api-contract";
 import { MCP_NOTICE } from "@flump/finance-engine";
 import { z } from "zod";
-import { effectiveAnonymize } from "../../auth/scopes.js";
 import { defineFlumpTool } from "../../define-tool.js";
 import { shortId, shortIdKey } from "../../short-ids.js";
 import { MAX_INVOICE_ROWS } from "../../types.js";
@@ -40,7 +39,7 @@ const result = z.object({
       totalGbp: z.number(),
       /** Short ids (wl_...) of the work log entries on the invoice, as list_work_log gives them. */
       workLogIds: z.array(z.string()),
-      /** The client's name, sanitised; only with full read access. */
+      /** The client's name, sanitised; only when the user has turned on personal details. */
       clientName: z.string().optional(),
     }),
   ),
@@ -57,14 +56,14 @@ export const listInvoices = defineFlumpTool({
   name: "list_invoices",
   title: "Invoices",
   description:
-    "The user's invoices, newest issue date first, up to 500: number, status, dates, totals and the work log entries on each. rowCount counts every match; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete of a draft; only drafts can be changed. settingsVersion is the version for an edit of the invoicing settings. Client names appear only with full read access; client email and address never do.",
+    "The user's invoices, newest issue date first, up to 500: number, status, dates, totals and the work log entries on each. rowCount counts every match; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete of a draft; only drafts can be changed. settingsVersion is the version for an edit of the invoicing settings. Client names appear only when the user has turned on personal details; client email and address never do.",
   input: {
     status: z.enum(STATUSES).optional().describe("Only invoices with this status, such as draft"),
   },
   result,
   maxTokens: MAX_TOKENS,
   async handler(input, ctx) {
-    const anonymise = effectiveAnonymize(ctx.token.anonymizeInstitutions, ctx.token.scopes);
+    const anonymise = ctx.token.anonymizeInstitutions;
     const key = shortIdKey(ctx.token);
     const page = await ctx.dataProvider.getInvoices(ctx.token.userId, {
       ...(input.status !== undefined && { status: input.status }),

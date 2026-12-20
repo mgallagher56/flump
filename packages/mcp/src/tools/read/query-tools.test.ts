@@ -12,7 +12,7 @@ import { inMemoryQueries } from "../../provider/in-memory.js";
 import { SCHEMA_DOCUMENT } from "../../resources/schema.resource.js";
 import { shortId, shortIdKey } from "../../short-ids.js";
 import { callResult, parseResult } from "../../testing/call-result.js";
-import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
+import { connectTestClient, TEST_TOKEN, SHOW_DETAILS } from "../../testing/client.js";
 import type { TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 import { getBalanceHistoryResult } from "./getBalanceHistory.js";
@@ -625,7 +625,7 @@ describe("query reads (re-plan PR B)", () => {
         scopes: ["mcp:read:full"],
         anonymizeInstitutions: false,
       };
-      const f = await connectTestClient(persona, { token: full });
+      const f = await connectTestClient(persona, { token: full, dataAccess: SHOW_DETAILS });
       try {
         const e = await callResult(listTaxRecordsResult, f, "list_tax_records", {
           taxYear: "2025/26",

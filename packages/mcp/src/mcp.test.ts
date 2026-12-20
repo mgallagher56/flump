@@ -4,6 +4,7 @@ import type { LimitStore } from "./auth/limit-store.js";
 import { McpRateLimiter } from "./auth/rate-limiter.js";
 import { hashPatToken, TokenVerifier } from "./auth/token-verifier.js";
 import type { McpTokenRecord, McpTokenStoreAdapter } from "./auth/token-verifier.js";
+import { allDataSets } from "./data-access.js";
 import { inMemoryQueries, withFinancialPicture } from "./provider/in-memory.js";
 import { createFlumpMcpServer } from "./server.js";
 import type { McpUserDataProvider } from "./types.js";
@@ -213,6 +214,7 @@ describe("Flump McpServer Tools & Resources", () => {
         type: "pat",
       },
       dataProvider: mockDataProvider,
+      dataAccess: allDataSets(false),
     });
 
     // Check that tools and resources were registered

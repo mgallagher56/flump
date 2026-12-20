@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { AUDIT_TOOL_NAME, primitiveAuditName, scopesUsedFor, withPrimitiveAudit } from "./audit.js";
 import { RAW_INPUT_AUDIT_NAME } from "./auth/scopes.js";
 import type { VerifiedToken } from "./auth/token-verifier.js";
+import { allDataSets } from "./data-access.js";
 import { SCHEMA_RESOURCE_URI } from "./resources/schema.resource.js";
 import { createFlumpMcpServer } from "./server.js";
 import { connectTestClient, TEST_TOKEN } from "./testing/client.js";
@@ -15,6 +16,7 @@ async function connectWithSink(audit: (e: McpAuditEvent) => void | Promise<void>
   const server = createFlumpMcpServer({
     token: TEST_TOKEN,
     dataProvider: createFakeProvider(emptyUser),
+    dataAccess: allDataSets(false),
     audit,
   });
   const client = new Client({ name: "c", version: "0" });

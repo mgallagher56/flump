@@ -17,7 +17,6 @@ import type {
   NetWorthLeftOut,
   ResolvedAccount,
 } from "@flump/finance-engine";
-import { effectiveAnonymize } from "../../auth/scopes.js";
 import type { ToolOutput } from "../../envelope.js";
 import { resolveShortId, shortId, shortIdKey } from "../../short-ids.js";
 import type { McpFinancialData, McpServerContext } from "../../types.js";
@@ -130,7 +129,7 @@ export function indexAccounts(
   ctx: McpServerContext,
   accounts: Array<ResolvedAccount>,
 ): AccountIndex {
-  const anonymise = effectiveAnonymize(ctx.token.anonymizeInstitutions, ctx.token.scopes);
+  const anonymise = ctx.token.anonymizeInstitutions;
   const key = shortIdKey(ctx.token);
   // Per-category ordinals over all accounts in stored order, so a label is stable across tools.
   // The category comes from the engine's closed enum, not from the free-text stored `type`
@@ -163,7 +162,7 @@ export async function loadAccountIndex(ctx: McpServerContext): Promise<AccountIn
 
 /** Reads the user's data once and builds the shared view every summary read tool works from. */
 export async function loadReadModel(ctx: McpServerContext): Promise<ReadModel> {
-  const anonymise = effectiveAnonymize(ctx.token.anonymizeInstitutions, ctx.token.scopes);
+  const anonymise = ctx.token.anonymizeInstitutions;
   const raw = await ctx.dataProvider.getUserFinancialData(ctx.token.userId, {
     anonymizeInstitutions: anonymise,
   });

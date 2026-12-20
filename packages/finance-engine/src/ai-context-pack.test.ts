@@ -3,6 +3,7 @@ import {
   ANONYMOUS_USER_ID,
   anonymiseContextPackInput,
   buildFlumpAiContextPack,
+  CONTEXT_PACK_NOT_SHARED_LINE,
   formatAiContextPackMarkdown,
   isSelfAssessmentEstimated,
   isPackFigureNotAvailable,
@@ -25,6 +26,10 @@ function available<T>(value: T | PackFigureNotAvailable | undefined): T {
   }
   return value;
 }
+
+/** The Markdown from the Debts heading to the next section. */
+const debtsSection = (text: string) =>
+  text.slice(text.indexOf("## 3. Debts"), text.indexOf("## 4."));
 
 describe("FlumpAiContextPack Builder & Markdown Formatter", () => {
   it("generates an anonymized context pack stripping PII and provider names", () => {
@@ -109,6 +114,23 @@ describe("FlumpAiContextPack Builder & Markdown Formatter", () => {
     expect(pack.budgetSummary.entries).toEqual([]);
     const md = formatAiContextPackMarkdown(pack);
     expect(md).toBeDefined();
+  });
+
+  it("says a part is not shared instead of its figures, and leaves the other parts as they were", () => {
+    const pack = buildFlumpAiContextPack({
+      netWorthBasis: DEFAULT_NET_WORTH_BASIS,
+      baseline: DEFAULT_FINANCIAL_BASELINE,
+    });
+    const full = formatAiContextPackMarkdown(pack);
+    const md = formatAiContextPackMarkdown(pack, { leaveOut: ["netWorth", "budget", "isa"] });
+    expect(md).toContain(`## 2. Net worth\n${CONTEXT_PACK_NOT_SHARED_LINE}\n## 3. Debts`);
+    expect(md).toContain(`## 4. Budget\n${CONTEXT_PACK_NOT_SHARED_LINE}\n## 5. Tax`);
+    expect(md).not.toContain("**Net worth:**");
+    expect(md).not.toContain("**Breathing room:**");
+    expect(md).not.toContain("ISA allowance used");
+    // The debts section is shared, so it reads exactly as in the full pack.
+    expect(debtsSection(md)).toBe(debtsSection(full));
+    expect(formatAiContextPackMarkdown(pack, { leaveOut: [] })).toBe(full);
   });
 
   it("renders neutral observations, with no action headings or optimised fallback", () => {

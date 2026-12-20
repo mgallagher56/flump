@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { shortId, shortIdKey } from "../../short-ids.js";
 import { callResult } from "../../testing/call-result.js";
-import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
+import { connectTestClient, TEST_TOKEN, SHOW_DETAILS } from "../../testing/client.js";
 import type { TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 import type { McpInvoice } from "../../types.js";
@@ -57,7 +57,7 @@ describe("list_invoices", () => {
         invoices: INVOICES,
         invoicingSettingsUpdatedAt: "2026-01-02T08:00:00.000Z",
       },
-      { token: FULL },
+      { token: FULL, dataAccess: SHOW_DETAILS },
     );
     const out = await callResult(listInvoicesResult, h, "list_invoices", {});
     const key = shortIdKey(FULL);
@@ -101,7 +101,10 @@ describe("list_invoices", () => {
   });
 
   it("filters by status and gives a null settings version before any settings are saved", async () => {
-    h = await connectTestClient({ ...emptyUser, invoices: INVOICES }, { token: FULL });
+    h = await connectTestClient(
+      { ...emptyUser, invoices: INVOICES },
+      { token: FULL, dataAccess: SHOW_DETAILS },
+    );
     const out = await callResult(listInvoicesResult, h, "list_invoices", { status: "draft" });
     expect(out.result.rows.map((r) => r.status)).toEqual(["draft"]);
     expect(out.result).toMatchObject({ rowCount: 1, settingsVersion: null });
@@ -115,7 +118,10 @@ describe("list_invoices", () => {
         workLogEntryIds: Array.from({ length: 200 }, (_, j) => `w-${i}-${j}`),
       }),
     );
-    h = await connectTestClient({ ...emptyUser, invoices: big }, { token: FULL });
+    h = await connectTestClient(
+      { ...emptyUser, invoices: big },
+      { token: FULL, dataAccess: SHOW_DETAILS },
+    );
     const out = await callResult(listInvoicesResult, h, "list_invoices", {});
     expect(out.result.rows.length).toBeGreaterThan(0);
     expect(out.result.rows.length).toBeLessThan(500);

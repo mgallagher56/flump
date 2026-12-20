@@ -1,6 +1,7 @@
 import { etagFor } from "@flump/api-contract";
 import { MCP_NOTICE, PAY_BASES, PAY_FREQUENCIES } from "@flump/finance-engine";
 import { z } from "zod";
+import { dataSetOn, notSharedMissing } from "../../data-access.js";
 import { defineFlumpTool } from "../../define-tool.js";
 import { shortId, shortIdKey } from "../../short-ids.js";
 import type { McpProfileDetails, McpRetirementPlanDetails } from "../../types.js";
@@ -52,32 +53,35 @@ const result = z.object({
       monthlyOtherOutgoingsGbp: z.number().nullable(),
     })
     .nullable(),
-  retirementPlan: z.object({
-    /** The version stage_changes sends back with a retirement_plan edit; null until one is saved. */
-    version: z.string().nullable(),
-    retirementAge: z.number().nullable(),
-    planToAge: z.number().nullable(),
-    targetYearlyGbp: z.number().nullable(),
-    targetFromBudget: z.boolean(),
-    /** A budget line target's lines (ids from list_budget_entries); null for any other target. */
-    targetBudgetLines: z
-      .array(
-        z.object({
-          budgetEntryId: z.string(),
-          status: z.enum(["continues", "stops", "changes"]),
-          monthlyAmountGbp: z.number().optional(),
-        }),
-      )
-      .nullable(),
-    /** The accounts the plan leaves out, as list_accounts ids. */
-    excludedAccountIds: z.array(z.string()),
-    statePensionAge: z.number().nullable(),
-    statePensionAnnualForecastGbp: z.number().nullable(),
-    statePensionQualifyingYears: z.number().nullable(),
-    /** Decimals: 0.05 is 5% a year. */
-    growthRates: bandSchema,
-    inflationRate: z.number(),
-  }),
+  /** Null when the user has not shared Retirement and pensions with AI. */
+  retirementPlan: z
+    .object({
+      /** The version stage_changes sends back with a retirement_plan edit; null until one is saved. */
+      version: z.string().nullable(),
+      retirementAge: z.number().nullable(),
+      planToAge: z.number().nullable(),
+      targetYearlyGbp: z.number().nullable(),
+      targetFromBudget: z.boolean(),
+      /** A budget line target's lines (ids from list_budget_entries); null for any other target. */
+      targetBudgetLines: z
+        .array(
+          z.object({
+            budgetEntryId: z.string(),
+            status: z.enum(["continues", "stops", "changes"]),
+            monthlyAmountGbp: z.number().optional(),
+          }),
+        )
+        .nullable(),
+      /** The accounts the plan leaves out, as list_accounts ids. */
+      excludedAccountIds: z.array(z.string()),
+      statePensionAge: z.number().nullable(),
+      statePensionAnnualForecastGbp: z.number().nullable(),
+      statePensionQualifyingYears: z.number().nullable(),
+      /** Decimals: 0.05 is 5% a year. */
+      growthRates: bandSchema,
+      inflationRate: z.number(),
+    })
+    .nullable(),
 });
 
 const money = (value: number | null) => (value === null ? null : round2(value));
@@ -154,19 +158,25 @@ export const getProfileAndPlan = defineFlumpTool({
   name: "get_profile_and_plan",
   title: "Profile and retirement plan details",
   description:
-    "The financial details saved on the user's profile (year of birth, employment type, salary, take-home pay, other and rental income, pension contributions and method, tax region, student loan plans, where they live and what it costs, whether they have a mortgage, their share of a property, other spending) and the retirement plan details (ages, target, State Pension, growth, inflation, the accounts it leaves out), as stage_changes edits them. Each comes with the version a profile_finance or retirement_plan edit sends back. A retirement plan version of null means no plan is saved yet. Rates in the plan are decimals (0.05 is 5% a year). Budget line and account ids are those list_budget_entries and list_accounts give. Names, email and other profile settings are never returned.",
+    "The financial details saved on the user's profile (year of birth, employment type, salary, take-home pay, other and rental income, pension contributions and method, tax region, student loan plans, where they live and what it costs, whether they have a mortgage, their share of a property, other spending) and the retirement plan details (ages, target, State Pension, growth, inflation, the accounts it leaves out), as stage_changes edits them. Each comes with the version a profile_finance or retirement_plan edit sends back. A retirement plan version of null means no plan is saved yet; the whole retirementPlan is null when the user has not shared Retirement and pensions with AI. Rates in the plan are decimals (0.05 is 5% a year). Budget line and account ids are those list_budget_entries and list_accounts give. Names, email and other profile settings are never returned.",
   input: {},
   result,
   // Up to 200 budget lines and 200 left-out accounts, each a short id (the plan's own caps).
   maxTokens: 12_000,
   async handler(_input, ctx) {
     const details = await ctx.dataProvider.getEditableDetails(ctx.token.userId);
+    // The plan is the Retirement page's: left out while that set is not shared.
+    const planShared = dataSetOn(ctx, "retirement");
     return {
       result: {
         profile: details.profile === null ? null : profileOut(details.profile),
-        retirementPlan: planOut(details.retirementPlan, shortIdKey(ctx.token)),
+        retirementPlan: planShared ? planOut(details.retirementPlan, shortIdKey(ctx.token)) : null,
       },
-      provenance: { profile: "user_profiles", retirementPlan: "retirement_plans" },
+      provenance: {
+        profile: "user_profiles",
+        retirementPlan: planShared ? "retirement_plans" : "not_shared",
+      },
+      missing: planShared ? [] : [notSharedMissing("retirement", "retirementPlan")],
       notice: MCP_NOTICE,
     };
   },

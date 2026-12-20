@@ -68,7 +68,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "Summary of the user's figures in one call: net worth, what they own (assetsGbp), what they owe (liabilitiesGbp), cash, investments, pensions, debts and, when a budget exists, the amount left over each month (monthlySurplusAfterStoredMinimumsGbp: income entries minus spending and savings entries, the figure the Dashboard shows) and breathing room (emergencyRunwayMonths: how long current, savings and investment balances (pensions left out) would cover the essentials; one decimal place, where the app shows it to the nearest half month in monthlyEssentialSpendGbp). Built only from recorded accounts and budget entries; anything not recorded is null and listed in missing[] with a question to ask the user. Pass asOfMonth (in the form 2025-04) for balances as at the end of a past month, from recorded monthly history (budget figures are then null, as the budget is not kept by month). Net worth follows the user's choices for property, student loans and pensions; netWorthLeavesOut lists what it leaves out. Call this first for a summary.",
+    "description": "Summary of the user's figures in one call: net worth, what they own (assetsGbp), what they owe (liabilitiesGbp), cash, investments, pensions, debts and, when a budget exists, the amount left over each month (monthlySurplusAfterStoredMinimumsGbp: income entries minus spending and savings entries, the figure the Dashboard shows) and breathing room (emergencyRunwayMonths: how long current, savings and investment balances (pensions left out) would cover the essentials; one decimal place, where the app shows it to the nearest half month in monthlyEssentialSpendGbp). Built only from recorded accounts and budget entries; the budget figures are null when the user has not shared their budget with AI. Anything not recorded is null and listed in missing[] with a question to ask the user. Pass asOfMonth (in the form 2025-04) for balances as at the end of a past month, from recorded monthly history (budget figures are then null, as the budget is not kept by month). Net worth follows the user's choices for property, student loans and pensions; netWorthLeavesOut lists what it leaves out. Call this first for a summary.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -1046,7 +1046,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "Lists the user's accounts with a short opaque id, a label, category and balance. A joint account's balance is the user's share, given as sharePercent. Debts, mortgages and student loans show the amount owed as a positive number, with isLiability true. Mortgages add the remaining term and fixed-rate end date, and pensions the monthly contribution, when stored (null when not). Each account has the version stage_changes takes to propose an edit or delete; bankConnected accounts cannot be deleted or change type by an agent. Institution names are replaced with generic labels unless the token has full read access.",
+    "description": "Lists the user's accounts with a short opaque id, a label, category and balance. A joint account's balance is the user's share, given as sharePercent. Debts, mortgages and student loans show the amount owed as a positive number, with isLiability true. Mortgages add the remaining term and fixed-rate end date, and pensions the monthly contribution, when stored (null when not). Each account has the version stage_changes takes to propose an edit or delete; bankConnected accounts cannot be deleted or change type by an agent. Institution names are replaced with generic labels unless the user has turned on personal details.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -1558,7 +1558,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "The user's savings goals, oldest first, up to 100: the account each is on (its short id from list_accounts), the target amount and the target date, each null when not set. An account can hold several goals. Each row has the id and version that stage_changes takes to propose an edit or delete. What a goal is for appears only with full read access, and stage_changes never sets it.",
+    "description": "The user's savings goals, oldest first, up to 100: the account each is on (its short id from list_accounts), the target amount and the target date, each null when not set. An account can hold several goals. Each row has the id and version that stage_changes takes to propose an edit or delete. What a goal is for appears only when the user has turned on personal details, and stage_changes never sets it.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -2075,7 +2075,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "The user's budget entries as stored, in the order they were added, up to 500: name, category, amount per period, how often, whether each is income or essential, and its ownership and share. rowCount counts every entry; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete. A linked entry (linkKind) stores 0 and reads its figure from the user's saved take-home pay, housing payment or an account. Names appear only with full read access, otherwise a neutral label such as Bills 2; notes never do. For monthly totals use get_budget_summary.",
+    "description": "The user's budget entries as stored, in the order they were added, up to 500: name, category, amount per period, how often, whether each is income or essential, and its ownership and share. rowCount counts every entry; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete. A linked entry (linkKind) stores 0 and reads its figure from the user's saved take-home pay, housing payment or an account. Names appear only when the user has turned on personal details, otherwise a neutral label such as Bills 2; notes never do. For monthly totals use get_budget_summary.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -2600,7 +2600,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "The income and expense records the user keeps for a UK tax year (PAYE, self-employment, rental and savings), with totals by source and either a month-by-month or a per-category breakdown, plus the records themselves (up to 25, or 100 in detailed format). Amounts are what each record adds up to inside the tax year. Each row has the id and version that stage_changes takes to propose an edit or delete. Record names appear only with full read access, otherwise a neutral label by source such as Rental 1; notes and receipts never do.",
+    "description": "The income and expense records the user keeps for a UK tax year (PAYE, self-employment, rental and savings), with totals by source and either a month-by-month or a per-category breakdown, plus the records themselves (up to 25, or 100 in detailed format). Amounts are what each record adds up to inside the tax year. Each row has the id and version that stage_changes takes to propose an edit or delete. Record names appear only when the user has turned on personal details, otherwise a neutral label by source such as Rental 1; notes and receipts never do.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -3399,7 +3399,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "The user's self-employed work log entries dated between fromDate and toDate: date, hours, hourly rate, amount and whether each is on an invoice, oldest first, up to 500. rowCount counts every entry in the range; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete. Descriptions appear only with full read access; client names and notes never do.",
+    "description": "The user's self-employed work log entries dated between fromDate and toDate: date, hours, hourly rate, amount and whether each is on an invoice, oldest first, up to 500. rowCount counts every entry in the range; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete. Descriptions appear only when the user has turned on personal details; client names and notes never do.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -3638,7 +3638,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "The user's invoices, newest issue date first, up to 500: number, status, dates, totals and the work log entries on each. rowCount counts every match; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete of a draft; only drafts can be changed. settingsVersion is the version for an edit of the invoicing settings. Client names appear only with full read access; client email and address never do.",
+    "description": "The user's invoices, newest issue date first, up to 500: number, status, dates, totals and the work log entries on each. rowCount counts every match; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete of a draft; only drafts can be changed. settingsVersion is the version for an edit of the invoicing settings. Client names appear only when the user has turned on personal details; client email and address never do.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -4670,7 +4670,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "The financial details saved on the user's profile (year of birth, employment type, salary, take-home pay, other and rental income, pension contributions and method, tax region, student loan plans, where they live and what it costs, whether they have a mortgage, their share of a property, other spending) and the retirement plan details (ages, target, State Pension, growth, inflation, the accounts it leaves out), as stage_changes edits them. Each comes with the version a profile_finance or retirement_plan edit sends back. A retirement plan version of null means no plan is saved yet. Rates in the plan are decimals (0.05 is 5% a year). Budget line and account ids are those list_budget_entries and list_accounts give. Names, email and other profile settings are never returned.",
+    "description": "The financial details saved on the user's profile (year of birth, employment type, salary, take-home pay, other and rental income, pension contributions and method, tax region, student loan plans, where they live and what it costs, whether they have a mortgage, their share of a property, other spending) and the retirement plan details (ages, target, State Pension, growth, inflation, the accounts it leaves out), as stage_changes edits them. Each comes with the version a profile_finance or retirement_plan edit sends back. A retirement plan version of null means no plan is saved yet; the whole retirementPlan is null when the user has not shared Retirement and pensions with AI. Rates in the plan are decimals (0.05 is 5% a year). Budget line and account ids are those list_budget_entries and list_accounts give. Names, email and other profile settings are never returned.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -4997,132 +4997,139 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
               ],
             },
             "retirementPlan": {
-              "additionalProperties": false,
-              "properties": {
-                "excludedAccountIds": {
-                  "items": {
-                    "type": "string",
-                  },
-                  "type": "array",
-                },
-                "growthRates": {
+              "anyOf": [
+                {
                   "additionalProperties": false,
                   "properties": {
-                    "higher": {
-                      "type": "number",
-                    },
-                    "lower": {
-                      "type": "number",
-                    },
-                    "middle": {
-                      "type": "number",
-                    },
-                  },
-                  "required": [
-                    "lower",
-                    "middle",
-                    "higher",
-                  ],
-                  "type": "object",
-                },
-                "inflationRate": {
-                  "type": "number",
-                },
-                "planToAge": {
-                  "type": [
-                    "number",
-                    "null",
-                  ],
-                },
-                "retirementAge": {
-                  "type": [
-                    "number",
-                    "null",
-                  ],
-                },
-                "statePensionAge": {
-                  "type": [
-                    "number",
-                    "null",
-                  ],
-                },
-                "statePensionAnnualForecastGbp": {
-                  "type": [
-                    "number",
-                    "null",
-                  ],
-                },
-                "statePensionQualifyingYears": {
-                  "type": [
-                    "number",
-                    "null",
-                  ],
-                },
-                "targetBudgetLines": {
-                  "anyOf": [
-                    {
+                    "excludedAccountIds": {
                       "items": {
-                        "additionalProperties": false,
-                        "properties": {
-                          "budgetEntryId": {
-                            "type": "string",
-                          },
-                          "monthlyAmountGbp": {
-                            "type": "number",
-                          },
-                          "status": {
-                            "enum": [
-                              "continues",
-                              "stops",
-                              "changes",
-                            ],
-                            "type": "string",
-                          },
-                        },
-                        "required": [
-                          "budgetEntryId",
-                          "status",
-                        ],
-                        "type": "object",
+                        "type": "string",
                       },
                       "type": "array",
                     },
-                    {
-                      "type": "null",
+                    "growthRates": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "higher": {
+                          "type": "number",
+                        },
+                        "lower": {
+                          "type": "number",
+                        },
+                        "middle": {
+                          "type": "number",
+                        },
+                      },
+                      "required": [
+                        "lower",
+                        "middle",
+                        "higher",
+                      ],
+                      "type": "object",
                     },
+                    "inflationRate": {
+                      "type": "number",
+                    },
+                    "planToAge": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "retirementAge": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "statePensionAge": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "statePensionAnnualForecastGbp": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "statePensionQualifyingYears": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "targetBudgetLines": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "budgetEntryId": {
+                                "type": "string",
+                              },
+                              "monthlyAmountGbp": {
+                                "type": "number",
+                              },
+                              "status": {
+                                "enum": [
+                                  "continues",
+                                  "stops",
+                                  "changes",
+                                ],
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "budgetEntryId",
+                              "status",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
+                    "targetFromBudget": {
+                      "type": "boolean",
+                    },
+                    "targetYearlyGbp": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "version": {
+                      "type": [
+                        "string",
+                        "null",
+                      ],
+                    },
+                  },
+                  "required": [
+                    "version",
+                    "retirementAge",
+                    "planToAge",
+                    "targetYearlyGbp",
+                    "targetFromBudget",
+                    "targetBudgetLines",
+                    "excludedAccountIds",
+                    "statePensionAge",
+                    "statePensionAnnualForecastGbp",
+                    "statePensionQualifyingYears",
+                    "growthRates",
+                    "inflationRate",
                   ],
+                  "type": "object",
                 },
-                "targetFromBudget": {
-                  "type": "boolean",
+                {
+                  "type": "null",
                 },
-                "targetYearlyGbp": {
-                  "type": [
-                    "number",
-                    "null",
-                  ],
-                },
-                "version": {
-                  "type": [
-                    "string",
-                    "null",
-                  ],
-                },
-              },
-              "required": [
-                "version",
-                "retirementAge",
-                "planToAge",
-                "targetYearlyGbp",
-                "targetFromBudget",
-                "targetBudgetLines",
-                "excludedAccountIds",
-                "statePensionAge",
-                "statePensionAnnualForecastGbp",
-                "statePensionQualifyingYears",
-                "growthRates",
-                "inflationRate",
               ],
-              "type": "object",
             },
           },
           "required": [

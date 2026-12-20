@@ -8,6 +8,7 @@ import {
   Uuid,
 } from "../primitives.js";
 import { NetWorthLeftOut, ResolvedAccountDto } from "./accounts.js";
+import { AiDataSet } from "./ai-data-access.js";
 import { BudgetEntryLinkKind } from "./budget.js";
 import { RetirementPlanDto } from "./retirement.js";
 
@@ -269,6 +270,12 @@ export type AiContextPackDto = z.infer<typeof AiContextPackDto>;
 export const ContextPackResponse = z.strictObject({
   pack: AiContextPackDto,
   markdown: z.string(),
+  /**
+   * The data sets the person has not shared with AI (AI data access, 20 Dec 2026). Their parts of
+   * the pack are empty or zero, and the Markdown says they are not shared. Empty against an older
+   * backend, which shared every part.
+   */
+  notShared: z.array(AiDataSet).default([]),
 });
 export type ContextPackResponse = z.infer<typeof ContextPackResponse>;
 

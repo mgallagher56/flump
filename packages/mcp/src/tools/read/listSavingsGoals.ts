@@ -1,7 +1,6 @@
 import { etagFor } from "@flump/api-contract";
 import { MCP_NOTICE } from "@flump/finance-engine";
 import { z } from "zod";
-import { effectiveAnonymize } from "../../auth/scopes.js";
 import { defineFlumpTool } from "../../define-tool.js";
 import { shortId, shortIdKey } from "../../short-ids.js";
 import { MAX_SAVINGS_GOAL_ROWS } from "../../types.js";
@@ -19,7 +18,7 @@ const result = z.object({
       targetAmountGbp: z.number().nullable(),
       /** YYYY-MM-DD, or null when none is set. */
       targetDate: z.string().nullable(),
-      /** What the goal is for, sanitised; only with full read access. */
+      /** What the goal is for, sanitised; only when the user has turned on personal details. */
       label: z.string().nullable().optional(),
     }),
   ),
@@ -30,12 +29,12 @@ export const listSavingsGoals = defineFlumpTool({
   name: "list_savings_goals",
   title: "Savings goals",
   description:
-    "The user's savings goals, oldest first, up to 100: the account each is on (its short id from list_accounts), the target amount and the target date, each null when not set. An account can hold several goals. Each row has the id and version that stage_changes takes to propose an edit or delete. What a goal is for appears only with full read access, and stage_changes never sets it.",
+    "The user's savings goals, oldest first, up to 100: the account each is on (its short id from list_accounts), the target amount and the target date, each null when not set. An account can hold several goals. Each row has the id and version that stage_changes takes to propose an edit or delete. What a goal is for appears only when the user has turned on personal details, and stage_changes never sets it.",
   input: {},
   result,
   maxTokens: 8000,
   async handler(_input, ctx) {
-    const anonymise = effectiveAnonymize(ctx.token.anonymizeInstitutions, ctx.token.scopes);
+    const anonymise = ctx.token.anonymizeInstitutions;
     const key = shortIdKey(ctx.token);
     const goals = (await ctx.dataProvider.getSavingsGoals(ctx.token.userId)).slice(
       0,

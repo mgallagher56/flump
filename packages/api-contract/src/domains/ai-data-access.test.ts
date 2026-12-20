@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vite-plus/test";
+import { ERROR_CODES } from "../errors.js";
+import { routes, UNCONDITIONAL_UPDATE_ROUTES } from "../manifest.js";
+import {
+  AI_DATA_SET_NAME,
+  AI_DATA_SETS,
+  AI_DATA_SETS_WITH_CHANGES,
+  AiDataAccessResponse,
+  CHANGE_KIND_DATA_SET,
+  isAiDataSet,
+  UpdateAiDataAccessRequest,
+} from "./ai-data-access.js";
+import { CHANGE_KINDS } from "./imports.js";
+import { ContextPackResponse } from "./mcp-tokens.js";
+import { ACCOUNT_EXPORT_SECTIONS, AccountExportDocument } from "./profile.js";
+
+describe("AI data sets", () => {
+  it("names every set once, in the settings order", () => {
+    expect(Object.keys(AI_DATA_SET_NAME)).toEqual([...AI_DATA_SETS]);
+    expect(AI_DATA_SET_NAME.debt).toBe("Debts and mortgages");
+    expect(AI_DATA_SET_NAME.profile).toBe("Income and profile details");
+  });
+
+  it("gives every change kind exactly one set (fail closed)", () => {
+    expect(Object.keys(CHANGE_KIND_DATA_SET).sort()).toEqual([...CHANGE_KINDS].sort());
+    for (const set of Object.values(CHANGE_KIND_DATA_SET)) {
+      expect(isAiDataSet(set)).toBe(true);
+    }
+    expect(CHANGE_KIND_DATA_SET.balance).toBe("accounts");
+    expect(CHANGE_KIND_DATA_SET.invoicing_settings).toBe("workLog");
+  });
+
+  it("works out which sets take changes: every set but debt", () => {
+    expect([...AI_DATA_SETS_WITH_CHANGES]).toEqual(AI_DATA_SETS.filter((s) => s !== "debt"));
+  });
+
+  it("isAiDataSet refuses anything not on the list", () => {
+    expect(isAiDataSet("budget")).toBe(true);
+    expect(isAiDataSet("calculators")).toBe(false);
+    expect(isAiDataSet(1)).toBe(false);
+  });
+});
+
+describe("PUT /ai-data-access body", () => {
+  it("takes the whole list, the details switch and the version, in settings order", () => {
+    const parsed = UpdateAiDataAccessRequest.parse({
+      dataSets: ["profile", "accounts"],
+      showPersonalDetails: false,
+      version: 3,
+    });
+    expect(parsed.dataSets).toEqual(["accounts", "profile"]);
+  });
+
+  it("takes an empty list (switching everything off)", () => {
+    expect(
+      UpdateAiDataAccessRequest.parse({ dataSets: [], showPersonalDetails: false, version: 0 })
+        .dataSets,
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["an unknown set", { dataSets: ["calculators"], showPersonalDetails: false, version: 0 }],
+    ["a repeat", { dataSets: ["budget", "budget"], showPersonalDetails: false, version: 0 }],
+    ["no version", { dataSets: [], showPersonalDetails: false }],
+    ["a negative version", { dataSets: [], showPersonalDetails: false, version: -1 }],
+    ["a fractional version", { dataSets: [], showPersonalDetails: false, version: 1.5 }],
+    ["no details switch", { dataSets: [], version: 0 }],
+    ["an unknown key", { dataSets: [], showPersonalDetails: false, version: 0, all: true }],
+  ])("refuses %s", (_name, body) => {
+    expect(UpdateAiDataAccessRequest.safeParse(body).success).toBe(false);
+  });
+});
+
+describe("AI data access routes", () => {
+  it("are signed-in routes with no rollout flag, the PUT conditional", () => {
+    expect(routes.aiDataAccess.get).toMatchObject({ auth: "user", path: "ai-data-access" });
+    expect(routes.aiDataAccess.update).toMatchObject({
+      auth: "user",
+      method: "PUT",
+      etag: "conditional",
+    });
+    expect("feature" in routes.aiDataAccess.update).toBe(false);
+    expect(UNCONDITIONAL_UPDATE_ROUTES).not.toContain("aiDataAccess.update");
+  });
+
+  it("has a stable refusal code for AI features with nothing shared", () => {
+    expect(ERROR_CODES).toContain("ai_data_access_required");
+  });
+
+  it("reads a never-saved choice as nothing shared", () => {
+    const body = AiDataAccessResponse.parse({
+      dataSets: [],
+      showPersonalDetails: false,
+      version: 0,
+      updatedAt: null,
+    });
+    expect(body.dataSets).toEqual([]);
+  });
+});
+
+describe("older backends", () => {
+  it("a context pack without notShared reads as every part shared", () => {
+    const shape = ContextPackResponse.shape.notShared;
+    expect(shape.parse(undefined)).toEqual([]);
+  });
+
+  it("an export without aiDataAccess reads as null (nothing shared)", () => {
+    expect(AccountExportDocument.shape.aiDataAccess.parse(undefined)).toBeNull();
+    expect(Object.keys(ACCOUNT_EXPORT_SECTIONS).at(-1)).toBe("aiDataAccess");
+  });
+});

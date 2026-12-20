@@ -6,6 +6,8 @@ import type { LimitStore } from "../auth/limit-store.js";
 import { McpRateLimiter } from "../auth/rate-limiter.js";
 import { AuthenticationError, AuthorizationError, TokenVerifier } from "../auth/token-verifier.js";
 import type { TokenVerifierOptions, VerifiedToken } from "../auth/token-verifier.js";
+import { NO_DATA_ACCESS } from "../data-access.js";
+import type { McpDataAccess } from "../data-access.js";
 import { errorName, stderrLogger } from "../logger.js";
 import type { McpLogger } from "../logger.js";
 import { createFlumpMcpServer } from "../server.js";
@@ -79,6 +81,13 @@ export interface HttpTransportOptions extends TokenVerifierOptions {
    * both filters keep it. A rejection fails the request like any other server error.
    */
   toolFilterFor?: (verified: VerifiedToken) => Promise<(toolName: string) => boolean>;
+  /**
+   * The user's AI data access (which data sets AI may read, and whether personal details are
+   * shown), awaited once per request before the server is built, so a set switched off is gone
+   * from the next request. Absent: nothing is shared (no data tool is listed) and personal details
+   * stay hidden. A rejection fails the request like any other server error.
+   */
+  dataAccessFor?: (verified: VerifiedToken) => Promise<McpDataAccess>;
 }
 
 /** Normalises an origin for comparison: trimmed, lower-cased, no trailing slash. */
@@ -190,8 +199,12 @@ export class HttpMcpHandler {
 
   /** One server per request, carrying this request's caller into the audit sink. */
   private async serverFor(verified: VerifiedToken, userAgent: unknown) {
-    const { audit, imports, fingerprintArgs, isToolAvailable, toolFilterFor } = this.options;
-    const looked = toolFilterFor ? await toolFilterFor(verified) : undefined;
+    const { audit, imports, fingerprintArgs, isToolAvailable, toolFilterFor, dataAccessFor } =
+      this.options;
+    const [looked, dataAccess] = await Promise.all([
+      toolFilterFor ? toolFilterFor(verified) : undefined,
+      dataAccessFor ? dataAccessFor(verified) : NO_DATA_ACCESS,
+    ]);
     const sync = isToolAvailable
       ? (toolName: string) => isToolAvailable(toolName, verified)
       : undefined;
@@ -204,6 +217,7 @@ export class HttpMcpHandler {
     return createFlumpMcpServer({
       token: verified,
       dataProvider: this.dataProvider,
+      dataAccess,
       ...(imports && { imports }),
       ...(audit && { audit: (event: McpAuditEvent) => audit(caller, event) }),
       ...(fingerprintArgs && { fingerprintArgs }),

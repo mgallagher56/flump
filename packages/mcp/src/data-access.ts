@@ -1,0 +1,131 @@
+import {
+  AI_DATA_SET_NAME,
+  AI_DATA_SETS,
+  AI_DATA_SETS_WITH_CHANGES,
+  CHANGE_KIND_DATA_SET,
+} from "@flump/api-contract";
+import type { AiDataSet, ChangeKind } from "@flump/api-contract";
+
+/**
+ * AI data access (owner, 20 Dec 2026): what the user lets AI read. Read per request by the host
+ * and passed to `createFlumpMcpServer`, so a data set switched off is gone from the next request.
+ *
+ * - `dataSets`: the sets the user has turned on. A tool whose set is off is not registered (it is
+ *   missing from tools/list and the schema resource), and stage_changes refuses its kinds.
+ * - `showPersonalDetails`: names and the user's own text (account and institution names, budget
+ *   entry names, tax record names, work log descriptions, invoice client names, savings goal
+ *   purposes) are sent only when true. Client email and postal address, free-text notes and
+ *   receipts are never sent, whatever this says.
+ */
+export interface McpDataAccess {
+  dataSets: ReadonlyArray<AiDataSet>;
+  showPersonalDetails: boolean;
+}
+
+/** Nothing shared and personal details hidden: the default for anyone who has not chosen. */
+export const NO_DATA_ACCESS: McpDataAccess = Object.freeze({
+  dataSets: Object.freeze([]) as ReadonlyArray<AiDataSet>,
+  showPersonalDetails: false,
+});
+
+/** Every set on, personal details as given. For the local server, whose input needs every set. */
+export function allDataSets(showPersonalDetails: boolean): McpDataAccess {
+  return { dataSets: [...AI_DATA_SETS], showPersonalDetails };
+}
+
+/**
+ * A tool that reads one data set, or the staging tools, which serve every set that can take a
+ * change and stay while at least one of those is on.
+ */
+export type ToolDataSet = AiDataSet | "anySetWithChanges";
+
+/**
+ * The data set each tool reads, by tool name. Every registered tool must have an entry (the
+ * server refuses to start otherwise, and data-access.test.ts checks every tool): a tool with no
+ * entry would read data the user has not chosen to share.
+ *
+ * A set is a page of Flump: a tool reads the figures that page shows. Where a tool also returns
+ * figures from another page, it nulls them while that set is off and says so in missing[]:
+ * get_financial_snapshot (the budget figures) and get_profile_and_plan (the retirement plan).
+ */
+export const MCP_TOOL_DATA_SETS = {
+  get_financial_snapshot: "accounts",
+  get_balance_history: "accounts",
+  get_data_coverage: "accounts",
+  list_accounts: "accounts",
+  list_balances: "accounts",
+  list_savings_goals: "savingsGoals",
+  get_budget_summary: "budget",
+  list_budget_entries: "budget",
+  get_debt_overview: "debt",
+  list_tax_records: "selfAssessment",
+  get_tax_year_position: "selfAssessment",
+  list_work_log: "workLog",
+  list_invoices: "workLog",
+  get_retirement_picture: "retirement",
+  get_profile_and_plan: "profile",
+  // stage_import adds accounts and month-end balances.
+  stage_import: "accounts",
+  // Each change kind is checked against its own set (CHANGE_KIND_DATA_SET).
+  stage_changes: "anySetWithChanges",
+  get_import_status: "anySetWithChanges",
+} as const satisfies Readonly<Record<string, ToolDataSet>>;
+
+/** The import prompts drive stage_import (accounts and balances). */
+export const MCP_PROMPT_DATA_SETS = {
+  "import-spreadsheet": "accounts",
+  "monthly-check-in": "accounts",
+} as const satisfies Readonly<Record<string, AiDataSet>>;
+
+const TOOL_SETS = new Map<string, ToolDataSet>(Object.entries(MCP_TOOL_DATA_SETS));
+const PROMPT_SETS = new Map<string, AiDataSet>(Object.entries(MCP_PROMPT_DATA_SETS));
+
+export function isDataSetOn(access: McpDataAccess, set: AiDataSet): boolean {
+  return access.dataSets.includes(set);
+}
+
+/** The data set a tool reads, or undefined for a tool with no entry (denied). */
+export function toolDataSet(toolName: string): ToolDataSet | undefined {
+  return TOOL_SETS.get(toolName);
+}
+
+/** Whether a tool may be registered for this access. A tool with no entry never is (fail closed). */
+export function isToolInDataAccess(access: McpDataAccess, toolName: string): boolean {
+  const set = TOOL_SETS.get(toolName);
+  if (set === undefined) {
+    return false;
+  }
+  if (set === "anySetWithChanges") {
+    return AI_DATA_SETS_WITH_CHANGES.some((s) => isDataSetOn(access, s));
+  }
+  return isDataSetOn(access, set);
+}
+
+/** Whether a prompt may be registered for this access. A prompt with no entry never is. */
+export function isPromptInDataAccess(access: McpDataAccess, promptName: string): boolean {
+  const set = PROMPT_SETS.get(promptName);
+  return set !== undefined && isDataSetOn(access, set);
+}
+
+/** The data set a change kind writes to. */
+export function changeKindDataSet(kind: ChangeKind): AiDataSet {
+  return CHANGE_KIND_DATA_SET[kind];
+}
+
+/**
+ * The missing[] entry a tool adds when it nulls figures from a data set the user has not shared.
+ * It names the set and says where the user can turn it on; it never presses them to.
+ */
+export function notSharedMissing(set: AiDataSet, field: string) {
+  const name = AI_DATA_SET_NAME[set];
+  return {
+    field,
+    why: `The user has not shared "${name}" with AI, so these figures are left out.`,
+    askUser: `Would you like to share "${name}" with AI? You can turn it on in Flump, in Settings under AI data access.`,
+  };
+}
+
+/** Whether a set is on for this call. A context with no data access reads as nothing shared. */
+export function dataSetOn(ctx: { dataAccess?: McpDataAccess }, set: AiDataSet): boolean {
+  return ctx.dataAccess !== undefined && isDataSetOn(ctx.dataAccess, set);
+}

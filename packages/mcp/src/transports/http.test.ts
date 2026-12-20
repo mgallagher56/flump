@@ -1,5 +1,6 @@
 import { IncomingMessage } from "node:http";
 import { Socket } from "node:net";
+import type { AiDataSet } from "@flump/api-contract";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { FailedAuthLimiter } from "../auth/failed-auth-limiter.js";
@@ -7,6 +8,7 @@ import { McpRateLimiter } from "../auth/rate-limiter.js";
 import type { RateLimitResult } from "../auth/rate-limiter.js";
 import { AuthenticationError, hashPatToken, TokenVerifier } from "../auth/token-verifier.js";
 import type { VerifiedToken } from "../auth/token-verifier.js";
+import { allDataSets } from "../data-access.js";
 import { createFakeImports, SEEDED_BATCH_ID } from "../testing/fake-imports.js";
 import type { McpUserDataProvider } from "../types.js";
 import { countToolCalls, HttpMcpHandler, MAX_BATCH_COUNTED, MAX_BODY_BYTES } from "./http.js";
@@ -688,6 +690,7 @@ describe("audit and staging wiring (re-plan PR D)", () => {
         }),
       },
       imports: createFakeImports(),
+      dataAccessFor: async () => allDataSets(false),
       fingerprintArgs: () => "f".repeat(64),
       audit: (caller, event) => {
         events.push({
@@ -841,6 +844,7 @@ describe("isToolAvailable per verified caller", () => {
     new HttpMcpHandler({
       dataProvider: noDataProvider,
       tokenStore: { findTokenByHash: async () => record(userId), recordRequest: async () => {} },
+      dataAccessFor: async () => allDataSets(false),
       ...(isToolAvailable && { isToolAvailable }),
     });
   const post = (body: unknown) =>
@@ -871,8 +875,42 @@ describe("isToolAvailable per verified caller", () => {
     return res.text();
   };
 
-  it("lists every tool when the option is absent", async () => {
+  it("lists every tool when the option is absent and every data set is shared", async () => {
     expect(await listTools(handlerFor("stranger"))).toContain('"get_retirement_picture"');
+  });
+
+  it("lists no tool at all when the host gives no data access (nothing shared)", async () => {
+    const handler = new HttpMcpHandler({
+      dataProvider: noDataProvider,
+      tokenStore: { findTokenByHash: async () => record("u"), recordRequest: async () => {} },
+    });
+    const text = await listTools(handler);
+    // With no tool registered the server has no tools/list at all.
+    expect(text).toContain("Method not found");
+    expect(text).not.toContain('"name":"list_accounts"');
+  });
+
+  it("reads data access per request, so a set switched off is gone from the next request", async () => {
+    const seen: Array<string> = [];
+    let sets: ReadonlyArray<AiDataSet> = ["accounts", "workLog"];
+    const handler = new HttpMcpHandler({
+      dataProvider: noDataProvider,
+      tokenStore: { findTokenByHash: async () => record("u7"), recordRequest: async () => {} },
+      dataAccessFor: async (v) => {
+        seen.push(v.userId);
+        return { dataSets: sets, showPersonalDetails: false };
+      },
+    });
+    const before = await listTools(handler);
+    expect(before).toContain('"name":"list_work_log"');
+    expect(before).toContain('"name":"list_accounts"');
+    expect(before).not.toContain('"name":"get_budget_summary"');
+    sets = ["accounts"];
+    const after = await listTools(handler);
+    expect(after).not.toContain('"name":"list_work_log"');
+    expect(after).toContain('"name":"list_accounts"');
+    // initialize and tools/list, twice: one look-up per request, never cached.
+    expect(seen).toEqual(["u7", "u7", "u7", "u7"]);
   });
 
   it("asks per tool with the verified caller, and leaves rejected tools out", async () => {
@@ -899,6 +937,7 @@ describe("isToolAvailable per verified caller", () => {
       dataProvider: noDataProvider,
       tokenStore: { findTokenByHash: async () => record(userId), recordRequest: async () => {} },
       toolFilterFor,
+      dataAccessFor: async () => allDataSets(false),
       ...(isToolAvailable && { isToolAvailable }),
     });
 
@@ -1148,6 +1187,7 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
           tokenRecord(["mcp:read:anonymized", "write:stage"], "user_test"),
       },
       imports: createFakeImports(),
+      dataAccessFor: async () => allDataSets(false),
       fingerprintArgs: () => "f".repeat(64),
       audit: (caller, event) => {
         events.push({
@@ -1299,6 +1339,7 @@ describe("express: the client name reaches the audit sink", () => {
         }),
         recordRequest: async () => {},
       },
+      dataAccessFor: async () => allDataSets(false),
       audit: (caller) => {
         callers.push(caller);
       },

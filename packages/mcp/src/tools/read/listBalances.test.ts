@@ -4,7 +4,7 @@ import type { VerifiedToken } from "../../auth/token-verifier.js";
 import type { InMemoryDataSet } from "../../provider/in-memory.js";
 import { shortId, shortIdKey } from "../../short-ids.js";
 import { callResult } from "../../testing/call-result.js";
-import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
+import { connectTestClient, TEST_TOKEN, SHOW_DETAILS } from "../../testing/client.js";
 import type { ToolArguments } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 import { listAccountsResult } from "./listAccounts.js";
@@ -66,7 +66,9 @@ const call = async <R extends Parameters<typeof callResult>[0]>(
   args: ToolArguments,
   token: VerifiedToken = TEST_TOKEN,
 ) => {
-  const h = await connectTestClient(data, { token });
+  // A token that asks for names stands for a user who has turned on personal details.
+  const dataAccess = token.anonymizeInstitutions ? undefined : SHOW_DETAILS;
+  const h = await connectTestClient(data, { token, ...(dataAccess && { dataAccess }) });
   try {
     return { out: await callResult(schema, h, name, args), text: await h.callText(name, args) };
   } finally {

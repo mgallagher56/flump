@@ -938,7 +938,33 @@ function formatLeavesOut(pack: FlumpAiContextPack["portfolio"]): string {
   return lines.join("");
 }
 
-export function formatAiContextPackMarkdown(pack: FlumpAiContextPack): string {
+/** A part of the context pack Markdown that can be left out (AI data access, 20 Dec 2026). */
+export type ContextPackMarkdownPart =
+  | "observations"
+  | "netWorth"
+  | "debts"
+  | "budget"
+  | "salaryTax"
+  | "isa"
+  | "selfAssessment";
+
+/** What a left-out part says instead of its figures. */
+export const CONTEXT_PACK_NOT_SHARED_LINE =
+  "- Not shared with AI. You can turn this on in Settings, under AI data access.\n";
+
+export interface ContextPackMarkdownOptions {
+  /** Parts the person has not shared: each says so instead of showing its figures. */
+  leaveOut?: ReadonlyArray<ContextPackMarkdownPart>;
+}
+
+export function formatAiContextPackMarkdown(
+  pack: FlumpAiContextPack,
+  options: ContextPackMarkdownOptions = {},
+): string {
+  const left = new Set(options.leaveOut ?? []);
+  // A left-out part says so instead; a whole section keeps the blank line before the next one.
+  const part = (key: ContextPackMarkdownPart, text: () => string, gap = ""): string =>
+    left.has(key) ? CONTEXT_PACK_NOT_SHARED_LINE + gap : text();
   const p = pack.portfolio;
   const b = pack.baseline;
   const d = pack.debtSummary;
@@ -949,15 +975,27 @@ export function formatAiContextPackMarkdown(pack: FlumpAiContextPack): string {
   const studentLoans = p.totalStudentLoans;
   const isa = pack.isaAllowance;
 
-  return `# Flump context pack
+  const title = `# Flump context pack
 Generated: ${pack.metadata.generatedAt} | Anonymised: ${pack.metadata.isAnonymized ? "yes" : "no"} | Currency: ${pack.metadata.currency}
 
-## 1. Summary
-- **Observations:**
+`;
+  const summary =
+    `## 1. Summary
+` +
+    part(
+      "observations",
+      () => `- **Observations:**
 ${pack.observations.map((o) => `  * ${o}`).join("\n") || "  * None."}
 
-## 2. Net worth
-- **Net worth:** ${formatSignedGbp(p.netWorth)}${formatLeavesOut(p)}
+`,
+      "\n",
+    );
+  const netWorth =
+    `## 2. Net worth
+` +
+    part(
+      "netWorth",
+      () => `- **Net worth:** ${formatSignedGbp(p.netWorth)}${formatLeavesOut(p)}
 - **What you own:** £${p.totalAssets.toLocaleString("en-GB")} (cash you can get at quickly: £${p.totalLiquidCash.toLocaleString("en-GB")}, investments: £${p.totalInvestments.toLocaleString("en-GB")}${countPension ? `, pensions: £${p.totalPensions.toLocaleString("en-GB")}` : ""}${countProperty && p.homeEstimate > 0 ? `, Home (your estimate): £${p.homeEstimate.toLocaleString("en-GB")}` : ""})
 - **What you owe:** £${p.totalLiabilities.toLocaleString("en-GB")} (debts: £${p.totalConsumerDebt.toLocaleString("en-GB")}${countProperty ? `, mortgages: £${p.totalMortgageBalance.toLocaleString("en-GB")}` : ""}${countStudentLoan ? `, student loans: £${studentLoans.toLocaleString("en-GB")}` : ""})
 - **Savings and investments:** £${p.totalSavings.toLocaleString("en-GB")}, with £${p.monthlySavingsContributions.toLocaleString("en-GB")} a month going in\n- **Average savings rate:** ${p.weightedSavingsRate === null ? "not set" : `${p.weightedSavingsRate}% AER`}
@@ -978,8 +1016,15 @@ ${p.accounts
   )
   .join("\n")}
 
-## 3. Debts
-- **Debt balance:** £${d.totalStartingDebtGbp.toLocaleString("en-GB")}${formatDebtSchedule(d)}
+`,
+      "\n",
+    );
+  const debts =
+    `## 3. Debts
+` +
+    part(
+      "debts",
+      () => `- **Debt balance:** £${d.totalStartingDebtGbp.toLocaleString("en-GB")}${formatDebtSchedule(d)}
 ${
   d.promoCliffAlerts.length > 0
     ? `\n### When the 0% deal ends:\n${d.promoCliffAlerts
@@ -1000,28 +1045,50 @@ ${
         : ""
 }
 
-## 4. Budget
-- **Income in your budget, a month:** ${gbpOrNotSet(bg.monthlyIncome)}
+`,
+      "\n",
+    );
+  const budget =
+    `## 4. Budget
+` +
+    part(
+      "budget",
+      () => `- **Income in your budget, a month:** ${gbpOrNotSet(bg.monthlyIncome)}
 - **Essential spending, a month:** ${gbpOrNotSet(bg.essentialBillsMonthly)}
 - **Breathing room:** ${formatBreathingRoomFigure(bg.emergencyRunwayMonths)}
 - **Safe to spend:** ${bg.safeToSpend ? `${formatSignedGbp(bg.safeToSpend.weeklyAllowance)} a week` : "Not set"}
 - **Income minus spending, a month:** ${gbpOrNotSet(bg.monthlySurplus)}
 
-## 5. Tax, ${pack.taxSummary.currentTaxYear}
-${
-  b.annualGrossSalary !== undefined && isUkTaxCalculated(tx)
-    ? formatSalaryTax(b.annualGrossSalary, b, tx)
-    : isPackFigureNotAvailable(tx)
-      ? `- **Salary before tax:** ${b.annualGrossSalary === undefined ? "Not set" : `£${b.annualGrossSalary.toLocaleString("en-GB")}`}\n- **Tax region:** ${b.ukRegion}\n- **Income tax and take-home pay:** ${tx.notice}\n`
-      : "notApplicable" in tx
-        ? `- **Salary before tax:** Not used. Self-employed income comes from the Self Assessment records.\n- **Tax region:** ${b.ukRegion}\n`
-        : `- **Salary before tax:** Not set\n- **Tax region:** ${b.ukRegion}\n`
-}- **ISA allowance used this tax year:** ${
-    isa.usedGbp === null
-      ? "Not set (no monthly amount is saved into an ISA)"
-      : `£${isa.usedGbp.toLocaleString("en-GB")} of £${isa.allowanceGbp.toLocaleString("en-GB")} (an estimate from the monthly amount saved; lump sums are not counted)`
-  }
-${formatSelfAssessment(pack.taxSummary.selfAssessmentLedgerSummary)}`;
+`,
+      "\n",
+    );
+  const tax =
+    `## 5. Tax, ${pack.taxSummary.currentTaxYear}
+` +
+    part(
+      "salaryTax",
+      () =>
+        `${
+          b.annualGrossSalary !== undefined && isUkTaxCalculated(tx)
+            ? formatSalaryTax(b.annualGrossSalary, b, tx)
+            : isPackFigureNotAvailable(tx)
+              ? `- **Salary before tax:** ${b.annualGrossSalary === undefined ? "Not set" : `£${b.annualGrossSalary.toLocaleString("en-GB")}`}\n- **Tax region:** ${b.ukRegion}\n- **Income tax and take-home pay:** ${tx.notice}\n`
+              : "notApplicable" in tx
+                ? `- **Salary before tax:** Not used. Self-employed income comes from the Self Assessment records.\n- **Tax region:** ${b.ukRegion}\n`
+                : `- **Salary before tax:** Not set\n- **Tax region:** ${b.ukRegion}\n`
+        }`,
+    ) +
+    part(
+      "isa",
+      () => `- **ISA allowance used this tax year:** ${
+        isa.usedGbp === null
+          ? "Not set (no monthly amount is saved into an ISA)"
+          : `£${isa.usedGbp.toLocaleString("en-GB")} of £${isa.allowanceGbp.toLocaleString("en-GB")} (an estimate from the monthly amount saved; lump sums are not counted)`
+      }
+`,
+    ) +
+    part("selfAssessment", () => formatSelfAssessment(pack.taxSummary.selfAssessmentLedgerSummary));
+  return title + summary + netWorth + debts + budget + tax;
 }
 
 /** What to add for each fact a Self Assessment estimate can be missing. */

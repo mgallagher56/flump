@@ -1,0 +1,250 @@
+import { AI_DATA_SETS, CHANGE_KINDS } from "@flump/api-contract";
+import type { AiDataSet } from "@flump/api-contract";
+import { afterEach, describe, expect, it } from "vite-plus/test";
+import { PROMPT_SCOPES, TOOL_SCOPES } from "./auth/scopes.js";
+import {
+  allDataSets,
+  changeKindDataSet,
+  dataSetOn,
+  isPromptInDataAccess,
+  isToolInDataAccess,
+  MCP_PROMPT_DATA_SETS,
+  MCP_TOOL_DATA_SETS,
+  NO_DATA_ACCESS,
+  notSharedMissing,
+  toolDataSet,
+} from "./data-access.js";
+import { FLUMP_TOOLS } from "./server.js";
+import { callResult } from "./testing/call-result.js";
+import { connectTestClient, SHOW_DETAILS, TEST_TOKEN } from "./testing/client.js";
+import type { TestHarness } from "./testing/client.js";
+import { mixedAccountsWithHistory } from "./testing/personas.js";
+import { getFinancialSnapshotResult } from "./tools/read/getFinancialSnapshot.js";
+import { getProfileAndPlanResult } from "./tools/read/getProfileAndPlan.js";
+import { listAccountsResult } from "./tools/read/listAccounts.js";
+
+const access = (dataSets: ReadonlyArray<AiDataSet>, showPersonalDetails = false) => ({
+  dataSets,
+  showPersonalDetails,
+});
+
+describe("the tool to data set map (fail closed)", () => {
+  it("gives every registered tool and every scoped tool a data set", () => {
+    const registered = FLUMP_TOOLS.map((t) => t.name).sort();
+    expect(Object.keys(MCP_TOOL_DATA_SETS).sort()).toEqual(registered);
+    expect(Object.keys(TOOL_SCOPES).sort()).toEqual(registered);
+    for (const name of registered) {
+      expect(toolDataSet(name), name).toBeDefined();
+    }
+  });
+
+  it("gives every prompt a data set", () => {
+    expect(Object.keys(MCP_PROMPT_DATA_SETS).sort()).toEqual(Object.keys(PROMPT_SCOPES).sort());
+  });
+
+  it("maps each tool the owner's way", () => {
+    expect(MCP_TOOL_DATA_SETS).toMatchObject({
+      get_financial_snapshot: "accounts",
+      get_debt_overview: "debt",
+      get_tax_year_position: "selfAssessment",
+      list_invoices: "workLog",
+      get_retirement_picture: "retirement",
+      get_profile_and_plan: "profile",
+      stage_import: "accounts",
+    });
+  });
+
+  it("denies a tool or prompt it does not know, whatever is shared", () => {
+    const everything = allDataSets(true);
+    expect(toolDataSet("not_a_tool")).toBeUndefined();
+    expect(isToolInDataAccess(everything, "not_a_tool")).toBe(false);
+    expect(isPromptInDataAccess(everything, "not-a-prompt")).toBe(false);
+  });
+
+  it("gives every change kind the contract's set", () => {
+    for (const kind of CHANGE_KINDS) {
+      expect(AI_DATA_SETS, kind).toContain(changeKindDataSet(kind));
+    }
+  });
+});
+
+describe("isToolInDataAccess", () => {
+  it("keeps a tool only while its own set is on", () => {
+    expect(isToolInDataAccess(access(["budget"]), "get_budget_summary")).toBe(true);
+    expect(isToolInDataAccess(access(["accounts"]), "get_budget_summary")).toBe(false);
+    expect(isToolInDataAccess(NO_DATA_ACCESS, "list_accounts")).toBe(false);
+  });
+
+  it("keeps the staging tools while any set that takes changes is on, never for debt alone", () => {
+    expect(isToolInDataAccess(access(["debt"]), "stage_changes")).toBe(false);
+    expect(isToolInDataAccess(access(["debt"]), "get_import_status")).toBe(false);
+    expect(isToolInDataAccess(access(["debt", "profile"]), "stage_changes")).toBe(true);
+    expect(isToolInDataAccess(access(["workLog"]), "get_import_status")).toBe(true);
+    // stage_import adds accounts and balances, so it needs the accounts set itself.
+    expect(isToolInDataAccess(access(["workLog"]), "stage_import")).toBe(false);
+    expect(isToolInDataAccess(access(["accounts"]), "stage_import")).toBe(true);
+  });
+
+  it("keeps the import prompts with the accounts set only", () => {
+    expect(isPromptInDataAccess(access(["accounts"]), "import-spreadsheet")).toBe(true);
+    expect(isPromptInDataAccess(access(["budget"]), "monthly-check-in")).toBe(false);
+  });
+
+  it("dataSetOn reads a context with no data access as nothing shared", () => {
+    expect(dataSetOn({}, "budget")).toBe(false);
+    expect(dataSetOn({ dataAccess: access(["budget"]) }, "budget")).toBe(true);
+    expect(dataSetOn({ dataAccess: access(["budget"]) }, "profile")).toBe(false);
+  });
+
+  it("names the set in the missing[] entry, without pressing the user", () => {
+    const entry = notSharedMissing("budget", "monthlyIncomeGbp");
+    expect(entry.field).toBe("monthlyIncomeGbp");
+    expect(entry.why).toContain('"Budget"');
+    expect(entry.askUser).toContain("AI data access");
+  });
+});
+
+const toolNames = async (harness: TestHarness) =>
+  (await harness.client.listTools()).tools.map((t) => t.name).sort();
+
+describe("through the MCP server", () => {
+  let h: TestHarness | undefined;
+  afterEach(async () => {
+    await h?.close();
+    h = undefined;
+  });
+
+  it("lists only the tools of the sets that are on", async () => {
+    h = await connectTestClient(mixedAccountsWithHistory, {
+      dataAccess: access(["budget", "debt"]),
+    });
+    expect(await toolNames(h)).toEqual(
+      [
+        "get_budget_summary",
+        "get_debt_overview",
+        "get_import_status",
+        "list_budget_entries",
+        "stage_changes",
+      ].sort(),
+    );
+    // The import prompts go with the accounts set, which is off: with none registered the server
+    // has no prompts/list at all.
+    await expect(h.client.listPrompts()).rejects.toThrow(/Method not found/);
+    // The schema resource holds no user data and stays.
+    expect((await h.client.listResources()).resources.map((r) => r.name)).toEqual(["schema"]);
+  });
+
+  it("lists no data tool with nothing shared", async () => {
+    h = await connectTestClient(mixedAccountsWithHistory, { dataAccess: NO_DATA_ACCESS });
+    await expect(h.client.listTools()).rejects.toThrow(/Method not found/);
+    expect((await h.client.listResources()).resources.map((r) => r.name)).toEqual(["schema"]);
+  });
+
+  it("answers a call to a tool whose set is off as an unknown tool, reading nothing", async () => {
+    h = await connectTestClient(mixedAccountsWithHistory, { dataAccess: access(["budget"]) });
+    const res = await h.callText("list_accounts");
+    expect(res).toMatch(/not found/i);
+    expect(h.provider.calls).toEqual([]);
+  });
+
+  it("stage_changes refuses a kind whose set is off, naming the set, and stages nothing", async () => {
+    h = await connectTestClient(mixedAccountsWithHistory, { dataAccess: access(["budget"]) });
+    const res: unknown = await h.callJson("stage_changes", {
+      idempotencyKey: "data-access-key-1",
+      changes: [
+        {
+          ref: "c1",
+          kind: "budget_entry",
+          action: "add",
+          fields: { name: "Gym", amount: 30, category: "Health", frequency: "monthly" },
+        },
+        {
+          ref: "c2",
+          kind: "work_log",
+          action: "add",
+          fields: { date: "2026-01-12", description: "Visit", hoursWorked: 1, hourlyRate: 40 },
+        },
+      ],
+    });
+    expect(res).toMatchObject({
+      error: {
+        code: "INVALID_ARGUMENT",
+        field: "changes.1.kind",
+        message: expect.stringContaining('"Work log and invoices"'),
+      },
+    });
+    expect(h.imports.stagedChanges).toEqual([]);
+  });
+
+  it("stage_changes takes a kind whose set is on", async () => {
+    h = await connectTestClient(mixedAccountsWithHistory, { dataAccess: access(["budget"]) });
+    const res: unknown = await h.callJson("stage_changes", {
+      idempotencyKey: "data-access-key-2",
+      changes: [
+        {
+          ref: "c1",
+          kind: "budget_entry",
+          action: "add",
+          fields: { name: "Gym", amount: 30, category: "Health", frequency: "monthly" },
+        },
+      ],
+    });
+    expect(res).not.toHaveProperty("error");
+    expect(h.imports.stagedChanges).toHaveLength(1);
+  });
+
+  it("hides personal details by default, even for a token that once asked for real names", async () => {
+    h = await connectTestClient(mixedAccountsWithHistory, {
+      // The retired step-up: a full-read token with the stored flag off no longer reveals names.
+      token: { ...TEST_TOKEN, scopes: ["mcp:read:full"], anonymizeInstitutions: false },
+    });
+    const e = await callResult(listAccountsResult, h, "list_accounts");
+    const labels = e.result.accounts.map((a) => a.label);
+    expect(labels).not.toContain("Monzo Current");
+    expect(JSON.stringify(e)).not.toMatch(/Monzo|Barclays|Amex|Santander/);
+    expect(h.provider.calls.every((c) => c.anonymizeInstitutions === true)).toBe(true);
+  });
+
+  it("shows personal details once the user has turned them on, even on an anonymised token", async () => {
+    h = await connectTestClient(mixedAccountsWithHistory, { dataAccess: SHOW_DETAILS });
+    const e = await callResult(listAccountsResult, h, "list_accounts");
+    expect(e.result.accounts.map((a) => a.label)).toContain("Monzo Current");
+  });
+
+  it("get_financial_snapshot nulls the budget figures while the budget is not shared", async () => {
+    h = await connectTestClient(mixedAccountsWithHistory, { dataAccess: access(["accounts"]) });
+    const off = await callResult(getFinancialSnapshotResult, h, "get_financial_snapshot");
+    expect(off.result.monthlyIncomeGbp).toBeNull();
+    expect(off.result.monthlySurplusAfterStoredMinimumsGbp).toBeNull();
+    expect(off.result.monthlyEssentialSpendGbp).toBeNull();
+    expect(off.result.emergencyRunwayMonths).toBeNull();
+    expect(off.missing.map((m) => m.field)).toContain(
+      "monthlyIncomeGbp,monthlyEssentialSpendGbp,monthlySurplusAfterStoredMinimumsGbp,emergencyRunwayMonths",
+    );
+    await h.close();
+
+    h = await connectTestClient(mixedAccountsWithHistory, {
+      dataAccess: access(["accounts", "budget"]),
+    });
+    const on = await callResult(getFinancialSnapshotResult, h, "get_financial_snapshot");
+    // The persona's one income entry is £3,200 a month.
+    expect(on.result.monthlyIncomeGbp).toBe(3200);
+    // The balances are the accounts set's own and do not change with the budget switch.
+    expect(on.result.netWorthGbp).toBe(off.result.netWorthGbp);
+  });
+
+  it("get_profile_and_plan leaves out the retirement plan while retirement is not shared", async () => {
+    h = await connectTestClient(mixedAccountsWithHistory, { dataAccess: access(["profile"]) });
+    const off = await callResult(getProfileAndPlanResult, h, "get_profile_and_plan");
+    expect(off.result.retirementPlan).toBeNull();
+    expect(off.missing).toEqual([notSharedMissing("retirement", "retirementPlan")]);
+    await h.close();
+
+    h = await connectTestClient(mixedAccountsWithHistory, {
+      dataAccess: access(["profile", "retirement"]),
+    });
+    const on = await callResult(getProfileAndPlanResult, h, "get_profile_and_plan");
+    expect(on.result.retirementPlan).not.toBeNull();
+    expect(on.missing).toEqual([]);
+  });
+});

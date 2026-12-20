@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import type { VerifiedToken } from "../auth/token-verifier.js";
 import { FLUMP_TOOLS } from "../server.js";
 import { callResult } from "../testing/call-result.js";
-import { connectTestClient, TEST_TOKEN } from "../testing/client.js";
+import { connectTestClient, TEST_TOKEN, SHOW_DETAILS } from "../testing/client.js";
 import type { TestHarness } from "../testing/client.js";
 import { emptyUser } from "../testing/personas.js";
 import { MINIMAL_TOOL_ARGS } from "../testing/tool-args.js";
@@ -168,7 +168,7 @@ describe("ruling 7: anonymised tokens never see typed budget or tax names", () =
   let full: TestHarness;
   beforeAll(async () => {
     anon = await connectTestClient(DATA);
-    full = await connectTestClient(DATA, { token: FULL_TOKEN });
+    full = await connectTestClient(DATA, { token: FULL_TOKEN, dataAccess: SHOW_DETAILS });
   });
   afterAll(async () => {
     await anon.close();

@@ -1,7 +1,11 @@
 /**
  * MCP scope enforcement (E20-N17, using today's scope names).
  *
- * Every tool, resource and prompt needs `mcp:read:anonymized` or `mcp:read:full`.
+ * Every tool, resource and prompt needs `mcp:read:anonymized` or `mcp:read:full`. Neither decides
+ * what a tool shows: the user's AI data access does (which data sets, and whether personal details
+ * are shown, `data-access.ts`). `mcp:read:full` was for a step-up to real names that was never
+ * built and is never minted; it is still read as a read scope so no stored token breaks, and it
+ * reveals nothing more than `mcp:read:anonymized`.
  * The staging tools and the import prompts
  * additionally need `write:stage` (re-plan PR D), an opt-in scope chosen when the token is minted.
  * Since the change-set spec (PR C) it lets a token propose adds, edits and deletes of the user's
@@ -119,14 +123,6 @@ export function hasScopes(
   return (
     required.anyOf.some((s) => held.includes(s)) && required.allOf.every((s) => held.includes(s))
   );
-}
-
-/** Anonymised unless the record opts out AND the token holds `mcp:read:full`. */
-export function effectiveAnonymize(
-  recordAnonymize: boolean | null | undefined,
-  scopes: ReadonlyArray<string>,
-): boolean {
-  return (recordAnonymize ?? true) || !scopes.includes("mcp:read:full");
 }
 
 export function insufficientScopeMessage(kind: McpPrimitiveKind, name: string): string {
