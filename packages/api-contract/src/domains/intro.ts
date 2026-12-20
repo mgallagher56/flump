@@ -1,3 +1,4 @@
+import { APP_NAME, TAGLINE } from "@flump/copy/brand";
 import type { FeatureKey } from "./features.js";
 
 /**
@@ -132,8 +133,8 @@ export const TOUR_COPY = {
   back: "Back",
   next: "Next",
   welcome: {
-    heading: "Welcome to Flump",
-    tagline: "Finance without the fog",
+    heading: `Welcome to ${APP_NAME}`,
+    tagline: TAGLINE,
     line: "Your money on one page. No bank login: you type the figures in.",
     chips: ["A few minutes to set up", "Ballpark figures are fine"],
     start: "Show me around",

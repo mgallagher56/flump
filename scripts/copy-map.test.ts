@@ -120,6 +120,26 @@ describe("buildImportGraph", () => {
     expect(out).toContain("apps/web/app/routes/lib/Local.ts#Local");
   });
 
+  test("takes a package subpath import from that file, not every file declaring the name", () => {
+    const { graph } = mapOf(
+      {
+        "packages/copy/src/brand.ts": `export const TAGLINE = "Finance without the fog";`,
+        "packages/copy/src/other.ts": `export const TAGLINE = "Another file's own words";`,
+        "apps/mobile/src/a.tsx": `import { TAGLINE } from "@flump/copy/brand";\nexport const A = () => TAGLINE;`,
+      },
+      [],
+    );
+    expect([...(graph.get("apps/mobile/src/a.tsx#A") ?? [])]).toEqual([
+      "apps/mobile/src/a.tsx#",
+      "packages/copy/src/brand.ts#TAGLINE",
+    ]);
+  });
+
+  test("keeps enums, which hold runtime words, as declarations", () => {
+    const info = parseModule(`export enum Tone { Calm = "Calm words here" }`, "x.ts");
+    expect(info.decls.map((d) => d.name)).toEqual(["Tone"]);
+  });
+
   test("resolves ~/ to apps/web/app for web files only", () => {
     const { graph } = mapOf(
       {

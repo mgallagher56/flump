@@ -184,7 +184,9 @@ export function parseModule(source: string, fileName: string): ModuleInfo {
     decls.push({ name, start: at?.start ?? 0, end: at?.end ?? 0, refs: identifiers(body) });
   };
   const declare = (decl: AstField, stmt: AstField) => {
-    if (!decl || typeOf(decl).startsWith("TS")) {
+    // Types are erased; an enum is the one TS declaration that holds runtime values.
+    const type = typeOf(decl);
+    if (!decl || (type.startsWith("TS") && type !== "TSEnumDeclaration")) {
       return;
     }
     const id = nameOf(prop(decl, "id"));
@@ -257,6 +259,7 @@ const PACKAGE_ROOTS: Array<[RegExp, string]> = [
   [/^@repo\/ui(\/.*)?$/, "packages/ui/src/"],
   [/^@flump\/finance-engine(\/.*)?$/, "packages/finance-engine/src/"],
   [/^@flump\/copy(\/.*)?$/, "packages/copy/src/"],
+  [/^@flump\/api-contract(\/.*)?$/, "packages/api-contract/src/"],
 ];
 
 const EXTENSIONS = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"];
@@ -304,6 +307,11 @@ export function buildImportGraph(modules: Map<string, ModuleInfo>): Map<string, 
       base = normalise(dirOf(from) + spec);
     } else if (spec.startsWith("~/") && from.startsWith("apps/web/")) {
       base = `apps/web/app/${spec.slice(2)}`;
+    } else {
+      // A package subpath that names a source file (`@flump/copy/brand`) is that file.
+      const pkg = PACKAGE_ROOTS.find(([re]) => re.test(spec));
+      const sub = pkg ? (/^@[^/]+\/[^/]+\/(.+)$/.exec(spec)?.[1] ?? "") : "";
+      base = pkg && sub ? pkg[1] + sub : undefined;
     }
     if (base === undefined) {
       return undefined;
@@ -613,11 +621,14 @@ export function buildCopyMap(input: {
   return { generatedFrom: input.commit, files, pages, texts, occurrences };
 }
 
-/** One spreadsheet cell. A leading = + - @ would run as a formula, so it gets a quote mark. */
+/**
+ * One spreadsheet cell. A leading = + - @, tab or carriage return could run as a formula, so it
+ * gets a quote mark.
+ */
 function csvCell(v: string | number): string {
   const s = String(v);
-  const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
-  return /[",\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+  const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
 /** One row per string use and place, for a spreadsheet. */

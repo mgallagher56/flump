@@ -28,7 +28,11 @@ import { collectFiles, readSource, repoRoot } from "./lib/scan";
 
 // The packages that hold copy shown on more than one surface. MCP tool text is read by a model,
 // not shown on a page, so it stays in the copy guard's inventory but not in this map.
-const MAP_DIRS = COPY_SCAN_DIRS.filter((d) => d !== "packages/mcp/src");
+// The API contract holds the intro tour, which both the web and phone apps show.
+const MAP_DIRS = [
+  ...COPY_SCAN_DIRS.filter((d) => d !== "packages/mcp/src"),
+  "packages/api-contract/src",
+];
 // Styles, dev gallery states, test data and the design system's own reference pages are never
 // shown to a user.
 const SKIP =
@@ -215,6 +219,7 @@ const pageLabel = (key) => {
 };
 const pageRoute = (key) => key.startsWith("p") ? D.pages[+key.slice(1)].route : "Strings in files no mapped page imports";
 
+const safeHash = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ""; } };
 const state = { key: null, q: "", shared: false, across: false };
 const passes = (i) => { const t = D.occurrences[i].text; if (state.shared && !isShared(t)) return false; if (state.across && !isAcross(t)) return false; return !state.q || D.texts[t].text.toLowerCase().includes(state.q); };
 
@@ -287,12 +292,12 @@ function renderNav() {
 }
 function go(key) { state.key = key; state.q = ""; document.getElementById("q").value = ""; location.hash = encodeURIComponent(key); render(); window.scrollTo(0, 0); }
 function render() { renderNav(); renderMain(); }
-window.addEventListener("hashchange", () => { const k = decodeURIComponent(location.hash.slice(1)); if (groups.has(k) && k !== state.key) { state.key = k; render(); } });
+window.addEventListener("hashchange", () => { const k = safeHash(); if (groups.has(k) && k !== state.key) { state.key = k; render(); } });
 document.getElementById("q").addEventListener("input", (e) => { state.q = e.target.value.trim().toLowerCase(); render(); });
 document.getElementById("shared").addEventListener("change", (e) => { state.shared = e.target.checked; render(); });
 document.getElementById("across").addEventListener("change", (e) => { state.across = e.target.checked; render(); });
 document.getElementById("csv").addEventListener("click", () => {
-  const cell = (v) => { let s = String(v); if (/^[=+\\-@]/.test(s)) s = "'" + s; return /[",\\n]/.test(s) ? '"' + s.replaceAll('"', '""') + '"' : s; };
+  const cell = (v) => { let s = String(v); if (/^[=+\\-@\\t\\r]/.test(s)) s = "'" + s; return /[",\\n\\r]/.test(s) ? '"' + s.replaceAll('"', '""') + '"' : s; };
   const rows = [["Surface", "Page", "Route", "Section", "Text", "Used in places", "File", "Line"]];
   D.occurrences.forEach((o, i) => { if (!passes(i)) return; const t = D.texts[o.text], f = D.files[o.file]; const places = o.places.length ? o.places : [[-1, ""]];
     for (const [p, s] of places) { const pg = D.pages[p]; rows.push([D.surfaceLabels[pg ? pg.surface : surfaceOfFile(f)], pg ? pg.title : "Not on a mapped page", pg ? pg.route : "", s, t.text, t.uses.length, f, o.line]); } });
@@ -302,7 +307,7 @@ document.getElementById("csv").addEventListener("click", () => {
 const n = (x) => x.toLocaleString("en-GB");
 const sharedCount = D.texts.filter((_, t) => isShared(t)).length, acrossCount = D.texts.filter((_, t) => isAcross(t)).length;
 document.getElementById("summary").textContent = n(D.texts.length) + " different strings, from commit " + D.generatedFrom + ". " + n(sharedCount) + " are written in more than one place; " + n(acrossCount) + " are shown in more than one app.";
-const first = decodeURIComponent(location.hash.slice(1));
+const first = safeHash();
 state.key = groups.has(first) ? first : [...groups.keys()].find((k) => k.startsWith("p") && D.pages[+k.slice(1)].key === "marketing/home") || [...groups.keys()][0];
 render();
 `;

@@ -23,6 +23,7 @@
     "test:coverage": "vp test run --coverage"
   },
   "dependencies": {
+    "@flump/copy": "workspace:*",
     "zod": "4.6.7"
   },
   "devDependencies": {
