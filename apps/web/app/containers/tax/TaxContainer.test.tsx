@@ -1164,7 +1164,7 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
       mockIntrosSeen = [];
       const user = userEvent.setup();
       render(<TaxContainer />);
-      await user.click(screen.getByRole("button", { name: "Add a first record" }));
+      await user.click(screen.getByRole("button", { name: "Add a record" }));
       expect(mockUpdateProfile).toHaveBeenCalledWith({ introsSeen: ["tax"] });
       expect(screen.getByRole("dialog", { name: "Add a record" })).toBeDefined();
     });

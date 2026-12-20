@@ -1,9 +1,10 @@
-import { render, screen, userEvent, within } from "@testing-library/react-native";
+import { act, render, screen, userEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, Dimensions } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Text } from "../../components/Text/Text";
 import { setDeviceNoun } from "../../copy/device";
+import { FocusedScreen } from "../../navigation/screenFocus";
 import { stringProp } from "../../testing/hostTree";
 import { layOutScreen } from "../../testing/pageWidth";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -218,5 +219,63 @@ describe("Settings", () => {
       await userEvent.setup().press(screen.getByRole("link", { name: "Security" }));
       expect(onOpen.mock.calls).toEqual([["security"]]);
     });
+  });
+});
+
+/** Whether Settings is in front, as the navigator would say (`FocusedScreen`). */
+const mockFocus = { value: true };
+jest.mock("expo-router", () => ({
+  ...jest.requireActual<typeof import("expo-router")>("expo-router"),
+  useIsFocused: () => mockFocus.value,
+}));
+
+describe("Settings turned while a page opened from a pane covers it (device pass, 20 December 2026)", () => {
+  const windowAt = (width: number) =>
+    act(async () => {
+      Dimensions.set({ window: { width, height: 1000, scale: 2, fontScale: 1 } });
+    });
+  const settings = (onOpen: SettingsProps["onOpen"]) => (
+    <ThemeProvider scheme="light">
+      <FocusedScreen>
+        <Settings onOpen={onOpen} pane={pane} />
+      </FocusedScreen>
+    </ThemeProvider>
+  );
+  const originalWindow = Dimensions.get("window");
+  beforeEach(() => {
+    mockFocus.value = true;
+  });
+  afterEach(async () => {
+    await windowAt(originalWindow.width);
+  });
+
+  it("does not push the picked page when the narrowing only reaches it on Back", async () => {
+    const onOpen = jest.fn();
+    const view = await render(settings(onOpen));
+    await windowAt(1024);
+    await layOutScreen("settings", 1024);
+    await userEvent.setup().press(row("Data"));
+    // Delete account opens over Settings, then the iPad turns upright: the window's size reaches
+    // the covered page, its own layout does not.
+    mockFocus.value = false;
+    await view.rerender(settings(onOpen));
+    await windowAt(768);
+    // Back brings Settings forward and its layout finally narrows.
+    mockFocus.value = true;
+    await view.rerender(settings(onOpen));
+    await layOutScreen("settings", 768);
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("link")).toHaveLength(6);
+  });
+
+  it("still opens the picked page when the window narrows with Settings in front", async () => {
+    const onOpen = jest.fn();
+    await render(settings(onOpen));
+    await windowAt(1024);
+    await layOutScreen("settings", 1024);
+    await userEvent.setup().press(row("Data"));
+    await windowAt(768);
+    await layOutScreen("settings", 768);
+    expect(onOpen.mock.calls).toEqual([["data"]]);
   });
 });

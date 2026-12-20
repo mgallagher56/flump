@@ -6,7 +6,7 @@ import { CHECK_IN } from "../../src/copy/checkIn";
 import { HEADER } from "../../src/copy/onboarding";
 import { useCheckInReminderSync } from "../../src/features/check-in/useCheckInReminderSync";
 import { SidebarFrame } from "../../src/navigation/sidebarFrame";
-import { useSignedInStackOptions } from "../../src/navigation/stackOptions";
+import { useSignedInStackOptions } from "../../src/navigation/signedInStackOptions";
 import { HideAmountsProvider } from "../../src/screens/HideAmountsProvider/HideAmountsProvider";
 import { SessionGate } from "../../src/screens/SessionGate/SessionGate";
 

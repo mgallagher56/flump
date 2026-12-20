@@ -1,10 +1,16 @@
 import { useMemo } from "react";
 import { AppHeader } from "../components/AppHeader/AppHeader";
 import { useTheme } from "../theme/ThemeProvider/ThemeProvider";
-import { orbAreaFor } from "./orbArea";
-import { pageHelpFor } from "./pageHelp";
 
-/** The stack header and page colours from the theme, for the root stack and the signed-in one. */
+/**
+ * The stack header and page colours from the theme, for the root stack and the signed-in one.
+ *
+ * `statusBarStyle` is set on the screens themselves, not only on the root `<StatusBar>`: on iOS
+ * every native-stack screen answers the system's status bar question itself, and a screen with no
+ * style of its own reads "auto" from the system setting, not from the in-app Light or Dark pick.
+ * So with Dark picked while the system was light, the text stayed black on every page (iPad device
+ * pass, 20 December 2026). The style is the text colour: light text on the dark canvas.
+ */
 export function useStackScreenOptions() {
   const theme = useTheme();
   return useMemo(
@@ -13,55 +19,18 @@ export function useStackScreenOptions() {
       headerStyle: { backgroundColor: theme.colors["surface.canvas"] },
       headerTintColor: theme.colors["text.primary"],
       headerShadowVisible: false,
+      statusBarStyle: theme.scheme === "dark" ? ("light" as const) : ("dark" as const),
     }),
     [theme],
   );
 }
 
 /** What the stack hands its `header`, as far as the header reads it. */
-interface StackHeaderProps {
+export interface StackHeaderProps {
   options: { title?: string };
   navigation: { goBack(): void };
   route: { key: string; name: string; params?: { key?: unknown } };
   back?: unknown;
-}
-
-/** A More page's key from its route's params (`page/[key]`). */
-const pageKey = (params: { key?: unknown } | undefined): string | undefined => {
-  const key = params?.key;
-  return typeof key === "string" ? key : undefined;
-};
-
-/**
- * More pages whose title scrolls with the page at every text size: Mortgage estimates' title wraps
- * to two lines beside its orbs, and pinned it hid the tools' results above the keyboard (S22 device
- * check).
- */
-const TITLE_ALWAYS_SCROLLS: ReadonlySet<string> = new Set(["mortgage-estimates"]);
-
-/**
- * The signed-in pages stacked over the tabs draw the tabs' own header, with Back, not the
- * platform's (device check, 26 November 2026). A page opened cold by a link still has the tabs
- * beneath (`anchor`), so Back is always there.
- */
-export function useSignedInStackOptions() {
-  const base = useStackScreenOptions();
-  return useMemo(
-    () => ({
-      ...base,
-      header: ({ options, navigation, route, back }: StackHeaderProps) => (
-        <AppHeader
-          title={typeof options.title === "string" ? options.title : ""}
-          onBack={back ? () => navigation.goBack() : undefined}
-          orbArea={orbAreaFor(route.name, pageKey(route.params))}
-          help={pageHelpFor(route.name, pageKey(route.params))}
-          routeKey={route.key}
-          titleAlwaysScrolls={TITLE_ALWAYS_SCROLLS.has(pageKey(route.params) ?? "")}
-        />
-      ),
-    }),
-    [base],
-  );
 }
 
 /**

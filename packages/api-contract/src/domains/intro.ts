@@ -164,7 +164,7 @@ export const SECTION_INTRO_COPY: Readonly<Record<SectionSwitchKey, SectionIntroC
     title: "New to you: Self Assessment",
     heading: "Records ready for your tax return",
     points: ["Receipts kept with each record", "You file with HMRC. Flump does not"],
-    action: "Add a first record",
+    action: "Add a record",
   },
   mortgage: {
     title: "New to you: Property and mortgage",
