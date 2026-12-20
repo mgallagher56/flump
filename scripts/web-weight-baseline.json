@@ -196,7 +196,7 @@
     "routes/email.unsubscribe": {
       "baseline": {
         "firstLoadJsGzip": 275619,
-        "cssGzip": 46785
+        "cssGzip": 41406
       }
     },
     "routes/household.join._index": {

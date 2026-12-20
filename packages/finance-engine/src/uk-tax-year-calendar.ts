@@ -60,29 +60,32 @@ export function getUkTaxYearForDate(isoDate: string): string {
   return yearLabel(startsThisYear ? year : year - 1);
 }
 
-const londonDate = new Intl.DateTimeFormat("en-GB", {
+/**
+ * The one UK clock formatter (scripts/check-london-dates.ts allows exactly one): date and hour
+ * parts, so the calendar date and the clock hour read the same instant the same way.
+ */
+const londonClock = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/London",
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
-});
-
-/** The calendar date ("YYYY-MM-DD") in the UK at the given instant. */
-export function getUkCalendarDate(now: Date): string {
-  const parts = londonDate.formatToParts(now);
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")}`;
-}
-
-const londonHour = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/London",
   hour: "2-digit",
   hourCycle: "h23",
 });
 
+function londonPart(parts: Array<Intl.DateTimeFormatPart>, type: Intl.DateTimeFormatPartTypes) {
+  return parts.find((p) => p.type === type)?.value ?? "";
+}
+
+/** The calendar date ("YYYY-MM-DD") in the UK at the given instant. */
+export function getUkCalendarDate(now: Date): string {
+  const parts = londonClock.formatToParts(now);
+  return `${londonPart(parts, "year")}-${londonPart(parts, "month")}-${londonPart(parts, "day")}`;
+}
+
 /** The hour (0 to 23) on the UK clock at the given instant: GMT in winter, BST in summer. */
 export function getUkClockHour(now: Date): number {
-  return Number(londonHour.format(now));
+  return Number(londonPart(londonClock.formatToParts(now), "hour"));
 }
 
 /**
