@@ -320,3 +320,16 @@ describe("Dialog panel corners (app redesign 2.9)", () => {
     });
   });
 });
+
+describe("Dialog headerStart", () => {
+  it("draws its content in the header row, beside the close button", () => {
+    render(
+      <Dialog headerStart={<span>Budget</span>} hideTitle onOpenChange={() => {}} open title="T">
+        x
+      </Dialog>,
+    );
+    const close = screen.getByRole("button", { name: "Close" });
+    const start = screen.getByText("Budget");
+    expect(start.parentElement?.parentElement).toBe(close.parentElement);
+  });
+});
