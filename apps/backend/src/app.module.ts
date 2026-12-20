@@ -25,6 +25,7 @@ import { AskModule } from "./modules/ask/ask.module";
 import { BillingModule } from "./modules/billing/billing.module";
 import { budgetEntryHandler } from "./modules/budget/budget-entry-change.handler";
 import { BudgetModule } from "./modules/budget/budget.module";
+import { CheckInRemindersModule } from "./modules/check-in-reminders/check-in-reminders.module";
 import { accountHandler } from "./modules/finance/account-change.handler";
 import { FinanceModule } from "./modules/finance/finance.module";
 import { savingsGoalHandler } from "./modules/finance/savings-goal-change.handler";
@@ -107,6 +108,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
     BetaModule,
     BillingModule,
     LegalNoticesModule,
+    CheckInRemindersModule,
     FeedbackModule,
     FeaturesModule,
     RetentionModule,

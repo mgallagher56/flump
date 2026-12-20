@@ -3100,6 +3100,57 @@ facts:
     verdict: holds
     note: "Added 20 Dec 2026 with Flump's own email (Resend). Read only to skip people already emailed or recorded as skipped for a version; a claimed row with neither is retried with the same Idempotency-Key. No address is stored: it is read from WorkOS at send time (sign-in-email). Deleted with the account, kept on a financial reset, in the export as legalNotices."
 
+  - id: check-in-reminder-consent
+    name: Check-in reminder email consent
+    area: preferences
+    source_of_truth:
+      {
+        ref: "check_in_reminder_consents (user_id, opted_in, consented_at, consent_version, opted_out_at, opt_out_source)",
+        path: apps/backend/src/entities/check-in-reminder-consent.entity.ts,
+      }
+    other_stores: []
+    writers:
+      - {
+          surface: settings,
+          path: apps/backend/src/modules/check-in-reminders/check-in-reminders.service.ts,
+          note: "PUT /v1/check-in-reminders from the Settings switch (web route action and mobile Settings, Preferences): on records consented_at, the wording version and a fresh unsubscribe token; off records opted_out_at with source settings. POST /v1/check-in-reminders/unsubscribe (public, the email link) turns it off with source email_link.",
+        }
+    readers:
+      - {
+          surface: settings,
+          path: apps/web/app/features/settings/components/CheckInReminderSetting,
+          note: "GET /v1/check-in-reminders: the switch, shown only while the server can send",
+        }
+      - {
+          surface: mobile-settings,
+          path: apps/mobile/src/components/CheckInEmailReminder/CheckInEmailReminder.tsx,
+        }
+      - {
+          surface: settings,
+          path: apps/backend/src/modules/check-in-reminders/check-in-reminder.scheduler.ts,
+          note: "the in-process scheduler emails only people opted in",
+        }
+    verdict: holds
+    note: "Added 20 Dec 2026 (E30 PR3, D12). The unsubscribe token is stored as is (it only turns reminders off) and left out of the export. Deleted with the account, kept on a financial reset, in the export as checkInReminderConsent."
+
+  - id: check-in-reminder-sent
+    name: Check-in reminder emails sent
+    area: preferences
+    source_of_truth:
+      {
+        ref: "check_in_reminder_sends (user_id, month, claimed_at, sent_at, outcome)",
+        path: apps/backend/src/entities/check-in-reminder-send.entity.ts,
+      }
+    other_stores: []
+    writers:
+      - {
+          surface: settings,
+          path: apps/backend/src/modules/check-in-reminders/check-in-reminder.scheduler.ts,
+          note: "claims one row per person and Europe/London month before the email, then sets sent_at and outcome sent, or outcome no_address or address_rejected",
+        }
+    verdict: holds
+    note: "Added 20 Dec 2026 (E30 PR3). Read only to skip a month already handled; a claimed row with no outcome is retried with the same Idempotency-Key. No address is stored. Deleted with the account, kept on a financial reset, in the export as checkInReminderSends."
+
 figures:
   - id: net-worth
     name: Net worth today

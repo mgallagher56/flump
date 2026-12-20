@@ -1,8 +1,8 @@
 # Email runbook
 
-Flump's own email goes through [Resend](https://resend.com), over its HTTPS API (approved by the owner on 20 December 2026). Today it sends one kind of message: the legal change notice, which the terms promise for any change that is more than a wording fix. WorkOS still sends the sign-in mail and Stripe still sends receipts and renewal reminders.
+Flump's own email goes through [Resend](https://resend.com), over its HTTPS API (approved by the owner on 20 December 2026). It sends two kinds of message: the legal change notice, which the terms promise for any change that is more than a wording fix, and the monthly check-in reminder, which is off until the owner turns it on (section 3). WorkOS still sends the sign-in mail and Stripe still sends receipts and renewal reminders.
 
-Code: `apps/backend/src/mail/` (the mailer) and `apps/backend/src/modules/legal-notices/` (the notice). Variables: `docs/runbooks/staging.md` section 4.1.
+Code: `apps/backend/src/mail/` (the mailer), `apps/backend/src/modules/legal-notices/` (the notice) and `apps/backend/src/modules/check-in-reminders/` (the reminders). Variables: `docs/runbooks/staging.md` section 4.1.
 
 ## 1. Owner checklist: turn email on
 
@@ -30,6 +30,29 @@ Unset either variable to turn email off again. The backend never fails to start 
 
 Each person gets one email per version. A repeated or interrupted send skips everyone already emailed, and the Idempotency-Key header stops Resend sending a message twice after a timeout or a crash (a person claimed but not marked sent is retried with the same key). People with no address at WorkOS, or whose address Resend refuses, are recorded and leave the count. If Resend refuses the send itself (a bad key, or the domain not verified), the batch stops and Settings says so: fix the key or the domain, then send again. Accounts being deleted, or already deleted, are skipped. Addresses come from WorkOS at send time and are never stored or logged.
 
-## 3. Stripe renewal reminders
+## 3. Monthly check-in reminders (off until the owner turns them on)
+
+People who turn on "Email me a reminder" in Settings get one email a month on their check-in day, if they have not done that month's check-in yet (E30 PR3). The email has no figures in it, and has a one-click unsubscribe link and the `List-Unsubscribe` and `List-Unsubscribe-Post` headers (RFC 8058). Opting in never sends an email the same day.
+
+Reminders are off unless both are true:
+
+- the mailer is set up (`RESEND_API_KEY` and `MAIL_FROM`, section 1), and
+- `CHECK_IN_REMINDERS_ENABLED=true` on the backend service.
+
+`WEB_ORIGIN` must also be the web app origin (for example `https://app.flump.io`), because every email links to the check-in and to the unsubscribe page there. While any of these is missing, nobody sees the switch and nothing is sent. The switch is read at each check, so no code change is needed to turn it on or off.
+
+This switch honours E30 O2: no reminders until the PECR opinion lands. Before turning it on, check:
+
+1. The PECR opinion on reminder emails has landed and allows them, including for existing beta users who opt in.
+2. The switch wording and the email wording have their independent copy sign-off (`CHECK_IN_REMINDER_CONSENT` in `packages/api-contract/src/domains/check-in-reminders.ts`, and `check-in-reminder-email.ts`). A change to the switch wording needs a new consent version.
+3. The privacy notice names check-in reminder emails and the consent record (docs/legal/data-map.md).
+4. Resend's domain is verified and a legal change notice has been sent successfully, so the key and domain are known to work.
+5. `WEB_ORIGIN` is set, and `https://<web origin>/email/unsubscribe` opens.
+
+How it runs: each backend instance checks every 15 minutes (the first check a few minutes after boot), under a Postgres advisory lock so only one instance sends. Emails go out between 09:00 and 20:00 London time, up to 200 a run, paced under Resend's rate. Each person gets at most one reminder per London month (`check_in_reminder_sends`). If Resend refuses the send itself, the run stops and logs `stopped=mail_rejected`; it tries again at the next check. Logs hold counts and error kinds only, never addresses, ids or tokens.
+
+To stop reminders at once, set `CHECK_IN_REMINDERS_ENABLED=false`. People's choices are kept, and the switch disappears from Settings until it is on again.
+
+## 4. Stripe renewal reminders
 
 Stripe emails renewal reminders itself; Flump needs no code for them. Turn them on in the Stripe dashboard: Settings > Billing > Subscriptions and emails, then "Send emails about upcoming renewals". Set how many days before renewal under "Upcoming renewal events".

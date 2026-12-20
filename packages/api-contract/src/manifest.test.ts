@@ -10,8 +10,8 @@ import {
 import { checkAgainst } from "./validate.js";
 
 describe("route manifest", () => {
-  it("has 130 routes (64 before the 16 invoicing (restore to draft added 17 Dec 2026), 5 account-goal routes (3 until several goals per account on 10 Dec 2026), the terms status route, 13 household routes (8 until per-item sharing and the household view, 10 until retirement for two, both on 20 Dec 2026), the session sign-out, the profile email route, the export summary, the 2 home pair routes, the workspace read and the receipt upload (11 Dec 2026), the 4 feedback routes, the rollout flags read (12 Dec 2026), the public flags list and the 4 rollout admin routes (16 Dec 2026), the 4 Flump Plus billing routes, the admin manual Plus switch and its read (17 Dec 2026), the 3 hours log routes (18 Dec 2026) and the 3 AI question routes (19 Dec 2026), the RevenueCat webhook and the legal change email route (20 Dec 2026); the 2 wellbeing-question routes were removed on 28 Nov 2026) with unique ids and unique method+path pairs", () => {
-    expect(allRoutes).toHaveLength(130);
+  it("has 133 routes (64 before the 16 invoicing (restore to draft added 17 Dec 2026), 5 account-goal routes (3 until several goals per account on 10 Dec 2026), the terms status route, 13 household routes (8 until per-item sharing and the household view, 10 until retirement for two, both on 20 Dec 2026), the session sign-out, the profile email route, the export summary, the 2 home pair routes, the workspace read and the receipt upload (11 Dec 2026), the 4 feedback routes, the rollout flags read (12 Dec 2026), the public flags list and the 4 rollout admin routes (16 Dec 2026), the 4 Flump Plus billing routes, the admin manual Plus switch and its read (17 Dec 2026), the 3 hours log routes (18 Dec 2026) and the 3 AI question routes (19 Dec 2026), the RevenueCat webhook, the legal change email route and the 3 check-in reminder routes (20 Dec 2026); the 2 wellbeing-question routes were removed on 28 Nov 2026) with unique ids and unique method+path pairs", () => {
+    expect(allRoutes).toHaveLength(133);
     expect(new Set(allRoutes.map((r) => r.id)).size).toBe(allRoutes.length);
     expect(new Set(allRoutes.map((r) => `${r.method} ${r.path}`)).size).toBe(allRoutes.length);
   });
@@ -78,12 +78,13 @@ describe("route manifest", () => {
     }
   });
 
-  it("a 204 route has no response schema, and the only POST 204 is the session sign-out", () => {
+  it("a 204 route has no response schema, and the only POST 204s are the session sign-out and the reminder unsubscribe", () => {
     const noContent = allRoutes.filter((r) => successStatusOf(r) === 204);
     for (const route of noContent) {
       expect(route.response, route.id).toBeUndefined();
     }
     expect(noContent.filter((r) => r.method === "POST").map((r) => r.id)).toEqual([
+      "checkInReminders.unsubscribe",
       "session.signOut",
     ]);
   });

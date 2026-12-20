@@ -45,6 +45,9 @@ export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>
   billing: ["privacy"],
   // privacy: each legal change email is sent under the shared user-data lock and erased-account check.
   "legal-notices": ["privacy"],
+  // Check-in reminder emails: imports' web origin for the links, privacy's user-data lock and
+  // erased-account check on each send, snapshots' London calendar.
+  "check-in-reminders": ["imports", "privacy", "snapshots"],
   // GET /workspace: each list read by its own module's service inside one read-only transaction;
   // privacy: that transaction runs outside the user-data write fence, as the export's does.
   workspace: ["budget", "finance", "privacy", "profile", "tax"],

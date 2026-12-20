@@ -939,6 +939,32 @@ export const AccountExportLegalNotice = z.strictObject({
   skippedReason: z.string().nullable(),
 });
 
+/**
+ * `checkInReminderConsent`: the person's choice about monthly check-in reminder emails: whether
+ * they are on, when and to which wording version they agreed, and when and where (`settings`,
+ * `email_link`) they turned them off. The unsubscribe link's secret is left out.
+ */
+export const AccountExportCheckInReminderConsent = z.strictObject({
+  optedIn: z.boolean(),
+  consentedAt: ExportTimestamp.nullable(),
+  consentVersion: z.string().nullable(),
+  optedOutAt: ExportTimestamp.nullable(),
+  optOutSource: z.string().nullable(),
+  updatedAt: ExportTimestamp,
+});
+
+/**
+ * `checkInReminderSends`: each monthly check-in reminder email, one per month at most: when a send
+ * took the person, when it was sent, and how it ended (`sent`, `no_address`, `address_rejected`).
+ * The address is not stored.
+ */
+export const AccountExportCheckInReminderSend = z.strictObject({
+  month: z.string(),
+  claimedAt: ExportTimestamp,
+  sentAt: ExportTimestamp.nullable(),
+  outcome: z.string().nullable(),
+});
+
 export const AccountExportRetirementPlan = z.strictObject({
   id: Uuid,
   retirementAge: z.number().int().nullable(),
@@ -1135,6 +1161,10 @@ export const AccountExportDocument = z.strictObject({
   askUsage: z.array(AccountExportAskUsage).default([]),
   /** Added 20 Dec 2026 with legal change emails; empty against an older backend. */
   legalNotices: z.array(AccountExportLegalNotice).default([]),
+  /** Added 20 Dec 2026 with check-in reminder emails; null against an older backend. */
+  checkInReminderConsent: AccountExportCheckInReminderConsent.nullable().default(null),
+  /** Added 20 Dec 2026 with check-in reminder emails; empty against an older backend. */
+  checkInReminderSends: z.array(AccountExportCheckInReminderSend).default([]),
 });
 export type AccountExportDocument = z.infer<typeof AccountExportDocument>;
 
@@ -1187,4 +1217,6 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   askAnswers: AccountExportAskAnswer,
   askUsage: AccountExportAskUsage,
   legalNotices: AccountExportLegalNotice,
+  checkInReminderConsent: AccountExportCheckInReminderConsent,
+  checkInReminderSends: AccountExportCheckInReminderSend,
 } as const satisfies Record<AccountExportKey, z.ZodType>;

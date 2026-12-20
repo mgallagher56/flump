@@ -13,6 +13,8 @@ import { BetaInvite } from "../../entities/beta-invite.entity";
 import { BetaMember } from "../../entities/beta-member.entity";
 import { BillingCustomer } from "../../entities/billing-customer.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
+import { CheckInReminderConsent } from "../../entities/check-in-reminder-consent.entity";
+import { CheckInReminderSend } from "../../entities/check-in-reminder-send.entity";
 import { Consent } from "../../entities/consent.entity";
 import { EntitlementGrant } from "../../entities/entitlement-grant.entity";
 import { FeedbackReport } from "../../entities/feedback-report.entity";
@@ -975,6 +977,77 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         userId: OWNER,
         document: "which legal page the email was about (terms or privacy), part of the key",
         version: "which version of that page the email was about, part of the key",
+      },
+    },
+  }),
+  table({
+    entity: CheckInReminderConsent,
+    key: "checkInReminderConsent",
+    deleteOnErasure: true,
+    export: {
+      shape: "object",
+      columns: [
+        "optedIn",
+        "consentedAt",
+        "consentVersion",
+        "optedOutAt",
+        "optOutSource",
+        "updatedAt",
+      ],
+      excluded: {
+        userId: USER_ID_IN_ENVELOPE,
+        unsubscribeToken:
+          "the secret in the reminder email's unsubscribe link; it only turns reminders off, and an export file is often shared, so it stays out",
+      },
+      orderBy: ["updatedAt"],
+      batchSize: 1,
+    },
+    reset: {
+      kind: "keep",
+      reason:
+        "a consent to reminder emails is not financial data; a reset must not turn reminders off or on",
+    },
+    valueMap: {
+      facts: {
+        optedIn: "check-in-reminder-consent",
+        consentedAt: "check-in-reminder-consent",
+        consentVersion: "check-in-reminder-consent",
+        optedOutAt: "check-in-reminder-consent",
+        optOutSource: "check-in-reminder-consent",
+      },
+      notFacts: {
+        userId: OWNER,
+        unsubscribeToken:
+          "the unsubscribe link's secret, made on each opt-in; a means of turning reminders off, not a fact",
+        updatedAt: "bookkeeping: when the row last changed",
+      },
+    },
+  }),
+  table({
+    entity: CheckInReminderSend,
+    key: "checkInReminderSends",
+    deleteOnErasure: true,
+    export: {
+      shape: "rows",
+      columns: ["month", "claimedAt", "sentAt", "outcome"],
+      excluded: { userId: USER_ID_IN_ENVELOPE },
+      orderBy: ["month"],
+      batchSize: 500,
+    },
+    reset: {
+      kind: "keep",
+      reason:
+        "the record of which reminder emails were sent is not financial data; without it a reset could send a second reminder in the same month",
+    },
+    valueMap: {
+      facts: {
+        claimedAt: "check-in-reminder-sent",
+        sentAt: "check-in-reminder-sent",
+        outcome: "check-in-reminder-sent",
+      },
+      notFacts: {
+        userId: OWNER,
+        month: "the Europe/London month the reminder was for, part of the key",
       },
     },
   }),

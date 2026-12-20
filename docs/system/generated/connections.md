@@ -842,6 +842,12 @@ flowchart LR
   s_settings --> f_plus_entitlement
   f_legal_notice_sent(["Legal change emails sent"])
   s_settings --> f_legal_notice_sent
+  f_check_in_reminder_consent(["Check-in reminder email consent"])
+  s_settings --> f_check_in_reminder_consent
+  f_check_in_reminder_consent -.-> s_settings
+  f_check_in_reminder_consent -.-> s_mobile_settings
+  f_check_in_reminder_sent(["Check-in reminder emails sent"])
+  s_settings --> f_check_in_reminder_sent
 ```
 
 ## budget

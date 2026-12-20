@@ -26,9 +26,10 @@ export type MatrixRow =
         | "feedback"
         | "features"
         | "billing"
-        | "ask";
+        | "ask"
+        | "check-in-reminders";
     }
-  | { status: "public"; reason: string; spec?: "mcp" | "billing" };
+  | { status: "public"; reason: string; spec?: "mcp" | "billing" | "check-in-reminders" };
 
 const finance = { status: "covered", spec: "finance" } as const;
 const budget = { status: "covered", spec: "budget" } as const;
@@ -45,6 +46,7 @@ const feedback = { status: "covered", spec: "feedback" } as const;
 const features = { status: "covered", spec: "features" } as const;
 const billing = { status: "covered", spec: "billing" } as const;
 const ask = { status: "covered", spec: "ask" } as const;
+const checkInReminders = { status: "covered", spec: "check-in-reminders" } as const;
 const mcpTransport = {
   status: "public",
   reason: "MCP transport, authenticates with a PAT itself (authz.mcp.spec.ts)",
@@ -191,6 +193,15 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "POST /ask": ask,
   "GET /ask/status": ask,
   "PUT /me/ask-consent": ask,
+  // Check-in reminder emails: the caller's own consent only.
+  "GET /check-in-reminders": checkInReminders,
+  "PUT /check-in-reminders": checkInReminders,
+  "POST /check-in-reminders/unsubscribe": {
+    status: "public",
+    reason:
+      "the reminder email's unsubscribe link: the token is the only credential and can only turn reminders off; always 204 (E30 PR3)",
+    spec: "check-in-reminders",
+  },
   "GET /features": features,
   // The owner's rollout page: admin only (BetaAdminGuard), the 404 of an unknown route otherwise.
   "GET /features/admin": features,
@@ -255,4 +266,5 @@ export const UNGUARDED_ALLOWLIST: ReadonlyArray<string> = [
   "GET /features/public",
   "POST /webhooks/stripe",
   "POST /webhooks/revenuecat",
+  "POST /check-in-reminders/unsubscribe",
 ];

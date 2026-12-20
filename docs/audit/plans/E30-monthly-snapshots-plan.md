@@ -2,7 +2,7 @@
 
 > **Binding inputs.** Advice policy R1 (deltas are worded the same whether up or down, [`docs/compliance/advice-boundary-policy.md`](../../compliance/advice-boundary-policy.md)); E29a copy gate for any shipped wording; E19 data map and retention (`docs/legal/data-map.md`); DECISIONS round 1 (owner signs off copy) and the owner preference for fewer, larger PRs with no stacking (memory `larger-prs`).
 
-**Status:** PR1 and PR2 merged (#614, #640); PR3 waits on O1 and O2; PR4 (v2) done in four PRs (#1068, #1079, #1085, #1086; section 10). Decisions: open (O1 to O4 below); v2 decisions accepted on 2026-12-04. **No figure from the owner's own sheet appears here; the sheet is described by structure only.**
+**Status:** PR1 and PR2 merged (#614, #640); PR3 built on the Resend mailer (PR 1360) with sending off until O2 is answered (section 11); PR4 (v2) done in four PRs (#1068, #1079, #1085, #1086; section 10). Decisions: open (O1 to O4 below); v2 decisions accepted on 2026-12-04. **No figure from the owner's own sheet appears here; the sheet is described by structure only.**
 
 ## 1. What the epic is
 
@@ -37,7 +37,7 @@ Recorded here as decided (opus/fable subagent recommendations, not the owner). I
 | D10 | **Never auto-recalibrate assumptions** (growth, contribution, interest) from the history. Snapshots feed actual-vs-forecast views (v2); they never rewrite a plan. | Advice-boundary: no silent changes to the user's model. |
 | D11 | **No streaks, no badges, no "overdue" language.** | Product rule; also avoids behavioural-nudge risk under E29. |
 | D12 | **Email carries no figures, requires opt-in consent, and has a one-click unsubscribe.** Reminders to the beta wait for the PECR opinion. | PECR/UK GDPR; E19. |
-| D13 | **Scheduler is a Railway cron one-shot** (a command that runs, sends due reminders, exits), in PR3. | No always-on worker to run or monitor. |
+| D13 | ~~**Scheduler is a Railway cron one-shot**~~ **Revised 20 Dec 2026:** the scheduler runs in-process in the backend (`CheckInReminderScheduler`), following the retention ruling D5 revised: a check every 15 minutes under a Postgres advisory lock, no separate Railway cron service. | One less service to run, deploy and keep secrets for; the advisory lock makes any number of instances safe, as retention's does. |
 | D14 | **Orphan history rows (no matching account) are deleted by the migration.** | They cannot be attributed to a user, so they could never be exported or erased. |
 | D15 | **Existing rows are backfilled as `source=backfill`**, `as_of_date` = last day of the month. Duplicates keep the highest `id` (the latest write). | Provenance of old rows is unknown; "latest write wins" is the only consistent rule. |
 | D16 | **A check-in for the current London month also sets each listed account's current `balance`; past months never do.** A manual value for the month stops sync overwriting the account balance as well as the snapshot row. | `accounts.balance` is "now"; leaving it behind a check-in would show two figures for one account (E23 D10 class of bug). |
@@ -65,7 +65,7 @@ Recorded here as decided (opus/fable subagent recommendations, not the owner). I
 |---|---|---|
 | **PR1 backend and engine** (with this plan) | Migration (columns, dedupe, unique, CHECK, down); `snapshot_checkins`; `PUT /snapshots/:month` (batch, partial, authz-checked, contract route, authz matrix cases); engine selectors (carry-forward flags, deltas, series) and regression tests for the E23 history fixes; onboarding first snapshot; connected sync tagging and the manual-sticks rule; erasure and the E19 data map and retention docs. | none (owner runs the E18 backup drill before the migration reaches staging) |
 | **PR2 web** | `features/snapshot` check-in flow, history page, empty states, back-fill UI. Copy gated by E29a and owner approval. | PR1; E15 components |
-| **PR3 mailer, reminders, compliance** | Provider integration, reminder-day setting, consent record, one-click unsubscribe, Railway cron one-shot, PECR notes. | Owner email provider and budget (O1); PECR opinion (O2) |
+| **PR3 mailer, reminders, compliance** (built, section 11) | Provider integration, reminder-day setting, consent record, one-click unsubscribe, in-process scheduler (D13 revised), PECR notes. | O1 answered (Resend); sending waits on the PECR opinion (O2) |
 | **PR4 v2 views** | The v2 list in section 4, split into four PRs (section 10). | PR1 to PR2; at least one real month of data |
 
 ## 6. Owner-only actions
@@ -74,7 +74,7 @@ Recorded here as decided (opus/fable subagent recommendations, not the owner). I
 2. **Choose the email provider and set a budget** (PR3).
 3. **Obtain the PECR opinion** on reminder emails (consent wording, soft opt-in does not apply to a new feature for existing users without care) and decide whether the beta receives reminders before it.
 4. **Approve all user-facing copy** (check-in, deltas, reminder email) through the E29a gate.
-5. **Add the Railway cron service and its secrets** when PR3 lands.
+5. ~~**Add the Railway cron service and its secrets** when PR3 lands.~~ Not needed (D13 revised). Instead, once the PECR opinion lands, set `CHECK_IN_REMINDERS_ENABLED=true` after the checks in `docs/runbooks/email.md` section 3.
 
 ## 7. Overlaps with other epics
 
@@ -84,8 +84,8 @@ Recorded here as decided (opus/fable subagent recommendations, not the owner). I
 
 ## 8. Open questions (OPEN, not decided)
 
-- **O1. Email provider and budget.** Open; blocks PR3.
-- **O2. Reminders to the beta before the PECR view.** Open. Default: no reminders until the opinion lands.
+- **O1. Email provider and budget.** Answered 20 Dec 2026: Resend (PR 1360, `docs/runbooks/email.md`).
+- **O2. Reminders to the beta before the PECR view.** Open. Default: no reminders until the opinion lands. PR3 honours it with `CHECK_IN_REMINDERS_ENABLED` (default false): until the owner sets it to true, with the mailer set up, nobody sees the switch and nothing is sent.
 - **O3. Priority against E25 to E28.** Open.
 - **O4. Property value and co-owner share in v1.** Open. Default: property is a normal account value; no ownership-share logic in v1.
 - **O5. CSV import of sheet history.** Proposed for v2; owner to confirm.
@@ -110,3 +110,14 @@ The MCP history tool shipped early (`get_balance_history`, #637). The rest goes 
 | **V4 actual against forecast** (done, 4 December 2026, #1086) | From a recorded month the user picks, each account is projected with its saved rate and monthly payment; the total is set against the recorded months since. Read-time only, nothing stored (D10). The page says the projection uses today's saved rates. Built as `selectSnapshotForecast` (`snapshot-forecast.ts`) and a closed "Show recorded against estimate" drawer on Net worth history from three recorded months. Start month default: the earliest recorded month no more than 12 months before the current month (the latest start month when all are older); only a recorded month with a later recorded month can start. Savings, investments and pensions grow at the saved rate (an annual rate compounded monthly) plus the monthly saving; loans, cards, overdrafts and mortgages amortise only with both a rate and a payment, as the check-in's calculated balance does; every other account stays flat and is counted. An account first recorded later joins at its first balance. The estimate ends at the latest recorded month, so this month's saved balances are never shown as recorded. |
 
 Decisions (owner, 2026-12-04): V4's forecast is the read-time projection from saved account details, not a stored forecast. Stated defaults the owner did not change: the CSV shape and place above, the new views' places above, and CSV import (O5) stays out of v2 unless the owner asks.
+
+## 11. PR3 status (20 Dec 2026)
+
+Built on the Resend mailer (PR 1360), sending off by default (O2):
+
+- **Consent record:** `check_in_reminder_consents` (opt-in, consent time and wording version `check-in-reminders-1`, opt-out time and source, unsubscribe token). `GET` and `PUT /v1/check-in-reminders`; the Settings switch on web and mobile shows only while the server can send.
+- **One-click unsubscribe:** public `POST /v1/check-in-reminders/unsubscribe` (always 204) behind the web page `/email/unsubscribe`, which also takes the RFC 8058 one-click POST. A GET never unsubscribes.
+- **Scheduler:** in-process (D13 revised), 09:00 to 20:00 London, one email per person per London month (`check_in_reminder_sends`), due from the check-in day (the engine's `checkInDateForMonth`) while that month's check-in is not finished, never on the day of opting in.
+- **Email:** no figures (D12), no streak or overdue wording (D11). Copy waits on an independent sign-off.
+- **Still open:** O2 (the PECR opinion). The owner turns sending on (`docs/runbooks/email.md` section 3).
+
