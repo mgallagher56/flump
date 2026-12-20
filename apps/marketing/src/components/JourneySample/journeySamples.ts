@@ -10,7 +10,7 @@ import { formatGbp, formatGbpHundreds } from "../CountUpFigure/figureFormats";
 
 /*
  * Every figure the journey's samples show, from one sample household: the engine's "homeowner",
- * the same fixture the interactive preview offers. Pure data (no React), so the server render and
+ * the sample household the marketing site uses throughout. Pure data (no React), so the server render and
  * the browser agree to the penny. Ported from prototype 11 (`shared/sampleData.ts` and
  * `p8/sceneData.ts`). Every figure is labelled "Example" where it is shown, in neutral ink: no
  * status colours, nothing celebrated, debt never red or rose (MK6).

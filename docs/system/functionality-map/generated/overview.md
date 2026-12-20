@@ -496,7 +496,7 @@ Mapped pages: 86 | Sections: 560 | Excluded routes: 24
 ### tool-detail: The calculator's name (from the tool catalogue in @repo/ui/tools)
 
 - Route: `/tools/:slug` (auth: `public`, file: `apps/web/app/routes/tools.$slug.tsx`)
-- Purpose: Run one of eight public UK money calculators in the browser without signing in, read its guide and FAQ, or open the marketing site's interactive preview. Older slugs redirect permanently to the canonical one; an unknown slug is a 404.
+- Purpose: Run one of eight public UK money calculators in the browser without signing in, read its guide and FAQ, or join the waitlist (the button goes to sign-in, where the waitlist is). Older slugs redirect permanently to the canonical one; an unknown slug is a 404.
 
 | Section             | Component                                                                         | Facts read | Figures |
 | ------------------- | --------------------------------------------------------------------------------- | ---------- | ------- |
@@ -647,7 +647,7 @@ Mapped pages: 86 | Sections: 560 | Excluded routes: 24
 ### mobile-app: Flump mobile app for Android and iOS | Flump
 
 - Route: `/mobile-app` (auth: `public`, file: `apps/marketing/src/pages/MobileAppPage/MobileAppPage.tsx`)
-- Purpose: Show that the Flump app is coming to Android and iOS, with the official App Store and Google Play badges as pictures, not links, "Coming soon to both stores" (the stores' trademark credit is in the footer of every page) and Join the waitlist (to the web app's sign-in page, which has the waitlist), list six things the app does today (same account and figures as the website, the five areas, Hide amounts, App lock, saved figures readable offline, the calculators without an account) beside the app's real Home screen (a Pixel 8 capture with example figures, light or dark with the page) in a drawn Android phone, and close by saying the website works in a phone's browser until then, with a link to the interactive preview.
+- Purpose: Show that the Flump app is coming to Android and iOS, with the official App Store and Google Play badges as pictures, not links, "Coming soon to both stores" (the stores' trademark credit is in the footer of every page) and Join the waitlist (to the web app's sign-in page, which has the waitlist), list six things the app does today (same account and figures as the website, the five areas, Hide amounts, App lock, saved figures readable offline, the calculators without an account) beside the app's real Home screen (a Pixel 8 capture with example figures, light or dark with the page) in a drawn Android phone, and close by saying the website works in a phone's browser until then.
 
 | Section        | Component                                                   | Facts read | Figures |
 | -------------- | ----------------------------------------------------------- | ---------- | ------- |

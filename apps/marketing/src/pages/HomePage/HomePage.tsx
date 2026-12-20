@@ -33,8 +33,8 @@ import { mainContent, pairBands } from "./HomePage.styles";
  * none plays with reduced motion.
  *
  * The hero's call to action takes the visitor to "Start in minutes" (owner, 16 Dec 2026); the
- * journey's last stop and the close offer the interactive preview, and the header links it. No
- * invite request (owner, 28 Nov 2026).
+ * journey's last stop, the mobile app band and the close offer Join the waitlist (owner, 20 Dec
+ * 2026, when the interactive preview was dropped).
  *
  * Fourteen bands and stops are marked `data-home-section` (the hero, the features, the journey's
  * six stops, then each band below), and the section control at the bottom left steps through
