@@ -5,20 +5,23 @@ import { describe, expect, it } from "vite-plus/test";
 
 /*
  * CROSS-PLATFORM X2 exception (slice F3, coordinator, 27 Nov 2026): the mobile app may read the
- * document pictures' shape lists, and nothing else, from @repo/ui. This law keeps that safe:
- * 1. `Illustration.documents.ts` stays pure data: no runtime import or require of anything (a
+ * document pictures' shape lists, and nothing else, from @repo/ui. Widened on 20 Dec 2026 (thread
+ * sign-off under the owner's 17 Dec standing rule) to the money guides' words, `learnGuides.ts`,
+ * on the same terms. This law keeps that safe:
+ * 1. Each allowed data file stays pure data: no runtime import or require of anything (a
  *    type-only import is allowed), so it can never pull React, the DOM or Panda into the app.
- * 2. Every `@repo/ui` specifier in apps/mobile is exactly `@repo/ui/illustration-data`, and the
- *    app's package.json takes no dependency on @repo/ui.
+ * 2. Every `@repo/ui` specifier in apps/mobile is one of the allowed subpaths, and the app's
+ *    package.json takes no dependency on @repo/ui.
  */
 
 const REPO = path.resolve(__dirname, "../../../..");
-const DATA_FILE = path.join(
-  REPO,
-  "packages/ui/src/primitives/Illustration/Illustration.documents.ts",
-);
 const MOBILE = path.join(REPO, "apps/mobile");
 const ALLOWED_SPECIFIER = "@repo/ui/illustration-data";
+/** Each subpath mobile may name, and the pure-data file it maps to (tsconfig "paths", jest). */
+const ALLOWED_DATA_FILES: Readonly<Record<string, string>> = {
+  [ALLOWED_SPECIFIER]: "packages/ui/src/primitives/Illustration/Illustration.documents.ts",
+  "@repo/ui/learn": "packages/ui/src/learn/learnGuides.ts",
+};
 
 /** Drops comments, keeping string contents, so a word in a comment is never read as code. */
 function stripComments(source: string): string {
@@ -113,8 +116,24 @@ describe("the document picture data mobile reads (CROSS-PLATFORM X2)", () => {
     ]);
   });
 
-  it("keeps Illustration.documents.ts pure data, with no runtime import at all", () => {
-    expect(runtimeImports(fs.readFileSync(DATA_FILE, "utf8"))).toEqual([]);
+  it.each(Object.entries(ALLOWED_DATA_FILES))(
+    "keeps %s (%s) pure data, with no runtime import at all",
+    (_specifier, file) => {
+      expect(runtimeImports(fs.readFileSync(path.join(REPO, file), "utf8"))).toEqual([]);
+    },
+  );
+
+  it("maps each allowed subpath to its data file in the app's tsconfig paths and Jest", () => {
+    const tsconfig = fs.readFileSync(path.join(MOBILE, "tsconfig.json"), "utf8");
+    const jest = fs.readFileSync(path.join(MOBILE, "jest.config.js"), "utf8");
+    for (const [specifier, file] of Object.entries(ALLOWED_DATA_FILES)) {
+      expect([
+        specifier,
+        tsconfig.includes(`"${specifier}"`),
+        tsconfig.includes(`../../${file}`),
+        jest.includes(`/../../${file}`),
+      ]).toEqual([specifier, true, true, true]);
+    }
   });
 
   it("finds every @repo/ui specifier in a file's text", () => {
@@ -124,10 +143,10 @@ describe("the document picture data mobile reads (CROSS-PLATFORM X2)", () => {
     ).toEqual(["@repo/ui", ALLOWED_SPECIFIER, "@repo/ui/styled-system/css"]);
   });
 
-  it("lets apps/mobile name @repo/ui only as the illustration-data subpath", () => {
+  it("lets apps/mobile name @repo/ui only as an allowed data subpath", () => {
     const offending = mobileFiles(MOBILE).flatMap((file) =>
       repoUiSpecifiers(fs.readFileSync(file, "utf8"))
-        .filter((specifier) => specifier !== ALLOWED_SPECIFIER)
+        .filter((specifier) => !(specifier in ALLOWED_DATA_FILES))
         .map((specifier) => `${path.relative(REPO, file)}: ${specifier}`),
     );
     expect(offending).toEqual([]);
