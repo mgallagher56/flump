@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import type { CsvShareDeps } from "../../data/invoicingExport";
 import { HOMEOWNER, personaHousehold, RENTER } from "../../features/accounts/accountsTestData";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { stringProp } from "../../testing/hostTree";
+import { memoryCsvShare } from "../../testing/memoryCsvShare";
 import { styleOf } from "../../testing/pageLayout";
 import { layOutScreen } from "../../testing/pageWidth";
 import { refreshControl } from "../../testing/refresh";
@@ -52,10 +54,16 @@ const chartAt = (width: number) =>
     });
   });
 
-async function history(api: ReturnType<typeof fakeApi>, links = LINKS) {
+async function history(api: ReturnType<typeof fakeApi>, links = LINKS, csvShare?: CsvShareDeps) {
   const props = { onSignOut: jest.fn(), onOpenCheckIn: jest.fn(), onAddAccount: jest.fn() };
   const { ui } = withApi(
-    <NetWorthHistory {...props} marketingOrigin="https://m.test.invalid" links={links} now={NOW} />,
+    <NetWorthHistory
+      {...props}
+      marketingOrigin="https://m.test.invalid"
+      links={links}
+      now={NOW}
+      csvShare={csvShare}
+    />,
     api.client,
   );
   await render(ui);
@@ -423,5 +431,79 @@ describe("NetWorthHistory", () => {
     await layOutScreen("net-worth-history", 839);
     await chartAt(696);
     expect(styleOf("history-chart").height).toBe(120);
+  });
+});
+
+describe("NetWorthHistory: E30 v2 on the phone", () => {
+  it("shares the months as web's spreadsheet, made on the phone by the engine", async () => {
+    const { deps, shared } = memoryCsvShare();
+    await history(fakeApi(routes(personaHousehold(HOMEOWNER))), LINKS, deps);
+    await screen.findByTestId("history-hero");
+    await userEvent.setup().press(screen.getByTestId("history-download-csv"));
+    expect(shared).toHaveLength(1);
+    const file = shared[0];
+    // Today in London is 20 November 2026 on the fixed clock.
+    expect(file?.uri.endsWith("/flump-net-worth-history-2026-11-20.csv")).toBe(true);
+    expect(file?.options.mimeType).toBe("text/csv");
+    // A byte order mark, then web's header: May to October recorded and November's saved balances.
+    expect(file?.text.split("\r\n")[0]).toBe(
+      "\uFEFFAccount,Group,May 2026,June 2026,July 2026,August 2026,September 2026,October 2026,November 2026",
+    );
+    // The car loan owed 8,400 - 210 * 6 = 9,660 in May, negative as owed; 8,400 saved for November.
+    expect(file?.text).toContain("Car loan,Debts,-9660.00,");
+    expect(file?.text).toContain(",-8400.00\r\n");
+    expect(screen.queryByTestId("history-download-failed")).toBeNull();
+  });
+
+  it("says when the spreadsheet could not be prepared", async () => {
+    const { deps } = memoryCsvShare({ available: false });
+    await history(fakeApi(routes(personaHousehold(HOMEOWNER))), LINKS, deps);
+    await screen.findByTestId("history-hero");
+    await userEvent.setup().press(screen.getByTestId("history-download-csv"));
+    expect(screen.getByTestId("history-download-failed")).toHaveTextContent(
+      "We could not prepare that file. Try again.",
+    );
+  });
+
+  it("puts what you own and owe over time behind one closed drawer, after the changes by account", async () => {
+    await history(fakeApi(routes(personaHousehold(HOMEOWNER))));
+    await screen.findByTestId("history-hero");
+    const ids = idsInOrder();
+    expect(ids.indexOf("history-over-time")).toBeGreaterThan(ids.indexOf("history-changes"));
+    expect(screen.queryByTestId("history-holdings")).toBeNull();
+    await userEvent.setup().press(screen.getByTestId("history-over-time-toggle"));
+    // November's saved balances: home 310,000 of 3,400 + 7,600 + 10,000 + 310,000 + 96,000 =
+    // 427,000 owned, 72.6%, so 73%.
+    expect(screen.getByTestId("history-holdings-chart-figure").props.accessibilityLabel).toBe(
+      "What you own by month. The largest share is in property (73%). The dashed end is this month's saved balances, not yet recorded.",
+    );
+    // Four groups on a phone of at most 3 series: the two largest, then the rest folded.
+    expect(screen.getByTestId("history-holdings-chart-key").props.accessibilityLabel).toBe(
+      "What you own: chart key: Pensions, Property, Everything else",
+    );
+    expect(screen.getByTestId("history-holdings-total").props.accessibilityLabel).toBe(
+      "What you own in November 2026: £427,000",
+    );
+    // Owed in May: 186,000 + 550 * 6 = 189,300 mortgage, 9,660 car loan, 1,200 + 20 * 6 = 1,320
+    // card, 200,280 in all; November 186,000 + 8,400 + 1,200 = 195,600, a change of 4,680.
+    expect(screen.getByTestId("history-debts-chart-figure").props.accessibilityLabel).toBe(
+      "What you owe by month. What you owe changed by £4,680 since May 2026. The dashed end is this month's saved balances, not yet recorded.",
+    );
+  });
+
+  it("offers neither the drawer nor its sections below three recorded months", async () => {
+    const h = personaHousehold(RENTER);
+    await history(
+      fakeApi(
+        routes({
+          ...h,
+          details: h.details.filter((d) => Number(d.month) >= 9),
+        }),
+      ),
+    );
+    await screen.findByTestId("history-few-months");
+    expect(screen.queryByTestId("history-over-time")).toBeNull();
+    // The spreadsheet is offered from the first recorded month, as on web.
+    expect(screen.getByTestId("history-download-csv")).toBeOnTheScreen();
   });
 });

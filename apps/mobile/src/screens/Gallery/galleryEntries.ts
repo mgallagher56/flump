@@ -131,6 +131,8 @@ import { Money } from "../../components/Money/Money";
 import { moneyStates } from "../../components/Money/Money.states";
 import { MoneyHelperGuidance } from "../../components/MoneyHelperGuidance/MoneyHelperGuidance";
 import { moneyHelperGuidanceStates } from "../../components/MoneyHelperGuidance/MoneyHelperGuidance.states";
+import { MonthStackedBars } from "../../components/MonthStackedBars/MonthStackedBars";
+import { monthStackedBarsStates } from "../../components/MonthStackedBars/MonthStackedBars.states";
 import { MortgageDetails } from "../../components/MortgageDetails/MortgageDetails";
 import { mortgageDetailsStates } from "../../components/MortgageDetails/MortgageDetails.states";
 import { MortgageEstimateTools } from "../../components/MortgageEstimateTools/MortgageEstimateTools";
@@ -154,6 +156,8 @@ import { OrbGroup } from "../../components/OrbGroup/OrbGroup";
 import type { OrbGroupProps } from "../../components/OrbGroup/OrbGroup";
 import { orbGroupStates } from "../../components/OrbGroup/OrbGroup.states";
 import { ORB_GROUP_BOX } from "../../components/OrbGroup/OrbGroup.styles";
+import { OverTimeSection } from "../../components/OverTimeSection/OverTimeSection";
+import { overTimeSectionStates } from "../../components/OverTimeSection/OverTimeSection.states";
 import { PageGrid } from "../../components/PageGrid/PageGrid";
 import { pageGridStates } from "../../components/PageGrid/PageGrid.states";
 import { PageHelp } from "../../components/PageHelp/PageHelp";
@@ -591,6 +595,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("SectionHeader", SectionHeader, sectionHeaderStates),
   entry("DataList", DataList, dataListStates),
   entry("ChartFigure", ChartFigure, chartFigureStates),
+  entry("MonthStackedBars", MonthStackedBars, monthStackedBarsStates),
+  entry("OverTimeSection", OverTimeSection, overTimeSectionStates),
   entry("CollapsibleDrawer", CollapsibleDrawer, collapsibleDrawerStates),
   entry("CollapsibleSection", CollapsibleSection, collapsibleSectionStates),
   entry("Switch", Switch, switchStates),

@@ -3,7 +3,7 @@ app: mobile
 route: /accounts/history
 title: Net worth history
 auth: required
-purpose: Net worth history (E12 S6), also opened by flump://accounts/history, from the Accounts list and Home's trend bars, as web's. The change between the last two recorded months, the chart from three recorded months with its summary, every month, each account's change behind one control and the next check-in date. Read only. With no recorded months it offers the monthly check-in and Add earlier months, which opens the website, or Add account (in the app) when there are no accounts; the page says adding earlier months is on the website for now. Restored offline it shows the saved figures with their age.
+purpose: Net worth history (E12 S6), also opened by flump://accounts/history, from the Accounts list and Home's trend bars, as web's. The change between the last two recorded months, the chart from three recorded months with its summary, every month, each account's change behind one control, the next check-in date, the months as a spreadsheet through the share sheet, and from three recorded months where the money is held and what is owed each month behind one drawer (E30 v2 on the phone). Read only. With no recorded months it offers the monthly check-in and Add earlier months, which opens the website, or Add account (in the app) when there are no accounts; the page says adding earlier months is on the website for now. Restored offline it shows the saved figures with their age.
 route_file: apps/mobile/app/(app)/accounts/history.tsx
 
 sections:
@@ -30,6 +30,38 @@ sections:
     facts_read:
       - balance-history
       - account-name
+
+  - id: download-spreadsheet
+    component: apps/mobile/src/screens/NetWorthHistory/NetWorthHistory.tsx
+    facts_read:
+      - balance-history
+      - account-balance
+      - account-name
+      - account-type
+    figures_shown:
+      - net-worth-over-time
+
+  - id: holdings-over-time
+    component: apps/mobile/src/components/OverTimeSection/OverTimeSection.tsx
+    facts_read:
+      - balance-history
+      - account-balance
+      - account-type
+      - ownership-share
+      - net-worth-choices
+    figures_shown:
+      - holdings-over-time
+
+  - id: debts-over-time
+    component: apps/mobile/src/components/OverTimeSection/OverTimeSection.tsx
+    facts_read:
+      - balance-history
+      - account-balance
+      - account-type
+      - ownership-share
+      - net-worth-choices
+    figures_shown:
+      - debts-over-time
 
   - id: empty-state
     component: apps/mobile/src/screens/NetWorthHistory/NetWorthHistory.tsx
