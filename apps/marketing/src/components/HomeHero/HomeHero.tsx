@@ -288,7 +288,7 @@ export const HomeHero: FC = () => {
             Accounts, budget, income, savings, pension and debts in one place.
           </p>
           {/* To the steps below, where the visitor tries their own ballpark figures (owner, 16
-              Dec 2026). The header, the journey's last stop and the close keep the preview. */}
+              Dec 2026). The journey's last stop and the close offer Join the waitlist. */}
           <LitCtas
             href={`#${START_IN_MINUTES_ID}`}
             label="Try your ballpark figures"
