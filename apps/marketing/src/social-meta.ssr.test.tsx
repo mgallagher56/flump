@@ -1,8 +1,8 @@
 // @vitest-environment node
+import { SITE_TAGLINE } from "@flump/copy/brand";
 import { describe, expect, it } from "vite-plus/test";
 import { buildHeadMeta, splitHoistables } from "../server/headMeta";
 import { render } from "./entry-server";
-import { SITE_TAGLINE } from "./utils/site";
 
 const PAGES = [
   "/",

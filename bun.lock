@@ -80,6 +80,7 @@
       "dependencies": {
         "@flump/api-contract": "workspace:*",
         "@flump/business-details": "workspace:*",
+        "@flump/copy": "workspace:*",
         "@flump/finance-engine": "workspace:*",
         "@repo/ui": "workspace:*",
         "compression": "1.8.2",
@@ -123,6 +124,7 @@
         "@flump/api-client": "workspace:*",
         "@flump/api-contract": "workspace:*",
         "@flump/business-details": "workspace:*",
+        "@flump/copy": "workspace:*",
         "@flump/finance-engine": "workspace:*",
         "@flump/format": "workspace:*",
         "@flump/icons": "workspace:*",
@@ -181,6 +183,7 @@
         "@flump/api-contract": "workspace:*",
         "@flump/banking": "workspace:*",
         "@flump/business-details": "workspace:*",
+        "@flump/copy": "workspace:*",
         "@flump/finance-engine": "workspace:*",
         "@flump/icons": "workspace:*",
         "@flump/observability": "workspace:*",
@@ -283,6 +286,16 @@
     },
     "packages/business-details": {
       "name": "@flump/business-details",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@repo/typescript-config": "workspace:*",
+        "@types/node": "26.6.11",
+        "typescript": "7.0.2",
+        "vite-plus": "catalog:",
+      },
+    },
+    "packages/copy": {
+      "name": "@flump/copy",
       "version": "0.0.0",
       "devDependencies": {
         "@repo/typescript-config": "workspace:*",
@@ -784,6 +797,8 @@
     "@flump/banking": ["@flump/banking@workspace:packages/banking"],
 
     "@flump/business-details": ["@flump/business-details@workspace:packages/business-details"],
+
+    "@flump/copy": ["@flump/copy@workspace:packages/copy"],
 
     "@flump/e2e": ["@flump/e2e@workspace:apps/e2e"],
 

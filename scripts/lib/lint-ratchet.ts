@@ -180,6 +180,7 @@ export const TYPECHECKED_PROJECTS = [
   "packages/api-contract/tsconfig.json",
   "packages/banking/tsconfig.json",
   "packages/business-details/tsconfig.json",
+  "packages/copy/tsconfig.json",
   "packages/finance-engine/tsconfig.json",
   "packages/format/tsconfig.json",
   "packages/icons/tsconfig.json",

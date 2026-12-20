@@ -1,3 +1,4 @@
+import { SITE_TAGLINE } from "@flump/copy/brand";
 import type { FC } from "react";
 import { Footer } from "../../components/Footer/Footer";
 import { Header } from "../../components/Header/Header";
@@ -13,7 +14,6 @@ import { HomeSecurity } from "../../components/HomeSecurity/HomeSecurity";
 import { HomeStopControl } from "../../components/HomeStopControl/HomeStopControl";
 import { MarketingPageShell } from "../../components/MarketingPageShell/MarketingPageShell";
 import { PageMeta } from "../../components/PageMeta/PageMeta";
-import { SITE_TAGLINE } from "../../utils/site";
 import { mainContent, pairBands } from "./HomePage.styles";
 
 /**

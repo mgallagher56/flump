@@ -1,3 +1,4 @@
+import { SITE_TAGLINE } from "@flump/copy/brand";
 import express from "express";
 import type { Router } from "express";
 import { STATIC_PATHS } from "../src/utils/toolSlugs";
@@ -98,8 +99,7 @@ export function ogUrlTag(siteUrl: string | undefined, requestUrl: string): strin
 
 /** The share image's path in public/ (drawn by `bun run generate:site-images` in apps/e2e). */
 const SHARE_IMAGE = { path: "/share-image.png", width: 1200, height: 630 } as const;
-// The tagline as SITE_TAGLINE has it (src/utils/site.ts pulls browser code into the server build).
-const SHARE_IMAGE_ALT = "Flump: finance without the fog";
+const SHARE_IMAGE_ALT = SITE_TAGLINE;
 
 /**
  * The image link previews show (og:image and twitter:image). Previews need an absolute URL, so

@@ -1,9 +1,9 @@
 import { TOUR_AREA_COPY, TOUR_COPY } from "@flump/api-contract";
 import type { SectionSwitchKey, TourAreaKey } from "@flump/api-contract";
+import { APP_NAME } from "@flump/copy/brand";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, findNodeHandle, View } from "react-native";
 import type { Edge } from "react-native-safe-area-context";
-import { APP_NAME } from "../../copy/brand";
 import type { SwitchChoices } from "../../features/intro/introProfile";
 import { SECTION_SWITCH_TILE, TOUR_AREA_VISUAL } from "../../illustrations/introVisuals";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";

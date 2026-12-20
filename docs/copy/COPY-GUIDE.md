@@ -492,7 +492,7 @@ Flump does not model benefits. If a surface mentions them, it signposts only, wi
 
 ## 8. The guard
 
-`bun scripts/check-copy.ts` runs in `bun run check:laws` and in CI. It reads every user-facing string in `apps/web/app`, `apps/marketing/src`, `packages/ui/src`, `packages/mcp/src`, `packages/finance-engine/src` and the locale file, and applies the mechanical rules: exclamation marks, Title Case, block capitals, em dashes, ampersands, the never-use list (6.2), plain words (3.2), hype (2.2), minimisers and judgement words (2.3), no-shaming and gamification words (2.5), vague errors (5.6), "click here" links (5.3), Latin abbreviations and en-US spelling (3.4), and Making Tax Digital claims (7.4). It reads `apps/mobile` too.
+`bun scripts/check-copy.ts` runs in `bun run check:laws` and in CI. It reads every user-facing string in `apps/web/app`, `apps/marketing/src`, `packages/ui/src`, `packages/mcp/src`, `packages/finance-engine/src`, `packages/copy/src` and the locale file, and applies the mechanical rules: exclamation marks, Title Case, block capitals, em dashes, ampersands, the never-use list (6.2), plain words (3.2), hype (2.2), minimisers and judgement words (2.3), no-shaming and gamification words (2.5), vague errors (5.6), "click here" links (5.3), Latin abbreviations and en-US spelling (3.4), and Making Tax Digital claims (7.4). It reads `apps/mobile` too.
 
 - It is a ratchet. Existing hits sit in `scripts/copy-baseline.json`. A file may never gain hits.
 - The Making Tax Digital claims rules (`mtd-claim`, `mtd-submit`, `mtd-compatible-product`) are strict, not a ratchet: any hit fails, and `--write-baseline` never records one. They also catch negations ("not approved by HMRC"): write "Flump does not send anything to HMRC" instead. "Submit", "resubmit" or "submission" followed within 12 words by "to HMRC" or "with HMRC" fails, whoever submits: for the user's own return, write "send your tax return to HMRC".
@@ -502,6 +502,15 @@ Flump does not model benefits. If a surface mentions them, it signposts only, wi
 - A false positive is fixed by adding the phrase to `ALLOWED_PHRASES` in `scripts/lib/copy-rules.ts` with a reason, never by loosening a pattern.
 
 The guard does not replace the advice guard (`apps/web/app/copy-guard.test.ts` with `advice-lexicon.ts` and `advice-allowlist.ts`), the claims tests (`claims.test.ts` in both apps) or the MCP policy tests. Those keep R1 to R8 and E7. The copy guard covers the words a reviewer should not have to catch by eye; tone, structure and truth still need a person.
+
+### 8.1 One home for each string, and the copy map
+
+Words that more than one place shows are written once, in `packages/copy` (`@flump/copy`), and every app imports them from there. One edit then changes the website, the web app and the phone app together (owner, 20 December 2026).
+
+- Each area has one file, imported by subpath: `@flump/copy/brand`. A sentence with a figure in it is a small function that takes the figure, so the words around it stay in one place.
+- Words only one place shows may stay beside the component until their page moves in. Pages move in one at a time. Do not copy a string from one app into another: import it from `@flump/copy`, or move it there first.
+- A test that only checks two copies of a string still match is not needed once both read one constant: delete it in the same PR.
+- `bun run copy-map` writes `copy-map/copy-map.html` (with `.csv` and `.json`; not committed): every user-facing string on every page and section of the three apps, from the functionality map, with words written in more than one place marked and linked. Use it to review all the copy at once, and to find the places a change will reach.
 
 ## 9. Reviewer checklist
 

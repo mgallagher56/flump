@@ -29,6 +29,7 @@ export const COPY_SCAN_DIRS = [
   "packages/ui/src",
   "packages/mcp/src",
   "packages/finance-engine/src",
+  "packages/copy/src",
   ...MOBILE_SCAN_DIRS,
 ];
 const LOCALE_FILES = ["apps/web/public/locales/en/common.json"];
