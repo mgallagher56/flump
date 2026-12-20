@@ -148,9 +148,7 @@ export const TaxNotWorkedOut: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByText(
-        "Their income after tax could not be worked out, for example because Scottish income tax rates are not covered yet.",
-      ),
+      canvas.getByText("Their income after tax could not be worked out for this plan."),
     ).toBeInTheDocument();
   },
 };
