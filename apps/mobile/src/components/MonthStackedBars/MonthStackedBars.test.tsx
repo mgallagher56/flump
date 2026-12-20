@@ -60,7 +60,7 @@ describe("MonthStackedBars", () => {
     expect(bar(0, "cash").fillOpacity).toBe(0.85);
     expect(bar(0, "cash").fill).toEqual({
       type: 0,
-      payload: processColor(light.colors["chart.series4"]),
+      payload: processColor(light.colors["chart.wealth"]),
     });
   });
 

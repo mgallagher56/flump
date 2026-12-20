@@ -2,7 +2,7 @@
  * Net worth history's over-time sections and its spreadsheet (E30 v2 on the phone), copied from web
  * so both apps say the same: `holdingsModel` (`HOLDINGS_COPY`, `DEBTS_COPY`, the group labels and
  * the summaries) and `SnapshotHistoryPage` (`HISTORY_COPY`'s drawer and download words). Web's
- * `accountsCopyParity.test.tsx` pins each one to web's own.
+ * `historyOverTimeCopyParity.test.tsx` pins each one to web's own.
  *
  * Copy guide rules: plain en-GB, sentence case. A change reads the same whichever way it went and
  * nothing grades the figure (advice policy R1). Every figure comes from the engine's
