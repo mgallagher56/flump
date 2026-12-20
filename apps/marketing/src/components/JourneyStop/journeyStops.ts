@@ -102,7 +102,7 @@ export const JOURNEY_STOPS: ReadonlyArray<JourneyStopCopy> = [
     short: SHORT[area.key],
     title: area.h1,
     lead: area.lead,
-    fact: area.facts[FACT_INDEX[area.key]],
+    fact: area.facts[FACT_INDEX[area.key]].text,
     link: { to: area.path, label: `About ${area.name.toLowerCase()} in Flump` },
     orbTones: ORB_TONES[area.key],
     dot: DOT[area.key],

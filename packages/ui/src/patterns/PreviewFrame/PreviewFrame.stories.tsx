@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, within } from "@storybook/test";
 import { useState } from "react";
 import { css } from "../../../styled-system/css";
-import { DEFAULT_PREVIEW_CAPTION, PreviewFrame } from "./PreviewFrame";
+import { PreviewFrame } from "./PreviewFrame";
 import type { SampleHouseholdKey } from "./PreviewFrame";
 
 const meta: Meta<typeof PreviewFrame> = {
@@ -28,7 +28,7 @@ const framePlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await expect(canvas.getByRole("heading", { name: "Monthly picture" })).toBeVisible();
   await expect(canvas.getByText("Example")).toBeVisible();
-  await expect(canvas.getByText(DEFAULT_PREVIEW_CAPTION)).toBeVisible();
+  await expect(canvasElement.querySelector("figcaption")).toBeNull();
 };
 
 export const Default: Story = { args: defaultArgs, globals: { theme: "light" }, play: framePlay };

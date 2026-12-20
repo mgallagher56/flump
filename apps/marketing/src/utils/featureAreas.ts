@@ -20,7 +20,8 @@ type FeatureKey = MoneyAreaKey | "ai-connection";
 /** Which sample the "See it" section shows. `none` shows no sample section. */
 type FeatureSample = "dashboard" | "breathing-room" | "savings-pension" | "debt-borrowing" | "none";
 
-export interface Feature {
+/** What every feature page has, whatever the shape of its facts. */
+export interface FeatureSummary {
   key: FeatureKey;
   /** The app's own name for the area, used as the small label, menu label and strip label. */
   name: string;
@@ -30,16 +31,30 @@ export interface Feature {
   h1: string;
   /** The one sentence under the h1 (copy guide 5.2). */
   lead: string;
-  /** "What you see": three short facts, each a thing the app shows today. */
-  facts: readonly [string, string, string];
   /** "More detail when you want it": deeper tools in the area. */
   depth: ReadonlyArray<string>;
   sample: FeatureSample;
   meta: { title: string; description: string };
 }
 
-export interface MoneyArea extends Feature {
+export interface Feature extends FeatureSummary {
+  /** "What you see": three short facts, each a thing the app shows today. */
+  facts: readonly [string, string, string];
+}
+
+/**
+ * One "What you see" fact on an area page: a few-word title and one short sentence that also reads
+ * on its own (the home journey's stop shows the sentence alone). Kept short to scan (owner
+ * feedback, 20 Dec 2026: the old three cards were wordy and hard to digest).
+ */
+interface AreaFact {
+  title: string;
+  text: string;
+}
+
+export interface MoneyArea extends FeatureSummary {
   key: MoneyAreaKey;
+  facts: readonly [AreaFact, AreaFact, AreaFact];
   /** Key of the label in `apps/web/public/locales/en/common.json` the name must equal. */
   appLabelKey: string;
 }
@@ -54,9 +69,18 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     h1: "Accounts and net worth",
     lead: "Every account in one clear view, added up into your net worth.",
     facts: [
-      "Add what you own and what you owe, from current accounts and savings to pensions, cards and loans. Flump adds them up into your net worth.",
-      "A short monthly check-in keeps your figures up to date, and the history page shows how they change.",
-      "Share money with a partner? Partner mode marks accounts, debts and bills as joint and counts your share.",
+      {
+        title: "One list",
+        text: "Savings, pensions, cards and loans in one list, added up into your net worth.",
+      },
+      {
+        title: "Monthly check-in",
+        text: "A short check-in each month keeps your figures current and shows how they change.",
+      },
+      {
+        title: "Joint money",
+        text: "Mark accounts and bills as joint with a partner, and Flump counts your share.",
+      },
     ],
     depth: [
       "Your share of a joint account",
@@ -79,9 +103,18 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     h1: "Budget and breathing room",
     lead: "What comes in, what goes out, and what is left over each month or how much you are short.",
     facts: [
-      "List your income and your regular spending. Rent and mortgage payments are counted the same way.",
-      "Breathing room shows how long your savings would cover the essentials.",
-      "Ballpark figures are enough to start. Swap in your actual figures when it suits you.",
+      {
+        title: "In and out",
+        text: "Your income and regular spending, with rent or mortgage counted the same way.",
+      },
+      {
+        title: "Breathing room",
+        text: "How many months your savings would cover the essentials.",
+      },
+      {
+        title: "Ballpark figures",
+        text: "Start with ballpark figures and swap in your actual ones when it suits you.",
+      },
     ],
     depth: [
       "Split spending into essential and flexible",
@@ -104,9 +137,18 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     h1: "Income and take-home pay",
     lead: "Your take-home pay and an estimate of what a change would do to it, with Self Assessment if you need it.",
     facts: [
-      "Enter your salary to see your take-home pay after Income Tax, National Insurance, pension and student loan.",
-      "Model a pay rise to see how much of it you would keep.",
-      "If you are self-employed or let property, switch on Self Assessment. It keeps your income and costs for each tax year and shows an estimate of your tax bill. Flump does not file anything with HMRC.",
+      {
+        title: "Take-home pay",
+        text: "Your pay after Income Tax, National Insurance, pension and student loan.",
+      },
+      {
+        title: "Pay rise",
+        text: "See how much of a pay rise you would keep.",
+      },
+      {
+        title: "Self Assessment",
+        text: "Self-employed or letting property? Keep records by tax year and see an estimate of your bill. Flump does not file anything with HMRC.",
+      },
     ],
     depth: [
       "Payments on account",
@@ -129,9 +171,18 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     h1: "Savings and retirement",
     lead: "Your savings, pension and retirement plan, beside the rest of your figures.",
     facts: [
-      "See each savings account with its interest rate (AER) and an estimate of how it could grow.",
-      "Add your pension pots and what you and your employer pay in. See how a change to your contributions, including salary sacrifice, would change your take-home pay.",
-      "Future figures are estimates, with the assumptions shown and yours to change. The retirement plan shows lower, middle and higher growth side by side.",
+      {
+        title: "Savings",
+        text: "Each savings account with its rate (AER) and an estimate of how it could grow.",
+      },
+      {
+        title: "Pension",
+        text: "Your pension pots and what you and your employer pay in.",
+      },
+      {
+        title: "Retirement plan",
+        text: "Your retirement plan at lower, middle and higher growth, with the assumptions shown.",
+      },
     ],
     depth: [
       "How much of this tax year's ISA allowance you have used",
@@ -154,9 +205,18 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     h1: "Debt and borrowing",
     lead: "What you owe, and an estimate of when it could be paid off.",
     facts: [
-      "List your cards, loans and overdrafts with their rates. Flump shows an estimate of when they could be paid off, and when any 0% deal ends.",
-      "Compare payment strategies, such as paying the highest rate first or the smallest balance first.",
-      "If you have a mortgage, see your repayment schedule and an estimate of what an overpayment would do.",
+      {
+        title: "Paid-off dates",
+        text: "Cards, loans and overdrafts with an estimate of when each could be paid off, and when a 0% deal ends.",
+      },
+      {
+        title: "Payment strategies",
+        text: "Compare paying the highest rate first with the smallest balance first.",
+      },
+      {
+        title: "Mortgage",
+        text: "Your repayment schedule and an estimate of what an overpayment would do.",
+      },
     ],
     depth: [
       "An estimate of your payment when your fixed rate ends",
@@ -205,7 +265,7 @@ export const AI_CONNECTION_ACCESS = "Switched on for an account on request durin
 export const AI_CONNECTION_PLUS_ACCESS = "Part of Flump Plus.";
 
 /** The five areas, then the AI connection: the order of the Features menu and the features page. */
-export const FEATURES: ReadonlyArray<Feature> = [...MONEY_AREAS, AI_CONNECTION];
+export const FEATURES: ReadonlyArray<FeatureSummary> = [...MONEY_AREAS, AI_CONNECTION];
 
 /** The "Flump features" page (D1: never "What Flump covers"). */
 export const FEATURES_INDEX = {

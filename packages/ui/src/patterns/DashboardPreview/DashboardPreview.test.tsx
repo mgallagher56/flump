@@ -54,6 +54,12 @@ const EXPECTED = {
   },
 } as const;
 
+/** The section cards' ids, in the order shown. */
+const order = (id: string) =>
+  Array.from(screen.getByTestId(`${id}-sections`).querySelectorAll("[data-section-card]")).map(
+    (card) => card.getAttribute("data-section-card"),
+  );
+
 describe("DashboardPreview", () => {
   it("renders the renter's figures, each once", () => {
     const expected = EXPECTED.renter;
@@ -83,6 +89,20 @@ describe("DashboardPreview", () => {
     expect(screen.getAllByText(expected.leftOver)).toHaveLength(1);
     expect(screen.queryByTestId("dash-section-mortgage")).toBeNull();
     expect(container.querySelector('[data-kpi-strip="empty"]')).toBeNull();
+  });
+
+  it("puts housing first: the renter's rent where the homeowner's mortgage goes", () => {
+    // Owner feedback, 20 Dec 2026. Rent 850 a month (renter.ts); 850 / 2,277 take-home
+    // = 37.33%, shown to one decimal place as 37.3%.
+    render(<DashboardPreview household="renter" id="dash-rent" />);
+    expect(order("dash-rent")).toEqual(["rent", "budget", "accounts"]);
+    const rent = within(screen.getByTestId("dash-rent-section-rent"));
+    expect(rent.getByText("£850")).toBeDefined();
+    expect(rent.getByText("37.3% of your take-home pay")).toBeDefined();
+
+    render(<DashboardPreview household="homeowner" id="dash-own" />);
+    expect(order("dash-own")).toEqual(["mortgage", "budget", "accounts"]);
+    expect(screen.queryByTestId("dash-own-section-rent")).toBeNull();
   });
 
   it("renders the homeowner's figures, with the mortgage as its own card", () => {

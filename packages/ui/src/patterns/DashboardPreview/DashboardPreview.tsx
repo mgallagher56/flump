@@ -59,6 +59,10 @@ export const DashboardPreview: FC<DashboardPreviewProps> = ({
   const budget = picture.budget.status === "known" ? picture.budget.value : null;
   const cover = picture.monthsOfCover.status === "known" ? picture.monthsOfCover.value : null;
   const ltv = picture.loanToValue.status === "known" ? picture.loanToValue.value : null;
+  const rent =
+    picture.housingCost.status === "known" && picture.housingCost.value.kind === "rent"
+      ? picture.housingCost.value
+      : null;
   const gbp = (value: number) => formatMoney(value, { fractionDigits: 0 }).text;
 
   // The strip: what is left over, then what is owed outside the mortgage, then pensions. The
@@ -98,6 +102,29 @@ export const DashboardPreview: FC<DashboardPreviewProps> = ({
   }
 
   const sections: Array<SnapshotSectionItem> = [];
+  // Housing first (owner feedback, 20 Dec 2026): the mortgage, or for a renting household the
+  // rent in the same place, so switching the sample swaps one card for the other.
+  if (mortgage > 0) {
+    sections.push({
+      id: "mortgage",
+      title: "Mortgage",
+      label: "Balance",
+      figure: gbp(mortgage),
+      line: ltv ? `${percentFormat.format(ltv.percent)}% loan to value` : "Repayment mortgage",
+      domain: "mortgage",
+      icon: House,
+    });
+  } else if (rent) {
+    sections.push({
+      id: "rent",
+      title: "Rent",
+      label: "Each month",
+      figure: gbp(rent.monthly),
+      line: `${percentFormat.format(rent.sharePct)}% of your take-home pay`,
+      domain: "budget",
+      icon: House,
+    });
+  }
   if (budget) {
     // Mirrors the app's Budget card: spending each month, with breathing room as its one line.
     sections.push({
@@ -127,17 +154,6 @@ export const DashboardPreview: FC<DashboardPreviewProps> = ({
     domain: "net-worth",
     icon: CreditCard,
   });
-  if (mortgage > 0) {
-    sections.push({
-      id: "mortgage",
-      title: "Mortgage",
-      label: "Balance",
-      figure: gbp(mortgage),
-      line: ltv ? `${percentFormat.format(ltv.percent)}% loan to value` : "Repayment mortgage",
-      domain: "mortgage",
-      icon: House,
-    });
-  }
 
   return (
     <div className={`${dashboardPreviewRoot()} ${className ?? ""}`.trim()} data-testid={id} id={id}>

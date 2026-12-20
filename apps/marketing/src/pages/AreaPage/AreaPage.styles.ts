@@ -31,7 +31,9 @@ export const facts = css({
 
 export const factCard = css({ py: "1.1rem", px: "1.25rem" });
 
-export const factText = css({ margin: 0, color: "text.primary" });
+export const factTitle = css({ margin: 0, textStyle: "heading.sm", color: "text.primary" });
+
+export const factText = css({ margin: 0, mt: "1", color: "text.secondary" });
 
 export const factFooter = css({ mt: "4" });
 
@@ -55,7 +57,9 @@ export const depthList = css({
   padding: 0,
   display: "grid",
   gap: "3",
-  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))",
+  // One row of three, or one column: never two and an orphan (owner feedback, 20 Dec 2026). At
+  // 1024px the band's column is wide enough for three cards of about 16rem.
+  gridTemplateColumns: { base: "minmax(0, 1fr)", lg: "repeat(3, minmax(0, 1fr))" },
 });
 
 export const depthCard = css({

@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { DEFAULT_PREVIEW_CAPTION, PreviewFrame } from "./PreviewFrame";
+import { PreviewFrame } from "./PreviewFrame";
 
 describe("PreviewFrame", () => {
-  it("renders title, badge and default caption", () => {
-    render(
+  it("renders title and badge, and no caption unless given one", () => {
+    const { container } = render(
       <PreviewFrame id="test-preview" title="Monthly picture">
         <div>Preview content</div>
       </PreviewFrame>,
@@ -12,7 +12,9 @@ describe("PreviewFrame", () => {
 
     expect(screen.getByRole("heading", { name: "Monthly picture" })).toBeDefined();
     expect(screen.getByText("Example")).toBeDefined();
-    expect(screen.getByText(DEFAULT_PREVIEW_CAPTION)).toBeDefined();
+    // The badge says the figures are an example (owner feedback, 20 Dec 2026).
+    expect(container.querySelector("figcaption")).toBeNull();
+    expect(screen.queryByText(/sample figures/i)).toBeNull();
     expect(screen.getByText("Preview content")).toBeDefined();
   });
 

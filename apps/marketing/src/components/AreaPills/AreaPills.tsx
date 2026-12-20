@@ -11,10 +11,10 @@ import { ComingSoonBadge } from "../ComingSoonBadge/ComingSoonBadge";
 import { GlassOrb } from "../GlassOrb/GlassOrb";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
 import type { MarketingSectionTone } from "../MarketingSection/MarketingSection";
-import { pillArrow, pillHere, pillLink, pillOrb, pills } from "./AreaPills.styles";
+import { pillArrow, pillLink, pillOrb, pills } from "./AreaPills.styles";
 
 export interface AreaPillsProps {
-  /** The area this page is about, marked "You are here". None on the AI connection page. */
+  /** The area this page is about, marked as the current page (no arrow). None on the AI connection page. */
   current?: MoneyAreaKey;
   tone: MarketingSectionTone;
 }
@@ -25,7 +25,8 @@ const pillsArrive = arriveMoment("[data-arrive-item]", 12);
  * "Part of one picture" (the approved area and AI connection prototypes): the five areas as pills,
  * each with its area's orb, in production's words. The pills arrive in turn when the band comes
  * into view. Each pill that leads to another page ends in an arrow and answers a hover or focus, so
- * it reads as a link (owner feedback, 16 Dec 2026); the current page's pill says "You are here".
+ * it reads as a link (owner feedback, 16 Dec 2026); the current page's pill has a firmer border and no arrow (owner feedback, 20 Dec 2026: no
+ * "You are here" text).
  */
 export const AreaPills: FC<AreaPillsProps> = ({ current, tone }) => {
   const ref = useRef<HTMLUListElement>(null);
@@ -33,7 +34,7 @@ export const AreaPills: FC<AreaPillsProps> = ({ current, tone }) => {
   return (
     <MarketingBand
       id="one-picture"
-      subtitle="Use one area or all five. Together they make one picture of your money, on your Home page."
+      subtitle="Use one area or all five. Together they make one picture of your money."
       title="Part of one picture"
       tone={tone}
     >
@@ -46,11 +47,7 @@ export const AreaPills: FC<AreaPillsProps> = ({ current, tone }) => {
                 <GlassOrb className={pillOrb} tone={GROUP_TONES[area.key]} />
                 <span data-pill-name="">{area.name}</span>
                 {isComingSoon(area.key) && <ComingSoonBadge />}
-                {here ? (
-                  <span className={pillHere}>You are here</span>
-                ) : (
-                  <ArrowRight aria-hidden="true" className={pillArrow} size={16} />
-                )}
+                {!here && <ArrowRight aria-hidden="true" className={pillArrow} size={16} />}
               </a>
             </li>
           );

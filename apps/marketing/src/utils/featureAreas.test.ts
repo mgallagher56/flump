@@ -46,12 +46,16 @@ describe("featureAreas (E42 S1)", () => {
   });
 
   it("gives every page three facts and every money area some depth, with no sentence over 25 words", () => {
-    for (const feature of FEATURES) {
-      expect(feature.facts).toHaveLength(3);
+    const pages = [
+      ...MONEY_AREAS.map((area) => ({ ...area, texts: area.facts.map((fact) => fact.text) })),
+      { ...AI_CONNECTION, texts: [...AI_CONNECTION.facts] },
+    ];
+    for (const feature of pages) {
+      expect(feature.texts).toHaveLength(3);
       if (feature.key !== "ai-connection") {
         expect(feature.depth.length).toBeGreaterThanOrEqual(3);
       }
-      for (const text of [...feature.facts, feature.lead, feature.meta.description]) {
+      for (const text of [...feature.texts, feature.lead, feature.meta.description]) {
         for (const sentence of text.split(/(?<=\.)\s+/)) {
           expect(sentence.split(/\s+/).length, sentence).toBeLessThanOrEqual(25);
         }

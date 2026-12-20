@@ -149,7 +149,7 @@ describe("JourneyStop", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "Ballpark figures are enough to start. Swap in your actual figures when it suits you.",
+        "Start with ballpark figures and swap in your actual ones when it suits you.",
       ),
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "About budget in Flump" }).getAttribute("href")).toBe(
@@ -159,10 +159,10 @@ describe("JourneyStop", () => {
 
   it("picks each area's fact so the stop never repeats its lead (owner feedback, 16 Dec 2026)", () => {
     expect(fact("budget")).toBe(
-      "Ballpark figures are enough to start. Swap in your actual figures when it suits you.",
+      "Start with ballpark figures and swap in your actual ones when it suits you.",
     );
     expect(fact("accounts")).toBe(
-      "A short monthly check-in keeps your figures up to date, and the history page shows how they change.",
+      "A short check-in each month keeps your figures current and shows how they change.",
     );
     for (const stop of JOURNEY_STOPS) {
       expect(stop.fact === undefined || !stop.lead.includes(stop.fact)).toBe(true);

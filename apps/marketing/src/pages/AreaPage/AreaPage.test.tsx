@@ -56,9 +56,16 @@ describe.each(MONEY_AREAS.map((area) => [area.name, area] as const))("AreaPage: 
     expect(headings.indexOf("More detail when you want it")).toBeLessThan(
       headings.indexOf("Part of one picture"),
     );
+    // Each fact is a short title and one line (owner feedback, 20 Dec 2026).
+    const seeBand = within(
+      screen.getByRole("heading", { level: 2, name: "What you see" }).closest("section") ??
+        document.body,
+    );
     for (const fact of area.facts) {
-      expect(screen.getByText(fact)).toBeDefined();
+      expect(seeBand.getByRole("heading", { level: 3, name: fact.title })).toBeDefined();
+      expect(seeBand.getByText(fact.text)).toBeDefined();
     }
+    expect(within(main()).queryByText(/You are here|on your Home page/)).toBeNull();
     for (const item of area.depth) {
       expect(screen.getByText(item)).toBeDefined();
     }
@@ -126,7 +133,7 @@ describe("AreaPage samples (D6)", () => {
   });
 
   it.each([
-    ["savings-and-pension", "feature-savings-pension-preview"],
+    ["accounts", "feature-dashboard-preview"],
     ["debt-and-borrowing", "feature-debt-borrowing-preview"],
   ] as const)("shows its own sample preview on %s (S8), with the household switch", (key, id) => {
     renderArea(byKey(key));
@@ -136,6 +143,27 @@ describe("AreaPage samples (D6)", () => {
     fireEvent.click(homeowner);
     expect(homeowner.getAttribute("aria-pressed")).toBe("true");
   });
+
+  // Owner feedback, 20 Dec 2026: no switch on Budget or Savings and retirement, where renting
+  // or a mortgage does not change the sample, and no "sample figures" caption under any sample.
+  it.each([
+    ["budget", "feature-breathing-room-preview"],
+    ["savings-and-pension", "feature-savings-pension-preview"],
+  ] as const)("shows %s's sample with no household switch", (key, id) => {
+    renderArea(byKey(key));
+    expect(document.getElementById(id)).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Paying a mortgage" })).toBeNull();
+    expect(screen.getByText("Sample figures for an example household.")).toBeDefined();
+  });
+
+  it.each(["accounts", "budget", "savings-and-pension", "debt-and-borrowing"] as const)(
+    "puts no caption under %s's sample frame",
+    (key) => {
+      renderArea(byKey(key));
+      expect(document.getElementById("see-it")?.querySelector("figcaption")).toBeNull();
+      expect(screen.queryByText("Example household. These are sample figures.")).toBeNull();
+    },
+  );
 
   // The approved Pay and Debt and borrowing prototypes: bands alternate card and canvas after the
   // canvas hero, a band with figures (the sample, the calculators) stays on the canvas, and the
