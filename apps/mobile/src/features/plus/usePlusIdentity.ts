@@ -40,7 +40,8 @@ export function usePlusIdentity(
     if (status === "signedIn") {
       const userId = flumpUserIdFromToken(getAccessToken?.() ?? null);
       if (userId) {
-        // A failed logIn leaves the phone anonymous, and purchase() refuses until it succeeds.
+        // A failed logIn leaves the phone anonymous for now: purchase() and restorePurchases()
+        // try it again first, and refuse only if it still fails.
         plus.logIn(userId).catch(() => {});
       }
       return;

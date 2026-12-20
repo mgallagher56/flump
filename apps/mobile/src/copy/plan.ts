@@ -72,6 +72,8 @@ export const PLAN_ACTION = {
   loadFailed: "We could not load the plans from the store. Nothing has changed. Try again.",
   purchaseFailed: "The store did not take the payment. Nothing has changed. Try again.",
   restoreFailed: "We could not restore your purchases. Nothing has changed. Try again.",
+  /** RevenueCat does not know who is signed in yet (a sign-in to the store failed and still does). */
+  storeNotReady: "The store is not ready. Try again in a moment.",
   pending:
     "The store is still working on your payment. Your plan changes here once it goes through.",
   purchased: "The store took your payment. Your plan can take a moment to change here.",

@@ -31,6 +31,8 @@ const PLAN_BY_PACKAGE_TYPE: ReadonlyArray<readonly [string, StorePlan]> = [
 ];
 
 type Notice = "pending" | "purchased" | "restored";
+/** A store answer shown as a warning, kept here because it is not one of the store's problems. */
+type LocalProblem = "storeNotReady";
 
 export interface PlanActionProps<Pkg extends PlanPackage = PlanPackage> {
   /** The plan as `GET /me/entitlements` read it. */
@@ -46,7 +48,8 @@ export interface PlanActionProps<Pkg extends PlanPackage = PlanPackage> {
  * The control under Settings' "Your plan". On Flump: the store's three plans at the store's
  * prices, a buy button for each and "Restore purchases". On Plus from this phone's store: a link
  * to the store's subscription page. On Plus from Stripe or a grant: a line saying it is managed on
- * the website, never a link (App Store rules). Nothing in a build without a RevenueCat key.
+ * the website, never a link (App Store rules). In a build without a RevenueCat key only that
+ * website line shows: buying, restoring and the store links need the store.
  */
 export function PlanAction<Pkg extends PlanPackage>({
   entitlements,
@@ -58,13 +61,21 @@ export function PlanAction<Pkg extends PlanPackage>({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [buying, setBuying] = useState<string | null>(null);
+  const [localProblem, setLocalProblem] = useState<LocalProblem | null>(null);
+
+  if (entitlements.plus) {
+    return (
+      <ManagePlus
+        entitlements={entitlements}
+        os={os}
+        storeAvailable={store.available}
+        testID={testID}
+      />
+    );
+  }
 
   if (!store.available) {
     return null;
-  }
-
-  if (entitlements.plus) {
-    return <ManagePlus entitlements={entitlements} os={os} testID={testID} />;
   }
 
   const plans = PLAN_BY_PACKAGE_TYPE.flatMap(([type, plan]) => {
@@ -74,11 +85,14 @@ export function PlanAction<Pkg extends PlanPackage>({
 
   const buy = async (pkg: Pkg) => {
     setNotice(null);
+    setLocalProblem(null);
     setBuying(pkg.identifier);
     try {
       const outcome = await store.purchase(pkg);
       if (outcome.kind === "pending" || outcome.kind === "purchased") {
         setNotice(outcome.kind);
+      } else if (outcome.kind === "unavailable") {
+        setLocalProblem("storeNotReady");
       }
     } finally {
       setBuying(null);
@@ -87,6 +101,7 @@ export function PlanAction<Pkg extends PlanPackage>({
 
   const restore = async () => {
     setNotice(null);
+    setLocalProblem(null);
     if (await store.restore()) {
       setNotice("restored");
     }
@@ -97,7 +112,9 @@ export function PlanAction<Pkg extends PlanPackage>({
       ? PLAN_ACTION.purchaseFailed
       : store.problem === "restoreFailed"
         ? PLAN_ACTION.restoreFailed
-        : null;
+        : localProblem
+          ? PLAN_ACTION[localProblem]
+          : null;
 
   return (
     <View style={styles.root} testID={testID}>
@@ -155,14 +172,20 @@ export function PlanAction<Pkg extends PlanPackage>({
 function ManagePlus({
   entitlements,
   os,
+  storeAvailable,
   testID,
 }: {
   entitlements: EntitlementsResponse;
   os: string;
+  /** False without a RevenueCat key: the store lines go, the website line stays. */
+  storeAvailable: boolean;
   testID: string;
 }) {
   const source = entitlements.source;
   if (source === "app_store" || source === "play") {
+    if (!storeAvailable) {
+      return null;
+    }
     const storeOs = source === "app_store" ? "ios" : "android";
     if (os === storeOs) {
       return (

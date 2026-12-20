@@ -83,6 +83,75 @@ describe("createPlusPurchases", () => {
     expect(sdk.restorePurchases).not.toHaveBeenCalled();
   });
 
+  it("tries a failed logIn again before buying, then buys as that user", async () => {
+    const logIn = jest
+      .fn<Promise<object>, [string]>()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue({});
+    const sdk = fakeSdk({ logIn });
+    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
+    await expect(plus.logIn("user_1")).rejects.toThrow("offline");
+    expect(plus.currentUserId()).toBeNull();
+    await expect(plus.purchase(monthly)).resolves.toEqual({ kind: "purchased" });
+    expect(logIn).toHaveBeenCalledTimes(2);
+    expect(logIn).toHaveBeenLastCalledWith("user_1");
+    expect(sdk.purchasePackage).toHaveBeenCalledWith(monthly);
+    expect(plus.currentUserId()).toBe("user_1");
+  });
+
+  it("tries a failed logIn again before restoring", async () => {
+    const logIn = jest
+      .fn<Promise<object>, [string]>()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue({});
+    const sdk = fakeSdk({ logIn });
+    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
+    await expect(plus.logIn("user_1")).rejects.toThrow("offline");
+    await expect(plus.restorePurchases()).resolves.toBe(true);
+    expect(logIn).toHaveBeenCalledTimes(2);
+    expect(sdk.restorePurchases).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays unavailable while the logIn retry still fails", async () => {
+    const sdk = fakeSdk({
+      logIn: jest.fn(async () => {
+        throw new Error("offline");
+      }),
+    });
+    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
+    await expect(plus.logIn("user_1")).rejects.toThrow("offline");
+    await expect(plus.purchase(monthly)).resolves.toEqual({ kind: "unavailable" });
+    expect(sdk.logIn).toHaveBeenCalledTimes(2);
+    expect(sdk.purchasePackage).not.toHaveBeenCalled();
+  });
+
+  it("never buys as an earlier user when logIn for the new one failed", async () => {
+    const logIn = jest
+      .fn<Promise<object>, [string]>()
+      .mockResolvedValueOnce({})
+      .mockRejectedValue(new Error("offline"));
+    const sdk = fakeSdk({ logIn });
+    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
+    await plus.logIn("user_1");
+    await expect(plus.logIn("user_2")).rejects.toThrow("offline");
+    await expect(plus.purchase(monthly)).resolves.toEqual({ kind: "unavailable" });
+    expect(logIn).toHaveBeenLastCalledWith("user_2");
+    expect(sdk.purchasePackage).not.toHaveBeenCalled();
+  });
+
+  it("does not retry logIn after sign-out", async () => {
+    const sdk = fakeSdk({
+      logIn: jest.fn(async () => {
+        throw new Error("offline");
+      }),
+    });
+    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
+    await expect(plus.logIn("user_1")).rejects.toThrow("offline");
+    await plus.logOut();
+    await expect(plus.purchase(monthly)).resolves.toEqual({ kind: "unavailable" });
+    expect(sdk.logIn).toHaveBeenCalledTimes(1);
+  });
+
   it("reads the current offering's packages", async () => {
     const plus = createPlusPurchases({ sdk: fakeSdk(), os: "ios", source: keys });
     await expect(plus.getPackages()).resolves.toEqual([monthly]);
