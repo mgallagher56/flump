@@ -45,7 +45,8 @@ export interface SectionSwitchCopy {
 export const SECTION_SWITCH_COPY: Readonly<Record<SectionSwitchKey, SectionSwitchCopy>> = {
   tax: {
     label: "Self Assessment",
-    description: "Records by tax year and an estimate of your bill. Flump does not file with HMRC.",
+    description:
+      "Records by tax year and an estimate of your bill, to fill in your return with HMRC yourself.",
   },
   mortgage: {
     label: "Property and mortgage",
@@ -164,7 +165,7 @@ export const SECTION_INTRO_COPY: Readonly<Record<SectionSwitchKey, SectionIntroC
   tax: {
     title: "New to you: Self Assessment",
     heading: "Records ready for your tax return",
-    points: ["Receipts kept with each record", "You file with HMRC. Flump does not"],
+    points: ["Receipts kept with each record", "Fill in your return with HMRC yourself"],
     action: "Add a record",
   },
   mortgage: {
@@ -182,7 +183,7 @@ export const SECTION_INTRO_COPY: Readonly<Record<SectionSwitchKey, SectionIntroC
   invoicing: {
     title: "New to you: Work log and invoicing",
     heading: "Log work, then invoice it",
-    points: ["Turn logged hours into an invoice", "Flump does not send invoices. You do"],
+    points: ["Turn logged hours into an invoice", "Print it or save it as a PDF to send"],
     action: "Log work",
   },
 };
@@ -214,34 +215,37 @@ export const PAGE_HELP_BUTTON = "How this page works";
 export const PAGE_HELP_NOTE = "Open this again from the info button at the top of this page.";
 
 export const PAGE_HELP_COPY: Readonly<Record<PageHelpKey, PageHelpCopy>> = {
+  // Rewritten with Marc page by page, 20 Dec 2026: three points (what you see, what you can do,
+  // at most one caveat), say what Flump helps you do rather than what it does not, and no estimate
+  // caveats here because the cards carry their own.
   home: {
     heading: "How Home works",
     points: [
-      "Every area you use, on one page",
-      "Your net worth comes from your accounts",
-      "Do a monthly check-in to keep it current",
+      "See your net worth and every area you use at a glance",
+      "Open any card for more, like your net worth history",
+      "Your check-in reminder appears here when it's due",
     ],
   },
   pay: {
     heading: "How Income works",
     points: [
-      "Add your salary and pension to see take-home pay",
-      "Try a pay change to see what you would keep",
-      "An estimate. Your payslip has the exact figure",
+      "See your take-home pay after tax, National Insurance, pension and student loan",
+      "Try an increase or decrease to see how your take-home pay would change",
+      "Self-employed or a landlord? Self Assessment estimates your tax bill",
     ],
   },
   budget: {
     heading: "How Budget works",
     points: [
-      "Add your income and regular costs",
-      "Ballpark figures are fine to start",
-      "Breathing room: how long savings would cover essentials",
+      "See what comes in, what goes out and what's left over",
+      "Open a category to see where your money goes",
+      "Breathing room shows how long your savings would cover essentials",
     ],
   },
   debt: {
     heading: "How Cards and loans works",
     points: [
-      "Add each card and loan with its rate",
+      "See what you owe on each card and loan, and when it could be paid off",
       "Compare paying the highest rate or smallest balance first",
       "See when each 0% deal ends",
     ],
@@ -249,57 +253,57 @@ export const PAGE_HELP_COPY: Readonly<Record<PageHelpKey, PageHelpCopy>> = {
   savings: {
     heading: "How Savings works",
     points: [
-      "Add each savings account with its rate (AER)",
-      "Set goals for things you are saving for",
-      "Flump estimates how your savings could grow",
+      "See your balances, what you save each month and the interest you'll earn",
+      "Set goals for things you're saving for",
+      "See how your savings could grow, with interest included",
     ],
   },
   pension: {
     heading: "How Pension works",
     points: [
-      "Add every pension pot you have",
-      "Contributions included, salary sacrifice too",
-      "See what a contribution change does to take-home pay",
+      "See every pension pot you have and what it's worth",
+      "See what you and your employer pay in each month",
+      "Try a contribution change to see how it affects your take-home pay",
     ],
   },
   retirement: {
     heading: "How Retirement works",
     points: [
-      "Set your yearly target: spending after tax",
-      "See your pots and State Pension against it",
-      "Lower, middle and higher growth, which you can change",
+      "Set how much you'd like to spend each year in retirement",
+      "See whether your pots and State Pension could cover it",
+      "Compare lower, middle and higher growth, and change the rates",
     ],
   },
   accounts: {
     heading: "How Accounts works",
     points: [
-      "Everything you have and owe adds up to your net worth",
-      "Type in new balances at each monthly check-in",
-      "A history builds with each check-in",
+      "See everything you have and owe, and your net worth",
+      "Update your balances at each monthly check-in",
+      "See how your net worth changes over time",
     ],
   },
   mortgage: {
     heading: "How Mortgage works",
     points: [
-      "Your home's value, your mortgage and the equity between them",
-      "See when your fixed rate ends",
-      "See what an overpayment would change",
+      "See your home's value, your mortgage and the equity between them",
+      "See when your fixed rate ends and when you could be mortgage free",
+      "Compare overpaying your mortgage with a Stocks and Shares ISA",
     ],
   },
   tax: {
     heading: "How Self Assessment works",
     points: [
-      "Add income and costs as records, by tax year",
-      "Keep receipts with each record",
-      "An estimate of your bill. You file with HMRC. Flump does not",
+      "Add income and costs as records, by tax year, with receipts",
+      "See an estimate of your tax bill and when it's due",
+      "Use your saved figures to fill in your return with HMRC yourself",
     ],
   },
   invoicing: {
     heading: "How Work log and invoicing works",
     points: [
-      "Log the work you do for each client",
+      "Log the hours you work for each client",
       "Turn logged work into an invoice",
-      "Flump does not send invoices. You do",
+      "Print it or save it as a PDF, ready to send to your client",
     ],
   },
 };
