@@ -632,7 +632,7 @@ describe("DebtContainer scenario zone", () => {
     render(<DebtContainer />);
     openZone();
     const zone = screen.getByRole("region", { name: "Estimate a change" });
-    expect(zone.textContent).toContain("Illustration, not saved");
+    expect(zone.textContent).not.toContain("Illustration, not saved");
     expect(zone.textContent).not.toContain("Starting from your figures");
     expect(within(zone).getAllByRole("slider")).toHaveLength(1);
     expect(within(zone).getAllByRole("tablist")).toHaveLength(1);

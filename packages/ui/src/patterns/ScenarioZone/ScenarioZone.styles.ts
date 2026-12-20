@@ -51,7 +51,7 @@ export const scenarioZone = sva({
       // congested); the toggle adds its own 8px, so the button sits 16px under the text.
       gap: "2",
     },
-    /** One header row: title left, "Illustration, not saved" badge right (wraps under at 375). */
+    /** The title's row (the "Illustration, not saved" badge left it, owner 20 December 2026). */
     titleRow: {
       display: "flex",
       flexWrap: "wrap",

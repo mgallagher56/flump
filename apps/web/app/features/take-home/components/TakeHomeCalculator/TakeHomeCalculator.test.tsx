@@ -297,14 +297,15 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
 
   test("a change in pay changes the outcome, never the headline, sends no request, and resets", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    const { container, getByLabelText, getByRole, getByText, queryByRole } = customRender(
-      <TakeHomeCalculator initialSalary={45_000} onTryInSavings={vi.fn()} />,
-      withProfile(),
-    );
+    const { container, getByLabelText, getByRole, getByText, queryByRole, queryByText } =
+      customRender(
+        <TakeHomeCalculator initialSalary={45_000} onTryInSavings={vi.fn()} />,
+        withProfile(),
+      );
     openZone(getByRole);
     const saved = hero(container)?.textContent;
     const reset = () => getByRole("button", { name: "Reset to saved figures" });
-    expect(getByText("Illustration, not saved")).toBeDefined();
+    expect(queryByText("Illustration, not saved")).toBeNull();
     expect(queryByRole("button", { name: "Reset to saved figures" })).toBeNull();
 
     const input = getByLabelText(CHANGE_LABEL) as HTMLInputElement;

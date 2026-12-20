@@ -315,7 +315,7 @@ describe("SavingsContainer", () => {
         "Estimated extra take-home pay from the pay rise you tried:",
       );
       expect(zone().textContent).toContain("£230 a month, added to what you save");
-      expect(screen.getAllByText("Illustration, not saved")).toHaveLength(1);
+      expect(screen.queryByText("Illustration, not saved")).toBeNull();
       expect(savedFacts()).toBe(before);
 
       expect(zone().textContent).toContain(

@@ -29,5 +29,4 @@ test("a complete mortgage shows the saved monthly payment as the hero and a plai
   await page.getByRole("tab", { name: "Overpay", exact: true }).click();
   // At £0 the tool shows one prompt and no figures.
   await expect(page.getByText("Move the slider to see what changes")).toBeVisible();
-  await expect(page.getByText("Illustration, not saved")).toBeVisible();
 });

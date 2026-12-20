@@ -94,7 +94,7 @@ export const Scenario: Story = {
     );
     const zones = await canvas.findAllByRole("region", { name: "Estimate a change" });
     await expect(zones.length).toBeGreaterThan(0);
-    await expect(canvas.getAllByText("Illustration, not saved").length).toBeGreaterThan(0);
+    await expect(canvas.queryByText("Illustration, not saved")).toBeNull();
     const hero = canvasElement.querySelector("[data-tone='hero']");
     const saved = hero.parentElement;
     const before = saved.textContent;
