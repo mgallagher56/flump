@@ -257,6 +257,8 @@ function StickyHeaderSlot({
 
 /** How many frames a scroll to a field is followed up for: about a third of a second. */
 const FOLLOW_FRAMES = 20;
+/** How long after a press a new bottom overlay still counts as its answer (a save's round trip). */
+const PRESS_ANSWER_MS = 5000;
 
 /**
  * The page around every screen: the canvas colour, safe areas, the gutter and spacing. On a tablet
@@ -463,11 +465,10 @@ export function Screen({
   // A pane runs to the bottom of its page, under the plus too.
   const quickActionsRoom = sheet || (claimAround && !pane) ? 0 : quickActionsAround;
   const viewport = useRef(0);
-  // The scroll area's top inside the page, and where the page was last touched (window points).
-  const viewportTop = useRef(0);
-  const lastTouch = useRef<number | null>(null);
+  // Where the page was last pressed (window points), how far it was scrolled then, and when. A
+  // drag clears it: only a press that stays put counts.
+  const lastTouch = useRef<{ y: number; scrollY: number; at: number } | null>(null);
   const overlayView = useRef<ViewInstance | null>(null);
-  const overlayY = useRef(0);
   const margin = theme.spacing["density.gap"];
   // While pinned, the header covers the top of the scroll area once stuck: its backdrop, from the
   // top space above it to the gap below it. A field under it is not in view.
@@ -621,28 +622,37 @@ export function Screen({
   // appears or grows, the page scrolls just far enough to keep the control that was pressed above
   // it, as a focused field is kept above the keyboard. Nothing moves when it is already in view.
   useEffect(() => {
-    const touchY = lastTouch.current;
+    const touch = lastTouch.current;
     const view = overlayView.current;
-    if (overlayRoom === 0 || touchY === null || !view || !scrolls) {
+    const scroller = own.current;
+    if (overlayRoom === 0 || !touch || !view || !scroller || !scrolls) {
       return;
     }
     lastTouch.current = null;
-    view.measureInWindow((_x, overlayTop) => {
-      // The page's own top in the window, from the overlay's place in it and in the page.
-      const to = scrollToKeepPress({
-        touchY,
-        overlayTop,
-        viewportTop: overlayTop - overlayY.current + viewportTop.current,
-        viewport: viewport.current,
-        scrollY: scrollY.current,
-        margin,
-        covered: coveredTop(),
-      });
-      if (to !== null) {
-        scrollUntilThere(to);
-      }
-    });
-  }, [overlayRoom, scrolls, margin, coveredTop, scrollUntilThere]);
+    // Only an overlay that answers the press: one arriving long after it (a sync) moves nothing.
+    if (Date.now() - touch.at > PRESS_ANSWER_MS) {
+      return;
+    }
+    scroller.measureInWindow((_sx, viewportTop) =>
+      view.measureInWindow((_ox, overlayTop) => {
+        // The press's place in the content, from the scroll when it was pressed, now on screen.
+        const pressedInView = touch.y - (scrollY.current - touch.scrollY);
+        const to = scrollToKeepPress({
+          touchY: pressedInView,
+          overlayTop,
+          viewportTop,
+          viewport: viewport.current,
+          scrollY: scrollY.current,
+          margin,
+          covered: coveredTop(),
+        });
+        if (to !== null) {
+          scrollUntilThere(to);
+        }
+      }),
+    );
+    // `overlay` too: a second message of the same height is a new answer to a new press.
+  }, [overlay, overlayRoom, scrolls, margin, coveredTop, scrollUntilThere]);
   const refresh = useCallback(async () => {
     if (!onRefresh) {
       return;
@@ -669,10 +679,12 @@ export function Screen({
     },
     onLayout: (e: LayoutChangeEvent) => {
       viewport.current = e.nativeEvent.layout.height;
-      viewportTop.current = e.nativeEvent.layout.y;
     },
     onTouchStart: (e: GestureResponderEvent) => {
-      lastTouch.current = e.nativeEvent.pageY;
+      lastTouch.current = { y: e.nativeEvent.pageY, scrollY: scrollY.current, at: Date.now() };
+    },
+    onScrollBeginDrag: () => {
+      lastTouch.current = null;
     },
     onContentSizeChange: keyboardAware || room > 0 ? () => showFocusedField() : undefined,
   };
@@ -762,7 +774,6 @@ export function Screen({
           testID={testID ? `${testID}-overlay` : undefined}
           onLayout={(event) => {
             const next = event.nativeEvent.layout.height;
-            overlayY.current = event.nativeEvent.layout.y;
             setOverlayHeight((prev) => (prev === next ? prev : next));
           }}
         >
