@@ -67,9 +67,11 @@ describe("applySecurity", () => {
       }),
     );
     expect(app.set).toHaveBeenCalledWith("trust proxy", 1);
-    // v1 alias + helmet + receipt bytes on tax routes + stripe webhook raw bytes + default json
-    expect(app.use).toHaveBeenCalledTimes(5);
+    // v1 alias + helmet + receipt bytes on tax routes + stripe and revenuecat webhook raw bytes +
+    // default json
+    expect(app.use).toHaveBeenCalledTimes(6);
     expect(app.use).toHaveBeenNthCalledWith(4, "/webhooks/stripe", expect.any(Function));
+    expect(app.use).toHaveBeenNthCalledWith(5, "/webhooks/revenuecat", expect.any(Function));
   });
 
   it("does not set trust proxy when unset", () => {

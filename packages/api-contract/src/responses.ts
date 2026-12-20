@@ -30,6 +30,7 @@ export {
   AdminPlusResponse,
   BillingSessionUrlResponse,
   EntitlementsResponse,
+  RevenueCatWebhookResponse,
   StripeWebhookResponse,
 } from "./domains/billing.js";
 export {

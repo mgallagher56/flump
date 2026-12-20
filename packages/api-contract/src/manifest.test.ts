@@ -10,8 +10,8 @@ import {
 import { checkAgainst } from "./validate.js";
 
 describe("route manifest", () => {
-  it("has 123 routes (64 before the 16 invoicing (restore to draft added 17 Dec 2026), 5 account-goal routes (3 until several goals per account on 10 Dec 2026), the terms status route, 8 household routes, the session sign-out, the profile email route, the export summary, the 2 home pair routes, the workspace read and the receipt upload (11 Dec 2026), the 4 feedback routes, the rollout flags read (12 Dec 2026), the public flags list and the 4 rollout admin routes (16 Dec 2026), the 4 Flump Plus billing routes, the admin manual Plus switch and its read (17 Dec 2026), the 3 hours log routes (18 Dec 2026) and the 3 AI question routes (19 Dec 2026); the 2 wellbeing-question routes were removed on 28 Nov 2026) with unique ids and unique method+path pairs", () => {
-    expect(allRoutes).toHaveLength(123);
+  it("has 124 routes (64 before the 16 invoicing (restore to draft added 17 Dec 2026), 5 account-goal routes (3 until several goals per account on 10 Dec 2026), the terms status route, 8 household routes, the session sign-out, the profile email route, the export summary, the 2 home pair routes, the workspace read and the receipt upload (11 Dec 2026), the 4 feedback routes, the rollout flags read (12 Dec 2026), the public flags list and the 4 rollout admin routes (16 Dec 2026), the 4 Flump Plus billing routes, the admin manual Plus switch and its read (17 Dec 2026), the 3 hours log routes (18 Dec 2026) and the 3 AI question routes (19 Dec 2026) and the RevenueCat webhook (20 Dec 2026); the 2 wellbeing-question routes were removed on 28 Nov 2026) with unique ids and unique method+path pairs", () => {
+    expect(allRoutes).toHaveLength(124);
     expect(new Set(allRoutes.map((r) => r.id)).size).toBe(allRoutes.length);
     expect(new Set(allRoutes.map((r) => `${r.method} ${r.path}`)).size).toBe(allRoutes.length);
   });
@@ -46,7 +46,11 @@ describe("route manifest", () => {
 
   it("only raw-body routes take raw bytes, never together with a JSON body schema", () => {
     const raw = allRoutes.filter((r) => r.rawBody);
-    expect(raw.map((r) => r.id).sort()).toEqual(["billing.stripeWebhook", "tax.uploadReceipt"]);
+    expect(raw.map((r) => r.id).sort()).toEqual([
+      "billing.revenueCatWebhook",
+      "billing.stripeWebhook",
+      "tax.uploadReceipt",
+    ]);
     for (const route of raw) {
       expect(route.body, route.id).toBeUndefined();
     }
@@ -59,6 +63,8 @@ describe("route manifest", () => {
     ]);
     const webhook = raw.find((r) => r.id === "billing.stripeWebhook");
     expect(webhook?.rawBody?.contentTypes).toEqual(["application/json"]);
+    const revenueCat = raw.find((r) => r.id === "billing.revenueCatWebhook");
+    expect(revenueCat?.rawBody).toEqual({ contentTypes: ["application/json"], maxBytes: 262_144 });
   });
 
   it("every route declares a response schema, except the non-JSON ones (E21) and 204s", () => {

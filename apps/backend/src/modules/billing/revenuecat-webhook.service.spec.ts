@@ -1,0 +1,268 @@
+import { randomBytes } from "node:crypto";
+import {
+  BadRequestException,
+  Logger,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from "@nestjs/common";
+import { DataSource } from "typeorm";
+import type { EntityManager } from "typeorm";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type { RevenueCatEvent } from "../../billing/revenuecat";
+import { caught } from "../../testing/caught";
+import { TOMBSTONE_KEY_ENV_VAR, tombstoneSubjectHash } from "../privacy/tombstone-key";
+import { RevenueCatWebhookService } from "./revenuecat-webhook.service";
+
+const randHex = () => randomBytes(6).toString("hex");
+const TOMBSTONE_KEY = "t".repeat(32);
+const USER = "user_rc_known";
+// 2027-01-20T00:00:00.000Z
+const EXPIRES_MS = Date.UTC(2027, 0, 20);
+
+interface Call {
+  sql: string;
+  params: Array<unknown>;
+}
+
+/** A fake DataSource that records each statement and answers the lookups the service makes. */
+function makeDb(
+  opts: { knownUsers?: Array<string>; erased?: Array<string>; seenEvents?: Array<string> } = {},
+) {
+  const calls: Array<Call> = [];
+  const known = new Set(opts.knownUsers ?? [USER]);
+  const erased = new Set((opts.erased ?? []).map((u) => tombstoneSubjectHash(TOMBSTONE_KEY, u)));
+  const events = new Set(opts.seenEvents ?? []);
+  let transactions = 0;
+
+  const query = vi.fn(async (sql: string, params: Array<unknown> = []) => {
+    calls.push({ sql, params });
+    if (sql.includes('SELECT 1 AS "found" FROM "billing_events"')) {
+      return events.has(String(params[0])) ? [{ found: 1 }] : [];
+    }
+    if (sql.includes('INSERT INTO "billing_events"')) {
+      const id = String(params[0]);
+      if (events.has(id)) {
+        return [];
+      }
+      events.add(id);
+      return [{ event_id: id }];
+    }
+    if (sql.includes('FROM "terms_acceptances"')) {
+      return known.has(String(params[0])) ? [{ found: 1 }] : [];
+    }
+    return [];
+  });
+  const ds = new DataSource({ type: "postgres" });
+  const manager = ds.createEntityManager();
+  Reflect.set(manager, "query", query);
+  Reflect.set(manager, "getRepository", () => ({
+    exists: async ({ where }: { where: { subjectHash: string } }) => erased.has(where.subjectHash),
+  }));
+  Reflect.set(ds, "query", query);
+  Reflect.set(ds, "transaction", async (fn: (em: EntityManager) => Promise<void>) => {
+    transactions += 1;
+    await fn(manager);
+  });
+  return {
+    ds,
+    calls,
+    transactions: () => transactions,
+    grantWrites: () => calls.filter((c) => c.sql.includes('"entitlement_grants"')),
+  };
+}
+
+const body = (event: Partial<RevenueCatEvent>) =>
+  Buffer.from(JSON.stringify({ api_version: "1.0", event }), "utf8");
+
+const purchase = (overrides: Partial<RevenueCatEvent> = {}): RevenueCatEvent => ({
+  id: `evt-${randHex()}`,
+  type: "INITIAL_PURCHASE",
+  app_user_id: USER,
+  product_id: "flump_plus_annual",
+  store: "PLAY_STORE",
+  environment: "PRODUCTION",
+  expiration_at_ms: EXPIRES_MS,
+  original_transaction_id: "GPA.1234-5678",
+  ...overrides,
+});
+
+describe("RevenueCatWebhookService", () => {
+  const secret = ["Bearer", randHex()].join(" ");
+
+  beforeEach(() => {
+    vi.stubEnv("REVENUECAT_WEBHOOK_AUTH", secret);
+    vi.stubEnv(TOMBSTONE_KEY_ENV_VAR, TOMBSTONE_KEY);
+    vi.spyOn(Logger.prototype, "log").mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("answers 503 billing_unavailable while REVENUECAT_WEBHOOK_AUTH is unset, before any query", async () => {
+    vi.stubEnv("REVENUECAT_WEBHOOK_AUTH", "");
+    const db = makeDb();
+    const err = await caught(
+      new RevenueCatWebhookService(db.ds).handleWebhook(body(purchase()), secret),
+      ServiceUnavailableException,
+    );
+    expect(err.getResponse()).toMatchObject({
+      code: "billing_unavailable",
+    });
+    expect(db.calls).toEqual([]);
+  });
+
+  it("refuses a wrong or missing Authorization header with 401 and touches nothing", async () => {
+    const db = makeDb();
+    const service = new RevenueCatWebhookService(db.ds);
+    expect(
+      (
+        await caught(service.handleWebhook(body(purchase()), `${secret}x`), UnauthorizedException)
+      ).getStatus(),
+    ).toBe(401);
+    expect(
+      (
+        await caught(service.handleWebhook(body(purchase()), undefined), UnauthorizedException)
+      ).getStatus(),
+    ).toBe(401);
+    expect(db.calls).toEqual([]);
+  });
+
+  it("refuses a parsed (non-raw), non-JSON or malformed body with 400", async () => {
+    const db = makeDb();
+    const service = new RevenueCatWebhookService(db.ds);
+    expect(
+      (
+        await caught(service.handleWebhook({ event: purchase() }, secret), BadRequestException)
+      ).getStatus(),
+    ).toBe(400);
+    expect(
+      (
+        await caught(service.handleWebhook(Buffer.from("{nope"), secret), BadRequestException)
+      ).getStatus(),
+    ).toBe(400);
+    expect(
+      (
+        await caught(service.handleWebhook(body({ type: "RENEWAL" }), secret), BadRequestException)
+      ).getStatus(),
+    ).toBe(400);
+    expect(db.calls).toEqual([]);
+  });
+
+  it("records the prefixed event id and upserts an active Play grant for a known user", async () => {
+    const db = makeDb();
+    const event = purchase();
+    await expect(
+      new RevenueCatWebhookService(db.ds).handleWebhook(body(event), secret),
+    ).resolves.toEqual({ received: true });
+
+    const insertEvent = db.calls.find((c) => c.sql.includes('INSERT INTO "billing_events"'));
+    expect(insertEvent?.params).toEqual([`revenuecat:${event.id}`, "revenuecat.INITIAL_PURCHASE"]);
+    const lock = db.calls.find((c) => c.sql.includes("pg_advisory_xact_lock(hashtext($1))"));
+    expect(lock?.params).toEqual(["revenuecat_grant:play:GPA.1234-5678"]);
+    const writes = db.grantWrites();
+    expect(writes).toHaveLength(1);
+    expect(writes[0]?.sql).toContain("'active'");
+    expect(writes[0]?.params).toEqual([
+      USER,
+      "play",
+      "annual",
+      "GPA.1234-5678",
+      new Date("2027-01-20T00:00:00.000Z"),
+    ]);
+  });
+
+  it("answers 200 for a duplicate delivery without opening a transaction", async () => {
+    const event = purchase();
+    const db = makeDb({ seenEvents: [`revenuecat:${event.id}`] });
+    await expect(
+      new RevenueCatWebhookService(db.ds).handleWebhook(body(event), secret),
+    ).resolves.toEqual({ received: true });
+    expect(db.transactions()).toBe(0);
+    expect(db.grantWrites()).toEqual([]);
+  });
+
+  it("writes no grant for an unknown user or an erased one, but records the event", async () => {
+    for (const db of [makeDb({ knownUsers: [] }), makeDb({ erased: [USER] })]) {
+      await new RevenueCatWebhookService(db.ds).handleWebhook(body(purchase()), secret);
+      expect(db.grantWrites()).toEqual([]);
+      expect(db.calls.some((c) => c.sql.includes('INSERT INTO "billing_events"'))).toBe(true);
+    }
+  });
+
+  it("records an ignored event (anonymous id) and writes no grant", async () => {
+    const db = makeDb();
+    await new RevenueCatWebhookService(db.ds).handleWebhook(
+      body(purchase({ app_user_id: "$RCAnonymousID:abc" })),
+      secret,
+    );
+    expect(db.grantWrites()).toEqual([]);
+    expect(db.transactions()).toBe(1);
+  });
+
+  it("a refund ends the grant without the stale-period guard; an expiry keeps the guard", async () => {
+    const refund = makeDb();
+    await new RevenueCatWebhookService(refund.ds).handleWebhook(
+      body(purchase({ type: "CANCELLATION", cancel_reason: "CUSTOMER_SUPPORT" })),
+      secret,
+    );
+    const refundWrite = refund.grantWrites()[0];
+    expect(refundWrite?.params.slice(4)).toEqual([new Date(EXPIRES_MS), "refunded"]);
+    expect(refundWrite?.sql).not.toContain('EXCLUDED."current_period_end" >');
+
+    const expiry = makeDb();
+    await new RevenueCatWebhookService(expiry.ds).handleWebhook(
+      body(purchase({ type: "EXPIRATION" })),
+      secret,
+    );
+    const expiryWrite = expiry.grantWrites()[0];
+    expect(expiryWrite?.params.slice(4)).toEqual([new Date(EXPIRES_MS), "expired"]);
+    expect(expiryWrite?.sql).toContain('EXCLUDED."current_period_end" >');
+  });
+
+  it("a lifetime refund writes a null period end", async () => {
+    const db = makeDb();
+    await new RevenueCatWebhookService(db.ds).handleWebhook(
+      body(
+        purchase({
+          type: "CANCELLATION",
+          cancel_reason: "CUSTOMER_SUPPORT",
+          product_id: "flump_plus_lifetime",
+          expiration_at_ms: null,
+        }),
+      ),
+      secret,
+    );
+    expect(db.grantWrites()[0]?.params).toEqual([
+      USER,
+      "play",
+      "lifetime",
+      "GPA.1234-5678",
+      null,
+      "refunded",
+    ]);
+  });
+
+  it("TRANSFER moves store grants to a known target and does nothing for an unknown one", async () => {
+    const transfer = purchase({
+      type: "TRANSFER",
+      transferred_from: ["user_old"],
+      transferred_to: [USER],
+    });
+    const db = makeDb();
+    await new RevenueCatWebhookService(db.ds).handleWebhook(body(transfer), secret);
+    const writes = db.grantWrites();
+    expect(writes).toHaveLength(1);
+    expect(writes[0]?.sql).toContain("\"source\" IN ('app_store', 'play')");
+    expect(writes[0]?.params).toEqual([USER, ["user_old"]]);
+
+    const unknown = makeDb({ knownUsers: [] });
+    await new RevenueCatWebhookService(unknown.ds).handleWebhook(
+      body({ ...transfer, id: `evt-${randHex()}` }),
+      secret,
+    );
+    expect(unknown.grantWrites()).toEqual([]);
+  });
+});

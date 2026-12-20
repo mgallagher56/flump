@@ -223,6 +223,11 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
     reason: "Stripe webhook authenticated via Stripe-Signature HMAC verification",
     spec: "billing",
   },
+  "POST /webhooks/revenuecat": {
+    status: "public",
+    reason: "RevenueCat webhook authenticated by the shared Authorization header secret",
+    spec: "billing",
+  },
 };
 
 /** Routes allowed to carry no AuthGuard. Anything else without one fails the meta-test. */
@@ -238,4 +243,5 @@ export const UNGUARDED_ALLOWLIST: ReadonlyArray<string> = [
   "GET /app/beta",
   "GET /features/public",
   "POST /webhooks/stripe",
+  "POST /webhooks/revenuecat",
 ];

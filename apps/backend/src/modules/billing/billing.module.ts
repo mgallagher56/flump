@@ -9,6 +9,8 @@ import { BillingAdminController } from "./billing-admin.controller";
 import { BillingAdminService } from "./billing-admin.service";
 import { BillingController } from "./billing.controller";
 import { BillingService } from "./billing.service";
+import { RevenueCatWebhookController } from "./revenuecat-webhook.controller";
+import { RevenueCatWebhookService } from "./revenuecat-webhook.service";
 import { StripeWebhookController } from "./stripe-webhook.controller";
 import { StripeWebhookService } from "./stripe-webhook.service";
 
@@ -17,7 +19,18 @@ import { StripeWebhookService } from "./stripe-webhook.service";
     TypeOrmModule.forFeature([BillingCustomer, EntitlementGrant, BillingEvent]),
     BillingCoreModule,
   ],
-  controllers: [BillingController, BillingAdminController, StripeWebhookController],
-  providers: [BillingService, BillingAdminService, BetaAdminGuard, StripeWebhookService],
+  controllers: [
+    BillingController,
+    BillingAdminController,
+    StripeWebhookController,
+    RevenueCatWebhookController,
+  ],
+  providers: [
+    BillingService,
+    BillingAdminService,
+    BetaAdminGuard,
+    StripeWebhookService,
+    RevenueCatWebhookService,
+  ],
 })
 export class BillingModule {}

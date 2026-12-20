@@ -6,6 +6,8 @@ Source: E24-T11 in `docs/audit/plans/E24-plan.md`. Round 3 item 15 and round 4 d
 
 **Status: DEFERRED.** No code is written for this design. It applies only once the owner decides to charge and has incorporated. Until then the launch is a free beta (D2 option A), and the paid card stays hidden behind `PRICING.status`.
 
+**Status update, 20 December 2026:** Flump Plus is built behind the `plus` rollout flag (default off). The web sells it through Stripe (`apps/backend/src/modules/billing/stripe-webhook.service.ts`). The phone apps sell it through the App Store and Google Play via RevenueCat (owner approval 11 and 20 December 2026): `POST /v1/webhooks/revenuecat` writes `app_store` and `play` grants, and `apps/mobile/src/features/plus` buys and restores. All sources feed the one `GET /v1/me/entitlements`. Owner set-up: `docs/runbooks/revenuecat.md`. The phone "Your plan" screen is separate work.
+
 ## Plan model
 
 - `free`: the beta and default plan.

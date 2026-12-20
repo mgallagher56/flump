@@ -1460,7 +1460,7 @@ export const NON_USER_ENTITIES: Readonly<Record<string, string>> = {
   ReceiptObjectDeletion:
     "the queue of receipt objects to delete from storage: an opaque object key and when, no user id; erasure queues the person's objects here so they are deleted after the rows",
   BillingEvent:
-    "Stripe webhook event idempotency log: provider event id, type and timestamp, no user id and no personal data",
+    "Stripe and RevenueCat webhook event idempotency log: provider event id, type and timestamp, no user id and no personal data",
   StripeCustomerDeletion:
     "the queue of Stripe customers to cancel and delete after account erasure: a Stripe customer id and retry schedule, no user id",
 };

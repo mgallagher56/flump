@@ -3,12 +3,14 @@ import {
   BillingSessionUrlResponse,
   CreateMcpTokenResponse,
   EntitlementsResponse,
+  RevenueCatWebhookResponse,
   StripeWebhookResponse,
 } from "@flump/api-contract";
 import { getUkCalendarDate } from "@flump/finance-engine";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
+import type { RevenueCatEvent } from "../../src/billing/revenuecat";
 import { StripeCleanup } from "../../src/billing/stripe-cleanup";
 import { BILLING_STRIPE_CLIENT } from "../../src/billing/stripe.client";
 import type { BillingStripeClient, BillingStripeEvent } from "../../src/billing/stripe.client";
@@ -186,6 +188,9 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
     }
     return req.send(JSON.stringify(event));
   };
+
+  const entitlementsOf = async (token: string) =>
+    parseBody(EntitlementsResponse, (await h.call("get", "/me/entitlements", token)).body);
 
   beforeAll(async () => {
     h = await bootAuthzHarness({
@@ -493,6 +498,146 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
         [USER_A],
       );
       expect(audits.map((a) => a.status).sort()).toEqual(["lost", "won"]);
+    });
+  });
+
+  describe("RevenueCat webhook (App Store and Google Play)", () => {
+    const rcSecret = ["Bearer", randHex()].join(" ");
+    const day = 86_400_000;
+    const sendRc = (event: Partial<RevenueCatEvent>, auth: string | null = rcSecret) => {
+      let req = request(h.app.getHttpServer())
+        .post("/webhooks/revenuecat")
+        .set("Content-Type", "application/json");
+      if (auth !== null) {
+        req = req.set("Authorization", auth);
+      }
+      return req.send(JSON.stringify({ api_version: "1.0", event }));
+    };
+    const rcEvent = (overrides: Partial<RevenueCatEvent> = {}): RevenueCatEvent => ({
+      id: tok("rcevt"),
+      type: "INITIAL_PURCHASE",
+      app_user_id: USER_A,
+      product_id: "flump_plus_monthly",
+      store: "APP_STORE",
+      environment: "SANDBOX",
+      expiration_at_ms: Date.now() + 30 * day,
+      original_transaction_id: tok("otx"),
+      ...overrides,
+    });
+
+    it("needs the secret, grants and ends store Plus idempotently, never revives a refund, and blocks erased users", async () => {
+      // Unset secret -> 503; wrong or missing Authorization -> 401; nothing written
+      delete process.env.REVENUECAT_WEBHOOK_AUTH;
+      expect((await sendRc(rcEvent())).status).toBe(503);
+      process.env.REVENUECAT_WEBHOOK_AUTH = rcSecret;
+      expect((await sendRc(rcEvent(), `${rcSecret}x`)).status).toBe(401);
+      expect((await sendRc(rcEvent(), null)).status).toBe(401);
+      expect((await entitlementsOf(h.tokens.a)).plus).toBe(false);
+
+      // Purchase -> Plus from app_store until expiration_at_ms; a duplicate delivery is a no-op
+      const otx = tok("otx");
+      const firstEnd = Date.now() + 30 * day;
+      const purchase = rcEvent({ original_transaction_id: otx, expiration_at_ms: firstEnd });
+      const ok = await sendRc(purchase);
+      expect(ok.status).toBe(200);
+      expect(parseBody(RevenueCatWebhookResponse, ok.body)).toEqual({ received: true });
+      expect((await sendRc(purchase)).status).toBe(200);
+      expect(await entitlementsOf(h.tokens.a)).toEqual({
+        plus: true,
+        until: new Date(firstEnd).toISOString(),
+        source: "app_store",
+      });
+
+      // Renewal moves the end forward; a stale renewal with an earlier end does not move it back
+      const renewedEnd = firstEnd + 30 * day;
+      await sendRc(
+        rcEvent({ type: "RENEWAL", original_transaction_id: otx, expiration_at_ms: renewedEnd }),
+      );
+      await sendRc(
+        rcEvent({ type: "RENEWAL", original_transaction_id: otx, expiration_at_ms: firstEnd }),
+      );
+      expect((await entitlementsOf(h.tokens.a)).until).toBe(new Date(renewedEnd).toISOString());
+
+      // Refund ends Plus; a later renewal never reactivates it
+      await sendRc(
+        rcEvent({
+          type: "CANCELLATION",
+          cancel_reason: "CUSTOMER_SUPPORT",
+          original_transaction_id: otx,
+          expiration_at_ms: Date.now(),
+        }),
+      );
+      expect((await entitlementsOf(h.tokens.a)).plus).toBe(false);
+      await sendRc(
+        rcEvent({
+          type: "RENEWAL",
+          original_transaction_id: otx,
+          expiration_at_ms: renewedEnd + 30 * day,
+        }),
+      );
+      expect((await entitlementsOf(h.tokens.a)).plus).toBe(false);
+
+      // Expiration ends a Play subscription; a stale renewal for the same period does not revive it
+      const playTx = tok("GPA");
+      const playEnd = Date.now() + 5 * day;
+      const play = {
+        store: "PLAY_STORE",
+        product_id: "flump_plus_annual:annual",
+        original_transaction_id: playTx,
+      };
+      await sendRc(rcEvent({ ...play, expiration_at_ms: playEnd }));
+      expect((await entitlementsOf(h.tokens.a)).source).toBe("play");
+      await sendRc(rcEvent({ ...play, type: "EXPIRATION", expiration_at_ms: playEnd }));
+      await sendRc(rcEvent({ ...play, type: "RENEWAL", expiration_at_ms: playEnd }));
+      expect((await entitlementsOf(h.tokens.a)).plus).toBe(false);
+
+      // Lifetime purchase on the App Store grants Plus with no end
+      await sendRc(
+        rcEvent({
+          type: "NON_RENEWING_PURCHASE",
+          product_id: "flump_plus_lifetime",
+          expiration_at_ms: null,
+        }),
+      );
+      expect(await entitlementsOf(h.tokens.a)).toEqual({
+        plus: true,
+        until: null,
+        source: "app_store",
+      });
+
+      // TRANSFER moves user A's store grants to user B
+      await sendRc(
+        rcEvent({ type: "TRANSFER", transferred_from: [USER_A], transferred_to: [USER_B] }),
+      );
+      expect((await entitlementsOf(h.tokens.a)).plus).toBe(false);
+      expect(await entitlementsOf(h.tokens.b)).toEqual({
+        plus: true,
+        until: null,
+        source: "app_store",
+      });
+
+      // Anonymous and unknown app user ids write nothing
+      await sendRc(rcEvent({ app_user_id: "$RCAnonymousID:abc" }));
+      await sendRc(rcEvent({ app_user_id: tok("user_unknown") }));
+      const strays = await h.dataSource.query<Array<{ count: string }>>(
+        `SELECT count(*)::text AS count FROM entitlement_grants WHERE user_id NOT IN ($1, $2)`,
+        [USER_A, USER_B],
+      );
+      expect(Number(strays[0]?.count)).toBe(0);
+
+      // Deleting B removes the store grants with the account, and later events write nothing
+      const delRes = await h.call("delete", "/user-profile", h.tokens.b, {
+        confirmation: "DELETE",
+      });
+      expect(delRes.status).toBe(200);
+      await sendRc(rcEvent({ app_user_id: USER_B }));
+      const afterDelete = await h.dataSource.query<Array<{ count: string }>>(
+        `SELECT count(*)::text AS count FROM entitlement_grants WHERE user_id = $1`,
+        [USER_B],
+      );
+      expect(Number(afterDelete[0]?.count)).toBe(0);
+
+      exercised.add("POST /webhooks/revenuecat");
     });
   });
 

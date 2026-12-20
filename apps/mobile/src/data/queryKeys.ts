@@ -31,6 +31,11 @@ export const queryKeys = {
   invoices: () => [...all, "invoices"] as const,
   /** Not in the offline cache: the hours log is read and changed online only. */
   payHours: () => [...all, "pay-hours"] as const,
+  /**
+   * Flump Plus status (`GET /me/entitlements`). Not in the offline cache: read online, and again
+   * after a store purchase or restore.
+   */
+  entitlements: () => [...all, "me", "entitlements"] as const,
   /** Not in the offline cache: goal labels are names the backend encrypts. */
   accountGoals: () => [...all, "account-goals"] as const,
 };

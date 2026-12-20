@@ -4,6 +4,7 @@ import {
   NEXT_CURSOR_HEADER,
   RECEIPT_MAX_PDF_BYTES,
   RECEIPT_MIME_TYPES,
+  REVENUECAT_WEBHOOK_MAX_BYTES,
   STRIPE_WEBHOOK_MAX_BYTES,
 } from "@flump/api-contract";
 import type { INestApplication } from "@nestjs/common";
@@ -23,6 +24,8 @@ export const RECEIPT_RAW_LIMIT = RECEIPT_MAX_PDF_BYTES;
 export const STRIPE_WEBHOOK_RAW_LIMIT = STRIPE_WEBHOOK_MAX_BYTES;
 const TAX_ROUTE_PREFIX = "/tax-records";
 const STRIPE_WEBHOOK_PATH = "/webhooks/stripe";
+const REVENUECAT_WEBHOOK_RAW_LIMIT = REVENUECAT_WEBHOOK_MAX_BYTES;
+const REVENUECAT_WEBHOOK_PATH = "/webhooks/revenuecat";
 
 export function parseTrustProxyHops(raw: string | undefined): number | undefined {
   const value = raw?.trim();
@@ -113,5 +116,10 @@ export function applySecurity(
   app.use(TAX_ROUTE_PREFIX, raw({ type: [...RECEIPT_MIME_TYPES], limit: RECEIPT_RAW_LIMIT }));
   // Stripe signature verification requires the exact raw bytes on this path only.
   app.use(STRIPE_WEBHOOK_PATH, raw({ type: "application/json", limit: STRIPE_WEBHOOK_RAW_LIMIT }));
+  // The RevenueCat webhook body is parsed only after its Authorization header is checked.
+  app.use(
+    REVENUECAT_WEBHOOK_PATH,
+    raw({ type: "application/json", limit: REVENUECAT_WEBHOOK_RAW_LIMIT }),
+  );
   app.use(json({ limit: DEFAULT_JSON_LIMIT }));
 }
