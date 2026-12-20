@@ -5,6 +5,7 @@ import {
   PAYOFF_GOAL_MORTGAGE_NOTE,
   payoffGoalDebtFromAccount,
   payoffGoalLines,
+  payoffGoalMonthLabel,
   payoffGoalTitle,
   selectPayoffGoal,
 } from "./debt-payoff-goal.js";
@@ -360,5 +361,7 @@ describe("payoffGoalLines", () => {
   it("titles the goal by its month", () => {
     expect(payoffGoalTitle("2027-06-30")).toBe("Paid off by June 2027");
     expect(payoffGoalTitle(null)).toBe("Paid off by");
+    expect(payoffGoalMonthLabel("2027-06-30")).toBe("June 2027");
+    expect(payoffGoalMonthLabel(null)).toBe("");
   });
 });

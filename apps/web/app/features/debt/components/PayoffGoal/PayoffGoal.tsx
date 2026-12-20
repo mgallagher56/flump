@@ -1,5 +1,5 @@
 import type { AccountGoalDto } from "@flump/api-contract";
-import { payoffGoalLines, payoffGoalTitle } from "@flump/finance-engine";
+import { payoffGoalLines, payoffGoalMonthLabel } from "@flump/finance-engine";
 import type { PayoffGoalMonth, PayoffGoalOutcome, PayoffGoalPounds } from "@flump/finance-engine";
 import { CalendarCheck } from "@flump/icons/web";
 import { Button, controlProps, FormField, InlineAlert, PageSection, Select } from "@repo/ui";
@@ -150,7 +150,7 @@ export const PayoffGoal: FC<PayoffGoalProps> = ({
       {goal && outcome && !editing ? (
         <div>
           <p className={payoffTitle()} id="payoff-goal-title">
-            {payoffGoalTitle(goal.targetDate)}
+            {payoffGoalMonthLabel(goal.targetDate)}
           </p>
           {payoffGoalLines(outcome, goal.targetDate, pounds).map((line) => (
             <p className={payoffLine()} key={line}>

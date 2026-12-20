@@ -63,7 +63,7 @@ describe("PayoffGoal", () => {
 
   it("with a month: the title, the engine's lines and Change month and Remove", async () => {
     await draw(payoffGoalStates.withMonth);
-    expect(screen.getByTestId("payoff-goal-title")).toHaveTextContent("Paid off by June 2027");
+    expect(screen.getByTestId("payoff-goal-title")).toHaveTextContent("June 2027");
     expect(
       screen.getByText("That is £194 a month more than the £150 saved as your payment."),
     ).toBeOnTheScreen();
@@ -164,7 +164,7 @@ describe("PayoffGoal", () => {
       "This month was changed somewhere else. It now shows the latest.",
     );
     expect(screen.queryByTestId("payoff-goal-form")).toBeNull();
-    expect(screen.getByTestId("payoff-goal-title")).toHaveTextContent("Paid off by June 2027");
+    expect(screen.getByTestId("payoff-goal-title")).toHaveTextContent("June 2027");
   });
 
   it("a different month after a failed add gets a new key", async () => {
@@ -227,7 +227,7 @@ describe("PayoffGoal", () => {
 
   it("offline with a month read: the figures stay, no Change month or Remove", async () => {
     await draw({ ...payoffGoalStates.withMonth, offline: true });
-    expect(screen.getByTestId("payoff-goal-title")).toHaveTextContent("Paid off by June 2027");
+    expect(screen.getByTestId("payoff-goal-title")).toHaveTextContent("June 2027");
     expect(screen.queryByRole("button")).toBeNull();
   });
 });

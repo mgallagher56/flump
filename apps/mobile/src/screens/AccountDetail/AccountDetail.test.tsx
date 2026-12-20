@@ -666,7 +666,7 @@ describe("AccountDetail", () => {
         fakeApi(routes(h, { "GET /account-goals": () => ({ goals }) })),
         h.idOf("Credit card"),
       );
-      expect(await screen.findByText("Paid off by June 2027")).toBeOnTheScreen();
+      expect(await screen.findByText("June 2027")).toBeOnTheScreen();
       // The card's seed saves no rate: the engine's no-apr line, never a figure worked at 0%.
       expect(
         screen.getByText("Add the interest rate to see the monthly payment it takes."),
@@ -685,7 +685,7 @@ describe("AccountDetail", () => {
         fakeApi(routes(h, { "GET /account-goals": () => ({ goals }) })),
         h.idOf("Mortgage"),
       );
-      expect(await screen.findByText("Paid off by June 2045")).toBeOnTheScreen();
+      expect(await screen.findByText("June 2045")).toBeOnTheScreen();
       // November 2026 to June 2045: 18 years and 7 months, 223 payment months. The figures are
       // the engine's, tested there by hand.
       expect(

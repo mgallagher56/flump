@@ -308,6 +308,15 @@ export function payoffGoalTitle(targetDate: string | null | undefined): string {
 }
 
 /**
+ * "June 2027" alone, for under a "Paid off by" section heading that already says the rest. Empty
+ * without a date.
+ */
+export function payoffGoalMonthLabel(targetDate: string | null | undefined): string {
+  const month = payoffGoalDateMonth(targetDate);
+  return month ? formatPayoffGoalMonth(month) : "";
+}
+
+/**
  * What the goal takes, in one or two sentences: facts about the person's own figures, never an
  * instruction (R2), and the same whether the date is near or far (no judgement).
  */

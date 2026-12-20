@@ -45,7 +45,7 @@ type Story = StoryObj<typeof PayoffGoal>;
 export const WithMonth: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Paid off by December 2027")).toBeVisible();
+    await expect(canvas.getByText("December 2027")).toBeVisible();
     await expect(
       canvas.getByText("That is £50 a month more than the £50 saved as your payment."),
     ).toBeVisible();

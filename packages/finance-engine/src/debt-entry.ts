@@ -67,6 +67,7 @@ export {
   payoffGoalDebtFromAccount,
   payoffGoalLines,
   payoffGoalMonthOf,
+  payoffGoalMonthLabel,
   payoffGoalTitle,
   selectPayoffGoal,
 } from "./debt-payoff-goal.js";

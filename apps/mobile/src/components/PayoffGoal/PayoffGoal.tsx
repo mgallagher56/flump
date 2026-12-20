@@ -25,7 +25,7 @@ export interface PayoffGoalProps {
   status: PayoffGoalStatus;
   /** The debt's paid-off-by goal, or null when none is set. */
   goal: AppGoal | null;
-  /** The engine's `payoffGoalTitle` for the goal ("Paid off by June 2027"). */
+  /** The engine's `payoffGoalMonthLabel` for the goal ("June 2027", under the "Paid off by" heading). */
   title?: string | null;
   /** The engine's `payoffGoalLines` for the goal. */
   lines?: ReadonlyArray<string>;
