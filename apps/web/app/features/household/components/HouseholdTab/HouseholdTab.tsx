@@ -27,6 +27,7 @@ const errorOf = (result: HouseholdActionData | undefined, idle: boolean): string
 export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
   const linkFetcher = useFetcher<HouseholdActionData>();
   const shareFetcher = useFetcher<HouseholdActionData>();
+  const accountShareFetcher = useFetcher<HouseholdActionData>();
   const leaveFetcher = useFetcher<HouseholdActionData>();
   const { household, invitation } = data.state;
 
@@ -38,6 +39,20 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
     const sharingPending = shareFetcher.formData?.get("sharesJointSummary");
     const sharesJointSummary =
       typeof sharingPending === "string" ? sharingPending === "true" : household.sharesJointSummary;
+    const pendingAccountId = accountShareFetcher.formData?.get("accountId");
+    const pendingAccountShared = accountShareFetcher.formData?.get("shared");
+    const shareableAccounts = data.shareableAccounts
+      ? data.shareableAccounts.map((account) =>
+          typeof pendingAccountId === "string" &&
+          pendingAccountId === account.id &&
+          typeof pendingAccountShared === "string"
+            ? { ...account, shared: pendingAccountShared === "true" }
+            : account,
+        )
+      : data.shareableAccounts;
+    const shareError =
+      errorOf(accountShareFetcher.data, accountShareFetcher.state === "idle") ??
+      errorOf(shareFetcher.data, shareFetcher.state === "idle");
     return (
       <div
         className={householdTabStack()}
@@ -59,9 +74,18 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
           </Card>
         </PageSection>
         <WhatIShareSection
-          error={errorOf(shareFetcher.data, shareFetcher.state === "idle")}
+          accountPending={accountShareFetcher.state !== "idle"}
+          accounts={shareableAccounts}
+          error={shareError}
           pending={shareFetcher.state !== "idle"}
           sharesJointSummary={sharesJointSummary}
+          onAccountShareChange={(accountId, shared) =>
+            void submit(accountShareFetcher, {
+              intent: HOUSEHOLD_INTENT.shareAccount,
+              accountId,
+              shared: String(shared),
+            })
+          }
           onChange={(next) =>
             void submit(shareFetcher, {
               intent: HOUSEHOLD_INTENT.sharing,

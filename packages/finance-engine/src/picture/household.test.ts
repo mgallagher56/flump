@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { DEFAULT_NET_WORTH_BASIS } from "../net-worth-basis.js";
 import type { RawAccount } from "../portfolio.js";
 import { selectUkWhatIfVectors } from "../test-vectors/uk-whatif.vectors.js";
 import type { UkTaxYear } from "../types.js";
@@ -11,6 +12,7 @@ import {
   buildHouseholdPicture,
   combineHouseholdAccounts,
   isPersonKey,
+  selectHouseholdNetWorthSeries,
   selectHouseholdTakeHome,
 } from "./household.js";
 import type { HouseholdPictureInput, JointAccountLink } from "./household.js";
@@ -662,5 +664,109 @@ describe("isPersonKey: which part ids are per-person (the household working's re
     ["xa:acc_1", false],
   ])("%s is not", (key, expected) => {
     expect(isPersonKey(key)).toBe(expected);
+  });
+});
+
+const history = (...values: Array<[number, number, number]>) =>
+  values.map(([year, month, value]) => ({ year, month, value }));
+
+describe("selectHouseholdNetWorthSeries (E34 C4 History)", () => {
+  // You: a savings account and a credit card saved as a positive balance (the amount owed).
+  // The other member: a current account and a student loan, also saved positive.
+  const you = [
+    {
+      id: "savings",
+      name: "Savings",
+      type: "Savings",
+      balance: 4500,
+      history: history([2026, 9, 4000], [2026, 10, 4500]),
+    },
+    {
+      id: "card",
+      name: "Card",
+      type: "Credit Card",
+      balance: 800,
+      history: history([2026, 9, 1000], [2026, 11, 800]),
+    },
+  ];
+  const other = [
+    {
+      id: "current",
+      name: "Current",
+      type: "Current",
+      balance: 2000,
+      history: history([2026, 10, 2000]),
+    },
+    {
+      id: "loan",
+      name: "Student loan",
+      type: "Student Loan",
+      balance: 30_000,
+      history: history([2026, 9, 30_000]),
+    },
+  ];
+
+  it("counts a positive credit card as owed and leaves the student loan out, as the picture does", () => {
+    const series = selectHouseholdNetWorthSeries({ a: you, b: other });
+    // September: savings 4,000; card 1,000 owed; no current account value yet; the student loan
+    // is left out by default (D-5-B). Assets 4,000, liabilities 1,000, net worth 3,000.
+    // October: savings 4,500; card carried at 1,000; current 2,000. Assets 6,500, liabilities
+    // 1,000, net worth 5,500.
+    // November: savings carried at 4,500; card 800; current carried at 2,000. Assets 6,500,
+    // liabilities 800, net worth 5,700.
+    expect(series).toEqual([
+      {
+        month: "2026-09",
+        netWorth: 3000,
+        totalAssets: 4000,
+        totalLiabilities: 1000,
+        allCarried: false,
+      },
+      {
+        month: "2026-10",
+        netWorth: 5500,
+        totalAssets: 6500,
+        totalLiabilities: 1000,
+        allCarried: false,
+      },
+      {
+        month: "2026-11",
+        netWorth: 5700,
+        totalAssets: 6500,
+        totalLiabilities: 800,
+        allCarried: false,
+      },
+    ]);
+  });
+
+  it("counts the student loan when the household's basis does", () => {
+    const series = selectHouseholdNetWorthSeries({
+      a: you,
+      b: other,
+      netWorthBasis: { ...DEFAULT_NET_WORTH_BASIS, countStudentLoan: true },
+    });
+    // November with the student loan carried at 30,000: liabilities 800 + 30,000 = 30,800,
+    // net worth 6,500 - 30,800 = -24,300.
+    expect(series.at(-1)).toMatchObject({
+      month: "2026-11",
+      netWorth: -24_300,
+      totalLiabilities: 30_800,
+    });
+  });
+
+  it("agrees with buildHouseholdPicture when every balance is the latest saved value", () => {
+    // Saved balances equal the November values, so the last month is the picture's net worth.
+    const picture = buildHouseholdPicture({
+      a: { profile: dan.profile, accounts: you },
+      b: { profile: sam.profile, accounts: other },
+    });
+    expect(picture.netWorth.netWorth).toBe(5700);
+    expect(selectHouseholdNetWorthSeries({ a: you, b: other }).at(-1)?.netWorth).toBe(5700);
+  });
+
+  it("is empty with no saved values", () => {
+    expect(
+      selectHouseholdNetWorthSeries({ a: you.map((acc) => ({ ...acc, history: [] })), b: [] }),
+    ).toEqual([]);
   });
 });

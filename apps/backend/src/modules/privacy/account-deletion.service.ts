@@ -231,8 +231,10 @@ export class AccountDeletionService {
         // E34 C3: after the registry sweep, close the person's household (the other person loses
         // only their membership row) and remove their open invitation link; the same function as
         // leaving. The order is safe: it all runs in this one transaction under the exclusive
-        // lockUserData, so no fenced request can join, leave or share in between, and the household
-        // tables have no foreign key to any registry table, so neither delete depends on the other.
+        // lockUserData, so no fenced request can join, leave or share in between. The membership and
+        // invitation tables have no foreign key to any registry table; the shares (E34 C4) went
+        // with the person's accounts in the sweep (ON DELETE CASCADE), and closing the household
+        // removes the other member's shares the same way.
         const household = await leaveHousehold(manager, userId);
         const linked = await this.sweepLinked(manager, userId);
         const now = new Date();

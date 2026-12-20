@@ -53,4 +53,75 @@ describe("<WhatIShareSection />", () => {
     renderSection(false);
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  it("lists each of the person's own accounts with a share switch, pensions included, off by default", () => {
+    const onAccountShareChange = vi.fn();
+    render(
+      <WhatIShareSection
+        accounts={[
+          {
+            id: "a1",
+            name: "Current account",
+            type: "Current",
+            ownership: "sole",
+            balance: 1200.5,
+            shared: false,
+          },
+          {
+            id: "a2",
+            name: "Workplace pension",
+            type: "Pension",
+            ownership: "sole",
+            balance: 34_000,
+            shared: false,
+          },
+        ]}
+        error={null}
+        pending={false}
+        sharesJointSummary={false}
+        onAccountShareChange={onAccountShareChange}
+        onChange={vi.fn()}
+      />,
+    );
+    const currentToggle = screen.getByRole<HTMLInputElement>("switch", {
+      name: "Share Current account",
+    });
+    const pensionToggle = screen.getByRole<HTMLInputElement>("switch", {
+      name: "Share Workplace pension",
+    });
+    expect(currentToggle.checked).toBe(false);
+    expect(pensionToggle.checked).toBe(false);
+    expect(screen.getByText(/side by side in the household view, never merged/i)).toBeDefined();
+
+    fireEvent.click(pensionToggle);
+    expect(onAccountShareChange).toHaveBeenCalledWith("a2", true);
+  });
+
+  it("shows a neutral empty message when the person has no accounts", () => {
+    render(
+      <WhatIShareSection
+        accounts={[]}
+        error={null}
+        pending={false}
+        sharesJointSummary={false}
+        onAccountShareChange={vi.fn()}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("You have no accounts to share yet.")).toBeDefined();
+  });
+
+  it("shows a status message when accounts could not be loaded", () => {
+    render(
+      <WhatIShareSection
+        accounts={null}
+        error={null}
+        pending={false}
+        sharesJointSummary={false}
+        onAccountShareChange={vi.fn()}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("status").textContent).toContain("We could not load your accounts.");
+  });
 });

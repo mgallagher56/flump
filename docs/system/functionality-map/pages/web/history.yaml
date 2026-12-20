@@ -96,3 +96,11 @@ sections:
     figures_shown:
       - check-in-calculated-balance
       - net-worth
+
+  - id: household-view
+    component: apps/web/app/features/household/components/HouseholdHistoryView/HouseholdHistoryView.tsx
+    facts_read:
+      - balance-history
+      - ownership-share
+    figures_shown:
+      - household-net-worth-over-time

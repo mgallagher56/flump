@@ -1,0 +1,70 @@
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { describe, expect, it } from "vite-plus/test";
+import type { HouseholdPageViewData } from "../../household";
+import { HouseholdDashboardView } from "./HouseholdDashboardView";
+
+const renderView = (data: HouseholdPageViewData) =>
+  render(
+    <MemoryRouter>
+      <HouseholdDashboardView data={data} />
+    </MemoryRouter>,
+  );
+
+describe("<HouseholdDashboardView />", () => {
+  it("shows an error alert when the household view could not be loaded", () => {
+    renderView({ withName: "Sam", view: null });
+    expect(screen.getByRole("alert").textContent).toContain("We could not load the household view");
+  });
+
+  it("shows a neutral empty state when no accounts are shared, without hinting at unshared items (G3)", () => {
+    renderView({
+      withName: "Sam",
+      view: {
+        accounts: [],
+        netWorth: { netWorth: 0, totalAssets: 0, totalLiabilities: 0 },
+        netWorthHistory: [],
+      },
+    });
+    expect(screen.getByText("No shared accounts yet")).toBeDefined();
+    expect(screen.queryByText(/Sam/)).toBeNull();
+  });
+
+  it("shows household net worth, owned/owed totals, shared accounts and side-by-side pensions", () => {
+    renderView({
+      withName: "Sam",
+      view: {
+        accounts: [
+          {
+            accountId: "11111111-1111-4111-8111-111111111111",
+            name: "Bills account",
+            type: "Current",
+            accountSubtype: null,
+            ownership: "joint",
+            wholeBalance: 2400,
+            myShare: 1200,
+            addedBy: "you",
+            history: [],
+          },
+          {
+            accountId: null,
+            name: "Sam SIPP",
+            type: "Pension",
+            accountSubtype: null,
+            ownership: "sole",
+            wholeBalance: 38_000,
+            myShare: null,
+            addedBy: "other",
+            history: [],
+          },
+        ],
+        netWorth: { netWorth: 40_400, totalAssets: 40_400, totalLiabilities: 0 },
+        netWorthHistory: [],
+      },
+    });
+    expect(screen.getByText("Household net worth")).toBeDefined();
+    expect(screen.getByText("Bills account")).toBeDefined();
+    expect(screen.getByText(/Your share:/)).toBeDefined();
+    expect(screen.getByText("Sam's pensions")).toBeDefined();
+  });
+});

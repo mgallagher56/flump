@@ -384,6 +384,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
        VALUES ($1, $2, 1, true, '2026-11-02T10:00:00Z'), ($1, $3, 2, false, '2026-11-02T10:00:00Z')`,
       [household.id, userId, partner],
     );
+    // E34 C4: sharing their saver with that household.
+    await m.query(
+      `INSERT INTO household_shared_accounts (household_id, account_id, user_id) VALUES ($1, $2, $3)`,
+      [household.id, account.id, userId],
+    );
     await m.query(
       `INSERT INTO household_invitations (token_hash, inviter_user_id, expires_at)
        VALUES ($1, $2, '2026-11-20T10:00:00Z')`,
@@ -485,7 +490,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect([...new Set(userLike.map((c) => c.table_name))].sort()).toEqual(
       [...registryTables, ...linked.map((l) => l.table)].sort(),
     );
-    // A foreign key into a registry table from outside it would make that table user data too.
+    // A foreign key into a registry table from outside it would make that table user data too. A
+    // linked table (USER_LINKED_TABLES) is user data already, with its own user column.
+    const linkedTables = new Set(linked.map((l) => l.table));
     const fks: Array<{ child: string; parent: string }> = await ds.query(
       `SELECT tc.table_name AS child, ccu.table_name AS parent
        FROM information_schema.table_constraints tc
@@ -494,7 +501,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
        WHERE tc.table_schema = 'public' AND tc.constraint_type = 'FOREIGN KEY'`,
     );
     for (const fk of fks.filter((f) => registryTables.includes(f.parent))) {
-      if (CASCADE_ONLY_TABLES[fk.child]?.parent === fk.parent) {
+      if (CASCADE_ONLY_TABLES[fk.child]?.parent === fk.parent || linkedTables.has(fk.child)) {
         continue;
       }
       expect(registryTables, `${fk.child} references ${fk.parent}`).toContain(fk.child);
@@ -1148,6 +1155,19 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(doc.notes).toContain(
       "Household invitation link: you have an open link that stops working on 2026-11-20.",
     );
+    // E34 C4: the ids of the person's own shared accounts, and never the partner's or B's.
+    const [ownShared] = await ds.query(
+      `SELECT account_id FROM household_shared_accounts WHERE user_id = $1`,
+      [USER_A],
+    );
+    expect(doc.notes).toContain(
+      `Household sharing: you share these accounts of yours with your household, by account id: ${ownShared.account_id}.`,
+    );
+    const [bShared] = await ds.query(
+      `SELECT account_id FROM household_shared_accounts WHERE user_id = $1`,
+      [USER_B],
+    );
+    expect(text).not.toContain(bShared.account_id);
     expect(text).not.toContain(partnerOf("A"));
     expect(text).not.toContain(partnerOf("B"));
 
@@ -1357,6 +1377,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       entitlement_grants: 1,
       // Nor is a household: a reset leaves the person in it.
       household_members: 1,
+      // E34 C4: the shares go with the accounts the reset deletes (ON DELETE CASCADE).
+      household_shared_accounts: 0,
       idempotency_keys: 0,
       consents: 1,
       import_batches: 0,

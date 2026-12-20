@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { IsoDateTime, ResponseMoney } from "../primitives.js";
-import { StoredAccountType } from "./accounts.js";
+import { IsoDateTime, ResponseMoney, Uuid } from "../primitives.js";
+import { AccountOwnership, AccountSubtype, StoredAccountType } from "./accounts.js";
 
 /**
  * Households for couples (E34 slice C3, plan docs/audit/plans/E34-shared-finances-research.md).
@@ -12,8 +12,9 @@ import { StoredAccountType } from "./accounts.js";
  *
  * Two equal people and no administrator (CD4, G6): there is no route to remove the other person,
  * change their settings or delete their data. Either person leaves at once, alone, and Flump tells
- * the other person nothing (CD6, G5). Nothing is shared until its owner shares it (CD1, G2); in
- * this slice the only thing a person can share is their joint accounts, in a read-only summary.
+ * the other person nothing (CD6, G5). Nothing is shared until its owner shares it (CD1, G2): C3
+ * shares joint accounts in a read-only summary, and C4 shares single accounts, one by one, into the
+ * household view.
  *
  * Invitations are Flump's own links (CD3, I2): the inviter passes the link on themselves and Flump
  * sends no email. Nothing about the invited person is stored before they accept, and nothing about
@@ -144,3 +145,96 @@ export const HouseholdJointSummaryResponse = z.strictObject({
   items: z.array(HouseholdJointSummaryItem),
 });
 export type HouseholdJointSummaryResponse = z.infer<typeof HouseholdJointSummaryResponse>;
+
+/**
+ * POST /household/shared-accounts (E34 C4): the caller shares one of their own accounts with their
+ * household, or stops sharing it. Only the account's owner can share it (G2). Any account that is
+ * not the caller's own, and any id that does not exist, is the same 404 `not_found`, so the answer
+ * says nothing about another person's accounts. 404 `household_not_found` when the caller is in no
+ * household. Off by default for every account; pensions can be shared like any other account.
+ */
+export const UpdateHouseholdSharedAccountRequest = z.strictObject({
+  accountId: Uuid,
+  shared: z.boolean(),
+});
+export type UpdateHouseholdSharedAccountRequest = z.infer<
+  typeof UpdateHouseholdSharedAccountRequest
+>;
+
+export const UpdateHouseholdSharedAccountResponse = z.strictObject({
+  accountId: Uuid,
+  shared: z.boolean(),
+});
+export type UpdateHouseholdSharedAccountResponse = z.infer<
+  typeof UpdateHouseholdSharedAccountResponse
+>;
+
+/** One stored monthly value of a shared account, signed as stored (a liability is negative). */
+export const HouseholdViewMonth = z.strictObject({
+  year: z.number().int(),
+  month: z.number().int().min(1).max(12),
+  value: ResponseMoney,
+});
+export type HouseholdViewMonth = z.infer<typeof HouseholdViewMonth>;
+
+/**
+ * One account in the household view: one the caller shares, or one the other member shares. Never
+ * anything about an account that is not shared (G3).
+ */
+export const HouseholdViewAccount = z.strictObject({
+  /** The caller's own account id, so their own screens can match it; null for the other member's. */
+  accountId: Uuid.nullable().default(null),
+  name: z.string(),
+  type: StoredAccountType,
+  accountSubtype: AccountSubtype.nullable().default(null),
+  ownership: AccountOwnership.default("sole"),
+  /** The whole balance as its owner saved it, signed as stored. */
+  wholeBalance: ResponseMoney,
+  /** The caller's share of their own joint account; null for a sole account or the other's. */
+  myShare: ResponseMoney.nullable().default(null),
+  addedBy: z.enum(["you", "other"]),
+  /** The account's saved monthly values, oldest first. Months with no value are not filled in. */
+  history: z.array(HouseholdViewMonth).default([]),
+});
+export type HouseholdViewAccount = z.infer<typeof HouseholdViewAccount>;
+
+/** The household's net worth over the shared accounts only (buildHouseholdPicture). */
+export const HouseholdViewNetWorth = z.strictObject({
+  netWorth: ResponseMoney,
+  totalAssets: ResponseMoney,
+  totalLiabilities: ResponseMoney,
+});
+export type HouseholdViewNetWorth = z.infer<typeof HouseholdViewNetWorth>;
+
+/**
+ * The household net worth in one month over the shared accounts' saved values
+ * (selectHouseholdNetWorthSeries, worked out as the net worth above is).
+ */
+export const HouseholdViewNetWorthMonth = z.strictObject({
+  /** "YYYY-MM". */
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "must be YYYY-MM"),
+  netWorth: ResponseMoney,
+  totalAssets: ResponseMoney,
+  totalLiabilities: ResponseMoney,
+  /** No shared account has a saved value this month: every figure is carried forward. */
+  allCarried: z.boolean(),
+});
+export type HouseholdViewNetWorthMonth = z.infer<typeof HouseholdViewNetWorthMonth>;
+
+/**
+ * GET /household/view (E34 C4): the accounts each member shares, the caller's and the other
+ * member's, and the household net worth over them. No count, placeholder or total that reveals an
+ * account that is not shared (G3), and no view of the other member alone. A joint account both
+ * people added may appear twice (no link between the two copies is stored yet). 404
+ * `household_not_found` when the caller is in no household.
+ */
+export const HouseholdViewResponse = z.strictObject({
+  accounts: z.array(HouseholdViewAccount),
+  netWorth: HouseholdViewNetWorth,
+  /**
+   * The household net worth for each month with a saved value, oldest first. Empty from a backend
+   * that does not send it, so History shows no line rather than a wrong one.
+   */
+  netWorthHistory: z.array(HouseholdViewNetWorthMonth).default([]),
+});
+export type HouseholdViewResponse = z.infer<typeof HouseholdViewResponse>;

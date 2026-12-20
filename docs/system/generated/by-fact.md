@@ -113,6 +113,8 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Property price after stamp duty and other buying costs](#property-price-after-buying-costs)                                             | figure | mortgage    | Holds                                     |
 | [Estimated stamp duty (SDLT, LBTT, LTT)](#property-transaction-tax)                                                                      | figure | mortgage    | Holds                                     |
 | [Household joint summary](#household-joint-summary)                                                                                      | figure | accounts    | Holds                                     |
+| [Household net worth over shared accounts](#household-net-worth)                                                                         | figure | accounts    | Not checked                               |
+| [Household net worth over time over shared accounts](#household-net-worth-over-time)                                                     | figure | accounts    | Not checked                               |
 | [Net worth trend bars (recent months)](#net-worth-trend)                                                                                 | figure | accounts    | Not checked                               |
 | [Pay page (take-home breakdown and pay rise what-if)](#pay-page)                                                                         | figure | pay         | Not checked                               |
 | [Pension page (pots total, going in, contribution what-if, tax trap)](#pension-page)                                                     | figure | pay         | Not checked                               |
@@ -608,6 +610,7 @@ Read by:
 - AI read tools: `packages/mcp/src/tools/read/getFinancialSnapshot.ts`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
 - Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
+- Backend household view (GET /household/view): `apps/backend/src/modules/household/household-visibility.ts` (E34 C4: the whole balance of the accounts each household member chose to share, behind the household switch)
 - Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts`
 - Mobile app Accounts: `apps/mobile/src/features/accounts/accountsModel.ts`
 - Mobile app Account page: `apps/mobile/src/features/accounts/accountsModel.ts`
@@ -649,6 +652,7 @@ Read by:
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
 - Mobile app Net worth history: `apps/mobile/src/features/accounts/accountsModel.ts`
 - Mobile app Account page: `apps/mobile/src/features/accounts/accountsModel.ts`
+- Backend household view (GET /household/view): `apps/backend/src/modules/household/household-visibility.ts` (E34 C4: the stored monthly values of the accounts each household member chose to share, behind the household switch)
 - Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts` (the net worth trend bars)
 - Mobile app Mortgage: `apps/mobile/src/features/mortgage/useMortgageData.ts`
 
@@ -1341,6 +1345,42 @@ Other code paths that compute it:
 Shown on:
 
 - Settings: `apps/backend/src/modules/household/household.service.ts` (GET /household/joint-summary, read by the Household tab in Settings (E34 C3, behind the household switch))
+
+### Household net worth over shared accounts
+
+<a id="household-net-worth"></a>
+
+- Id: `household-net-worth` (derived figure)
+- Verdict: Not checked. Findings: none. Links: none.
+- Computed by: `buildHouseholdPicture` in `packages/finance-engine/src/picture/household.ts`
+- Built from: `account-balance`, `ownership-share`
+- Note: E34 C4: net worth, total assets and total liabilities over the accounts each household member chose to share (household_shared_accounts), each person's rows as one side of buildHouseholdPicture, with the default net worth choices (pensions left out). No link between two copies of one joint account is stored yet, so each copy counts at its owner's share. Which accounts may be read is decided by householdVisibleAccounts (apps/backend/src/modules/household/household-visibility.ts). The share table holds no fact about the person's money (user-data-registry.ts, noUserFacts). Not shown to AI connections.
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
+- Backend household view (GET /household/view): `apps/backend/src/modules/household/household.service.ts` (GET /household/view, for the Me / Household switch on Dashboard and Accounts (E34 C4, behind the household switch))
+
+### Household net worth over time over shared accounts
+
+<a id="household-net-worth-over-time"></a>
+
+- Id: `household-net-worth-over-time` (derived figure)
+- Verdict: Not checked. Findings: none. Links: none.
+- Computed by: `selectHouseholdNetWorthSeries` in `packages/finance-engine/src/picture/household.ts`
+- Built from: `balance-history`, `ownership-share`
+- Note: E34 C4: each month any shared account has a saved value, each account at its latest saved value on or before that month, through the same combined rows, snapshot and net worth as household-net-worth (buildHouseholdPicture), so a debt saved either sign counts as owed and student loans and pensions are left out by default. The web only charts the figures; it adds nothing up. Not shown to AI connections.
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
+- Backend household view (GET /household/view): `apps/backend/src/modules/household/household.service.ts` (GET /household/view netWorthHistory, charted by the Household view on History (E34 C4, behind the household switch))
 
 ### Net worth trend bars (recent months)
 

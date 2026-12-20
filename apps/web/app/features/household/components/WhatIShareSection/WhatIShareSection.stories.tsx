@@ -24,3 +24,36 @@ export const OffDark: Story = { globals: { theme: "dark" } };
 export const On: Story = { args: { sharesJointSummary: true } };
 
 export const OnDark: Story = { args: { sharesJointSummary: true }, globals: { theme: "dark" } };
+
+export const WithAccounts: Story = {
+  args: {
+    accounts: [
+      {
+        id: "acc-1",
+        name: "Bills account",
+        type: "Current",
+        ownership: "joint",
+        balance: 1450.25,
+        shared: true,
+      },
+      {
+        id: "acc-2",
+        name: "Workplace pension",
+        type: "Pension",
+        ownership: "sole",
+        balance: 42_500,
+        shared: false,
+      },
+    ],
+    onAccountShareChange: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const pensionSwitch = canvas.getByRole("switch", { name: "Share Workplace pension" });
+    await expect(pensionSwitch).not.toBeChecked();
+    await userEvent.click(pensionSwitch);
+    await expect(args.onAccountShareChange).toHaveBeenCalledWith("acc-2", true);
+  },
+};
+
+export const WithAccountsDark: Story = { ...WithAccounts, globals: { theme: "dark" } };

@@ -1,4 +1,12 @@
-import { HOUSEHOLD_INVITATION_TTL_HOURS, HouseholdInvitationToken } from "@flump/api-contract";
+import {
+  AccountSubtype,
+  HOUSEHOLD_INVITATION_TTL_HOURS,
+  HouseholdInvitationToken,
+  issuesFromZodError,
+  StoredAccountType,
+  UpdateHouseholdSharedAccountRequest,
+  Uuid,
+} from "@flump/api-contract";
 import type {
   AcceptHouseholdInvitationResponse,
   CreateHouseholdInvitationResponse,
@@ -7,10 +15,22 @@ import type {
   HouseholdJointSummaryItem,
   HouseholdJointSummaryResponse,
   HouseholdResponse,
+  HouseholdViewAccount,
+  HouseholdViewResponse,
+  UpdateHouseholdSharedAccountResponse,
   UpdateHouseholdSharingResponse,
 } from "@flump/api-contract";
-import { selectJointSummaryItems } from "@flump/finance-engine";
 import {
+  applyAccountShare,
+  buildHouseholdPicture,
+  profileFactsFromProfile,
+  resolveAccountOwnership,
+  selectHouseholdNetWorthSeries,
+  selectJointSummaryItems,
+} from "@flump/finance-engine";
+import type { RawAccount } from "@flump/finance-engine";
+import {
+  BadRequestException,
   ConflictException,
   GoneException,
   Injectable,
@@ -27,7 +47,8 @@ import { readName } from "../../security/name-cipher";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
 import { leaveHousehold } from "../privacy/household-leave";
 import { lockUserDataShared } from "../privacy/user-data-lock";
-import { jointSummarySourceUserIds } from "./household-visibility";
+import { householdVisibleAccounts, jointSummarySourceUserIds } from "./household-visibility";
+import type { HouseholdVisibleAccount } from "./household-visibility";
 
 /**
  * First key of the two-key advisory lock taken per person while their household state changes
@@ -59,6 +80,29 @@ const householdNotFound = () =>
     message: "You are not in a household.",
   });
 
+/**
+ * Not one of the caller's own accounts: the same answer for another person's account and for an id
+ * that does not exist, so it says nothing about anyone else's accounts (G3).
+ */
+const accountNotFound = () => new NotFoundException("Account not found");
+
+/**
+ * The share choice read with the contract's own body schema: anything but a real boolean is the
+ * 400 the contract interceptor gives, also given here so it holds with enforcement off. Never read
+ * as "stop sharing".
+ */
+function parseSharedChoice(shared: unknown): boolean {
+  const result = UpdateHouseholdSharedAccountRequest.shape.shared.safeParse(shared);
+  if (result.success) {
+    return result.data;
+  }
+  throw new BadRequestException({
+    code: "validation_failed",
+    message: "Request failed validation",
+    issues: issuesFromZodError(result.error).map((issue) => ({ ...issue, path: "body.shared" })),
+  });
+}
+
 /** The switch is off: the same answer as a route that does not exist. Defence in depth only. */
 const switchedOff = () => new NotFoundException("Not found");
 
@@ -79,6 +123,7 @@ const NameRow = z.object({ name: z.string().nullable() });
 const InviterRow = z.object({ inviter_user_id: z.string() });
 const IdRow = z.object({ id: z.string() });
 const SharingRow = z.object({ shares_joint_summary: z.boolean() });
+const OwnedRow = z.object({ owned: z.boolean() });
 const JointAccountRow = z.object({
   id: z.string(),
   user_id: z.string(),
@@ -90,11 +135,75 @@ const JointAccountRow = z.object({
 });
 
 const PG_UNIQUE_VIOLATION = "23505";
-const isUniqueViolation = (err: unknown): boolean =>
+const PG_FOREIGN_KEY_VIOLATION = "23503";
+const hasPgCode = (err: unknown, code: string): boolean =>
   typeof err === "object" &&
   err !== null &&
-  ((err as { code?: unknown }).code === PG_UNIQUE_VIOLATION ||
-    (err as { driverError?: { code?: unknown } }).driverError?.code === PG_UNIQUE_VIOLATION);
+  ((err as { code?: unknown }).code === code ||
+    (err as { driverError?: { code?: unknown } }).driverError?.code === code);
+const isUniqueViolation = (err: unknown): boolean => hasPgCode(err, PG_UNIQUE_VIOLATION);
+
+/**
+ * Shares one account. The INSERT itself checks that the account is the caller's own
+ * (`a.user_id = $1`) and that the caller is a member of the household it names, so no row for
+ * another person's account can be written. `owned` says whether the id is the caller's account at
+ * all; sharing an account already shared changes nothing.
+ */
+const SHARE_ACCOUNT_SQL = `
+  WITH own AS (
+    SELECT a."id" FROM "accounts" a WHERE a."id" = $2 AND a."user_id" = $1
+  ), ins AS (
+    INSERT INTO "household_shared_accounts" ("household_id", "account_id", "user_id")
+    SELECT v."household_id", a."id", a."user_id"
+    FROM "accounts" a
+    JOIN "household_members" v ON v."user_id" = a."user_id" AND v."household_id" = $3
+    WHERE a."id" = $2 AND a."user_id" = $1
+    ON CONFLICT ("household_id", "account_id") DO NOTHING
+    RETURNING 1
+  )
+  SELECT EXISTS (SELECT 1 FROM own) AS "owned"`;
+
+/** Stops sharing one account: only the caller's own share of their own account is deleted. */
+const UNSHARE_ACCOUNT_SQL = `
+  WITH own AS (
+    SELECT a."id" FROM "accounts" a WHERE a."id" = $2 AND a."user_id" = $1
+  ), del AS (
+    DELETE FROM "household_shared_accounts" s
+    WHERE s."account_id" = $2 AND s."user_id" = $1 AND s."account_id" IN (SELECT "id" FROM own)
+    RETURNING 1
+  )
+  SELECT EXISTS (SELECT 1 FROM own) AS "owned"`;
+
+/** A stored subtype the contract knows, else null. */
+const knownSubtype = (stored: string | null): HouseholdViewAccount["accountSubtype"] => {
+  const parsed = AccountSubtype.safeParse(stored);
+  return parsed.success ? parsed.data : null;
+};
+
+/** No profile is shared into the household view, so the picture's take-home stays unknown. */
+const NO_SHARED_PROFILE = profileFactsFromProfile(null);
+
+/** A visible account as the engine reads it: the stored fields only. */
+const toRawAccount = (a: HouseholdVisibleAccount): RawAccount => ({
+  id: a.id,
+  name: a.name,
+  type: a.type,
+  accountSubtype: a.accountSubtype,
+  linkedAccountId: a.linkedAccountId,
+  repaymentType:
+    a.repaymentType === "interest-only" || a.repaymentType === "repayment" ? a.repaymentType : null,
+  balance: a.balance,
+  interestRate: a.interestRate,
+  monthlyContribution: a.monthlyContribution,
+  creditLimit: a.creditLimit,
+  promoZeroPercentUntil: a.promoZeroPercentUntil,
+  termMonths: a.termMonths,
+  fixedRateEndDate: a.fixedRateEndDate,
+  currency: a.currency,
+  isCurrent: a.isCurrent,
+  ownership: a.ownership,
+  sharePercent: a.sharePercent,
+});
 
 /**
  * Households for couples (E34 C3), behind the household switch. Two equal people, no administrator:
@@ -486,6 +595,137 @@ export class HouseholdService {
     );
     return {
       items: items.map((i) => ({ ...i, type: i.type as HouseholdJointSummaryItem["type"] })),
+    };
+  }
+
+  /**
+   * Share one of the caller's own accounts with their household, or stop (E34 C4). Only the owner
+   * can (G2): another person's account and an id that does not exist get the same 404. 404
+   * `household_not_found` when the caller is in no household. The household row is held (FOR KEY
+   * SHARE) while the share is written, so the other member leaving waits for this to commit and
+   * then removes the share with the household. Nothing is logged or told to the other member (G4).
+   */
+  async updateSharedAccount(
+    userId: string,
+    accountId: unknown,
+    sharedInput: unknown,
+  ): Promise<UpdateHouseholdSharedAccountResponse> {
+    this.assertEnabled();
+    const shared = parseSharedChoice(sharedInput);
+    const parsedId = Uuid.safeParse(accountId);
+    if (!parsedId.success) {
+      throw accountNotFound();
+    }
+    const id = parsedId.data;
+    let outcome: "done" | "no-household" | "not-found";
+    try {
+      outcome = await this.dataSource.transaction(async (m) => {
+        await lockUserDataShared(m, userId);
+        const households = parseRows(
+          "household.shared-accounts.household",
+          IdRow,
+          await m.query(
+            `SELECT h."id" FROM "households" h
+             JOIN "household_members" v ON v."household_id" = h."id"
+             WHERE v."user_id" = $1
+             FOR KEY SHARE OF h`,
+            [userId],
+          ),
+        );
+        const householdId = households[0]?.id;
+        if (!householdId) {
+          return "no-household";
+        }
+        const rows = parseRows(
+          "household.shared-accounts.write",
+          OwnedRow,
+          shared
+            ? await m.query(SHARE_ACCOUNT_SQL, [userId, id, householdId])
+            : await m.query(UNSHARE_ACCOUNT_SQL, [userId, id]),
+        );
+        return rows[0]?.owned === true ? "done" : "not-found";
+      });
+    } catch (error) {
+      // The account was deleted between the check and the insert: it is no longer the caller's.
+      if (hasPgCode(error, PG_FOREIGN_KEY_VIOLATION)) {
+        throw accountNotFound();
+      }
+      throw error;
+    }
+    if (outcome === "no-household") {
+      throw householdNotFound();
+    }
+    if (outcome === "not-found") {
+      throw accountNotFound();
+    }
+    return { accountId: id, shared };
+  }
+
+  /**
+   * The household view (E34 C4): the accounts each member shares, the caller's and the other
+   * member's, and the household net worth over them (buildHouseholdPicture, each person's shared
+   * rows as one side). What may be read is decided by householdVisibleAccounts alone; nothing about
+   * an account that is not shared is read or returned (G3). No link between two copies of one joint
+   * account is stored yet, so each copy counts at its owner's share. 404 `household_not_found`
+   * when the caller is in no household.
+   */
+  async view(userId: string): Promise<HouseholdViewResponse> {
+    this.assertEnabled();
+    const visible = await householdVisibleAccounts(this.dataSource.manager, userId);
+    if (!visible) {
+      throw householdNotFound();
+    }
+    // E36 H4: raw SQL skips the entity subscriber, so decrypt here.
+    const accounts = visible.accounts.map((a) => ({
+      ...a,
+      name: readName("accounts", "name", a.id, a.name) ?? "",
+    }));
+    const rowsOf = (who: "you" | "other") =>
+      accounts.filter((a) => a.addedBy === who).map(toRawAccount);
+    const picture = buildHouseholdPicture({
+      a: { profile: NO_SHARED_PROFILE, accounts: rowsOf("you") },
+      b: { profile: NO_SHARED_PROFILE, accounts: rowsOf("other") },
+    });
+    const historyOf = (who: "you" | "other") =>
+      accounts
+        .filter((a) => a.addedBy === who)
+        .map((a) => ({ ...toRawAccount(a), history: a.history }));
+    const netWorthHistory = selectHouseholdNetWorthSeries({
+      a: historyOf("you"),
+      b: historyOf("other"),
+    });
+    const items: Array<HouseholdViewAccount> = accounts.map((a) => {
+      const raw = toRawAccount(a);
+      const ownership = resolveAccountOwnership(raw);
+      return {
+        accountId: a.addedBy === "you" ? a.id : null,
+        name: a.name,
+        // The database's type check keeps every stored type in the contract's list.
+        type: StoredAccountType.parse(a.type),
+        // A subtype the contract does not know is shown as none rather than failing the view.
+        accountSubtype: knownSubtype(a.accountSubtype),
+        ownership,
+        wholeBalance: a.balance,
+        myShare:
+          a.addedBy === "you" && ownership === "joint" ? applyAccountShare(a.balance, raw) : null,
+        addedBy: a.addedBy,
+        history: a.history,
+      };
+    });
+    items.sort(
+      (x, y) =>
+        x.name.localeCompare(y.name, "en-GB") ||
+        x.addedBy.localeCompare(y.addedBy) ||
+        x.wholeBalance - y.wholeBalance,
+    );
+    return {
+      accounts: items,
+      netWorth: {
+        netWorth: picture.netWorth.netWorth,
+        totalAssets: picture.netWorth.totalAssets,
+        totalLiabilities: picture.netWorth.totalLiabilities,
+      },
+      netWorthHistory,
     };
   }
 }

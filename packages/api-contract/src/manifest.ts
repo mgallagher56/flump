@@ -64,6 +64,9 @@ import {
   HouseholdJointSummaryResponse,
   HouseholdResponse,
   LeaveHouseholdRequest,
+  HouseholdViewResponse,
+  UpdateHouseholdSharedAccountRequest,
+  UpdateHouseholdSharedAccountResponse,
   UpdateHouseholdSharingRequest,
   UpdateHouseholdSharingResponse,
 } from "./domains/household.js";
@@ -1380,7 +1383,7 @@ export const routes = {
   /**
    * Households (E34 C3). Behind the server's household switch, off by default everywhere: with it
    * off every route here answers like an unknown route. No route removes the other person, changes
-   * their settings or reads anything of theirs except the joint accounts they chose to share.
+   * their settings or reads anything of theirs except the accounts they chose to share.
    */
   household: {
     get: defineRoute({
@@ -1471,6 +1474,31 @@ export const routes = {
       feature: "household",
       group: "household",
       response: HouseholdJointSummaryResponse,
+    }),
+    /**
+     * Share one of the caller's own accounts with the household, or stop (E34 C4). Changing what
+     * you share carries no flag, like the sharing switch. Anyone else's id is 404 like a missing id.
+     */
+    updateSharedAccount: defineRoute({
+      id: "household.updateSharedAccount",
+      method: "POST",
+      path: "household/shared-accounts",
+      auth: "user",
+      ownership: "user",
+      body: UpdateHouseholdSharedAccountRequest,
+      group: "household",
+      response: UpdateHouseholdSharedAccountResponse,
+    }),
+    /** The household view: shared accounts of both members and net worth over them (E34 C4). */
+    view: defineRoute({
+      id: "household.view",
+      method: "GET",
+      path: "household/view",
+      auth: "user",
+      ownership: "user",
+      feature: "household",
+      group: "household",
+      response: HouseholdViewResponse,
     }),
   },
   workspace: {

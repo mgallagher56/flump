@@ -55,8 +55,16 @@ export const loader = async (args: LoaderFunctionArgs) => {
     const plusOnRead = loadRootFeatures(accessToken, args.request.signal).then((features) =>
       isFeatureOn(features, "plus"),
     );
-    // The accounts only decide which net worth choices are offered. If they cannot be read the
-    // page still loads and offers both (null: unknown is not "no").
+    // The accounts decide which net worth choices are offered and list the person's own accounts
+    // in Settings -> Household -> "What I share". If they cannot be read the page still loads.
+    const ownAccountsRead = backendFetchAll("/accounts", {
+      accessToken,
+      signal: args.request.signal,
+      schema: AccountListResponse,
+    }).then(
+      (accounts) => accounts,
+      (): null => null,
+    );
     const [userProfile, accountEmail, netWorthChoices, isBetaAdmin, household, plan, adminPlus] =
       await Promise.all([
         backendFetch("/user-profile", {
@@ -76,18 +84,15 @@ export const loader = async (args: LoaderFunctionArgs) => {
               (res): string | null => res.email ?? null,
               (): null => null,
             ),
-        backendFetchAll("/accounts", {
-          accessToken,
-          signal: args.request.signal,
-          schema: AccountListResponse,
-        }).then(
-          (accounts): NetWorthChoicesAvailable | null => netWorthChoicesAvailable(accounts),
-          (): null => null,
+        ownAccountsRead.then((accounts): NetWorthChoicesAvailable | null =>
+          accounts ? netWorthChoicesAvailable(accounts) : null,
         ),
         isBetaAdminRead,
-        // Households (E34 C3): the tab exists only when the backend answers. With its switch off it
-        // answers 404, and any failure counts the same: null, no tab (fail closed).
-        loadHouseholdSettings(accessToken, args.request.signal),
+        // Households (E34 C3 and C4): the tab exists only when the backend answers. With its switch
+        // off it answers 404, and any failure counts the same: null, no tab (fail closed).
+        ownAccountsRead.then((accounts) =>
+          loadHouseholdSettings(accessToken, args.request.signal, accounts),
+        ),
         // Flump Plus (rollout area `plus`): the plan section's entitlement, read only while the area
         // is on. Undefined: no section. Null: the section says the plan could not be loaded.
         plusOnRead.then((plusOn) =>

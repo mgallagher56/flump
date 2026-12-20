@@ -1,9 +1,13 @@
 import { callBackend } from "@flump/api-client";
 import {
+  AccountOwnership,
   CreateHouseholdInvitationResponse,
   HouseholdDoneResponse,
   HouseholdJointSummaryResponse,
   HouseholdResponse,
+  HouseholdViewResponse,
+  StoredAccountType,
+  UpdateHouseholdSharedAccountResponse,
   UpdateHouseholdSharingResponse,
 } from "@flump/api-contract";
 import { data } from "react-router";
@@ -15,7 +19,13 @@ import { BackendError } from "~/services/backend-error";
 import { withClientIpHeaders } from "~/services/client-ip.server";
 import { actionErrorResponse } from "~/services/route-error.server";
 import { ALREADY_IN_HOUSEHOLD_MESSAGE, HOUSEHOLD_INTENT } from "./household";
-import type { HouseholdActionData, HouseholdIntent, HouseholdSettingsData } from "./household";
+import type {
+  HouseholdActionData,
+  HouseholdIntent,
+  HouseholdPageViewData,
+  HouseholdSettingsData,
+  HouseholdShareableAccount,
+} from "./household";
 
 export const isBackendStatus = (error: unknown, status: number, code?: string): boolean =>
   error instanceof BackendError &&
@@ -54,14 +64,43 @@ export async function householdSwitchOn(signal?: AbortSignal): Promise<boolean> 
   }
 }
 
+export interface OwnAccountRow {
+  id: string;
+  name: string;
+  type: string;
+  ownership?: string | null;
+  balance?: number | string | null;
+}
+
+const toShareableAccounts = (
+  ownAccounts: ReadonlyArray<OwnAccountRow>,
+  sharedIds: ReadonlySet<string>,
+): Array<HouseholdShareableAccount> =>
+  ownAccounts
+    .map((account) => {
+      const parsedType = StoredAccountType.safeParse(account.type);
+      const parsedOwnership = AccountOwnership.safeParse(account.ownership ?? "sole");
+      return {
+        id: account.id,
+        name: account.name,
+        type: parsedType.success ? parsedType.data : "Current",
+        ownership: parsedOwnership.success ? parsedOwnership.data : "sole",
+        balance: Number(account.balance ?? 0),
+        shared: sharedIds.has(account.id),
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
+
 /**
  * The settings loader's household probe. Null for a 404 (the switch is off) and for any other
  * failure too, so the tab never appears unless the backend answered (fail closed). The joint
- * summary is read only for someone in a household; if it fails the tab still shows, without it.
+ * summary and per-account share state are read only for someone in a household; if either fails
+ * the tab still shows, without it.
  */
 export async function loadHouseholdSettings(
   accessToken: string,
   signal?: AbortSignal,
+  ownAccounts?: ReadonlyArray<OwnAccountRow> | null,
 ): Promise<HouseholdSettingsData | null> {
   let state: HouseholdResponse;
   try {
@@ -70,17 +109,70 @@ export async function loadHouseholdSettings(
     return null;
   }
   if (!state.household) {
-    return { state, jointSummary: null };
+    return { state, jointSummary: null, shareableAccounts: null };
   }
-  const jointSummary = await backendFetch("/household/joint-summary", {
+  const [jointSummary, view] = await Promise.all([
+    backendFetch("/household/joint-summary", {
+      accessToken,
+      signal,
+      schema: HouseholdJointSummaryResponse,
+    }).then(
+      (summary) => summary.items,
+      (): null => null,
+    ),
+    backendFetch("/household/view", {
+      accessToken,
+      signal,
+      schema: HouseholdViewResponse,
+    }).then(
+      (result) => result,
+      (): null => null,
+    ),
+  ]);
+  const shareableAccounts =
+    view && ownAccounts
+      ? toShareableAccounts(
+          ownAccounts,
+          new Set(
+            view.accounts.flatMap((a) =>
+              a.addedBy === "you" && a.accountId !== null ? [a.accountId] : [],
+            ),
+          ),
+        )
+      : null;
+  return { state, jointSummary, shareableAccounts };
+}
+
+/**
+ * Loads the household view for the Me / Household switch on Dashboard, Accounts and History (E34
+ * C4). Null when the household switch is off (404), the user is not in a household, or the probe
+ * fails (fail closed). When the person is in a household, reads GET /household/view only.
+ */
+export async function loadHouseholdPageView(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<HouseholdPageViewData | null> {
+  let state: HouseholdResponse;
+  try {
+    state = await backendFetch("/household", { accessToken, signal, schema: HouseholdResponse });
+  } catch {
+    return null;
+  }
+  if (!state.household) {
+    return null;
+  }
+  const view = await backendFetch("/household/view", {
     accessToken,
     signal,
-    schema: HouseholdJointSummaryResponse,
+    schema: HouseholdViewResponse,
   }).then(
-    (summary) => summary.items,
+    (result) => result,
     (): null => null,
   );
-  return { state, jointSummary };
+  return {
+    withName: state.household.withName,
+    view,
+  };
 }
 
 /** The household intents of the settings route action. */
@@ -123,6 +215,21 @@ export async function householdAction(
         schema: HouseholdDoneResponse,
       });
       return data<HouseholdActionData>({ intent, success: true });
+    }
+    if (intent === HOUSEHOLD_INTENT.shareAccount) {
+      const accountId = String(form.get("accountId") ?? "");
+      const saved = await backendFetch("/household/shared-accounts", {
+        accessToken,
+        method: "POST",
+        body: { accountId, shared: form.get("shared") === "true" },
+        idempotencyKey: false,
+        schema: UpdateHouseholdSharedAccountResponse,
+      });
+      return data<HouseholdActionData>({
+        intent,
+        accountId: saved.accountId,
+        shared: saved.shared,
+      });
     }
     const saved = await backendFetch("/household/sharing", {
       accessToken,

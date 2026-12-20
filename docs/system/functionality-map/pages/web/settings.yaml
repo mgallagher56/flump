@@ -81,6 +81,11 @@ sections:
 
   - id: household-what-i-share
     component: apps/web/app/features/household/components/WhatIShareSection/WhatIShareSection.tsx
+    facts_read:
+      - account-name
+      - account-type
+      - account-balance
+      - ownership-share
 
   - id: household-joint-summary
     component: apps/web/app/features/household/components/JointSummaryList/JointSummaryList.tsx

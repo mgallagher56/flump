@@ -1,42 +1,125 @@
 import { Eye } from "@flump/icons/web";
-import { Card, InlineAlert, PageSection, Switch } from "@repo/ui";
+import { Card, InlineAlert, Money, PageSection, Switch } from "@repo/ui";
 import type { FC } from "react";
-import { shareStack } from "./WhatIShareSection.styles";
+import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
+import type { HouseholdShareableAccount } from "../../household";
+import {
+  shareBalance,
+  shareDivider,
+  shareHeading,
+  shareItem,
+  shareList,
+  shareMeta,
+  shareNote,
+  shareStack,
+} from "./WhatIShareSection.styles";
 
 export const SHARE_SWITCH_LABEL =
   "Show the accounts I have marked joint in the household summary: name, type and whole balance.";
 
+const PENSION_SEPARATE_NOTE =
+  "Pensions are always individual. Shared pensions appear side by side in the household view, never merged.";
+
 export interface WhatIShareSectionProps {
-  /** The person's own choice. Off by default, and nothing is shared until they turn it on. */
+  /** The person's own choice for the C3 joint summary. Off by default. */
   sharesJointSummary: boolean;
+  /** The person's own accounts with their C4 share switch state. Null when unreadable. */
+  accounts?: ReadonlyArray<HouseholdShareableAccount> | null;
   pending: boolean;
+  /** True while a per-account share change is being saved. */
+  accountPending?: boolean;
   error: string | null;
   onChange: (sharesJointSummary: boolean) => void;
+  onAccountShareChange?: (accountId: string, shared: boolean) => void;
 }
 
-/** What I share (E34 C3): one switch, the person's own, for their joint accounts only. */
+/**
+ * What I share (E34 C3 and C4): the person's own accounts, each with a share switch (off by
+ * default, pensions included), plus the joint-summary switch. Only the account's owner can share
+ * it (G2); stopping sharing takes effect at once with no notice to the other person (G5).
+ */
 export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
   sharesJointSummary,
+  accounts,
   pending,
+  accountPending = false,
   error,
   onChange,
-}) => (
-  <PageSection
-    description="Nothing is shared until you choose it here. Nothing else of yours is shared."
-    icon={Eye}
-    id="household-what-i-share"
-    title="What I share"
-    tone="neutral"
-  >
-    <Card grain="standard" className={shareStack()}>
-      <Switch
-        checked={sharesJointSummary}
-        disabled={pending}
-        id="household-share-joint-summary"
-        label={SHARE_SWITCH_LABEL}
-        onChange={(event) => onChange(event.currentTarget.checked)}
-      />
-      {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
-    </Card>
-  </PageSection>
-);
+  onAccountShareChange,
+}) => {
+  const hasPension =
+    accounts !== null && accounts !== undefined && accounts.some((a) => a.type === "Pension");
+
+  return (
+    <PageSection
+      description="Nothing is shared until you choose it here. Nothing else of yours is shared."
+      icon={Eye}
+      id="household-what-i-share"
+      title="What I share"
+      tone="neutral"
+    >
+      <Card grain="standard" className={shareStack()}>
+        {accounts === null ? (
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
+          <p className={shareNote()} role="status">
+            We could not load your accounts. Reload the page to try again.
+          </p>
+        ) : accounts !== undefined ? (
+          accounts.length === 0 ? (
+            <p className={shareNote()}>You have no accounts to share yet.</p>
+          ) : (
+            <>
+              <p className={shareHeading()}>Your accounts</p>
+              <ul aria-label="Accounts you can share" className={shareList()}>
+                {accounts.map((account) => {
+                  const typeLabel = TYPE_LABEL[account.type] ?? account.type;
+                  const metaLabel =
+                    account.ownership === "joint" ? `${typeLabel}, joint` : typeLabel;
+                  return (
+                    <li className={shareItem()} key={account.id}>
+                      <Switch
+                        aria-label={`Share ${account.name}`}
+                        checked={account.shared}
+                        disabled={accountPending || !onAccountShareChange}
+                        hint={
+                          <span className={shareMeta()}>
+                            <span>{metaLabel}</span>
+                            <span aria-hidden="true">·</span>
+                            <Money
+                              className={shareBalance()}
+                              fractionDigits={2}
+                              size="sm"
+                              value={account.balance}
+                            />
+                          </span>
+                        }
+                        id={`household-share-account-${account.id}`}
+                        label={account.name}
+                        onChange={(event) =>
+                          onAccountShareChange?.(account.id, event.currentTarget.checked)
+                        }
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+              {hasPension ? <p className={shareNote()}>{PENSION_SEPARATE_NOTE}</p> : null}
+            </>
+          )
+        ) : null}
+
+        <div className={accounts !== undefined ? shareDivider() : undefined}>
+          <Switch
+            checked={sharesJointSummary}
+            disabled={pending}
+            id="household-share-joint-summary"
+            label={SHARE_SWITCH_LABEL}
+            onChange={(event) => onChange(event.currentTarget.checked)}
+          />
+        </div>
+
+        {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
+      </Card>
+    </PageSection>
+  );
+};

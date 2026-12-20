@@ -40,6 +40,7 @@ import { ROUTE_MATRIX } from "./matrix";
 import {
   bootAuthzHarness,
   expectProbeRejected,
+  MISSING_ID,
   sansRequestId,
   truncateAll,
   USER_A,
@@ -95,6 +96,13 @@ const ROUTES: Array<RouteCase> = [
   },
   { key: "POST /household/leave", method: "post", path: "/household/leave", body: {} },
   { key: "GET /household/joint-summary", method: "get", path: "/household/joint-summary" },
+  {
+    key: "POST /household/shared-accounts",
+    method: "post",
+    path: "/household/shared-accounts",
+    body: { accountId: MISSING_ID, shared: true },
+  },
+  { key: "GET /household/view", method: "get", path: "/household/view" },
 ];
 
 /** Headers that differ per request (ids, timing) and so are not compared. */
@@ -220,6 +228,20 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
     return { id, token: await h.signIn(id) };
   };
 
+  const shares = (): Promise<Array<{ account_id: string; user_id: string }>> =>
+    h.dataSource.query(
+      `SELECT account_id, user_id FROM household_shared_accounts ORDER BY user_id, account_id`,
+    );
+  const shareAccount = (token: string, accountId: string, shared = true) =>
+    h.call("post", "/household/shared-accounts", token, { accountId, shared });
+  const view = (token: string) => h.call("get", "/household/view", token);
+  const addMonth = (accountId: string, userId: string, month: number, value: number) =>
+    h.dataSource.query(
+      `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
+       VALUES ($1, $2, 2026, $3, $4, make_date(2026, $3, 15), 'manual')`,
+      [accountId, userId, month, value],
+    );
+
   describe("with the switch off, every route is an unknown route", () => {
     it.each(ROUTES.flatMap((r) => ["", "/v1"].map((prefix) => [r.key, prefix, r] as const)))(
       "%s (prefix '%s'): signed in and signed out, identical to an unknown route",
@@ -267,6 +289,10 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       await expect(service.leave(USER_A)).rejects.toMatchObject({ status: 404 });
       await expect(service.cancelInvitation(USER_A)).rejects.toMatchObject({ status: 404 });
       await expect(service.jointSummary(USER_A)).rejects.toMatchObject({ status: 404 });
+      await expect(service.updateSharedAccount(USER_A, MISSING_ID, true)).rejects.toMatchObject({
+        status: 404,
+      });
+      await expect(service.view(USER_A)).rejects.toMatchObject({ status: 404 });
       expect(await tables()).toEqual({ households: 0, members: 0, invitations: 1 });
     });
 
@@ -590,6 +616,14 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       expectProbeRejected(
         await h.call("post", "/household/leave", h.tokens.b, { id: "x", userId: USER_A }),
       );
+      expectProbeRejected(
+        await h.call("post", "/household/shared-accounts", h.tokens.b, {
+          accountId: MISSING_ID,
+          shared: true,
+          id: "x",
+          userId: USER_A,
+        }),
+      );
       expect(await tables()).toEqual({ households: 0, members: 0, invitations: 0 });
     });
 
@@ -699,6 +733,219 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       expect(notSharing.body).toEqual({
         items: [{ name: "B bills", type: "Current", wholeBalance: 70, addedBy: "you" }],
       });
+    });
+
+    it("POST /household/shared-accounts: the caller's own account is shared, off by default (G2)", async () => {
+      const mine = await addAccount(USER_A, { name: "A pension", type: "Pension", balance: 900 });
+      await joinAandB();
+      expect(await shares()).toEqual([]);
+      for (let i = 0; i < 2; i++) {
+        const res = await shareAccount(h.tokens.a, mine.id);
+        expect(res.status).toBe(200);
+        expect(res.body).toEqual({ accountId: mine.id, shared: true });
+      }
+      expect(await shares()).toEqual([{ account_id: mine.id, user_id: USER_A }]);
+      const off = await shareAccount(h.tokens.a, mine.id, false);
+      expect(off.status).toBe(200);
+      expect(off.body).toEqual({ accountId: mine.id, shared: false });
+      expect(await shares()).toEqual([]);
+      // Someone in no household: the household 404, nothing written.
+      const outsider = await thirdPerson();
+      const theirs = await addAccount(outsider.id, { name: "C saver" });
+      const res = await shareAccount(outsider.token, theirs.id);
+      expect(res.status).toBe(404);
+      expect(res.body.code).toBe("household_not_found");
+      expect(await shares()).toEqual([]);
+    });
+
+    it("another person's account id gets the missing-id 404 and nothing is inserted (G2, G6)", async () => {
+      const bAccount = await addAccount(USER_B, { name: "B savings", balance: 5000 });
+      const outsider = await thirdPerson();
+      const cAccount = await addAccount(outsider.id, { name: "C savings", balance: 6000 });
+      await joinAandB();
+      const missing = await shareAccount(h.tokens.a, MISSING_ID);
+      expect(missing.status).toBe(404);
+      for (const id of [bAccount.id, cAccount.id]) {
+        for (const shared of [true, false]) {
+          const res = await shareAccount(h.tokens.a, id, shared);
+          expect(res.status, `${id} ${shared}`).toBe(404);
+          expect(sansRequestId(res.body)).toEqual(sansRequestId(missing.body));
+        }
+      }
+      expect(await shares()).toEqual([]);
+      // B's own share stays when A tries to unshare it.
+      expect((await shareAccount(h.tokens.b, bAccount.id)).status).toBe(200);
+      expect((await shareAccount(h.tokens.a, bAccount.id, false)).status).toBe(404);
+      expect(await shares()).toEqual([{ account_id: bAccount.id, user_id: USER_B }]);
+      ran("POST /household/shared-accounts");
+    });
+
+    it("GET /household/view: only shared accounts, never an unshared one (G3)", async () => {
+      const aShared = await addAccount(USER_A, { name: "A shared", type: "Current", balance: 100 });
+      const aSecret = await addAccount(USER_A, {
+        name: "A secret",
+        type: "Saving",
+        balance: 4321.09,
+        ownership: "joint",
+      });
+      const bShared = await addAccount(USER_B, {
+        name: "B shared",
+        type: "Credit Card",
+        balance: -40,
+      });
+      const bSecret = await addAccount(USER_B, {
+        name: "B secret",
+        type: "Saving",
+        balance: 777.77,
+        ownership: "joint",
+      });
+      await addMonth(bShared.id, USER_B, 10, -25);
+      await addMonth(bShared.id, USER_B, 11, -40);
+      await addMonth(bSecret.id, USER_B, 11, 777.77);
+      await joinAandB();
+      // C3's summary switch on for both does not put anything into the view.
+      await share(h.tokens.a, true);
+      await share(h.tokens.b, true);
+      expect((await view(h.tokens.a)).body.accounts).toEqual([]);
+      await shareAccount(h.tokens.a, aShared.id);
+      await shareAccount(h.tokens.b, bShared.id);
+      const fromA = await view(h.tokens.a);
+      expect(fromA.status).toBe(200);
+      expect(fromA.body).toEqual({
+        accounts: [
+          {
+            accountId: aShared.id,
+            name: "A shared",
+            type: "Current",
+            accountSubtype: null,
+            ownership: "sole",
+            wholeBalance: 100,
+            myShare: null,
+            addedBy: "you",
+            history: [],
+          },
+          {
+            accountId: null,
+            name: "B shared",
+            type: "Credit Card",
+            accountSubtype: null,
+            ownership: "sole",
+            wholeBalance: -40,
+            myShare: null,
+            addedBy: "other",
+            history: [
+              { year: 2026, month: 10, value: -25 },
+              { year: 2026, month: 11, value: -40 },
+            ],
+          },
+        ],
+        // By hand: assets 100.00 (A shared); liabilities 40.00 (B's card); 100.00 - 40.00 = 60.00.
+        netWorth: { netWorth: 60, totalAssets: 100, totalLiabilities: 40 },
+        // By hand: only B's card has saved months (Oct -25, Nov -40); A shared has none, so it is
+        // left out of both months. Oct: owed 25.00, assets 0, 0 - 25.00 = -25.00. Nov: owed 40.00,
+        // 0 - 40.00 = -40.00. B saved a value in each month, so neither is all carried. B's
+        // unshared Nov 777.77 is not counted.
+        netWorthHistory: [
+          {
+            month: "2026-10",
+            netWorth: -25,
+            totalAssets: 0,
+            totalLiabilities: 25,
+            allCarried: false,
+          },
+          {
+            month: "2026-11",
+            netWorth: -40,
+            totalAssets: 0,
+            totalLiabilities: 40,
+            allCarried: false,
+          },
+        ],
+      });
+      const text = JSON.stringify(fromA.body);
+      for (const hidden of ["B secret", "777.77", bSecret.id, bShared.id, USER_B]) {
+        expect(text).not.toContain(hidden);
+      }
+      const fromB = await view(h.tokens.b);
+      expect(JSON.stringify(fromB.body)).not.toMatch(/A secret|4321\.09/);
+      expect(JSON.stringify(fromB.body)).not.toContain(aSecret.id);
+      expect(fromB.body.netWorth).toEqual(fromA.body.netWorth);
+      // B having an unshared account reads the same to A as B having none.
+      await h.dataSource.getRepository(Account).delete({ id: bSecret.id });
+      expect((await view(h.tokens.a)).body).toEqual(fromA.body);
+      // Someone outside the household: the household 404.
+      const outside = await view((await thirdPerson()).token);
+      expect(outside.status).toBe(404);
+      expect(outside.body.code).toBe("household_not_found");
+      ran("GET /household/view");
+    });
+
+    it("the view rechecks membership and ownership: a share row cannot leak another's account", async () => {
+      const outsider = await thirdPerson();
+      const cAccount = await addAccount(outsider.id, { name: "C private", balance: 999 });
+      const bAccount = await addAccount(USER_B, { name: "B private", balance: 888 });
+      await joinAandB();
+      const [{ household_id: householdId }] = await h.dataSource.query(
+        `SELECT household_id FROM household_members WHERE user_id = $1`,
+        [USER_A],
+      );
+      // Rows the service never writes: a non-member's account, and B named as the sharer of C's.
+      await h.dataSource.query(
+        `INSERT INTO household_shared_accounts (household_id, account_id, user_id)
+         VALUES ($1, $2, $3)`,
+        [householdId, cAccount.id, outsider.id],
+      );
+      await h.dataSource.query(
+        `INSERT INTO household_shared_accounts (household_id, account_id, user_id)
+         VALUES ($1, $2, $3)`,
+        [householdId, bAccount.id, USER_A],
+      );
+      for (const token of [h.tokens.a, h.tokens.b]) {
+        const res = await view(token);
+        expect(res.status).toBe(200);
+        expect(res.body.accounts).toEqual([]);
+        expect(JSON.stringify(res.body)).not.toMatch(/C private|B private|999|888/);
+      }
+    });
+
+    it("after leaving, every share is gone and a new household starts with nothing shared (G5, G8)", async () => {
+      const aAccount = await addAccount(USER_A, { name: "A bills" });
+      const bAccount = await addAccount(USER_B, { name: "B bills" });
+      await joinAandB();
+      await shareAccount(h.tokens.a, aAccount.id);
+      await shareAccount(h.tokens.b, bAccount.id);
+      expect(await shares()).toHaveLength(2);
+      const aBefore = await accountsOf(USER_A);
+      expect((await h.call("post", "/household/leave", h.tokens.b, {})).status).toBe(200);
+      expect(await shares()).toEqual([]);
+      expect(await accountsOf(USER_A)).toEqual(aBefore);
+      expect((await view(h.tokens.a)).status).toBe(404);
+      await joinAandB();
+      for (const token of [h.tokens.a, h.tokens.b]) {
+        expect((await view(token)).body).toEqual({
+          accounts: [],
+          netWorth: { netWorth: 0, totalAssets: 0, totalLiabilities: 0 },
+          netWorthHistory: [],
+        });
+      }
+    });
+
+    it("erasure removes the person's shares and the other member's with the household (G7)", async () => {
+      const inviter = await thirdPerson();
+      const cAccount = await addAccount(inviter.id, { name: "C bills" });
+      const bAccount = await addAccount(USER_B, { name: "B bills" });
+      const link = await createLink(inviter.token);
+      expect((await accept(h.tokens.b, link.token)).status).toBe(200);
+      await shareAccount(inviter.token, cAccount.id);
+      await shareAccount(h.tokens.b, bAccount.id);
+      expect(await shares()).toHaveLength(2);
+      const bBefore = await accountsOf(USER_B);
+      const del = await h.call("delete", "/user-profile", inviter.token, {
+        confirmation: "DELETE",
+      });
+      expect(del.status).toBe(200);
+      expect(await shares()).toEqual([]);
+      expect(await accountsOf(USER_B)).toEqual(bBefore);
     });
 
     it("leaving: at once and alone, nothing of the other changes, no call out (G4, G5, G7)", async () => {

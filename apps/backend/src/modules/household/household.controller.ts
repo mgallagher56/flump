@@ -6,6 +6,9 @@ import type {
   HouseholdInvitationTokenRequest,
   HouseholdJointSummaryResponse,
   HouseholdResponse,
+  HouseholdViewResponse,
+  UpdateHouseholdSharedAccountRequest,
+  UpdateHouseholdSharedAccountResponse,
   UpdateHouseholdSharingRequest,
   UpdateHouseholdSharingResponse,
 } from "@flump/api-contract";
@@ -86,5 +89,24 @@ export class HouseholdController {
   @HttpCode(200)
   jointSummary(@Req() req: AuthenticatedRequest): Promise<HouseholdJointSummaryResponse> {
     return this.households.jointSummary(req.user.id);
+  }
+
+  /**
+   * The caller's own account only: anyone else's id is the same 404 as a missing one (G2). The body
+   * goes to the service as sent; a `shared` that is not a boolean is a 400 there, never an unshare.
+   */
+  @Post("shared-accounts")
+  @HttpCode(200)
+  updateSharedAccount(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: UpdateHouseholdSharedAccountRequest,
+  ): Promise<UpdateHouseholdSharedAccountResponse> {
+    return this.households.updateSharedAccount(req.user.id, body?.accountId, body?.shared);
+  }
+
+  @Get("view")
+  @HttpCode(200)
+  view(@Req() req: AuthenticatedRequest): Promise<HouseholdViewResponse> {
+    return this.households.view(req.user.id);
   }
 }
