@@ -1,4 +1,5 @@
 import { cva } from "../../../styled-system/css";
+import { modalEnterTiming, modalExitTiming, modalOverlayMotion } from "../Dialog/Dialog.styles";
 
 export const sheetOverlayRecipe = cva({
   base: {
@@ -7,11 +8,7 @@ export const sheetOverlayRecipe = cva({
     backgroundColor: "surface.scrim",
     // Same layer as Dialog: above MobileBottomBar (80) and the nav drawer (90/100).
     zIndex: 200,
-    _motionSafe: {
-      animationName: "fadeIn",
-      animationDuration: "base",
-      animationTimingFunction: "enter",
-    },
+    _motionSafe: modalOverlayMotion,
   },
 });
 
@@ -51,17 +48,15 @@ export const sheetContentRecipe = cva({
     // Keyboard open: the whole sheet scrolls, header and buttons with the fields, so the fields get
     // the little height left above the keyboard (useVisualViewportInset sets the attribute).
     "html[data-keyboard-open] &": { overflowY: "auto", overscrollBehavior: "contain" },
-    _motionSafe: {
-      // Solid as it slides: a fade let the page show through the sheet while it moved.
-      animationName: "sheetUp",
-      animationDuration: "base",
-      animationTimingFunction: "enter",
-    },
+    // Solid as it slides: a fade let the page show through the sheet while it moved. The keyframe
+    // names are per side below.
+    _motionSafe: { ...modalEnterTiming, _closed: modalExitTiming },
   },
   variants: {
     side: {
       // Bottom at every width; from md it is a centred sheet.
       bottom: {
+        _motionSafe: { animationName: "sheetUp", _closed: { animationName: "sheetDown" } },
         md: {
           // No transform: the enter animation owns it.
           left: "0",
@@ -89,9 +84,12 @@ export const sheetContentRecipe = cva({
           paddingLeft: "7",
           paddingRight: "max({spacing.7}, env(safe-area-inset-right, 0px))",
           paddingBottom: "calc({spacing.7} + env(safe-area-inset-bottom, 0px))",
-          _motionSafe: {
-            animationName: "sheetInRight",
-          },
+        },
+        // Split by `mdDown` and `md` so the two never overlap: a plain value with an `md` override
+        // under `_motionSafe` let the plain rule win, because Panda writes it later in the sheet.
+        _motionSafe: {
+          animationName: { mdDown: "sheetUp", md: "sheetInRight" },
+          _closed: { animationName: { mdDown: "sheetDown", md: "sheetOutRight" } },
         },
       },
     },

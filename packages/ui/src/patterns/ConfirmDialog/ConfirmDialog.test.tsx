@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { css } from "../../../styled-system/css";
 import { CONFIRM_ARMING_DELAY_MS, ConfirmDialog } from "./ConfirmDialog";
 import type { ConfirmDialogProps } from "./ConfirmDialog";
+import { confirmContent, confirmOverlay } from "./ConfirmDialog.styles";
 
 // The single-item arming delay is measured with Date.now: fake the clock so a test can step past it.
 beforeEach(() => {
@@ -651,5 +652,14 @@ describe("ConfirmDialog keyboard edges", () => {
     expect(confirm.disabled).toBe(true);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "delete" } });
     expect(confirm.disabled).toBe(false);
+  });
+});
+
+describe("ConfirmDialog motion (owner A4, 20 December 2026)", () => {
+  it("fades the scrim and scales the panel out on close, not only in on open", () => {
+    expect(confirmOverlay.raw()._motionSafe?._closed?.animationName).toBe("fadeOut");
+    const content = confirmContent.raw()._motionSafe;
+    expect(content?.animationName).toBe("scaleIn");
+    expect(content?._closed?.animationName).toBe("scaleOut");
   });
 });

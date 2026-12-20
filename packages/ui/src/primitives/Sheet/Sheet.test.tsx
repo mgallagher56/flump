@@ -163,11 +163,14 @@ describe("Sheet primitive", () => {
   });
 
   it("slides in solid: the sheet never fades, so the page never shows through it", () => {
-    const content = sheetContentRecipe.raw({ side: "right" });
-    expect(content._motionSafe?.animationName).toBe("sheetUp");
-    const right = sheetContentRecipe.raw({ side: "right" }).md;
-    expect(right?._motionSafe?.animationName).toBe("sheetInRight");
-    for (const name of ["sheetUp", "sheetInRight"] as const) {
+    const bottom = sheetContentRecipe.raw({ side: "bottom" })._motionSafe;
+    expect(bottom?.animationName).toBe("sheetUp");
+    expect(bottom?._closed?.animationName).toBe("sheetDown");
+    // The right sheet is a bottom sheet under md and a side sheet from md, with no overlap.
+    const right = sheetContentRecipe.raw({ side: "right" })._motionSafe;
+    expect(right?.animationName).toEqual({ mdDown: "sheetUp", md: "sheetInRight" });
+    expect(right?._closed?.animationName).toEqual({ mdDown: "sheetDown", md: "sheetOutRight" });
+    for (const name of ["sheetUp", "sheetInRight", "sheetDown", "sheetOutRight"] as const) {
       const frames = motionKeyframes[name];
       expect(JSON.stringify(frames)).not.toContain("opacity");
     }

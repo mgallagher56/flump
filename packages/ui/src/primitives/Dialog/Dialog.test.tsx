@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { domAs } from "../../testing";
 import { appLookRule } from "../../testing/appLookRules";
 import { Dialog } from "./Dialog";
-import { dialogContentRecipe } from "./Dialog.styles";
+import { dialogContentRecipe, dialogOverlayRecipe } from "./Dialog.styles";
 
 const Harness = () => {
   const [open, setOpen] = useState(true);
@@ -282,6 +282,31 @@ describe("keyboard inset while open", () => {
     );
     expect(document.documentElement.style.getPropertyValue("--keyboard-inset")).toBe("336px");
     unmount();
+  });
+});
+
+describe("Dialog motion (owner A4, 20 December 2026)", () => {
+  it("fades the scrim in on open and out on close", () => {
+    const motion = dialogOverlayRecipe.raw()._motionSafe;
+    expect(motion?.animationName).toBe("fadeIn");
+    expect(motion?._closed?.animationName).toBe("fadeOut");
+  });
+
+  it("animates the panel out as well as in, with an exit that differs from the enter", () => {
+    // Radix keeps a closing dialog mounted only while a new animation runs on data-state=closed.
+    const motion = dialogContentRecipe.raw()._motionSafe;
+    expect(motion?.animationName).toEqual({ mdDown: "slideUp", md: "scaleIn" });
+    expect(motion?._closed?.animationName).toEqual({ mdDown: "slideOutDown", md: "scaleOut" });
+    expect(motion?.animationDuration).toBe("slow");
+    expect(motion?._closed?.animationDuration).toBe("base");
+    expect(motion?._closed?.animationTimingFunction).toBe("exit");
+  });
+
+  it("puts the scrim and the panel on one timing, so neither outlasts the other", () => {
+    const overlay = dialogOverlayRecipe.raw()._motionSafe;
+    const content = dialogContentRecipe.raw()._motionSafe;
+    expect(overlay?.animationDuration).toBe(content?.animationDuration);
+    expect(overlay?._closed?.animationDuration).toBe(content?._closed?.animationDuration);
   });
 });
 
