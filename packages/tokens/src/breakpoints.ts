@@ -21,10 +21,12 @@ export const NAV_WIDE_BREAKPOINT = "64rem";
  * Width from which the web app's top bar has room for every group inline beside its widest
  * controls: the Pause motion button's label and the three-way theme switch. Between
  * `NAV_WIDE_BREAKPOINT` and this width the groups take the room, so the Pause motion button shows
- * its icon only and the theme switch is the one 44px button. Equal to Panda's `xl` (80rem =
- * 1280px). Use it through the `navRoomy` condition (`_navRoomy`).
+ * its icon only and the theme switch is the one 44px button. 84rem (1344px): at 80rem (1280px) the
+ * groups no longer had room once Pay became Income (owner, 20 December 2026), 22px short with the
+ * Self Assessment menu, the wide controls and the Flump name. Use it through the `navRoomy`
+ * condition (`_navRoomy`).
  */
-export const NAV_ROOMY_BREAKPOINT = "80rem";
+export const NAV_ROOMY_BREAKPOINT = "84rem";
 
 /** Media query that matches when the inline top navigation is shown. */
 export const NAV_INLINE_MEDIA_QUERY = `(min-width: ${NAV_BREAKPOINT})`;

@@ -6,7 +6,7 @@
  * sets from storage, not `aria-pressed`, which the server renders false: so a stored pause looks
  * pressed from the first paint and nothing flips at hydration.
  *
- * From navWide to navRoomy (1024 to 1279px) every nav group is inline and the label's 95px is the
+ * From navWide to navRoomy (1024 to 1343px) every nav group is inline and the label's 95px is the
  * room "Debt and borrowing" needs, so there the button is the 44px round one again, its label
  * visually hidden (a deviation from the prototype, which moves the groups into the menu there).
  *
