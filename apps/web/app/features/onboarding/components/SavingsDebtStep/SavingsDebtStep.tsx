@@ -1,8 +1,7 @@
-import { CurrencyInput, controlProps, FormField, PercentInput } from "@repo/ui";
+import { CurrencyInput, controlProps, FormField, formFieldRowRecipe, PercentInput } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import type { OnboardingValues } from "../../types";
 import { StepFrame } from "../StepFrame/StepFrame";
-import { savingsDebtStepRecipe } from "./SavingsDebtStep.styles";
 
 /** A blank contribution is never saved or presumed, so 0 is how to say there is none. */
 const PENSION_CONTRIBUTION_HINT = "Enter 0 if you do not pay into one.";
@@ -30,7 +29,6 @@ export const SavingsDebtStep: FC<SavingsDebtStepProps> = ({
   focusOnMount,
   summary,
 }) => {
-  const classes = savingsDebtStepRecipe();
   return (
     <StepFrame
       description="Ballpark balances are enough to work out your net worth. Leave a box empty if you do not know the figure."
@@ -58,7 +56,7 @@ export const SavingsDebtStep: FC<SavingsDebtStepProps> = ({
       ) : null}
 
       {isShown("pensionPot") ? (
-        <div className={classes.pair}>
+        <div className={formFieldRowRecipe()}>
           <FormField id="baseline-pension-pot" label="Pension pot">
             {(field) => (
               <CurrencyInput
