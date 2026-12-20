@@ -41,7 +41,10 @@ const assertPricing: Story["play"] = async ({ canvasElement }) => {
 
 const assertPlusOpen: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
-  await expect(canvas.getByRole("heading", { name: "Flump" })).toBeVisible();
+  const free = canvasElement.querySelector<HTMLElement>('[data-plan="free"]');
+  await expect(free).not.toBeNull();
+  // The footer has its own "Flump" heading, so look inside the free plan's card.
+  await expect(within(free ?? canvasElement).getByRole("heading", { name: "Flump" })).toBeVisible();
   await expect(canvas.getByRole("heading", { name: "Flump Plus" })).toBeVisible();
   await expect(canvas.getByText("£4.99 a month")).toBeVisible();
   await expect(canvas.getByText("£149 once")).toBeVisible();
