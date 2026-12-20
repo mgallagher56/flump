@@ -46,10 +46,6 @@ export const onboardingFlowRecipe = sva({
         base: "auto",
         md: "calc(100dvh - var(--app-header-offset, 0px) - token(spacing.6) - var(--app-bottom-bar-offset, 0px) - env(safe-area-inset-bottom, 0px))",
       },
-      backgroundColor: "surface.canvas",
-      backgroundImage:
-        "radial-gradient(1200px 520px at 20% -120px, token(colors.surface.wash.soft), transparent 70%)",
-      backgroundRepeat: "no-repeat",
       color: "text.primary",
       display: "flex",
       flexDirection: "column",
