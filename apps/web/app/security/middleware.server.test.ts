@@ -1,6 +1,7 @@
 // @vitest-environment node
 // happy-dom's Request drops forbidden headers such as Sec-Fetch-Site; Node's keeps them.
-import { RouterContextProvider } from "react-router";
+import { createRequestHandler, RouterContextProvider } from "react-router";
+import type { ActionFunctionArgs, ServerBuild } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { nonceContext } from "./csp.server";
 import { securityMiddleware } from "./middleware.server";
@@ -334,5 +335,76 @@ describe("securityMiddleware session refresh cookies (E20-N2)", () => {
     );
     expect(res.status).toBe(201);
     expect(await res.text()).toBe("body");
+  });
+});
+
+type ServerRoute = ServerBuild["routes"][string];
+
+/** The route paths whose action ran, as each action saw its own request's path. */
+const actionsRun: Array<string> = [];
+
+function recordAction(args: ActionFunctionArgs) {
+  actionsRun.push(new URL(args.request.url).pathname);
+  return { ok: true };
+}
+
+function serverRoute(
+  id: string,
+  path: string,
+  module: Omit<ServerRoute["module"], "default">,
+): ServerRoute {
+  return {
+    id,
+    path,
+    parentId: id === "root" ? undefined : "root",
+    module: { default: () => null, ...module },
+  };
+}
+
+/** A minimal server build: the real root middleware over two routes that each have an action. */
+const dataBuild: ServerBuild = {
+  entry: { module: { default: () => new Response("rendered") } },
+  routes: {
+    root: serverRoute("root", "", { middleware: [securityMiddleware] }),
+    unsubscribe: serverRoute("unsubscribe", "email/unsubscribe", { action: recordAction }),
+    logout: serverRoute("logout", "logout", { action: recordAction }),
+  },
+  assets: { version: "test", entry: { module: "", imports: [] }, routes: {}, url: "" },
+  publicPath: "/",
+  assetsBuildDirectory: "",
+  // As apps/web/react-router.config.ts: middleware on, `.data` requests not passed through.
+  future: {
+    v8_middleware: true,
+    v8_passThroughRequests: false,
+    v8_trailingSlashAwareDataRequests: false,
+  },
+  ssr: true,
+  isSpaMode: false,
+  prerender: [],
+  routeDiscovery: { mode: "initial", manifestPath: "/__manifest" },
+};
+
+/**
+ * Through React Router's own request handler, as the server runs it (`future.v8_middleware`, no
+ * `v8_passThroughRequests`): for a `.data` request React Router strips the suffix before the root
+ * middleware runs, so a one-click POST to `/email/unsubscribe.data?token=...` reaches the
+ * middleware as `/email/unsubscribe?token=...` and is let through to that route's action, the same
+ * action the page's own POST reaches. Any other route's `.data` POST stays checked.
+ */
+describe("securityMiddleware behind React Router's handler: .data requests", () => {
+  const handle = createRequestHandler(dataBuild, "production");
+
+  it("lets a one-click POST to /email/unsubscribe.data reach only that route's action, seen without .data", async () => {
+    actionsRun.length = 0;
+    const res = await handle(oneClick("/email/unsubscribe.data?token=abc"));
+    expect(res.status).toBe(200);
+    expect(actionsRun).toEqual(["/email/unsubscribe"]);
+  });
+
+  it("refuses the same POST to another route's .data, or with no token, with 403 before any action", async () => {
+    actionsRun.length = 0;
+    expect((await handle(oneClick("/logout.data?token=abc"))).status).toBe(403);
+    expect((await handle(oneClick("/email/unsubscribe.data"))).status).toBe(403);
+    expect(actionsRun).toEqual([]);
   });
 });

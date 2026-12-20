@@ -16,9 +16,9 @@ describe("checkInReminderEmail", () => {
     expect(email.subject).toBe("Your monthly check-in");
     expect(email.text).toBe(
       [
-        "It is your check-in day. When you have a few minutes, open Flump to update your balances for December 2026.",
+        "Your monthly check-in is ready. When you have a few minutes, open Flump to update your balances for December 2026.",
         "Open your check-in: https://app.example.invalid/app/accounts/history?checkIn=1",
-        `You get this email because you turned on check-in reminders. Stop these emails: https://app.example.invalid/email/unsubscribe?token=${token}. You can also turn them off in Settings.`,
+        `You get this email because you turned on check-in reminders. Stop these emails:\nhttps://app.example.invalid/email/unsubscribe?token=${token}\nYou can also turn them off in Settings.`,
         "--\n© 2026 Flump Finance Ltd. Company number 00000000. Registered office address to be confirmed.\n",
       ].join("\n\n"),
     );
@@ -29,6 +29,11 @@ describe("checkInReminderEmail", () => {
       `<a href="https://app.example.invalid/email/unsubscribe?token=${token}">Stop these emails</a>`,
     );
     expect(email.html).toContain('<html lang="en-GB">');
+  });
+
+  it("puts the unsubscribe URL alone on its own line in the plain text", () => {
+    const lines = checkInReminderEmail(input).text.split("\n");
+    expect(lines).toContain(`https://app.example.invalid/email/unsubscribe?token=${token}`);
   });
 
   it("sets the RFC 8058 one-click headers to the same unsubscribe URL", () => {

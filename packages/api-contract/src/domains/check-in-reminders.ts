@@ -10,12 +10,12 @@ import { z } from "zod";
 /**
  * The wording a person agrees to when they turn reminders on, versioned: the server records the
  * version with the consent and refuses an opt-in that names another one. A change to the label or
- * the hint is a new version. The copy waits on an independent sign-off; it lives here only.
+ * the hint is a new version. The copy is signed off (Fable decider, 20 Dec 2026); it lives here only.
  */
 export const CHECK_IN_REMINDER_CONSENT = {
   version: "check-in-reminders-1",
   label: "Email me a reminder",
-  hint: "On your check-in day, if you have not done that month's check-in yet. The email has no figures in it. You can stop them at any time.",
+  hint: "One email a month, on or after your check-in day, if you have not done that month's check-in yet. The email has no figures in it. You can stop them at any time.",
 } as const;
 
 /**

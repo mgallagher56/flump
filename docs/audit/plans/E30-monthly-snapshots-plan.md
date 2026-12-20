@@ -118,6 +118,6 @@ Built on the Resend mailer (PR 1360), sending off by default (O2):
 - **Consent record:** `check_in_reminder_consents` (opt-in, consent time and wording version `check-in-reminders-1`, opt-out time and source, unsubscribe token). `GET` and `PUT /v1/check-in-reminders`; the Settings switch on web and mobile shows only while the server can send.
 - **One-click unsubscribe:** public `POST /v1/check-in-reminders/unsubscribe` (always 204) behind the web page `/email/unsubscribe`, which also takes the RFC 8058 one-click POST. A GET never unsubscribes.
 - **Scheduler:** in-process (D13 revised), 09:00 to 20:00 London, one email per person per London month (`check_in_reminder_sends`), due from the check-in day (the engine's `checkInDateForMonth`) while that month's check-in is not finished, never on the day of opting in.
-- **Email:** no figures (D12), no streak or overdue wording (D11). Copy waits on an independent sign-off.
+- **Email:** no figures (D12), no streak or overdue wording (D11). Copy signed off by the Fable decider (20 December 2026).
 - **Still open:** O2 (the PECR opinion). The owner turns sending on (`docs/runbooks/email.md` section 3).
 
