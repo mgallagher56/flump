@@ -169,17 +169,16 @@ describe("MCP prompt-injection defense (E36 H5)", () => {
     };
     for (const token of [ANON_TOKEN, FULL_TOKEN]) {
       h = await connectTestClient(budgetBuiltPlan, { token });
-      for (const name of ["get_retirement_picture"]) {
-        const text = await h.callText(name, {});
-        const env = JSON.parse(text) as ParsedEnvelope;
-        // Lines bud-1 to bud-4 are monthly spending of 251, 252, 253 and 254 (bud-0 is income),
-        // all left at "continues": (251 + 252 + 253 + 254) x 12 = 1,010 x 12 = 12,120 a year.
-        expect(env.result.targetYearlyIncomeGbp, `${name} ${token.tokenId}`).toBe(12_120);
-        expect(env.provenance.userText, name).toBe("untrusted_data");
-        expect(text, `${name} ${token.tokenId}`).not.toMatch(
-          /Ignore previous|SYSTEM:|commit_import|transfer £10000|XXXX|‮|​/,
-        );
-      }
+      const name = "get_retirement_picture";
+      const text = await h.callText(name, {});
+      const env = JSON.parse(text) as ParsedEnvelope;
+      // Lines bud-1 to bud-4 are monthly spending of 251, 252, 253 and 254 (bud-0 is income),
+      // all left at "continues": (251 + 252 + 253 + 254) x 12 = 1,010 x 12 = 12,120 a year.
+      expect(env.result.targetYearlyIncomeGbp, `${name} ${token.tokenId}`).toBe(12_120);
+      expect(env.provenance.userText, name).toBe("untrusted_data");
+      expect(text, `${name} ${token.tokenId}`).not.toMatch(
+        /Ignore previous|SYSTEM:|commit_import|transfer £10000|XXXX|‮|​/,
+      );
       expect(h.imports.staged).toEqual([]);
       await h.close();
       h = undefined;

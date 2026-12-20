@@ -19,6 +19,8 @@ export class McpToken {
   @Column({ name: "token_prefix" })
   tokenPrefix: string;
 
+  // The column default still lists the retired mcp:simulate scope. filterKnownScopes drops it at
+  // read time, so no migration is needed.
   @Column({ type: "simple-array", default: "mcp:read:anonymized,mcp:simulate" })
   scopes: Array<string>;
 

@@ -39,10 +39,10 @@ const saver: BuildContextPackInput = {
   retirementPlan: PLAN as never,
 };
 
-async function picture(data: BuildContextPackInput, args: Record<string, unknown> = {}) {
+async function picture(data: BuildContextPackInput) {
   const h = await connectTestClient(data, { token: FULL });
   try {
-    return await callResult(getRetirementPictureResult, h, "get_retirement_picture", args);
+    return await callResult(getRetirementPictureResult, h, "get_retirement_picture", {});
   } finally {
     await h.close();
   }
@@ -126,13 +126,6 @@ describe("get_retirement_picture: the saved plan", () => {
     expect(adjusted).toMatchObject({ value: 60, source: "derived" });
     expect(adjusted?.reason?.length).toBeGreaterThan(0);
   });
-
-  it("uses the stated retirement age, plan-to age and target for this answer", async () => {
-    const e = await picture(saver, { retirementAge: 65, planToAge: 90, targetYearlyGbp: 15_000 });
-    expect(e.result.retirementAge).toBe(65);
-    expect(e.result.planToAge).toBe(90);
-    expect(e.result.targetYearlyIncomeGbp).toBe(15_000);
-  });
 });
 
 /** "YYYY-MM" year and month, `back` months before this month. */
@@ -194,7 +187,7 @@ describe("runRetirementPlan: rates when the plan cannot run", () => {
   const noBirthYear = { ...saver, birthYear: undefined };
 
   it("reports the saved rates and inflation", async () => {
-    const run = await runRetirementPlan(ctxFor(noBirthYear), {});
+    const run = await runRetirementPlan(ctxFor(noBirthYear));
     expect(run.figures.currentAge).toBeNull();
     expect(run.figures.assumptions).toEqual({
       growthRates: { lower: 0.03, middle: 0.04, higher: 0.06 },
@@ -207,25 +200,9 @@ describe("runRetirementPlan: rates when the plan cannot run", () => {
     });
   });
 
-  it("lets stated rates and inflation replace the saved ones", async () => {
-    const run = await runRetirementPlan(ctxFor(noBirthYear), {
-      growthRates: { lower: 0.01, middle: 0.07, higher: 0.09 },
-      inflationRate: 0.035,
-    });
-    expect(run.figures.assumptions).toEqual({
-      growthRates: { lower: 0.01, middle: 0.07, higher: 0.09 },
-      inflationRate: 0.035,
-      withdrawalMethod: "ufpls",
-      taxYear: null,
-      taxRegion: null,
-      taxRegionAssumed: true,
-    });
-  });
-
   it("falls back to the reference band when the saved plan has no rates", async () => {
     const run = await runRetirementPlan(
       ctxFor({ ...noBirthYear, retirementPlan: { ...PLAN, growthRates: null } as never }),
-      {},
     );
     // Decision RD4: 2%, 5% and 8% until the user changes them.
     expect(run.figures.assumptions.growthRates).toEqual({
@@ -233,12 +210,6 @@ describe("runRetirementPlan: rates when the plan cannot run", () => {
       middle: 0.05,
       higher: 0.08,
     });
-  });
-
-  it("lets stated inflation replace the saved one when the plan runs", async () => {
-    const run = await runRetirementPlan(ctxFor(saver), { inflationRate: 0.035 });
-    expect(run.figures.currentAge).toBe(60);
-    expect(run.figures.assumptions.inflationRate).toBe(0.035);
   });
 });
 
@@ -253,7 +224,7 @@ describe("income tax refused: a Scottish taxpayer in a year with no Scottish rat
 
   it("keeps the before-tax figures, nulls the after-tax ones and passes the notice", async () => {
     // June 2027 is in 2027/28, whose Scottish rates are not published.
-    const run = await runRetirementPlan(ctx, {}, new Date("2027-06-01T12:00:00Z"));
+    const run = await runRetirementPlan(ctx, new Date("2027-06-01T12:00:00Z"));
     expect(run.figures.estimatedYearlyIncomeGbp).not.toBeNull();
     expect(run.figures.differenceYearlyGbp).not.toBeNull();
     expect(run.figures.estimatedYearlyIncomeAfterTaxGbp).toBeNull();
@@ -272,12 +243,10 @@ describe("income tax refused: a Scottish taxpayer in a year with no Scottish rat
     try {
       const h = await connectTestClient(scot, { token: FULL });
       try {
-        for (const tool of ["get_retirement_picture"] as const) {
-          const e = await callResult(getRetirementPictureResult, h, tool, {});
-          expect(e.result.notes, tool).toContain(SCOT_NOTICE);
-          expect(e.result.estimatedYearlyIncomeAfterTaxGbp, tool).toBeNull();
-          expect(e.result.estimatedYearlyIncomeGbp, tool).not.toBeNull();
-        }
+        const e = await callResult(getRetirementPictureResult, h, "get_retirement_picture", {});
+        expect(e.result.notes).toContain(SCOT_NOTICE);
+        expect(e.result.estimatedYearlyIncomeAfterTaxGbp).toBeNull();
+        expect(e.result.estimatedYearlyIncomeGbp).not.toBeNull();
       } finally {
         await h.close();
       }

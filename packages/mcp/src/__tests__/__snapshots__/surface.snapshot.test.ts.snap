@@ -3915,19 +3915,13 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "Reads the user's saved retirement plan and estimates yearly retirement income in today's prices, before and after income tax, from counted accounts, saved housing details and the State Pension details the user gave, beside the user's own target. Returns income from the retirement age and, separately, from State Pension age. Never proposes a target or fills in an age: while the birth year, retirement age or plan-to age is missing, figures are null and missing lists what to ask. Inputs replace saved values for this answer only. Includes the monthly counted-pots history.",
+    "description": "Reads the user's saved retirement plan and estimates yearly retirement income in today's prices, before and after income tax, from counted accounts, saved housing details and the State Pension details the user gave, beside the user's own target. Returns income from the retirement age and, separately, from State Pension age. Never proposes a target or fills in an age: while the birth year, retirement age or plan-to age is missing, figures are null and missing lists what to ask. Includes the monthly counted-pots history.",
     "execution": {
       "taskSupport": "forbidden",
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "properties": {
-        "planToAge": {
-          "description": "Plan-to age to use instead of the saved one, if the user stated it.",
-          "maximum": 120,
-          "minimum": 19,
-          "type": "integer",
-        },
         "responseFormat": {
           "default": "concise",
           "description": "concise (default) keeps the answer short; detailed returns the full breakdown",
@@ -3936,18 +3930,6 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
             "detailed",
           ],
           "type": "string",
-        },
-        "retirementAge": {
-          "description": "Retirement age to use instead of the saved one, if the user stated it.",
-          "maximum": 100,
-          "minimum": 18,
-          "type": "integer",
-        },
-        "targetYearlyGbp": {
-          "description": "The user's own yearly retirement target in today's prices, if stated.",
-          "maximum": 1000000,
-          "minimum": 0,
-          "type": "number",
         },
       },
       "type": "object",

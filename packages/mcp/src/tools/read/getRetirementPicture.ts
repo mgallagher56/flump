@@ -12,7 +12,6 @@ import {
 import type {
   RetirementGrowthBand,
   RetirementInputMissingField,
-  RetirementInputOverrides,
   RetirementStatePensionMissingField,
 } from "@flump/finance-engine";
 import { z } from "zod";
@@ -35,7 +34,7 @@ const bandSchema = z.object({
   higher: z.number(),
 });
 
-/** The figures both retirement tools return. Every estimate is null while details are missing. */
+/** The figures the retirement tool returns. Every estimate is null while details are missing. */
 const retirementFiguresSchema = {
   currentAge: z.number().nullable(),
   retirementAge: z.number().nullable(),
@@ -54,7 +53,7 @@ const retirementFiguresSchema = {
   /** The two figures above after income tax. */
   incomeBeforeStatePensionAgeAfterTaxGbp: bandSchema.nullable(),
   incomeFromStatePensionAgeAfterTaxGbp: bandSchema.nullable(),
-  /** With a tax-free lump sum at retirement (a what-if): the lump sum, outside yearly income. */
+  /** With a tax-free lump sum at retirement (not saved today, so null): the lump sum, outside yearly income. */
   taxFreeLumpSumGbp: bandSchema.nullable(),
   projectedPotAtRetirementGbp: bandSchema.nullable(),
   targetYearlyIncomeGbp: z.number().nullable(),
@@ -141,17 +140,13 @@ const band = (b: RetirementGrowthBand<number> | null) =>
     ? null
     : { lower: round2(b.lower), middle: round2(b.middle), higher: round2(b.higher) };
 
-/**
- * Runs the saved plan, with what-if overrides on top, through the shared engine builder. Both
- * retirement tools call this, so they give the same figures as the web page.
- */
+/** Runs the saved plan through the shared engine builder, so the figures match the web page. */
 export async function runRetirementPlan(
   ctx: Parameters<typeof loadReadModel>[0],
-  overrides: RetirementInputOverrides,
   now: Date = new Date(),
 ) {
   const m = await loadReadModel(ctx);
-  const built = buildRetirementPlanInput(retirementArgsFromContextInput(m.raw, now, overrides));
+  const built = buildRetirementPlanInput(retirementArgsFromContextInput(m.raw, now));
   const missing: Array<Missing> = [];
   const assumptions: Array<Assumption> = [];
   if (m.accounts.length === 0) {
@@ -169,9 +164,9 @@ export async function runRetirementPlan(
 
   const savedPlan = m.raw.retirementPlan ?? null;
   const growthRates = {
-    lower: overrides.growthRates?.lower ?? savedPlan?.growthRates?.lower,
-    middle: overrides.growthRates?.middle ?? savedPlan?.growthRates?.middle,
-    higher: overrides.growthRates?.higher ?? savedPlan?.growthRates?.higher,
+    lower: savedPlan?.growthRates?.lower,
+    middle: savedPlan?.growthRates?.middle,
+    higher: savedPlan?.growthRates?.higher,
   };
 
   if (!built.ok) {
@@ -196,7 +191,6 @@ export async function runRetirementPlan(
   };
   const inflationRate =
     plan?.assumptions.inflationRate ??
-    overrides.inflationRate ??
     savedPlan?.inflationRate ??
     DEFAULT_RETIREMENT_INFLATION_RATE;
   assumptions.push({
@@ -277,7 +271,7 @@ export async function runRetirementPlan(
     assumptions: {
       growthRates: rates,
       inflationRate,
-      withdrawalMethod: plan?.tax.withdrawalMethod ?? overrides.withdrawalMethod ?? "ufpls",
+      withdrawalMethod: plan?.tax.withdrawalMethod ?? "ufpls",
       taxYear: plan?.tax.taxYear ?? null,
       taxRegion: plan?.tax.region ?? null,
       taxRegionAssumed: plan?.tax.regionAssumed ?? true,
@@ -301,33 +295,12 @@ export const getRetirementPicture = defineFlumpTool({
   name: "get_retirement_picture",
   title: "Retirement plan estimate",
   description:
-    "Reads the user's saved retirement plan and estimates yearly retirement income in today's prices, before and after income tax, from counted accounts, saved housing details and the State Pension details the user gave, beside the user's own target. Returns income from the retirement age and, separately, from State Pension age. Never proposes a target or fills in an age: while the birth year, retirement age or plan-to age is missing, figures are null and missing lists what to ask. Inputs replace saved values for this answer only. Includes the monthly counted-pots history.",
-  input: {
-    retirementAge: z
-      .number()
-      .int()
-      .min(18)
-      .max(100)
-      .optional()
-      .describe("Retirement age to use instead of the saved one, if the user stated it."),
-    planToAge: z
-      .number()
-      .int()
-      .min(19)
-      .max(120)
-      .optional()
-      .describe("Plan-to age to use instead of the saved one, if the user stated it."),
-    targetYearlyGbp: z
-      .number()
-      .min(0)
-      .max(1_000_000)
-      .optional()
-      .describe("The user's own yearly retirement target in today's prices, if stated."),
-  },
+    "Reads the user's saved retirement plan and estimates yearly retirement income in today's prices, before and after income tax, from counted accounts, saved housing details and the State Pension details the user gave, beside the user's own target. Returns income from the retirement age and, separately, from State Pension age. Never proposes a target or fills in an age: while the birth year, retirement age or plan-to age is missing, figures are null and missing lists what to ask. Includes the monthly counted-pots history.",
+  input: {},
   result,
   maxTokens: 2000,
-  async handler({ retirementAge, planToAge, targetYearlyGbp }, ctx) {
-    const run = await runRetirementPlan(ctx, { retirementAge, planToAge, targetYearlyGbp });
+  async handler(_input, ctx) {
+    const run = await runRetirementPlan(ctx);
 
     const snapshotRows = toSnapshotRows(run.m.raw.accountDetails ?? []);
     const monthlySeries = selectRetirementCountedSeries(run.counted, snapshotRows)
