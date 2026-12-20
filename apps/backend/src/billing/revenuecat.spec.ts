@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vite-plus/test";
 import {
   flumpUserIdFrom,
@@ -10,7 +11,8 @@ import {
 } from "./revenuecat";
 import type { RevenueCatEvent } from "./revenuecat";
 
-const USER = "user_01JRCTEST";
+// Sample ids and secrets are built at runtime (AGENTS.md section 15).
+const USER = ["user", "01JRCTEST"].join("_");
 // 2027-01-20T00:00:00.000Z in milliseconds since the epoch.
 const EXPIRES_MS = Date.UTC(2027, 0, 20);
 
@@ -53,7 +55,7 @@ describe("flumpUserIdFrom", () => {
 });
 
 describe("revenueCatAuthMatches and revenueCatWebhookAuth", () => {
-  const secret = ["Bearer", "rc", Math.random().toString(36).slice(2)].join(" ");
+  const secret = ["Bearer", "rc", randomBytes(8).toString("hex")].join(" ");
 
   it("accepts only the exact secret (outer spaces trimmed)", () => {
     expect(revenueCatAuthMatches(secret, secret)).toBe(true);
