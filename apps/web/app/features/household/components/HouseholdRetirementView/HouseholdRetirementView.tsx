@@ -67,18 +67,32 @@ const memberDisplayName = (
   otherName: string | null,
 ): string => (addedBy === "you" ? "You" : (otherName ?? "The other person"));
 
-const memberIncomeBasisLine = (member: HouseholdRetirementMember): string => {
+const memberIncomeBasisLine = (
+  member: HouseholdRetirementMember,
+  singleSharer: boolean,
+): string => {
   const whose = member.addedBy === "you" ? "your" : "their";
+  const whenPart = singleSharer ? `from ${whose} retirement` : "once both of you have retired";
   const statePensionPart = member.includesStatePension
     ? `Includes ${whose} State Pension.`
     : `Does not include ${whose} State Pension.`;
-  return `Yearly income after tax once both of you have retired. ${statePensionPart}`;
+  return `Yearly income after tax ${whenPart}. ${statePensionPart}`;
 };
 
-const memberPlanEndedLine = (addedBy: HouseholdRetirementMember["addedBy"]): string =>
-  addedBy === "you"
-    ? "Your plan has ended by the time both of you have retired."
-    : "Their plan has ended by the time both of you have retired.";
+const memberIncomeUnavailableLine = (
+  member: HouseholdRetirementMember,
+  singleSharer: boolean,
+): string => {
+  const whoseCapitalised = member.addedBy === "you" ? "Your" : "Their";
+  if (member.incomeUnavailable === "taxNotWorkedOut") {
+    return `${whoseCapitalised} income after tax could not be worked out, for example because Scottish income tax rates are not covered yet.`;
+  }
+  if (singleSharer) {
+    const whose = member.addedBy === "you" ? "your" : "their";
+    return `${whoseCapitalised} plan has ended by ${whose} retirement.`;
+  }
+  return `${whoseCapitalised} plan has ended by the time both of you have retired.`;
+};
 
 const COMBINED_START_LINE =
   "Estimate of yearly income after tax in today's prices, once everyone shown has retired.";
@@ -145,6 +159,7 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
   }
 
   const { members, combined, target } = data.retirement;
+  const singleSharer = members.length === 1;
 
   const parsedInput = (() => {
     const trimmed = targetInput.trim();
@@ -239,7 +254,7 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
 
                   {incomeBand !== null ? (
                     <>
-                      <p className={noteText()}>{memberIncomeBasisLine(member)}</p>
+                      <p className={noteText()}>{memberIncomeBasisLine(member, singleSharer)}</p>
                       <ul aria-label={`${name} estimated yearly income`} className={caseList()}>
                         {CASES.map(({ key, label }) => (
                           <li className={caseRow()} key={key}>
@@ -252,7 +267,9 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
                       </ul>
                     </>
                   ) : (
-                    <p className={noteText()}>{memberPlanEndedLine(member.addedBy)}</p>
+                    <p className={noteText()}>
+                      {memberIncomeUnavailableLine(member, singleSharer)}
+                    </p>
                   )}
 
                   <div className={statePensionRow()}>

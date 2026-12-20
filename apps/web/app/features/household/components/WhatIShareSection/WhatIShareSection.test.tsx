@@ -55,6 +55,15 @@ describe("<WhatIShareSection />", () => {
     expect(onRetirementShareChange).toHaveBeenCalledWith(false);
   });
 
+  it("says the retirement age is shared and may give away roughly how old the person is", () => {
+    renderSection(false);
+    const hint = screen.getByText(/roughly how old you are/);
+    expect(hint.textContent).toBe(
+      "Shows your retirement age while it is ahead, your estimated yearly income after tax and your State Pension. The other person may be able to work out roughly how old you are from your retirement age. Never your accounts or budget.",
+    );
+    expect(screen.queryByText(/never your age/i)).toBeNull();
+  });
+
   it("disables the retirement estimate switch while saving", () => {
     const { retirementToggle } = renderSection(false, { retirementPending: true });
     expect(retirementToggle.disabled).toBe(true);

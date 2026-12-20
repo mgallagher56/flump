@@ -292,8 +292,11 @@ export type HouseholdRetirementBand = z.infer<typeof HouseholdRetirementBand>;
 
 /**
  * One member's own estimate, from their own saved rows: figures only, never an input, an account or
- * a budget line, and never a current age. Each person's tax and State Pension stay their own. The
- * income is the one in force when the combined figure starts, so the members' incomes add up to it.
+ * a budget line. Their current age is not sent, but their retirement age is (while it is ahead),
+ * and the other member may be able to work out roughly how old they are from it: by changing their
+ * own retirement age and watching `fromLaterRetirement`. Each person's tax and State Pension stay
+ * their own. The income is the one in force when the combined figure starts, so the members'
+ * incomes add up to it.
  */
 export const HouseholdRetirementMember = z
   .strictObject({
@@ -304,9 +307,15 @@ export const HouseholdRetirementMember = z
     alreadyRetired: z.boolean(),
     /**
      * Yearly income after the member's own income tax, in force when the combined figure starts;
-     * null when that tax cannot be worked out or their plan has ended by then.
+     * null when that tax cannot be worked out or their plan has ended by then (`incomeUnavailable`).
      */
     yearlyIncomeAfterTaxGbp: HouseholdRetirementBand.nullable(),
+    /**
+     * Why `yearlyIncomeAfterTaxGbp` is null: `taxNotWorkedOut` when the member's income tax could
+     * not be worked out (for example Scottish rates not yet published), `planEnded` when their plan
+     * has ended by the time the combined figure starts. Null when an income is given.
+     */
+    incomeUnavailable: z.enum(["planEnded", "taxNotWorkedOut"]).nullable(),
     /** True when `yearlyIncomeAfterTaxGbp` includes the member's own State Pension. */
     includesStatePension: z.boolean(),
     /** The member's own State Pension a year, before tax; null when it is left out of their plan. */
@@ -315,14 +324,19 @@ export const HouseholdRetirementMember = z
   .refine((m) => (m.retirementAge === null) === m.alreadyRetired, {
     message: "retirementAge is sent only while it is ahead, and never with alreadyRetired",
     path: ["retirementAge"],
+  })
+  .refine((m) => (m.yearlyIncomeAfterTaxGbp === null) === (m.incomeUnavailable !== null), {
+    message: "incomeUnavailable is sent exactly when yearlyIncomeAfterTaxGbp is null",
+    path: ["incomeUnavailable"],
   });
 export type HouseholdRetirementMember = z.infer<typeof HouseholdRetirementMember>;
 
 /**
  * The members' after-tax incomes added together, once every sharing member has retired
  * (combineHouseholdRetirement). `fromLaterRetirement` is true when they retire in different years,
- * so the figure starts at the later one and the page says so. No age or date: nobody's current age
- * can be worked out from it.
+ * so the figure starts at the later one and the page says so. It carries no age or date, but it
+ * does not hide timing: with the other member's retirement age, a member who changes their own can
+ * work out roughly how old the other is.
  */
 export const HouseholdRetirementCombined = z.strictObject({
   fromLaterRetirement: z.boolean(),

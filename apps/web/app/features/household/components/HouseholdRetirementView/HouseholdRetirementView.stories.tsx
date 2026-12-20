@@ -16,6 +16,7 @@ const BOTH_SHARING: HouseholdRetirementViewData = {
         retirementAge: 65,
         alreadyRetired: false,
         includesStatePension: false,
+        incomeUnavailable: null,
         yearlyIncomeAfterTaxGbp: { lower: 18_500, middle: 22_000, higher: 26_400 },
         statePensionYearlyGbp: 11_973,
       },
@@ -24,6 +25,7 @@ const BOTH_SHARING: HouseholdRetirementViewData = {
         retirementAge: 67,
         alreadyRetired: false,
         includesStatePension: true,
+        incomeUnavailable: null,
         yearlyIncomeAfterTaxGbp: { lower: 16_200, middle: 19_500, higher: 23_100 },
         statePensionYearlyGbp: 11_973,
       },
@@ -48,6 +50,7 @@ const ONE_SHARING: HouseholdRetirementViewData = {
         retirementAge: 65,
         alreadyRetired: false,
         includesStatePension: false,
+        incomeUnavailable: null,
         yearlyIncomeAfterTaxGbp: { lower: 18_500, middle: 22_000, higher: 26_400 },
         statePensionYearlyGbp: 11_973,
       },
@@ -56,6 +59,34 @@ const ONE_SHARING: HouseholdRetirementViewData = {
       fromLaterRetirement: false,
       yearlyIncomeAfterTaxGbp: { lower: 18_500, middle: 22_000, higher: 26_400 },
     },
+    target: null,
+  },
+};
+
+const TAX_NOT_WORKED_OUT: HouseholdRetirementViewData = {
+  withName: "Sam",
+  retirement: {
+    members: [
+      {
+        addedBy: "you",
+        retirementAge: 65,
+        alreadyRetired: false,
+        includesStatePension: true,
+        incomeUnavailable: null,
+        yearlyIncomeAfterTaxGbp: { lower: 18_500, middle: 22_000, higher: 26_400 },
+        statePensionYearlyGbp: 11_973,
+      },
+      {
+        addedBy: "other",
+        retirementAge: 67,
+        alreadyRetired: false,
+        includesStatePension: false,
+        incomeUnavailable: "taxNotWorkedOut",
+        yearlyIncomeAfterTaxGbp: null,
+        statePensionYearlyGbp: null,
+      },
+    ],
+    combined: null,
     target: null,
   },
 };
@@ -101,11 +132,30 @@ export const OneSharing: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("You")).toBeInTheDocument();
+    await expect(
+      canvas.getByText(
+        "Yearly income after tax from your retirement. Does not include your State Pension.",
+      ),
+    ).toBeInTheDocument();
     await expect(canvas.queryByText("Sam")).not.toBeInTheDocument();
   },
 };
 
 export const OneSharingDark: Story = { ...OneSharing, globals: { theme: "dark" } };
+
+export const TaxNotWorkedOut: Story = {
+  args: { data: TAX_NOT_WORKED_OUT },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText(
+        "Their income after tax could not be worked out, for example because Scottish income tax rates are not covered yet.",
+      ),
+    ).toBeInTheDocument();
+  },
+};
+
+export const TaxNotWorkedOutDark: Story = { ...TaxNotWorkedOut, globals: { theme: "dark" } };
 
 export const Empty: Story = { args: { data: EMPTY_VIEW } };
 

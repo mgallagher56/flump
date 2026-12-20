@@ -245,6 +245,7 @@ describe("household contract, retirement for two (E34 C6)", () => {
     retirementAge: 67,
     alreadyRetired: false,
     yearlyIncomeAfterTaxGbp: band,
+    incomeUnavailable: null,
     includesStatePension: true,
     statePensionYearlyGbp: 11_973,
   };
@@ -330,6 +331,25 @@ describe("household contract, retirement for two (E34 C6)", () => {
         }).success,
         JSON.stringify(extra),
       ).toBe(false);
+    }
+  });
+
+  it("a missing income says why: tax not worked out or plan ended, and only when missing", () => {
+    for (const incomeUnavailable of ["planEnded", "taxNotWorkedOut"] as const) {
+      const missing = {
+        ...member,
+        yearlyIncomeAfterTaxGbp: null,
+        incomeUnavailable,
+        includesStatePension: false,
+      };
+      expect(HouseholdRetirementMember.parse(missing)).toEqual(missing);
+    }
+    for (const bad of [
+      { ...member, yearlyIncomeAfterTaxGbp: null },
+      { ...member, incomeUnavailable: "planEnded" },
+      { ...member, yearlyIncomeAfterTaxGbp: null, incomeUnavailable: "noPlan" },
+    ]) {
+      expect(HouseholdRetirementMember.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
   });
 

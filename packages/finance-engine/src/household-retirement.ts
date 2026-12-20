@@ -39,7 +39,9 @@ export interface HouseholdRetirementMember {
 
 /**
  * The household total once both members have retired: the members' figures added together. It
- * carries no age or date, so nobody's current age can be worked out from it.
+ * carries no age or date. It does not hide timing: a member who changes their own retirement age
+ * and watches `fromLaterRetirement`, next to the other's retirement age, can work out roughly how
+ * old the other member is.
  */
 export interface HouseholdRetirementCombined {
   /** True when the members retire in different years, so the figure starts at the later one. */
@@ -47,6 +49,13 @@ export interface HouseholdRetirementCombined {
   /** The members' after-tax incomes added together, per growth case. */
   yearlyIncomeAfterTaxGbp: RetirementGrowthBand<number>;
 }
+
+/**
+ * Why a member has no income when the combined figure starts: `taxNotWorkedOut` when their
+ * income tax could not be worked out (for example a Scottish taxpayer in a year with no Scottish
+ * rates), `planEnded` when their plan has ended by the time the other member retires.
+ */
+export type HouseholdRetirementIncomeUnavailable = "planEnded" | "taxNotWorkedOut";
 
 /** The household target compared with the combined figure. */
 export interface HouseholdRetirementTargetComparison {
@@ -58,8 +67,9 @@ export interface HouseholdRetirementTargetComparison {
 /**
  * One member's own figures as shown side by side: never merged, State Pension their own. The
  * income is the one in force when the combined figure starts, so the members' figures add up to
- * the combined one. No current age, and no retirement age once it has passed (which would be the
- * current age).
+ * the combined one. No current age is sent, and no retirement age once it has passed (which would
+ * be the current age), but the retirement age while it is ahead can let the other member work out
+ * roughly how old this member is (see `HouseholdRetirementCombined`).
  */
 export interface HouseholdRetirementMemberFigures {
   addedBy: "you" | "other";
@@ -72,6 +82,8 @@ export interface HouseholdRetirementMemberFigures {
    * null when their income tax could not be worked out or their plan has ended by then.
    */
   yearlyIncomeAfterTaxGbp: RetirementGrowthBand<number> | null;
+  /** Why `yearlyIncomeAfterTaxGbp` is null; null when an income is given. */
+  incomeUnavailable: HouseholdRetirementIncomeUnavailable | null;
   /** True when `yearlyIncomeAfterTaxGbp` includes the member's own State Pension. */
   includesStatePension: boolean;
   statePensionYearlyGbp: number | null;
@@ -111,25 +123,33 @@ export function householdRetirementMemberFromPlan(
 
 interface IncomeInForce {
   income: RetirementGrowthBand<number> | null;
+  incomeUnavailable: HouseholdRetirementIncomeUnavailable | null;
   includesStatePension: boolean;
 }
 
 /** The member's after-tax income at `age` and whether it includes their State Pension. */
 function incomeAt(member: HouseholdRetirementMember, age: number): IncomeInForce {
-  if (member.yearlyIncomeAfterTaxGbp === null || age >= member.planToAge) {
-    return { income: null, includesStatePension: false };
+  // Income tax is refused for the whole plan or not at all, so a null first-year figure means it
+  // could not be worked out. That reason wins over a plan that has also ended.
+  if (member.yearlyIncomeAfterTaxGbp === null) {
+    return { income: null, incomeUnavailable: "taxNotWorkedOut", includesStatePension: false };
+  }
+  if (age >= member.planToAge) {
+    return { income: null, incomeUnavailable: "planEnded", includesStatePension: false };
   }
   const statePensionAge = member.statePensionAge;
   const statePensionStarted = statePensionAge !== null && age >= statePensionAge;
   if (statePensionStarted && member.yearlyIncomeFromStatePensionAgeAfterTaxGbp !== null) {
     return {
       income: member.yearlyIncomeFromStatePensionAgeAfterTaxGbp,
+      incomeUnavailable: null,
       includesStatePension: true,
     };
   }
   // The first year of retirement holds the State Pension only when it had started by then.
   return {
     income: member.yearlyIncomeAfterTaxGbp,
+    incomeUnavailable: null,
     includesStatePension: statePensionAge !== null && member.retirementAge >= statePensionAge,
   };
 }
@@ -201,6 +221,7 @@ export function combineHouseholdRetirement(
         retirementAge: alreadyRetired ? null : m.retirementAge,
         alreadyRetired,
         yearlyIncomeAfterTaxGbp: incomes[i]?.income ?? null,
+        incomeUnavailable: incomes[i]?.incomeUnavailable ?? null,
         includesStatePension: incomes[i]?.includesStatePension ?? false,
         statePensionYearlyGbp: m.statePensionYearlyGbp,
       };

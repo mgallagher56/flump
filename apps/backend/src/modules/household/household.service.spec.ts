@@ -617,10 +617,64 @@ describe("HouseholdService retirement for two (E34 C6)", () => {
           retirementAge: 67,
           alreadyRetired: false,
           yearlyIncomeAfterTaxGbp: { lower: 10_000, middle: 10_000, higher: 10_000 },
+          incomeUnavailable: null,
           includesStatePension: true,
           statePensionYearlyGbp: 10_000,
         },
       ]);
+    });
+
+    it("a member whose plan has ended by the later retirement says so, with no total", async () => {
+      vi.mocked(computeMemberRetirement).mockImplementation(async (_m, userId) =>
+        userId === VIEWER ? estimate(10_000) : estimate(8000, 1950),
+      );
+      const { service } = serviceWith(sources(null, [VIEWER, OTHER]));
+      const body = HouseholdRetirementResponse.parse(await service.retirement(VIEWER, NOW));
+      // By hand: born 1950, 2026 - 1950 = 76 now. You (46) retire at 67 in 21 years, when they
+      // are 76 + 21 = 97, past their plan to 90: their plan has ended, so no total.
+      expect(body.members[1]).toMatchObject({
+        yearlyIncomeAfterTaxGbp: null,
+        incomeUnavailable: "planEnded",
+      });
+      expect(body.members[0]?.incomeUnavailable).toBeNull();
+      expect(body.combined).toBeNull();
+    });
+
+    it("a Scottish member with no Scottish rates says tax was not worked out", async () => {
+      // By hand: worked out in the 2027/28 tax year (1 May 2027), which has no Scottish rates, so
+      // their income tax is refused and no after-tax figure exists. They are 47 and retire at 67,
+      // inside their plan to 90, so the plan has not ended: the reason is the tax.
+      const scottish = computeRetirementPlan(
+        retirementArgsFromRows(
+          {
+            userProfile: { birthYear: 1980, taxRegion: "SCOTLAND" },
+            accounts: [],
+            budgetEntries: [],
+            retirementPlan: {
+              retirementAge: 67,
+              planToAge: 90,
+              statePensionAge: 67,
+              statePensionAnnualForecastGbp: 10_000,
+            },
+          },
+          new Date("2027-05-01T12:00:00Z"),
+        ),
+      );
+      vi.mocked(computeMemberRetirement).mockResolvedValue(scottish);
+      const { service } = serviceWith(sources(null, [OTHER]));
+      const body = HouseholdRetirementResponse.parse(await service.retirement(VIEWER, NOW));
+      expect(body.members).toEqual([
+        {
+          addedBy: "other",
+          retirementAge: 67,
+          alreadyRetired: false,
+          yearlyIncomeAfterTaxGbp: null,
+          incomeUnavailable: "taxNotWorkedOut",
+          includesStatePension: false,
+          statePensionYearlyGbp: 10_000,
+        },
+      ]);
+      expect(body.combined).toBeNull();
     });
 
     it("a member already retired is sent with no age, and the combined block has none", async () => {
@@ -637,6 +691,7 @@ describe("HouseholdService retirement for two (E34 C6)", () => {
         retirementAge: null,
         alreadyRetired: true,
         yearlyIncomeAfterTaxGbp: all(8000),
+        incomeUnavailable: null,
         includesStatePension: true,
         statePensionYearlyGbp: 8000,
       });
