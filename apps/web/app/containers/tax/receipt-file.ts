@@ -1,21 +1,15 @@
 import {
-  RECEIPT_IMAGE_MAX_EDGE_PX,
+  RECEIPT_JPEG_QUALITIES,
   RECEIPT_MAX_IMAGE_BYTES,
+  RECEIPT_MAX_NAME_LENGTH,
   RECEIPT_MAX_PDF_BYTES,
   RECEIPT_MIME_TYPES,
+  receiptJpegName,
+  receiptShrunkSize,
 } from "@flump/api-contract";
 
 /** Limits the file picker to the receipt types the API accepts. */
 export const RECEIPT_ACCEPT = RECEIPT_MIME_TYPES.join(",");
-
-/** The longest file name the API keeps. */
-const RECEIPT_MAX_NAME_LENGTH = 255;
-
-/**
- * JPEG qualities tried in turn until a shrunk image fits under `RECEIPT_MAX_IMAGE_BYTES`. 0.82
- * keeps printed text sharp at 2,000 px; the lower steps are for busy photos that still do not fit.
- */
-const RECEIPT_JPEG_QUALITIES = [0.82, 0.7, 0.6] as const;
 
 export const RECEIPT_HINT = "An image, or a PDF up to 4 MB. We make images smaller before saving.";
 export const RECEIPT_TYPE_ERROR = "Use a PNG, JPEG, WebP or PDF file.";
@@ -39,24 +33,6 @@ export type ReceiptImageReader = (file: Blob) => Promise<OpenedReceiptImage>;
 
 /** The file to upload, or why it cannot be (`kind` tells them apart). */
 export type PreparedReceipt = { kind: "ready"; file: File } | { kind: "refused"; error: string };
-
-/**
- * The size to draw an image at: its long edge at most `RECEIPT_IMAGE_MAX_EDGE_PX`, the shape
- * kept, never enlarged, and never below 1 px.
- */
-export const shrunkSize = (width: number, height: number) => {
-  const scale = Math.min(1, RECEIPT_IMAGE_MAX_EDGE_PX / Math.max(width, height));
-  return {
-    width: Math.max(1, Math.round(width * scale)),
-    height: Math.max(1, Math.round(height * scale)),
-  };
-};
-
-/** The file name with a `.jpg` ending in place of its own. */
-export const jpegName = (name: string): string => {
-  const stem = name.replace(/\.[^./\\]*$/, "");
-  return `${stem || "receipt"}.jpg`;
-};
 
 /**
  * Gets a chosen file ready to upload. A PDF goes as it is, within `RECEIPT_MAX_PDF_BYTES`. An
@@ -87,7 +63,7 @@ export async function prepareReceiptFile(
     return { kind: "refused", error: RECEIPT_IMAGE_READ_ERROR };
   }
   try {
-    const size = shrunkSize(image.width, image.height);
+    const size = receiptShrunkSize(image.width, image.height);
     for (const quality of RECEIPT_JPEG_QUALITIES) {
       const jpeg = await image.toJpeg(size.width, size.height, quality);
       if (!jpeg) {
@@ -96,7 +72,7 @@ export async function prepareReceiptFile(
       if (jpeg.size <= RECEIPT_MAX_IMAGE_BYTES) {
         return {
           kind: "ready",
-          file: new File([jpeg], jpegName(file.name), { type: "image/jpeg" }),
+          file: new File([jpeg], receiptJpegName(file.name), { type: "image/jpeg" }),
         };
       }
     }

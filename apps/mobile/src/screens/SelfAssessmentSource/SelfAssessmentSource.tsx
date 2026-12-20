@@ -8,6 +8,7 @@ import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/Collapsibl
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { OptionList } from "../../components/OptionList/OptionList";
 import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNotice";
@@ -40,7 +41,11 @@ import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { Offline } from "../Offline/Offline";
 import { RecordSheet, SelfAssessmentOff, WebsiteLink } from "../SelfAssessment/SelfAssessment";
-import type { RecordSheetState, SelfAssessmentLinks } from "../SelfAssessment/SelfAssessment";
+import type {
+  ReceiptNotice,
+  RecordSheetState,
+  SelfAssessmentLinks,
+} from "../SelfAssessment/SelfAssessment";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./SelfAssessmentSource.styles";
 
@@ -203,6 +208,7 @@ function Ready({
   const yearLink = links.website(links.yearRoute(yearParam));
   const label = SOURCE_LABEL[source];
   const [toast, setToast] = useState<{ message: string; count: number } | null>(null);
+  const [receiptNotice, setReceiptNotice] = useState<ReceiptNotice | null>(null);
   const toasts = useRef(0);
   useEffect(() => {
     if (toast) {
@@ -240,6 +246,13 @@ function Ready({
     <>
       {toast ? (
         <Toast key={toast.count} message={toast.message} testID="self-assessment-source-toast" />
+      ) : null}
+      {receiptNotice ? (
+        <InlineAlert
+          tone={receiptNotice.tone}
+          message={receiptNotice.message}
+          testID="self-assessment-source-receipt-notice"
+        />
       ) : null}
       <OptionList
         label={PAGE.taxYear}
@@ -377,7 +390,8 @@ function Ready({
         yearLink={yearLink}
         offline={offline}
         onClose={() => setSheet(null)}
-        onDone={(message) => {
+        onDone={(message, notice) => {
+          setReceiptNotice(notice ?? null);
           setSheet(null);
           toasts.current += 1;
           setToast({ message, count: toasts.current });

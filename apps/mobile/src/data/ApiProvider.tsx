@@ -9,16 +9,21 @@ import type { QueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect } from "react";
 import type { ReactNode } from "react";
 import { AppState } from "react-native";
+import type { ReceiptDevice } from "./receiptFiles";
 
 const ApiContext = createContext<ApiClient | null>(null);
+const ReceiptContext = createContext<ReceiptDevice | null>(null);
 
 export function ApiProvider({
   client,
   queryClient,
   signedIn = true,
+  receipts = null,
   children,
 }: {
   client: ApiClient | null;
+  /** The phone's pickers, shrinking, upload client and receipt viewer files; null without them. */
+  receipts?: ReceiptDevice | null;
   queryClient: QueryClient;
   /** False once nobody is signed in: every cached answer is dropped from memory (plan 5.2). */
   signedIn?: boolean;
@@ -39,11 +44,18 @@ export function ApiProvider({
   }, []);
   return (
     <QueryClientProvider client={queryClient}>
-      <ApiContext.Provider value={client}>{children}</ApiContext.Provider>
+      <ApiContext.Provider value={client}>
+        <ReceiptContext.Provider value={receipts}>{children}</ReceiptContext.Provider>
+      </ApiContext.Provider>
     </QueryClientProvider>
   );
 }
 
 export function useApi(): ApiClient | null {
   return useContext(ApiContext);
+}
+
+/** A tax record receipt's phone side (pick, shrink, upload, view); null in tests that give none. */
+export function useReceiptDevice(): ReceiptDevice | null {
+  return useContext(ReceiptContext);
 }

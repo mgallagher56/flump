@@ -19,6 +19,11 @@ export const EXPORT_FOLDER = "exports";
  * ruling 3): nothing else in the app writes there, so it is swept with `exports`.
  */
 export const PRINT_FOLDER = "Print";
+/**
+ * Where a viewed tax receipt is kept while its viewer is open (`receiptFiles.ts`): never the
+ * documents folder. The file goes when the viewer closes; the folder is swept with `exports`.
+ */
+export const RECEIPT_FOLDER = "receipts";
 
 /** The server's name for the file (`exportFileName` in the backend), checked before it is used. */
 const SERVER_FILE_NAME = /filename="(flump-export-\d{4}-\d{2}-\d{2}\.json)"/i;
@@ -88,8 +93,8 @@ function exportFolder(files: Pick<ExportFiles, "cacheDirectory">): string | null
 }
 
 /**
- * Deletes every export file left in the cache folder: the `exports` folder and expo-print's `Print`
- * folder (an invoice PDF left by a crash). Never throws.
+ * Deletes every export file left in the cache folder: the `exports` folder, expo-print's `Print`
+ * folder (an invoice PDF left by a crash) and the `receipts` folder (a viewed receipt). Never throws.
  */
 export async function sweepExports(
   files: Pick<ExportFiles, "cacheDirectory" | "remove">,
@@ -98,7 +103,11 @@ export async function sweepExports(
   if (!folder) {
     return;
   }
-  for (const target of [folder, `${files.cacheDirectory}${PRINT_FOLDER}/`]) {
+  for (const target of [
+    folder,
+    `${files.cacheDirectory}${PRINT_FOLDER}/`,
+    `${files.cacheDirectory}${RECEIPT_FOLDER}/`,
+  ]) {
     try {
       await files.remove(target);
     } catch {

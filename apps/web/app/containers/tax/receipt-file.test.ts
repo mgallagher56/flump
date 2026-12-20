@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
-  jpegName,
   openReceiptImage,
   prepareReceiptFile,
   RECEIPT_ACCEPT,
@@ -10,7 +9,6 @@ import {
   RECEIPT_NAME_ERROR,
   RECEIPT_PDF_SIZE_ERROR,
   RECEIPT_TYPE_ERROR,
-  shrunkSize,
 } from "./receipt-file";
 import type { OpenedReceiptImage } from "./receipt-file";
 
@@ -38,34 +36,6 @@ const fakeImage = (width: number, height: number, jpegSizes: Array<number | null
   };
   return { open: async () => image, calls, isClosed: () => closed };
 };
-
-describe("shrunkSize", () => {
-  it("brings the long edge down to 2,000 px and keeps the shape", () => {
-    // 4032 x 3024 (a 12 MP phone photo): scale 2000 / 4032 = 0.49603...; 3024 x 0.49603 = 1500.
-    expect(shrunkSize(4032, 3024)).toEqual({ width: 2000, height: 1500 });
-    // Portrait: 3024 x 4032 the other way round.
-    expect(shrunkSize(3024, 4032)).toEqual({ width: 1500, height: 2000 });
-  });
-
-  it("leaves an image at or under 2,000 px as it is, never enlarged", () => {
-    expect(shrunkSize(2000, 1000)).toEqual({ width: 2000, height: 1000 });
-    expect(shrunkSize(640, 480)).toEqual({ width: 640, height: 480 });
-  });
-
-  it("brings 2,001 px down to 2,000 and never makes a side 0", () => {
-    // 2001 x 1: scale 2000 / 2001; the short side rounds to 1, not 0.
-    expect(shrunkSize(2001, 1)).toEqual({ width: 2000, height: 1 });
-  });
-});
-
-describe("jpegName", () => {
-  it("swaps the ending for .jpg", () => {
-    expect(jpegName("IMG_0042.HEIC.png")).toBe("IMG_0042.HEIC.jpg");
-    expect(jpegName("till receipt.webp")).toBe("till receipt.jpg");
-    expect(jpegName("scan")).toBe("scan.jpg");
-    expect(jpegName(".png")).toBe("receipt.jpg");
-  });
-});
 
 /** A 10-byte PDF with this name, prepared. */
 const pdf = (name: string) => prepareReceiptFile(fileOf(name, "application/pdf", 10));

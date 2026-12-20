@@ -25,6 +25,9 @@ import { sweepHttpCache } from "../data/httpCacheSweep";
 import { createOfflineCache } from "../data/offlineCache";
 import type { OfflineCache } from "../data/offlineCache";
 import type { EditsDevice } from "../data/outbox";
+import { createReceiptDevice } from "../data/receiptDevice";
+import type { ReceiptDevice } from "../data/receiptFiles";
+import { RECEIPT_UPLOAD_TIMEOUT_MS } from "../data/receiptFiles";
 import { createResetFinancialData } from "../data/resetFinancialData";
 import { createServerSignOut } from "../data/serverSignOut";
 import { createWorkosClient } from "../data/workos";
@@ -126,6 +129,7 @@ type AppSessionParts = {
   api: ApiClient;
   checkForUpdate: UpdateCheck;
   accountData: AccountDataActions;
+  receipts: ReceiptDevice;
   appLock: AppLock | undefined;
   hideAmounts: HideAmounts;
   screenCaptureGuard: ScreenCaptureGuard;
@@ -158,6 +162,14 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     session: sessionForApi,
     client: { version, platform },
     timeoutMs: DELETE_TIMEOUT_MS,
+    newIdempotencyKey: () => Crypto.randomUUID(),
+  });
+  // A receipt of up to 4 MB on a slow connection takes longer than a JSON write (web's 30 s).
+  const uploadApi = createAppApiClient({
+    apiBaseUrl: config.api.apiBaseUrl,
+    session: sessionForApi,
+    client: { version, platform },
+    timeoutMs: RECEIPT_UPLOAD_TIMEOUT_MS,
     newIdempotencyKey: () => Crypto.randomUUID(),
   });
   const accessible = SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY;
@@ -259,11 +271,20 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     deleteAccount: createDeleteAccount(deletionApi),
     resetFinancialData: createResetFinancialData(deletionApi),
   };
+  const receipts = createReceiptDevice({
+    uploadApi,
+    apiBaseUrl: config.api.apiBaseUrl,
+    session,
+    clientHeader: `mobile/${version} (${platform})`,
+    files,
+    share: createShareSheet(),
+  });
   return {
     session,
     api,
     checkForUpdate: createUpdateCheck(api, version),
     accountData,
+    receipts,
     appLock,
     hideAmounts,
     screenCaptureGuard,

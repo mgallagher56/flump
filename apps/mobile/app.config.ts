@@ -5,6 +5,12 @@ import type { ExportedConfig } from "expo/config-plugins";
 /** The iOS Face ID sentence (E12 S9): neutral en-GB, the same words as `src/copy/accountData.ts`. */
 export const FACE_ID_PERMISSION = "Flump uses Face ID to open the app when you turn on app lock.";
 
+/** The iOS camera sentence: a tax record's receipt (Self Assessment), neutral en-GB. */
+export const CAMERA_PERMISSION = "Flump uses the camera to photograph a receipt for a tax record.";
+
+/** The iOS photo library sentence: a tax record's receipt (Self Assessment), neutral en-GB. */
+export const PHOTOS_PERMISSION = "Flump opens your photos to attach a receipt to a tax record.";
+
 /**
  * The app icon's background: the Midnight canvas (dark `surface.canvas`; appConfig.test.ts checks
  * it). A literal, because Expo reads this file before the workspace packages are built.
@@ -83,6 +89,15 @@ const baseConfig: ExpoConfig = {
     ["expo-local-authentication", { faceIDPermission: FACE_ID_PERMISSION }],
     ["expo-splash-screen", SPLASH],
     ["expo-notifications", { enableRemoteNotifications: false }],
+    // A tax record's receipt: the camera and the photos, never the microphone (en-GB, as FACE_ID).
+    [
+      "expo-image-picker",
+      {
+        cameraPermission: CAMERA_PERMISSION,
+        photosPermission: PHOTOS_PERMISSION,
+        microphonePermission: false,
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,

@@ -415,6 +415,18 @@
               {
                 "name": "expo-print",
                 "message": "Only src/data makes PDF files (S23 follow-ups ruling 3): the invoice PDF is moved to the cache exports folder and deleted when the share sheet closes. Use the PDF share exported by src/data."
+              },
+              {
+                "name": "expo-image-picker",
+                "message": "Only src/data opens the pickers and reads picked files (tax receipts): the receipt rules shrink and check them first. Use the receipt device from src/data (useReceiptDevice)."
+              },
+              {
+                "name": "expo-document-picker",
+                "message": "Only src/data opens the pickers and reads picked files (tax receipts): the receipt rules shrink and check them first. Use the receipt device from src/data (useReceiptDevice)."
+              },
+              {
+                "name": "expo-image-manipulator",
+                "message": "Only src/data redraws images (tax receipts): a receipt is shrunk and its metadata dropped by the receipt rules. Use the receipt device from src/data (useReceiptDevice)."
               }
             ],
             "patterns": [
@@ -472,6 +484,18 @@
               {
                 "name": "expo-print",
                 "message": "Only src/data makes PDF files (S23 follow-ups ruling 3): the invoice PDF is moved to the cache exports folder and deleted when the share sheet closes. Use the PDF share exported by src/data."
+              },
+              {
+                "name": "expo-image-picker",
+                "message": "Only src/data opens the pickers and reads picked files (tax receipts): the receipt rules shrink and check them first. Use the receipt device from src/data (useReceiptDevice)."
+              },
+              {
+                "name": "expo-document-picker",
+                "message": "Only src/data opens the pickers and reads picked files (tax receipts): the receipt rules shrink and check them first. Use the receipt device from src/data (useReceiptDevice)."
+              },
+              {
+                "name": "expo-image-manipulator",
+                "message": "Only src/data redraws images (tax receipts): a receipt is shrunk and its metadata dropped by the receipt rules. Use the receipt device from src/data (useReceiptDevice)."
               }
             ],
             "patterns": [

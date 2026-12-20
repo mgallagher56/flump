@@ -37,6 +37,7 @@ import type { ReactNode } from "react";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 import { ApiProvider } from "./ApiProvider";
 import { createQueryClient } from "./queryClient";
+import type { ReceiptDevice } from "./receiptFiles";
 
 interface FakeCall {
   method: string;
@@ -46,6 +47,8 @@ interface FakeCall {
   ifMatch?: string;
   /** Present only when the call named its own `Idempotency-Key` (S8's account adds). */
   idempotencyKey?: string;
+  /** Present only when the call sent raw bytes (a receipt upload): their type and headers. */
+  upload?: { contentType: string; headers?: Record<string, string>; bytes: unknown };
 }
 
 /** A route answers with a body, or throws (use `fail`). Keyed "GET /accounts". */
@@ -148,6 +151,7 @@ export function fakeApi(routes: Record<string, FakeRoute>) {
         allowEmpty?: boolean;
         ifMatch?: string;
         idempotencyKey?: string | false;
+        upload?: { contentType: string; headers?: Record<string, string>; bytes: unknown };
       },
     ) => {
       const method = options.method ?? "GET";
@@ -157,6 +161,7 @@ export function fakeApi(routes: Record<string, FakeRoute>) {
         body: options.body,
         ...(options.ifMatch && { ifMatch: options.ifMatch }),
         ...(options.idempotencyKey && { idempotencyKey: options.idempotencyKey }),
+        ...(options.upload && { upload: options.upload }),
       });
       const schema = REQUEST_SCHEMAS[routeShape(method, path)];
       if (schema && !schema.safeParse(options.body).success) {
@@ -237,12 +242,13 @@ export function withApi(
   ui: ReactNode,
   client: ApiClient | null,
   queryClient: ReturnType<typeof testQueryClient> = testQueryClient(),
+  receipts: ReceiptDevice | null = null,
 ) {
   return {
     queryClient,
     ui: (
       <ThemeProvider scheme="light">
-        <ApiProvider client={client} queryClient={queryClient}>
+        <ApiProvider client={client} queryClient={queryClient} receipts={receipts}>
           {ui}
         </ApiProvider>
       </ThemeProvider>

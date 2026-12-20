@@ -172,7 +172,12 @@ function DataLayer({
     };
   }, [app, queryClient]);
   return (
-    <ApiProvider client={app?.api ?? null} queryClient={queryClient} signedIn={signedIn}>
+    <ApiProvider
+      client={app?.api ?? null}
+      queryClient={queryClient}
+      signedIn={signedIn}
+      receipts={app?.receipts ?? null}
+    >
       {/* Edits made offline wait here and are sent once Flump answers (11 December 2026). */}
       <OutboxProvider
         device={app?.edits}

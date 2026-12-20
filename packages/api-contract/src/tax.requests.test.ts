@@ -7,7 +7,11 @@ import {
   RECEIPT_ALLOWANCE_BYTES,
   RECEIPT_MAX_IMAGE_BYTES,
   RECEIPT_MAX_PDF_BYTES,
+  RECEIPT_JPEG_QUALITIES,
+  RECEIPT_MAX_NAME_LENGTH,
+  receiptJpegName,
   receiptMaxBytes,
+  receiptShrunkSize,
   TAX_RECORD_CATEGORIES,
   TAX_RECORD_SOURCES,
   TaxRecordDto,
@@ -253,5 +257,40 @@ describe("receipt caps", () => {
     expect(receiptMaxBytes("image/jpeg")).toBe(2_097_152);
     expect(receiptMaxBytes("image/png")).toBe(2_097_152);
     expect(receiptMaxBytes("image/webp")).toBe(2_097_152);
+  });
+});
+
+describe("receiptShrunkSize", () => {
+  it("brings the long edge down to 2,000 px and keeps the shape", () => {
+    // 4032 x 3024 (a 12 MP phone photo): scale 2000 / 4032 = 0.49603...; 3024 x 0.49603 = 1500.
+    expect(receiptShrunkSize(4032, 3024)).toEqual({ width: 2000, height: 1500 });
+    // Portrait: 3024 x 4032 the other way round.
+    expect(receiptShrunkSize(3024, 4032)).toEqual({ width: 1500, height: 2000 });
+  });
+
+  it("leaves an image at or under 2,000 px as it is, never enlarged", () => {
+    expect(receiptShrunkSize(2000, 1000)).toEqual({ width: 2000, height: 1000 });
+    expect(receiptShrunkSize(640, 480)).toEqual({ width: 640, height: 480 });
+  });
+
+  it("brings 2,001 px down to 2,000 and never makes a side 0", () => {
+    // 2001 x 1: scale 2000 / 2001; the short side rounds to 1, not 0.
+    expect(receiptShrunkSize(2001, 1)).toEqual({ width: 2000, height: 1 });
+  });
+});
+
+describe("receiptJpegName", () => {
+  it("swaps the ending for .jpg", () => {
+    expect(receiptJpegName("IMG_0042.HEIC.png")).toBe("IMG_0042.HEIC.jpg");
+    expect(receiptJpegName("till receipt.webp")).toBe("till receipt.jpg");
+    expect(receiptJpegName("scan")).toBe("scan.jpg");
+    expect(receiptJpegName(".png")).toBe("receipt.jpg");
+  });
+});
+
+describe("receipt shrinking rules", () => {
+  it("keeps names up to 255 characters and tries qualities from sharpest down", () => {
+    expect(RECEIPT_MAX_NAME_LENGTH).toBe(255);
+    expect(RECEIPT_JPEG_QUALITIES).toEqual([0.82, 0.7, 0.6]);
   });
 });

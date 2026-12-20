@@ -855,12 +855,14 @@
 | `tax-records`                     | `mobile.mobile-mortgage.btl-overview`                             | mobile/mobile-mortgage               | `/mortgage`                    |
 | `tax-records`                     | `mobile.mobile-self-assessment-source.estimate-notice`            | mobile/mobile-self-assessment-source | `/self-assessment/:source`     |
 | `tax-records`                     | `mobile.mobile-self-assessment-source.kpi-strip`                  | mobile/mobile-self-assessment-source | `/self-assessment/:source`     |
+| `tax-records`                     | `mobile.mobile-self-assessment-source.receipt-viewer`             | mobile/mobile-self-assessment-source | `/self-assessment/:source`     |
 | `tax-records`                     | `mobile.mobile-self-assessment-source.record-sheet`               | mobile/mobile-self-assessment-source | `/self-assessment/:source`     |
 | `tax-records`                     | `mobile.mobile-self-assessment-source.records-section`            | mobile/mobile-self-assessment-source | `/self-assessment/:source`     |
 | `tax-records`                     | `mobile.mobile-tax.calculation-sheet`                             | mobile/mobile-tax                    | `/tax`                         |
 | `tax-records`                     | `mobile.mobile-tax.headline-or-empty`                             | mobile/mobile-tax                    | `/tax`                         |
 | `tax-records`                     | `mobile.mobile-tax.mtd-notice`                                    | mobile/mobile-tax                    | `/tax`                         |
 | `tax-records`                     | `mobile.mobile-tax.payment-dates`                                 | mobile/mobile-tax                    | `/tax`                         |
+| `tax-records`                     | `mobile.mobile-tax.receipt-viewer`                                | mobile/mobile-tax                    | `/tax`                         |
 | `tax-records`                     | `mobile.mobile-tax.record-sheet`                                  | mobile/mobile-tax                    | `/tax`                         |
 | `tax-records`                     | `mobile.mobile-tax.records`                                       | mobile/mobile-tax                    | `/tax`                         |
 | `tax-records`                     | `mobile.mobile-tax.sources`                                       | mobile/mobile-tax                    | `/tax`                         |

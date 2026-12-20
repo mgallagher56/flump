@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 84 | Sections: 545 | Excluded routes: 24
+Mapped pages: 84 | Sections: 547 | Excluded routes: 24
 
 ## web
 
@@ -1059,7 +1059,7 @@ Mapped pages: 84 | Sections: 545 | Excluded routes: 24
 ### mobile-self-assessment-source: Income source
 
 - Route: `/self-assessment/:source` (auth: `required`, file: `apps/mobile/app/(app)/self-assessment/[source].tsx`)
-- Purpose: One Self Assessment income source (Self-employed, Rental property, Savings and dividends or Employment (PAYE)) in one tax year, opened from the Self Assessment page's income sources; the header carries the source's name. Also opened by flump://self-assessment/<source>?year=2026-27 (E12 S13), as web's source page for the same records. Income and expenses for the year, the estimate's notice when there is one, and the records, added, edited and deleted in a sheet. The allowance comparison is a website link. Offline it shows Offline; an unknown source shows not found with one way back, to More.
+- Purpose: One Self Assessment income source (Self-employed, Rental property, Savings and dividends or Employment (PAYE)) in one tax year, opened from the Self Assessment page's income sources; the header carries the source's name. Also opened by flump://self-assessment/<source>?year=2026-27 (E12 S13), as web's source page for the same records. Income and expenses for the year, the estimate's notice when there is one, and the records, added, edited and deleted in a sheet with their receipts (add from the camera, photos or files, replace, remove and view). The allowance comparison is a website link. Offline it shows Offline; an unknown source shows not found with one way back, to More.
 
 | Section           | Component                                                               | Facts read                                                                       | Figures |
 | ----------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------- |
@@ -1067,6 +1067,7 @@ Mapped pages: 84 | Sections: 545 | Excluded routes: 24
 | `estimate-notice` | `apps/mobile/src/screens/SelfAssessmentSource/SelfAssessmentSource.tsx` | `tax-records`, `salary`, `tax-region`, `employment-type`, `rental-share-for-tax` | -       |
 | `records-section` | `apps/mobile/src/screens/SelfAssessmentSource/SelfAssessmentSource.tsx` | `tax-records`                                                                    | -       |
 | `record-sheet`    | `apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx`            | `tax-records`                                                                    | -       |
+| `receipt-viewer`  | `apps/mobile/src/components/TaxReceiptViewer/TaxReceiptViewer.tsx`      | `tax-records`                                                                    | -       |
 | `not-found`       | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx`                 | -                                                                                | -       |
 
 ### mobile-send-feedback: Send feedback
@@ -1186,19 +1187,20 @@ Mapped pages: 84 | Sections: 545 | Excluded routes: 24
 ### mobile-tax: Self Assessment
 
 - Route: `/tax` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/tax.tsx`)
-- Purpose: Self Assessment when shown as a tab in the phone bottom bar, rendering the Self Assessment screen with estimated bill, the calculation and payment dates in a sheet, income sources, MTD notice and records.
+- Purpose: Self Assessment when shown as a tab in the phone bottom bar, rendering the Self Assessment screen with estimated bill, the calculation and payment dates in a sheet, income sources, MTD notice and records, added, edited and deleted in a sheet with their receipts (add from the camera, photos or files, replace, remove and view).
 
-| Section             | Component                                                    | Facts read                                                                       | Figures                                          |
-| ------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `opt-in-gate`       | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`  | `enabled-pages-and-widgets`                                                      | -                                                |
-| `headline-or-empty` | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`  | `tax-records`, `salary`, `tax-region`, `employment-type`, `rental-share-for-tax` | `estimated-tax`, `finance-costs-carried-forward` |
-| `calculation-sheet` | `apps/mobile/src/components/TaxWorkings/TaxWorkings.tsx`     | `tax-records`, `salary`, `rental-share-for-tax`                                  | `estimated-tax`, `finance-costs-carried-forward` |
-| `payment-dates`     | `apps/mobile/src/components/PaymentDates/PaymentDates.tsx`   | `tax-records`                                                                    | `estimated-tax`                                  |
-| `sources`           | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`  | `tax-records`                                                                    | -                                                |
-| `mtd-notice`        | `apps/mobile/src/components/MtdNotice/MtdNotice.tsx`         | `tax-records`, `employment-type`, `rental-share-for-tax`                         | `mtd-qualifying-income`                          |
-| `records`           | `apps/mobile/src/components/TaxRecordList/TaxRecordList.tsx` | `tax-records`                                                                    | -                                                |
-| `record-sheet`      | `apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx` | `tax-records`                                                                    | -                                                |
-| `section-intro`     | `apps/mobile/src/components/SectionIntro/SectionIntro.tsx`   | `enabled-pages-and-widgets`                                                      | -                                                |
+| Section             | Component                                                          | Facts read                                                                       | Figures                                          |
+| ------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `opt-in-gate`       | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`        | `enabled-pages-and-widgets`                                                      | -                                                |
+| `headline-or-empty` | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`        | `tax-records`, `salary`, `tax-region`, `employment-type`, `rental-share-for-tax` | `estimated-tax`, `finance-costs-carried-forward` |
+| `calculation-sheet` | `apps/mobile/src/components/TaxWorkings/TaxWorkings.tsx`           | `tax-records`, `salary`, `rental-share-for-tax`                                  | `estimated-tax`, `finance-costs-carried-forward` |
+| `payment-dates`     | `apps/mobile/src/components/PaymentDates/PaymentDates.tsx`         | `tax-records`                                                                    | `estimated-tax`                                  |
+| `sources`           | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`        | `tax-records`                                                                    | -                                                |
+| `mtd-notice`        | `apps/mobile/src/components/MtdNotice/MtdNotice.tsx`               | `tax-records`, `employment-type`, `rental-share-for-tax`                         | `mtd-qualifying-income`                          |
+| `records`           | `apps/mobile/src/components/TaxRecordList/TaxRecordList.tsx`       | `tax-records`                                                                    | -                                                |
+| `record-sheet`      | `apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx`       | `tax-records`                                                                    | -                                                |
+| `receipt-viewer`    | `apps/mobile/src/components/TaxReceiptViewer/TaxReceiptViewer.tsx` | `tax-records`                                                                    | -                                                |
+| `section-intro`     | `apps/mobile/src/components/SectionIntro/SectionIntro.tsx`         | `enabled-pages-and-widgets`                                                      | -                                                |
 
 ### sign-in: Home
 
