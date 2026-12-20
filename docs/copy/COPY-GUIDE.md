@@ -248,6 +248,16 @@ This is where finance copy most often misleads. Rules:
 
 One sentence under the h1 at most, and only if the heading alone does not say what the page is for. It describes the page, not the person: "What you owe, and when it would be paid off at your current payments."
 
+#### "How this page works" help
+
+Each page's help (`PAGE_HELP_COPY` in `packages/api-contract/src/domains/intro.ts`, shared by web and phone) follows the rules Marc agreed on 20 Dec 2026:
+
+- Heading "How [page name] works", with the page's current name.
+- Three short points: what you see, what you can do, and at most one more. Start with a verb ("See", "Compare", "Try", "Add").
+- Say what Flump helps you do, not what it does not do: "Use your saved figures to fill in your return with HMRC yourself", not "You file with HMRC. Flump does not". Keep "yourself" where the person does the step outside Flump.
+- No estimate caveats here: the cards carry their own "Estimated" tag or info button.
+- Every point must be true of the page today. Name the tool as it works ("saving the money instead"), not as it might.
+
 ### 5.3 Buttons and links
 
 - A button is a verb and its object: "Add account", "Save budget", "Delete debt". 1 to 3 words.
