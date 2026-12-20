@@ -298,6 +298,10 @@ describe("WidgetCard", () => {
     });
     expect(trigger.parentElement?.className).toContain("z_1");
     expect(trigger.parentElement?.className).toContain("pos_relative");
+    // In the card's top right corner: the last thing in the header row, pushed to its end (H7).
+    const header = screen.getByTestId("widget-card-savings").querySelector("header");
+    expect(header?.lastElementChild).toBe(trigger.parentElement);
+    expect(trigger.parentElement?.className).toContain("ms_auto");
     fireEvent.click(trigger);
     expect(screen.getByText("How this is worked out")).toBeDefined();
     expect(document.querySelector("[data-figure-working-body]")?.textContent).toMatch(

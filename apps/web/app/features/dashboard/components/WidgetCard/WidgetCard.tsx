@@ -92,14 +92,15 @@ export const WidgetCard: FC<WidgetCardProps> = ({
         <h3 className={widgetTitle()} data-testid={titleId} id={titleId}>
           {title}
         </h3>
-      </header>
-      <div className={widgetLabelRow()}>
-        <p className={widgetLabel()}>{label}</p>
+        {/* The info button in the card's top right corner (Marc, 20 Dec 2026, H7). */}
         {figure !== null && working ? (
           <span className={widgetWorkingWrap()}>
             <FigureWorking id={workingId ?? `${cardId}-working`} working={working} />
           </span>
         ) : null}
+      </header>
+      <div className={widgetLabelRow()}>
+        <p className={widgetLabel()}>{label}</p>
       </div>
       {figure === null ? (
         <p className={widgetUnset()} data-unknown="true">

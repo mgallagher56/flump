@@ -17,6 +17,7 @@ import {
   kpiCardContainer,
   kpiDeltaContent,
   kpiDeltaRow,
+  kpiCorner,
   kpiEyebrow,
   kpiFoot,
   kpiHeroValue,
@@ -211,6 +212,12 @@ export const KpiCard: FC<KpiCardProps> = ({
   const showEmptyAction = !loading && isEmpty && Boolean(emptyAction);
   const showDelta = !loading && Boolean(delta || deltaText);
   const hasFoot = showEmptyAction || showDelta || Boolean(subtext);
+  const info =
+    FIGURE_WORKINGS_SHOWN && !isEmpty && !loading && working ? (
+      <FigureWorking id={id ? `${id}-working` : undefined} working={working} />
+    ) : explain ? (
+      <InfoTip term={label}>{explain}</InfoTip>
+    ) : null;
 
   return (
     <div
@@ -223,16 +230,18 @@ export const KpiCard: FC<KpiCardProps> = ({
       data-unset={isKpiCardUnset({ value, loading, unset }) || undefined}
       id={id}
     >
+      {/* The label on the left; the action badge and the info button in the card's top right
+          corner, the info button last (Marc, 20 Dec 2026, H7). */}
       <div className={kpiEyebrow()} data-kpi-eyebrow="">
         <span className={kpiLabel({ tone: cardTone })} data-kpi-label="">
           <span>{label}</span>
-          {FIGURE_WORKINGS_SHOWN && !isEmpty && !loading && working ? (
-            <FigureWorking id={id ? `${id}-working` : undefined} working={working} />
-          ) : explain ? (
-            <InfoTip term={label}>{explain}</InfoTip>
-          ) : null}
         </span>
-        {action && <div className={kpiAction()}>{action}</div>}
+        {action || info ? (
+          <div className={kpiCorner({ tone: cardTone })} data-kpi-corner="">
+            {action ? <div className={kpiAction()}>{action}</div> : null}
+            {info}
+          </div>
+        ) : null}
       </div>
 
       <div className={kpiValueRow()}>

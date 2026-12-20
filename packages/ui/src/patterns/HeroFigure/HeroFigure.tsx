@@ -69,6 +69,11 @@ interface HeroFigureBaseProps {
    * alternative. Not drawn when the value is unknown.
    */
   aside?: ReactNode;
+  /**
+   * Small icon buttons for the card's top right corner, before the info button (Home's net worth
+   * edit button). Every corner control sits above a whole-card link, so it works on its own.
+   */
+  cornerActions?: ReactNode;
   /** Formatting for a numeric `value`. */
   valueFormat?: Pick<MoneyProps, "compact" | "currency" | "fractionDigits" | "signDisplay">;
   /** Replaces "Not set" when the value is unknown. */
@@ -142,6 +147,7 @@ export const HeroFigure: FC<HeroFigureProps> = ({
   delta,
   subline,
   aside,
+  cornerActions,
   notSetLabel = "Not set",
   emptyPrompt,
   emptyAction,
@@ -178,18 +184,30 @@ export const HeroFigure: FC<HeroFigureProps> = ({
     );
   }
 
+  const info =
+    FIGURE_WORKINGS_SHOWN && working ? (
+      <FigureWorking id={workingId ?? `${id}-working`} working={working} />
+    ) : explain ? (
+      <InfoTip term={label}>{explain}</InfoTip>
+    ) : null;
+  // The label on the left and the card's own controls in its top right corner, the info button
+  // last, across the whole card even beside an aside (Marc, 20 Dec 2026, H7).
+  const labelRow = (
+    <div className={slots.labelRow}>
+      <p className={slots.label} id={labelId}>
+        {label}
+      </p>
+      {info || cornerActions ? (
+        <div className={slots.corner} data-hero-corner="">
+          {cornerActions}
+          {info}
+        </div>
+      ) : null}
+    </div>
+  );
+
   const content = (
     <div className={slots.content}>
-      <div className={slots.labelRow}>
-        <p className={slots.label} id={labelId}>
-          {label}
-        </p>
-        {FIGURE_WORKINGS_SHOWN && working ? (
-          <FigureWorking id={workingId ?? `${id}-working`} working={working} />
-        ) : explain ? (
-          <InfoTip term={label}>{explain}</InfoTip>
-        ) : null}
-      </div>
       {estimateLabel ? (
         <p className={slots.estimate} data-estimate-label="true">
           {estimateLabel}
@@ -228,6 +246,7 @@ export const HeroFigure: FC<HeroFigureProps> = ({
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a labelled group of text, not a form fieldset.
       role="group"
     >
+      {labelRow}
       {aside ? (
         <div className={slots.body}>
           {content}

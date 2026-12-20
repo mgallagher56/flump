@@ -30,6 +30,7 @@ export const heroFigure = sva({
     "content",
     "aside",
     "labelRow",
+    "corner",
     "label",
     "estimate",
     "value",
@@ -79,7 +80,24 @@ export const heroFigure = sva({
       minWidth: "0",
     },
     aside: { flexShrink: "0", minWidth: "0" },
-    labelRow: { display: "flex", alignItems: "center", gap: "1", minWidth: "0" },
+    // The label row spans the card: the label on the left, the corner controls on the right.
+    labelRow: {
+      display: "flex",
+      alignItems: "center",
+      gap: "2",
+      minWidth: "0",
+      marginBottom: "1",
+    },
+    corner: {
+      display: "flex",
+      alignItems: "center",
+      gap: "1",
+      flex: "none",
+      marginInlineStart: "auto",
+      // Above a whole-card link's overlay (Home's net worth card), so each control works alone.
+      position: "relative",
+      zIndex: 1,
+    },
     label: {
       textStyle: "label.md",
       margin: "0",
@@ -149,7 +167,8 @@ export const heroFigure = sva({
     // The end padding kept room for a disc that is gone; with an aside the block uses its width.
     withAside: {
       true: { root: { paddingInlineEnd: { md: "6" } } },
-      false: {},
+      // The label row still reaches the card's right edge, so the info button is in the corner.
+      false: { labelRow: { marginInlineEnd: { md: "-18" } } },
     },
     tone: {
       hero: {

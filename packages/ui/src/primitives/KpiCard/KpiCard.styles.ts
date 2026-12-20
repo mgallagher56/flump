@@ -78,6 +78,26 @@ export const kpiLabel = cva({
       default: {},
       hero: {
         color: "text.onHero",
+      },
+    },
+  },
+  defaultVariants: { tone: "default" },
+});
+
+/** The card's top right corner: the action badge, then the info button last (H7). */
+export const kpiCorner = cva({
+  base: {
+    display: "flex",
+    alignItems: "center",
+    gap: "1",
+    flex: "none",
+    minHeight: "6",
+    marginInlineStart: "auto",
+  },
+  variants: {
+    tone: {
+      default: {},
+      hero: {
         // The explain InfoTip trigger defaults to text.muted, which fails on the light hero. The
         // type and attribute outrank the trigger's doubled class; the open state keeps its own.
         "& button[aria-haspopup]:not([data-state='open'])": { color: "text.onHero" },
