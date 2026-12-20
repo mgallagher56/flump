@@ -37,12 +37,11 @@ export interface HouseholdRetirementMember {
   statePensionYearlyGbp: number | null;
 }
 
-/** The household total once both members have retired. */
+/**
+ * The household total once both members have retired: the members' figures added together. It
+ * carries no age or date, so nobody's current age can be worked out from it.
+ */
 export interface HouseholdRetirementCombined {
-  /** Whole years from now until the later member's retirement (0 when it has already begun). */
-  yearsFromNow: number;
-  /** Each member's age when the combined figure starts, in the order given. */
-  ages: Array<{ addedBy: "you" | "other"; age: number }>;
   /** True when the members retire in different years, so the figure starts at the later one. */
   fromLaterRetirement: boolean;
   /** The members' after-tax incomes added together, per growth case. */
@@ -56,11 +55,25 @@ export interface HouseholdRetirementTargetComparison {
   differenceGbp: RetirementGrowthBand<number> | null;
 }
 
-/** One member's own figures as shown side by side: never merged, State Pension their own. */
+/**
+ * One member's own figures as shown side by side: never merged, State Pension their own. The
+ * income is the one in force when the combined figure starts, so the members' figures add up to
+ * the combined one. No current age, and no retirement age once it has passed (which would be the
+ * current age).
+ */
 export interface HouseholdRetirementMemberFigures {
   addedBy: "you" | "other";
-  fromAge: number;
+  /** The member's retirement age while it is still ahead; null when `alreadyRetired`. */
+  retirementAge: number | null;
+  /** True when the member's retirement age is this year or has passed. */
+  alreadyRetired: boolean;
+  /**
+   * Yearly income after the member's own income tax, in force when the combined figure starts;
+   * null when their income tax could not be worked out or their plan has ended by then.
+   */
   yearlyIncomeAfterTaxGbp: RetirementGrowthBand<number> | null;
+  /** True when `yearlyIncomeAfterTaxGbp` includes the member's own State Pension. */
+  includesStatePension: boolean;
   statePensionYearlyGbp: number | null;
 }
 
@@ -96,43 +109,65 @@ export function householdRetirementMemberFromPlan(
   };
 }
 
-/** The member's after-tax income at `age`, or null when it cannot be given. */
-function incomeAt(
-  member: HouseholdRetirementMember,
-  age: number,
-): RetirementGrowthBand<number> | null {
+interface IncomeInForce {
+  income: RetirementGrowthBand<number> | null;
+  includesStatePension: boolean;
+}
+
+/** The member's after-tax income at `age` and whether it includes their State Pension. */
+function incomeAt(member: HouseholdRetirementMember, age: number): IncomeInForce {
   if (member.yearlyIncomeAfterTaxGbp === null || age >= member.planToAge) {
-    return null;
+    return { income: null, includesStatePension: false };
   }
-  const statePensionStarted = member.statePensionAge !== null && age >= member.statePensionAge;
+  const statePensionAge = member.statePensionAge;
+  const statePensionStarted = statePensionAge !== null && age >= statePensionAge;
   if (statePensionStarted && member.yearlyIncomeFromStatePensionAgeAfterTaxGbp !== null) {
-    return member.yearlyIncomeFromStatePensionAgeAfterTaxGbp;
+    return {
+      income: member.yearlyIncomeFromStatePensionAgeAfterTaxGbp,
+      includesStatePension: true,
+    };
   }
-  return member.yearlyIncomeAfterTaxGbp;
+  // The first year of retirement holds the State Pension only when it had started by then.
+  return {
+    income: member.yearlyIncomeAfterTaxGbp,
+    includesStatePension: statePensionAge !== null && member.retirementAge >= statePensionAge,
+  };
+}
+
+interface IncomesAtCombinedStart {
+  incomes: Array<IncomeInForce>;
+  fromLaterRetirement: boolean;
+}
+
+/** Each member's income in force when the last of them has retired, in the order given. */
+function incomesAtCombinedStart(
+  members: ReadonlyArray<HouseholdRetirementMember>,
+): IncomesAtCombinedStart {
+  const startsIn = members.map((m) => Math.max(0, m.retirementAge - m.currentAge));
+  const yearsFromNow = Math.max(0, ...startsIn);
+  return {
+    incomes: members.map((m) => incomeAt(m, m.currentAge + yearsFromNow)),
+    fromLaterRetirement: new Set(startsIn).size > 1,
+  };
 }
 
 function combine(
-  members: ReadonlyArray<HouseholdRetirementMember>,
+  incomes: ReadonlyArray<IncomeInForce>,
+  fromLaterRetirement: boolean,
 ): HouseholdRetirementCombined | null {
-  if (members.length === 0) {
-    return null;
-  }
-  const startsIn = members.map((m) => Math.max(0, m.retirementAge - m.currentAge));
-  const yearsFromNow = Math.max(...startsIn);
-  const ages = members.map((m) => ({ addedBy: m.addedBy, age: m.currentAge + yearsFromNow }));
-  const incomes: Array<RetirementGrowthBand<number>> = [];
-  for (const member of members) {
-    const income = incomeAt(member, member.currentAge + yearsFromNow);
+  const bands: Array<RetirementGrowthBand<number>> = [];
+  for (const { income } of incomes) {
     if (income === null) {
       return null;
     }
-    incomes.push(income);
+    bands.push(income);
+  }
+  if (bands.length === 0) {
+    return null;
   }
   return {
-    yearsFromNow,
-    ages,
-    fromLaterRetirement: new Set(startsIn).size > 1,
-    yearlyIncomeAfterTaxGbp: bandOf((c) => incomes.reduce((sum, band) => sum + band[c], 0)),
+    fromLaterRetirement,
+    yearlyIncomeAfterTaxGbp: bandOf((c) => bands.reduce((sum, band) => sum + band[c], 0)),
   };
 }
 
@@ -145,7 +180,8 @@ export function combineHouseholdRetirement(
   members: ReadonlyArray<HouseholdRetirementMember>,
   targetYearlyGbp: number | null,
 ): HouseholdRetirementResult {
-  const combined = combine(members);
+  const { incomes, fromLaterRetirement } = incomesAtCombinedStart(members);
+  const combined = combine(incomes, fromLaterRetirement);
   const target =
     targetYearlyGbp === null
       ? null
@@ -156,12 +192,19 @@ export function combineHouseholdRetirement(
             : null,
         };
   return {
-    members: members.map((m) => ({
-      addedBy: m.addedBy,
-      fromAge: m.retirementAge,
-      yearlyIncomeAfterTaxGbp: m.yearlyIncomeAfterTaxGbp,
-      statePensionYearlyGbp: m.statePensionYearlyGbp,
-    })),
+    members: members.map((m, i) => {
+      // The builder lifts a past retirement age to the current age, so an age not ahead of now
+      // would give the current age away.
+      const alreadyRetired = m.retirementAge <= m.currentAge;
+      return {
+        addedBy: m.addedBy,
+        retirementAge: alreadyRetired ? null : m.retirementAge,
+        alreadyRetired,
+        yearlyIncomeAfterTaxGbp: incomes[i]?.income ?? null,
+        includesStatePension: incomes[i]?.includesStatePension ?? false,
+        statePensionYearlyGbp: m.statePensionYearlyGbp,
+      };
+    }),
     combined,
     target,
   };

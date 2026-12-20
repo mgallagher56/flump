@@ -13,23 +13,22 @@ const BOTH_SHARING: HouseholdRetirementViewData = {
     members: [
       {
         addedBy: "you",
-        fromAge: 65,
+        retirementAge: 65,
+        alreadyRetired: false,
+        includesStatePension: true,
         yearlyIncomeAfterTaxGbp: { lower: 18_500, middle: 22_000, higher: 26_400 },
         statePensionYearlyGbp: 11_973,
       },
       {
         addedBy: "other",
-        fromAge: 67,
+        retirementAge: 67,
+        alreadyRetired: false,
+        includesStatePension: false,
         yearlyIncomeAfterTaxGbp: { lower: 16_200, middle: 19_500, higher: 23_100 },
         statePensionYearlyGbp: null,
       },
     ],
     combined: {
-      yearsFromNow: 22,
-      ages: [
-        { addedBy: "you", age: 67 },
-        { addedBy: "other", age: 67 },
-      ],
       fromLaterRetirement: true,
       yearlyIncomeAfterTaxGbp: { lower: 34_700, middle: 41_500, higher: 49_500 },
     },
@@ -41,12 +40,19 @@ const BOTH_SHARING: HouseholdRetirementViewData = {
 };
 
 describe("<HouseholdRetirementView />", () => {
-  it("shows both shared estimates side by side, the combined totals, target comparison, per-person note and later retirement note", () => {
+  it("shows both shared estimates side by side, summing to the combined totals, with State Pension wording, target comparison and notes", () => {
+    // Hand-worked fixture sums (you + other = combined):
+    // lower: 18,500 + 16,200 = 34,700; middle: 22,000 + 19,500 = 41,500; higher: 26,400 + 23,100 = 49,500.
     render(<HouseholdRetirementView data={BOTH_SHARING} onSaveTarget={vi.fn()} />);
 
     const youCard = screen.getByTestId("household-retirement-member-you");
     expect(within(youCard).getByText("You")).toBeDefined();
-    expect(within(youCard).getByText("From age 65")).toBeDefined();
+    expect(within(youCard).getByText("Retires at 65")).toBeDefined();
+    expect(
+      within(youCard).getByText(
+        "Yearly income after tax once both of you have retired. Includes your State Pension.",
+      ),
+    ).toBeDefined();
     expect(within(youCard).getByText("£18,500")).toBeDefined();
     expect(within(youCard).getByText("£22,000")).toBeDefined();
     expect(within(youCard).getByText("£26,400")).toBeDefined();
@@ -54,8 +60,15 @@ describe("<HouseholdRetirementView />", () => {
 
     const otherCard = screen.getByTestId("household-retirement-member-other");
     expect(within(otherCard).getByText("Sam")).toBeDefined();
-    expect(within(otherCard).getByText("From age 67")).toBeDefined();
+    expect(within(otherCard).getByText("Retires at 67")).toBeDefined();
+    expect(
+      within(otherCard).getByText(
+        "Yearly income after tax once both of you have retired. Does not include their State Pension.",
+      ),
+    ).toBeDefined();
     expect(within(otherCard).getByText("£16,200")).toBeDefined();
+    expect(within(otherCard).getByText("£19,500")).toBeDefined();
+    expect(within(otherCard).getByText("£23,100")).toBeDefined();
     expect(within(otherCard).getByText("Not included")).toBeDefined();
 
     expect(screen.getByTestId("household-retirement-per-person-note").textContent).toBe(
@@ -78,6 +91,113 @@ describe("<HouseholdRetirementView />", () => {
     );
   });
 
+  it("shows State Pension included or not included for either member", () => {
+    const flipped: HouseholdRetirementViewData = {
+      withName: "Sam",
+      retirement: {
+        members: [
+          {
+            addedBy: "you",
+            retirementAge: 65,
+            alreadyRetired: false,
+            includesStatePension: false,
+            yearlyIncomeAfterTaxGbp: { lower: 18_500, middle: 22_000, higher: 26_400 },
+            statePensionYearlyGbp: 11_973,
+          },
+          {
+            addedBy: "other",
+            retirementAge: 67,
+            alreadyRetired: false,
+            includesStatePension: true,
+            yearlyIncomeAfterTaxGbp: { lower: 16_200, middle: 19_500, higher: 23_100 },
+            statePensionYearlyGbp: 11_973,
+          },
+        ],
+        combined: {
+          fromLaterRetirement: true,
+          yearlyIncomeAfterTaxGbp: { lower: 34_700, middle: 41_500, higher: 49_500 },
+        },
+        target: null,
+      },
+    };
+    render(<HouseholdRetirementView data={flipped} onSaveTarget={vi.fn()} />);
+
+    const youCard = screen.getByTestId("household-retirement-member-you");
+    expect(
+      within(youCard).getByText(
+        "Yearly income after tax once both of you have retired. Does not include your State Pension.",
+      ),
+    ).toBeDefined();
+
+    const otherCard = screen.getByTestId("household-retirement-member-other");
+    expect(
+      within(otherCard).getByText(
+        "Yearly income after tax once both of you have retired. Includes their State Pension.",
+      ),
+    ).toBeDefined();
+  });
+
+  it("shows 'Already retired' and plain plan-ended wording when a member's income is null", () => {
+    const ended: HouseholdRetirementViewData = {
+      withName: "Sam",
+      retirement: {
+        members: [
+          {
+            addedBy: "you",
+            retirementAge: null,
+            alreadyRetired: true,
+            includesStatePension: false,
+            yearlyIncomeAfterTaxGbp: null,
+            statePensionYearlyGbp: null,
+          },
+          {
+            addedBy: "other",
+            retirementAge: 67,
+            alreadyRetired: false,
+            includesStatePension: false,
+            yearlyIncomeAfterTaxGbp: null,
+            statePensionYearlyGbp: null,
+          },
+        ],
+        combined: null,
+        target: null,
+      },
+    };
+    render(<HouseholdRetirementView data={ended} onSaveTarget={vi.fn()} />);
+
+    const youCard = screen.getByTestId("household-retirement-member-you");
+    expect(within(youCard).getByText("Already retired")).toBeDefined();
+    expect(
+      within(youCard).getByText("Your plan has ended by the time both of you have retired."),
+    ).toBeDefined();
+    expect(within(youCard).queryByText(/could not be worked out/i)).toBeNull();
+
+    const otherCard = screen.getByTestId("household-retirement-member-other");
+    expect(
+      within(otherCard).getByText("Their plan has ended by the time both of you have retired."),
+    ).toBeDefined();
+    expect(within(otherCard).queryByText(/could not be worked out/i)).toBeNull();
+  });
+
+  it("sets scope='col' or scope='row' on every th in the combined table", () => {
+    render(<HouseholdRetirementView data={BOTH_SHARING} onSaveTarget={vi.fn()} />);
+
+    const table = screen.getByTestId("household-retirement-combined-table");
+    const headerThs = Array.from(table.querySelectorAll("thead th"));
+    const bodyThs = Array.from(table.querySelectorAll("tbody th"));
+    const allThs = Array.from(table.querySelectorAll("th"));
+
+    expect(headerThs.length).toBe(3);
+    expect(bodyThs.length).toBe(3);
+    expect(allThs.length).toBe(6);
+    for (const th of headerThs) {
+      expect(th.getAttribute("scope")).toBe("col");
+    }
+    for (const th of bodyThs) {
+      expect(th.getAttribute("scope")).toBe("row");
+    }
+  });
+
   it("falls back to 'The other person' when withName is null", () => {
     render(
       <HouseholdRetirementView data={{ ...BOTH_SHARING, withName: null }} onSaveTarget={vi.fn()} />,
@@ -93,14 +213,14 @@ describe("<HouseholdRetirementView />", () => {
         members: [
           {
             addedBy: "you",
-            fromAge: 65,
+            retirementAge: 65,
+            alreadyRetired: false,
+            includesStatePension: false,
             yearlyIncomeAfterTaxGbp: { lower: 18_500, middle: 22_000, higher: 26_400 },
             statePensionYearlyGbp: 11_973,
           },
         ],
         combined: {
-          yearsFromNow: 20,
-          ages: [{ addedBy: "you", age: 65 }],
           fromLaterRetirement: false,
           yearlyIncomeAfterTaxGbp: { lower: 18_500, middle: 22_000, higher: 26_400 },
         },

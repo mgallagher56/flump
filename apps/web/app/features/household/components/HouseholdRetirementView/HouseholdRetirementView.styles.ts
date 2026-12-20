@@ -147,6 +147,20 @@ export const combinedCell = cva({
   },
 });
 
+export const combinedRowHeaderCell = cva({
+  base: {
+    textStyle: "body.md",
+    color: "text.primary",
+    textAlign: "left",
+    paddingBlock: "2.5",
+    paddingInlineEnd: "4",
+    borderBottomWidth: "1px",
+    borderBottomStyle: "solid",
+    borderBottomColor: "border.subtle",
+    fontVariantNumeric: "tabular-nums",
+  },
+});
+
 export const noteText = cva({
   base: { textStyle: "body.sm", color: "text.secondary", margin: 0 },
 });

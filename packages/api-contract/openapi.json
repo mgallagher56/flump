@@ -12096,25 +12096,6 @@
                         {
                           "additionalProperties": false,
                           "properties": {
-                            "ages": {
-                              "items": {
-                                "additionalProperties": false,
-                                "properties": {
-                                  "addedBy": {
-                                    "enum": ["you", "other"],
-                                    "type": "string"
-                                  },
-                                  "age": {
-                                    "maximum": 9007199254740991,
-                                    "minimum": -9007199254740991,
-                                    "type": "integer"
-                                  }
-                                },
-                                "required": ["addedBy", "age"],
-                                "type": "object"
-                              },
-                              "type": "array"
-                            },
                             "fromLaterRetirement": {
                               "type": "boolean"
                             },
@@ -12136,19 +12117,9 @@
                               },
                               "required": ["lower", "middle", "higher"],
                               "type": "object"
-                            },
-                            "yearsFromNow": {
-                              "maximum": 9007199254740991,
-                              "minimum": 0,
-                              "type": "integer"
                             }
                           },
-                          "required": [
-                            "yearsFromNow",
-                            "ages",
-                            "fromLaterRetirement",
-                            "yearlyIncomeAfterTaxGbp"
-                          ],
+                          "required": ["fromLaterRetirement", "yearlyIncomeAfterTaxGbp"],
                           "type": "object"
                         },
                         {
@@ -12165,10 +12136,23 @@
                             "enum": ["you", "other"],
                             "type": "string"
                           },
-                          "fromAge": {
-                            "maximum": 9007199254740991,
-                            "minimum": -9007199254740991,
-                            "type": "integer"
+                          "alreadyRetired": {
+                            "type": "boolean"
+                          },
+                          "includesStatePension": {
+                            "type": "boolean"
+                          },
+                          "retirementAge": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "statePensionYearlyGbp": {
                             "anyOf": [
@@ -12211,8 +12195,10 @@
                         },
                         "required": [
                           "addedBy",
-                          "fromAge",
+                          "retirementAge",
+                          "alreadyRetired",
                           "yearlyIncomeAfterTaxGbp",
+                          "includesStatePension",
                           "statePensionYearlyGbp"
                         ],
                         "type": "object"

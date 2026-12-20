@@ -1123,14 +1123,15 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         sharesRetirementEstimate: true,
       });
       const aFigures = {
-        fromAge: 67,
+        retirementAge: 67,
+        alreadyRetired: false,
         yearlyIncomeAfterTaxGbp: A_INCOME,
+        includesStatePension: true,
         statePensionYearlyGbp: 10_000,
       };
       const onlyA = await retirement(h.tokens.a);
       expect(onlyA.body.members).toEqual([{ addedBy: "you", ...aFigures }]);
-      expect(onlyA.body.combined).toMatchObject({
-        ages: [{ addedBy: "you", age: 67 }],
+      expect(onlyA.body.combined).toEqual({
         fromLaterRetirement: false,
         yearlyIncomeAfterTaxGbp: A_INCOME,
       });
@@ -1156,19 +1157,39 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         { addedBy: "you", ...aFigures },
         {
           addedBy: "other",
-          fromAge: 67,
+          retirementAge: 67,
+          alreadyRetired: false,
           yearlyIncomeAfterTaxGbp: B_INCOME,
+          includesStatePension: true,
           statePensionYearlyGbp: 8000,
         },
       ]);
-      expect(both.body.combined).toMatchObject({
-        ages: [
-          { addedBy: "you", age: 72 },
-          { addedBy: "other", age: 67 },
-        ],
+      // No age in the combined block (A's 72 would give A's current age away).
+      expect(both.body.combined).toEqual({
         fromLaterRetirement: true,
         yearlyIncomeAfterTaxGbp: { lower: 18_000, middle: 18_000, higher: 18_000 },
       });
+      // B's saved retirement age (40) has passed: B is 41, so neither age is sent, only the flag.
+      // By hand: when A retires at 67 (in 21 years) B is 62, before B's State Pension at 67, with
+      // no pots: £0.00. Combined: 10,000 + 0 = 10,000, the sum of the two cards.
+      await h.dataSource.query(
+        `UPDATE retirement_plans SET retirement_age = 40 WHERE user_id = $1`,
+        [USER_B],
+      );
+      const bRetired = await retirement(h.tokens.a);
+      expect(bRetired.body.members[1]).toEqual({
+        addedBy: "other",
+        retirementAge: null,
+        alreadyRetired: true,
+        yearlyIncomeAfterTaxGbp: { lower: 0, middle: 0, higher: 0 },
+        includesStatePension: false,
+        statePensionYearlyGbp: 8000,
+      });
+      expect(bRetired.body.combined).toEqual({
+        fromLaterRetirement: true,
+        yearlyIncomeAfterTaxGbp: A_INCOME,
+      });
+      expect(JSON.stringify(bRetired.body)).not.toMatch(/\b(40|41|62)\b/);
       // Someone outside the household: the household 404.
       const outside = await retirement((await thirdPerson()).token);
       expect(outside.status).toBe(404);

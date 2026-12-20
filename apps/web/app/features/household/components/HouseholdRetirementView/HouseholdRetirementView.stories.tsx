@@ -13,23 +13,22 @@ const BOTH_SHARING: HouseholdRetirementViewData = {
     members: [
       {
         addedBy: "you",
-        fromAge: 65,
+        retirementAge: 65,
+        alreadyRetired: false,
+        includesStatePension: false,
         yearlyIncomeAfterTaxGbp: { lower: 18_500, middle: 22_000, higher: 26_400 },
         statePensionYearlyGbp: 11_973,
       },
       {
         addedBy: "other",
-        fromAge: 67,
+        retirementAge: 67,
+        alreadyRetired: false,
+        includesStatePension: true,
         yearlyIncomeAfterTaxGbp: { lower: 16_200, middle: 19_500, higher: 23_100 },
         statePensionYearlyGbp: 11_973,
       },
     ],
     combined: {
-      yearsFromNow: 22,
-      ages: [
-        { addedBy: "you", age: 67 },
-        { addedBy: "other", age: 67 },
-      ],
       fromLaterRetirement: true,
       yearlyIncomeAfterTaxGbp: { lower: 34_700, middle: 41_500, higher: 49_500 },
     },
@@ -46,14 +45,14 @@ const ONE_SHARING: HouseholdRetirementViewData = {
     members: [
       {
         addedBy: "you",
-        fromAge: 65,
+        retirementAge: 65,
+        alreadyRetired: false,
+        includesStatePension: false,
         yearlyIncomeAfterTaxGbp: { lower: 18_500, middle: 22_000, higher: 26_400 },
         statePensionYearlyGbp: 11_973,
       },
     ],
     combined: {
-      yearsFromNow: 20,
-      ages: [{ addedBy: "you", age: 65 }],
       fromLaterRetirement: false,
       yearlyIncomeAfterTaxGbp: { lower: 18_500, middle: 22_000, higher: 26_400 },
     },
