@@ -1,3 +1,4 @@
+import { TAGLINE } from "@flump/copy/brand";
 import {
   FlumpLogo,
   BREATHING_ROOM_DESCRIPTION,
@@ -16,7 +17,6 @@ import { Link, useLocation } from "react-router-dom";
 import { useStillMotion } from "../../context/StillMotionContext";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { useMoveToSectionClick } from "../../motion/useMoveToSectionClick";
-import { TAGLINE } from "../../utils/site";
 import { BubbleField } from "../BubbleField/BubbleField";
 import { START_IN_MINUTES_ID } from "../HomeRoughFigures/HomeRoughFigures";
 import { LitCtas } from "../LitCtas/LitCtas";

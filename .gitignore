@@ -62,3 +62,6 @@ docs/brand/BRAND-BOOK.pdf
 
 # Temporary config scripts/lint-fix.ts writes and removes
 .oxlintrc.lint-fix.*.json
+
+# generated copy map (bun run copy-map)
+copy-map/

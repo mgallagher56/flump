@@ -1,4 +1,5 @@
 import { legalPage } from "@flump/business-details";
+import { APP_NAME, TAGLINE } from "@flump/copy/brand";
 import { useMemo } from "react";
 import { Linking, View } from "react-native";
 import type { SignInNotice } from "../../auth/sessionMachine";
@@ -15,7 +16,6 @@ import {
   SIGN_IN_NOTICES,
   USE_CALCULATORS,
 } from "../../copy/auth";
-import { APP_NAME, TAGLINE } from "../../copy/brand";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { DevLinks } from "../DevLinks/DevLinks";
 import { createStyles } from "./SignIn.styles";

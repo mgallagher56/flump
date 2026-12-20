@@ -1,11 +1,12 @@
 import { BUSINESS_DETAILS, companyLine, LEGAL_PAGES } from "@flump/business-details";
+import { TAGLINE } from "@flump/copy/brand";
 import { SiteFooter, siteFooterLink } from "@repo/ui";
 import type { SiteFooterRenderLink } from "@repo/ui";
 import type { FC } from "react";
 import { Link } from "react-router-dom";
 import { FEATURES, FEATURES_INDEX } from "../../utils/featureAreas";
 import { MOBILE_APP } from "../../utils/mobileApp";
-import { mailto, TAGLINE } from "../../utils/site";
+import { mailto } from "../../utils/site";
 import { getAppUrl } from "../../utils/url";
 import { footerBottomRow, footerCompanyLine, footerSpacing } from "./Footer.styles";
 

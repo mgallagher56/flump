@@ -1,7 +1,9 @@
+import { APP_NAME, SITE_TAGLINE } from "@flump/copy/brand";
+
 /** The share image in public/ (drawn by `bun run generate:site-images` in apps/e2e). */
 export const SHARE_IMAGE = { path: "/share-image.png", width: 1200, height: 630 } as const;
 
-const SHARE_IMAGE_ALT = "Flump: finance without the fog";
+const SHARE_IMAGE_ALT = SITE_TAGLINE;
 
 type ShareTag = { property: string; content: string } | { name: string; content: string };
 
@@ -11,7 +13,7 @@ type ShareTag = { property: string; content: string } | { name: string; content:
  */
 export function shareMetaTags(imageUrl: string): Array<ShareTag> {
   return [
-    { property: "og:site_name", content: "Flump" },
+    { property: "og:site_name", content: APP_NAME },
     { property: "og:type", content: "website" },
     { property: "og:locale", content: "en_GB" },
     { property: "og:image", content: imageUrl },
