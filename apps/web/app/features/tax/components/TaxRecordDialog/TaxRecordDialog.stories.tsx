@@ -130,7 +130,10 @@ const driveArgs = {
 
 const drivePlay: Story["play"] = async () => {
   const scope = within(within(document.body).getByRole("dialog"));
-  await expect(scope.getByRole("button", { name: "Choose from Google Drive" })).toBeVisible();
+  // The dialog fades in, so wait for it to be shown, as the stories above do.
+  await waitFor(() =>
+    expect(scope.getByRole("button", { name: "Choose from Google Drive" })).toBeVisible(),
+  );
   await expect(scope.getByLabelText("Upload a file")).toBeTruthy();
 };
 
