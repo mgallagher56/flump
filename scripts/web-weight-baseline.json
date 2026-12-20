@@ -193,6 +193,12 @@
         "cssGzip": 41406
       }
     },
+    "routes/email.unsubscribe": {
+      "baseline": {
+        "firstLoadJsGzip": 275619,
+        "cssGzip": 46785
+      }
+    },
     "routes/household.join._index": {
       "baseline": {
         "firstLoadJsGzip": 269860,
