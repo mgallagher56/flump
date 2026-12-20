@@ -225,9 +225,7 @@ describe("<HouseholdRetirementView />", () => {
 
     const otherCard = screen.getByTestId("household-retirement-member-other");
     expect(
-      within(otherCard).getByText(
-        "Their income after tax could not be worked out, for example because Scottish income tax rates are not covered yet.",
-      ),
+      within(otherCard).getByText("Their income after tax could not be worked out for this plan."),
     ).toBeDefined();
     expect(within(otherCard).queryByText(/plan has ended/i)).toBeNull();
   });

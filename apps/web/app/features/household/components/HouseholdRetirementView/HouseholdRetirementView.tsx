@@ -85,7 +85,10 @@ const memberIncomeUnavailableLine = (
 ): string => {
   const whoseCapitalised = member.addedBy === "you" ? "Your" : "Their";
   if (member.incomeUnavailable === "taxNotWorkedOut") {
-    return `${whoseCapitalised} income after tax could not be worked out, for example because Scottish income tax rates are not covered yet.`;
+    // The other person's card never names a reason tied to where they live (their tax region).
+    return member.addedBy === "you"
+      ? "Your income after tax could not be worked out, for example because Scottish income tax rates are not covered yet."
+      : "Their income after tax could not be worked out for this plan.";
   }
   if (singleSharer) {
     const whose = member.addedBy === "you" ? "your" : "their";
