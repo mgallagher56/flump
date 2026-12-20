@@ -164,18 +164,36 @@ export const PrivacyPage: FC = () => (
         whether it is monthly, annual or lifetime, and Stripe&apos;s reference for it. We also keep
         whether it is on, the date it is paid until and why it ended, if it has. If we give you
         Flump Plus ourselves, we keep that too. We also keep a log of the payment messages Stripe
-        sends us: each message&apos;s reference, its type and when it came. The log holds no details
-        about you. Lawful basis: our contract with you.
+        and RevenueCat send us: each message&apos;s reference, its type and when it came. The log
+        holds no details about you. Lawful basis: our contract with you.
+      </p>
+      <p>
+        If you buy Flump Plus in our phone app, you pay through the App Store or Google Play. We
+        hear about the purchase from RevenueCat, a service that checks store purchases for us. For
+        each one we keep the same details as for a Stripe plan, with the store&apos;s reference in
+        place of Stripe&apos;s. Lawful basis: our contract with you.
       </p>
       <p>
         If a payment is disputed, or Stripe warns us of possible fraud, we add a note of it to the
         record of sensitive actions described below.
       </p>
 
+      <h3>Emails about changes to our terms or this notice</h3>
+      <p>
+        If our terms of use or this notice change by more than a wording fix, we email your sign-in
+        email address. We keep a record of each change we told you about and when, or why we could
+        not email you. This stops us sending the same email twice. Lawful basis for emails about our
+        terms: our contract with you, which says we will email you. Lawful basis for emails about
+        this notice: our legitimate interests in telling you how we use your data.
+      </p>
+
       <h3>What we do not hold</h3>
       <ul>
         <li>Flump does not connect to your bank and holds no bank login.</li>
-        <li>Flump never sees or stores your full card number. Stripe holds your card details.</li>
+        <li>
+          Flump never sees or stores your full card number. Stripe, Apple or Google holds your card
+          details.
+        </li>
         <li>Flump uses no advertising or tracking tools and builds no advertising profile.</li>
         <li>
           Flump makes no decisions about you by automated means that have a legal or similar effect.
@@ -244,6 +262,15 @@ export const PrivacyPage: FC = () => (
         <li>
           <strong>Sentry</strong> (Functional Software, Inc., a US company) receives error reports.
         </li>
+        <li>
+          <strong>Resend</strong> (Resend, Inc., a US company) sends our emails, so it receives your
+          email address and the email we send you.
+        </li>
+        <li>
+          <strong>RevenueCat</strong> (RevenueCat, Inc., a US company) checks Flump Plus purchases
+          made in our phone app. It receives a reference to your Flump account and the store&apos;s
+          record of what you bought, never your figures.
+        </li>
       </ul>
       <p>
         <strong>Stripe.</strong> If you buy Flump Plus on the web, Stripe handles the payment. We
@@ -252,6 +279,11 @@ export const PrivacyPage: FC = () => (
         some purposes, such as stopping fraud and meeting its own legal duties, it decides how to
         use your details. For those it is a controller in its own right, under its own privacy
         notice.
+      </p>
+      <p>
+        <strong>Apple and Google.</strong> If you buy Flump Plus in our phone app, the App Store or
+        Google Play handles the payment. It collects your payment details itself, under its own
+        terms and privacy notice, and is a controller in its own right for them.
       </p>
       <p>
         <strong>Your AI app.</strong> If you set up an AI connection, Flump sends answers built from
@@ -270,7 +302,7 @@ export const PrivacyPage: FC = () => (
 
     <LegalSection id="where" title="Where your data is kept">
       <p>
-        Our servers and database are in the United States, and all three providers above are United
+        Our servers and database are in the United States, and all five providers above are United
         States companies. Stripe also handles data in the United States. So your data leaves the UK.
       </p>
       <p>
@@ -293,15 +325,25 @@ export const PrivacyPage: FC = () => (
           was deleted, for 24 months. It holds a one-way code, not your details. If you have a
           customer record at Stripe, we cancel any subscription at once and ask Stripe to delete the
           record. We keep trying until that is done. Stripe may keep its own records of your
-          payments, under its own privacy notice.
+          payments, under its own privacy notice. We do not yet delete the record RevenueCat holds
+          for us when you delete your account. It holds your account reference and what you bought.
+          The store keeps its own records, under its own privacy notice. Deleting your account does
+          not cancel a store subscription. You cancel it in the store where you bought it.
         </li>
         <li>
           <strong>Flump Plus records:</strong> until you delete your account. Deleting your
           financial data does not delete them or end Flump Plus.
         </li>
         <li>
-          <strong>The log of payment messages from Stripe:</strong> it holds no details about you.
-          We have not yet set a period for removing it.
+          <strong>The record of emails about changes:</strong> until you delete your account.
+        </li>
+        <li>
+          <strong>Emails we send you:</strong> Resend keeps a record of each one, with your email
+          address, for the limited period its plan sets.
+        </li>
+        <li>
+          <strong>The log of payment messages from Stripe and RevenueCat:</strong> it holds no
+          details about you. We have not yet set a period for removing it.
         </li>
         <li>
           <strong>
@@ -364,8 +406,8 @@ export const PrivacyPage: FC = () => (
           <strong>Get a copy.</strong> In Flump, open Settings, then &quot;Data and export&quot;,
           then &quot;Download your data&quot;. You get one file with the data in your account. Your
           sign-in details are held by WorkOS and are not in the file, so email us for those. The
-          file includes your Flump Plus records. Your card details are held by Stripe and are not in
-          the file.
+          file includes your Flump Plus records. Your card details are held by Stripe, Apple or
+          Google and are not in the file.
         </li>
         <li>
           <strong>Correct it.</strong> Change any figure or detail in Flump, or ask us.
@@ -390,7 +432,8 @@ export const PrivacyPage: FC = () => (
       <p>
         <strong>
           You can object to any use that rests on our legitimate interest. That covers security
-          records, logs, error reports, invite records and notes you send from the app.
+          records, logs, error reports, invite records, notes you send from the app and emails about
+          this notice.
         </strong>{" "}
         Tell us why it affects you. We will stop unless we have a strong reason to carry on, such as
         keeping other people&apos;s accounts secure.
@@ -447,8 +490,9 @@ export const PrivacyPage: FC = () => (
       </p>
       <ul className={versionHistory()}>
         <li>
-          Version 0.9, 20 December 2026: adds Flump Plus payments through Stripe, what we keep about
-          your plan and how long we keep it.
+          Version 0.9, 20 December 2026: adds Flump Plus payments through Stripe and our phone app,
+          what we keep about your plan and how long we keep it. Adds Resend and RevenueCat, and the
+          emails we send about changes to our terms or this notice.
         </li>
         <li>
           Version 0.8, 11 December 2026: adds the notes you send from the app with &quot;Send

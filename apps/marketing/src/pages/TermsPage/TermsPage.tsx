@@ -270,8 +270,9 @@ export const TermsPage: FC = () => (
           &quot;Data and export&quot;. You can download your data first.
         </li>
         <li>
-          If you have Flump Plus, deleting your account cancels any subscription straight away and
-          ends Flump Plus, including lifetime.
+          If you have Flump Plus, deleting your account ends it, including lifetime. We cancel a
+          subscription bought on the web straight away. You cancel one bought in our phone app in
+          the store.
         </li>
         <li>
           <strong>We can end or pause your account at once</strong> for a serious reason. That means
