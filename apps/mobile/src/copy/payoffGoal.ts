@@ -1,6 +1,6 @@
 /**
  * "Paid off by" words (owner, 18 Dec 2026), copied from web's `PayoffGoal` so both apps say the
- * same. The goal's own title and lines come from the engine's `payoffGoalTitle` and
+ * same. The goal's own title and lines come from the engine's `payoffGoalMonthLabel` and
  * `payoffGoalLines` in `@flump/finance-engine/debt`, which web calls too.
  *
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks or em dashes. Facts only:
