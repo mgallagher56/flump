@@ -44,6 +44,23 @@ describe("tax response schemas", () => {
     expect(checkAgainst(TaxRecordListResponse, [record, bare])).toEqual({ ok: true });
   });
 
+  it("reads a Drive link, fills null when an older backend sends none, and refuses a non-id", () => {
+    const drive = "1AbC-dEf_GhIjKlMnOpQrStUvWxYz0123";
+    expect(
+      TaxRecordResponse.parse({ ...record, receiptDriveFileId: drive }).receiptDriveFileId,
+    ).toBe(drive);
+    expect(TaxRecordResponse.parse(record).receiptDriveFileId).toBeNull();
+    expect(
+      checkAgainst(TaxRecordResponse, {
+        ...record,
+        receiptDriveFileId: "https://evil.example/x",
+      }).ok,
+    ).toBe(false);
+    expect(
+      checkAgainst(TaxRecordResponse, { ...record, receiptDriveFileId: "a".repeat(9) }).ok,
+    ).toBe(false);
+  });
+
   it("rejects the receipt bytes leaking into a record", () => {
     expect(
       checkAgainst(TaxRecordResponse, { ...record, receiptData: "data:application/pdf;base64,AA" })

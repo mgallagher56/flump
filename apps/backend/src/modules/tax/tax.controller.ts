@@ -1,4 +1,4 @@
-import { RECEIPT_FILENAME_HEADER } from "@flump/api-contract";
+import { RECEIPT_DRIVE_FILE_ID_HEADER, RECEIPT_FILENAME_HEADER } from "@flump/api-contract";
 import type {
   BulkCreateTaxRecordsRequest,
   CreateTaxRecordRequest,
@@ -88,7 +88,8 @@ export class TaxController {
 
   /**
    * Stores the receipt file sent as the raw body (Content-Type its type, the file name in
-   * X-Receipt-Filename), replacing any the record had. Conditional on If-Match when sent.
+   * X-Receipt-Filename, and the Google Drive file id in X-Receipt-Drive-File-Id when it was picked
+   * from Drive), replacing any the record had. Conditional on If-Match when sent.
    */
   @Put(":id/receipt")
   @HttpCode(200)
@@ -99,6 +100,7 @@ export class TaxController {
     @Body() body: unknown,
     @Headers("content-type") contentType?: string,
     @Headers(RECEIPT_FILENAME_HEADER.toLowerCase()) filenameHeader?: string,
+    @Headers(RECEIPT_DRIVE_FILE_ID_HEADER.toLowerCase()) driveFileIdHeader?: string,
     @Headers("if-match") ifMatch?: string,
     @Res({ passthrough: true }) res?: Response,
   ): Promise<TaxRecordResponse> {
@@ -106,6 +108,7 @@ export class TaxController {
       body,
       contentType,
       filenameHeader,
+      driveFileIdHeader,
       expected: expectedVersion(ifMatch),
     });
     setEtag(res, saved.updatedAt);

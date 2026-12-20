@@ -712,6 +712,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "receiptFilename",
         "receiptMimeType",
         "receiptData",
+        "receiptDriveFileId",
         "accountId",
         "createdAt",
         "updatedAt",
@@ -744,6 +745,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         receiptFilename: "tax-records",
         receiptMimeType: "tax-records",
         receiptData: "tax-records",
+        receiptDriveFileId: "tax-records",
         accountId: "tax-records",
       },
       notFacts: {

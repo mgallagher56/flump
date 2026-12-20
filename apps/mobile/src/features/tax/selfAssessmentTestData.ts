@@ -19,6 +19,7 @@ export const taxRecord = (over: Partial<TaxRecordDto> & { id: string }): TaxReco
   notes: null,
   receiptFilename: null,
   receiptMimeType: null,
+  receiptDriveFileId: null,
   accountId: null,
   hasReceipt: false,
   createdAt: "2026-04-06T09:00:00.000Z",

@@ -1,4 +1,7 @@
-import { MAX_BULK_TAX_RECORDS as CONTRACT_MAX_BULK_TAX_RECORDS } from "@flump/api-contract";
+import {
+  DRIVE_FILE_ID_PATTERN,
+  MAX_BULK_TAX_RECORDS as CONTRACT_MAX_BULK_TAX_RECORDS,
+} from "@flump/api-contract";
 import type {
   CreateTaxRecordRequest,
   ReceiptMimeType,
@@ -109,6 +112,7 @@ export const toTaxRecordResponse = (record: TaxRecord): TaxRecordResponse => {
     notes: rest.notes ?? null,
     receiptFilename: rest.receiptFilename ?? null,
     receiptMimeType: rest.receiptMimeType ?? null,
+    receiptDriveFileId: rest.receiptDriveFileId ?? null,
     accountId: rest.accountId ?? null,
     hasReceipt,
   };
@@ -141,11 +145,28 @@ const receiptFilenameFrom = (header: unknown, mime: ReceiptMimeType): string => 
   return name;
 };
 
+/**
+ * The Drive file id from `X-Receipt-Drive-File-Id`, else null (a file from the device); 400 when
+ * it is not a Drive id's shape. The id is only a link back: the bytes are checked as any upload.
+ */
+const receiptDriveFileIdFrom = (header: unknown): string | null => {
+  if (header === undefined || header === null || header === "") {
+    return null;
+  }
+  // A repeated header arrives as a list: refused like any other malformed id.
+  if (typeof header !== "string" || !DRIVE_FILE_ID_PATTERN.test(header)) {
+    throw new BadRequestException("Invalid Google Drive file id");
+  }
+  return header;
+};
+
 /** One receipt upload, as `PUT tax-records/:id/receipt` receives it. */
 export interface ReceiptUpload {
   body: unknown;
   contentType: unknown;
   filenameHeader: unknown;
+  /** `X-Receipt-Drive-File-Id`, when the file was picked from Google Drive. */
+  driveFileIdHeader?: unknown;
   expected: Date | undefined;
 }
 
@@ -294,6 +315,7 @@ export class TaxService {
     const bytes = receiptBytes(upload.body);
     const mimeType = validateReceiptUpload(bytes, upload.contentType);
     const filename = receiptFilenameFrom(upload.filenameHeader, mimeType);
+    const driveFileId = receiptDriveFileIdFrom(upload.driveFileIdHeader);
     const manager = this.taxRecordRepository.manager;
     if (!(await this.taxRecordRepository.exists({ where: { id, userId } }))) {
       throw new NotFoundException("Tax record not found");
@@ -313,7 +335,7 @@ export class TaxService {
           em,
           userId,
           id,
-          { key, size: bytes.length, mimeType, filename },
+          { key, size: bytes.length, mimeType, filename, driveFileId },
           upload.expected,
           (txEm) =>
             this.planService.assertWithinLimit(userId, "receipts_per_tax_year", {

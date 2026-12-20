@@ -114,6 +114,7 @@ export const pickTaxRecordFields = (body: Partial<TaxRecord> | undefined): Parti
       receiptAttachedAt: null,
       receiptMimeType: null,
       receiptFilename: null,
+      receiptDriveFileId: null,
     });
   }
   return picked;
@@ -464,6 +465,8 @@ export interface StoredReceiptRef {
   size: number;
   mimeType: ReceiptMimeType;
   filename: string;
+  /** The Google Drive file the person picked it from, else null (it clears any earlier link). */
+  driveFileId: string | null;
 }
 
 const allowanceFull = (): ConflictException =>
@@ -544,6 +547,7 @@ export async function saveTaxRecordReceiptIn(
     receiptSize: receipt.size,
     receiptMimeType: receipt.mimeType,
     receiptFilename: receipt.filename,
+    receiptDriveFileId: receipt.driveFileId,
     receiptData: null,
   };
   await repo.update({ id, userId }, hadReceipt ? base : { ...base, receiptAttachedAt: new Date() });
