@@ -18,10 +18,10 @@ const REPO = path.resolve(__dirname, "../../../..");
 const MOBILE = path.join(REPO, "apps/mobile");
 const ALLOWED_SPECIFIER = "@repo/ui/illustration-data";
 /** Each subpath mobile may name, and the pure-data file it maps to (tsconfig "paths", jest). */
-const ALLOWED_DATA_FILES: Readonly<Record<string, string>> = {
+const ALLOWED_DATA_FILES = {
   [ALLOWED_SPECIFIER]: "packages/ui/src/primitives/Illustration/Illustration.documents.ts",
   "@repo/ui/learn": "packages/ui/src/learn/learnGuides.ts",
-};
+} as const;
 
 /** Drops comments, keeping string contents, so a word in a comment is never read as code. */
 function stripComments(source: string): string {
