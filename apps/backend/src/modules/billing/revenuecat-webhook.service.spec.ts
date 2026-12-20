@@ -171,7 +171,9 @@ describe("RevenueCatWebhookService", () => {
       "annual",
       "GPA.1234-5678",
       new Date("2027-01-20T00:00:00.000Z"),
+      null,
     ]);
+    expect(writes[0]?.sql).toContain("$6::timestamptz >");
   });
 
   it("answers 200 for a duplicate delivery without opening a transaction", async () => {
@@ -203,13 +205,24 @@ describe("RevenueCatWebhookService", () => {
   });
 
   it("a refund ends the grant without the stale-period guard; an expiry keeps the guard", async () => {
+    // 2026-12-21T09:30:00.000Z: the refund moment is stored, not the expiry.
+    const refundedMs = Date.UTC(2026, 11, 21, 9, 30);
     const refund = makeDb();
     await new RevenueCatWebhookService(refund.ds).handleWebhook(
-      body(purchase({ type: "CANCELLATION", cancel_reason: "CUSTOMER_SUPPORT" })),
+      body(
+        purchase({
+          type: "CANCELLATION",
+          cancel_reason: "CUSTOMER_SUPPORT",
+          event_timestamp_ms: refundedMs,
+        }),
+      ),
       secret,
     );
     const refundWrite = refund.grantWrites()[0];
-    expect(refundWrite?.params.slice(4)).toEqual([new Date(EXPIRES_MS), "refunded"]);
+    expect(refundWrite?.params.slice(4)).toEqual([
+      new Date("2026-12-21T09:30:00.000Z"),
+      "refunded",
+    ]);
     expect(refundWrite?.sql).not.toContain('EXCLUDED."current_period_end" >');
 
     const expiry = makeDb();
@@ -255,8 +268,8 @@ describe("RevenueCatWebhookService", () => {
     await new RevenueCatWebhookService(db.ds).handleWebhook(body(transfer), secret);
     const writes = db.grantWrites();
     expect(writes).toHaveLength(1);
-    expect(writes[0]?.sql).toContain("\"source\" IN ('app_store', 'play')");
-    expect(writes[0]?.params).toEqual([USER, ["user_old"]]);
+    expect(writes[0]?.sql).toContain('"source" = ANY($3::varchar[])');
+    expect(writes[0]?.params).toEqual([USER, ["user_old"], ["play"]]);
 
     const unknown = makeDb({ knownUsers: [] });
     await new RevenueCatWebhookService(unknown.ds).handleWebhook(
@@ -264,5 +277,73 @@ describe("RevenueCatWebhookService", () => {
       secret,
     );
     expect(unknown.grantWrites()).toEqual([]);
+  });
+
+  it("records a SANDBOX event and writes no grant unless REVENUECAT_ALLOW_SANDBOX is true", async () => {
+    const off = makeDb();
+    await new RevenueCatWebhookService(off.ds).handleWebhook(
+      body(purchase({ environment: "SANDBOX" })),
+      secret,
+    );
+    expect(off.grantWrites()).toEqual([]);
+    expect(off.calls.some((c) => c.sql.includes('INSERT INTO "billing_events"'))).toBe(true);
+
+    vi.stubEnv("REVENUECAT_ALLOW_SANDBOX", "true");
+    const on = makeDb();
+    await new RevenueCatWebhookService(on.ds).handleWebhook(
+      body(purchase({ environment: "SANDBOX" })),
+      secret,
+    );
+    expect(on.grantWrites()).toHaveLength(1);
+    expect(on.grantWrites()[0]?.params[0]).toBe(USER);
+  });
+
+  it("an anonymous app user id grants to the first known alias, skipping unknown ones", async () => {
+    const db = makeDb();
+    await new RevenueCatWebhookService(db.ds).handleWebhook(
+      body(
+        purchase({
+          app_user_id: "$RCAnonymousID:abc",
+          original_app_user_id: "$RCAnonymousID:abc",
+          aliases: ["user_rc_unknown", USER],
+        }),
+      ),
+      secret,
+    );
+    const writes = db.grantWrites();
+    expect(writes).toHaveLength(1);
+    expect(writes[0]?.params[0]).toBe(USER);
+  });
+
+  it("REFUND_REVERSED reactivates only a refunded grant, to expiration_at_ms", async () => {
+    const db = makeDb();
+    await new RevenueCatWebhookService(db.ds).handleWebhook(
+      body(purchase({ type: "REFUND_REVERSED", store: "APP_STORE" })),
+      secret,
+    );
+    const write = db.grantWrites()[0];
+    expect(write?.sql).toContain("'active'");
+    expect(write?.sql).toContain(`"entitlement_grants"."ended_reason" = 'refunded'`);
+    expect(write?.params).toEqual([
+      USER,
+      "app_store",
+      "annual",
+      "GPA.1234-5678",
+      new Date(EXPIRES_MS),
+    ]);
+  });
+
+  it("never logs the store transaction id", async () => {
+    const log = vi.spyOn(Logger.prototype, "log").mockImplementation(() => {});
+    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
+    await new RevenueCatWebhookService(makeDb().ds).handleWebhook(body(purchase()), secret);
+    await new RevenueCatWebhookService(makeDb({ knownUsers: [] }).ds).handleWebhook(
+      body(purchase()),
+      secret,
+    );
+    const lines = [...log.mock.calls, ...warn.mock.calls].map((c) => String(c[0]));
+    expect(lines.some((l) => l.includes("revenuecat_webhook_grant_synced"))).toBe(true);
+    expect(lines.some((l) => l.includes("revenuecat_webhook_unmatched"))).toBe(true);
+    expect(lines.filter((l) => l.includes("GPA.1234-5678"))).toEqual([]);
   });
 });

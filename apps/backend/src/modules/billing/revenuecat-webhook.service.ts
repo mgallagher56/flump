@@ -5,6 +5,7 @@ import type { EntityManager } from "typeorm";
 import { billingUnavailableException } from "../../billing/billing.config";
 import {
   planRevenueCatEvent,
+  revenueCatAllowsSandbox,
   revenueCatAuthMatches,
   revenueCatWebhookAuth,
   RevenueCatWebhookBody,
@@ -16,8 +17,20 @@ import { lockUserDataShared } from "../privacy/user-data-lock";
 /** `billing_events.event_id` is shared with Stripe: RevenueCat ids carry their own prefix. */
 const EVENT_ID_PREFIX = "revenuecat:";
 
-/** Same guard as the Stripe webhook: a refunded grant is never reactivated. */
-const NEVER_REACTIVATE_GUARD = `COALESCE("entitlement_grants"."ended_reason", '') NOT IN ('refunded', 'dispute_lost')`;
+/** An end never touches a grant already ended by a refund or a lost dispute. */
+const NOT_REFUNDED_GUARD = `COALESCE("entitlement_grants"."ended_reason", '') NOT IN ('refunded', 'dispute_lost')`;
+
+/**
+ * An activation of a refunded grant applies only when the event's purchase ($6, `purchased_at_ms`)
+ * is later than the refund, which a refund stores as the grant's `current_period_end`. Apple keeps
+ * the `original_transaction_id` when the person subscribes again in the same group, so the new
+ * subscription lands on the refunded row; a stale event of the refunded purchase never revives it.
+ * Nor does an event with no purchase time, or a refunded lifetime grant (no period end): a
+ * comparison with null is never true.
+ */
+const REACTIVATE_GUARD = `(${NOT_REFUNDED_GUARD}
+  OR ("entitlement_grants"."ended_reason" = 'refunded'
+      AND $6::timestamptz > "entitlement_grants"."current_period_end"))`;
 
 /**
  * RevenueCat may deliver events out of order and Flump has no RevenueCat secret API key to re-fetch
@@ -48,12 +61,18 @@ const invalidPayload = () =>
  * 3. Serialises per grant (`pg_advisory_xact_lock`) and never moves a period end backwards.
  * 4. Grants Plus only for the approved product ids (`planForProduct` in billing/revenuecat.ts), only to an app user
  *    id that is a known Flump user (the phone calls `Purchases.logIn` with it), never to an
- *    anonymous RevenueCat id.
+ *    anonymous RevenueCat id (an anonymous one falls back to `original_app_user_id` and `aliases`).
  * 5. Checks `isErasedIn` under `lockUserDataShared` so a deleted account never gets rows back.
+ * 6. Ignores `SANDBOX` events unless `REVENUECAT_ALLOW_SANDBOX` is `true` (staging only).
  *
  * Store grants are deleted with the account (`entitlement_grants` is erased with the user). Flump
  * cannot cancel an App Store or Google Play subscription: only the person can, in their store
  * account, so it keeps renewing in the store after deletion until they cancel it there.
+ *
+ * RevenueCat itself keeps the Flump user id (the app user id) and the purchase history after the
+ * Flump account is deleted. Deleting that RevenueCat customer (REST `DELETE /v1/subscribers/{id}`)
+ * needs the owner's secret RevenueCat API key, which Flump does not hold, so it is follow-up work
+ * (docs/runbooks/revenuecat.md, "Account deletion"); account deletion does not call RevenueCat.
  */
 @Injectable()
 export class RevenueCatWebhookService {
@@ -96,7 +115,9 @@ export class RevenueCatWebhookService {
       return { received: true };
     }
 
-    const action = planRevenueCatEvent(event);
+    const action = planRevenueCatEvent(event, {
+      allowSandbox: revenueCatAllowsSandbox(process.env),
+    });
     await this.dataSource.transaction(async (manager) => {
       const inserted = await manager.query<Array<{ event_id: string }>>(
         `INSERT INTO "billing_events" ("event_id", "type")
@@ -146,6 +167,19 @@ export class RevenueCatWebhookService {
     return Array.isArray(rows) && rows.length > 0;
   }
 
+  /** The first of `userIds` that is a known Flump user and not erased, or null. */
+  private async resolveUser(
+    manager: EntityManager,
+    userIds: Array<string>,
+  ): Promise<string | null> {
+    for (const userId of userIds) {
+      if (await this.fenceUser(manager, userId)) {
+        return userId;
+      }
+    }
+    return null;
+  }
+
   private async applyAction(
     manager: EntityManager,
     event: RevenueCatEvent,
@@ -164,10 +198,9 @@ export class RevenueCatWebhookService {
     await manager.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
       `revenuecat_grant:${action.source}:${action.providerRef}`,
     ]);
-    if (!(await this.fenceUser(manager, action.userId))) {
-      this.log("warn", "revenuecat_webhook_unmatched", event, {
-        providerRef: action.providerRef,
-      });
+    const userId = await this.resolveUser(manager, action.userIds);
+    if (!userId) {
+      this.log("warn", "revenuecat_webhook_unmatched", event);
       return;
     }
 
@@ -183,13 +216,37 @@ export class RevenueCatWebhookService {
            "ended_reason" = NULL,
            "updated_at" = now()
          WHERE "entitlement_grants"."user_id" = EXCLUDED."user_id"
-           AND ${NEVER_REACTIVATE_GUARD}
+           AND ${REACTIVATE_GUARD}
            AND ${PERIOD_NOT_OLDER_GUARD}`,
-        [action.userId, action.source, action.plan, action.providerRef, action.periodEnd],
+        [
+          userId,
+          action.source,
+          action.plan,
+          action.providerRef,
+          action.periodEnd,
+          action.purchasedAt,
+        ],
+      );
+    } else if (action.kind === "restore") {
+      // Apple reversed a refund: the refunded grant is active again whatever its stored period.
+      await manager.query(
+        `INSERT INTO "entitlement_grants"
+           ("user_id", "source", "plan", "provider_ref", "status", "current_period_end", "ended_reason")
+         VALUES ($1, $2, $3, $4, 'active', $5, NULL)
+         ON CONFLICT ("source", "provider_ref") DO UPDATE SET
+           "plan" = EXCLUDED."plan",
+           "status" = 'active',
+           "current_period_end" = EXCLUDED."current_period_end",
+           "ended_reason" = NULL,
+           "updated_at" = now()
+         WHERE "entitlement_grants"."user_id" = EXCLUDED."user_id"
+           AND "entitlement_grants"."ended_reason" = 'refunded'`,
+        [userId, action.source, action.plan, action.providerRef, action.periodEnd],
       );
     } else {
-      // A refund ends the grant whatever its period; an expiry only when it is not stale. A dated
-      // grant needs an end (CHK_entitlement_grants_period_end): a refund with none ends it now.
+      // A refund ends the grant whatever its period, and stores the moment of the refund (now when
+      // the event has no timestamp) as its period end for REACTIVATE_GUARD; an expiry applies only
+      // when it is not stale. A dated grant needs an end (CHK_entitlement_grants_period_end).
       const periodEnd = action.plan === "lifetime" ? null : (action.periodEnd ?? new Date());
       await manager.query(
         `INSERT INTO "entitlement_grants"
@@ -201,32 +258,25 @@ export class RevenueCatWebhookService {
            "ended_reason" = EXCLUDED."ended_reason",
            "updated_at" = now()
          WHERE "entitlement_grants"."user_id" = EXCLUDED."user_id"
-           AND ${NEVER_REACTIVATE_GUARD}
+           AND ${NOT_REFUNDED_GUARD}
            ${action.endedReason === "refunded" ? "" : `AND ${PERIOD_NOT_OLDER_GUARD}`}`,
-        [
-          action.userId,
-          action.source,
-          action.plan,
-          action.providerRef,
-          periodEnd,
-          action.endedReason,
-        ],
+        [userId, action.source, action.plan, action.providerRef, periodEnd, action.endedReason],
       );
     }
     this.log("log", "revenuecat_webhook_grant_synced", event, {
-      providerRef: action.providerRef,
       source: action.source,
       plan: action.plan,
-      status: action.kind === "activate" ? "active" : "ended",
+      status: action.kind === "end" ? "ended" : "active",
       reason: action.kind === "end" ? action.endedReason : undefined,
     });
   }
 
   /**
    * The store moved its purchases to another app user id (the same Apple or Google account
-   * restored purchases while signed in to a different Flump account): the store grants of the
-   * `transferred_from` users move to the `transferred_to` user. Users are locked in a fixed order
-   * so two transfers cannot deadlock.
+   * restored purchases while signed in to a different Flump account): the `transferred_from`
+   * users' grants from the event's store move to the `transferred_to` user (`planTransfer` says
+   * why a whole store's grants move: the event names no transaction). Users are locked in a fixed
+   * order so two transfers cannot deadlock.
    */
   private async applyTransfer(
     manager: EntityManager,
@@ -244,8 +294,8 @@ export class RevenueCatWebhookService {
     await manager.query(
       `UPDATE "entitlement_grants"
        SET "user_id" = $1, "updated_at" = now()
-       WHERE "user_id" = ANY($2::varchar[]) AND "source" IN ('app_store', 'play')`,
-      [action.toUserId, action.fromUserIds],
+       WHERE "user_id" = ANY($2::varchar[]) AND "source" = ANY($3::varchar[])`,
+      [action.toUserId, action.fromUserIds, action.sources],
     );
     this.log("log", "revenuecat_webhook_transferred", event, {
       fromCount: action.fromUserIds.length,
