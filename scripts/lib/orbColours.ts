@@ -136,6 +136,11 @@ export const ORB_COLOUR_ALLOW_LIST: ReadonlyArray<{ path: string; reason: string
     reason:
       "cash's fixed colour (series4, violet) in the chart of where your money is held, so each of its five named groups keeps its own colour (owner, 4 Dec 2026, E30 v2)",
   },
+  {
+    path: "apps/mobile/src/features/accounts/holdingsChart.ts",
+    reason:
+      "the mobile mirror of web's holdingsModel entry: cash's fixed colour (series4, violet) in the phone's chart of where your money is held (owner, 4 Dec 2026, E30 v2). Signed by the thread under Marc's 17 Dec standing sign-off, 20 Dec 2026",
+  },
 ];
 
 export function isOrbColourAllowed(relPath: string): boolean {

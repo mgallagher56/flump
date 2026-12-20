@@ -32,11 +32,16 @@ import { countsTowardNetWorth, nextCheckInDate } from "@flump/finance-engine/che
 import type { NetWorthBasis } from "@flump/finance-engine/check-in";
 import type { NetWorthTotals, NetWorthTrend } from "@flump/finance-engine/net-worth";
 import {
+  formatSnapshotHistoryCsv,
   PortfolioSnapshot,
+  selectDebtsOverTime,
+  selectHoldingsOverTime,
   selectNetWorth,
   selectNetWorthTrend,
   selectSavedNetWorthSeries,
+  snapshotCsvFileName,
 } from "@flump/finance-engine/net-worth";
+import type { DebtsOverTime, HoldingsOverTime } from "@flump/finance-engine/net-worth";
 
 /** An account as the app's loose read holds it: only `id`, `type` and `balance` are certain. */
 export interface AppAccount {
@@ -278,6 +283,8 @@ export interface NetWorthHistory {
   recordedMonths: number;
   /** The last two recorded months and the change between them; null below two. */
   comparison: RecordedMonthComparison | null;
+  /** The current month, "YYYY-MM". */
+  currentMonth: string;
   /** The current month, named ("November"). */
   currentMonthName: string;
   /** This month's check-in is completed (web's `currentMonthRecorded`). */
@@ -294,6 +301,14 @@ export interface NetWorthHistory {
   accountChanges: Array<AccountChange>;
   /** "YYYY-MM-DD", once this month's check-in is done; else null. */
   nextCheckIn: string | null;
+  /**
+   * Where the money is held and what is owed, month by month (E30 v2): the same series as the
+   * chart, so every month adds up to its net worth.
+   */
+  holdings: HoldingsOverTime;
+  debts: DebtsOverTime;
+  /** Web's "Download spreadsheet": the engine's file name and CSV of the charted months. */
+  spreadsheet: { fileName: string; content: string };
 }
 
 /** Fewest recorded months for the net worth chart (web's `MIN_CHART_MONTHS`). */
@@ -352,14 +367,16 @@ export function buildNetWorthHistory(input: {
   const end = series.at(-1);
   const endCarried = end?.month === currentMonth && end.allCarried;
   const checkedIn = !!input.latestCompletedMonth && input.latestCompletedMonth >= currentMonth;
+  const leftOut = resolveNetWorthScope(accounts, basis).leftOut;
   return {
     hasAccounts: accounts.length > 0,
     series,
     recordedMonths: recorded.length,
     comparison,
+    currentMonth,
     currentMonthName: current.name,
     checkedIn,
-    leftOut: resolveNetWorthScope(accounts, basis).leftOut,
+    leftOut,
     latestRecorded,
     previousRecorded,
     chart: series.map((p, i) => ({ fraction: fractions[i] ?? 0.5, carried: p.allCarried })),
@@ -375,5 +392,11 @@ export function buildNetWorthHistory(input: {
           lastRecordedMonth: currentMonth,
         })
       : null,
+    holdings: selectHoldingsOverTime(series, accounts, leftOut),
+    debts: selectDebtsOverTime(series, accounts, leftOut),
+    spreadsheet: {
+      fileName: snapshotCsvFileName(input.today),
+      content: formatSnapshotHistoryCsv(series, accounts, currentMonth),
+    },
   };
 }

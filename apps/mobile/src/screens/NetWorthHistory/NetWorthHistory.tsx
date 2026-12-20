@@ -1,4 +1,4 @@
-import { useContext, useMemo } from "react";
+import { useContext, useMemo, useState } from "react";
 import { Linking } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { ChartFigure, SAID_BY_CHART } from "../../components/ChartFigure/ChartFigure";
@@ -7,6 +7,8 @@ import { DataList } from "../../components/DataList/DataList";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
+import { OverTimeSection } from "../../components/OverTimeSection/OverTimeSection";
 import { Screen } from "../../components/Screen/Screen";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { Text } from "../../components/Text/Text";
@@ -30,11 +32,15 @@ import {
   spokenChange,
 } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
+import { OVER_TIME } from "../../copy/historyOverTime";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
+import { useCsvShare } from "../../data/invoicingExport";
+import type { CsvShareDeps } from "../../data/invoicingExport";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { MIN_CHART_MONTHS } from "../../features/accounts/accountsModel";
 import type { NetWorthHistory as History } from "../../features/accounts/accountsModel";
 import { CHART_TILE } from "../../features/accounts/accountTiles";
+import { debtsSection, holdingsSection } from "../../features/accounts/holdingsChart";
 import { useNetWorthHistory } from "../../features/accounts/useAccountsData";
 import type { NetWorthHistoryState } from "../../features/accounts/useAccountsData";
 import { ShellContext } from "../../navigation/shell";
@@ -62,6 +68,8 @@ export interface NetWorthHistoryProps {
   onAddAccount: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
+  /** The spreadsheet's file and share sheet; the phone's own when left out (tests replace them). */
+  csvShare?: CsvShareDeps;
 }
 
 const open = (link: WebLink) => () => void Linking.openURL(link.url);
@@ -79,6 +87,7 @@ export function NetWorthHistory({
   onOpenCheckIn,
   onAddAccount,
   now = () => new Date(),
+  csvShare,
 }: NetWorthHistoryProps) {
   const { state, refresh } = useNetWorthHistory(now);
   if (state.status === "error" && state.problem === "termsNotAccepted") {
@@ -100,7 +109,13 @@ export function NetWorthHistory({
       <Text color="secondary" testID="history-description">
         {HISTORY.description}
       </Text>
-      <Body state={state} links={links} onOpenCheckIn={onOpenCheckIn} onAddAccount={onAddAccount} />
+      <Body
+        state={state}
+        links={links}
+        onOpenCheckIn={onOpenCheckIn}
+        onAddAccount={onAddAccount}
+        csvShare={csvShare}
+      />
     </Screen>
   );
 }
@@ -110,9 +125,10 @@ function Body({
   links,
   onOpenCheckIn,
   onAddAccount,
+  csvShare,
 }: {
   state: Exclude<NetWorthHistoryState, { status: "notSetUp" }>;
-} & Pick<NetWorthHistoryProps, "links" | "onOpenCheckIn" | "onAddAccount">) {
+} & Pick<NetWorthHistoryProps, "links" | "onOpenCheckIn" | "onAddAccount" | "csvShare">) {
   // Saved figures shown offline (E12 S7): adding writes, so no way in is offered.
   const offline = useContext(ShellContext)?.offline ?? false;
   const skeleton = useDelayedLoading(state.status === "loading");
@@ -184,7 +200,9 @@ function Body({
       </>
     );
   }
-  return <Loaded history={history} links={links} onOpenCheckIn={onOpenCheckIn} />;
+  return (
+    <Loaded history={history} links={links} onOpenCheckIn={onOpenCheckIn} csvShare={csvShare} />
+  );
 }
 
 /** What history leaves to the website for now, said whatever the build's configuration. */
@@ -200,13 +218,26 @@ function Loaded({
   history,
   links,
   onOpenCheckIn,
-}: { history: History } & Pick<NetWorthHistoryProps, "links" | "onOpenCheckIn">) {
+  csvShare,
+}: { history: History } & Pick<NetWorthHistoryProps, "links" | "onOpenCheckIn" | "csvShare">) {
   const theme = useTheme();
+  const shareCsv = useCsvShare(csvShare);
+  const [shareFailed, setShareFailed] = useState(false);
+  // Made on the phone from the charted months and handed to the share sheet (web's download).
+  const downloadSpreadsheet = async () => {
+    setShareFailed(false);
+    const outcome = await shareCsv(history.spreadsheet);
+    if (outcome === "failed") {
+      setShareFailed(true);
+    }
+  };
   const styles = useMemo(() => createStyles(theme), [theme]);
   const basisText = basisSentence(history.leftOut);
   const { wide } = usePageLayout();
   const { comparison, latestRecorded, previousRecorded } = history;
   const enoughForChart = history.recordedMonths >= MIN_CHART_MONTHS;
+  const showHoldings = enoughForChart && history.holdings.groups.length > 0;
+  const showDebts = enoughForChart && history.debts.groups.length > 0;
   const lastPoint = history.series.at(-1);
   const summary = enoughForChart
     ? historyChartSummary(
@@ -289,6 +320,16 @@ function Loaded({
         </Text>
       )}
       {enoughForChart ? null : checkIn}
+      {/* Web's link on its own row under the chart: the months as a spreadsheet. */}
+      <Button
+        label={OVER_TIME.downloadSpreadsheet}
+        variant="link"
+        testID="history-download-csv"
+        onPress={() => void downloadSpreadsheet()}
+      />
+      {shareFailed ? (
+        <InlineAlert message={OVER_TIME.downloadFailed} testID="history-download-failed" />
+      ) : null}
       <OnWebsite />
       <Button
         label={website(links.addEarlierMonths, HISTORY.addEarlierMonths)}
@@ -333,6 +374,28 @@ function Loaded({
             }))}
             testID="history-change-rows"
           />
+        </CollapsibleDrawer>
+      ) : null}
+      {/* Both over-time sections behind one quiet drawer, from three recorded months (web's
+          "Show what you own and owe over time"), so the page keeps its figure budget. */}
+      {showHoldings || showDebts ? (
+        <CollapsibleDrawer
+          label={OVER_TIME.show}
+          openLabel={OVER_TIME.hide}
+          testID="history-over-time"
+        >
+          {showHoldings ? (
+            <OverTimeSection
+              {...holdingsSection(history.holdings, history.currentMonth)}
+              testID="history-holdings"
+            />
+          ) : null}
+          {showDebts ? (
+            <OverTimeSection
+              {...debtsSection(history.debts, history.currentMonth)}
+              testID="history-debts"
+            />
+          ) : null}
         </CollapsibleDrawer>
       ) : null}
     </>

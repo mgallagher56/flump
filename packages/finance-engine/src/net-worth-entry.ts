@@ -1,7 +1,7 @@
 /**
  * The Home hero's figures on their own (`@flump/finance-engine/net-worth`), for the mobile app (E12
  * S5). Metro does not drop unused exports, so importing the package root bundles all of it,
- * including the tax vector catalogue. This entry reaches only what the hero and the settings page need;
+ * including the tax vector catalogue. This entry reaches only what the hero, the settings page and net worth history need;
  * `net-worth-entry.test.ts` keeps the vectors out of it.
  */
 
@@ -44,3 +44,20 @@ export {
 } from "./net-worth-trend.js";
 export { type NetWorthTotals, selectNetWorth } from "./picture/selectors/portfolio-totals.js";
 export { PortfolioSnapshot } from "./portfolio.js";
+// Net worth history's spreadsheet and its over-time sections (E30 v2), for the mobile history.
+export { formatSnapshotHistoryCsv, snapshotCsvFileName } from "./snapshot-csv.js";
+export {
+  type DebtsMonth,
+  type DebtsOverTime,
+  HELD_GROUPS,
+  type HeldGroup,
+  type HoldingsChartGroups,
+  type HoldingsMonth,
+  type HoldingsOverTime,
+  holdingsRestAmount,
+  OWED_GROUPS,
+  type OwedGroup,
+  selectDebtsOverTime,
+  selectHoldingsChartGroups,
+  selectHoldingsOverTime,
+} from "./snapshot-holdings.js";

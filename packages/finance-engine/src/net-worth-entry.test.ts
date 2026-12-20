@@ -38,6 +38,13 @@ describe("the net worth entry", () => {
       // The settings page offers only the choices that change a figure (E12 S9).
       "netWorthChoicesAvailable",
       "offersAnyNetWorthChoice",
+      // Net worth history's spreadsheet and over-time sections (E30 v2 on the phone).
+      "formatSnapshotHistoryCsv",
+      "snapshotCsvFileName",
+      "selectHoldingsOverTime",
+      "selectDebtsOverTime",
+      "selectHoldingsChartGroups",
+      "holdingsRestAmount",
     ]) {
       expect(typeof (entry as Record<string, unknown>)[name]).toBe("function");
     }
