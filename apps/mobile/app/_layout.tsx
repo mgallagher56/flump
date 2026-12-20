@@ -1,6 +1,6 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import type * as AuthDeps from "../src/auth/authDeps";
@@ -21,6 +21,7 @@ import { deviceMotionPreferenceStore } from "../src/device/motionPreference";
 import { deviceSectionOpenStore } from "../src/device/sectionOpen";
 import { deviceThemePreferenceStore } from "../src/device/themePreference";
 import { useUpdateRequired } from "../src/features/app-update/useUpdateRequired";
+import { usePlusIdentity } from "../src/features/plus/usePlusIdentity";
 import { useStackScreenOptions } from "../src/navigation/stackOptions";
 import { UpdateRequired } from "../src/screens/UpdateRequired/UpdateRequired";
 import { MotionProvider } from "../src/theme/MotionProvider/MotionProvider";
@@ -152,6 +153,9 @@ function DataLayer({
 }) {
   const app = useSession();
   const signedIn = app ? sessionHoldsData(app.state.status) : false;
+  // RevenueCat knows this phone as the signed-in Flump user, so store purchases reach their account.
+  const getAccessToken = useCallback(() => app?.session.getAccessToken() ?? null, [app]);
+  usePlusIdentity(app?.state.status, getAccessToken);
   useEffect(() => {
     const cache = app?.offlineCache;
     if (!app || !cache) {

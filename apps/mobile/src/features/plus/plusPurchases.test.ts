@@ -1,0 +1,149 @@
+import { createPlusPurchases, revenueCatApiKey } from "./plusPurchases";
+import type { PurchasesSdk } from "./plusPurchases";
+
+jest.mock("react-native-purchases", () => ({ __esModule: true, default: {} }));
+
+const IOS_KEY = ["appl", "test", "ios"].join("_");
+const ANDROID_KEY = ["goog", "test", "android"].join("_");
+const keys = {
+  EXPO_PUBLIC_REVENUECAT_IOS_KEY: IOS_KEY,
+  EXPO_PUBLIC_REVENUECAT_ANDROID_KEY: ANDROID_KEY,
+};
+/** A stand-in for a store package: the wrapper only passes it through. */
+interface FakePackage {
+  identifier: string;
+}
+const monthly: FakePackage = { identifier: "$rc_monthly" };
+
+function fakeSdk(overrides: Partial<PurchasesSdk<FakePackage>> = {}) {
+  const sdk = {
+    configure: jest.fn(),
+    logIn: jest.fn(async () => ({})),
+    logOut: jest.fn(async () => ({})),
+    getOfferings: jest.fn(async () => ({ current: { availablePackages: [monthly] } })),
+    purchasePackage: jest.fn(async () => ({})),
+    restorePurchases: jest.fn(async () => ({})),
+    ...overrides,
+  };
+  return sdk;
+}
+
+async function outcomeOf(purchasePackage: PurchasesSdk<FakePackage>["purchasePackage"]) {
+  const plus = createPlusPurchases({ sdk: fakeSdk({ purchasePackage }), os: "ios", source: keys });
+  await plus.logIn("user_1");
+  return plus.purchase(monthly);
+}
+
+describe("revenueCatApiKey", () => {
+  it("picks the platform's key and treats blank or other platforms as none", () => {
+    expect(revenueCatApiKey("ios", keys)).toBe(IOS_KEY);
+    expect(revenueCatApiKey("android", keys)).toBe(ANDROID_KEY);
+    expect(revenueCatApiKey("ios", { EXPO_PUBLIC_REVENUECAT_IOS_KEY: "  " })).toBeNull();
+    expect(revenueCatApiKey("android", { EXPO_PUBLIC_REVENUECAT_IOS_KEY: IOS_KEY })).toBeNull();
+    expect(revenueCatApiKey("web", keys)).toBeNull();
+  });
+});
+
+describe("createPlusPurchases", () => {
+  it("does nothing at all without a key", async () => {
+    const sdk = fakeSdk();
+    const plus = createPlusPurchases({ sdk, os: "ios", source: {} });
+    expect(plus.isAvailable()).toBe(false);
+    expect(plus.configure()).toBe(false);
+    await plus.logIn("user_1");
+    await expect(plus.getPackages()).resolves.toBeNull();
+    await expect(plus.purchase(monthly)).resolves.toEqual({ kind: "unavailable" });
+    await expect(plus.restorePurchases()).resolves.toBe(false);
+    await plus.logOut();
+    expect(sdk.configure).not.toHaveBeenCalled();
+    expect(sdk.logIn).not.toHaveBeenCalled();
+    expect(sdk.purchasePackage).not.toHaveBeenCalled();
+  });
+
+  it("configures once with the platform key and logs in once per user", async () => {
+    const sdk = fakeSdk();
+    const plus = createPlusPurchases({ sdk, os: "android", source: keys });
+    await plus.logIn("user_1");
+    await plus.logIn("user_1");
+    expect(sdk.configure).toHaveBeenCalledTimes(1);
+    expect(sdk.configure).toHaveBeenCalledWith({ apiKey: ANDROID_KEY });
+    expect(sdk.logIn).toHaveBeenCalledTimes(1);
+    expect(sdk.logIn).toHaveBeenCalledWith("user_1");
+    expect(plus.currentUserId()).toBe("user_1");
+    await plus.logIn("user_2");
+    expect(sdk.logIn).toHaveBeenLastCalledWith("user_2");
+  });
+
+  it("refuses to buy or restore before logIn, so no purchase is anonymous", async () => {
+    const sdk = fakeSdk();
+    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
+    await expect(plus.purchase(monthly)).resolves.toEqual({ kind: "unavailable" });
+    await expect(plus.restorePurchases()).resolves.toBe(false);
+    expect(sdk.purchasePackage).not.toHaveBeenCalled();
+    expect(sdk.restorePurchases).not.toHaveBeenCalled();
+  });
+
+  it("reads the current offering's packages", async () => {
+    const plus = createPlusPurchases({ sdk: fakeSdk(), os: "ios", source: keys });
+    await expect(plus.getPackages()).resolves.toEqual([monthly]);
+    const none = createPlusPurchases({
+      sdk: fakeSdk({
+        getOfferings: async () => ({ current: null }),
+      }),
+      os: "ios",
+      source: keys,
+    });
+    await expect(none.getPackages()).resolves.toEqual([]);
+  });
+
+  it("tells a purchase, a cancel, a pending payment and a failure apart", async () => {
+    await expect(outcomeOf(async () => ({}))).resolves.toEqual({ kind: "purchased" });
+    await expect(
+      outcomeOf(async () => {
+        throw Object.assign(new Error("x"), { userCancelled: true, code: "1" });
+      }),
+    ).resolves.toEqual({ kind: "cancelled" });
+    await expect(
+      outcomeOf(async () => {
+        throw Object.assign(new Error("x"), { userCancelled: false, code: "20" });
+      }),
+    ).resolves.toEqual({ kind: "pending" });
+    await expect(
+      outcomeOf(async () => {
+        throw Object.assign(new Error("x"), { userCancelled: false, code: "2" });
+      }),
+    ).resolves.toEqual({ kind: "failed" });
+  });
+
+  it("logs out only after a logIn, and swallows RevenueCat's anonymous logOut refusal", async () => {
+    const sdk = fakeSdk({
+      logOut: jest.fn(async () => {
+        throw new Error("anonymous");
+      }),
+    });
+    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
+    await plus.logOut();
+    expect(sdk.logOut).not.toHaveBeenCalled();
+    await plus.logIn("user_1");
+    await expect(plus.logOut()).resolves.toBeUndefined();
+    expect(sdk.logOut).toHaveBeenCalledTimes(1);
+    expect(plus.currentUserId()).toBeNull();
+  });
+
+  it("restore answers true when the store answered and false when it failed", async () => {
+    const ok = createPlusPurchases({ sdk: fakeSdk(), os: "ios", source: keys });
+    await ok.logIn("user_1");
+    await expect(ok.restorePurchases()).resolves.toBe(true);
+    const bad = createPlusPurchases({
+      sdk: fakeSdk({
+        restorePurchases: async () => {
+          throw new Error("store");
+        },
+      }),
+      os: "ios",
+      source: keys,
+    });
+    await bad.logIn("user_1");
+    await expect(bad.restorePurchases()).resolves.toBe(false);
+  });
+});

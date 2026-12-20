@@ -24,6 +24,7 @@ import {
 import {
   CreateCheckoutRequest,
   CreatePortalRequest,
+  REVENUECAT_WEBHOOK_MAX_BYTES,
   SetAdminPlusRequest,
   STRIPE_WEBHOOK_MAX_BYTES,
 } from "./domains/billing.js";
@@ -153,6 +154,7 @@ import {
   ReadinessResponse,
   ResetFinancialDataResponse,
   RetirementPlanResponse,
+  RevenueCatWebhookResponse,
   RevokeMcpTokenResponse,
   SaveHomePairResponse,
   SendPasswordResetResponse,
@@ -1617,6 +1619,21 @@ export const routes = {
       group: "billing",
       rawBody: { contentTypes: ["application/json"], maxBytes: STRIPE_WEBHOOK_MAX_BYTES },
       response: StripeWebhookResponse,
+    }),
+    /**
+     * RevenueCat webhook endpoint (App Store and Google Play purchases): authenticated by the shared
+     * Authorization header secret, read as raw bytes and parsed only after that check.
+     */
+    revenueCatWebhook: defineRoute({
+      id: "billing.revenueCatWebhook",
+      method: "POST",
+      path: "webhooks/revenuecat",
+      auth: "public",
+      ownership: "none",
+      status: 200,
+      group: "billing",
+      rawBody: { contentTypes: ["application/json"], maxBytes: REVENUECAT_WEBHOOK_MAX_BYTES },
+      response: RevenueCatWebhookResponse,
     }),
     /**
      * Admin-only read of the manual Flump Plus switch for the caller's own account

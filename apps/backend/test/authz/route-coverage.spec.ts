@@ -62,9 +62,12 @@ describe("authz route coverage", () => {
     expect(offenders).toHaveLength(1);
   });
 
-  it("allows @PublicWebhook only on the listed webhook route, each with a reason", () => {
+  it("allows @PublicWebhook only on the listed webhook routes, each with a reason", () => {
     const webhooks = routes.filter((r) => r.publicWebhook !== null);
-    expect(webhooks.map((r) => r.key).sort()).toEqual(["POST /webhooks/stripe"]);
+    expect(webhooks.map((r) => r.key).sort()).toEqual([
+      "POST /webhooks/revenuecat",
+      "POST /webhooks/stripe",
+    ]);
     for (const route of webhooks) {
       expect(route.guarded, route.key).toBe(false);
       expect(route.publicWebhook?.trim().length ?? 0, route.key).toBeGreaterThan(20);

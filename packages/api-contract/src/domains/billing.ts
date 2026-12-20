@@ -24,6 +24,9 @@ export type EntitlementStatus = z.infer<typeof EntitlementStatus>;
 /** Largest Stripe webhook payload accepted by POST /webhooks/stripe (256 KiB). */
 export const STRIPE_WEBHOOK_MAX_BYTES = 256 * 1024;
 
+/** Largest RevenueCat webhook payload accepted by POST /webhooks/revenuecat (256 KiB). */
+export const REVENUECAT_WEBHOOK_MAX_BYTES = 256 * 1024;
+
 /** GET /v1/me/entitlements: truthful Plus status for the signed-in caller. */
 export const EntitlementsResponse = z.strictObject({
   plus: z.boolean(),
@@ -53,6 +56,12 @@ export const StripeWebhookResponse = z.strictObject({
   received: z.literal(true),
 });
 export type StripeWebhookResponse = z.infer<typeof StripeWebhookResponse>;
+
+/** POST /v1/webhooks/revenuecat response body. */
+export const RevenueCatWebhookResponse = z.strictObject({
+  received: z.literal(true),
+});
+export type RevenueCatWebhookResponse = z.infer<typeof RevenueCatWebhookResponse>;
 
 /** POST /v1/beta/admin/plus request body (strict: only `enabled`; user id comes from auth). */
 export const SetAdminPlusRequest = z.strictObject({

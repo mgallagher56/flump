@@ -175,3 +175,48 @@ describe("computeEntitlement tie-breaking", () => {
     });
   });
 });
+
+describe("computeEntitlement with a Stripe grant and a store grant", () => {
+  const now = new Date("2026-12-20T12:00:00.000Z");
+
+  it("keeps Plus from the store when the Stripe subscription has ended, and the reverse", () => {
+    const storeEnd = new Date("2027-01-20T12:00:00.000Z");
+    const stripeEnd = new Date("2027-02-01T00:00:00.000Z");
+    expect(
+      computeEntitlement(
+        [
+          { source: "stripe", plan: "monthly", status: "ended", currentPeriodEnd: stripeEnd },
+          { source: "play", plan: "monthly", status: "active", currentPeriodEnd: storeEnd },
+        ],
+        now,
+      ),
+    ).toEqual({ plus: true, until: storeEnd.toISOString(), source: "play" });
+    expect(
+      computeEntitlement(
+        [
+          { source: "app_store", plan: "lifetime", status: "ended", currentPeriodEnd: null },
+          { source: "stripe", plan: "annual", status: "active", currentPeriodEnd: stripeEnd },
+        ],
+        now,
+      ),
+    ).toEqual({ plus: true, until: stripeEnd.toISOString(), source: "stripe" });
+  });
+
+  it("gives no Plus when the store grant was refunded and the Stripe period is over", () => {
+    // Stripe ended one second before now; the refunded store lifetime grant is status ended.
+    expect(
+      computeEntitlement(
+        [
+          {
+            source: "stripe",
+            plan: "monthly",
+            status: "active",
+            currentPeriodEnd: new Date("2026-12-20T11:59:59.000Z"),
+          },
+          { source: "app_store", plan: "lifetime", status: "ended", currentPeriodEnd: null },
+        ],
+        now,
+      ),
+    ).toEqual({ plus: false, until: null, source: null });
+  });
+});
