@@ -26,6 +26,7 @@ const assertTeaser: Story["play"] = async ({ canvasElement }) => {
     target: { value: "1000" },
   });
   await expect(canvas.getByText("£720 a year")).toBeInTheDocument();
+  await expect(canvas.getByText("£60 a month")).toBeInTheDocument();
 };
 
 export const Light: Story = { globals: { theme: "light" }, play: assertTeaser };

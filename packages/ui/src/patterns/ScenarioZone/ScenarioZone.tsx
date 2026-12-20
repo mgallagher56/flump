@@ -5,6 +5,7 @@ import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Button } from "../../primitives/Button/Button";
 import { Heading } from "../../primitives/Heading/Heading";
+import type { HeadingSize } from "../../primitives/Heading/Heading";
 import { Icon } from "../../primitives/Icon/Icon";
 import { LiveRegion } from "../../primitives/LiveRegion/LiveRegion";
 import { ProjectionNotice } from "../ProjectionNotice/ProjectionNotice";
@@ -20,6 +21,11 @@ export interface ScenarioZoneProps {
   title?: string;
   /** The heading level. Default "h2"; pass "h3" when the zone sits under its own section heading. */
   headingAs?: "h2" | "h3" | "h4";
+  /**
+   * The heading's visual size. Default "md". Pass "xs" when the zone sits inside a frame or card
+   * whose own title must read as the larger one (a marketing sample frame).
+   */
+  titleSize?: HeadingSize;
   /**
    * One line under the heading, open or closed, naming a real-life moment the zone helps with
    * ("See what your take-home pay would be with a new job or a pay rise.").
@@ -111,6 +117,7 @@ export interface ScenarioZoneProps {
 export const ScenarioZone: FC<ScenarioZoneProps> = ({
   title = "Estimate a change",
   headingAs = "h2",
+  titleSize = "md",
   intro,
   basis,
   isModified = false,
@@ -211,7 +218,7 @@ export const ScenarioZone: FC<ScenarioZoneProps> = ({
             as={headingAs}
             data-testid="scenario-zone-title"
             id={headingId}
-            size="md"
+            size={titleSize}
             tabIndex={-1}
           >
             {title}

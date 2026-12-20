@@ -134,10 +134,34 @@ export const savingsPensionSummaryFigure = cva({
   },
 });
 
-export const savingsPensionNote = cva({
+/** The total paid into the workplace pension each month, read first (owner, 20 Dec 2026). */
+export const savingsPensionTotal = cva({
   base: {
-    textStyle: "body.xs",
-    color: "text.muted",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "3",
+    pt: "3",
+    borderTopWidth: "1px",
+    borderTopStyle: "solid",
+    borderTopColor: "border",
+  },
+});
+
+export const savingsPensionTotalLabel = cva({
+  base: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "1",
+    textStyle: "body.sm",
+    color: "text.secondary",
     margin: 0,
+  },
+});
+
+/** The employee and employer split, under the total. */
+export const savingsPensionSplit = cva({
+  base: {
+    paddingInlineStart: "4",
   },
 });

@@ -3,6 +3,7 @@ import {
   Card,
   DELTA_PANEL_COPY,
   formatMoney,
+  InfoTip,
   ProjectionNotice,
   SliderField,
 } from "@repo/ui";
@@ -22,12 +23,14 @@ import {
   embeddedTitle,
   outcomeHeadline,
   outcomeLabel,
+  outcomeMonthly,
   taperFigure,
   taperNote,
   teaserActions,
   teaserCard,
   teaserControls,
   teaserOutcome,
+  unverifiedLabel,
 } from "./PayRiseTeaser.styles";
 
 /** Illustrative starting salary (E31): a typical full-time UK salary, not the £100k band. */
@@ -43,6 +46,16 @@ const PAY_PAGE_PATH = "/features/pay";
 
 const gbp = (value: number) => formatMoney(value, { fractionDigits: 0 }).text;
 
+/**
+ * The fixed "Unverified estimate" banner, laid out short (owner, 20 Dec 2026): the label shows and
+ * the sentences after it sit one tap away in the info tip. Derived from the canonical banner, never
+ * retyped, so the wording stays word for word.
+ */
+const UNVERIFIED_LABEL = DELTA_PANEL_COPY.unverifiedBadge;
+const UNVERIFIED_DETAIL = DELTA_PANEL_COPY.unverifiedBanner
+  .slice(`${UNVERIFIED_LABEL}.`.length)
+  .trim();
+
 export interface PayRiseTeaserProps {
   /** `area` (the home page): a link to the Pay page. `none`: the Pay page itself, which needs none. */
   link?: "area" | "none";
@@ -52,7 +65,8 @@ export interface PayRiseTeaserProps {
 
 /**
  * The two-slider pay rise tool (E16 PR 12; on the home and Pay pages since E42): two sliders, one outcome figure and two supporting
- * rows (P1), and the page's single notice, with the "Unverified estimate" lead (ruling 3, R6).
+ * rows (P1), what is kept a year and a month, and the page's single notice, led by the "Unverified
+ * estimate" label with its fixed sentences in an info tip (ruling 3, R6; owner, 20 Dec 2026).
  */
 export const PayRiseTeaser: FC<PayRiseTeaserProps> = ({ link = "area", embedded = false }) => {
   const [salary, setSalary] = useState<number>(DEFAULT_SALARY_GBP);
@@ -95,6 +109,9 @@ export const PayRiseTeaser: FC<PayRiseTeaserProps> = ({ link = "area", embedded 
           <span className={outcomeLabel()}>Estimated take-home from the rise</span>
           <div aria-atomic="true" aria-live="polite">
             <p className={outcomeHeadline()}>{gbp(result.keptAnnual)} a year</p>
+            <p className={outcomeMonthly()} data-testid="pay-rise-monthly">
+              {gbp(result.keptMonthly)} a month
+            </p>
           </div>
 
           <dl className={breakdownList()}>
@@ -136,7 +153,10 @@ export const PayRiseTeaser: FC<PayRiseTeaserProps> = ({ link = "area", embedded 
       <ProjectionNotice
         lead={
           <>
-            {DELTA_PANEL_COPY.unverifiedBanner}{" "}
+            <span className={unverifiedLabel()}>
+              {UNVERIFIED_LABEL}
+              <InfoTip term={UNVERIFIED_LABEL}>{UNVERIFIED_DETAIL}</InfoTip>
+            </span>{" "}
             <span data-testid="pay-rise-assumptions">
               Uses {taxYearInWords(result.taxYear)} rates outside Scotland, with no pension or
               student loan.

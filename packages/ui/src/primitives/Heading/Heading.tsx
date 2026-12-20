@@ -4,7 +4,7 @@ import type { TextColor } from "../Text/Text.styles";
 import { headingRecipe } from "./Heading.styles";
 
 export type HeadingElement = "h1" | "h2" | "h3" | "h4";
-export type HeadingSize = "display" | "xl" | "lg" | "md" | "sm";
+export type HeadingSize = "display" | "xl" | "lg" | "md" | "sm" | "xs";
 
 /** Visual size used when `size` is not given. */
 export const defaultHeadingSize: Record<HeadingElement, HeadingSize> = {

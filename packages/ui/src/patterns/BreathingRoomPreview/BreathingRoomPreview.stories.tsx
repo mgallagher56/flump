@@ -33,6 +33,8 @@ const playFor =
     await expect(canvas.getByText("Breathing room", { selector: "p" })).toBeVisible();
     await expect(canvas.getByText(breathingRoomValue(savedMonths(household)))).toBeVisible();
     await expect(canvas.getByText(BREATHING_ROOM_DESCRIPTION)).toBeVisible();
+    await expect(canvas.getByLabelText("Essential spending")).toBeVisible();
+    await expect(canvas.getByLabelText("Emergency savings")).toBeVisible();
   };
 
 export const Renter: Story = {

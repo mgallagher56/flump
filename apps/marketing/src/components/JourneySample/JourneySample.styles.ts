@@ -347,3 +347,66 @@ export const dashFigure = cva({
     },
   },
 });
+
+/* ----- Pay: the PAYE, self-employed or both switch and the self-employed example ----- */
+
+/** The Pay set piece: the switch, then the payslip, the self-employed example or both. */
+export const payViews = css({
+  display: "grid",
+  gap: "4",
+  minWidth: "0",
+});
+
+export const seSlip = css({
+  display: "grid",
+  gap: "3",
+});
+
+export const seHead = css({
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  gap: "2",
+  fontSize: "lg",
+  fontWeight: "bold",
+});
+
+export const seRows = css({
+  display: "grid",
+  gap: "6px",
+  "& > div": {
+    display: "flex",
+    justifyContent: "space-between",
+    gap: "3",
+    fontSize: { base: "sm", md: "md" },
+  },
+  "& dt": { color: "text.secondary" },
+  "& dd": { fontVariantNumeric: "tabular-nums" },
+});
+
+export const seBill = css({
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "baseline",
+  flexWrap: "wrap",
+  gap: "3",
+  paddingTop: "3",
+  borderTopWidth: "1px",
+  borderTopStyle: "solid",
+  borderTopColor: "border",
+  fontSize: "md",
+  "& strong": {
+    fontSize: { base: "2xl", lg: "3xl" },
+    letterSpacing: "-0.02em",
+    fontVariantNumeric: "tabular-nums",
+  },
+});
+
+/** "Unverified estimate" with its info tip, under the bill. */
+export const seNotice = css({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "1",
+  color: "text.secondary",
+  fontSize: "sm",
+});

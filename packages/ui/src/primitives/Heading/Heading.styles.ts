@@ -10,6 +10,8 @@ export const headingRecipe = cva({
       lg: { textStyle: "heading.lg" },
       md: { textStyle: "heading.md" },
       sm: { textStyle: "heading.sm" },
+      // A heading that sits under a card or frame title in the same block (owner, 20 Dec 2026).
+      xs: { textStyle: "label.md", fontWeight: "semibold" },
     },
     color: textColorVariants,
     tabular: { true: { fontVariantNumeric: "tabular-nums" } },

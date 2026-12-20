@@ -1,9 +1,14 @@
 import {
   buildFinancialPicture,
   calculateDebtSchedule,
+  calculateWorkplacePensionContributions,
+  DEFAULT_RETIREMENT_GROWTH_CASES,
   PortfolioSnapshot,
+  projectRealPotBalance,
   SAMPLE_AS_OF,
   SAMPLE_HOUSEHOLDS,
+  sampleSelfEmployedFigures,
+  workplacePensionFromProfile,
 } from "@flump/finance-engine";
 import type { DebtItem, SampleHousehold } from "@flump/finance-engine";
 import { formatGbp, formatGbpHundreds } from "../CountUpFigure/figureFormats";
@@ -53,11 +58,14 @@ const month = (annual: number | null | undefined) => (annual ?? 0) / 12;
 /** The example extra a month the debt sample compares against the minimum payments. */
 const EXTRA_MONTHLY = 50;
 
+/** The example number of years the pension sample looks ahead, as the example extra above. */
+const RETIREMENT_YEARS = 30;
+
 /**
  * Every figure the journey's samples show for one sample household. A missing account reads as
  * £0, and a figure the engine does not know is null.
  */
-export function sampleFiguresFor(fixture: Fixture) {
+export function sampleFiguresFor(fixture: Fixture, pensionEmployerPercent: number | null = null) {
   const snapshot = new PortfolioSnapshot(fixture.accounts, fixture.details);
   const picture = buildFinancialPicture(fixture, { snapshot });
   const account = (type: string) => fixture.accounts.find((a) => a.type === type);
@@ -231,10 +239,43 @@ export function sampleFiguresFor(fixture: Fixture) {
     return { start, monthly, points, startLabel, endLabel, extra };
   })();
 
-  return { home, homeSummary, accountCards, budget, payslip, savings, debt };
+  /**
+   * The pension beside the savings: the pot today, what is paid in each month (the engine's
+   * workplace contributions from the salary and both rates) and the engine's estimate of the pot
+   * after an example 30 years at the middle growth case, in today's money (null when the monthly
+   * figure is not known). Rounded to the nearest £1,000, as a long estimate is (copy guide 4.4).
+   */
+  const pension = (() => {
+    const pot = balanceOf(accounts.pension);
+    const workplace = workplacePensionFromProfile({
+      annualSalary: fixture.profile.annualSalary,
+      employmentType: fixture.profile.employmentType,
+      pensionPercent: fixture.profile.pensionPercent,
+      isSalarySacrifice: fixture.profile.isSalarySacrifice,
+      pensionEmployerPercent,
+    });
+    const known = workplace !== null && (workplace.notSet ?? []).length === 0;
+    const monthly = known ? calculateWorkplacePensionContributions(workplace).monthlyTotal : null;
+    const projection =
+      monthly === null
+        ? null
+        : projectRealPotBalance({
+            initialBalance: pot,
+            monthlyContribution: monthly,
+            nominalRate: DEFAULT_RETIREMENT_GROWTH_CASES.middle,
+            years: RETIREMENT_YEARS,
+          });
+    const estimate = projection ? Math.round(projection.endBalance / 1000) * 1000 : null;
+    return { pot, monthly, years: RETIREMENT_YEARS, estimate };
+  })();
+
+  return { home, homeSummary, accountCards, budget, payslip, savings, debt, pension };
 }
 
-const FIGURES = sampleFiguresFor(SAMPLE_HOUSEHOLDS.homeowner.fixture);
+const FIGURES = sampleFiguresFor(
+  SAMPLE_HOUSEHOLDS.homeowner.fixture,
+  SAMPLE_HOUSEHOLDS.homeowner.pensionEmployerPercent,
+);
 
 /** The Home page's three figures, from the engine (null when the engine does not know one). */
 export const SAMPLE_HOME = FIGURES.home;
@@ -253,3 +294,10 @@ export const SAMPLE_SAVINGS = FIGURES.savings;
  * an example £50 a month more.
  */
 export const SAMPLE_DEBT = FIGURES.debt;
+/** The pension pot, what is paid in each month and an example estimate of the pot in 30 years. */
+export const SAMPLE_PENSION = FIGURES.pension;
+/**
+ * The small self-employed example the Pay set piece shows beside or instead of the payslip: the
+ * engine's own Self Assessment estimate over its sample records (income 30,000, costs 4,000).
+ */
+export const SAMPLE_SELF_EMPLOYED = sampleSelfEmployedFigures();

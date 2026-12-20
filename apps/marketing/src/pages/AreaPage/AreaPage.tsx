@@ -40,6 +40,7 @@ import {
   factCard,
   factFooter,
   facts,
+  factsRow,
   factText,
   factTitle,
   heroBadge,
@@ -48,6 +49,7 @@ import {
   retirementText,
   setPiece,
   split,
+  stacked,
 } from "./AreaPage.styles";
 
 export interface AreaPageProps {
@@ -94,11 +96,19 @@ const WhatYouSee: FC<{ feature: MoneyArea }> = ({ feature }) => {
   const pieceRef = useRef<HTMLDivElement>(null);
   useGsapMoment(factsRef, factsArrive);
   useGsapMoment(pieceRef, samplePlays);
+  // Pay puts its set piece above the cards (owner feedback, 20 Dec 2026); the others sit side by side.
+  const stack = feature.key === "pay";
+  const piece = (
+    <div className={setPiece} data-testid="area-set-piece" ref={pieceRef}>
+      <JourneySample setPiece stop={feature.key} />
+    </div>
+  );
   return (
     <MarketingBand bubbles="a" id="what-you-see" title="What you see" tone="card">
-      <div className={split}>
+      <div className={stack ? stacked : split} data-layout={stack ? "stacked" : "split"}>
+        {stack && piece}
         <div ref={factsRef}>
-          <ul className={facts}>
+          <ul className={stack ? `${facts} ${factsRow}` : facts}>
             {feature.facts.map((fact) => (
               <TiltLight as="li" data-arrive-item="" key={fact.title}>
                 <SoftCard className={factCard} radius="panel">
@@ -114,9 +124,7 @@ const WhatYouSee: FC<{ feature: MoneyArea }> = ({ feature }) => {
             </div>
           )}
         </div>
-        <div className={setPiece} data-testid="area-set-piece" ref={pieceRef}>
-          <JourneySample setPiece stop={feature.key} />
-        </div>
+        {!stack && piece}
       </div>
     </MarketingBand>
   );

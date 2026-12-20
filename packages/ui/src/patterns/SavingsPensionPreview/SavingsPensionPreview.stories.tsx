@@ -45,12 +45,14 @@ const switchPlay: Story["play"] = async ({ canvasElement }) => {
   await expect(canvas.getByText("Estimated interest over the next 12 months")).toBeVisible();
 };
 
-// The employer pays in at 4%: 35,000 x 4% / 12 = 116.67, shown as £117.
+// The employer pays in at 4%: 35,000 x 4% / 12 = 116.67, shown as £117. With the employee's 5%
+// (145.83) the total is 262.50, shown as £263.
 const homeownerPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await expect(canvas.getByText("Cash and emergency savings")).toBeVisible();
-  await expect(canvas.getByText("Paid in by the employer each month")).toBeVisible();
+  await expect(canvas.getByText("Paid in by the employer")).toBeVisible();
   await expect(canvas.getByText("£117")).toBeVisible();
+  await expect(canvas.getByText("£263")).toBeVisible();
 };
 
 export const Renter: Story = {

@@ -10,10 +10,11 @@ export const breathingRoomRoot = cva({
   },
 });
 
+/** The two sliders side by side where there is room, one column on a phone (owner, 20 Dec 2026). */
 export const scenarioControls = cva({
   base: {
-    display: "flex",
-    flexDirection: "column",
+    display: "grid",
+    gridTemplateColumns: { base: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" },
     gap: "4",
   },
 });

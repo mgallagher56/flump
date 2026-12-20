@@ -40,6 +40,21 @@ export const outcomeHeadline = cva({
   },
 });
 
+/** What is kept each month, under the yearly figure (owner, 20 Dec 2026). */
+export const outcomeMonthly = cva({
+  base: {
+    textStyle: "body.md",
+    color: "text.secondary",
+    margin: "0",
+    fontVariantNumeric: "tabular-nums",
+  },
+});
+
+/** "Unverified estimate" with its info tip beside it, inside the one notice. */
+export const unverifiedLabel = cva({
+  base: { display: "inline-flex", alignItems: "center", gap: "1", fontWeight: "medium" },
+});
+
 export const breakdownList = cva({
   base: { display: "flex", flexDirection: "column", margin: "0" },
 });
