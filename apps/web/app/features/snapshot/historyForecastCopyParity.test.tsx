@@ -36,6 +36,8 @@ describe("the mobile recorded against estimate says what web's says", () => {
       expect([key, m.FORECAST_COPY[key]]).toEqual([key, words]);
     }
     expect(m.FORECAST_COPY.show).toBe(HISTORY_COPY.showForecast);
+    // The phone's drawer closes with the same words, Show turned to Hide.
+    expect(m.FORECAST_COPY.hide).toBe(HISTORY_COPY.showForecast.replace(/^Show/, "Hide"));
     // Web's legend label.
     expect(m.FORECAST_COPY.keyLabel).toBe("Lines on the chart");
   });

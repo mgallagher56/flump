@@ -42,6 +42,8 @@ describe("ForecastChart", () => {
     expect(part("recorded-2").strokeDasharray).toBeUndefined();
     // Months 100 apart from x 6.
     expect(part("marker-3").cx).toBeCloseTo(306);
+    // Each marker is ringed in the card surface, as web's.
+    expect(part("marker-3").strokeWidth).toBe(1);
   });
 
   it("leaves a gap and no marker where a month has no check-in", async () => {

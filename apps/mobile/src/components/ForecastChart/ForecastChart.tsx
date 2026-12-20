@@ -117,6 +117,10 @@ export function ForecastChart({
                   cy={y(m.recorded)}
                   r={MARKER_RADIUS}
                   fill={recordedInk}
+                  // Web's 1 point ring in the surface colour, so a marker on the dashed estimate
+                  // stays apart from it.
+                  stroke={theme.colors["surface.card"]}
+                  strokeWidth={1}
                 />
               ),
             )}
