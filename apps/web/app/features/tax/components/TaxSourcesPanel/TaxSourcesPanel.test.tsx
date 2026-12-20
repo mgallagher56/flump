@@ -22,6 +22,18 @@ describe("TaxSourcesPanel", () => {
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
+  it("shows no heading or intro on screen: the heading is for assistive technology only (A10)", () => {
+    const { container } = render(<TaxSourcesPanel records={taxRecordsFixture} taxYear="2026/27" />);
+    const heading = screen.getByRole("heading", { name: "Income sources" });
+    // VisuallyHidden: a 1px clipped box.
+    expect(heading.className).toContain("w_1px");
+    expect(heading.className).toContain("pos_absolute");
+    expect(screen.getByRole("region", { name: "Income sources" })).not.toBeNull();
+    expect(container.textContent).not.toContain(
+      "Your income in this tax year, by where it comes from.",
+    );
+  });
+
   it("puts the add action under the list, not in the heading row (P25)", () => {
     render(
       <TaxSourcesPanel
@@ -32,7 +44,7 @@ describe("TaxSourcesPanel", () => {
     );
     const footer = screen.getByTestId("tax-sources-action");
     expect(footer.contains(screen.getByRole("button", { name: "Add income" }))).toBe(true);
-    // The footer follows the list, so the heading's description keeps the full width.
+    // The footer follows the list.
     const list = screen.getByRole("list");
     expect(list.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

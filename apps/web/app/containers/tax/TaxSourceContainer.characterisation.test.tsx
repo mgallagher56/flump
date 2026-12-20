@@ -125,7 +125,8 @@ const read = (c: HTMLElement) => {
       [...c.querySelectorAll("h2, h3")]
         .find((h) => /allowance/i.test(h.textContent ?? ""))
         ?.closest("section")?.textContent ?? null,
-    notice: screen.queryByRole("note")?.textContent ?? null,
+    // At the foot of the comparison section, so read whether the section is open or closed.
+    notice: c.querySelector('[data-notice="projection"]')?.textContent ?? null,
   };
 };
 
@@ -144,9 +145,8 @@ describe("source page characterisation", () => {
       kpis: ["Income£10,800This tax year", "Expenses£120This tax year"],
       records: "Self-employed records for 2026/272 records",
       comparison:
-        "Expenses and the trading allowanceYou can deduct the expenses you have recorded or the trading allowance, not both.Expenses you have recorded£120Trading allowance£1,000The trading allowance is larger than the expenses you have recorded. Your Self Assessment estimate compares the two deductions and uses the trading allowance, which is larger.The allowance replaces your expenses. It is not added to them.Who cannot use the trading allowanceTax-free allowances on property and trading income on GOV.UK (opens in a new tab)",
-      notice:
-        "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Guidance, not advice. About these estimates",
+        "Expenses and the trading allowanceYou can deduct the expenses you have recorded or the trading allowance, not both.Expenses you have recorded£120Trading allowance£1,000The trading allowance is larger than the expenses you have recorded. Your Self Assessment estimate compares the two deductions and uses the trading allowance, which is larger.The allowance replaces your expenses. It is not added to them.Who cannot use the trading allowanceTax-free allowances on property and trading income on GOV.UK (opens in a new tab)Unverified estimate",
+      notice: "Unverified estimate",
     });
   });
 
@@ -158,9 +158,8 @@ describe("source page characterisation", () => {
       kpis: ["Income£6,000This tax year", "ExpensesNo expenses recordedThis tax year"],
       records: "Self-employed records for 2025/261 record",
       comparison:
-        "Expenses and the trading allowanceYou can deduct the expenses you have recorded or the trading allowance, not both.Expenses you have recorded£0Trading allowance£1,000The trading allowance is larger than the expenses you have recorded. Your Self Assessment estimate compares the two deductions and uses the trading allowance, which is larger.The allowance replaces your expenses. It is not added to them.Who cannot use the trading allowanceTax-free allowances on property and trading income on GOV.UK (opens in a new tab)",
-      notice:
-        "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Guidance, not advice. About these estimates",
+        "Expenses and the trading allowanceYou can deduct the expenses you have recorded or the trading allowance, not both.Expenses you have recorded£0Trading allowance£1,000The trading allowance is larger than the expenses you have recorded. Your Self Assessment estimate compares the two deductions and uses the trading allowance, which is larger.The allowance replaces your expenses. It is not added to them.Who cannot use the trading allowanceTax-free allowances on property and trading income on GOV.UK (opens in a new tab)Unverified estimate",
+      notice: "Unverified estimate",
     });
   });
 
@@ -175,9 +174,8 @@ describe("source page characterisation", () => {
       ],
       records: "Rental property records for 2026/273 records",
       comparison:
-        "Expenses and the property allowanceYou can deduct the expenses you have recorded or the property allowance, not both.Expenses you have recorded£300Property allowance£1,000These figures are your 50% share of the property.The property allowance is larger than the expenses you have recorded. Your Self Assessment estimate compares the total tax each way and uses the expenses you have recorded, which gives the lower total.The allowance replaces your expenses. It is not added to them.Mortgage interest is not in these expenses. It gets its own tax reduction, which cannot be used with the allowance.Who cannot use the property allowanceTax-free allowances on property and trading income on GOV.UK (opens in a new tab)",
-      notice:
-        "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Guidance, not advice. About these estimates",
+        "Expenses and the property allowanceYou can deduct the expenses you have recorded or the property allowance, not both.Expenses you have recorded£300Property allowance£1,000These figures are your 50% share of the property.The property allowance is larger than the expenses you have recorded. Your Self Assessment estimate compares the total tax each way and uses the expenses you have recorded, which gives the lower total.The allowance replaces your expenses. It is not added to them.Mortgage interest is not in these expenses. It gets its own tax reduction, which cannot be used with the allowance.Who cannot use the property allowanceTax-free allowances on property and trading income on GOV.UK (opens in a new tab)Unverified estimate",
+      notice: "Unverified estimate",
     });
   });
 
@@ -204,9 +202,9 @@ describe("source page characterisation", () => {
       ],
       records: "Rental property records for 2026/274 records",
       comparison:
-        "Expenses and the property allowanceYou can deduct the expenses you have recorded or the property allowance, not both.Expenses you have recorded£600Property allowance£1,000The property allowance is larger than the expenses you have recorded. Your Self Assessment estimate compares the total tax each way and uses the expenses you have recorded, which gives the lower total.The allowance replaces your expenses. It is not added to them.Mortgage interest is not in these expenses. It gets its own tax reduction, which cannot be used with the allowance.Who cannot use the property allowanceTax-free allowances on property and trading income on GOV.UK (opens in a new tab)",
+        "Expenses and the property allowanceYou can deduct the expenses you have recorded or the property allowance, not both.Expenses you have recorded£600Property allowance£1,000The property allowance is larger than the expenses you have recorded. Your Self Assessment estimate compares the total tax each way and uses the expenses you have recorded, which gives the lower total.The allowance replaces your expenses. It is not added to them.Mortgage interest is not in these expenses. It gets its own tax reduction, which cannot be used with the allowance.Who cannot use the property allowanceTax-free allowances on property and trading income on GOV.UK (opens in a new tab)Unverified estimateYour rental properties have different shares. Link each rental record to its property so the right share is used.",
       notice:
-        "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Your rental properties have different shares. Link each rental record to its property so the right share is used. Guidance, not advice. About these estimates",
+        "Unverified estimateYour rental properties have different shares. Link each rental record to its property so the right share is used.",
     });
   });
 

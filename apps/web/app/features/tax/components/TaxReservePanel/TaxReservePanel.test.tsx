@@ -56,7 +56,7 @@ describe("TaxReservePanel", () => {
   it("uses no number inputs and saves only on Save details", () => {
     const { onPayeSalaryChange, onSave, container } = setup();
     expect(container.querySelector('input[type="number"]')).toBeNull();
-    fireEvent.change(screen.getByLabelText(/Yearly salary before tax/), {
+    fireEvent.change(screen.getByLabelText("PAYE salary before tax"), {
       target: { value: "60000" },
     });
     expect(onPayeSalaryChange).toHaveBeenCalled();
@@ -90,23 +90,25 @@ describe("TaxReservePanel", () => {
     expect(screen.queryByLabelText(/Your share of the rental property/)).toBeNull();
   });
 
-  it("shows the share each rental property gives, read-only, from Accounts", () => {
-    render(
-      <MemoryRouter>
-        <TaxReservePanel
-          taxYear="2026/27"
-          result={taxResultFixture}
-          totalIncome={60_000}
-          payeSalary={52_000}
-          rentalShares={[{ accountId: "p1", name: "Flat 2", sharePercent: 50 }]}
-          saving={false}
-          onPayeSalaryChange={vi.fn()}
-          onSave={vi.fn()}
-        />
-      </MemoryRouter>,
-    );
-    expect(screen.getByText("Flat 2. Your share: 50%, from Accounts")).toBeDefined();
-    expect(screen.queryByRole("textbox", { name: /share/i })).toBeNull();
+  it("has no rental share line: the share is on Accounts (Marc, 20 Dec 2026, A7)", () => {
+    const { container } = setup();
+    expect(container.textContent).not.toMatch(/Your share: .*from Accounts/);
+  });
+
+  it("names the salary field by its heading, with no other intro or hint", () => {
+    const { container } = setup();
+    expect(screen.getByRole("heading", { name: "PAYE salary before tax" })).not.toBeNull();
+    expect(screen.getByRole("textbox", { name: "PAYE salary before tax" })).not.toBeNull();
+    expect(container.textContent).not.toContain("Your figures");
+    expect(container.textContent).not.toContain("Nothing is saved until");
+    expect(container.textContent).not.toContain("The salary your employer pays through PAYE");
+  });
+
+  it("closes the income lines with a stronger rule after Total income, and only there", () => {
+    const { container } = setup();
+    const closing = container.querySelectorAll("[data-closes-income]");
+    expect(closing).toHaveLength(1);
+    expect(closing[0]?.querySelector("dt")?.textContent).toBe("Total income");
   });
 
   it("shows the taper line only near the £100,000 band, never as a banner", () => {
@@ -307,18 +309,18 @@ describe("TaxReservePanel", () => {
     // prompt and an empty salary field.
     setup(0, null, calculateUKTax("2026/27", [], 0, 100));
     expect(screen.getByText("Add salary")).toBeDefined();
-    expect((screen.getByLabelText(/Yearly salary before tax/) as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("PAYE salary before tax") as HTMLInputElement).value).toBe("");
   });
 
   it("shows a saved salary of 0 as £0, not the prompt", () => {
     setup(0, 0, calculateUKTax("2026/27", [], 0, 100));
     expect(screen.queryByText("Add salary")).toBeNull();
-    expect((screen.getByLabelText(/Yearly salary before tax/) as HTMLInputElement).value).toBe("0");
+    expect((screen.getByLabelText("PAYE salary before tax") as HTMLInputElement).value).toBe("0");
   });
 
   it("passes an emptied salary on as not known (null)", () => {
     const { onPayeSalaryChange } = setup();
-    fireEvent.change(screen.getByLabelText(/Yearly salary before tax/), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("PAYE salary before tax"), { target: { value: "" } });
     expect(onPayeSalaryChange).toHaveBeenLastCalledWith(null);
   });
 });

@@ -13,6 +13,7 @@ import {
   selfAssessmentEstimates,
   selfAssessmentHeadline,
   selfAssessmentPaymentDates,
+  selfAssessmentPaymentPlans,
   selfAssessmentSourceRows,
   selfAssessmentSourceSummary,
   selfAssessmentWorkings,
@@ -143,6 +144,69 @@ describe("payment dates", () => {
     expect(selfAssessmentPaymentDates(-50, "2026/27")).toBeNull();
     expect(selfAssessmentPaymentDates(0.5, "2026/27")?.january.amount).toBe(1);
     expect(selfAssessmentPaymentDates(2000, "2019/20")).toBeNull();
+  });
+});
+
+describe("payment plans", () => {
+  it("gives both plans and expects payments on account for a £3,001 bill with no tax at source", () => {
+    // £3,001 bill, £0 at source: £1,000 or more and 0% at source, so payments on account.
+    // Half of £3,001 is £1,500.50. January: 3,001 + 1,500.50 = £4,501.50; July: £1,500.50.
+    // All at once: the £3,001 bill alone on 31 January 2028 (2026/27 ends 5 April 2027).
+    expect(selfAssessmentPaymentPlans(3001, "2026/27", 0)).toEqual({
+      expected: "paymentsOnAccount",
+      reason: "due",
+      paymentsOnAccount: {
+        january: { date: "2028-01-31", amount: 4501.5 },
+        july: { date: "2028-07-31", amount: 1500.5 },
+      },
+      allAtOnce: { january: { date: "2028-01-31", amount: 3001 } },
+    });
+  });
+
+  it("expects all at once under £1,000, with the rounding to the pound first", () => {
+    // £999.40 rounds to £999, under £1,000. Payments on account would be 999 + 499.50 = £1,498.50
+    // in January and £499.50 in July; all at once is £999.
+    expect(selfAssessmentPaymentPlans(999.4, "2026/27")).toEqual({
+      expected: "allAtOnce",
+      reason: "bill-under-threshold",
+      paymentsOnAccount: {
+        january: { date: "2028-01-31", amount: 1498.5 },
+        july: { date: "2028-07-31", amount: 499.5 },
+      },
+      allAtOnce: { january: { date: "2028-01-31", amount: 999 } },
+    });
+    // £999.50 rounds to £1,000: exactly the threshold, so payments on account are expected.
+    expect(selfAssessmentPaymentPlans(999.5, "2026/27")?.expected).toBe("paymentsOnAccount");
+  });
+
+  it("expects all at once when more than 80% of the year's tax is taken at source", () => {
+    // £1,000 bill, £4,000 at source: 80% of £5,000 is £4,000, not more, so payments on account.
+    expect(selfAssessmentPaymentPlans(1000, "2026/27", 4000)?.expected).toBe("paymentsOnAccount");
+    // £4,001 at source: 80% of £5,001 is £4,000.80, and £4,001 is more: all at once.
+    expect(selfAssessmentPaymentPlans(1000, "2026/27", 4001)).toMatchObject({
+      expected: "allAtOnce",
+      reason: "mostly-taken-at-source",
+      // Half of £1,000 is £500: January 1,000 + 500 = £1,500.
+      paymentsOnAccount: { january: { amount: 1500 }, july: { amount: 500 } },
+      allAtOnce: { january: { amount: 1000 } },
+    });
+  });
+
+  it("dates 2025/26 a year earlier", () => {
+    // 2025/26 ends 5 April 2026: due 31 January 2027, second payment 31 July 2027.
+    expect(selfAssessmentPaymentPlans(2000, "2025/26")?.paymentsOnAccount).toEqual({
+      january: { date: "2027-01-31", amount: 3000 },
+      july: { date: "2027-07-31", amount: 1000 },
+    });
+  });
+
+  it("has none with no bill, a bill that rounds to £0, or an unsupported year", () => {
+    expect(selfAssessmentPaymentPlans(0, "2026/27")).toBeNull();
+    expect(selfAssessmentPaymentPlans(0.4, "2026/27")).toBeNull();
+    expect(selfAssessmentPaymentPlans(-50, "2026/27")).toBeNull();
+    // £0.50 rounds to £1: one pound all at once.
+    expect(selfAssessmentPaymentPlans(0.5, "2026/27")?.allAtOnce.january.amount).toBe(1);
+    expect(selfAssessmentPaymentPlans(2000, "2019/20")).toBeNull();
   });
 });
 

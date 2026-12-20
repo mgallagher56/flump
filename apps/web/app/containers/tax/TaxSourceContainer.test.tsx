@@ -91,6 +91,12 @@ vi.mock("react-router", () => ({
 import { SCOTTISH_BANDS_NOTE } from "~/features/tax/tax-labels";
 import TaxSourceContainer from "./TaxSourceContainer";
 
+/**
+ * The page's one notice, read whether the allowance section around it is open or closed (closed,
+ * its content is hidden from assistive technology, so a role query would not see it).
+ */
+const notices = () => [...document.querySelectorAll<HTMLElement>('[data-notice="projection"]')];
+
 describe("TaxSourceContainer", () => {
   beforeEach(() => {
     mockSource = "self-employed";
@@ -163,10 +169,13 @@ describe("TaxSourceContainer", () => {
       screen.getByRole("heading", { name: "Expenses and the trading allowance" }),
     ).toBeDefined();
     expect(screen.getByText(/uses the trading allowance, which is larger\./)).toBeDefined();
-    expect(screen.getAllByRole("note")).toHaveLength(1);
-    // The notice sits straight after the comparison it covers, before the records.
-    const allowance = screen.getByTestId("allowance-self-employed");
-    expect(allowance.nextElementSibling?.contains(screen.getByRole("note"))).toBe(true);
+    expect(notices()).toHaveLength(1);
+    // The notice is the last thing in the comparison it covers, so a closed section shows no
+    // notice and rule of its own under its header (A11).
+    const [notice] = notices();
+    const content = document.querySelector('[data-testid="allowance-self-employed-content"]');
+    expect(notice && content?.contains(notice)).toBe(true);
+    expect(content?.firstElementChild?.lastElementChild).toBe(notice);
   });
 
   it("uses the rental property's share from Accounts for the property allowance", () => {
@@ -189,7 +198,7 @@ describe("TaxSourceContainer", () => {
     expect(screen.getByText(`No records for ${current}`)).toBeDefined();
     expect(screen.getByRole("button", { name: "Add income" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Add expense" })).toBeDefined();
-    expect(screen.queryByRole("note")).toBeNull();
+    expect(notices()).toHaveLength(0);
   });
 
   it("adds an expense to this source", () => {
@@ -233,7 +242,7 @@ describe("TaxSourceContainer", () => {
     mockProfile = { ...baseProfile, employmentType: "self-employed" };
     mockRecords = records.filter((r) => r.source === "rental");
     render(<TaxSourceContainer />);
-    expect(screen.queryByRole("note")).toBeNull();
+    expect(notices()).toHaveLength(0);
     expect(screen.queryByText(/Your Self Assessment estimate compares/)).toBeNull();
     expect(
       screen.getByText(
@@ -248,8 +257,9 @@ describe("TaxSourceContainer", () => {
   it("folds the Scottish bands note into the page's one notice for a Scottish taxpayer", () => {
     mockProfile = { ...baseProfile, taxRegion: "SCOTLAND" };
     render(<TaxSourceContainer />);
-    expect(screen.getAllByRole("note")).toHaveLength(1);
-    expect(within(screen.getByRole("note")).getByText(SCOTTISH_BANDS_NOTE)).toBeDefined();
+    expect(notices()).toHaveLength(1);
+    const [notice] = notices();
+    expect(notice?.textContent).toContain(SCOTTISH_BANDS_NOTE);
   });
 });
 
@@ -342,12 +352,12 @@ describe("TaxSourceContainer, what the page decides (E41 M5)", () => {
     mockAccounts = [];
     mockSource = "rental";
     const rental = render(<TaxSourceContainer />);
-    expect(screen.getByRole("note").textContent).toContain("Rental records are counted in full.");
+    expect(notices()[0]?.textContent).toContain("Rental records are counted in full.");
     rental.unmount();
     mockSource = "self-employed";
     render(<TaxSourceContainer />);
-    expect(screen.getByRole("note").textContent).not.toContain("Rental records");
-    expect(screen.getByRole("note").textContent).not.toContain(SCOTTISH_BANDS_NOTE);
+    expect(notices()[0]?.textContent).not.toContain("Rental records");
+    expect(notices()[0]?.textContent).not.toContain(SCOTTISH_BANDS_NOTE);
   });
 
   it("shows the refusal line, with figures at your share, when the year's Scottish rates are not published", () => {
@@ -524,7 +534,7 @@ describe("TaxSourceContainer, what the page decides (E41 M5)", () => {
       const view = render(<TaxSourceContainer />);
       // 120 of expenses is less than the 1,000 trading allowance.
       expect(screen.getByText(/uses the trading allowance, which is larger\./)).toBeDefined();
-      expect(screen.getAllByRole("note")).toHaveLength(1);
+      expect(notices()).toHaveLength(1);
       mockRecords = [
         ...records,
         rec({
@@ -553,7 +563,7 @@ describe("TaxSourceContainer, what the page decides (E41 M5)", () => {
         screen.getByText(/The expenses you have recorded are larger than the trading allowance\./),
       ).toBeDefined();
       // With no salary the estimate is unknown, so the notice goes.
-      expect(screen.queryByRole("note")).toBeNull();
+      expect(notices()).toHaveLength(0);
     });
   });
 });

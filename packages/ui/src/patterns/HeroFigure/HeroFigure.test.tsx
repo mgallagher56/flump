@@ -152,6 +152,25 @@ describe("HeroFigure", () => {
     ).toBeDefined();
   });
 
+  it("opens the page's own workings from the info button with explainOpens, in place of a tip", () => {
+    let opened = 0;
+    render(
+      <HeroFigure
+        explain="Not shown: explainOpens wins."
+        explainOpens={{ label: "How the estimate is worked out", onOpen: () => (opened += 1) }}
+        label="Estimated bill"
+        value={1200}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "How the estimate is worked out" });
+    expect(button.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(button.closest("[data-hero-corner]")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "About Estimated bill" })).toBeNull();
+    fireEvent.click(button);
+    expect(opened).toBe(1);
+    expect(screen.queryByText("Not shown: explainOpens wins.")).toBeNull();
+  });
+
   it("shows no InfoTip without explain", () => {
     render(<HeroFigure label="Net worth" value={1} />);
     expect(screen.queryByRole("button", { name: "About Net worth" })).toBeNull();

@@ -57,6 +57,8 @@ export interface AllowanceComparisonProps {
    * estimate keeps the recorded expenses, and the words say the total is the same either way.
    */
   routesTie?: boolean;
+  /** The page's one notice about the estimate, last in the section (the source page's). */
+  notice?: ReactNode;
 }
 
 /**
@@ -71,6 +73,7 @@ export const AllowanceComparison: FC<AllowanceComparisonProps> = ({
   ownershipSharePct,
   routesTie = false,
   unknownEstimate,
+  notice,
 }) => {
   const rental = comparison.source === "rental";
   const allowanceName = rental ? "property allowance" : "trading allowance";
@@ -188,6 +191,7 @@ export const AllowanceComparison: FC<AllowanceComparisonProps> = ({
           Tax-free allowances on property and trading income on GOV.UK
           <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
         </a>
+        {notice}
       </div>
     </CollapsibleSection>
   );

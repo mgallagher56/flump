@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { InvoicingWorkspace } from "./InvoicingWorkspace";
 import type { InvoicingWorkspaceProps } from "./InvoicingWorkspace";
+import { filterBar } from "./InvoicingWorkspace.styles";
 
 const HOURS_LINE = LINES.hours;
 const RATE_LINE = LINES.rate;
@@ -1463,5 +1464,13 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       fireEvent.change(control, { target: { value: `${value}1` } });
       expect(control.getAttribute("aria-invalid")).toBeNull();
     });
+  });
+});
+
+describe("filterBar", () => {
+  it("lines the filters up on their bottom edge, so a two-line label does not push its field down", () => {
+    // A15: "Search description or client" wraps on a phone; the fields must stay in one line.
+    expect(filterBar()).toContain("ai_flex-end");
+    expect(filterBar()).not.toContain("ai_flex-start");
   });
 });

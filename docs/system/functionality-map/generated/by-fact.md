@@ -753,6 +753,7 @@
 | `rental-share-for-tax`            | `web.invoicing.mtd-notice`                                        | web/invoicing                        | `/app/invoicing`               |
 | `rental-share-for-tax`            | `web.self-assessment-source.allowance-comparison`                 | web/self-assessment-source           | `/app/self-assessment/:source` |
 | `rental-share-for-tax`            | `web.self-assessment.calculation-dialog`                          | web/self-assessment                  | `/app/self-assessment`         |
+| `rental-share-for-tax`            | `web.self-assessment.estimate-notice`                             | web/self-assessment                  | `/app/self-assessment`         |
 | `rental-share-for-tax`            | `web.self-assessment.headline-or-empty`                           | web/self-assessment                  | `/app/self-assessment`         |
 | `rental-share-for-tax`            | `web.self-assessment.mtd-notice`                                  | web/self-assessment                  | `/app/self-assessment`         |
 | `repayment-type`                  | `mobile.mobile-account-add.add-account-form`                      | mobile/mobile-account-add            | `/accounts/new`                |
@@ -929,6 +930,7 @@
 | `tax-region`                      | `web.retirement.hero`                                             | web/retirement                       | `/app/retirement`              |
 | `tax-region`                      | `web.retirement.kpis`                                             | web/retirement                       | `/app/retirement`              |
 | `tax-region`                      | `web.retirement.what-if-zone`                                     | web/retirement                       | `/app/retirement`              |
+| `tax-region`                      | `web.self-assessment.estimate-notice`                             | web/self-assessment                  | `/app/self-assessment`         |
 | `tax-region`                      | `web.self-assessment.headline-or-empty`                           | web/self-assessment                  | `/app/self-assessment`         |
 | `tax-region`                      | `web.take-home.breakdown`                                         | web/take-home                        | `/app/take-home`               |
 | `tax-region`                      | `web.take-home.hero-and-kpis`                                     | web/take-home                        | `/app/take-home`               |

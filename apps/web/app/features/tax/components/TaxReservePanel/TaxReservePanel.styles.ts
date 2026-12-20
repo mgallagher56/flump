@@ -20,10 +20,6 @@ export const cardTitle = cva({
   base: { textStyle: "heading.sm", color: "text.primary", margin: 0 },
 });
 
-export const cardIntro = cva({
-  base: { textStyle: "body.sm", color: "text.secondary", margin: 0 },
-});
-
 /** A failed save, as the page's own save failure line (TaxContainer's errorText). */
 export const saveErrorText = cva({
   base: { textStyle: "body.sm", color: "text.primary", margin: 0 },
@@ -65,22 +61,25 @@ export const row = cva({
         "& dt, & dd": { color: "text.primary", fontWeight: "bold", textStyle: "body.md" },
       },
     },
+    /**
+     * The line that closes the income part of the workings ("Total income"): a strong 2px rule and
+     * room under it, so the allowance and the tax lines read as a new part (Marc, 20 Dec 2026, A6).
+     */
+    closesIncome: {
+      true: {
+        borderBottomWidth: "2px",
+        borderBottomColor: "border.strong",
+        pb: "3",
+        mb: "3",
+      },
+      false: {},
+    },
   },
-  defaultVariants: { emphasis: "none" },
+  defaultVariants: { emphasis: "none", closesIncome: false },
 });
 
 /** The one quiet line about the Personal Allowance taper (copy audit ruling 6). */
 export const taperLine = cva({
-  base: {
-    textStyle: "body.sm",
-    color: "text.secondary",
-    margin: 0,
-    fontVariantNumeric: "tabular-nums",
-  },
-});
-
-/** The read-only share a rental property gives, from Accounts. */
-export const shareLine = cva({
   base: {
     textStyle: "body.sm",
     color: "text.secondary",

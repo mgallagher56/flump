@@ -17,7 +17,6 @@ import {
   PageBody,
   PageHeader,
   PageSection,
-  ProjectionNotice,
 } from "@repo/ui";
 import { useMemo } from "react";
 import type { FC } from "react";
@@ -26,6 +25,7 @@ import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
 import { AllowanceComparison } from "~/features/tax/components/AllowanceComparison/AllowanceComparison";
 import { CalculatedFigures } from "~/features/tax/components/CalculatedFigures/CalculatedFigures";
+import { TaxEstimateNotice } from "~/features/tax/components/TaxEstimateNotice/TaxEstimateNotice";
 import { TaxRecordsTable } from "~/features/tax/components/TaxRecordsTable/TaxRecordsTable";
 import { TaxYearBar } from "~/features/tax/components/TaxYearBar/TaxYearBar";
 import { useTaxRecordEditor } from "~/features/tax/hooks/useTaxRecordEditor";
@@ -40,7 +40,6 @@ import {
 } from "~/features/tax/tax-labels";
 import type { loader } from "~/routes/app.self-assessment_.$source";
 import { salaryProfileFirst, salarySacrificeProfileFirst } from "~/utils/profileFirst";
-import { EstimateNoticeLead } from "./TaxContainer";
 import { addActions, errorText, headerActions, pageRoot } from "./TaxSourceContainer.styles";
 
 /** What each page says under its title: one sentence, no figures. */
@@ -204,6 +203,14 @@ const TaxSourceContainer: FC = () => {
         <AllowanceComparison
           allowanceUsedInEstimate={comparison.used}
           comparison={comparison.value}
+          // The page's one notice, at the foot of the comparison it covers, only with an
+          // estimate. Inside the section, so a closed section leaves no notice and rule of its
+          // own under the header (A11).
+          notice={
+            estimate ? (
+              <TaxEstimateNotice scottish={taxRegion === "SCOTLAND"} shareNotice={shareNotice} />
+            ) : undefined
+          }
           ownershipSharePct={source === "rental" ? (rentalShare ?? undefined) : undefined}
           routesTie={source === "rental" ? estimate?.propertyRoutesTie : undefined}
           unknownEstimate={
@@ -223,16 +230,6 @@ const TaxSourceContainer: FC = () => {
                 </Link>
               </>
             ) : undefined
-          }
-        />
-      ) : null}
-
-      {/* The page's one notice, under the allowance comparison it covers, only with an estimate.
-          A Scottish taxpayer's bands note folds into it (SA-3). */}
-      {comparison && estimate ? (
-        <ProjectionNotice
-          lead={
-            <EstimateNoticeLead scottish={taxRegion === "SCOTLAND"} shareNotice={shareNotice} />
           }
         />
       ) : null}

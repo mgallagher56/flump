@@ -1,13 +1,16 @@
 import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine";
+import { Info } from "@flump/icons/web";
 import type { IconComponent } from "@flump/icons/web";
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import { isValidElement, useId } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
+import { IconButton } from "../../primitives/Button/Button";
 import { FigureWorking } from "../../primitives/FigureWorking/FigureWorking";
 import type { FigureWorkingId } from "../../primitives/FigureWorking/FigureWorking";
 import { Icon } from "../../primitives/Icon/Icon";
 import { InfoTip } from "../../primitives/InfoTip/InfoTip";
+import { infoTipTriggerRecipe } from "../../primitives/InfoTip/InfoTip.styles";
 import type { KpiDelta, KpiDeltaDirection } from "../../primitives/KpiCard/KpiCard";
 import { formatMoney } from "../../primitives/Money/Money";
 import type { MoneyProps } from "../../primitives/Money/Money";
@@ -50,6 +53,12 @@ interface HeroFigureBaseProps {
    * source and assumptions. Shown as an `InfoTip` beside the label, titled with the label.
    */
   explain?: ReactNode;
+  /**
+   * The info button opens the figure's full workings elsewhere (a dialog the page owns) in place
+   * of `explain`'s popover: the Self Assessment bill opens "How the estimate is worked out"
+   * (Marc, 20 Dec 2026). `label` is the button's name, the title of what it opens.
+   */
+  explainOpens?: { label: string; onOpen: () => void };
   /** Engine-built working (W5 / G15). Takes precedence over free-text `explain`. */
   working?: FigureWorkingModel;
   /**
@@ -148,6 +157,7 @@ export const HeroFigure: FC<HeroFigureProps> = ({
   value,
   valueFormat,
   explain,
+  explainOpens,
   working,
   workingId,
   estimateLabel,
@@ -195,6 +205,18 @@ export const HeroFigure: FC<HeroFigureProps> = ({
   const info =
     FIGURE_WORKINGS_SHOWN && working ? (
       <FigureWorking id={workingId ?? `${id}-working`} working={working} />
+    ) : explainOpens ? (
+      <IconButton
+        aria-haspopup="dialog"
+        className={infoTipTriggerRecipe()}
+        data-testid={`${id}-explain`}
+        label={explainOpens.label}
+        size="sm"
+        variant="ghost"
+        onClick={explainOpens.onOpen}
+      >
+        <Icon icon={Info} size="sm" stamp="small" />
+      </IconButton>
     ) : explain ? (
       <InfoTip term={label}>{explain}</InfoTip>
     ) : null;

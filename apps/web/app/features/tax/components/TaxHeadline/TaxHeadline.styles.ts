@@ -9,3 +9,8 @@ export const root = cva({
 export const date = cva({
   base: { display: "block", fontVariantNumeric: "tabular-nums", overflowWrap: "normal" },
 });
+
+/** The prompt's action and the workings button, side by side, wrapping on a phone. */
+export const actions = cva({
+  base: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2" },
+});
