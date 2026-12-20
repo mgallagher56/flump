@@ -122,8 +122,8 @@ describe("HomeJourney", () => {
       "6 of 6",
     ]);
     const links = Array.from(host.querySelectorAll('[data-stop-key="picture"] a'));
-    expect(links.map((a) => a.textContent)).toEqual(["Interactive preview"]);
-    expect(links[0]?.getAttribute("href")).toBe("/preview");
+    expect(links.map((a) => a.textContent)).toEqual(["Join the waitlist"]);
+    expect(links[0]?.getAttribute("href")).toMatch(/\/login$/);
   });
 
   it("shows the path through the five areas as a numbered list, then where you stand", () => {

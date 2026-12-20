@@ -20,6 +20,7 @@ import {
   PLUS_PRICE_OPTIONS,
   plusPricesSentence,
 } from "../../utils/pricing";
+import { WAITLIST_LABEL, waitlistHref } from "../../utils/site";
 import {
   featureIcon,
   featureItem,
@@ -163,7 +164,7 @@ export const PricingPage: FC<PricingPageProps> = ({ plusOpen = isPlusOpen() }) =
               )}
               <div className={planActions}>
                 <Button asChild size="lg" variant="primary">
-                  <a href="/preview">Interactive preview</a>
+                  <a href={waitlistHref()}>{WAITLIST_LABEL}</a>
                 </Button>
                 <InviteSignIn />
               </div>

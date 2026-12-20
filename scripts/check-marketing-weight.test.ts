@@ -523,15 +523,13 @@ describe("the committed baseline file", () => {
     // home's plan figure, AreaPage as signed by the coordinator (27 and 28 Nov 2026, raised to
     // 40 KB on 4 Dec 2026 for W5's working sentences in the HomeClose chunk, and back to 32 KB
     // the same day once the marketing build left the workings out) and AI
-    // connection's family figure. PreviewPage's floor was dropped when its baseline was re-set
-    // (3 Dec 2026). Every page keeps the plans' 25 KB of CSS and its lazy script figure.
+    // connection's family figure. The preview page went with the page itself (20 Dec 2026). Every page keeps the plans' 25 KB of CSS and its lazy script figure.
     const css = 25_000;
     const floors = {
       HomePage: { firstLoadJsGzip: 25_000, cssGzip: css, lazyJsGzip: 230_000 },
       FeaturesIndexPage: { cssGzip: css, lazyJsGzip: 230_000 },
       AreaPage: { firstLoadJsGzip: 32_000, cssGzip: css, lazyJsGzip: 230_000 },
       AiConnectionPage: { firstLoadJsGzip: 15_000, cssGzip: css, lazyJsGzip: 230_000 },
-      PreviewPage: { cssGzip: css, lazyJsGzip: 80_000 },
       PricingPage: { cssGzip: css, lazyJsGzip: 80_000 },
       SecurityPage: { cssGzip: css, lazyJsGzip: 80_000 },
       ContactPage: { cssGzip: css, lazyJsGzip: 80_000 },
@@ -554,7 +552,6 @@ describe("the committed baseline file", () => {
       FeaturesIndexPage: 157_714,
       AreaPage: 246_569,
       AiConnectionPage: 232_787,
-      PreviewPage: 221_062,
       PricingPage: 145_122,
       SecurityPage: 153_608,
       ContactPage: 146_463,
@@ -572,10 +569,8 @@ describe("the committed baseline file", () => {
     }
   });
 
-  it("carries PreviewPage's first-load baseline re-set on 3 Dec 2026, with the rule on top", () => {
-    const entry = committed.pages.PreviewPage;
-    expect(entry?.baseline.firstLoadJsGzip).toBe(220_784);
-    expect(entry ? budgetFor(entry).firstLoadJsGzip : 0).toBe(12_000);
+  it("has no entry for the dropped preview page (owner, 20 Dec 2026)", () => {
+    expect(committed.pages.PreviewPage).toBeUndefined();
   });
 
   it("fails a planted 20 KB growth on a page's first-load script and passes a 2 KB one", () => {

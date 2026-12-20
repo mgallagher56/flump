@@ -49,6 +49,14 @@ describe("redirectTarget", () => {
     },
   );
 
+  // The interactive preview page was dropped for Join the waitlist (owner, 20 Dec 2026).
+  it.each(["/preview", "/preview/", "/Preview", "/preview#preview-section-dashboard-title"])(
+    "sends %s to the home page",
+    (url) => {
+      expect(redirectTarget(url, APP)).toBe("/");
+    },
+  );
+
   it.each(["/tools", "/tools/", "/TOOLS"])("sends %s to the web app's calculators", (url) => {
     expect(redirectTarget(url, APP)).toBe("https://app.example.test/tools");
   });

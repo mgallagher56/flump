@@ -39,12 +39,12 @@ export function pointerLightAt(
 
 export interface LitCtasProps {
   /**
-   * Where the button goes: the preview, one section of it, or a band on the same page (`#start`,
-   * the home page's "Start in minutes").
+   * Where the button goes: the waitlist, or a band on the same page (`#start`, the home page's
+   * "Start in minutes").
    */
-  href?: string;
-  /** The button's words: "Interactive preview" unless it goes somewhere else. */
-  label?: string;
+  href: string;
+  /** The button's words. */
+  label: string;
   /** A page's own handling of the press: the home hero's move to "Start in minutes". */
   onClick?: MouseEventHandler<HTMLAnchorElement>;
   className?: string;
@@ -54,19 +54,13 @@ export interface LitCtasProps {
  * The hero's call to action with prototype 11's pointer light (`p11/hero/LitCtas.tsx`): under a
  * mouse a soft light follows the pointer inside the button and the button leans a little towards
  * it, easing back on leave; a press presses it in. Touch, pen and reduced motion get the plain
- * button: no listeners and nothing written. One primary button, "Interactive preview" by default:
- * invite links are shared by hand, so nothing asks for an invite (owner and coordinator, 28 Nov
- * 2026).
+ * button: no listeners and nothing written. One primary button, given by the page: "Join the
+ * waitlist" on the feature pages (owner, 20 Dec 2026), "Try your ballpark figures" on Home.
  *
  * A page that links to a band of its own passes its move as `onClick` (the home hero's
  * `useMoveToSectionClick`), so the pages that load this button first carry none of it (MK12).
  */
-export const LitCtas: FC<LitCtasProps> = ({
-  href = "/preview",
-  label = "Interactive preview",
-  onClick,
-  className,
-}) => {
+export const LitCtas: FC<LitCtasProps> = ({ href, label, onClick, className }) => {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = usePrefersReducedMotion();
 

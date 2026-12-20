@@ -207,7 +207,6 @@ export const AreaPage: FC<AreaPageProps> = ({ feature }) => {
           data-testid="feature-hero"
           label={feature.name}
           lead={feature.lead}
-          previewHref={feature.previewHref}
           title={feature.h1}
           titleId={`${feature.key}-title`}
           tones={AREA_HERO_TONES[feature.key]}

@@ -8,6 +8,7 @@ const frame = css({ p: "8", backgroundColor: "surface.canvas" });
 const meta: Meta<typeof LitCtas> = {
   title: "3. Patterns/Marketing/LitCtas",
   component: LitCtas,
+  args: { href: "https://app.example.test/login", label: "Join the waitlist" },
   parameters: { layout: "padded" },
   render: (args) => (
     <div className={frame}>
@@ -21,7 +22,7 @@ type Story = StoryObj<typeof LitCtas>;
 
 const assertLinks: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
-  await expect(canvas.getByRole("link", { name: "Interactive preview" })).toBeVisible();
+  await expect(canvas.getByRole("link", { name: "Join the waitlist" })).toBeVisible();
   await expect(canvas.getAllByRole("link")).toHaveLength(1);
 };
 

@@ -1617,7 +1617,6 @@
     "apps/marketing/src/pages/AreaPage/AreaPage.test.tsx": 2,
     "apps/marketing/src/pages/FeaturesIndexPage/FeaturesIndexPage.test.tsx": 2,
     "apps/marketing/src/pages/HomePage/HomePage.test.tsx": 2,
-    "apps/marketing/src/pages/PreviewPage/PreviewPage.test.tsx": 1,
     "apps/marketing/src/pages/PricingPage/PricingPage.test.tsx": 1,
     "apps/marketing/src/utils/featureAreas.test.ts": 1,
     "apps/marketing/src/utils/url.ts": 1,

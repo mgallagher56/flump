@@ -38,33 +38,27 @@ describe("pointerLightAt", () => {
   });
 });
 
+const WAITLIST = "https://app.example.test/login";
+
 describe("LitCtas", () => {
-  it("renders one primary, lit call to action: the interactive preview, and no invite request", () => {
+  it("renders one primary, lit call to action with the words and address it is given, and no invite request", () => {
     stubMotion(false);
-    render(<LitCtas />);
+    render(<LitCtas href={WAITLIST} label="Join the waitlist" />);
     const links = screen.getAllByRole("link");
     expect(links).toHaveLength(1);
-    const preview = screen.getByRole("link", { name: "Interactive preview" });
-    expect(preview.getAttribute("href")).toBe("/preview");
+    const preview = screen.getByRole("link", { name: "Join the waitlist" });
+    expect(preview.getAttribute("href")).toBe(WAITLIST);
     expect(preview.getAttribute("data-variant")).toBe("primary");
     expect(preview.hasAttribute("data-light")).toBe(true);
     expect(screen.queryByText(/request an invite/i)).toBeNull();
-  });
-
-  it("sends the preview link to the section it is given", () => {
-    stubMotion(false);
-    render(<LitCtas href="/preview#preview-section-pay" />);
-    expect(screen.getByRole("link", { name: "Interactive preview" }).getAttribute("href")).toBe(
-      "/preview#preview-section-pay",
-    );
   });
 
   it("writes the light under a mouse, once a frame, and settles the lean on leave", () => {
     stubMotion(false);
     const frames: Array<FrameRequestCallback> = [];
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
-    render(<LitCtas />);
-    const preview = screen.getByRole("link", { name: "Interactive preview" });
+    render(<LitCtas href={WAITLIST} label="Join the waitlist" />);
+    const preview = screen.getByRole("link", { name: "Join the waitlist" });
     preview.getBoundingClientRect = () => box as DOMRect;
     moveOver(preview, "mouse");
     moveOver(preview, "mouse");
@@ -83,13 +77,13 @@ describe("LitCtas", () => {
     stubMotion(false);
     const frames: Array<FrameRequestCallback> = [];
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
-    const { unmount } = render(<LitCtas />);
-    moveOver(screen.getByRole("link", { name: "Interactive preview" }), "touch");
+    const { unmount } = render(<LitCtas href={WAITLIST} label="Join the waitlist" />);
+    moveOver(screen.getByRole("link", { name: "Join the waitlist" }), "touch");
     expect(frames).toHaveLength(0);
     unmount();
     stubMotion(true);
-    render(<LitCtas />);
-    moveOver(screen.getByRole("link", { name: "Interactive preview" }), "mouse");
+    render(<LitCtas href={WAITLIST} label="Join the waitlist" />);
+    moveOver(screen.getByRole("link", { name: "Join the waitlist" }), "mouse");
     expect(frames).toHaveLength(0);
   });
 

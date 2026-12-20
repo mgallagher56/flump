@@ -18,7 +18,6 @@ import type { ComponentType, FC } from "react";
 import { Link as RouterLink, redirect, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { SignedOutPage } from "~/features/signed-out/components/SignedOutPage/SignedOutPage";
-import { getMarketingUrl } from "~/utils/marketingUrl";
 
 const renderCrumbLink: ToolBreadcrumbsRenderLink = (href, className, children) => (
   <RouterLink className={className} to={href}>
@@ -26,7 +25,7 @@ const renderCrumbLink: ToolBreadcrumbsRenderLink = (href, className, children) =
   </RouterLink>
 );
 
-/** What every calculator takes on a tool page: no own title, and the interactive preview as its button. */
+/** What every calculator takes on a tool page: no own title, and Join the waitlist as its button. */
 interface ToolCalculatorProps {
   embedded: boolean;
   ctaText: string;
@@ -47,10 +46,12 @@ const TOOL_COMPONENTS: Record<ToolSlug, ComponentType<ToolCalculatorProps>> = {
 };
 
 /**
- * Invite links are shared by hand (owner, 28 Nov 2026), so nothing asks for an invite: the button
- * opens the marketing site's interactive preview, the marketing heroes' one call to action.
+ * The marketing site's one call to action, "Join the waitlist" (owner, 20 Dec 2026: the interactive
+ * preview page was dropped). The waitlist is on this app's sign-in page, as the marketing site's
+ * button goes.
  */
-const TOOL_CTA_TEXT = "Interactive preview";
+const TOOL_CTA_TEXT = "Join the waitlist";
+const WAITLIST_PATH = "/login";
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
   if (!data?.tool) {
@@ -76,11 +77,7 @@ export const loader = async ({ params, request }: LoaderFunctionArgs) => {
     throw redirect(`/tools/${canonical}${new URL(request.url).search}`, 301);
   }
 
-  return {
-    tool: getToolEntry(canonical),
-    // The preview lives on the marketing site; figures are not handed over.
-    previewHref: `${getMarketingUrl(request.url).replace(/\/+$/, "")}/preview`,
-  };
+  return { tool: getToolEntry(canonical) };
 };
 
 /**
@@ -88,7 +85,7 @@ export const loader = async ({ params, request }: LoaderFunctionArgs) => {
  * title; it carries the page's one notice), then the collapsed guide and FAQ (E16 PR 11). Nothing else sits above the tool.
  */
 export const ToolDetailPage: FC = () => {
-  const { tool, previewHref } = useLoaderData<typeof loader>();
+  const { tool } = useLoaderData<typeof loader>();
 
   if (!tool) {
     return null;
@@ -107,7 +104,7 @@ export const ToolDetailPage: FC = () => {
           embedded
           persistSeed={false}
           onSaveAndContinue={() => {
-            window.location.href = previewHref;
+            window.location.href = WAITLIST_PATH;
           }}
         />
       </section>

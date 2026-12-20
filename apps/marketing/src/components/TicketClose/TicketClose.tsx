@@ -2,7 +2,7 @@ import { Button } from "@repo/ui";
 import { useRef } from "react";
 import type { FC, ReactNode } from "react";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { signInHref } from "../../utils/site";
+import { WAITLIST_LABEL, WAITLIST_LINE, waitlistHref } from "../../utils/site";
 import { CloseStack } from "../CloseStack/CloseStack";
 import { closeMoment } from "../HomeClose/HomeClose";
 import { InviteSignIn } from "../InviteSignIn/InviteSignIn";
@@ -19,26 +19,21 @@ export interface TicketCloseProps {
   titleId?: string;
   /** The close's picture; prototype 10's gathered stack unless a page gives another. */
   picture?: ReactNode;
-  /**
-   * The button signs in instead of opening the preview: for the preview page itself, where the
-   * preview is already open (coordinator, 28 Nov 2026).
-   */
-  signIn?: boolean;
 }
 
 /**
  * The close of the area and AI connection pages: the picture (prototype 10's gathered stack of the
- * home hero's pieces, owner, 28 Nov 2026), the question, one line, "Interactive preview" and the
- * quiet sign-in line for people with an invite link (invites are shared by hand, owner,
+ * home hero's pieces, owner, 28 Nov 2026), the question, one line, "Join the waitlist" (owner, 20 Dec
+ * 2026: it replaced the interactive preview, and "Ready to see your own figures?") and the quiet
+ * sign-in line for people with an invite link (invites are shared by hand, owner,
  * 28 Nov 2026), in one card, in production's words. The card rises, then the pieces gather, once,
  * on time.
  */
 export const TicketClose: FC<TicketCloseProps> = ({
   tone,
-  text = "Start with a few ballpark figures.",
+  text = WAITLIST_LINE,
   titleId = "feature-cta-title",
   picture = <CloseStack />,
-  signIn = false,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   useGsapMoment(ref, closeMoment);
@@ -55,17 +50,13 @@ export const TicketClose: FC<TicketCloseProps> = ({
             {picture}
           </div>
           <h2 className={closeTitle} id={titleId}>
-            Ready to see your own figures?
+            Get Flump when it opens
           </h2>
           <p className={closeText}>{text}</p>
           <Button asChild size="lg" variant="primary">
-            {signIn ? (
-              <a href={signInHref()}>Sign in</a>
-            ) : (
-              <a href="/preview">Interactive preview</a>
-            )}
+            <a href={waitlistHref()}>{WAITLIST_LABEL}</a>
           </Button>
-          {!signIn && <InviteSignIn />}
+          <InviteSignIn />
         </SoftCard>
       </div>
     </MarketingBand>

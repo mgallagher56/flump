@@ -61,7 +61,6 @@ export const Footer: FC = () => {
             // After the areas, as in the Features menu (the approved features prototype).
             { key: "features", label: FEATURES_INDEX.menuLabel, href: FEATURES_INDEX.path },
             { key: "mobile-app", label: MOBILE_APP.navLabel, href: MOBILE_APP.path },
-            { key: "preview", label: "Interactive preview", href: "/preview" },
             { key: "pricing", label: "Pricing", href: "/pricing" },
             // The money guides' one home is the web app, as the calculators' is (feature review, 9 Dec 2026).
             { key: "learn", label: "Money guides", href: `${appUrl}/learn`, external: true },

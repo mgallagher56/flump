@@ -6,7 +6,6 @@ import { render } from "./entry-server";
 
 const PAGES = [
   "/",
-  "/preview",
   "/pricing",
   "/security",
   "/mobile-app",

@@ -7,7 +7,6 @@ import { FeaturesIndexPage } from "./pages/FeaturesIndexPage/FeaturesIndexPage";
 import { HomePage } from "./pages/HomePage/HomePage";
 import { MobileAppPage } from "./pages/MobileAppPage/MobileAppPage";
 import { NotFoundPage } from "./pages/NotFoundPage/NotFoundPage";
-import { PreviewPage } from "./pages/PreviewPage/PreviewPage";
 import { PricingPage } from "./pages/PricingPage/PricingPage";
 import { PrivacyPage } from "./pages/PrivacyPage/PrivacyPage";
 import { SecurityPage } from "./pages/SecurityPage/SecurityPage";
@@ -20,7 +19,6 @@ export const eagerPages: PageSet = {
   FeaturesIndexPage,
   AreaPage,
   AiConnectionPage,
-  PreviewPage,
   PricingPage,
   SecurityPage,
   MobileAppPage,

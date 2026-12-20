@@ -74,7 +74,7 @@ describe("PricingPage (D10 b)", () => {
     expect(container.querySelector('[data-plan="plus"]')).not.toBeNull();
   });
 
-  it("offers the interactive preview as its one primary button, then the sign-in line, and no invite request", () => {
+  it("offers Join the waitlist as its one primary button, then the sign-in line, and no invite request", () => {
     renderPage();
     const main = screen.getByRole("main");
     const plan = htmlElement(main.querySelector('[data-plan="free"]'));
@@ -82,9 +82,9 @@ describe("PricingPage (D10 b)", () => {
       within(plan)
         .getAllByRole("link")
         .map((a) => a.textContent),
-    ).toEqual(["Interactive preview", "Sign in"]);
-    const preview = within(plan).getByRole("link", { name: "Interactive preview" });
-    expect(preview.getAttribute("href")).toBe("/preview");
+    ).toEqual(["Join the waitlist", "Sign in"]);
+    const preview = within(plan).getByRole("link", { name: "Join the waitlist" });
+    expect(preview.getAttribute("href")).toMatch(/\/login$/);
     expect(preview.getAttribute("data-variant")).toBe("primary");
     expect(within(plan).getByTestId("invite-sign-in").textContent).toBe(
       "Have an invite link? Sign in.",

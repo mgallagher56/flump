@@ -14,7 +14,6 @@ export interface PageSet {
   // The routes pass only `feature`; the page's other props are for the AI connection page.
   AreaPage: ComponentType<{ feature: MoneyArea }>;
   AiConnectionPage: ComponentType;
-  PreviewPage: ComponentType;
   PricingPage: ComponentType;
   SecurityPage: ComponentType;
   MobileAppPage: ComponentType;
@@ -34,7 +33,6 @@ const EVERY_PAGE: Record<PageName, true> = {
   FeaturesIndexPage: true,
   AreaPage: true,
   AiConnectionPage: true,
-  PreviewPage: true,
   PricingPage: true,
   SecurityPage: true,
   MobileAppPage: true,
@@ -55,7 +53,6 @@ const FIXED: Record<string, PageName> = {
   "/": "HomePage",
   [FEATURES_INDEX.path]: "FeaturesIndexPage",
   [AI_CONNECTION.path]: "AiConnectionPage",
-  "/preview": "PreviewPage",
   "/pricing": "PricingPage",
   "/security": "SecurityPage",
   [MOBILE_APP.path]: "MobileAppPage",

@@ -16,7 +16,6 @@ export default function App({ pages }: { pages: PageSet }) {
     FeaturesIndexPage,
     AreaPage,
     AiConnectionPage,
-    PreviewPage,
     PricingPage,
     SecurityPage,
     MobileAppPage,
@@ -45,7 +44,6 @@ export default function App({ pages }: { pages: PageSet }) {
           {/* /mcp answers 301 here, and /tools and the former calculator pages to the web app's
             calculators (server/redirects.ts). */}
           <Route path={AI_CONNECTION.path} element={<AiConnectionPage />} />
-          <Route path="/preview" element={<PreviewPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/security" element={<SecurityPage />} />
           <Route path={MOBILE_APP.path} element={<MobileAppPage />} />

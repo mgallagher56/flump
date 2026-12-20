@@ -112,7 +112,6 @@ const MENU_KEYS: Readonly<Record<string, string>> = {
   ...Object.fromEntries(FEATURES.map((feature) => [feature.path, feature.key])),
   "/security": "security",
   [MOBILE_APP.path]: "mobile-app",
-  "/preview": "preview",
   "/pricing": "pricing",
   "/contact": "contact",
 };
@@ -135,7 +134,7 @@ export const Header: FC = () => {
   const { preference, setPreference } = useThemeContext();
   const appUrl = getAppUrl();
 
-  // Three links (E42 S4): Features (a menu), Preview, Pricing. Calculators and the AI connection
+  // Two links (E42 S4; the preview dropped, owner, 20 Dec 2026): Features (a menu) and Pricing. Calculators and the AI connection
   // no longer have top links; the AI connection is in the Features menu like every other feature.
   const links = useMemo(() => featureLinks(), []);
   const items = useMemo<Array<AppNavItem>>(
@@ -146,7 +145,6 @@ export const Header: FC = () => {
         href: FEATURES_INDEX.path,
         children: links,
       },
-      { key: "preview", label: "Preview", href: "/preview" },
       { key: "pricing", label: "Pricing", href: "/pricing" },
     ],
     [links],
@@ -156,7 +154,6 @@ export const Header: FC = () => {
   // Contact is here and in the footer; the top bar has no room for it.
   const drawerItems = useMemo<Array<MarketingNavItem>>(
     () => [
-      { key: "preview", label: "Preview", href: "/preview", hint: "Sample figures" },
       { key: "pricing", label: "Pricing", href: "/pricing", hint: "Free during the beta" },
       { key: "contact", label: "Contact", href: "/contact", hint: "Email us" },
     ],

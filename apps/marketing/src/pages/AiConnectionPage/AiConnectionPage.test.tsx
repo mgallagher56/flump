@@ -63,11 +63,11 @@ describe("Marketing AI connection page (E42 S2b)", () => {
     ).toBeDefined();
     // Kept until the owner rules on it (plan section 7.1).
     expect(screen.getByTestId("mcp-preview-badge").textContent).toMatch(/preview/i);
-    // Every hero offers the interactive preview as its one primary button, and no invite request
+    // Every hero offers Join the waitlist as its one primary button, and no invite request
     // (coordinator, 28 Nov 2026). The preview has no AI connection in it, so it opens at its top.
     const links = within(hero).getAllByRole("link");
-    expect(links.map((a) => a.textContent)).toEqual(["Interactive preview"]);
-    expect(links[0]?.getAttribute("href")).toBe("/preview");
+    expect(links.map((a) => a.textContent)).toEqual(["Join the waitlist"]);
+    expect(links[0]?.getAttribute("href")).toMatch(/\/login$/);
     expect(links[0]?.getAttribute("data-variant")).toBe("primary");
     expectPageRules(hero, { projectionNotices: 0 });
   });

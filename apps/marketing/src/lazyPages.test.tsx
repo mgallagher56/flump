@@ -17,7 +17,6 @@ vi.mock("./pages/HomePage/HomePage", stub("HomePage"));
 vi.mock("./pages/FeaturesIndexPage/FeaturesIndexPage", stub("FeaturesIndexPage"));
 vi.mock("./pages/AreaPage/AreaPage", stub("AreaPage"));
 vi.mock("./pages/AiConnectionPage/AiConnectionPage", stub("AiConnectionPage"));
-vi.mock("./pages/PreviewPage/PreviewPage", stub("PreviewPage"));
 // The pricing chunk waits for the test to let it load, to show the page suspending meanwhile.
 const pricingGate = vi.hoisted(() => {
   let open: () => void = () => {};
@@ -44,7 +43,6 @@ const NAMES: Array<PageName> = [
   "FeaturesIndexPage",
   "AreaPage",
   "AiConnectionPage",
-  "PreviewPage",
   "PricingPage",
   "SecurityPage",
   "MobileAppPage",

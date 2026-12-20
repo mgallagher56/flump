@@ -64,7 +64,6 @@ export const FeaturesIndexPage: FC = () => (
         data-testid="features-hero"
         lead={FEATURES_INDEX.lead}
         note={FEATURES_INDEX.hint}
-        previewHref="/preview"
         title={FEATURES_INDEX.heading}
         titleId="features-title"
         tones={FEATURES_HERO_TONES}

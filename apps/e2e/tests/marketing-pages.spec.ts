@@ -84,14 +84,6 @@ const PAGES: ReadonlyArray<PageRow> = [
   .concat([
     { name: "pricing", path: "/pricing", h1: "Pricing", scene: "still", bands: 2, orbs: HERO_ORBS },
     {
-      name: "preview",
-      path: "/preview",
-      h1: "Interactive preview",
-      scene: "still",
-      bands: 5,
-      orbs: HERO_ORBS,
-    },
-    {
       name: "security",
       path: "/security",
       h1: "Security and privacy",
@@ -258,7 +250,6 @@ const OTHER_PATHS = [
   "/",
   "/pricing",
   "/contact",
-  "/preview",
   "/security",
   "/privacy",
   "/terms",
@@ -323,7 +314,7 @@ for (const theme of ["light", "dark"] as const) {
 for (const row of PAGES) {
   test.describe(`marketing ${row.name}`, () => {
     if (row.scene === "live") {
-      test("asks no one to request an invite: the hero's one primary Interactive preview, and the close's preview and sign-in line", async ({
+      test("asks no one to request an invite: the hero's one primary Join the waitlist, and the close's waitlist and sign-in line", async ({
         browser,
       }) => {
         const page = await openPage(browser, row.path, {
@@ -332,12 +323,13 @@ for (const row of PAGES) {
         });
         await expectNoInviteRequest(page);
         const heroLinks = page.locator("main > :first-child [data-lit-ctas] a");
-        await expect(heroLinks).toHaveText(["Interactive preview"]);
+        await expect(heroLinks).toHaveText(["Join the waitlist"]);
+        await expect(heroLinks.first()).toHaveAttribute("href", /\/login$/);
         await expect(heroLinks.first()).toHaveAttribute("data-variant", "primary");
         // The features index has no close.
         if (row.path !== "/features") {
           const close = page.getByTestId("feature-final-cta");
-          await expect(close.getByRole("link")).toHaveText(["Interactive preview", "Sign in"]);
+          await expect(close.getByRole("link")).toHaveText(["Join the waitlist", "Sign in"]);
           await expect(close.getByTestId("invite-sign-in")).toHaveText(
             "Have an invite link? Sign in.",
           );

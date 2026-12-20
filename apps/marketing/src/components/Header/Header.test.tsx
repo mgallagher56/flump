@@ -90,7 +90,6 @@ describe("Header", () => {
     expect(within(drawer).queryByRole("link", { name: /calculators/i })).toBeNull();
     // Each hint adds meaning rather than repeating its label (P71).
     for (const [label, hint] of [
-      ["Preview", "Sample figures"],
       ["Pricing", "Free during the beta"],
       ["Contact", "Email us"],
     ]) {
@@ -107,7 +106,7 @@ describe("Header", () => {
     expect(within(primary).queryByRole("link", { name: /Contact/ })).toBeNull();
   });
 
-  it("renders three top links (a Features menu, Preview, Pricing), 'Sign in' as the only action, Reduce motion and the theme toggle when no session", () => {
+  it("renders two top links (a Features menu and Pricing), 'Sign in' as the only action, Reduce motion and the theme toggle when no session", () => {
     render(
       <HelmetProvider>
         <ThemeProvider>
@@ -124,7 +123,7 @@ describe("Header", () => {
         .getAllByRole("listitem")
         .filter((li) => li.parentElement?.parentElement === primary)
         .map((li) => li.textContent),
-    ).toEqual(["Features", "Preview", "Pricing"]);
+    ).toEqual(["Features", "Pricing"]);
     expect(screen.queryByRole("link", { name: /calculators/i })).toBeNull();
     expect(within(primary).queryByRole("link", { name: "Connect AI" })).toBeNull();
     // The Features menu opens on press and lists the areas, the AI connection and Security.
@@ -144,10 +143,9 @@ describe("Header", () => {
           .getAttribute("href"),
       ).toBe(href);
     }
-    // /sandbox now redirects to sign-up, so the try-it link goes to the interactive preview.
-    const preview = screen.getByRole("link", { name: "Preview" });
-    expect(preview.getAttribute("href")).toBe("/preview");
-    expect(preview.getAttribute("target")).toBeNull();
+    // The interactive preview page was dropped (owner, 20 Dec 2026): no Preview link.
+    expect(screen.queryByRole("link", { name: "Preview" })).toBeNull();
+    expect(document.querySelector('a[href^="/preview"]')).toBeNull();
     expect(document.querySelector('a[href*="/sandbox"]')).toBeNull();
     expect(document.querySelector('a[href^="/mcp"], a[href^="/tools"]')).toBeNull();
 
@@ -372,7 +370,7 @@ describe("Header", () => {
     // linksFrom="wide" hides the nav itself below navWide.
     expect(primary.className).toContain("navInline:d_none");
     expect(primary.className).toContain("navWide:d_block");
-    expect(within(primary).getByRole("link", { name: /^Preview$/ })).toBeDefined();
+    expect(within(primary).getByRole("link", { name: /^Pricing$/ })).toBeDefined();
     expect(screen.getAllByRole("link", { name: /Sign in/ })[0]?.parentElement?.className).toContain(
       "navWide:d_inline-flex",
     );
