@@ -30,6 +30,8 @@ const NOT_INDEXED_ON_PURPOSE: Record<string, string> = {
   "bank_oauth_states.institution_id": "compared after the state_hash lookup, never filtered on",
   "idempotency_keys.route_id":
     "only read together with user_id, which UQ_idempotency_keys_user_route_key leads",
+  "tax_records.receipt_drive_file_id":
+    "a Google Drive file id kept only to link back to the original, read with its row, never filtered on",
 };
 
 // oxlint-disable-next-line typescript/no-unsafe-function-type -- TypeORM entity classes are typed as Function
