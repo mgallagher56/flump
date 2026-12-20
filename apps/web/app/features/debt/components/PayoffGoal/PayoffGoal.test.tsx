@@ -85,7 +85,7 @@ describe("PayoffGoal", () => {
         now: NOW,
       }),
     });
-    expect(screen.getByText("Paid off by December 2027")).toBeTruthy();
+    expect(screen.getByText("December 2027")).toBeTruthy();
     expect(
       screen.getByText("To clear it by December 2027: about £100 a month for 12 months."),
     ).toBeTruthy();

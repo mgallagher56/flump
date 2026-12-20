@@ -377,7 +377,7 @@ describe("<AccountDetailContainer />", () => {
       });
       try {
         const { getByText, queryByRole } = customRender(<AccountDetailContainer />);
-        expect(getByText("Paid off by December 2030")).toBeTruthy();
+        expect(getByText("December 2030")).toBeTruthy();
         // The older goal stays in its own section with its amount.
         expect(getByText("Goal: £600 owed.")).toBeTruthy();
         expect(queryByRole("button", { name: "Set a month" })).toBeNull();

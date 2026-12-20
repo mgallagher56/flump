@@ -36,7 +36,7 @@ export const payoffGoalStates = {
     ...base,
     status: "ready",
     goal: june2027,
-    title: "Paid off by June 2027",
+    title: "June 2027",
     lines: [
       "To clear it by June 2027: about £344 a month for 6 months, with about £64 in interest.",
       "That is £194 a month more than the £150 saved as your payment.",
@@ -48,7 +48,7 @@ export const payoffGoalStates = {
     accountId: "mortgage",
     status: "ready",
     goal: { ...june2027, accountId: "mortgage", targetDate: "2045-06-01" },
-    title: "Paid off by June 2045",
+    title: "June 2045",
     lines: [
       "To clear it by June 2045: about £1,197 a month for 222 months, with about £85,403 in interest.",
       "That is £97 a month more than the £1,100 saved as your payment.",

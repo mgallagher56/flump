@@ -14,7 +14,7 @@ import {
   payoffGoalDebtFromAccount,
   payoffGoalLines,
   payoffGoalMonthOf,
-  payoffGoalTitle,
+  payoffGoalMonthLabel,
   selectPayoffGoal,
 } from "@flump/finance-engine/debt";
 import { canAccountTakeNewGoal, goalTitle } from "@flump/finance-engine/savings";
@@ -519,7 +519,7 @@ function AccountGoals({
       <PayoffGoal
         status={goals.status}
         goal={payoff}
-        title={payoff ? payoffGoalTitle(payoff.targetDate) : null}
+        title={payoff ? payoffGoalMonthLabel(payoff.targetDate) : null}
         lines={payoff && outcome ? payoffGoalLines(outcome, payoff.targetDate, payoffPounds) : []}
         note={type === "Mortgage" && outcome?.status === "plan" ? PAYOFF_GOAL_MORTGAGE_NOTE : null}
         today={payoffGoalMonthOf(payoffNow)}
