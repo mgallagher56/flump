@@ -1,5 +1,41 @@
 # Changelog
 
+## [1.70.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.69.0...flump/web-v1.70.0) (2026-12-20)
+
+
+### Features ✨
+
+* **household:** per-item sharing and the Me / Household view (E34 C4, behind the household switch) ([63500fb](https://github.com/mgallagher56/flump/commit/63500fbbd68b6eb2ce347d4084fc59e6ac9e7cac))
+* **household:** retirement for two backend, engine and contract (E34 C6, behind the household switch) ([8eb434e](https://github.com/mgallagher56/flump/commit/8eb434e1d3daa4213b7c5017e34a343d058d32b9))
+* **household:** retirement for two on web (E34 C6, behind the household switch) ([0f724c9](https://github.com/mgallagher56/flump/commit/0f724c99fe939193b7268e141baf1411f1f9584d))
+* **marketing:** show Flump and Flump Plus on pricing once Plus is open ([51c823f](https://github.com/mgallagher56/flump/commit/51c823fc8e30f0be46edc3630f288434ec051032))
+* **mobile:** add, view and remove tax receipts on the phone ([45ce852](https://github.com/mgallagher56/flump/commit/45ce852563be2794c352cc6053f5087737ce4ffb))
+* **mobile:** Money guides in More, plus a payslip guide ([a0903e3](https://github.com/mgallagher56/flump/commit/a0903e364d31ad12f7ea43b8a545af0fa1db4a1f))
+* **mobile:** net worth history spreadsheet and what you own and owe over time ([ee6d5d8](https://github.com/mgallagher56/flump/commit/ee6d5d8362a9dd576c59fc386cb0b8f21e87955d))
+* **mobile:** recorded net worth against the estimate on net worth history ([96bd45d](https://github.com/mgallagher56/flump/commit/96bd45d9904f81908b56b7aecebed930539276ef))
+* **mobile:** review, save and undo imports on the phone ([bf4291e](https://github.com/mgallagher56/flump/commit/bf4291e4abf19c0699f0742054c56116a0740b0b))
+* **mobile:** Your plan in Security settings ([09a4714](https://github.com/mgallagher56/flump/commit/09a4714c53b237ba49d9a22d40458d4b75080403))
+* **mobile:** Your recorded balances on the phone's Mortgage page ([ef10a85](https://github.com/mgallagher56/flump/commit/ef10a857fbc8f8c5224759f142d3b5998283cd0b))
+
+
+### Bug Fixes 🪲
+
+* **debt:** say the paid-off-by month once, tidy stale parity log states ([6be6143](https://github.com/mgallagher56/flump/commit/6be61435696679f959d77c0d8c1663cb565c6660))
+* **household:** cards add up to the combined retirement figure, no age leak (E34 C6 review) ([25470c8](https://github.com/mgallagher56/flump/commit/25470c8b189ede442413bca77625ff1b5d5be631))
+* **household:** say retirement timing is shared, give a reason when an income is missing (E34 C6 review) ([4043246](https://github.com/mgallagher56/flump/commit/4043246145f5e2a1c417c3bad40fcf013d100c35))
+* **household:** the other person's card names no tax region (E34 C6 Fable advisory) ([8bfc4df](https://github.com/mgallagher56/flump/commit/8bfc4dfe8c128059a1230afcdb2d4495830cf055))
+* **mobile:** clean up receipt files and take HEIC photos ([1483b86](https://github.com/mgallagher56/flump/commit/1483b860249aed5f4f823f0be2a0853642ec60e0))
+* **mobile:** imports commit timeout and one date format ([3b5d82e](https://github.com/mgallagher56/flump/commit/3b5d82ecd57ffc7bd6dfde79d96d6a1c51b249a0))
+* **mobile:** keep-press scroll uses the scroll at press time, ignores drags and late overlays ([49946c9](https://github.com/mgallagher56/flump/commit/49946c91f4bb45a797f70c309d670d91f1a3ba85))
+* **mobile:** phone faults from the 20 Dec simulator checks ([b95b52c](https://github.com/mgallagher56/flump/commit/b95b52c5af7f0087d2ffe3d37d53a09421645b39))
+* **mobile:** ring the forecast markers as web's and pin the drawer's hide words ([1900b98](https://github.com/mgallagher56/flump/commit/1900b9848ac7c9c480b1c010acf789dbf3a84b2b))
+* **mobile:** status bar follows the in-app theme, Settings Back after a turn, no Back on sidebar places ([d043607](https://github.com/mgallagher56/flump/commit/d04360738834b6c6a89ab1ee1672283fe278af9b))
+
+
+### Refactor 🔥
+
+* **engine:** share the import review model with the phone ([024f28c](https://github.com/mgallagher56/flump/commit/024f28cb83fbb4bcaebc344da0c0eef138b3b7f1))
+
 ## [1.69.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.68.0...flump/web-v1.69.0) (2026-12-19)
 
 
