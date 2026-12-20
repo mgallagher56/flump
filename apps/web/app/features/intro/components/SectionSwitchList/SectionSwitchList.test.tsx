@@ -19,7 +19,7 @@ describe("<SectionSwitchList />", () => {
     expect(screen.getByRole("switch", { name: "Self Assessment" })).toBeDefined();
     expect(
       screen.getByText(
-        "Records by tax year and an estimate of your bill. Flump does not file with HMRC.",
+        "Records by tax year and an estimate of your bill, to fill in your return with HMRC yourself.",
       ),
     ).toBeDefined();
   });

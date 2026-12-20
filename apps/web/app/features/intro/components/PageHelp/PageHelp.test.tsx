@@ -12,7 +12,7 @@ describe("<PageHelp />", () => {
     expect(button.textContent?.trim()).toBe("");
     fireEvent.click(button);
     const dialog = screen.getByRole("dialog", { name: "How Budget works" });
-    expect(dialog.textContent).toContain("Ballpark figures are fine to start");
+    expect(dialog.textContent).toContain("Open a category to see where your money goes");
     expect(dialog.textContent).toContain(
       "Open this again from the info button at the top of this page.",
     );
