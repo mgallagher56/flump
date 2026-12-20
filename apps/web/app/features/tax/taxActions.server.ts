@@ -14,9 +14,11 @@ import { RECEIPT } from "@flump/copy/selfAssessment";
 import type { ActionFunctionArgs } from "react-router";
 import { data } from "react-router";
 import { isPlusRefusal } from "~/features/plus/plusPrompt";
+import { isDriveReceiptsOn } from "~/features/tax/driveReceipts";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, PROFILE_VERSION_FIELD, versionEtag } from "~/services/conflict";
+import { loadRootFeatures } from "~/services/root-features.server";
 import { actionErrorResponse } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 import { roundTo2dp } from "~/utils/roundTo2dp";
@@ -61,26 +63,35 @@ const receiptFileFrom = (formData: FormData): File | null => {
   return file instanceof File && file.size > 0 ? file : null;
 };
 
-/** A posted Drive file id that is not of a Drive file id's shape. */
-class MalformedDriveFileIdError extends Error {
+/** A posted Drive file id that is not of a Drive file id's shape, or sent while Drive is off. */
+class RefusedDriveFileIdError extends Error {
   constructor() {
-    super("receiptDriveFileId is not a Drive file id");
-    this.name = "MalformedDriveFileIdError";
+    super("receiptDriveFileId is refused");
+    this.name = "RefusedDriveFileIdError";
   }
 }
 
 /**
  * The Google Drive file a new receipt was copied from (a form field beside the file part), or
  * null when the form sent none. A value not of a Drive file id's shape is refused (400) before
- * anything is saved, as the backend would refuse the header.
+ * anything is saved, as the backend would refuse the header. So is any id while the
+ * `driveReceipts` rollout flag is not known to be on for this person (flags unread count as off),
+ * because the backend has no gate of its own for it. The flags are read only when an id is sent.
  */
-const receiptDriveFileIdFrom = (formData: FormData): string | null => {
+const receiptDriveFileIdFrom = async (
+  formData: FormData,
+  accessToken: string,
+  signal: AbortSignal,
+): Promise<string | null> => {
   const id = formData.get("receiptDriveFileId");
   if (id === null || id === "") {
     return null;
   }
   if (typeof id !== "string" || !DRIVE_FILE_ID_PATTERN.test(id)) {
-    throw new MalformedDriveFileIdError();
+    throw new RefusedDriveFileIdError();
+  }
+  if (!isDriveReceiptsOn(await loadRootFeatures(accessToken, signal))) {
+    throw new RefusedDriveFileIdError();
   }
   return id;
 };
@@ -187,7 +198,7 @@ export const taxAction = async (args: ActionFunctionArgs) => {
       const endDate = formData.get("endDate") || null;
       const notes = formData.get("notes") || null;
       const receiptFile = receiptFileFrom(formData);
-      const receiptDriveFileId = receiptDriveFileIdFrom(formData);
+      const receiptDriveFileId = await receiptDriveFileIdFrom(formData, token, args.request.signal);
       const accountId = accountIdFrom(formData);
 
       const created = await backendFetch(`/tax-records`, {
@@ -225,7 +236,7 @@ export const taxAction = async (args: ActionFunctionArgs) => {
       const endDate = formData.get("endDate") || null;
       const notes = formData.get("notes") || null;
       const receiptFile = receiptFileFrom(formData);
-      const receiptDriveFileId = receiptDriveFileIdFrom(formData);
+      const receiptDriveFileId = await receiptDriveFileIdFrom(formData, token, args.request.signal);
       const receiptClear = formData.get("receiptClear") === "1";
       const accountId = accountIdFrom(formData);
 
@@ -358,7 +369,7 @@ export const taxAction = async (args: ActionFunctionArgs) => {
     }
     return data({ success: true });
   } catch (error) {
-    if (error instanceof MalformedDriveFileIdError) {
+    if (error instanceof RefusedDriveFileIdError) {
       return data(
         {
           success: false,

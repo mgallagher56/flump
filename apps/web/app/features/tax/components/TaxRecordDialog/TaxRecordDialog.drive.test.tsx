@@ -1,10 +1,10 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { act } from "react";
+import { act, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { RECEIPT_PDF_SIZE_ERROR } from "~/containers/tax/receipt-file";
 import type { DrivePick, DrivePickSteps } from "../../googleDrivePicker";
-import { DRIVE_POPUP_CLOSED_ERROR } from "../../googleDrivePicker";
+import { DRIVE_DOWNLOAD_ERROR, DRIVE_POPUP_CLOSED_ERROR } from "../../googleDrivePicker";
 import { TaxRecordDialog } from "./TaxRecordDialog";
 import type { TaxRecordDraft } from "./TaxRecordDialog";
 
@@ -198,5 +198,89 @@ describe("TaxRecordDialog, a receipt from Google Drive", () => {
     const back = await screen.findByRole("dialog", { name: "Add a record" });
     expect(await within(back).findByText("boiler.pdf")).toBeTruthy();
     expect(within(back).getByLabelText<HTMLInputElement>(/^Name/).value).toBe("New boiler");
+  });
+});
+
+/** The page's own button that opens the dialog, as the Self Assessment page has. */
+const Host = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Add a record
+      </button>
+      <TaxRecordDialog
+        open={open}
+        mode="add"
+        initial={draft}
+        onOpenChange={setOpen}
+        onSave={vi.fn()}
+        driveReceipts={CONFIG}
+      />
+    </>
+  );
+};
+
+/**
+ * Opens the dialog from the page's button, presses "Choose from Google Drive" and shows the
+ * Picker (the dialog steps aside), leaving the test to end the pick.
+ */
+const openPicker = async () => {
+  const held: HeldPick = {};
+  let pickerSteps: DrivePickSteps = {};
+  drive.choose = (steps) => {
+    pickerSteps = steps;
+    return new Promise((resolve) => {
+      held.finish = resolve;
+    });
+  };
+  render(<Host />);
+  await userEvent.click(screen.getByRole("button", { name: "Add a record" }));
+  await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", DRIVE_BUTTON));
+  act(() => pickerSteps.onPickerOpen?.());
+  expect(screen.queryByRole("dialog")).toBeNull();
+  return {
+    end: async (pick: DrivePick, copying = false) => {
+      if (copying) {
+        act(() => pickerSteps.onCopying?.());
+      }
+      await act(async () => held.finish?.(pick));
+      return screen.findByRole("dialog", { name: "Add a record" });
+    },
+  };
+};
+
+describe("TaxRecordDialog, focus after a Google Drive pick", () => {
+  it("returns focus to the Drive button after the Picker is cancelled", async () => {
+    const { end } = await openPicker();
+    const back = await end({ kind: "cancelled" });
+    expect(document.activeElement).toBe(within(back).getByRole("button", DRIVE_BUTTON));
+  });
+
+  it("returns focus to the Drive button, which reads out the error, after a failed copy", async () => {
+    const { end } = await openPicker();
+    const back = await end({ kind: "failed", error: DRIVE_DOWNLOAD_ERROR }, true);
+    const button = within(back).getByRole("button", DRIVE_BUTTON);
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute("aria-describedby")).toBe("tax-receipt-label tax-receipt-error");
+    expect(within(back).getByRole("alert").textContent).toBe(DRIVE_DOWNLOAD_ERROR);
+  });
+
+  it("moves focus to Remove receipt after a file is copied in", async () => {
+    const { end } = await openPicker();
+    const back = await end(
+      { kind: "picked", file: pdf("boiler.pdf"), driveFileId: DRIVE_ID },
+      true,
+    );
+    const remove = await within(back).findByRole("button", { name: "Remove receipt" });
+    expect(document.activeElement).toBe(remove);
+  });
+
+  it("still returns focus to the page's button on close, after the Picker's hide and show", async () => {
+    const { end } = await openPicker();
+    const back = await end({ kind: "cancelled" });
+    await userEvent.click(within(back).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add a record" }));
   });
 });

@@ -1,5 +1,5 @@
 import { RECEIPT_MIME_TYPES } from "@flump/api-contract";
-import { RECEIPT_TYPE_ERROR } from "~/containers/tax/receipt-file";
+import { RECEIPT_TYPE_ERROR, receiptSourceLimit } from "~/containers/tax/receipt-file";
 import type { DriveReceiptsConfig } from "./driveReceipts";
 import { isDriveFileId } from "./driveReceipts";
 
@@ -50,6 +50,8 @@ interface GooglePickerDocument {
   id?: string;
   name?: string;
   mimeType?: string;
+  /** The file's size in bytes, as Drive reports it (`google.picker.Document.SIZE_BYTES`). */
+  sizeBytes?: number | string;
 }
 
 /** What the Picker's callback receives (`google.picker.ResponseObject`). */
@@ -206,7 +208,15 @@ interface PickedDocument {
   id: string;
   name: string;
   mimeType: string;
+  /** The size Drive reports, or null when it reports none that reads as a number. */
+  sizeBytes: number | null;
 }
+
+/** A size header or Picker field as a whole number of bytes, or null when it is not one. */
+const byteCount = (value: unknown): number | null => {
+  const count = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  return typeof count === "number" && Number.isSafeInteger(count) && count >= 0 ? count : null;
+};
 
 /** Shows the Picker, limited to the receipt types, and waits for one file or a cancel. */
 const showPicker = (
@@ -242,6 +252,7 @@ const showPicker = (
         const id = doc?.id;
         const name = doc?.name;
         const mimeType = doc?.mimeType;
+        const sizeBytes = byteCount(doc?.sizeBytes);
         if (!isDriveFileId(id)) {
           done(failed(DRIVE_DOWNLOAD_ERROR));
           return;
@@ -252,6 +263,7 @@ const showPicker = (
             id,
             name: typeof name === "string" ? name : "",
             mimeType: typeof mimeType === "string" ? mimeType : "",
+            sizeBytes,
           },
         });
       })
@@ -267,11 +279,43 @@ const isReceiptType = (type: string) =>
 const mediaTypeOf = (response: Response) =>
   (response.headers.get("Content-Type") ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
 
-/** Copies the picked file's bytes from the Drive API into a File. */
+/** A body read whole, or null when it passed `maxBytes`, where reading stopped. */
+const readCapped = async (response: Response, maxBytes: number): Promise<Blob | null> => {
+  if (!response.body) {
+    const whole = await response.blob();
+    return whole.size <= maxBytes ? whole : null;
+  }
+  const reader = response.body.getReader();
+  const chunks: Array<Uint8Array<ArrayBuffer>> = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) {
+      return new Blob(chunks);
+    }
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
+};
+
+/**
+ * Copies the picked file's bytes from the Drive API into a File. A file over the most the
+ * browser reads for its type (`receiptSourceLimit`) is refused by the size the Picker reports,
+ * before the download, then by the response's Content-Length, then by counting the bytes as they
+ * arrive, so a large file is never held in memory whole.
+ */
 const download = async (doc: PickedDocument, token: string): Promise<Outcome<File>> => {
   // The Picker already offers only these types; a file that says otherwise is refused unread.
   if (!isReceiptType(doc.mimeType)) {
     return failed(RECEIPT_TYPE_ERROR);
+  }
+  const picked = receiptSourceLimit(doc.mimeType);
+  if (doc.sizeBytes !== null && doc.sizeBytes > picked.maxBytes) {
+    return failed(picked.error);
   }
   let response: Response;
   try {
@@ -290,8 +334,17 @@ const download = async (doc: PickedDocument, token: string): Promise<Outcome<Fil
   if (!isReceiptType(type)) {
     return failed(RECEIPT_TYPE_ERROR);
   }
+  const limit = receiptSourceLimit(type);
+  const length = byteCount(response.headers.get("Content-Length"));
+  if (length !== null && length > limit.maxBytes) {
+    await response.body?.cancel().catch(() => undefined);
+    return failed(limit.error);
+  }
   try {
-    const bytes = await response.blob();
+    const bytes = await readCapped(response, limit.maxBytes);
+    if (!bytes) {
+      return failed(limit.error);
+    }
     return { ok: true, value: new File([bytes], doc.name, { type }) };
   } catch {
     return failed(DRIVE_DOWNLOAD_ERROR);

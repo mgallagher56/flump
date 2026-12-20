@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { RECEIPT_TYPE_ERROR } from "~/containers/tax/receipt-file";
+import {
+  RECEIPT_IMAGE_SOURCE_SIZE_ERROR,
+  RECEIPT_PDF_SIZE_ERROR,
+  RECEIPT_TYPE_ERROR,
+} from "~/containers/tax/receipt-file";
 import {
   chooseDriveReceipt,
   DRIVE_DOWNLOAD_ERROR,
@@ -22,7 +26,7 @@ type TokenOutcome =
   | { response: { access_token?: string; error?: string }; granted?: boolean }
   | { errorType: string };
 type PickerOutcome =
-  | { action: "picked"; id?: string; name?: string; mimeType?: string }
+  | { action: "picked"; id?: string; name?: string; mimeType?: string; sizeBytes?: number }
   | { action: "cancel" };
 
 /** What the test's Picker builder was given. */
@@ -101,7 +105,14 @@ const fakeGoogle = (token: TokenOutcome, picked: PickerOutcome) => {
                   ? { action: "cancel" }
                   : {
                       action: "picked",
-                      docs: [{ id: picked.id, name: picked.name, mimeType: picked.mimeType }],
+                      docs: [
+                        {
+                          id: picked.id,
+                          name: picked.name,
+                          mimeType: picked.mimeType,
+                          sizeBytes: picked.sizeBytes,
+                        },
+                      ],
                     },
               );
             },
@@ -292,5 +303,95 @@ describe("chooseDriveReceipt", () => {
     scripts[0]?.dispatchEvent(new Event("error"));
     expect(await pending).toEqual({ kind: "failed", error: DRIVE_LOAD_ERROR });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+/** 4 MiB, the backend's PDF limit, written out: 4 x 1,024 x 1,024. */
+const PDF_CAP = 4_194_304;
+/** 40 MiB, the most of an image read before it is shrunk: 40 x 1,024 x 1,024. */
+const IMAGE_SOURCE_CAP = 41_943_040;
+const MIB = 1_048_576;
+
+/** A body of `chunks` reads of `size` bytes each, counting how many reads were pulled. */
+const countedBody = (chunks: number, size: number) => {
+  const pulled = { count: 0 };
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (pulled.count === chunks) {
+        controller.close();
+        return;
+      }
+      pulled.count += 1;
+      controller.enqueue(new Uint8Array(size));
+    },
+  });
+  return { body, pulled };
+};
+
+describe("chooseDriveReceipt, the size of the file", () => {
+  it.each([
+    ["a PDF one byte over 4 MB", "application/pdf", PDF_CAP + 1, RECEIPT_PDF_SIZE_ERROR],
+    [
+      "an image one byte over 40 MB",
+      "image/png",
+      IMAGE_SOURCE_CAP + 1,
+      RECEIPT_IMAGE_SOURCE_SIZE_ERROR,
+    ],
+  ])(
+    "refuses %s by the Picker's size, without downloading",
+    async (_case, mimeType, sizeBytes, error) => {
+      install(granted, { ...pdfPick, mimeType, sizeBytes });
+      expect(await chooseDriveReceipt(CONFIG)).toEqual({ kind: "failed", error });
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["a PDF of exactly 4 MB", "application/pdf", PDF_CAP],
+    // An image is shrunk in the browser, so one over the backend's 2 MB image limit still comes in.
+    ["an image of 10 MB", "image/jpeg", 10 * MIB],
+    ["an image of exactly 40 MB", "image/png", IMAGE_SOURCE_CAP],
+  ])("downloads %s", async (_case, mimeType, sizeBytes) => {
+    install(granted, { ...pdfPick, mimeType, sizeBytes });
+    fetchMock.mockResolvedValue(new Response("bytes", { headers: { "Content-Type": mimeType } }));
+    expect((await chooseDriveReceipt(CONFIG)).kind).toBe("picked");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [PDF_CAP + 1, { kind: "failed", error: RECEIPT_PDF_SIZE_ERROR }],
+    [PDF_CAP, { kind: "picked" }],
+  ])("goes by a Content-Length of %i when the Picker gives no size", async (length, outcome) => {
+    install(granted, pdfPick);
+    fetchMock.mockResolvedValue(
+      new Response("%PDF-1.4", {
+        headers: { "Content-Type": "application/pdf", "Content-Length": String(length) },
+      }),
+    );
+    expect(await chooseDriveReceipt(CONFIG)).toMatchObject(outcome);
+  });
+
+  it("stops reading a body once it passes the limit, with no size given", async () => {
+    install(granted, pdfPick);
+    // 1 MiB reads from a body of 10 MiB: the fifth read takes it past 4 MiB.
+    const { body, pulled } = countedBody(10, MIB);
+    fetchMock.mockResolvedValue(
+      new Response(body, { headers: { "Content-Type": "application/pdf" } }),
+    );
+    expect(await chooseDriveReceipt(CONFIG)).toEqual({
+      kind: "failed",
+      error: RECEIPT_PDF_SIZE_ERROR,
+    });
+    expect(pulled.count).toBeLessThan(10);
+  });
+
+  it("keeps a streamed body of exactly the limit whole", async () => {
+    install(granted, pdfPick);
+    const { body } = countedBody(4, MIB);
+    fetchMock.mockResolvedValue(
+      new Response(body, { headers: { "Content-Type": "application/pdf" } }),
+    );
+    const result = await chooseDriveReceipt(CONFIG);
+    expect(result.kind === "picked" && result.file.size).toBe(PDF_CAP);
   });
 });
