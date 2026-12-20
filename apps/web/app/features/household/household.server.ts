@@ -5,8 +5,12 @@ import {
   HouseholdDoneResponse,
   HouseholdJointSummaryResponse,
   HouseholdResponse,
+  HouseholdRetirementResponse,
   HouseholdViewResponse,
   StoredAccountType,
+  UpdateHouseholdRetirementSharingResponse,
+  UpdateHouseholdRetirementTargetRequest,
+  UpdateHouseholdRetirementTargetResponse,
   UpdateHouseholdSharedAccountResponse,
   UpdateHouseholdSharingResponse,
 } from "@flump/api-contract";
@@ -23,6 +27,7 @@ import type {
   HouseholdActionData,
   HouseholdIntent,
   HouseholdPageViewData,
+  HouseholdRetirementViewData,
   HouseholdSettingsData,
   HouseholdShareableAccount,
 } from "./household";
@@ -175,6 +180,38 @@ export async function loadHouseholdPageView(
   };
 }
 
+/**
+ * Loads the household retirement view for the Me / Household switch on Retirement (E34 C6). Null
+ * when the household switch is off (404), the user is not in a household, or the probe fails (fail
+ * closed). When the person is in a household, reads GET /household/retirement only.
+ */
+export async function loadHouseholdRetirement(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<HouseholdRetirementViewData | null> {
+  let state: HouseholdResponse;
+  try {
+    state = await backendFetch("/household", { accessToken, signal, schema: HouseholdResponse });
+  } catch {
+    return null;
+  }
+  if (!state.household) {
+    return null;
+  }
+  const retirement = await backendFetch("/household/retirement", {
+    accessToken,
+    signal,
+    schema: HouseholdRetirementResponse,
+  }).then(
+    (result) => result,
+    (): null => null,
+  );
+  return {
+    withName: state.household.withName,
+    retirement,
+  };
+}
+
 /** The household intents of the settings route action. */
 export async function householdAction(
   request: Request,
@@ -229,6 +266,37 @@ export async function householdAction(
         intent,
         accountId: saved.accountId,
         shared: saved.shared,
+      });
+    }
+    if (intent === HOUSEHOLD_INTENT.retirementSharing) {
+      const saved = await backendFetch("/household/retirement-sharing", {
+        accessToken,
+        method: "POST",
+        body: { shares: form.get("shares") === "true" },
+        idempotencyKey: false,
+        schema: UpdateHouseholdRetirementSharingResponse,
+      });
+      return data<HouseholdActionData>({
+        intent,
+        sharesRetirementEstimate: saved.sharesRetirementEstimate,
+      });
+    }
+    if (intent === HOUSEHOLD_INTENT.retirementTarget) {
+      const raw = form.get("yearlyGbp");
+      const trimmed = typeof raw === "string" ? raw.trim() : "";
+      const parsed = UpdateHouseholdRetirementTargetRequest.parse({
+        yearlyGbp: trimmed === "" ? null : Number(trimmed),
+      });
+      const saved = await backendFetch("/household/retirement-target", {
+        accessToken,
+        method: "POST",
+        body: parsed,
+        idempotencyKey: false,
+        schema: UpdateHouseholdRetirementTargetResponse,
+      });
+      return data<HouseholdActionData>({
+        intent,
+        yearlyGbp: saved.yearlyGbp,
       });
     }
     const saved = await backendFetch("/household/sharing", {

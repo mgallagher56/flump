@@ -85,3 +85,10 @@ sections:
 
   - id: moneyhelper-guidance
     component: packages/ui/src/patterns/MoneyHelperGuidance/MoneyHelperGuidance.tsx
+
+  - id: household-view
+    component: apps/web/app/features/household/components/HouseholdRetirementView/HouseholdRetirementView.tsx
+    facts_read:
+      - household-retirement-target
+    figures_shown:
+      - household-retirement-income

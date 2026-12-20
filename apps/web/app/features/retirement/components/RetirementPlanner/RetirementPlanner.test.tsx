@@ -915,4 +915,62 @@ describe("RetirementPlanner", () => {
       ).toHaveLength(1);
     });
   });
+
+  describe("Me / Household switch (E34 C6)", () => {
+    it("hides the switch when householdRetirement is null or omitted", () => {
+      renderPlanner({ householdRetirement: null });
+      expect(screen.queryByRole("tablist", { name: "Whose figures to show" })).toBeNull();
+      expect(screen.queryByTestId("household-retirement-view")).toBeNull();
+    });
+
+    it("shows the switch for a household member and toggles between Me and Household views", async () => {
+      const user = userEvent.setup();
+      renderPlanner({
+        householdRetirement: {
+          withName: "Sam",
+          retirement: {
+            members: [
+              {
+                addedBy: "you",
+                fromAge: 65,
+                yearlyIncomeAfterTaxGbp: { lower: 18_500, middle: 22_000, higher: 26_400 },
+                statePensionYearlyGbp: 11_973,
+              },
+              {
+                addedBy: "other",
+                fromAge: 67,
+                yearlyIncomeAfterTaxGbp: { lower: 16_200, middle: 19_500, higher: 23_100 },
+                statePensionYearlyGbp: 11_973,
+              },
+            ],
+            combined: {
+              yearsFromNow: 22,
+              ages: [
+                { addedBy: "you", age: 67 },
+                { addedBy: "other", age: 67 },
+              ],
+              fromLaterRetirement: true,
+              yearlyIncomeAfterTaxGbp: { lower: 34_700, middle: 41_500, higher: 49_500 },
+            },
+            target: {
+              yearlyGbp: 40_000,
+              differenceGbp: { lower: -5300, middle: 1500, higher: 9500 },
+            },
+          },
+        },
+      });
+
+      const viewSwitch = screen.getByRole("tablist", { name: "Whose figures to show" });
+      expect(viewSwitch).toBeTruthy();
+      expect(screen.queryByTestId("household-retirement-view")).toBeNull();
+
+      await user.click(within(viewSwitch).getByRole("tab", { name: "Household" }));
+      expect(screen.getByTestId("household-retirement-view")).toBeTruthy();
+      expect(screen.getByText("Sam")).toBeTruthy();
+
+      await user.click(within(viewSwitch).getByRole("tab", { name: "Me" }));
+      expect(screen.queryByTestId("household-retirement-view")).toBeNull();
+      expect(screen.getByRole("button", { name: DETAILS })).toBeTruthy();
+    });
+  });
 });

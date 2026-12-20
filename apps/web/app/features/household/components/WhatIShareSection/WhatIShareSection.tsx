@@ -17,35 +17,49 @@ import {
 export const SHARE_SWITCH_LABEL =
   "Show the accounts I have marked joint in the household summary: name, type and whole balance.";
 
+export const SHARE_RETIREMENT_LABEL = "Share my retirement estimate";
+
+const SHARE_RETIREMENT_HINT =
+  "Shows your estimated retirement income and State Pension figures only, never your accounts or budget.";
+
 const PENSION_SEPARATE_NOTE =
   "Pensions are always individual. Shared pensions appear side by side in the household view, never merged.";
 
 export interface WhatIShareSectionProps {
   /** The person's own choice for the C3 joint summary. Off by default. */
   sharesJointSummary: boolean;
+  /** The person's own choice for sharing their C6 retirement estimate. Off by default. */
+  sharesRetirementEstimate?: boolean;
   /** The person's own accounts with their C4 share switch state. Null when unreadable. */
   accounts?: ReadonlyArray<HouseholdShareableAccount> | null;
   pending: boolean;
   /** True while a per-account share change is being saved. */
   accountPending?: boolean;
+  /** True while the retirement sharing switch is being saved. */
+  retirementPending?: boolean;
   error: string | null;
   onChange: (sharesJointSummary: boolean) => void;
   onAccountShareChange?: (accountId: string, shared: boolean) => void;
+  onRetirementShareChange?: (shares: boolean) => void;
 }
 
 /**
- * What I share (E34 C3 and C4): the person's own accounts, each with a share switch (off by
- * default, pensions included), plus the joint-summary switch. Only the account's owner can share
- * it (G2); stopping sharing takes effect at once with no notice to the other person (G5).
+ * What I share (E34 C3, C4 and C6): the person's own accounts (each with a share switch, off by
+ * default, pensions included), the retirement estimate switch (off by default), and the
+ * joint-summary switch. Only the owner can share (G2); stopping sharing takes effect at once with
+ * no notice to the other person (G5).
  */
 export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
   sharesJointSummary,
+  sharesRetirementEstimate = false,
   accounts,
   pending,
   accountPending = false,
+  retirementPending = false,
   error,
   onChange,
   onAccountShareChange,
+  onRetirementShareChange,
 }) => {
   const hasPension =
     accounts !== null && accounts !== undefined && accounts.some((a) => a.type === "Pension");
@@ -109,6 +123,17 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
         ) : null}
 
         <div className={accounts !== undefined ? shareDivider() : undefined}>
+          <Switch
+            checked={sharesRetirementEstimate}
+            disabled={retirementPending || !onRetirementShareChange}
+            hint={SHARE_RETIREMENT_HINT}
+            id="household-share-retirement-estimate"
+            label={SHARE_RETIREMENT_LABEL}
+            onChange={(event) => onRetirementShareChange?.(event.currentTarget.checked)}
+          />
+        </div>
+
+        <div className={shareDivider()}>
           <Switch
             checked={sharesJointSummary}
             disabled={pending}

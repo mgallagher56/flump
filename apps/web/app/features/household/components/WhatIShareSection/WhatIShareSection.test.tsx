@@ -1,33 +1,63 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { SHARE_SWITCH_LABEL, WhatIShareSection } from "./WhatIShareSection";
+import { SHARE_RETIREMENT_LABEL, SHARE_SWITCH_LABEL, WhatIShareSection } from "./WhatIShareSection";
 
 const renderSection = (
   sharesJointSummary: boolean,
-  extra: { pending?: boolean; error?: string } = {},
+  extra: {
+    pending?: boolean;
+    error?: string;
+    sharesRetirementEstimate?: boolean;
+    retirementPending?: boolean;
+  } = {},
 ) => {
   const onChange = vi.fn();
+  const onRetirementShareChange = vi.fn();
   render(
     <WhatIShareSection
       error={extra.error ?? null}
       pending={extra.pending ?? false}
+      retirementPending={extra.retirementPending ?? false}
       sharesJointSummary={sharesJointSummary}
+      sharesRetirementEstimate={extra.sharesRetirementEstimate}
       onChange={onChange}
+      onRetirementShareChange={onRetirementShareChange}
     />,
   );
   return {
     onChange,
-    toggle: screen.getByRole("switch", { name: SHARE_SWITCH_LABEL }) as HTMLInputElement,
+    onRetirementShareChange,
+    toggle: screen.getByRole<HTMLInputElement>("switch", { name: SHARE_SWITCH_LABEL }),
+    retirementToggle: screen.getByRole<HTMLInputElement>("switch", {
+      name: SHARE_RETIREMENT_LABEL,
+    }),
   };
 };
 
 describe("<WhatIShareSection />", () => {
-  it("shows one switch, off when the person shares nothing, and turning it on sends true", () => {
-    const { onChange, toggle } = renderSection(false);
-    expect(screen.getAllByRole("switch")).toHaveLength(1);
+  it("shows joint summary and retirement switches, both off by default, and toggling sends true", () => {
+    const { onChange, onRetirementShareChange, toggle, retirementToggle } = renderSection(false);
+    expect(screen.getAllByRole("switch")).toHaveLength(2);
     expect(toggle.checked).toBe(false);
+    expect(retirementToggle.checked).toBe(false);
     fireEvent.click(toggle);
     expect(onChange).toHaveBeenCalledWith(true);
+    fireEvent.click(retirementToggle);
+    expect(onRetirementShareChange).toHaveBeenCalledWith(true);
+  });
+
+  it("shows retirement estimate switch on when shared, and turning it off sends false", () => {
+    const { onRetirementShareChange, retirementToggle } = renderSection(false, {
+      sharesRetirementEstimate: true,
+    });
+    expect(retirementToggle.checked).toBe(true);
+    fireEvent.click(retirementToggle);
+    expect(onRetirementShareChange).toHaveBeenCalledWith(false);
+  });
+
+  it("disables the retirement estimate switch while saving", () => {
+    const { retirementToggle } = renderSection(false, { retirementPending: true });
+    expect(retirementToggle.disabled).toBe(true);
   });
 
   it("shows it on when the person shares, and turning it off sends false", () => {
