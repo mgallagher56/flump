@@ -457,7 +457,17 @@ const day = (value: Date): string => value.toISOString().slice(0, 10);
 /** Row shapes of the note queries below, as `pg` returns them (timestamps as Date). */
 const BetaMemberRow = z.object({ added_at: z.date(), removed_at: z.date().nullable() });
 const BetaInviteUsedRow = z.object({ label: z.string().nullable(), redeemed_at: z.date() });
-const HouseholdMemberRow = z.object({ joined_at: z.date(), shares_joint_summary: z.boolean() });
+const HouseholdMemberRow = z.object({
+  joined_at: z.date(),
+  shares_joint_summary: z.boolean(),
+  shares_retirement_estimate: z.boolean(),
+  retirement_target_yearly_gbp: z.string().nullable(),
+});
+const POUNDS = new Intl.NumberFormat("en-GB", {
+  style: "currency",
+  currency: "GBP",
+  minimumFractionDigits: 2,
+});
 const HouseholdInvitationRow = z.object({ expires_at: z.date() });
 const HouseholdSharedAccountRow = z.object({ account_id: z.string() });
 
@@ -556,9 +566,11 @@ function exportRow(table: UserDataTable, row: ExportRow): ExportRow {
 }
 
 /**
- * The household tables (E34 C3 and C4, USER_LINKED_TABLES) as notes: whether the person is in a
- * household, since when, their own sharing choices (the joint summary, and the ids of their own
- * accounts they share) and when their open invitation link stops working. Never the other person's
+ * The household tables (E34 C3, C4 and C6, USER_LINKED_TABLES) as notes: whether the person is in a
+ * household, since when, their own sharing choices (the joint summary, their retirement estimate,
+ * and the ids of their own accounts they share), the household's retirement target (the household's
+ * own figure, set by either member, with no word of who set it) and when their open invitation link
+ * stops working. Never the other person's
  * id, name or items: only rows whose user_id is the person's own are read. Nothing is written for a
  * person with no row. Only the columns the registry lists for export are read.
  */
@@ -568,7 +580,11 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
     "export.household-members",
     HouseholdMemberRow,
     await manager.query(
-      `SELECT "joined_at", "shares_joint_summary" FROM "household_members" WHERE "user_id" = $1`,
+      `SELECT m."joined_at", m."shares_joint_summary", m."shares_retirement_estimate",
+              h."retirement_target_yearly_gbp"
+       FROM "household_members" m
+       JOIN "households" h ON h."id" = m."household_id"
+       WHERE m."user_id" = $1`,
       [userId],
     ),
   );
@@ -577,7 +593,15 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
       m.shares_joint_summary
         ? `Household: you joined a household on ${day(m.joined_at)}. You show the accounts you marked joint in its summary.`
         : `Household: you joined a household on ${day(m.joined_at)}. You do not show your accounts in its summary.`,
+      m.shares_retirement_estimate
+        ? "Household retirement: you share your retirement estimate with your household."
+        : "Household retirement: you do not share your retirement estimate with your household.",
     );
+    if (m.retirement_target_yearly_gbp !== null) {
+      notes.push(
+        `Household retirement target: your household's yearly retirement income target is ${POUNDS.format(Number(m.retirement_target_yearly_gbp))}.`,
+      );
+    }
   }
   const invitations = parseRows(
     "export.household-invitations",

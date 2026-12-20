@@ -51,6 +51,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Self-employed billable work log entries](#work-log-entries)                                                                             | fact   | tax         | Holds                                     |
 | [Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)](#invoices)                                | fact   | tax         | Holds                                     |
 | [Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts)](#retirement-plan)                                | fact   | retirement  | Holds                                     |
+| [Household yearly retirement target](#household-retirement-target)                                                                       | fact   | retirement  | Holds                                     |
 | [Partner mode toggle](#partner-mode)                                                                                                     | fact   | preferences | Holds                                     |
 | [Net worth choices (count the home, count the student loan, count pensions)](#net-worth-choices)                                         | fact   | preferences | Holds                                     |
 | [Check-in day of the month](#check-in-day)                                                                                               | fact   | preferences | Holds                                     |
@@ -115,6 +116,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Household joint summary](#household-joint-summary)                                                                                      | figure | accounts    | Holds                                     |
 | [Household net worth over shared accounts](#household-net-worth)                                                                         | figure | accounts    | Not checked                               |
 | [Household net worth over time over shared accounts](#household-net-worth-over-time)                                                     | figure | accounts    | Not checked                               |
+| [Household retirement income over shared estimates](#household-retirement-income)                                                        | figure | retirement  | Not checked                               |
 | [Net worth trend bars (recent months)](#net-worth-trend)                                                                                 | figure | accounts    | Not checked                               |
 | [Pay page (take-home breakdown and pay rise what-if)](#pay-page)                                                                         | figure | pay         | Not checked                               |
 | [Pension page (pots total, going in, contribution what-if, tax trap)](#pension-page)                                                     | figure | pay         | Not checked                               |
@@ -2623,6 +2625,28 @@ Read by:
 - AI simulate tools: `packages/mcp/src/tools/simulate/simulateRetirement.ts`
 - Mobile app Retirement: `apps/mobile/src/features/retirement/useRetirementData.ts`
 
+### Household yearly retirement target
+
+<a id="household-retirement-target"></a>
+
+- Id: `household-retirement-target` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `households.retirement_target_yearly_gbp` in `apps/backend/src/entities/household.entity.ts`
+- Note: E34 C6: the household's own figure, separate from each person's own retirement-plan target. Who set it is not stored (G4). It goes with the household on leaving or erasure. Households is not a user table (user-data-registry.ts, NON_USER_ENTITIES). Not shown to AI connections.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- Backend household retirement (GET /household/retirement): `apps/backend/src/modules/household/household.service.ts` (POST /household/retirement-target, by either member (E34 C6, behind the household switch))
+
+Read by:
+
+- Backend household retirement (GET /household/retirement): `apps/backend/src/modules/household/household-visibility.ts` (householdRetirementSources, for GET /household/retirement)
+- Data export and erasure: `apps/backend/src/modules/privacy/account-export.service.ts` (a note in each member's own export)
+
 ### Estimated income in retirement
 
 <a id="retirement-income"></a>
@@ -2642,7 +2666,26 @@ Shown on:
 - Retirement plan: `apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.tsx`
 - AI read tools: `packages/mcp/src/tools/read/getRetirementPicture.ts`
 - AI simulate tools: `packages/mcp/src/tools/simulate/simulateRetirement.ts`
+- Backend household retirement (GET /household/retirement): `apps/backend/src/modules/household/household-retirement-rows.ts` (each sharing member's own estimate for GET /household/retirement, figures only (E34 C6, behind the household switch))
 - Mobile app Retirement: `apps/mobile/src/features/retirement/useRetirementData.ts` (through selectRetirementPage)
+
+### Household retirement income over shared estimates
+
+<a id="household-retirement-income"></a>
+
+- Id: `household-retirement-income` (derived figure)
+- Verdict: Not checked. Findings: none. Links: none.
+- Computed by: `combineHouseholdRetirement` in `packages/finance-engine/src/household-retirement.ts`
+- Built from: `retirement-plan`, `account-balance`, `salary`, `pension-rates`, `birth-year`, `housing-cost`, `housing-status`, `budget-entries`, `tax-region`, `household-retirement-target`
+- Note: E34 C6: each sharing member's own estimate is retirement-income worked out on their own saved rows (computeRetirementPlan, apps/backend/src/modules/household/household-retirement-rows.ts); the household figure adds their after-tax incomes per case, keeps State Pension per person, starts at the later retirement, and is compared with the household target. Whose estimate may be read is decided by householdRetirementSources (apps/backend/src/modules/household/household-visibility.ts); the sharing choice holds no fact about the person's money (user-data-registry.ts, noUserFacts). Not shown to AI connections.
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
+- Backend household retirement (GET /household/retirement): `apps/backend/src/modules/household/household.service.ts` (GET /household/retirement (E34 C6, behind the household switch))
 
 ## Area: mortgage
 

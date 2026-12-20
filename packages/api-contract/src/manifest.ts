@@ -63,8 +63,13 @@ import {
   HouseholdInvitationTokenRequest,
   HouseholdJointSummaryResponse,
   HouseholdResponse,
+  HouseholdRetirementResponse,
   LeaveHouseholdRequest,
   HouseholdViewResponse,
+  UpdateHouseholdRetirementSharingRequest,
+  UpdateHouseholdRetirementSharingResponse,
+  UpdateHouseholdRetirementTargetRequest,
+  UpdateHouseholdRetirementTargetResponse,
   UpdateHouseholdSharedAccountRequest,
   UpdateHouseholdSharedAccountResponse,
   UpdateHouseholdSharingRequest,
@@ -1499,6 +1504,46 @@ export const routes = {
       feature: "household",
       group: "household",
       response: HouseholdViewResponse,
+    }),
+    /**
+     * Share the caller's own retirement estimate with the household, or stop (E34 C6). Changing
+     * what you share carries no flag, like the other sharing switches.
+     */
+    updateRetirementSharing: defineRoute({
+      id: "household.updateRetirementSharing",
+      method: "POST",
+      path: "household/retirement-sharing",
+      auth: "user",
+      ownership: "user",
+      body: UpdateHouseholdRetirementSharingRequest,
+      group: "household",
+      response: UpdateHouseholdRetirementSharingResponse,
+    }),
+    /**
+     * Set or clear the household's yearly retirement target (E34 C6). Either member; one figure
+     * sent whole, so POST without If-Match, like the sharing switches.
+     */
+    updateRetirementTarget: defineRoute({
+      id: "household.updateRetirementTarget",
+      method: "POST",
+      path: "household/retirement-target",
+      auth: "user",
+      ownership: "user",
+      body: UpdateHouseholdRetirementTargetRequest,
+      feature: "household",
+      group: "household",
+      response: UpdateHouseholdRetirementTargetResponse,
+    }),
+    /** Each sharing member's estimate, the combined figure and the household target (E34 C6). */
+    retirement: defineRoute({
+      id: "household.retirement",
+      method: "GET",
+      path: "household/retirement",
+      auth: "user",
+      ownership: "user",
+      feature: "household",
+      group: "household",
+      response: HouseholdRetirementResponse,
     }),
   },
   workspace: {

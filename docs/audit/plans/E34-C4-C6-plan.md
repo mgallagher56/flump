@@ -27,7 +27,7 @@ Web (Antigravity, to this plan):
 
 Backend, engine and contract (Claude):
 - Migration `AddHouseholdRetirement`: `household_members.shares_retirement_estimate boolean NOT NULL DEFAULT false` (gone with the member row on leaving), `households.retirement_target_yearly_gbp numeric(12,2) NULL` (either member sets or clears it; equal members, no history by person).
-- `POST /household/retirement-sharing` `{ shares }` and `PUT /household/retirement-target` `{ yearlyGbp | null }`.
+- `POST /household/retirement-sharing` `{ shares }` and `POST /household/retirement-target` `{ yearlyGbp | null }`. The target is a POST, not a PUT: every PUT must take `If-Match` or join the shrink-only `UNCONDITIONAL_UPDATE_ROUTES` list (a guard change), and an ETag would need a third, version column. It is one figure sent whole, like the sharing switches.
 - `GET /household/retirement`: for each member who shares, the backend runs `computeRetirementPlan` on that member's own saved rows and returns figures only: from age, yearly income after tax for the lower, middle and higher cases, State Pension per year. No inputs, accounts or budget lines. Members who do not share are left out with no placeholder; the response never says whether the other person has a plan.
 - Engine: `combineHouseholdRetirement(members, target)` in `packages/finance-engine/src/household-retirement.ts`, pure: adds the members' after-tax incomes per case (tax already worked out per person), keeps State Pension per person, and compares the total with the household target. Where the two members retire at different ages the combined figure is shown from the later age only, and the page says so. Vectors signed by a Fable decider.
 

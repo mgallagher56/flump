@@ -27,6 +27,13 @@ export class HouseholdMember {
   sharesJointSummary: boolean;
 
   /**
+   * Whether this person shares their own retirement estimate with the household (E34 C6,
+   * AddHouseholdRetirement1797914827361). Off by default (G2); goes with this row on leaving.
+   */
+  @Column({ name: "shares_retirement_estimate", type: "boolean", default: false })
+  sharesRetirementEstimate: boolean;
+
+  /**
    * When the household began (both rows are written in one statement, so the same for both). Read
    * only by this person's own export; never returned by the API or shown to the other person (G4).
    */

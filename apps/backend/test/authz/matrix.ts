@@ -214,6 +214,11 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   // household view of shared accounts.
   "POST /household/shared-accounts": household,
   "GET /household/view": household,
+  // E34 C6: the caller's own retirement sharing choice, the household's target (members only) and
+  // the estimates of members who share.
+  "POST /household/retirement-sharing": household,
+  "POST /household/retirement-target": household,
+  "GET /household/retirement": household,
 
   // The picture's rows in one read (profile, accounts, budget, tax): the caller's own only.
   "GET /workspace": workspace,

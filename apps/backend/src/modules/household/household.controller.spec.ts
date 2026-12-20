@@ -1,4 +1,8 @@
-import type { UpdateHouseholdSharedAccountRequest } from "@flump/api-contract";
+import type {
+  UpdateHouseholdRetirementSharingRequest,
+  UpdateHouseholdRetirementTargetRequest,
+  UpdateHouseholdSharedAccountRequest,
+} from "@flump/api-contract";
 import { RequestMethod } from "@nestjs/common";
 import { HTTP_CODE_METADATA, METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -21,6 +25,11 @@ const controllerWith = () => {
       accounts: [],
       netWorth: { netWorth: 0, totalAssets: 0, totalLiabilities: 0 },
     })),
+    updateRetirementSharing: vi.fn(async (_u: string, shares: unknown) => ({
+      sharesRetirementEstimate: shares,
+    })),
+    updateRetirementTarget: vi.fn(async (_u: string, yearlyGbp: unknown) => ({ yearlyGbp })),
+    retirement: vi.fn(async () => ({ members: [], combined: null, target: null })),
   };
   const service: HouseholdService = Object.assign(Object.create(null), mocks);
   return {
@@ -83,5 +92,60 @@ describe("HouseholdController per-item sharing and the view (E34 C4)", () => {
     const { controller, service } = controllerWith();
     await controller.view(req);
     expect(service.view).toHaveBeenCalledWith("user_caller");
+  });
+});
+
+describe("HouseholdController retirement for two (E34 C6)", () => {
+  it("POST /household/retirement-sharing answers 200 for the caller, `shares` passed on as sent", async () => {
+    expect(route("updateRetirementSharing")).toEqual({
+      path: "retirement-sharing",
+      method: RequestMethod.POST,
+      code: 200,
+    });
+    const { controller, service } = controllerWith();
+    await expect(controller.updateRetirementSharing(req, { shares: true })).resolves.toEqual({
+      sharesRetirementEstimate: true,
+    });
+    for (const shares of ["true", null, undefined]) {
+      const body: UpdateHouseholdRetirementSharingRequest = Object.assign(Object.create(null), {
+        shares,
+      });
+      await controller.updateRetirementSharing(req, body);
+    }
+    expect(service.updateRetirementSharing.mock.calls).toEqual([
+      ["user_caller", true],
+      ["user_caller", "true"],
+      ["user_caller", null],
+      ["user_caller", undefined],
+    ]);
+  });
+
+  it("POST /household/retirement-target answers 200 for the caller, the figure passed on as sent", async () => {
+    expect(route("updateRetirementTarget")).toEqual({
+      path: "retirement-target",
+      method: RequestMethod.POST,
+      code: 200,
+    });
+    const { controller, service } = controllerWith();
+    await controller.updateRetirementTarget(req, { yearlyGbp: 40_000 });
+    await controller.updateRetirementTarget(req, { yearlyGbp: null });
+    const empty: UpdateHouseholdRetirementTargetRequest = Object.create(null);
+    await controller.updateRetirementTarget(req, empty);
+    expect(service.updateRetirementTarget.mock.calls).toEqual([
+      ["user_caller", 40_000],
+      ["user_caller", null],
+      ["user_caller", undefined],
+    ]);
+  });
+
+  it("GET /household/retirement answers 200 for the signed-in caller", async () => {
+    expect(route("retirement")).toEqual({
+      path: "retirement",
+      method: RequestMethod.GET,
+      code: 200,
+    });
+    const { controller, service } = controllerWith();
+    await controller.retirement(req);
+    expect(service.retirement).toHaveBeenCalledWith("user_caller");
   });
 });

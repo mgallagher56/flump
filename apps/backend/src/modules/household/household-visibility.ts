@@ -198,3 +198,73 @@ export async function householdVisibleAccounts(
     })),
   };
 }
+
+/** Row shapes of the retirement sources queries, as `pg` returns them (numeric as string). */
+const RetirementHouseholdRow = z.object({
+  household_id: z.string(),
+  retirement_target_yearly_gbp: z.string().nullable(),
+});
+const RetirementSharerRow = z.object({ user_id: z.string() });
+
+/** One household member whose retirement estimate the viewer may see. */
+export interface RetirementSourceMember {
+  userId: string;
+  addedBy: "you" | "other";
+}
+
+/**
+ * Whose retirement estimate the household retirement view may read (E34 C6): the one place that
+ * decides it. Null when the viewer is in no household. Otherwise the household's own target and the
+ * members of the viewer's own household who chose to share their estimate, the viewer included when
+ * they share, the viewer first. Nobody outside the viewer's household and nobody who has not shared
+ * (G2, G3).
+ *
+ * Run it inside the transaction that then reads the members' rows: it holds the household row (FOR
+ * KEY SHARE) and each sharing member's row (FOR SHARE) until that transaction ends, so neither
+ * leaving nor stopping sharing can commit while their estimate is being read.
+ */
+export async function householdRetirementSources(
+  manager: EntityManager,
+  viewerId: string,
+): Promise<{
+  householdId: string;
+  targetYearlyGbp: number | null;
+  members: Array<RetirementSourceMember>;
+} | null> {
+  const households = parseRows(
+    "household.retirement.household",
+    RetirementHouseholdRow,
+    await manager.query(
+      `SELECT h."id" AS "household_id", h."retirement_target_yearly_gbp"
+       FROM "households" h
+       JOIN "household_members" v ON v."household_id" = h."id"
+       WHERE v."user_id" = $1
+       FOR KEY SHARE OF h`,
+      [viewerId],
+    ),
+  );
+  const household = households[0];
+  if (!household) {
+    return null;
+  }
+  const sharers = parseRows(
+    "household.retirement.sharers",
+    RetirementSharerRow,
+    await manager.query(
+      `SELECT m."user_id"
+       FROM "household_members" m
+       WHERE m."household_id" = $1 AND m."shares_retirement_estimate" = true
+       ORDER BY (m."user_id" = $2) DESC, m."slot"
+       FOR SHARE`,
+      [household.household_id, viewerId],
+    ),
+  );
+  return {
+    householdId: household.household_id,
+    targetYearlyGbp: toNumberOrNull(household.retirement_target_yearly_gbp),
+    members: sharers.map((r) => ({
+      userId: r.user_id,
+      addedBy: r.user_id === viewerId ? "you" : "other",
+    })),
+  };
+}

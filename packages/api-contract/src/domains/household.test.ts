@@ -8,9 +8,13 @@ import {
   HouseholdInvitationToken,
   HouseholdJointSummaryItem,
   HouseholdResponse,
+  HouseholdRetirementMember,
+  HouseholdRetirementResponse,
   HouseholdViewAccount,
   HouseholdViewResponse,
   LeaveHouseholdRequest,
+  UpdateHouseholdRetirementSharingRequest,
+  UpdateHouseholdRetirementTargetRequest,
   UpdateHouseholdSharedAccountRequest,
   UpdateHouseholdSharedAccountResponse,
 } from "./household.js";
@@ -108,6 +112,9 @@ describe("household contract (E34 C3)", () => {
         "GET household/joint-summary",
         "POST household/shared-accounts",
         "GET household/view",
+        "POST household/retirement-sharing",
+        "POST household/retirement-target",
+        "GET household/retirement",
       ].sort(),
     );
   });
@@ -228,5 +235,91 @@ describe("household contract, per-item sharing and the view (E34 C4)", () => {
       false,
       false,
     ]);
+  });
+});
+
+describe("household contract, retirement for two (E34 C6)", () => {
+  const band = { lower: 18_000, middle: 22_500.5, higher: 27_000.25 };
+  const member = {
+    addedBy: "other",
+    fromAge: 67,
+    yearlyIncomeAfterTaxGbp: band,
+    statePensionYearlyGbp: 11_973,
+  };
+
+  it("G2, G6: the sharing switch is the caller's own choice and names no person", () => {
+    expect(UpdateHouseholdRetirementSharingRequest.parse({ shares: true })).toEqual({
+      shares: true,
+    });
+    for (const body of [{}, { shares: "true" }, { shares: true, userId: "u" }, { shares: null }]) {
+      expect(
+        UpdateHouseholdRetirementSharingRequest.safeParse(body).success,
+        JSON.stringify(body),
+      ).toBe(false);
+    }
+  });
+
+  it("the target is a whole household figure or null, never negative, and names no person", () => {
+    for (const yearlyGbp of [null, 0, 40_000, 12_345.67]) {
+      expect(UpdateHouseholdRetirementTargetRequest.parse({ yearlyGbp })).toEqual({ yearlyGbp });
+    }
+    for (const body of [
+      {},
+      { yearlyGbp: -1 },
+      { yearlyGbp: 1.234 },
+      { yearlyGbp: "40000" },
+      { yearlyGbp: 1e10 },
+      { yearlyGbp: 40_000, setBy: "u" },
+    ]) {
+      expect(
+        UpdateHouseholdRetirementTargetRequest.safeParse(body).success,
+        JSON.stringify(body),
+      ).toBe(false);
+    }
+  });
+
+  it("the sharing switch carries no flag; the target and the read carry the household flag", () => {
+    expect(flagOf(routes.household.updateRetirementSharing)).toBeUndefined();
+    expect(routes.household.updateRetirementTarget.feature).toBe("household");
+    expect(routes.household.retirement.feature).toBe("household");
+    expect(routes.household.retirement.response).toBe(HouseholdRetirementResponse);
+  });
+
+  it("G3: a member is figures only, with no input, account, budget line, id or placeholder", () => {
+    expect(HouseholdRetirementMember.parse(member)).toEqual(member);
+    for (const extra of [
+      { userId: "u" },
+      { accounts: [] },
+      { budgetLines: [] },
+      { birthYear: 1980 },
+      { hasPlan: false },
+      { sharing: false },
+    ]) {
+      expect(HouseholdRetirementMember.safeParse({ ...member, ...extra }).success).toBe(false);
+    }
+    const response = { members: [member], combined: null, target: null };
+    expect(HouseholdRetirementResponse.parse(response)).toEqual(response);
+    for (const extra of [{ hiddenCount: 1 }, { otherShares: false }, { otherHasPlan: true }]) {
+      expect(HouseholdRetirementResponse.safeParse({ ...response, ...extra }).success).toBe(false);
+    }
+  });
+
+  it("section 20: fields an older backend lacks read as their safe values", () => {
+    const { statePensionYearlyGbp: _s, ...bare } = member;
+    expect(HouseholdRetirementResponse.parse({ members: [bare] })).toEqual({
+      members: [{ ...bare, statePensionYearlyGbp: null }],
+      combined: null,
+      target: null,
+    });
+    expect(
+      HouseholdRetirementResponse.parse({ members: [], target: { yearlyGbp: 30_000 } }).target,
+    ).toEqual({ yearlyGbp: 30_000, differenceGbp: null });
+    // A household state from before C6 reads as not sharing the retirement estimate.
+    expect(
+      HouseholdResponse.parse({
+        household: { sharesJointSummary: true, withName: null },
+        invitation: null,
+      }).household?.sharesRetirementEstimate,
+    ).toBe(false);
   });
 });
