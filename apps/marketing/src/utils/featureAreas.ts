@@ -138,7 +138,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     lead: "Your take-home pay and an estimate of what a change would do to it, with Self Assessment if you need it.",
     facts: [
       {
-        title: "Take-home pay",
+        title: "After tax",
         text: "Your pay after Income Tax, National Insurance, pension and student loan.",
       },
       {
@@ -147,7 +147,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
       },
       {
         title: "Self Assessment",
-        text: "Self-employed or letting property? Keep records by tax year and see an estimate of your bill. Flump does not file anything with HMRC.",
+        text: "Records by tax year and an estimate of your bill, if you are self-employed or let property. Flump does not file anything with HMRC.",
       },
     ],
     depth: [
@@ -180,7 +180,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
         text: "Your pension pots and what you and your employer pay in.",
       },
       {
-        title: "Retirement plan",
+        title: "Retirement",
         text: "Your retirement plan at lower, middle and higher growth, with the assumptions shown.",
       },
     ],

@@ -34,15 +34,17 @@ export const mainContent = cva({
     },
     // The journey: +48px at every width (+49.8 at 390, +47.6 from 768) for the accounts stop's
     // two group panels (owner feedback, 20 Dec 2026), measured against main with reduced motion.
+    // Then the shorter area facts (same day): -101.4 at 390, -74.3 at 768, 0 at 1000, -5.7 at
+    // 1280 and 1440 (the 60rem range keeps its reserve, between the two).
     "& > :nth-child(3)": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 4726px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 4625px" },
       "@media (min-width: 48rem) and (max-width: 59.99rem)": {
-        containIntrinsicSize: "auto 4644px",
+        containIntrinsicSize: "auto 4570px",
       },
       "@media (min-width: 60rem) and (max-width: 89.99rem)": {
         containIntrinsicSize: "auto 3325px",
       },
-      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 3466px" },
+      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 3460px" },
     },
     // Start in minutes (16 Dec 2026, owner): the four steps with "Try it with ballpark figures"
     // merged in, the five fields in the first step and the three figures in the second, and no
@@ -105,12 +107,13 @@ export const mainContent = cva({
       "@media (min-width: 75rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 764px" },
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 821px" },
     },
-    // The close, keyed by its id (16 Dec 2026), was ninth.
+    // The close, keyed by its id (16 Dec 2026), was ninth. 20 Dec 2026: the waitlist line is
+    // longer than the preview's, 477.6 at 390 and 501.2 at 1280 (measured with reduced motion).
     "& > #get-started": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 449px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 478px" },
       "@media (min-width: 48rem) and (max-width: 59.99rem)": { containIntrinsicSize: "auto 462px" },
       "@media (min-width: 60rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 474px" },
-      "@media (min-width: 64rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 494px" },
+      "@media (min-width: 64rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 501px" },
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 511px" },
     },
   },

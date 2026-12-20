@@ -43,7 +43,10 @@ export const pillLink = css({
     textDecoration: "underline",
     textUnderlineOffset: "3px",
   },
+  // The current page: a firmer border, a heavier name and no arrow (no "You are here" text, owner
+  // feedback, 20 Dec 2026). The border alone matches another pill's hover.
   "&[aria-current=page]": { borderColor: "border.strong", cursor: "default" },
+  "&[aria-current=page] [data-pill-name]": { fontWeight: "bold" },
   _focusVisible: { outline: "2px solid", outlineColor: "border.focusRing", outlineOffset: "2px" },
 });
 
@@ -51,5 +54,3 @@ export const pillLink = css({
 export const pillArrow = css({ flexShrink: "0", color: "text.secondary" });
 
 export const pillOrb = css({ "--orb-size": "26px" });
-
-/** The prototype's 13px is not on the type scale: the nearest step, 14px. */
