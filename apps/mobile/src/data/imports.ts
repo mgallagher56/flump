@@ -32,12 +32,16 @@ import type {
   ExistingAccount,
   ImportBatch,
   ImportPreview,
+  ImportStatus,
 } from "@flump/finance-engine/imports";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { useApi } from "./ApiProvider";
+import { useApi, useImportWriteApi } from "./ApiProvider";
 import { queryKeys } from "./queryKeys";
+
+/** Committing or undoing a big change set can take the server a while: web's 60 seconds. */
+export const IMPORT_WRITE_TIMEOUT_MS = 60_000;
 
 const BatchRow = ImportBatchResponse.loose();
 const BatchPage = BatchRow.array();
@@ -262,6 +266,7 @@ function staleAfterChange(queryClient: QueryClient) {
  */
 export function useImportActions(batchId: string): ImportActions {
   const api = useApi();
+  const writeApi = useImportWriteApi();
   const queryClient = useQueryClient();
   return useMemo<ImportActions>(() => {
     const id = encodeURIComponent(batchId);
@@ -273,14 +278,38 @@ export function useImportActions(batchId: string): ImportActions {
       staleAfterChange(queryClient);
       return batch;
     };
-    const send = async (path: "commit" | "revert", body: unknown) =>
-      done(
-        await need(api).request(`/imports/${id}/${path}`, {
+    // After a write that failed with no clear answer (a timeout, a lost connection, a server error),
+    // the save may still have landed: read the batch again. Landed shows as done; still as it was
+    // before, or unreadable, is the failure.
+    const landed = async (error: unknown, status: ImportStatus): Promise<ImportBatch> => {
+      if (isImportConflict(error)) {
+        throw error;
+      }
+      let batch: ImportBatch;
+      try {
+        batch = await need(api).request(`/imports/${id}`, { schema: BatchRow });
+      } catch {
+        throw error;
+      }
+      if (batch.status !== status) {
+        throw error;
+      }
+      return done(batch);
+    };
+    const send = async (path: "commit" | "revert", body: unknown) => {
+      const client = need(writeApi);
+      let batch: ImportBatch;
+      try {
+        batch = await client.request(`/imports/${id}/${path}`, {
           method: "POST",
           body,
           schema: BatchRow,
-        }),
-      );
+        });
+      } catch (error) {
+        return landed(error, path === "commit" ? "committed" : "reverted");
+      }
+      return done(batch);
+    };
     return {
       preview: (accountMap, signal) => previewRequest(api, batchId, accountMap, signal),
       commit: async (accountMap, overwriteManual) =>
@@ -297,7 +326,7 @@ export function useImportActions(batchId: string): ImportActions {
         ),
       revert: async () => send("revert", RevertImportRequest.parse({})),
     };
-  }, [api, batchId, queryClient]);
+  }, [api, writeApi, batchId, queryClient]);
 }
 
 /** A 409 `import_conflict`: a record changed since the page opened, nothing was written. */

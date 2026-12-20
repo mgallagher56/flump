@@ -249,12 +249,19 @@ export function withApi(
   client: ApiClient | null,
   queryClient: ReturnType<typeof testQueryClient> = testQueryClient(),
   receipts: ReceiptDevice | null = null,
+  /** The 60 second client for committing and undoing an import; the same fake unless a test splits them. */
+  importWriteClient: ApiClient | null = client,
 ) {
   return {
     queryClient,
     ui: (
       <ThemeProvider scheme="light">
-        <ApiProvider client={client} queryClient={queryClient} receipts={receipts}>
+        <ApiProvider
+          client={client}
+          importWriteClient={importWriteClient}
+          queryClient={queryClient}
+          receipts={receipts}
+        >
           {ui}
         </ApiProvider>
       </ThemeProvider>

@@ -47,6 +47,7 @@ function startApp(): StartResult {
     const {
       session,
       api,
+      importWriteApi,
       checkForUpdate,
       accountData,
       appLock,
@@ -61,6 +62,7 @@ function startApp(): StartResult {
       app: {
         session,
         api,
+        importWriteApi,
         checkForUpdate,
         accountData,
         appLock,
@@ -174,6 +176,7 @@ function DataLayer({
   return (
     <ApiProvider
       client={app?.api ?? null}
+      importWriteClient={app?.importWriteApi ?? null}
       queryClient={queryClient}
       signedIn={signedIn}
       receipts={app?.receipts ?? null}

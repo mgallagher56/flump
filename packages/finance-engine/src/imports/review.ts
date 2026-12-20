@@ -8,6 +8,8 @@
  * typecheck fails if they drift; the backend contract tests keep the server side honest.
  */
 
+import { getUkCalendarDateNumbers } from "../uk-tax-year-calendar.js";
+
 export type ImportStatus = "staged" | "committed" | "reverted" | "expired";
 
 /** `import`: accounts and month-end balances. `changes`: a change set (adds, edits, deletes). */
@@ -200,6 +202,31 @@ export function monthRange(rows: ReadonlyArray<PreviewRow>): { from: string; to:
     }
   }
   return { from, to };
+}
+
+const SHORT_MONTH_NAMES = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+/**
+ * The UK calendar date (Europe/London) of a timestamp, "14 Sep 2026". The months come from a fixed
+ * table, never from Intl, so the same words show on every engine ("Sept" on newer ICU) and on web
+ * and the phone alike.
+ */
+export function formatImportDate(timestamp: string): string {
+  const [year, month, day] = getUkCalendarDateNumbers(new Date(timestamp));
+  return `${day} ${SHORT_MONTH_NAMES[month - 1]} ${year}`;
 }
 
 /** Whole days left before a staged import expires (never negative). */

@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 import { ApiProvider } from "./ApiProvider";
 import { fail, fakeApi, fakePage, testQueryClient } from "./fakeApi";
 import {
+  IMPORT_WRITE_TIMEOUT_MS,
   isImportConflict,
   isImportId,
   useImportActions,
@@ -33,11 +34,24 @@ function setUp(routes: Parameters<typeof fakeApi>[0]) {
   const api = fakeApi(routes);
   const queryClient = testQueryClient();
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <ApiProvider client={api.client} queryClient={queryClient}>
+    <ApiProvider client={api.client} importWriteClient={api.client} queryClient={queryClient}>
       {children}
     </ApiProvider>
   );
   return { api, queryClient, wrapper };
+}
+
+/** Two fakes over the same routes: `api` is the 15 second client, `writeApi` the 60 second one. */
+function setUpSplit(routes: Parameters<typeof fakeApi>[0]) {
+  const api = fakeApi(routes);
+  const writeApi = fakeApi(routes);
+  const queryClient = testQueryClient();
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <ApiProvider client={api.client} importWriteClient={writeApi.client} queryClient={queryClient}>
+      {children}
+    </ApiProvider>
+  );
+  return { api, writeApi, queryClient, wrapper };
 }
 
 const bodiesTo = (api: ReturnType<typeof fakeApi>, suffix: string) =>
@@ -389,6 +403,147 @@ describe("useImportActions", () => {
     const error = await result.current.commitChanges(["c1"], {}).catch((error_: unknown) => error_);
     expect(isImportConflict(error)).toBe(true);
     expect(queryClient.getQueryState(queryKeys.accounts())?.isInvalidated).toBe(false);
+  });
+
+  it("waits 60 seconds for a commit or an undo, as web does", () => {
+    expect(IMPORT_WRITE_TIMEOUT_MS).toBe(60_000);
+  });
+
+  it("sends the commit and the undo on the long client, and the preview and reads on the other", async () => {
+    const { api, writeApi, wrapper } = setUpSplit(routes());
+    const { result } = await renderHook(() => useImportActions(BALANCES), { wrapper });
+    await result.current.preview({});
+    await result.current.previewChanges();
+    await result.current.commit({}, []);
+    await result.current.commitChanges(["c1"], {});
+    await result.current.revert();
+    expect(api.calls.map((c) => `${c.method} ${c.path}`)).toEqual([
+      `POST /imports/${BALANCES}/preview`,
+      `POST /imports/${BALANCES}/preview`,
+    ]);
+    expect(writeApi.calls.map((c) => `${c.method} ${c.path}`)).toEqual([
+      `POST /imports/${BALANCES}/commit`,
+      `POST /imports/${BALANCES}/commit`,
+      `POST /imports/${BALANCES}/revert`,
+    ]);
+  });
+
+  describe("a write that fails with no clear answer", () => {
+    const UNCLEAR = [
+      ["a timeout", () => fail("unavailable")],
+      ["an answer it cannot read", () => fail("bad-response", 200)],
+      ["a server error", () => fail("server", 500)],
+    ] as const;
+
+    it.each(UNCLEAR)("%s on a commit: a save that landed shows as saved", async (_name, boom) => {
+      const { api, queryClient, wrapper } = setUpSplit(
+        routes({
+          [`POST /imports/${BALANCES}/commit`]: boom,
+          [`GET /imports/${BALANCES}`]: () => onTheWire(COMMITTED_BATCH),
+        }),
+      );
+      queryClient.setQueryData(queryKeys.accounts(), ["saved"]);
+      queryClient.setQueryData(queryKeys.importReview(BALANCES), {
+        batch: STAGED_BATCH,
+        initialPreview: PREVIEW,
+        existingAccounts: EXISTING_ACCOUNTS,
+      });
+      const { result } = await renderHook(() => useImportActions(BALANCES), { wrapper });
+      let done: Awaited<ReturnType<typeof result.current.commit>> | undefined;
+      await act(async () => {
+        done = await result.current.commit({}, []);
+      });
+      expect(done?.status).toBe("committed");
+      expect(api.calls.map((c) => `${c.method} ${c.path}`)).toEqual([`GET /imports/${BALANCES}`]);
+      const cached = queryClient.getQueryData<{ batch: { status: string } }>(
+        queryKeys.importReview(BALANCES),
+      );
+      expect(cached?.batch.status).toBe("committed");
+      expect(stale(queryClient, queryKeys.accounts())).toBe(true);
+    });
+
+    it.each(UNCLEAR)(
+      "%s on a commit: a batch still staged shows the failure",
+      async (_name, boom) => {
+        const { api, queryClient, wrapper } = setUpSplit(
+          routes({
+            [`POST /imports/${BALANCES}/commit`]: boom,
+            [`GET /imports/${BALANCES}`]: () => onTheWire(STAGED_BATCH),
+          }),
+        );
+        queryClient.setQueryData(queryKeys.accounts(), ["saved"]);
+        const { result } = await renderHook(() => useImportActions(BALANCES), { wrapper });
+        const error = await result.current.commit({}, []).catch((error_: unknown) => error_);
+        expect(error).toBeInstanceOf(BackendError);
+        expect(api.calls.map((c) => c.path)).toEqual([`/imports/${BALANCES}`]);
+        expect(stale(queryClient, queryKeys.accounts())).toBe(false);
+      },
+    );
+
+    it("a change set commit that landed shows as saved too", async () => {
+      const { wrapper } = setUpSplit(
+        routes({
+          [`POST /imports/${CHANGES}/commit`]: () => fail("unavailable"),
+          [`GET /imports/${CHANGES}`]: () => onTheWire(CHANGE_COMMITTED_BATCH),
+        }),
+      );
+      const { result } = await renderHook(() => useImportActions(CHANGES), { wrapper });
+      const done = await result.current.commitChanges(["c1"], {});
+      expect(done.status).toBe("committed");
+    });
+
+    it.each(UNCLEAR)("%s on an undo: an undo that landed shows as undone", async (_name, boom) => {
+      const { api, wrapper } = setUpSplit(
+        routes({
+          [`POST /imports/${BALANCES}/revert`]: boom,
+          [`GET /imports/${BALANCES}`]: () => onTheWire(REVERTED_BATCH),
+        }),
+      );
+      const { result } = await renderHook(() => useImportActions(BALANCES), { wrapper });
+      const done = await result.current.revert();
+      expect(done.status).toBe("reverted");
+      expect(api.calls.map((c) => c.path)).toEqual([`/imports/${BALANCES}`]);
+    });
+
+    it.each(UNCLEAR)(
+      "%s on an undo: a batch still saved shows the failure",
+      async (_name, boom) => {
+        const { wrapper } = setUpSplit(
+          routes({
+            [`POST /imports/${BALANCES}/revert`]: boom,
+            [`GET /imports/${BALANCES}`]: () => onTheWire(COMMITTED_BATCH),
+          }),
+        );
+        const { result } = await renderHook(() => useImportActions(BALANCES), { wrapper });
+        await expect(result.current.revert()).rejects.toBeInstanceOf(BackendError);
+      },
+    );
+
+    it("when the batch cannot be read either, the first failure is thrown", async () => {
+      const { wrapper } = setUpSplit(
+        routes({
+          [`POST /imports/${BALANCES}/commit`]: () => fail("unavailable"),
+          [`GET /imports/${BALANCES}`]: () => fail("server", 500),
+        }),
+      );
+      const { result } = await renderHook(() => useImportActions(BALANCES), { wrapper });
+      await expect(result.current.commit({}, [])).rejects.toMatchObject({ kind: "unavailable" });
+    });
+
+    it("a conflict is not read again: the batch is as it was", async () => {
+      const { api, wrapper } = setUpSplit(
+        routes({
+          [`POST /imports/${CHANGES}/commit`]: () => fail("client", 409, "import_conflict"),
+          [`GET /imports/${CHANGES}`]: () => onTheWire(CHANGE_COMMITTED_BATCH),
+        }),
+      );
+      const { result } = await renderHook(() => useImportActions(CHANGES), { wrapper });
+      const error = await result.current
+        .commitChanges(["c1"], {})
+        .catch((error_: unknown) => error_);
+      expect(isImportConflict(error)).toBe(true);
+      expect(api.calls).toEqual([]);
+    });
   });
 
   it("a business details change set uses the same routes", async () => {

@@ -328,6 +328,7 @@ describe("dates", () => {
     "2026-12-20T23:30:00.000Z",
     "2026-12-31T12:00:00.000Z",
     "2027-03-28T00:30:00.000Z",
+    "2026-09-14T10:00:00.000Z",
   ];
 
   it("formatDate gives the UK day as web does", () => {
@@ -338,12 +339,8 @@ describe("dates", () => {
     expect(mobile.formatDate("2026-06-30T23:30:00.000Z")).toBe("1 Jul 2026");
   });
 
-  it("formatDate differs from web's only in how September is shortened", () => {
-    // Web asks the browser for a short month, which newer engines spell "Sept"; the app writes
-    // "Sep" with every other month, from its own table, on every phone.
-    expect(web.formatDate("2026-09-14T10:00:00.000Z").replace("Sept", "Sep")).toBe(
-      mobile.formatDate("2026-09-14T10:00:00.000Z"),
-    );
+  it("formatDate writes September as Sep on both sides", () => {
+    expect(web.formatDate("2026-09-14T10:00:00.000Z")).toBe("14 Sep 2026");
     expect(mobile.formatDate("2026-09-14T10:00:00.000Z")).toBe("14 Sep 2026");
   });
 
