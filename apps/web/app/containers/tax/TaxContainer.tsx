@@ -55,6 +55,7 @@ import { TaxSourcesPanel } from "~/features/tax/components/TaxSourcesPanel/TaxSo
 import { TaxYearBar } from "~/features/tax/components/TaxYearBar/TaxYearBar";
 import { TaxYearComparison } from "~/features/tax/components/TaxYearComparison/TaxYearComparison";
 import { useRatePeriodsEditor } from "~/features/tax/hooks/useRatePeriodsEditor";
+import type { DriveReceiptsConfig } from "~/features/tax/driveReceipts";
 import { useTaxRecordEditor } from "~/features/tax/hooks/useTaxRecordEditor";
 import { calculatedInterestOffers, rateDatesOnlyMortgages } from "~/features/tax/linkedAccounts";
 import type { TaxAccount } from "~/features/tax/linkedAccounts";
@@ -183,6 +184,7 @@ const TaxContainer: FC = () => {
       records={loaderData.records ?? []}
       userProfile={userProfile}
       mtdPosition={loaderData.mtdPosition}
+      driveReceipts={loaderData.driveReceipts ?? null}
     />
   );
 };
@@ -196,7 +198,14 @@ const SelfAssessmentPage: FC<{
   userProfile: LoaderData["userProfile"];
   accounts?: LoaderData["accounts"];
   mtdPosition?: MtdIncomeTaxPosition;
-}> = ({ records: initialRecords, userProfile, accounts = [], mtdPosition = { kind: "none" } }) => {
+  driveReceipts?: DriveReceiptsConfig | null;
+}> = ({
+  records: initialRecords,
+  userProfile,
+  accounts = [],
+  mtdPosition = { kind: "none" },
+  driveReceipts = null,
+}) => {
   const [searchParams] = useSearchParams();
 
   // Which year's rates apply today, and whether that is a fallback (E22)
@@ -267,6 +276,7 @@ const SelfAssessmentPage: FC<{
     records: initialRecords,
     taxYear: selectedTaxYear,
     accounts: taxAccounts,
+    driveReceipts,
   });
   const { fetcher, saveOutcome } = editor;
   const { profile, updateProfile } = useUserProfile();

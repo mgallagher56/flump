@@ -1,4 +1,5 @@
 import type { MiddlewareFunction } from "react-router";
+import { driveReceiptsConfig } from "~/features/tax/driveReceipts.server";
 import { getMarketingUrl } from "~/utils/marketingUrl";
 import {
   applyFullCsp,
@@ -49,5 +50,7 @@ export const securityMiddleware: MiddlewareFunction<Response> = async (
     ),
     scriptOrigins: umami ? [umami] : [],
     upgradeInsecureRequests: process.env.NODE_ENV === "production",
+    // Google's Picker origins only while the Drive config is set (see GOOGLE_DRIVE_PICKER_SOURCES).
+    googleDrivePicker: driveReceiptsConfig(process.env) !== null,
   });
 };

@@ -7,7 +7,7 @@ import {
 } from "@flump/copy/selfAssessment";
 import { SUPPORTED_UK_TAX_YEARS } from "@flump/finance-engine";
 import type { TaxRecord, TaxSource } from "@flump/finance-engine";
-import { Camera, FileText, Image as ImageIcon, Upload } from "@flump/icons/web";
+import { Camera, FileText, Folder, Image as ImageIcon, Upload } from "@flump/icons/web";
 import {
   Button,
   CollapsibleDrawer,
@@ -24,6 +24,9 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FC, FormEvent } from "react";
 import { prepareReceiptFile, RECEIPT_ACCEPT, RECEIPT_HINT } from "~/containers/tax/receipt-file";
 import { oneOf, optionValue } from "~/utils/optionValue";
+import type { DriveReceiptsConfig } from "../../driveReceipts";
+import { isDriveFileId } from "../../driveReceipts";
+import { chooseDriveReceipt } from "../../googleDrivePicker";
 import { linkableAccountsFor, linkFits } from "../../linkedAccounts";
 import type { TaxAccount } from "../../linkedAccounts";
 import {
@@ -69,6 +72,11 @@ export interface TaxRecordDraft {
   receiptFile: File | null;
   /** The user removed a stored receipt. */
   receiptCleared: boolean;
+  /**
+   * The Google Drive file `receiptFile` was copied from, sent with it so the record can link back
+   * to the original; null or missing for a file from the device.
+   */
+  receiptDriveFileId?: string | null;
   /** The account the record describes (slice 7), or null when not linked. */
   accountId?: string | null;
 }
@@ -94,6 +102,11 @@ export interface TaxRecordDialogProps {
   savedCount?: number;
   /** A save is on its way: both add buttons wait, so a second press cannot add the record twice. */
   pending?: boolean;
+  /**
+   * The Google Drive Picker config, when "Choose from Google Drive" is offered (the
+   * `driveReceipts` flag is on and the config is set); null or missing leaves it out.
+   */
+  driveReceipts?: DriveReceiptsConfig | null;
 }
 
 /** The Name field's id, so the focus can return to it for the next record. */
@@ -142,12 +155,19 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   savedName,
   savedCount = 0,
   pending = false,
+  driveReceipts = null,
 }) => {
   const [draft, setDraft] = useState<TaxRecordDraft>(initial);
   const [errors, setErrors] = useState<Errors>({});
   const [lastInitial, setLastInitial] = useState(initial);
   // A chosen image is being made smaller: saving waits for it.
   const [preparingReceipt, setPreparingReceipt] = useState(false);
+  // "Choose from Google Drive" is under way (Google's windows, then the copy): no second press.
+  const [choosingFromDrive, setChoosingFromDrive] = useState(false);
+  // The Picker is on screen: the dialog steps aside, since a modal dialog keeps the focus and the
+  // pointer to itself and the Picker is a window of Google's drawn outside it. The draft is kept
+  // here, so the dialog comes back as it was, with the chosen file.
+  const [pickerOpen, setPickerOpen] = useState(false);
   const busy = pending || preparingReceipt;
   // Set by "Add and start another": when the next blank record arrives, Name takes the focus.
   const focusNameNext = useRef(false);
@@ -162,6 +182,8 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
     setDraft(initial);
     setErrors({});
     setPreparingReceipt(false);
+    setChoosingFromDrive(false);
+    setPickerOpen(false);
   }
 
   // A reset drops any file still being prepared for the record before.
@@ -188,26 +210,27 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   const linkable = linkableAccountsFor(draft.source, accounts);
   const linkedAccountId = linkFits(draft.source, draft.accountId, accounts) ? draft.accountId : "";
 
-  const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const input = e.target;
-    const file = input.files?.[0];
-    if (!file) {
-      return;
-    }
-    receiptPick.current += 1;
-    const pick = receiptPick.current;
-    setErrors((x) => ({ ...x, receipt: undefined }));
+  /**
+   * Gets a chosen file ready (the one path for the device and for Google Drive: the same type,
+   * name and size checks, and images made smaller) and makes it the draft's receipt. A refusal is
+   * shown in the receipt's error and keeps none. `pick` is this choice's number: a result that
+   * arrives after a later choice (or a reset) is dropped. Returns whether the file was kept.
+   */
+  const acceptReceipt = async (
+    file: File,
+    driveFileId: string | null,
+    pick: number,
+  ): Promise<boolean | null> => {
     setPreparingReceipt(true);
     const prepared = await prepareReceiptFile(file);
     if (pick !== receiptPick.current) {
-      return;
+      return null;
     }
     setPreparingReceipt(false);
     if (prepared.kind === "refused") {
       const { error } = prepared;
-      input.value = "";
       setErrors((x) => ({ ...x, receipt: error }));
-      return;
+      return false;
     }
     const { file: ready } = prepared;
     receiptFocus.current = "remove";
@@ -217,7 +240,61 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
       receiptMimeType: ready.type,
       receiptFile: ready,
       receiptCleared: false,
+      // A file from the device clears any Drive file an earlier choice came from.
+      receiptDriveFileId: driveFileId,
     }));
+    return true;
+  };
+
+  const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) {
+      return;
+    }
+    receiptPick.current += 1;
+    setErrors((x) => ({ ...x, receipt: undefined }));
+    const kept = await acceptReceipt(file, null, receiptPick.current);
+    if (kept === false) {
+      input.value = "";
+    }
+  };
+
+  const onChooseFromDrive = async () => {
+    if (!driveReceipts || choosingFromDrive || preparingReceipt) {
+      return;
+    }
+    receiptPick.current += 1;
+    const pick = receiptPick.current;
+    setErrors((x) => ({ ...x, receipt: undefined }));
+    setChoosingFromDrive(true);
+    const result = await chooseDriveReceipt(driveReceipts, {
+      onPickerOpen: () => setPickerOpen(true),
+      onPickerClose: () => setPickerOpen(false),
+      onCopying: () => {
+        if (pick === receiptPick.current) {
+          setPreparingReceipt(true);
+        }
+      },
+    });
+    if (pick !== receiptPick.current) {
+      return;
+    }
+    setPickerOpen(false);
+    setChoosingFromDrive(false);
+    if (result.kind === "cancelled") {
+      setPreparingReceipt(false);
+      return;
+    }
+    if (result.kind === "failed") {
+      const { error } = result;
+      setPreparingReceipt(false);
+      setErrors((x) => ({ ...x, receipt: error }));
+      return;
+    }
+    // Checked again here: only an id of a Drive file's shape is ever sent on.
+    const driveFileId = isDriveFileId(result.driveFileId) ? result.driveFileId : null;
+    await acceptReceipt(result.file, driveFileId, pick);
   };
 
   const clearReceipt = () => {
@@ -228,6 +305,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
       receiptMimeType: null,
       receiptFile: null,
       receiptCleared: true,
+      receiptDriveFileId: null,
     }));
   };
 
@@ -300,7 +378,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
 
   return (
     <Dialog
-      open={open}
+      open={open && !pickerOpen}
       onOpenChange={onOpenChange}
       size="md"
       title={mode === "edit" ? RECORD_FORM.editTitle : RECORD_FORM.addTitle}
@@ -495,7 +573,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
                   accept={RECEIPT_ACCEPT}
                   aria-describedby={receiptDescribedBy}
                   aria-invalid={errors.receipt ? true : undefined}
-                  disabled={preparingReceipt}
+                  disabled={preparingReceipt || choosingFromDrive}
                   id={RECEIPT_UPLOAD_ID}
                   type="file"
                   onChange={(e) => void onFile(e)}
@@ -509,11 +587,23 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
                   aria-describedby={receiptDescribedBy}
                   aria-invalid={errors.receipt ? true : undefined}
                   capture="environment"
-                  disabled={preparingReceipt}
+                  disabled={preparingReceipt || choosingFromDrive}
                   type="file"
                   onChange={(e) => void onFile(e)}
                 />
               </label>
+              {driveReceipts ? (
+                <button
+                  aria-describedby={receiptDescribedBy}
+                  className={uploadLabel()}
+                  disabled={preparingReceipt || choosingFromDrive}
+                  type="button"
+                  onClick={() => void onChooseFromDrive()}
+                >
+                  <Icon icon={Folder} size="sm" />
+                  Choose from Google Drive
+                </button>
+              ) : null}
             </div>
           )}
           {/* Always present, so a screen reader hears its text change. */}

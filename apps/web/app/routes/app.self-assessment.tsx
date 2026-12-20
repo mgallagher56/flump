@@ -3,6 +3,7 @@ import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
 import TaxContainer from "~/containers/tax/TaxContainer";
 import { londonDate } from "~/features/snapshot/snapshotModel";
+import { driveReceiptsConfig } from "~/features/tax/driveReceipts.server";
 import { mtdNoticePosition } from "~/features/tax/mtdNotice";
 import { taxAction } from "~/features/tax/taxActions.server";
 import { loadWorkspaceSnapshot } from "~/services/backend-client.server";
@@ -28,7 +29,16 @@ export const loader = async (args: LoaderFunctionArgs) => {
     accounts,
     today: londonDate(),
   });
-  return data({ records: taxRecords, userProfile, accounts, user, mtdPosition });
+  return data({
+    records: taxRecords,
+    userProfile,
+    accounts,
+    user,
+    mtdPosition,
+    // The Google Drive Picker's three public values, or null (no "Choose from Google Drive").
+    // Sent by this page's loader, not root's `window.ENV`, which holds the Sentry keys only (E20-N8).
+    driveReceipts: driveReceiptsConfig(),
+  });
 };
 
 const TaxRoute = (): ReactElement => {

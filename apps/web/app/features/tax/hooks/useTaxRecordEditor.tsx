@@ -6,10 +6,13 @@ import type { ReactElement } from "react";
 import { useFetcher } from "react-router";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { plusPromptOf } from "~/features/plus/plusPrompt";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { versionField } from "~/services/conflict";
 import { TaxReceiptDialog } from "../components/TaxReceiptDialog/TaxReceiptDialog";
 import { TaxRecordDialog } from "../components/TaxRecordDialog/TaxRecordDialog";
 import type { TaxRecordDraft } from "../components/TaxRecordDialog/TaxRecordDialog";
+import { driveReceiptsFor, isDriveFileId } from "../driveReceipts";
+import type { DriveReceiptsConfig } from "../driveReceipts";
 import type { CalculatedInterestOffer, TaxAccount } from "../linkedAccounts";
 import { recordAmount, selectableCategories } from "../tax-labels";
 
@@ -32,6 +35,7 @@ const emptyTaxRecordDraft = (
   receiptMimeType: null,
   receiptFile: null,
   receiptCleared: false,
+  receiptDriveFileId: null,
   accountId: null,
 });
 
@@ -49,6 +53,7 @@ const draftFromTaxRecord = (record: TaxRecord): TaxRecordDraft => ({
   receiptMimeType: record.receiptMimeType,
   receiptFile: null,
   receiptCleared: false,
+  receiptDriveFileId: null,
   accountId: record.accountId ?? null,
 });
 
@@ -97,6 +102,8 @@ export interface UseTaxRecordEditorOptions {
   taxYear: string;
   /** The user's accounts, for linking a rental or savings record to the account it describes. */
   accounts?: ReadonlyArray<TaxAccount>;
+  /** The Google Drive Picker config from the page's loader; null when it is not set. */
+  driveReceipts?: DriveReceiptsConfig | null;
 }
 
 /**
@@ -104,8 +111,15 @@ export interface UseTaxRecordEditorOptions {
  * Assessment page and each income source's page. It owns the page's fetcher, which posts to the
  * route the page is on, and returns the dialogs to render once at the foot of the page.
  */
-export function useTaxRecordEditor({ records, taxYear, accounts = [] }: UseTaxRecordEditorOptions) {
+export function useTaxRecordEditor({
+  records,
+  taxYear,
+  accounts = [],
+  driveReceipts = null,
+}: UseTaxRecordEditorOptions) {
   const fetcher = useFetcher();
+  // "Choose from Google Drive" only while its rollout flag is on and the config is set.
+  const drive = driveReceiptsFor(useRolloutFeatures(), driveReceipts);
   const [isRecordDialogOpen, setIsRecordDialogOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<TaxRecord | null>(null);
   const [draft, setDraft] = useState<TaxRecordDraft>(() =>
@@ -215,6 +229,10 @@ export function useTaxRecordEditor({ records, taxYear, accounts = [] }: UseTaxRe
       formData.append(name, value);
     }
     formData.append("receiptFile", values.receiptFile, values.receiptFile.name);
+    // The Drive file the receipt was copied from, so the record can link back to it.
+    if (isDriveFileId(values.receiptDriveFileId)) {
+      formData.append("receiptDriveFileId", values.receiptDriveFileId);
+    }
     void fetcher.submit(formData, { method: "POST", encType: "multipart/form-data" });
   };
 
@@ -273,6 +291,7 @@ export function useTaxRecordEditor({ records, taxYear, accounts = [] }: UseTaxRe
         savedCount={savedCount}
         pending={saveOutcome.pending}
         saveError={saveOutcome.error}
+        driveReceipts={drive}
       />
       <TaxReceiptDialog record={receiptRecord} onClose={() => setReceiptRecord(null)} />
       <ConfirmDialog

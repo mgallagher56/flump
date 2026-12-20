@@ -49,6 +49,11 @@ export interface TaxRecord {
   /** Never returned by the API (E20-N15): receipts are fetched from the receipt route. */
   receiptData?: string | null;
   hasReceipt?: boolean;
+  /**
+   * The Google Drive file the stored receipt was copied from, for an "Open in Google Drive" link;
+   * null or missing when it came from the device or from an older backend.
+   */
+  receiptDriveFileId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -64,6 +69,7 @@ export type TaxRecordFields = Omit<
   | "receiptMimeType"
   | "receiptData"
   | "hasReceipt"
+  | "receiptDriveFileId"
   | "createdAt"
   | "updatedAt"
 >;

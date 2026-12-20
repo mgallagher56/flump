@@ -117,3 +117,29 @@ export const LinkedAccountDark: Story = {
   globals: { theme: "dark" },
   play: linkedPlay,
 };
+
+/**
+ * "Choose from Google Drive" beside the device controls, shown when the driveReceipts flag is on
+ * and the Drive config is set. Sample config only: the story never opens Google.
+ */
+const driveArgs = {
+  driveReceipts: { clientId: "sample-client", apiKey: "sample-key", projectNumber: "1" },
+};
+
+const drivePlay: Story["play"] = async () => {
+  const scope = within(within(document.body).getByRole("dialog"));
+  await expect(scope.getByRole("button", { name: "Choose from Google Drive" })).toBeVisible();
+  await expect(scope.getByLabelText("Upload a file")).toBeTruthy();
+};
+
+export const ChooseFromDrive: Story = {
+  args: driveArgs,
+  globals: { theme: "light" },
+  play: drivePlay,
+};
+
+export const ChooseFromDriveDark: Story = {
+  args: driveArgs,
+  globals: { theme: "dark" },
+  play: drivePlay,
+};

@@ -1,12 +1,14 @@
 import { RECEIPT, receiptTitle } from "@flump/copy/selfAssessment";
 import type { TaxRecord } from "@flump/finance-engine";
 import { FileText } from "@flump/icons/web";
-import { Button, Dialog, Icon } from "@repo/ui";
+import { Button, Dialog, Icon, VisuallyHidden } from "@repo/ui";
 import { useEffect, useState } from "react";
 import type { FC } from "react";
+import { driveFileViewUrl } from "../../driveReceipts";
 import {
   body,
   empty,
+  fileActions,
   fileName,
   fileRow,
   footer,
@@ -39,6 +41,8 @@ export const TaxReceiptDialog: FC<TaxReceiptDialogProps> = ({ record, onClose })
     }
   }, [recordId]);
   const filename = record?.receiptFilename || (isPdf ? "receipt.pdf" : "receipt");
+  // The Drive file the receipt was copied from, only when its id has a Drive file id's shape.
+  const driveUrl = driveFileViewUrl(record?.receiptDriveFileId);
 
   return (
     <Dialog
@@ -72,17 +76,27 @@ export const TaxReceiptDialog: FC<TaxReceiptDialogProps> = ({ record, onClose })
             </div>
             <div className={fileRow()}>
               <span className={fileName()}>{filename}</span>
-              <Button asChild size="sm" variant="outline">
-                {isPdf ? (
-                  <a download={filename} href={receiptUrl(record.id)}>
-                    Download PDF
-                  </a>
-                ) : (
-                  <a href={receiptUrl(record.id)} rel="noopener noreferrer" target="_blank">
-                    {RECEIPT.open}
-                  </a>
-                )}
-              </Button>
+              <span className={fileActions()}>
+                <Button asChild size="sm" variant="outline">
+                  {isPdf ? (
+                    <a download={filename} href={receiptUrl(record.id)}>
+                      Download PDF
+                    </a>
+                  ) : (
+                    <a href={receiptUrl(record.id)} rel="noopener noreferrer" target="_blank">
+                      {RECEIPT.open}
+                    </a>
+                  )}
+                </Button>
+                {driveUrl ? (
+                  <Button asChild size="sm" variant="outline">
+                    <a href={driveUrl} rel="noopener noreferrer" target="_blank">
+                      Open in Google Drive
+                      <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
+                    </a>
+                  </Button>
+                ) : null}
+              </span>
             </div>
           </>
         ) : (

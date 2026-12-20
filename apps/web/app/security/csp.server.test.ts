@@ -99,6 +99,36 @@ describe("buildCsp", () => {
     expect(policy).not.toContain("upgrade-insecure-requests");
   });
 
+  it("adds no Google origin and no frame-src unless the Drive Picker is on", () => {
+    expect(policy).not.toContain("google");
+    expect(policy).not.toContain("frame-src");
+  });
+
+  it("adds exactly the Drive Picker's script, frame and connect sources when it is on", () => {
+    const withDrive = buildCsp({
+      nonce: "abc123",
+      formActionOrigins: [],
+      connectOrigins: ["https://o123.ingest.de.sentry.io"],
+      googleDrivePicker: true,
+    });
+    // The nonce stays, and still no unsafe-inline or unsafe-eval for scripts.
+    expect(directive(withDrive, "script-src")).toBe(
+      "script-src 'self' 'nonce-abc123' https://accounts.google.com/gsi/client https://apis.google.com",
+    );
+    expect(withDrive).not.toMatch(/script-src[^;]*unsafe-/);
+    expect(directive(withDrive, "frame-src")).toBe(
+      "frame-src 'self' https://docs.google.com https://accounts.google.com",
+    );
+    expect(directive(withDrive, "connect-src")).toBe(
+      "connect-src 'self' https://o123.ingest.de.sentry.io https://www.googleapis.com https://accounts.google.com",
+    );
+    expect(withDrive).not.toContain("*");
+    // Nothing else moves.
+    expect(directive(withDrive, "default-src")).toBe("default-src 'self'");
+    expect(directive(withDrive, "img-src")).toBe("img-src 'self' data: blob: https:");
+    expect(directive(withDrive, "frame-ancestors")).toBe("frame-ancestors 'none'");
+  });
+
   it("adds upgrade-insecure-requests only when asked (production)", () => {
     const upgraded = buildCsp({ nonce: "n", formActionOrigins: [], upgradeInsecureRequests: true });
     expect(upgraded.split("; ")).toContain("upgrade-insecure-requests");

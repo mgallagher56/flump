@@ -48,3 +48,28 @@ describe("TaxReceiptDialog", () => {
     expect(onClose).toHaveBeenCalled();
   });
 });
+
+/** A Drive file id of the shape Google gives, built at run time. */
+const DRIVE_ID = ["1AbC", "dEfG", "hIjK", "lMnO", "pQrS", "tUvW", "xYz0", "12_-"].join("");
+
+describe("TaxReceiptDialog, a receipt copied from Google Drive", () => {
+  it("links to the Drive file in a new tab, beside the download", () => {
+    render(
+      <TaxReceiptDialog record={{ ...pdf, receiptDriveFileId: DRIVE_ID }} onClose={vi.fn()} />,
+    );
+    const link = screen.getByRole("link", { name: "Open in Google Drive (opens in a new tab)" });
+    expect(link.getAttribute("href")).toBe(`https://drive.google.com/file/d/${DRIVE_ID}/view`);
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(screen.getByRole("link", { name: "Download PDF" })).toBeDefined();
+  });
+
+  it.each([
+    ["an id of another shape", "../../evil?x=1"],
+    ["no id", null],
+  ])("shows no Drive link for %s", (_case, receiptDriveFileId) => {
+    render(<TaxReceiptDialog record={{ ...pdf, receiptDriveFileId }} onClose={vi.fn()} />);
+    expect(screen.queryByRole("link", { name: /Google Drive/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "Download PDF" })).toBeDefined();
+  });
+});

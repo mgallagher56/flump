@@ -74,3 +74,8 @@ export const empty = cva({
 export const footer = cva({
   base: { display: "flex", justifyContent: "flex-end", width: "100%" },
 });
+
+/** The file's actions (open or download, and the Drive link), kept together at the row's end. */
+export const fileActions = cva({
+  base: { display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "2" },
+});

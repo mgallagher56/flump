@@ -1056,6 +1056,57 @@ describe("tax action, receipts (raw bytes to the receipt route)", () => {
   );
 });
 
+/** A Drive file id of the shape Google gives (33 id characters), built at run time. */
+const DRIVE_ID = ["1AbC", "dEfG", "hIjK", "lMnO", "pQrS", "tUvW", "xYz0", "12_-", "9"].join("");
+
+describe("tax action, a receipt copied from Google Drive", () => {
+  it.each(["create-transaction", "update-transaction"])(
+    "%s sends the Drive file id as its header beside the bytes",
+    async (intent) => {
+      const fetchMock = backendMock();
+      globalThis.fetch = fetchMock;
+      await taxAction(
+        postMultipart({ intent, id: "t1", name: "Boiler", receiptDriveFileId: DRIVE_ID }, PDF()),
+      );
+      const upload = callsOf(fetchMock).at(-1);
+      expect(`${upload?.method} ${upload?.path}`).toBe(
+        `PUT /v1/tax-records/${taxRecordFixture.id}/receipt`,
+      );
+      expect(upload?.headers.get("X-Receipt-Drive-File-Id")).toBe(DRIVE_ID);
+      expect(upload?.headers.get("X-Receipt-Filename")).toBe("boiler%20repair.pdf");
+    },
+  );
+
+  it("sends no Drive header for a plain upload, so the record's old link is cleared", async () => {
+    const fetchMock = backendMock();
+    globalThis.fetch = fetchMock;
+    await taxAction(postMultipart({ intent: "update-transaction", id: "t1" }, PDF()));
+    const upload = callsOf(fetchMock).at(-1);
+    expect(`${upload?.method} ${upload?.path}`).toBe(
+      `PUT /v1/tax-records/${taxRecordFixture.id}/receipt`,
+    );
+    expect(upload?.headers.has("X-Receipt-Drive-File-Id")).toBe(false);
+  });
+
+  it.each([
+    ["characters outside an id", `${DRIVE_ID}/../x`],
+    ["too short", "abc123"],
+    ["a header break", `${DRIVE_ID}\r\nX-Other: 1`],
+  ])("refuses an id with %s before anything is saved", async (_case, receiptDriveFileId) => {
+    const fetchMock = backendMock();
+    globalThis.fetch = fetchMock;
+    const res = await taxAction(
+      postMultipart({ intent: "create-transaction", name: "Boiler", receiptDriveFileId }, PDF()),
+    );
+    expect(res.init?.status).toBe(400);
+    expect(res.data).toEqual({
+      success: false,
+      error: "We could not read the Google Drive file. Nothing was saved. Try again.",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 describe("tax action, a receipt over the free plan's limit (Flump Plus)", () => {
   it.each(["update-transaction", "create-transaction"])(
     "%s saves the record and answers the receipts prompt, with no error",

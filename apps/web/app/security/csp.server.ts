@@ -89,6 +89,24 @@ export function formActionOrigins(env: Env, marketingUrl: string): Array<string>
   return [...new Set(origins)];
 }
 
+/**
+ * What the Google Drive Picker needs ("Choose from Google Drive" on a Self Assessment record):
+ * Google Identity Services' script and the Picker loader (which loads its parts from the same
+ * host), the Picker and sign-in frames, and the token and file download requests. Exact origins
+ * and paths only, no wildcards.
+ *
+ * Site-wide, not on the Self Assessment routes alone: a policy belongs to the document, and the
+ * app moves between pages without loading a new one, so a person who opened Flump on any other
+ * page would reach the record dialog under that page's policy. Varying it by route would need
+ * every link to Self Assessment to load a full document. So these are added only while the three
+ * Drive values are set (`driveReceiptsConfig`), and not at all otherwise.
+ */
+const GOOGLE_DRIVE_PICKER_SOURCES = {
+  script: ["https://accounts.google.com/gsi/client", "https://apis.google.com"],
+  frame: ["https://docs.google.com", "https://accounts.google.com"],
+  connect: ["https://www.googleapis.com", "https://accounts.google.com"],
+} as const;
+
 export interface CspOptions {
   nonce: string;
   /** Extra exact origins for `form-action`, after `'self'`. */
@@ -99,6 +117,8 @@ export interface CspOptions {
   scriptOrigins?: ReadonlyArray<string>;
   /** Adds `upgrade-insecure-requests` (production only: local http would be upgraded too). */
   upgradeInsecureRequests?: boolean;
+  /** Adds `GOOGLE_DRIVE_PICKER_SOURCES` (only while the Drive config is set). */
+  googleDrivePicker?: boolean;
 }
 
 /**
@@ -118,14 +138,18 @@ export function buildCsp({
   connectOrigins = [],
   scriptOrigins = [],
   upgradeInsecureRequests = false,
+  googleDrivePicker = false,
 }: CspOptions): string {
+  const google = googleDrivePicker ? GOOGLE_DRIVE_PICKER_SOURCES : null;
   const directives = [
     "default-src 'self'",
-    ["script-src 'self'", ...scriptOrigins, `'nonce-${nonce}'`].join(" "),
+    ["script-src 'self'", ...scriptOrigins, ...(google?.script ?? []), `'nonce-${nonce}'`].join(" "),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self'",
-    `connect-src 'self' ${connectOrigins.join(" ")}`.trim(),
+    `connect-src 'self' ${[...connectOrigins, ...(google?.connect ?? [])].join(" ")}`.trim(),
+    // 'self' first, as default-src gave frames before.
+    ...(google ? [`frame-src 'self' ${google.frame.join(" ")}`] : []),
     `form-action 'self' ${formOrigins.join(" ")}`.trim(),
     "frame-ancestors 'none'",
     "object-src 'none'",
