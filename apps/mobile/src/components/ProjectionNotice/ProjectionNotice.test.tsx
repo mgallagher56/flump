@@ -1,6 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { viewStyle } from "../../testing/styles";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ProjectionNotice } from "./ProjectionNotice";
@@ -43,6 +43,18 @@ describe("ProjectionNotice", () => {
     ).toBeOnTheScreen();
     await user.press(more);
     expect(screen.queryByText(/Flump works from the figures/)).toBeNull();
+  });
+
+  it("draws About these estimates as the shared link button: underlined, not bold label text", async () => {
+    // Device check (20 Dec 2026): a Pressable round a label Text read as a heading, not a button.
+    await render(
+      <ThemeProvider scheme="light">
+        <ProjectionNotice />
+      </ThemeProvider>,
+    );
+    const words = textStyle(screen.getByText("About these estimates").props.style);
+    expect(words.textDecorationLine).toBe("underline");
+    expect(words.fontWeight).toBe("400");
   });
 
   it("a lead comes first in the same note in full, then the short line", async () => {

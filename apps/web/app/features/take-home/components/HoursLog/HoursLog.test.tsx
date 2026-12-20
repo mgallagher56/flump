@@ -113,6 +113,27 @@ describe("HoursLog", () => {
     );
   });
 
+  it("says the hours were logged once the save goes through, and moves focus to it", async () => {
+    // Phone device check (20 Dec 2026): the form only emptied, where "Paid off by" says "Month saved.".
+    setup();
+    pickTab("A month");
+    fireEvent.change(hoursInput(), { target: { value: "140" } });
+    fireEvent.click(screen.getByRole("button", { name: "Log hours" }));
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toBe("Hours logged.");
+    await waitFor(() => expect(document.activeElement).toBe(status));
+  });
+
+  it("says nothing was logged when the save fails", async () => {
+    const onAdd = vi.fn<HoursLogProps["onAdd"]>().mockRejectedValue(new Error("Not saved."));
+    setup({ onAdd });
+    pickTab("A month");
+    fireEvent.change(hoursInput(), { target: { value: "140" } });
+    fireEvent.click(screen.getByRole("button", { name: "Log hours" }));
+    expect(await screen.findByText("Not saved.")).toBeDefined();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("offers the 12 months that have ended, not this one still under way", () => {
     setup();
     pickTab("A month");
@@ -177,6 +198,7 @@ describe("HoursLog", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Remove hours" }));
     await waitFor(() => expect(onRemove).toHaveBeenCalledWith("b"));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect((await screen.findByRole("status")).textContent).toBe("Hours removed.");
   });
 
   it("keeps the stretch when the remove is cancelled", async () => {

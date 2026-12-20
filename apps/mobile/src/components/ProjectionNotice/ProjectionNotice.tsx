@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { SCENARIO } from "../../copy/budget";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
-import { Pressable } from "../Pressable/Pressable";
+import { Button } from "../Button/Button";
 import { Text } from "../Text/Text";
 import { createStyles } from "./ProjectionNotice.styles";
 
@@ -36,17 +36,16 @@ export function ProjectionNotice({ lead, testID = "projection-notice" }: Project
       <Text textStyle="body.sm" color="secondary">
         {lead ? `${lead} ${SCENARIO.noticeShort}` : SCENARIO.noticeShort}
       </Text>
-      <Pressable
-        accessibilityRole="button"
+      {/* The shared link Button, as web's (variant link): underlined, so it reads as something to
+          press and not as a heading. A Pressable round a Text drew it as bold label text. */}
+      <Button
+        label={SCENARIO.noticeMore}
+        variant="link"
+        size="inline"
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((was) => !was)}
-        style={styles.more}
         testID={`${testID}-more`}
-      >
-        <Text textStyle="label.md" color="primary">
-          {SCENARIO.noticeMore}
-        </Text>
-      </Pressable>
+      />
       {open ? (
         <Text textStyle="body.sm" color="secondary" testID={`${testID}-rest`}>
           {NOTICE_REST}

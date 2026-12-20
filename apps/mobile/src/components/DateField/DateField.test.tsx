@@ -247,6 +247,18 @@ describe("DateField depth", () => {
     expect(style.minHeight).toBe(48);
     expect(style.marginVertical).toBe(-1.5);
   });
+  it("the text input fills the box side to side too, so a tap off centre still focuses it", async () => {
+    // Device check (20 Dec 2026): the box's side padding left a strip each side that ignored taps.
+    // The padding now sits on the input, which runs over the box's edge on all four sides.
+    await render(renderField().ui());
+    for (const part of ["day", "month", "year"] as const) {
+      expect(boxStyle(part).paddingHorizontal).toBeUndefined();
+      const input = viewStyle(screen.getByTestId(`date-${part}`).props.style);
+      expect(input.marginHorizontal).toBe(-1.5);
+      // The words stay where they were: 14 points in from the border, plus the border it covers.
+      expect(input.paddingHorizontal).toBe(15.5);
+    }
+  });
 });
 
 describe("DateField: the number pad's Done button", () => {

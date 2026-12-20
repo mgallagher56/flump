@@ -1,5 +1,5 @@
 import { act, render, screen, userEvent } from "@testing-library/react-native";
-import { Alert } from "react-native";
+import { AccessibilityInfo, Alert } from "react-native";
 import type { AlertButton } from "react-native";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { HoursLog } from "./HoursLog";
@@ -69,6 +69,28 @@ describe("HoursLog", () => {
     });
   });
 
+  it("says the hours were logged once the save goes through, and reads it out", async () => {
+    // Device check (20 Dec 2026): the form only emptied, where "Paid off by" says "Month saved.".
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    const onAdd = jest.fn().mockResolvedValue(undefined);
+    await draw({ ...hoursLogStates.nothingLogged, onAdd });
+    await user().press(screen.getByRole("radio", { name: /^A month/ }));
+    await user().type(screen.getByLabelText("Hours worked"), "150");
+    await user().press(screen.getByRole("button", { name: "Log hours" }));
+    expect(screen.getByTestId("hours-log-toast")).toHaveTextContent("Hours logged.");
+    expect(announce).toHaveBeenCalledWith("Hours logged.");
+    announce.mockRestore();
+  });
+
+  it("says nothing was logged when the save fails", async () => {
+    const onAdd = jest.fn().mockRejectedValue(new Error("Your hours were not saved. Try again."));
+    await draw({ ...hoursLogStates.nothingLogged, onAdd });
+    await user().press(screen.getByRole("radio", { name: /^A month/ }));
+    await user().type(screen.getByLabelText("Hours worked"), "150");
+    await user().press(screen.getByRole("button", { name: "Log hours" }));
+    expect(screen.queryByTestId("hours-log-toast")).toBeNull();
+  });
+
   it("refuses a week that has not ended yet (today is 18 Dec 2026)", async () => {
     const onAdd = jest.fn().mockResolvedValue(undefined);
     await draw({ ...hoursLogStates.nothingLogged, onAdd });
@@ -134,6 +156,7 @@ describe("HoursLog", () => {
       alert.shown.buttons.find((b) => b.text === "Remove hours")?.onPress?.();
     });
     expect(onRemove).toHaveBeenCalledWith("b");
+    expect(screen.getByTestId("hours-log-toast")).toHaveTextContent("Hours removed.");
     alert.restore();
   });
 

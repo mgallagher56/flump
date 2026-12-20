@@ -96,6 +96,50 @@ export function scrollToShowField({
   return Math.max(0, fieldBottom - aboveKeyboard);
 }
 
+/** Half a 48 point touch target: a press is kept in view as the control round the point touched. */
+const TOUCH_HALF = 24;
+
+export interface PressInView {
+  /** Where the page was last touched, in window points. */
+  touchY: number;
+  /** The bottom overlay's top, in window points. */
+  overlayTop: number;
+  /** The scroll area's top on screen, in window points. */
+  viewportTop: number;
+  /** The scroll area's height on screen. */
+  viewport: number;
+  scrollY: number;
+  margin: number;
+  /** How much of the top a pinned header covers, as `FieldInView`. */
+  covered?: number;
+}
+
+/**
+ * Where to scroll so the control just pressed stays above a bottom overlay that arrived after the
+ * press (a "Saved" toast), or null when it is not under it. It only ever scrolls down: the room
+ * below the content gives the page that far to go, and a control above the overlay stays put.
+ */
+export function scrollToKeepPress({
+  touchY,
+  overlayTop,
+  viewportTop,
+  viewport,
+  scrollY,
+  margin,
+  covered = 0,
+}: PressInView): number | null {
+  const to = scrollToShowField({
+    fieldY: scrollY + (touchY - viewportTop) - TOUCH_HALF,
+    fieldHeight: 2 * TOUCH_HALF,
+    scrollY,
+    viewport,
+    inset: Math.max(0, viewportTop + viewport - overlayTop),
+    margin,
+    covered,
+  });
+  return to !== null && to > scrollY ? to : null;
+}
+
 export interface FrameInView extends FieldInView {
   /** The frame's top and height inside the scrolled content: the field and the lines around it. */
   frameY: number;

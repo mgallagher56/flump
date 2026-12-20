@@ -24,6 +24,7 @@ import {
   View,
 } from "react-native";
 import type {
+  GestureResponderEvent,
   LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -35,6 +36,7 @@ import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-cont
 import type { Edge } from "react-native-safe-area-context";
 import {
   ScrollFieldIntoView,
+  scrollToKeepPress,
   scrollToShowField,
   scrollToShowFrame,
   useKeyboardInset,
@@ -461,6 +463,11 @@ export function Screen({
   // A pane runs to the bottom of its page, under the plus too.
   const quickActionsRoom = sheet || (claimAround && !pane) ? 0 : quickActionsAround;
   const viewport = useRef(0);
+  // The scroll area's top inside the page, and where the page was last touched (window points).
+  const viewportTop = useRef(0);
+  const lastTouch = useRef<number | null>(null);
+  const overlayView = useRef<ViewInstance | null>(null);
+  const overlayY = useRef(0);
   const margin = theme.spacing["density.gap"];
   // While pinned, the header covers the top of the scroll area once stuck: its backdrop, from the
   // top space above it to the gap below it. A field under it is not in view.
@@ -608,6 +615,34 @@ export function Screen({
     }
     showFocusedField();
   }, [room, showFocusedField, stopFollowing]);
+  // A bottom overlay (a "Saved" toast) arrives after a press, over the bottom of the page: what
+  // was just pressed can be under it, such as a switch near the bottom at 200% text (device check,
+  // 20 Dec 2026). The room below the content lets the page scroll clear, so when the overlay
+  // appears or grows, the page scrolls just far enough to keep the control that was pressed above
+  // it, as a focused field is kept above the keyboard. Nothing moves when it is already in view.
+  useEffect(() => {
+    const touchY = lastTouch.current;
+    const view = overlayView.current;
+    if (overlayRoom === 0 || touchY === null || !view || !scrolls) {
+      return;
+    }
+    lastTouch.current = null;
+    view.measureInWindow((_x, overlayTop) => {
+      // The page's own top in the window, from the overlay's place in it and in the page.
+      const to = scrollToKeepPress({
+        touchY,
+        overlayTop,
+        viewportTop: overlayTop - overlayY.current + viewportTop.current,
+        viewport: viewport.current,
+        scrollY: scrollY.current,
+        margin,
+        covered: coveredTop(),
+      });
+      if (to !== null) {
+        scrollUntilThere(to);
+      }
+    });
+  }, [overlayRoom, scrolls, margin, coveredTop, scrollUntilThere]);
   const refresh = useCallback(async () => {
     if (!onRefresh) {
       return;
@@ -634,6 +669,10 @@ export function Screen({
     },
     onLayout: (e: LayoutChangeEvent) => {
       viewport.current = e.nativeEvent.layout.height;
+      viewportTop.current = e.nativeEvent.layout.y;
+    },
+    onTouchStart: (e: GestureResponderEvent) => {
+      lastTouch.current = e.nativeEvent.pageY;
     },
     onContentSizeChange: keyboardAware || room > 0 ? () => showFocusedField() : undefined,
   };
@@ -716,12 +755,14 @@ export function Screen({
       </PageLayoutContext.Provider>
       {overlay ? (
         <SafeAreaView
+          ref={overlayView}
           pointerEvents="box-none"
           edges={overlayEdges}
           style={styles.overlay}
           testID={testID ? `${testID}-overlay` : undefined}
           onLayout={(event) => {
             const next = event.nativeEvent.layout.height;
+            overlayY.current = event.nativeEvent.layout.y;
             setOverlayHeight((prev) => (prev === next ? prev : next));
           }}
         >

@@ -2,11 +2,31 @@ import { act, renderHook } from "@testing-library/react-native";
 import { Keyboard } from "react-native";
 import type { KeyboardEvent } from "react-native";
 import {
+  scrollToKeepPress,
   scrollToShowField,
   scrollToShowFrame,
   useKeyboardInset,
   useKeyboardShown,
 } from "./keyboardInset";
+
+describe("scrollToKeepPress", () => {
+  // A 700 point scroll area from window y 100, scrolled to 400; an 80 point "Saved" toast from 720.
+  const base = { overlayTop: 720, viewportTop: 100, viewport: 700, scrollY: 400, margin: 16 };
+
+  it("scrolls a switch pressed under the toast up just above it (Android 200%, 20 Dec 2026)", () => {
+    // Pressed at 760: its target 736 to 784 in the window, 1036 to 1084 in the content, plus 16
+    // of room is 1100; 620 points show above the toast, so 1100 - 620 = 480.
+    expect(scrollToKeepPress({ ...base, touchY: 760 })).toBe(480);
+  });
+
+  it("leaves the page where it is when the press is above the toast", () => {
+    expect(scrollToKeepPress({ ...base, touchY: 400 })).toBeNull();
+  });
+
+  it("never scrolls back up for a press near the top", () => {
+    expect(scrollToKeepPress({ ...base, touchY: 110 })).toBeNull();
+  });
+});
 
 describe("scrollToShowField", () => {
   // A 700 point scroll area with a 330 point keyboard leaves 370 points to see, from scrollY.

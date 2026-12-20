@@ -36,6 +36,7 @@ import { PercentInput } from "../PercentInput/PercentInput";
 import { SectionHeader } from "../SectionHeader/SectionHeader";
 import { SelectField } from "../SelectField/SelectField";
 import { Text } from "../Text/Text";
+import { Toast } from "../Toast/Toast";
 import { createStyles } from "./HoursLog.styles";
 
 type PayHoursList = ReturnType<typeof PayHoursListResponse.parse>;
@@ -80,6 +81,10 @@ export function HoursLog({
   const [removing, setRemoving] = useState<string | null>(null);
   // Bumped after a save, so the boxes empty for the next stretch.
   const [round, setRound] = useState(0);
+  // What the last save or remove did, said once it went through (as "Paid off by"'s "Month
+  // saved."): without it the form only empties. Counted, so the same words twice are read again.
+  const [toast, setToast] = useState<{ message: string; count: number } | null>(null);
+  const say = (message: string) => setToast((t) => ({ message, count: (t?.count ?? 0) + 1 }));
 
   const day = kind === "week" ? weekStart : monthStart;
   const stretch = day ? hoursStretch(kind, day) : null;
@@ -104,6 +109,7 @@ export function HoursLog({
   const submit = async () => {
     setTried(true);
     setFormError(null);
+    setToast(null);
     if (offline || !stretch || !ended || hours === null || hours > maxHours) {
       return;
     }
@@ -114,6 +120,7 @@ export function HoursLog({
       setWeekStart("");
       setTried(false);
       setRound((n) => n + 1);
+      say(HOURS_LOG.logged);
     } catch (error) {
       setFormError(error instanceof Error ? error.message : HOURS_LOG.saveFailed);
     } finally {
@@ -124,8 +131,10 @@ export function HoursLog({
   const remove = async (id: string) => {
     setRemoving(id);
     setFormError(null);
+    setToast(null);
     try {
       await onRemove(id);
+      say(HOURS_LOG.removed);
     } catch {
       setFormError(HOURS_LOG.removeFailed);
     } finally {
@@ -195,6 +204,9 @@ export function HoursLog({
         onPress={() => void submit()}
         testID={`${testID}-add`}
       />
+      {toast ? (
+        <Toast key={toast.count} message={toast.message} testID={`${testID}-toast`} />
+      ) : null}
       {entries.length > 0 ? (
         <CollapsibleDrawer
           label={HOURS_LOG.show}

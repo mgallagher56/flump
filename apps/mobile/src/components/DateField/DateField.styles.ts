@@ -29,7 +29,7 @@ export const createStyles = (theme: Theme) =>
     part: { gap: theme.spacing["1"] },
     box: {
       minHeight: theme.sizes["control.lg"],
-      paddingHorizontal: theme.spacing["density.controlPadX"],
+      // No padding of its own: the input inside carries it, so the input fills the whole box.
       borderWidth: BORDER,
       borderRadius: theme.radii.control,
       borderColor: theme.colors["border.input"],
@@ -42,10 +42,14 @@ export const createStyles = (theme: Theme) =>
     disabled: { backgroundColor: theme.colors["surface.sunken"] },
     input: {
       ...inputTextStyle(theme),
-      // The input is the touch target: at least 48 high, over the box's edge (device check, M1 step 5).
+      // The input is the touch target: the whole box, edge to edge and at least 48 high, over the
+      // box's border (device checks, M1 step 5 and 20 Dec 2026). The side padding is the input's,
+      // not the box's: padding on the box left a dead strip each side that ignored taps.
       minHeight: theme.sizes["control.lg"],
       marginVertical: -BORDER,
+      marginHorizontal: -BORDER,
       paddingVertical: theme.spacing["density.controlPadY"],
+      paddingHorizontal: theme.spacing["density.controlPadX"] + BORDER,
       color: theme.colors["text.primary"],
       fontVariant: ["tabular-nums"],
     },
