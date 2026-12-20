@@ -28,6 +28,7 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   household: "on",
   plus: "off",
   ask: "off",
+  driveReceipts: "off",
 };
 
 /** The state the owner set, else the default. */

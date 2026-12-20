@@ -35,6 +35,7 @@ export const FEATURE_KEYS = [
   "household",
   "plus",
   "ask",
+  "driveReceipts",
 ] as const;
 
 export const FeatureKey = z.enum(FEATURE_KEYS);
@@ -66,6 +67,7 @@ export const FEATURE_NAME: Readonly<Record<FeatureKey, string>> = {
   household: "Household",
   plus: "Flump Plus",
   ask: "AI questions",
+  driveReceipts: "Receipts from Google Drive",
 };
 
 /**
