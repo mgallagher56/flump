@@ -47,7 +47,12 @@ const APP_DIR = path.resolve(__dirname, "..");
  * Browser-reachable files that may still mention `accessToken`. Every entry is debt with an owner.
  * Empty since E16 PR 9 removed the "Bearer token" placeholders from the bank dialogs.
  */
-const ACCESS_TOKEN_ALLOW_LIST: Array<string> = [];
+const ACCESS_TOKEN_ALLOW_LIST: Array<string> = [
+  // Not Flump's token: Google's short-lived drive.file token for one "Choose from Google Drive"
+  // pick (owner design "copy in from Drive", 20 Dec 2026). Google issues it to the browser by
+  // design; it stays in that module's local variables and never reaches Flump's server.
+  "features/tax/googleDrivePicker.ts",
+];
 
 const walk = (dir: string, files: Array<string> = []): Array<string> => {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
