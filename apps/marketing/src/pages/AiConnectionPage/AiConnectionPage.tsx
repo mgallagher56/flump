@@ -131,136 +131,147 @@ const Questions: FC = () => {
  * with "Ask us" linking to the Contact page, and the small "Preview" label stays while access is
  * limited to named accounts. The web app's Settings link lands on "How to get it" (`#setup`).
  */
-export const AiConnectionPage: FC = () => (
-  <MarketingPageShell>
-    <PageMeta description={AI_CONNECTION.meta.description} title={AI_CONNECTION.meta.title} />
+export const AiConnectionPage: FC = () => {
+  // Connect AI is sold as part of Flump Plus only once both are open to everyone.
+  const plusWithAi = isPlusOpen() && !isComingSoon(AI_CONNECTION.key);
+  return (
+    <MarketingPageShell>
+      <PageMeta description={AI_CONNECTION.meta.description} title={AI_CONNECTION.meta.title} />
 
-    <Header />
+      <Header />
 
-    <main className={mainContent} data-testid="feature-page-ai-connection" id="main" tabIndex={-1}>
-      <PageHero
-        badge={
-          // Not open to everyone yet (rollout flags): "Coming soon" in place of "Preview".
-          isComingSoon(AI_CONNECTION.key) ? (
-            <ComingSoonBadge className={heroBadge} data-testid="coming-soon-badge" />
-          ) : (
-            <StatusBadge
-              className={heroBadge}
-              data-testid="mcp-preview-badge"
-              size="sm"
-              variant="neutral"
-            >
-              Preview
-            </StatusBadge>
-          )
-        }
-        data-testid="feature-hero"
-        lead={AI_CONNECTION.lead}
-        note={isPlusOpen() ? AI_CONNECTION_PLUS_ACCESS : AI_CONNECTION_ACCESS}
-        title={AI_CONNECTION.h1}
-        titleId="ai-connection-title"
-        tones={AI_HERO_TONES}
-      />
-      <WhatYouSee />
-      <Questions />
-      {/* Version 1 (coordinator, 20 November 2026): promises nothing about who is switched on. Once
-          Flump Plus is open to everyone, Connect AI is part of it. */}
-      <MarketingBand className={setupSection()} id="setup" title="How to get it" tone="card">
-        <div className={prose}>
-          {isPlusOpen() ? (
-            <p data-testid="mcp-how-to-get-it">
-              Connect AI is part of Flump Plus.{" "}
-              <Link className={inlineLink()} to="/pricing">
-                See pricing
-              </Link>
-              . With Plus, create an access token in Settings and add Flump to your AI assistant.
-            </p>
-          ) : (
-            <p data-testid="mcp-how-to-get-it">
-              While Flump is being tested, Connect AI is switched on one account at a time.{" "}
-              <Link className={inlineLink()} to="/contact">
-                Ask us
-              </Link>{" "}
-              to switch it on for yours. Once it is on, create an access token in Settings and add
-              Flump to your AI assistant.
-            </p>
-          )}
-        </div>
-      </MarketingBand>
-      <MarketingBand id="more-detail" title="More detail when you want it" tone="canvas">
-        <div className={techDisclosure()}>
-          <CollapsibleDrawer title="Show technical details" variant="quiet">
-            <div className={techBody()} data-testid="mcp-technical-details">
-              <div className={section()}>
-                <h3 className={techHeading()}>How it works</h3>
-                <ul className={techList()}>
-                  <li>
-                    Connect AI uses Flump MCP, short for Model Context Protocol. It works with AI
-                    assistants that support MCP, such as Claude Desktop or Cursor.
-                  </li>
-                  <li>The steps to connect are in the Flump app, under Settings, then Security.</li>
-                  <li>
-                    Tools run the same calculation code as the Flump app, so the same inputs always
-                    give the same tax, debt and net worth figures.
-                  </li>
-                  <li>
-                    The tools that read your data carry <code>readOnlyHint: true</code>. No Flump
-                    MCP tool saves, changes or deletes your data by itself. A staging tool can
-                    propose a change or a delete, and you confirm it in Flump. Flump MCP tools have
-                    no payment feature.
-                  </li>
-                  <li>Institution names are replaced with generic labels by default.</li>
-                  <li>
-                    Each token is limited to 60 tool calls a minute and 300 an hour, and records its
-                    total tool calls.
-                  </li>
-                </ul>
-              </div>
-
-              <div className={section()}>
-                <h3 className={techHeading()}>
-                  {count.format(READ_AND_CALCULATE.length)} tools that read or calculate
-                </h3>
-                <ul className={toolList()}>
-                  {READ_AND_CALCULATE.map((tool) => (
-                    <li
-                      className={toolItem()}
-                      data-testid={`mcp-tool-${tool.name}`}
-                      key={tool.name}
-                    >
-                      <code className={toolName()}>{tool.name}</code>
-                      <p className={toolDescription()}>{tool.description}</p>
+      <main
+        className={mainContent}
+        data-testid="feature-page-ai-connection"
+        id="main"
+        tabIndex={-1}
+      >
+        <PageHero
+          badge={
+            // Not open to everyone yet (rollout flags): "Coming soon" in place of "Preview".
+            isComingSoon(AI_CONNECTION.key) ? (
+              <ComingSoonBadge className={heroBadge} data-testid="coming-soon-badge" />
+            ) : (
+              <StatusBadge
+                className={heroBadge}
+                data-testid="mcp-preview-badge"
+                size="sm"
+                variant="neutral"
+              >
+                Preview
+              </StatusBadge>
+            )
+          }
+          data-testid="feature-hero"
+          lead={AI_CONNECTION.lead}
+          note={plusWithAi ? AI_CONNECTION_PLUS_ACCESS : AI_CONNECTION_ACCESS}
+          title={AI_CONNECTION.h1}
+          titleId="ai-connection-title"
+          tones={AI_HERO_TONES}
+        />
+        <WhatYouSee />
+        <Questions />
+        {/* Version 1 (coordinator, 20 November 2026): promises nothing about who is switched on. Once
+            Flump Plus is open to everyone, Connect AI is part of it. */}
+        <MarketingBand className={setupSection()} id="setup" title="How to get it" tone="card">
+          <div className={prose}>
+            {plusWithAi ? (
+              <p data-testid="mcp-how-to-get-it">
+                Connect AI is part of Flump Plus.{" "}
+                <Link className={inlineLink()} to="/pricing">
+                  See pricing
+                </Link>
+                . With Plus, create an access token in Settings and add Flump to your AI assistant.
+              </p>
+            ) : (
+              <p data-testid="mcp-how-to-get-it">
+                While Flump is being tested, Connect AI is switched on one account at a time.{" "}
+                <Link className={inlineLink()} to="/contact">
+                  Ask us
+                </Link>{" "}
+                to switch it on for yours. Once it is on, create an access token in Settings and add
+                Flump to your AI assistant.
+              </p>
+            )}
+          </div>
+        </MarketingBand>
+        <MarketingBand id="more-detail" title="More detail when you want it" tone="canvas">
+          <div className={techDisclosure()}>
+            <CollapsibleDrawer title="Show technical details" variant="quiet">
+              <div className={techBody()} data-testid="mcp-technical-details">
+                <div className={section()}>
+                  <h3 className={techHeading()}>How it works</h3>
+                  <ul className={techList()}>
+                    <li>
+                      Connect AI uses Flump MCP, short for Model Context Protocol. It works with AI
+                      assistants that support MCP, such as Claude Desktop or Cursor.
                     </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className={section()}>
-                <h3 className={techHeading()}>
-                  {count.format(STAGING.length)} staging tools, off by default
-                </h3>
-                <p className={body()}>{AI_STAGING_SENTENCE}</p>
-                <ul className={toolList()}>
-                  {STAGING.map((tool) => (
-                    <li
-                      className={toolItem()}
-                      data-testid={`mcp-tool-${tool.name}`}
-                      key={tool.name}
-                    >
-                      <code className={toolName()}>{tool.name}</code>
-                      <p className={toolDescription()}>{tool.description}</p>
+                    <li>
+                      The steps to connect are in the Flump app, under Settings, then Security.
                     </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </CollapsibleDrawer>
-        </div>
-      </MarketingBand>
-      <AreaPills tone="card" />
-      <TicketClose tone="canvas" />
-    </main>
+                    <li>
+                      Tools run the same calculation code as the Flump app, so the same inputs
+                      always give the same tax, debt and net worth figures.
+                    </li>
+                    <li>
+                      The tools that read your data carry <code>readOnlyHint: true</code>. No Flump
+                      MCP tool saves, changes or deletes your data by itself. A staging tool can
+                      propose a change or a delete, and you confirm it in Flump. Flump MCP tools
+                      have no payment feature.
+                    </li>
+                    <li>Institution names are replaced with generic labels by default.</li>
+                    <li>
+                      Each token is limited to 60 tool calls a minute and 300 an hour, and records
+                      its total tool calls.
+                    </li>
+                  </ul>
+                </div>
 
-    <Footer />
-  </MarketingPageShell>
-);
+                <div className={section()}>
+                  <h3 className={techHeading()}>
+                    {count.format(READ_AND_CALCULATE.length)} tools that read or calculate
+                  </h3>
+                  <ul className={toolList()}>
+                    {READ_AND_CALCULATE.map((tool) => (
+                      <li
+                        className={toolItem()}
+                        data-testid={`mcp-tool-${tool.name}`}
+                        key={tool.name}
+                      >
+                        <code className={toolName()}>{tool.name}</code>
+                        <p className={toolDescription()}>{tool.description}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className={section()}>
+                  <h3 className={techHeading()}>
+                    {count.format(STAGING.length)} staging tools, off by default
+                  </h3>
+                  <p className={body()}>{AI_STAGING_SENTENCE}</p>
+                  <ul className={toolList()}>
+                    {STAGING.map((tool) => (
+                      <li
+                        className={toolItem()}
+                        data-testid={`mcp-tool-${tool.name}`}
+                        key={tool.name}
+                      >
+                        <code className={toolName()}>{tool.name}</code>
+                        <p className={toolDescription()}>{tool.description}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </CollapsibleDrawer>
+          </div>
+        </MarketingBand>
+        <AreaPills tone="card" />
+        <TicketClose tone="canvas" />
+      </main>
+
+      <Footer />
+    </MarketingPageShell>
+  );
+};

@@ -59,7 +59,7 @@ export function homeFaqs({
       q: "Is Flump free?",
       a: plusOpen
         ? `Yes. Flump is free to use, with up to ${FREE_PLAN_LIMITS_PHRASE}. Flump Plus costs ${plusPricesSentence()} and has no limit on them.`
-        : "Flump is free during the beta. A paid plan may come later and its price is not set.",
+        : "Flump is free during the beta. A paid plan may come later.",
     },
     {
       id: "ai",

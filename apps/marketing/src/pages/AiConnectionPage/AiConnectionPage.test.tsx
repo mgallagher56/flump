@@ -239,3 +239,31 @@ describe("AiConnectionPage while Connect AI is not open to everyone (rollout fla
     expect(screen.getByTestId("mcp-preview-badge")).toBeDefined();
   });
 });
+
+describe("AiConnectionPage once Flump Plus is open", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("says Connect AI is part of Flump Plus, with a link to pricing, when both are open", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["plus", "connectAi"]);
+    renderPage();
+    expect(screen.getByText("Part of Flump Plus.")).toBeDefined();
+    const howTo = screen.getByTestId("mcp-how-to-get-it");
+    expect(howTo.textContent).toBe(
+      "Connect AI is part of Flump Plus. See pricing. With Plus, create an access token in Settings and add Flump to your AI assistant.",
+    );
+    expect(within(howTo).getByRole("link", { name: "See pricing" }).getAttribute("href")).toBe(
+      "/pricing",
+    );
+  });
+
+  it("keeps the testing wording while Connect AI itself is not open", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["plus"]);
+    renderPage();
+    expect(screen.queryByText("Part of Flump Plus.")).toBeNull();
+    expect(screen.getByTestId("mcp-how-to-get-it").textContent).toContain(
+      "switched on one account at a time",
+    );
+  });
+});
