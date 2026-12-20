@@ -3,7 +3,7 @@ app: marketing
 route: /pricing
 title: Pricing | Flump
 auth: public
-purpose: Show that Flump is free during the beta and what the one plan includes, offer the interactive preview and the invite sign-in line, and, unless VITE_SHOW_PAID_PLAN is "false" at build time, one quiet line saying a paid plan may come later with its price not set.
+purpose: Show the plans. Until the plus rollout area is on for everyone (read from the public open-areas list at build), one plan, free during the beta, with no price named. Once it is, the free plan Flump (its areas plus the limit of 3 invoices a month and 20 receipts a tax year) and Flump Plus (everything in Flump, Connect AI while its area is open, no invoice or receipt limits) with its three prices, the key terms in brief and where to upgrade. Prices and limits come from packages/business-details. The free plan card offers the interactive preview and the invite sign-in line.
 route_file: apps/marketing/src/pages/PricingPage/PricingPage.tsx
 
 sections:
@@ -13,10 +13,10 @@ sections:
   - id: hero
     component: apps/marketing/src/components/HeroBand/HeroBand.tsx
 
-  - id: beta-plan
+  - id: free-plan
     component: apps/marketing/src/pages/PricingPage/PricingPage.tsx
 
-  - id: paid-plan
+  - id: plus-plan
     component: apps/marketing/src/pages/PricingPage/PricingPage.tsx
 
   - id: site-footer

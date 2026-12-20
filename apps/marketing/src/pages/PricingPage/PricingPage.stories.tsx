@@ -34,9 +34,17 @@ const assertPricing: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await expect(canvas.getByRole("heading", { level: 1, name: "Pricing" })).toBeInTheDocument();
   await expect(canvas.getByRole("heading", { name: "Free during the beta" })).toBeVisible();
-  await expect(canvas.getByText("Price not set")).toBeVisible();
+  await expect(canvas.queryByText("Flump Plus")).toBeNull();
   await expect(canvas.queryByRole("switch")).toBeNull();
-  await expect(canvas.queryByText("£4.99")).toBeNull();
+  await expect(canvas.queryByText("£4.99 a month")).toBeNull();
+};
+
+const assertPlusOpen: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  await expect(canvas.getByRole("heading", { name: "Flump" })).toBeVisible();
+  await expect(canvas.getByRole("heading", { name: "Flump Plus" })).toBeVisible();
+  await expect(canvas.getByText("£4.99 a month")).toBeVisible();
+  await expect(canvas.getByText("£149 once")).toBeVisible();
 };
 
 export const Light: Story = { globals: { theme: "light" }, play: assertPricing };
@@ -45,4 +53,18 @@ export const Dark: Story = {
   globals: { theme: "dark" },
   parameters: { backgrounds: { default: "dark" } },
   play: assertPricing,
+};
+
+/** Once Flump Plus is open to everyone: the free plan, then Plus with its prices. */
+export const PlusOpenLight: Story = {
+  args: { plusOpen: true },
+  globals: { theme: "light" },
+  play: assertPlusOpen,
+};
+
+export const PlusOpenDark: Story = {
+  args: { plusOpen: true },
+  globals: { theme: "dark" },
+  parameters: { backgrounds: { default: "dark" } },
+  play: assertPlusOpen,
 };

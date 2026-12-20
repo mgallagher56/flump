@@ -19,8 +19,12 @@ import { arriveMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { AI_STAGING_SENTENCE } from "../../utils/aiConnection";
 import { AI_HERO_TONES } from "../../utils/areaOrbTones";
-import { AI_CONNECTION, AI_CONNECTION_ACCESS } from "../../utils/featureAreas";
-import { isComingSoon } from "../../utils/openAreas";
+import {
+  AI_CONNECTION,
+  AI_CONNECTION_ACCESS,
+  AI_CONNECTION_PLUS_ACCESS,
+} from "../../utils/featureAreas";
+import { isComingSoon, isPlusOpen } from "../../utils/openAreas";
 import {
   body,
   card,
@@ -152,24 +156,35 @@ export const AiConnectionPage: FC = () => (
         }
         data-testid="feature-hero"
         lead={AI_CONNECTION.lead}
-        note={AI_CONNECTION_ACCESS}
+        note={isPlusOpen() ? AI_CONNECTION_PLUS_ACCESS : AI_CONNECTION_ACCESS}
         title={AI_CONNECTION.h1}
         titleId="ai-connection-title"
         tones={AI_HERO_TONES}
       />
       <WhatYouSee />
       <Questions />
-      {/* Version 1 (coordinator, 20 November 2026): promises nothing about who is switched on. */}
+      {/* Version 1 (coordinator, 20 November 2026): promises nothing about who is switched on. Once
+          Flump Plus is open to everyone, Connect AI is part of it. */}
       <MarketingBand className={setupSection()} id="setup" title="How to get it" tone="card">
         <div className={prose}>
-          <p data-testid="mcp-how-to-get-it">
-            While Flump is being tested, Connect AI is switched on one account at a time.{" "}
-            <Link className={inlineLink()} to="/contact">
-              Ask us
-            </Link>{" "}
-            to switch it on for yours. Once it is on, create an access token in Settings and add
-            Flump to your AI assistant.
-          </p>
+          {isPlusOpen() ? (
+            <p data-testid="mcp-how-to-get-it">
+              Connect AI is part of Flump Plus.{" "}
+              <Link className={inlineLink()} to="/pricing">
+                See pricing
+              </Link>
+              . With Plus, create an access token in Settings and add Flump to your AI assistant.
+            </p>
+          ) : (
+            <p data-testid="mcp-how-to-get-it">
+              While Flump is being tested, Connect AI is switched on one account at a time.{" "}
+              <Link className={inlineLink()} to="/contact">
+                Ask us
+              </Link>{" "}
+              to switch it on for yours. Once it is on, create an access token in Settings and add
+              Flump to your AI assistant.
+            </p>
+          )}
         </div>
       </MarketingBand>
       <MarketingBand id="more-detail" title="More detail when you want it" tone="canvas">

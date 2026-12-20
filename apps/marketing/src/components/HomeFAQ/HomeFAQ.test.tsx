@@ -3,7 +3,7 @@ import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { GsapKit } from "../../motion/loadGsapKit";
-import { faqMoment, HOME_FAQS, HomeFAQ } from "./HomeFAQ";
+import { faqMoment, HOME_FAQS, HomeFAQ, homeFaqs } from "./HomeFAQ";
 
 /** The HTML element a query found, or a clear failure when it found none. */
 function htmlElement(found: EventTarget | null | undefined): HTMLElement {
@@ -184,5 +184,38 @@ describe("HomeFAQ with no JavaScript", () => {
     for (const faq of HOME_FAQS) {
       expect(html).toContain(`id="faq-answer-${faq.id}"`);
     }
+  });
+});
+
+describe("HomeFAQ pricing and AI answers", () => {
+  const answer = (faqs: ReturnType<typeof homeFaqs>, id: string) => {
+    const { container } = render(
+      <MemoryRouter>{faqs.find((faq) => faq.id === id)?.a}</MemoryRouter>,
+    );
+    return container.textContent;
+  };
+
+  it("names no price and says how testers get Connect AI until Flump Plus is open", () => {
+    const faqs = homeFaqs({ plusOpen: false, connectAiOpen: true });
+    expect(answer(faqs, "pricing")).toBe(
+      "Flump is free during the beta. A paid plan may come later and its price is not set.",
+    );
+    expect(answer(faqs, "ai")).toContain("switched on one account at a time");
+    expect(HOME_FAQS.find((faq) => faq.id === "pricing")?.a).toBe(
+      "Flump is free during the beta. A paid plan may come later and its price is not set.",
+    );
+  });
+
+  it("states the free plan's limits and Plus's prices once Plus is open", () => {
+    const faqs = homeFaqs({ plusOpen: true, connectAiOpen: true });
+    expect(answer(faqs, "pricing")).toBe(
+      "Yes. Flump is free to use, with up to 3 invoices a month and 20 receipts a tax year. Flump Plus costs £4.99 a month, £44.99 a year or £149 once and has no limit on them.",
+    );
+    expect(answer(faqs, "ai")).toContain("It is part of Flump Plus.");
+  });
+
+  it("does not tie Connect AI to Plus while Connect AI itself is not open", () => {
+    const faqs = homeFaqs({ plusOpen: true, connectAiOpen: false });
+    expect(answer(faqs, "ai")).not.toContain("Flump Plus");
   });
 });

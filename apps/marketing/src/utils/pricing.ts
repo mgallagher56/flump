@@ -1,34 +1,45 @@
-import { BUSINESS_DETAILS, formatPrice } from "@flump/business-details";
+import { BUSINESS_DETAILS, FREE_PLAN_LIMITS, formatPrice } from "@flump/business-details";
 
 /**
- * The single place the marketing site reads the paid-plan price from (E24-T4). The values live in
- * `packages/business-details` (owner runbook: docs/runbooks/business-details.md). While the price
- * is still a placeholder `status` is "not-set" and the page shows only `display` ("Price not
- * set"): never the placeholder figures, never an example price and never a billing toggle (E16
- * D10 b). Setting the price there flips `status` to "set", and `display` becomes the real monthly
- * price.
+ * The single place the marketing site reads Flump Plus prices and the free plan's limits from.
+ * The figures live in `packages/business-details` (owner runbook: docs/runbooks/business-details.md),
+ * which the web app's Plus page and the backend read too, and Stripe charges the same prices.
  *
- * Whether the paid card renders at all is decided at build time by `VITE_SHOW_PAID_PLAN`
- * (vite.config.ts): "false" in a public launch build (FLUMP_LAUNCH or ALLOW_INDEXING exactly
- * "true") while `status` is "not-set". PricingPage reads it inline so the bundler drops the card.
- * Unset (dev, tests) means shown.
+ * The site shows them only once Flump Plus is open to everyone (`isPlusOpen` in openAreas.ts): until
+ * then Plus cannot be bought, so the pricing page names no price at all.
  */
-type PricingStatus = "not-set" | "set";
 
-export interface Pricing {
-  status: PricingStatus;
-  /** The only price text the page may show for the paid plan. */
-  display: string;
+/** One Flump Plus option as the pricing page lists it. */
+export interface PlusPriceOption {
+  label: "Monthly" | "Annual" | "Lifetime";
+  /** The price with how often it is paid, such as "£149 once". */
+  price: string;
 }
 
-export const PRICE_NOT_SET = "Price not set";
-
-/** Builds the page's price text from business details. Exported for the guard tests. */
-export function pricingFrom(price: typeof BUSINESS_DETAILS.price): Pricing {
+/** Builds the options from business details. Exported for the tests. */
+export function plusPriceOptions(
+  price: typeof BUSINESS_DETAILS.price = BUSINESS_DETAILS.price,
+): ReadonlyArray<PlusPriceOption> {
   if (price.isPlaceholder) {
-    return { status: "not-set", display: PRICE_NOT_SET };
+    // A stand-in price is never shown: the page then lists Plus without prices.
+    return [];
   }
-  return { status: "set", display: `${formatPrice(price.value.monthly)} a month` };
+  return [
+    { label: "Monthly", price: `${formatPrice(price.value.monthly)} a month` },
+    { label: "Annual", price: `${formatPrice(price.value.annual)} a year` },
+    { label: "Lifetime", price: `${formatPrice(price.value.lifetime)} once` },
+  ];
 }
 
-export const PRICING: Pricing = pricingFrom(BUSINESS_DETAILS.price);
+export const PLUS_PRICE_OPTIONS = plusPriceOptions();
+
+/** The free plan's limits in words, as the page and the FAQ say them. */
+export const FREE_PLAN_LIMITS_PHRASE = `${FREE_PLAN_LIMITS.invoicesPerMonth} invoices a month and ${FREE_PLAN_LIMITS.receiptsPerTaxYear} receipts a tax year`;
+
+/** The three prices as one run of text ("... a month, ... a year or ... once"). */
+export function plusPricesSentence(options: ReadonlyArray<PlusPriceOption> = PLUS_PRICE_OPTIONS) {
+  const prices = options.map((option) => option.price);
+  return prices.length > 1
+    ? `${prices.slice(0, -1).join(", ")} or ${prices.at(-1) ?? ""}`
+    : (prices[0] ?? "");
+}

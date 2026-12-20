@@ -33,10 +33,9 @@ describe("BUSINESS_DETAILS", () => {
     expect(BUSINESS_DETAILS.registeredOffice.value).toBe(
       "Registered office address to be confirmed",
     );
-    expect(BUSINESS_DETAILS.price.value).toEqual({
-      monthly: 4.99,
-      annual: 49,
-      label: "Example figure only. No price is set.",
+    expect(BUSINESS_DETAILS.price).toEqual({
+      value: { monthly: 4.99, annual: 44.99, lifetime: 149 },
+      isPlaceholder: false,
     });
   });
 
@@ -93,15 +92,20 @@ describe("placeholderFields", () => {
   it("lists every placeholder with the strings that would leak into a build", () => {
     const keys = placeholderFields().map((f) => f.key);
     expect(keys).toContain("legalName");
-    expect(keys).toContain("price");
+    // The Flump Plus prices are real (owner, 11 December 2026).
+    expect(keys).not.toContain("price");
     expect(keys).not.toContain("tradingName");
-    expect(placeholderFields().find((f) => f.key === "price")?.strings).toEqual([
-      "Example figure only. No price is set.",
+  });
+  it("reports a stand-in price as its figures", () => {
+    const details = realDetails();
+    details.price = { ...details.price, isPlaceholder: true };
+    expect(placeholderFields(details)).toEqual([
+      { key: "price", strings: ["£4.99", "£44.99", "£149"] },
     ]);
   });
   it("reports a text field's own value as the text that would leak", () => {
     // Only the company number is still a stand-in here, so it is the one field listed, and the
-    // leaking text is its own value, not the price label.
+    // leaking text is its own value.
     const details = realDetails();
     details.companyNumber = { value: "12345678", isPlaceholder: true };
     expect(placeholderFields(details)).toEqual([{ key: "companyNumber", strings: ["12345678"] }]);

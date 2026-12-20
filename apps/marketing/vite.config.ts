@@ -3,16 +3,8 @@ import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import type { Plugin } from "vite-plus";
-import { BUSINESS_DETAILS } from "../../packages/business-details/src/index";
 import { MOTION_INIT_SCRIPT } from "../../packages/ui/src/hooks/motionScript";
 import { THEME_INIT_SCRIPT } from "../../packages/ui/src/hooks/themeScript";
-
-// A public launch is ALLOW_INDEXING or FLUMP_LAUNCH exactly "true" (packages/business-details).
-// Build-time constants so a launch build drops the placeholder price code (E24-T4).
-const isLaunch = process.env.ALLOW_INDEXING === "true" || process.env.FLUMP_LAUNCH === "true";
-
-// The paid plan card and billing toggle ship only outside a launch build, or once the price is set.
-const showPaidPlan = !isLaunch || !BUSINESS_DETAILS.price.isPlaceholder;
 
 // The pre-paint theme script is the same string the web app inlines (@repo/ui themeScript). The
 // site's own "Reduce motion" script runs in the same tag, so it shares the theme script's CSP nonce.
@@ -41,7 +33,6 @@ export default defineConfig(({ command }) => ({
     // Nor does it link to a tax rule's GOV.UK or legislation page, so the engine's rule sources
     // registry drops its URLs (RULE_SOURCE_LINKS_BUILT in figure-workings-switch.ts).
     "globalThis.__FLUMP_OMIT_RULE_SOURCE_LINKS__": "true",
-    "import.meta.env.VITE_SHOW_PAID_PLAN": JSON.stringify(showPaidPlan ? "true" : "false"),
     // The areas on for everyone, as a JSON literal (src/utils/openAreas.ts); null when not read.
     "globalThis.__FLUMP_OPEN_AREAS__": openAreasFor(command) || "null",
   },

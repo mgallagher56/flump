@@ -1,34 +1,33 @@
 // @vitest-environment node
-import { BUSINESS_DETAILS, formatPrice } from "@flump/business-details";
+import { BUSINESS_DETAILS } from "@flump/business-details";
 import { describe, expect, it } from "vite-plus/test";
-import { PRICE_NOT_SET, PRICING, pricingFrom } from "./pricing";
+import {
+  FREE_PLAN_LIMITS_PHRASE,
+  PLUS_PRICE_OPTIONS,
+  plusPriceOptions,
+  plusPricesSentence,
+} from "./pricing";
 
-describe("PRICING (E16 D10 b)", () => {
-  it("is not-set while the price is a placeholder", () => {
-    expect(PRICING.status).toBe(BUSINESS_DETAILS.price.isPlaceholder ? "not-set" : "set");
+describe("Flump Plus prices on the marketing site", () => {
+  it("lists the owner's prices from business details: monthly, annual, lifetime", () => {
+    expect(PLUS_PRICE_OPTIONS).toEqual([
+      { label: "Monthly", price: "£4.99 a month" },
+      { label: "Annual", price: "£44.99 a year" },
+      // £149 exactly: whole pounds, no ".00".
+      { label: "Lifetime", price: "£149 once" },
+    ]);
   });
 
-  it("shows only 'Price not set' for a placeholder price: no example figure or label", () => {
-    const placeholder = { ...BUSINESS_DETAILS.price, isPlaceholder: true };
-    const pricing = pricingFrom(placeholder);
-    expect(pricing).toEqual({ status: "not-set", display: PRICE_NOT_SET });
-    expect(pricing.display).not.toContain(formatPrice(placeholder.value.monthly));
-    expect(pricing.display).not.toContain(formatPrice(placeholder.value.annual));
-    expect(pricing.display).not.toMatch(/£|Example figure/);
-    expect(Object.keys(pricing).sort()).toEqual(["display", "status"]);
+  it("never shows a stand-in price", () => {
+    expect(plusPriceOptions({ ...BUSINESS_DETAILS.price, isPlaceholder: true })).toEqual([]);
+    expect(plusPricesSentence([])).toBe("");
   });
 
-  it("shows the real monthly price once one is set, with no annual billing option", () => {
-    const real = { isPlaceholder: false, value: { ...BUSINESS_DETAILS.price.value, monthly: 3 } };
-    expect(pricingFrom(real)).toEqual({ status: "set", display: `${formatPrice(3)} a month` });
-    expect(pricingFrom(real).display).not.toMatch(/year|annual/i);
+  it("says the prices as one run of text", () => {
+    expect(plusPricesSentence()).toBe("£4.99 a month, £44.99 a year or £149 once");
   });
 
-  it("never exposes the placeholder price figures to the page today", () => {
-    if (!BUSINESS_DETAILS.price.isPlaceholder) {
-      return;
-    }
-    expect(PRICING.display).toBe(PRICE_NOT_SET);
-    expect(JSON.stringify(PRICING)).not.toContain(String(BUSINESS_DETAILS.price.value.monthly));
+  it("states the free plan's limits from business details", () => {
+    expect(FREE_PLAN_LIMITS_PHRASE).toBe("3 invoices a month and 20 receipts a tax year");
   });
 });
