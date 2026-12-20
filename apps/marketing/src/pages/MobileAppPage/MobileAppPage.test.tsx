@@ -42,7 +42,7 @@ describe("MobileAppPage (feature review, 9 Dec 2026)", () => {
     const hrefs = within(main)
       .getAllByRole("link")
       .map((a) => a.getAttribute("href") ?? "");
-    expect(hrefs).toEqual(["https://app.example.test/login", "/preview"]);
+    expect(hrefs).toEqual(["https://app.example.test/login"]);
     expect(hrefs.join(" ")).not.toMatch(/apple\.com|play\.google/);
   });
 

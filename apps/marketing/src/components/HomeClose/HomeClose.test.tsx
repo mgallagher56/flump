@@ -22,16 +22,20 @@ describe("HomeClose", () => {
     expect(band.getAttribute("data-home-section-name")).toBe("Get started");
     expect(screen.getByRole("region", { name: "Ready to see where you stand?" })).toBe(band);
     const card = within(band).getByTestId("home-final-cta");
-    expect(within(card).getByText("Start with a few ballpark figures.")).toBeDefined();
+    expect(
+      within(card).getByText(
+        "Flump is invite-only while it is tested. Join the waitlist for a place.",
+      ),
+    ).toBeDefined();
   });
 
-  it("offers the interactive preview, then a quiet sign-in line for people with an invite link, and no invite request", () => {
+  it("offers Join the waitlist, then a quiet sign-in line for people with an invite link, and no invite request", () => {
     render(<HomeClose />);
     const card = screen.getByTestId("home-final-cta");
     const links = within(card).getAllByRole("link");
-    expect(links.map((a) => a.textContent)).toEqual(["Interactive preview", "Sign in"]);
-    const preview = within(card).getByRole("link", { name: "Interactive preview" });
-    expect(preview.getAttribute("href")).toBe("/preview");
+    expect(links.map((a) => a.textContent)).toEqual(["Join the waitlist", "Sign in"]);
+    const preview = within(card).getByRole("link", { name: "Join the waitlist" });
+    expect(preview.getAttribute("href")).toMatch(/\/login$/);
     expect(preview.getAttribute("data-variant")).toBe("primary");
     const line = within(card).getByTestId("invite-sign-in");
     expect(line.textContent).toBe("Have an invite link? Sign in.");

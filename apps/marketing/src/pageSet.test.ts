@@ -14,7 +14,6 @@ describe("pageForPath", () => {
       ["/features/savings-and-pension", "AreaPage"],
       ["/features/debt-and-borrowing", "AreaPage"],
       ["/features/ai-connection", "AiConnectionPage"],
-      ["/preview", "PreviewPage"],
       ["/pricing", "PricingPage"],
       ["/security", "SecurityPage"],
       ["/mobile-app", "MobileAppPage"],

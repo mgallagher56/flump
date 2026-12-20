@@ -129,9 +129,9 @@ describe("Tools Routes", () => {
     expect(screen.getAllByText(entry.description)).toHaveLength(1);
     expect(calculator.contains(screen.getByText(entry.description))).toBe(false);
     expect(within(calculator).queryAllByRole("heading", { level: 1 })).toHaveLength(0);
-    // Invite links are shared by hand (owner, 28 Nov 2026), so the tool's one button opens the
-    // interactive preview and nothing asks for an invite.
-    expect(within(calculator).getByRole("button", { name: /Interactive preview/ })).toBeDefined();
+    // The tool's one button is the marketing site's one call to action, Join the waitlist (owner,
+    // 20 Dec 2026), and nothing asks for an invite.
+    expect(within(calculator).getByRole("button", { name: /Join the waitlist/ })).toBeDefined();
     expect(within(calculator).queryByText(/request an invite/i)).toBeNull();
     expect(calculator.hasAttribute("aria-describedby")).toBe(false);
 
@@ -192,8 +192,9 @@ describe("Tools Routes", () => {
 
     expect(res.tool).toBeDefined();
     expect(res.tool.slug).toBe("uk-100k-tax-trap-calculator");
-    // The button goes to the marketing site's interactive preview, not an invite request.
-    expect(res.previewHref).toMatch(/^https?:\/\/[^/]+\/preview$/);
+    // The button goes to the waitlist on the sign-in page, not an invite request or the dropped
+    // interactive preview.
+    expect(res).not.toHaveProperty("previewHref");
     expect(res).not.toHaveProperty("inviteHref");
 
     await expect(

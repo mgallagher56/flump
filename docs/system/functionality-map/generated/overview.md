@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 87 | Sections: 569 | Excluded routes: 24
+Mapped pages: 86 | Sections: 560 | Excluded routes: 24
 
 ## web
 
@@ -596,7 +596,7 @@ Mapped pages: 87 | Sections: 569 | Excluded routes: 24
 ### feature-detail: The area's own title, such as Accounts and net worth | Flump
 
 - Route: `/features/:area` (auth: `public`, file: `apps/marketing/src/pages/AreaPage/AreaPage.tsx`)
-- Purpose: One template for the five money area pages, each a fixed route from MONEY_AREAS in apps/marketing/src/utils/featureAreas.ts (/features/accounts, /features/budget, /features/pay, /features/savings-and-pension and /features/debt-and-borrowing). The hero with Interactive preview (to the matching /preview section, or on Income to the page's own pay rise tool), What you see (three facts beside the area's journey sample, plus the debt help line on Debt and borrowing), a sample-figures frame on every area but Income, the Retirement plan section with the MoneyHelper line on Savings and retirement, More detail, the five area pills (each other area's pill a link with an arrow, the current one marked You are here), short-form calculators on Income (pay rise) and Debt and borrowing (debt payoff order, mortgage overpayment or ISA) where nothing is saved, and the close. An area not open to everyone yet (rollout flags, read at build from GET /features/public by apps/marketing/server/openAreas.ts) carries a "Coming soon" tag in its hero and its pill.
+- Purpose: One template for the five money area pages, each a fixed route from MONEY_AREAS in apps/marketing/src/utils/featureAreas.ts (/features/accounts, /features/budget, /features/pay, /features/savings-and-pension and /features/debt-and-borrowing). The hero with Join the waitlist (to the web app's sign-in page, which has the waitlist; the interactive preview page was dropped on 20 Dec 2026), What you see (three facts beside the area's journey sample, plus the debt help line on Debt and borrowing), a sample-figures frame on every area but Income, the Retirement plan section with the MoneyHelper line on Savings and retirement, More detail, the five area pills (each other area's pill a link with an arrow, the current one marked You are here), short-form calculators on Pay (pay rise) and Debt and borrowing (debt payoff order, mortgage overpayment or ISA) where nothing is saved, and the close. An area not open to everyone yet (rollout flags, read at build from GET /features/public by apps/marketing/server/openAreas.ts) carries a "Coming soon" tag in its hero and its pill.
 
 | Section        | Component                                                     | Facts read | Figures |
 | -------------- | ------------------------------------------------------------- | ---------- | ------- |
@@ -627,7 +627,7 @@ Mapped pages: 87 | Sections: 569 | Excluded routes: 24
 ### home: Flump: finance without the fog
 
 - Route: `/` (auth: `public`, file: `apps/marketing/src/pages/HomePage/HomePage.tsx`)
-- Purpose: Show the Flump name and tagline first, with the App Store and Google Play badges (coming soon, not links) under the hero's button, introduce Flump's five money areas and Connect AI, walk through them in the scroll journey (in the order money moves, Income, Budget, Debt and borrowing, Savings and retirement, Accounts, then the picture, the Home summary of net worth, left over each month, breathing room and what you owe, the figures the app's Home shows), with the See the five areas link gliding to the areas, take visitors from the hero's call to action to the four Start in minutes steps, where they try their own ballpark figures and see net worth, left over each month and breathing room (nothing saved or sent), show the mobile app coming to Android and iOS, read the FAQ (whose pricing answer names Flump Plus, its prices and the free plan's limits only once the plus rollout area is on for everyone), and open the interactive preview or sign in with an invite link.
+- Purpose: Show the Flump name and tagline first, with the App Store and Google Play badges (coming soon, not links) under the hero's button, introduce Flump's five money areas and Connect AI, walk through them in the scroll journey (in the order money moves, Income, Budget, Debt and borrowing, Savings and retirement, Accounts, then the picture, the Home summary of net worth, left over each month, breathing room and what you owe, the figures the app's Home shows), with the See the five areas link gliding to the areas, take visitors from the hero's call to action to the four Start in minutes steps, where they try their own ballpark figures and see net worth, left over each month and breathing room (nothing saved or sent), show the mobile app coming to Android and iOS, read the FAQ (whose pricing answer names Flump Plus, its prices and the free plan's limits only once the plus rollout area is on for everyone), and join the waitlist or sign in with an invite link.
 
 | Section            | Component                                                             | Facts read | Figures |
 | ------------------ | --------------------------------------------------------------------- | ---------- | ------- |
@@ -669,27 +669,10 @@ Mapped pages: 87 | Sections: 569 | Excluded routes: 24
 | `not-found-card` | `apps/marketing/src/pages/NotFoundPage/NotFoundPage.tsx` | -          | -       |
 | `site-footer`    | `apps/marketing/src/components/Footer/Footer.tsx`        | -          | -       |
 
-### preview: Interactive preview | Flump
-
-- Route: `/preview` (auth: `public`, file: `apps/marketing/src/pages/PreviewPage/PreviewPage.tsx`)
-- Purpose: Let visitors explore five interactive sample previews (the Dashboard picture, the Monthly check-in, Breathing room, Savings and retirement, and Debt and borrowing) worked out by the finance engine over static renter and homeowner sample households, with one household switch for all of them, a link from each to its area page, and a close that offers sign-in for people with an invite link.
-
-| Section                   | Component                                                   | Facts read | Figures |
-| ------------------------- | ----------------------------------------------------------- | ---------- | ------- |
-| `site-header`             | `apps/marketing/src/components/Header/Header.tsx`           | -          | -       |
-| `hero`                    | `apps/marketing/src/components/HeroBand/HeroBand.tsx`       | -          | -       |
-| `dashboard-preview`       | `apps/marketing/src/pages/PreviewPage/PreviewPage.tsx`      | -          | -       |
-| `checkin-preview`         | `apps/marketing/src/pages/PreviewPage/PreviewPage.tsx`      | -          | -       |
-| `breathing-room-preview`  | `apps/marketing/src/pages/PreviewPage/PreviewPage.tsx`      | -          | -       |
-| `savings-pension-preview` | `apps/marketing/src/pages/PreviewPage/PreviewPage.tsx`      | -          | -       |
-| `debt-borrowing-preview`  | `apps/marketing/src/pages/PreviewPage/PreviewPage.tsx`      | -          | -       |
-| `final-cta`               | `apps/marketing/src/components/TicketClose/TicketClose.tsx` | -          | -       |
-| `site-footer`             | `apps/marketing/src/components/Footer/Footer.tsx`           | -          | -       |
-
 ### pricing: Pricing | Flump
 
 - Route: `/pricing` (auth: `public`, file: `apps/marketing/src/pages/PricingPage/PricingPage.tsx`)
-- Purpose: Show the plans. Until the plus rollout area is on for everyone (read from the public open-areas list at build), one plan, free during the beta, with no price named. Once it is, the free plan Flump (its areas plus the limit of 3 invoices a month and 20 receipts a tax year) and Flump Plus (everything in Flump, Connect AI while its area is open, no invoice or receipt limits) with its three prices, the key terms in brief and where to upgrade. Prices and limits come from packages/business-details. The free plan card offers the interactive preview and the invite sign-in line.
+- Purpose: Show the plans. Until the plus rollout area is on for everyone (read from the public open-areas list at build), one plan, free during the beta, with no price named. Once it is, the free plan Flump (its areas plus the limit of 3 invoices a month and 20 receipts a tax year) and Flump Plus (everything in Flump, Connect AI while its area is open, no invoice or receipt limits) with its three prices, the key terms in brief and where to upgrade. Prices and limits come from packages/business-details. The free plan card offers Join the waitlist and the invite sign-in line.
 
 | Section       | Component                                              | Facts read | Figures |
 | ------------- | ------------------------------------------------------ | ---------- | ------- |

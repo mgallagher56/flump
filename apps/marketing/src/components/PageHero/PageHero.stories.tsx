@@ -20,7 +20,6 @@ const meta: Meta<typeof PageHero> = {
     label: "Pay",
     title: "Take-home pay and Self Assessment",
     lead: "Your take-home pay, and an estimate of what a change would do to it.",
-    previewHref: "/preview",
     tones: ["teal", "rose", "sky", "violet"],
   },
 };
@@ -33,7 +32,7 @@ const assertHero: Story["play"] = async ({ canvasElement }) => {
   await expect(
     canvas.getByRole("heading", { level: 1, name: "Take-home pay and Self Assessment" }),
   ).toBeVisible();
-  await expect(canvas.getByRole("link", { name: "Interactive preview" })).toBeVisible();
+  await expect(canvas.getByRole("link", { name: "Join the waitlist" })).toBeVisible();
   await expect(canvas.queryByRole("link", { name: /request an invite/i })).toBeNull();
 };
 

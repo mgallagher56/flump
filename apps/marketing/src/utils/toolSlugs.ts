@@ -11,7 +11,6 @@ export const STATIC_PATHS: ReadonlyArray<string> = [
   "/",
   FEATURES_INDEX.path,
   ...FEATURES.map((feature) => feature.path),
-  "/preview",
   "/pricing",
   "/security",
   MOBILE_APP.path,

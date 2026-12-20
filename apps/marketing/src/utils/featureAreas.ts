@@ -35,8 +35,6 @@ export interface Feature {
   /** "More detail when you want it": deeper tools in the area. */
   depth: ReadonlyArray<string>;
   sample: FeatureSample;
-  /** Where the hero's "Interactive preview" button goes: the part of the preview, or of the page, that shows this area. */
-  previewHref?: string;
   meta: { title: string; description: string };
 }
 
@@ -66,7 +64,6 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
       "Changes by account",
     ],
     sample: "dashboard",
-    previewHref: "/preview",
     meta: {
       title: "Accounts and net worth | Flump",
       description:
@@ -92,7 +89,6 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
       "Link your housing cost to your saved details",
     ],
     sample: "breathing-room",
-    previewHref: "/preview#preview-section-breathing-room-title",
     meta: {
       title: "Budget and breathing room | Flump",
       description:
@@ -118,8 +114,6 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
       "Compare one tax year with another",
     ],
     sample: "none",
-    // Income has no preview sample: its button opens the page's own pay rise tool.
-    previewHref: "#try-it-title",
     meta: {
       title: "Income: take-home pay and Self Assessment | Flump",
       description:
@@ -145,7 +139,6 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
       "Investment returns",
     ],
     sample: "savings-pension",
-    previewHref: "/preview#preview-section-savings-pension-title",
     meta: {
       title: "Savings and retirement | Flump",
       description:
@@ -171,7 +164,6 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
       "Loan to value (LTV) milestones",
     ],
     sample: "debt-borrowing",
-    previewHref: "/preview#preview-section-debt-borrowing-title",
     meta: {
       title: "Debt and borrowing: cards, loans and mortgage | Flump",
       description:

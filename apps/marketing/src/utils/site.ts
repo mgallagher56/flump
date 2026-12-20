@@ -58,3 +58,13 @@ export function signInHref(appUrl: string = getAppUrl()): string {
 export function waitlistHref(appUrl: string = getAppUrl()): string {
   return signInHref(appUrl);
 }
+
+/** The words of every waitlist button. */
+export const WAITLIST_LABEL = "Join the waitlist";
+
+/**
+ * The line under a close's question, beside "Join the waitlist": the page's one ask since the
+ * interactive preview page was dropped (owner, 20 Dec 2026).
+ */
+export const WAITLIST_LINE =
+  "Flump is invite-only while it is tested. Join the waitlist for a place.";

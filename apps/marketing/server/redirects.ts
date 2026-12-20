@@ -29,6 +29,8 @@ const toolRedirects = (appUrl: string) =>
  */
 export const redirectTable = (appUrl: string): ReadonlyArray<readonly [string, string]> => [
   ["/mcp", AI_CONNECTION.path],
+  // The interactive preview page was dropped for Join the waitlist (owner, 20 Dec 2026).
+  ["/preview", "/"],
   ["/tools", `${appUrl}/tools`],
   ...toolRedirects(appUrl),
   // The money guides live in the web app too, so a marketing address for one lands on it.

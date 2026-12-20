@@ -84,7 +84,6 @@ export const VISUAL_ROUTES: ReadonlyArray<VisualRoute> = [
   marketing("feature-debt-and-borrowing", "/features/debt-and-borrowing"),
   marketing("feature-savings-and-pension", "/features/savings-and-pension"),
   marketing("feature-budget", "/features/budget"),
-  marketing("preview", "/preview"),
   marketing("security", "/security"),
   marketing("contact", "/contact"),
   { ...marketing("not-found", "/not-a-page"), expectedStatus: 404 },

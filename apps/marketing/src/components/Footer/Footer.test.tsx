@@ -86,11 +86,10 @@ describe("Footer", () => {
     expect(screen.getByRole("heading", { name: "Product" })).toBeDefined();
   });
 
-  it("links to the interactive preview once and never to /sandbox, which now goes to sign-up", () => {
+  it("links to no interactive preview (dropped, 20 Dec 2026) and never to /sandbox", () => {
     const { container } = renderFooter();
-    const previews = screen.getAllByRole("link", { name: "Interactive preview" });
-    expect(previews).toHaveLength(1);
-    expect(previews[0]?.getAttribute("href")).toBe("/preview");
+    expect(screen.queryByRole("link", { name: /preview/i })).toBeNull();
+    expect(container.querySelector('a[href^="/preview"]')).toBeNull();
     expect(container.querySelector('a[href*="/sandbox"]')).toBeNull();
     expect(screen.queryByRole("link", { name: /sample data/i })).toBeNull();
   });

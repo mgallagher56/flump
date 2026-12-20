@@ -85,7 +85,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
           "It also shows when your monthly check-in is due.",
         ],
         app: { page: "dashboard" },
-        more: { href: "/preview#preview-section-dashboard-title", page: "Interactive preview" },
+        more: areaLink("accounts", "see-it"),
       },
       {
         id: "choose-sections",
@@ -134,7 +134,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
           "Afterwards you see a brief summary of the month. You choose the day it is due.",
         ],
         app: { page: "accounts", section: "check-in-sheet" },
-        more: { href: "/preview#preview-section-checkin-title", page: "Interactive preview" },
+        more: areaLink("accounts", "what-you-see"),
       },
       {
         id: "net-worth-history",

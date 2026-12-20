@@ -47,9 +47,6 @@ const chunks = {
   AiConnectionPage: pageChunk(() =>
     import("./pages/AiConnectionPage/AiConnectionPage").then((m) => m.AiConnectionPage),
   ),
-  PreviewPage: pageChunk(() =>
-    import("./pages/PreviewPage/PreviewPage").then((m) => m.PreviewPage),
-  ),
   PricingPage: pageChunk(() =>
     import("./pages/PricingPage/PricingPage").then((m) => m.PricingPage),
   ),
@@ -83,7 +80,6 @@ export const lazyPages: PageSet = {
   FeaturesIndexPage: () => <ChunkPage chunk={chunks.FeaturesIndexPage} props={{}} />,
   AreaPage: (props) => <ChunkPage chunk={chunks.AreaPage} props={props} />,
   AiConnectionPage: () => <ChunkPage chunk={chunks.AiConnectionPage} props={{}} />,
-  PreviewPage: () => <ChunkPage chunk={chunks.PreviewPage} props={{}} />,
   PricingPage: () => <ChunkPage chunk={chunks.PricingPage} props={{}} />,
   SecurityPage: () => <ChunkPage chunk={chunks.SecurityPage} props={{}} />,
   MobileAppPage: () => <ChunkPage chunk={chunks.MobileAppPage} props={{}} />,

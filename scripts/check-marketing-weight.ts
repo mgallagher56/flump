@@ -317,12 +317,11 @@ export function chunksShared(dir: string, page: string, shared: string, marker: 
 export const THREE_MARKER = "WebGLRenderer";
 
 /**
- * The pages with no live scene (OTHER-PAGES-PLAN section 4: preview, pricing, security, contact
+ * The pages with no live scene (OTHER-PAGES-PLAN section 4: pricing, security, contact
  * and not found at scene level S0, the mobile app page, and the four legal pages): three.js must never be reachable
  * from them, not even later by dynamic import.
  */
 export const NO_SCENE_PAGES = [
-  "PreviewPage",
   "PricingPage",
   "SecurityPage",
   "MobileAppPage",
@@ -447,10 +446,11 @@ if (import.meta.main) {
   }
   // The finance engine stays out of the chunks every page loads (the Header reads the session
   // cookie from @flump/finance-engine/session-presence, not the package root). A positive control
-  // first: the preview page, which runs the engine, must hold the marker.
-  const engine = reachableHolding(resolve(dir), "PreviewPage", ENGINE_MARKER);
+  // first: the home page, whose hero and samples run the engine, must hold the marker (the preview
+  // page, the control until 20 Dec 2026, was dropped).
+  const engine = reachableHolding(resolve(dir), "HomePage", ENGINE_MARKER);
   console.log(
-    `${engine.length > 0 ? "ok  " : "FAIL"} PreviewPage reaches the finance engine through the marker ${ENGINE_MARKER}: ${engine.join(", ") || "none found"}`,
+    `${engine.length > 0 ? "ok  " : "FAIL"} HomePage reaches the finance engine through the marker ${ENGINE_MARKER}: ${engine.join(", ") || "none found"}`,
   );
   if (engine.length === 0) {
     over.push(`the engine marker ${ENGINE_MARKER} is in no chunk`);

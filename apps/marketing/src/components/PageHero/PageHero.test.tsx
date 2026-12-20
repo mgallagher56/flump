@@ -8,7 +8,6 @@ const hero = (props: Partial<Parameters<typeof PageHero>[0]> = {}) => (
     data-testid="hero"
     label="Pay"
     lead="Your take-home pay, and an estimate of what a change would do to it."
-    previewHref="/preview#preview-section-pay"
     title="Take-home pay and Self Assessment"
     titleId="pay-title"
     tones={["teal", "rose", "sky", "violet"]}
@@ -22,20 +21,16 @@ describe("PageHero", () => {
     const band = screen.getByRole("region", { name: "Take-home pay and Self Assessment" });
     expect(within(band).getByText("Pay", { selector: "p" })).toBeDefined();
     const links = within(band).getAllByRole("link");
-    expect(links.map((a) => a.textContent)).toEqual(["Interactive preview"]);
-    expect(links[0]?.getAttribute("href")).toBe("/preview#preview-section-pay");
+    // The waitlist, the site's one ask since the interactive preview page was dropped (20 Dec 2026).
+    expect(links.map((a) => a.textContent)).toEqual(["Join the waitlist"]);
+    expect(links[0]?.getAttribute("href")).toMatch(/\/login$/);
     expect(links[0]?.getAttribute("data-variant")).toBe("primary");
     expect(within(band).queryByText(/request an invite/i)).toBeNull();
   });
 
-  it("leaves out a label that only repeats the title, and sends the preview to its top when given no section", () => {
-    render(
-      hero({ label: "Debt and borrowing", title: "Debt and borrowing", previewHref: undefined }),
-    );
+  it("leaves out a label that only repeats the title", () => {
+    render(hero({ label: "Debt and borrowing", title: "Debt and borrowing" }));
     expect(screen.queryByText("Debt and borrowing", { selector: "p" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Interactive preview" }).getAttribute("href")).toBe(
-      "/preview",
-    );
   });
 
   it("server-renders four still orbs in the given colours, biggest first, behind the copy (MK1, MK11)", () => {

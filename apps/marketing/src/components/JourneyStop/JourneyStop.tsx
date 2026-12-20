@@ -6,6 +6,7 @@ import type { GsapKit } from "../../motion/loadGsapKit";
 import { leaveSeconds, pairArrive, pairLeave, sampleArrive } from "../../motion/moments/arrive";
 import { STOP_ARRIVE_EVENT } from "../../motion/moveToSection";
 import { useGsapMoment } from "../../motion/useGsapMoment";
+import { WAITLIST_LABEL, waitlistHref } from "../../utils/site";
 import { settleCounts } from "../CountUpFigure/countUpMoment";
 import { settleDrawnCharts } from "../DrawnLineChart/drawChartMoment";
 import { OrbDot } from "../GlassOrb/GlassOrb";
@@ -97,7 +98,7 @@ function setUpScrollingStop(kit: GsapKit, root: HTMLElement): () => void {
 /** The page's call to action, lit as the hero's (prototype 11's `LitCtas`), closing the journey. */
 const StopCtas: FC = () => (
   <div className={s.ctas}>
-    <LitCtas />
+    <LitCtas href={waitlistHref()} label={WAITLIST_LABEL} />
   </div>
 );
 

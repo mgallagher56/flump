@@ -1,6 +1,5 @@
 import { useRef } from "react";
 import type { FC } from "react";
-import { Link } from "react-router-dom";
 import { AppPhone } from "../../components/AppPhone/AppPhone";
 import { Footer } from "../../components/Footer/Footer";
 import { GlassOrb } from "../../components/GlassOrb/GlassOrb";
@@ -24,7 +23,6 @@ import {
   factCard,
   factList,
   factOrb,
-  link,
   mainContent,
   split,
   splitPhone,
@@ -97,12 +95,7 @@ export const MobileAppPage: FC = () => (
             Until the app is out
           </h2>
           <p className={closeText}>
-            Flump works in your phone&apos;s web browser today, with the same five areas. See it
-            with sample figures in the{" "}
-            <Link className={link} to="/preview">
-              interactive preview
-            </Link>
-            .
+            Flump works in your phone&apos;s web browser today, with the same five areas.
           </p>
         </SoftCard>
       </MarketingBand>

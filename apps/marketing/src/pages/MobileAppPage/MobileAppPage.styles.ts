@@ -55,12 +55,3 @@ export const closeText = css({
   color: "text.secondary",
   margin: 0,
 });
-
-export const link = css({
-  color: "primary",
-  fontWeight: "semibold",
-  textDecoration: "underline",
-  textUnderlineOffset: "3px",
-  _hover: { color: "primary.emphasis" },
-  _focusVisible: { outline: "2px solid", outlineColor: "border.focusRing", outlineOffset: "2px" },
-});

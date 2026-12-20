@@ -2,7 +2,7 @@ import { Button } from "@repo/ui";
 import type { FC } from "react";
 import { APP_STORES, MOBILE_APP } from "../../utils/mobileApp";
 import type { AppStoreKey } from "../../utils/mobileApp";
-import { waitlistHref } from "../../utils/site";
+import { WAITLIST_LABEL, waitlistHref } from "../../utils/site";
 import appStoreBadge from "./app-store-badge.svg";
 import googlePlayBadge from "./google-play-badge.png";
 import { availability, badge, badgeImage, badgeList, badgeRow, root } from "./StoreBadges.styles";
@@ -62,7 +62,7 @@ export const StoreBadges: FC<StoreBadgesProps> = ({
       </ul>
       {waitlist && size === "full" && (
         <Button asChild size="lg" variant="primary">
-          <a href={waitlistHref()}>Join the waitlist</a>
+          <a href={waitlistHref()}>{WAITLIST_LABEL}</a>
         </Button>
       )}
     </div>

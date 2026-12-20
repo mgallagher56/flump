@@ -3,6 +3,7 @@ import { useRef } from "react";
 import type { FC, ReactNode } from "react";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
+import { WAITLIST_LABEL, WAITLIST_LINE, waitlistHref } from "../../utils/site";
 import { CloseStack, STACK_SCATTER } from "../CloseStack/CloseStack";
 import { InviteSignIn } from "../InviteSignIn/InviteSignIn";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
@@ -58,9 +59,9 @@ export interface HomeCloseProps {
 /**
  * The home page's close (ROLLOUT-PLAN M1, from prototype 11): calm, on the canvas band as the
  * prototype's, with no dark band. Prototype 10's gathered stack of the hero's pieces (owner,
- * 28 Nov 2026), the question, one line, "Interactive preview" and under it the quiet sign-in line
- * for people with an invite link (invites are shared by hand, owner, 28 Nov 2026). The shared
- * `ClosingCta` stays as it is for the preview page.
+ * 28 Nov 2026), the question, one line, "Join the waitlist" (owner, 20 Dec 2026: the interactive
+ * preview page was dropped) and under it the quiet sign-in line for people with an invite link
+ * (invites are shared by hand, owner, 28 Nov 2026).
  */
 export const HomeClose: FC<HomeCloseProps> = ({ picture = <CloseStack /> }) => {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -89,9 +90,9 @@ export const HomeClose: FC<HomeCloseProps> = ({ picture = <CloseStack /> }) => {
             <h2 className={closeTitle} id={TITLE_ID}>
               Ready to see where you stand?
             </h2>
-            <p className={closeText}>Start with a few ballpark figures.</p>
+            <p className={closeText}>{WAITLIST_LINE}</p>
             <Button asChild size="lg" variant="primary">
-              <a href="/preview">Interactive preview</a>
+              <a href={waitlistHref()}>{WAITLIST_LABEL}</a>
             </Button>
             <InviteSignIn />
           </div>
