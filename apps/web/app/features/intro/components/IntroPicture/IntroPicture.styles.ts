@@ -7,7 +7,18 @@ import { sva } from "@repo/ui/styled-system/css";
  * the final frame shows, since the animation only runs under `_motionSafe`.
  */
 export const introPictureRecipe = sva({
-  slots: ["root", "scene", "tipRow", "arrow", "arrowPath", "note", "toast", "toastText", "tiles"],
+  slots: [
+    "root",
+    "scene",
+    "frame",
+    "tipRow",
+    "arrow",
+    "arrowPath",
+    "note",
+    "toast",
+    "toastText",
+    "tiles",
+  ],
   base: {
     root: {
       position: "relative",
@@ -19,23 +30,25 @@ export const introPictureRecipe = sva({
       marginInline: "auto",
     },
     scene: { width: "100%", display: "flex", justifyContent: "center" },
-    // The note sits under the scene's foot, the arrow rising into the scene to point at its total.
+    // The scene's own box (DocumentIllustration size xl), so the arrow laid over it shares its grid.
+    frame: { position: "relative", width: "100%", minWidth: "280px", maxWidth: "400px" },
+    // The note sits under the scene's foot, at its right where every key figure is; the arrow rises
+    // from it to the figure the scene names as its focus.
     tipRow: {
       display: "flex",
       flexDirection: "column",
       alignItems: "flex-end",
       alignSelf: "stretch",
-      // Pulls the arrow up over the foot of the picture, as drawn.
-      marginTop: "-8",
-      paddingInlineEnd: { base: "4", sm: "8" },
+      paddingInlineEnd: { base: "2", sm: "8" },
     },
     arrow: {
-      width: "10",
-      height: "10",
-      marginInlineEnd: { base: "16", sm: "20" },
+      position: "absolute",
+      inset: 0,
+      width: "100%",
+      height: "100%",
       overflow: "visible",
       color: "primary",
-      flex: "none",
+      pointerEvents: "none",
     },
     arrowPath: {
       fill: "none",
@@ -55,7 +68,7 @@ export const introPictureRecipe = sva({
     },
     note: {
       maxWidth: "52",
-      marginTop: "1",
+      marginTop: "3",
       paddingBlock: "2.5",
       paddingInline: "3.5",
       borderRadius: "lg",

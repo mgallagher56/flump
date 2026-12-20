@@ -174,6 +174,7 @@ export {
   type DocumentOrbAccent,
   type DocumentPicture,
   type DocumentPiece,
+  type DocumentPoint,
   type DocumentShape,
   type DocumentSurface,
   documentAppIds,
@@ -185,6 +186,7 @@ export {
   documentSceneIds,
   documentScenes,
   EXAMPLE_TAG,
+  pointOnPiece,
   tornEdgePath,
   walkDocument,
 } from "./primitives/Illustration/Illustration.documents";
