@@ -442,11 +442,11 @@ const all = (n: number) => ({ lower: n, middle: n, higher: n });
  * with a State Pension of `statePensionGbp` a year from 67, born in 1980, so their income is the
  * State Pension alone. Under the £12,570 personal allowance it carries no income tax.
  */
-const estimate = (statePensionGbp: number) =>
+const estimate = (statePensionGbp: number, birthYear = 1980) =>
   computeRetirementPlan(
     retirementArgsFromRows(
       {
-        userProfile: { birthYear: 1980 },
+        userProfile: { birthYear },
         accounts: [],
         budgetEntries: [],
         retirementPlan: {
@@ -610,14 +610,42 @@ describe("HouseholdService retirement for two (E34 C6)", () => {
         [dataSource.manager, OTHER, NOW],
       ]);
       // By hand: a £10,000.00 State Pension under the personal allowance, no pots: £10,000.00.
+      // Born 1980, 46 now: retiring at 67 is ahead, so that age is sent.
       expect(body.members).toEqual([
         {
           addedBy: "other",
-          fromAge: 67,
+          retirementAge: 67,
+          alreadyRetired: false,
           yearlyIncomeAfterTaxGbp: { lower: 10_000, middle: 10_000, higher: 10_000 },
+          includesStatePension: true,
           statePensionYearlyGbp: 10_000,
         },
       ]);
+    });
+
+    it("a member already retired is sent with no age, and the combined block has none", async () => {
+      vi.mocked(computeMemberRetirement).mockImplementation(async (_m, userId) =>
+        userId === VIEWER ? estimate(10_000) : estimate(8000, 1958),
+      );
+      const { service } = serviceWith(sources(null, [VIEWER, OTHER]));
+      const body = HouseholdRetirementResponse.parse(await service.retirement(VIEWER, NOW));
+      // By hand: born 1958, 2026 - 1958 = 68 now, saved retirement at 67 has passed: no age (not
+      // 67, not 68). When you retire in 21 years they are 89, inside their plan to 90; their income
+      // then is the State Pension alone, £8,000.00, under the personal allowance.
+      expect(body.members[1]).toEqual({
+        addedBy: "other",
+        retirementAge: null,
+        alreadyRetired: true,
+        yearlyIncomeAfterTaxGbp: all(8000),
+        includesStatePension: true,
+        statePensionYearlyGbp: 8000,
+      });
+      // By hand: £10,000.00 + £8,000.00 = £18,000.00, the sum of the two cards.
+      expect(body.combined).toEqual({
+        fromLaterRetirement: true,
+        yearlyIncomeAfterTaxGbp: all(18_000),
+      });
+      expect(JSON.stringify(body)).not.toMatch(/\b(68|89)\b/);
     });
 
     it("a sharer with no estimate reads the same as a member who does not share (G3)", async () => {

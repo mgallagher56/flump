@@ -1,8 +1,4 @@
-import type {
-  HouseholdRetirementAge,
-  HouseholdRetirementBand,
-  HouseholdRetirementMember,
-} from "@flump/api-contract";
+import type { HouseholdRetirementBand, HouseholdRetirementMember } from "@flump/api-contract";
 import { Calendar, ClipboardList, Users } from "@flump/icons/web";
 import {
   Button,
@@ -25,6 +21,7 @@ import {
   caseValue,
   combinedCell,
   combinedHeaderCell,
+  combinedRowHeaderCell,
   combinedTable,
   fieldGroup,
   fieldLabel,
@@ -70,23 +67,21 @@ const memberDisplayName = (
   otherName: string | null,
 ): string => (addedBy === "you" ? "You" : (otherName ?? "The other person"));
 
-const formatCombinedStartLine = (
-  ages: ReadonlyArray<HouseholdRetirementAge>,
-  otherName: string | null,
-): string => {
-  if (ages.length === 0) {
-    return "Estimate of yearly income after tax in today's prices.";
-  }
-  if (ages.length === 1) {
-    return `Estimate of yearly income after tax in today's prices, from age ${ages[0].age}.`;
-  }
-  const parts = ages.map((entry) =>
-    entry.addedBy === "you"
-      ? `age ${entry.age} for you`
-      : `age ${entry.age} for ${otherName ?? "the other person"}`,
-  );
-  return `Estimate of yearly income after tax in today's prices, from ${parts.join(" and ")}.`;
+const memberIncomeBasisLine = (member: HouseholdRetirementMember): string => {
+  const whose = member.addedBy === "you" ? "your" : "their";
+  const statePensionPart = member.includesStatePension
+    ? `Includes ${whose} State Pension.`
+    : `Does not include ${whose} State Pension.`;
+  return `Yearly income after tax once both of you have retired. ${statePensionPart}`;
 };
+
+const memberPlanEndedLine = (addedBy: HouseholdRetirementMember["addedBy"]): string =>
+  addedBy === "you"
+    ? "Your plan has ended by the time both of you have retired."
+    : "Their plan has ended by the time both of you have retired.";
+
+const COMBINED_START_LINE =
+  "Estimate of yearly income after tax in today's prices, once everyone shown has retired.";
 
 const renderDifference = (differenceGbp: number) => {
   if (differenceGbp === 0) {
@@ -235,24 +230,29 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
                 >
                   <div className={memberHeader()}>
                     <h3 className={memberTitle()}>{name}</h3>
-                    <p className={memberAge()}>From age {member.fromAge}</p>
+                    <p className={memberAge()}>
+                      {member.alreadyRetired || member.retirementAge === null
+                        ? "Already retired"
+                        : `Retires at ${member.retirementAge}`}
+                    </p>
                   </div>
 
                   {incomeBand !== null ? (
-                    <ul aria-label={`${name} estimated yearly income`} className={caseList()}>
-                      {CASES.map(({ key, label }) => (
-                        <li className={caseRow()} key={key}>
-                          <span className={caseLabel()}>{label}</span>
-                          <span className={caseValue()}>
-                            <Money fractionDigits={0} size="sm" value={incomeBand[key]} /> a year
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
+                    <>
+                      <p className={noteText()}>{memberIncomeBasisLine(member)}</p>
+                      <ul aria-label={`${name} estimated yearly income`} className={caseList()}>
+                        {CASES.map(({ key, label }) => (
+                          <li className={caseRow()} key={key}>
+                            <span className={caseLabel()}>{label}</span>
+                            <span className={caseValue()}>
+                              <Money fractionDigits={0} size="sm" value={incomeBand[key]} /> a year
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
                   ) : (
-                    <p className={noteText()}>
-                      Estimated yearly income after tax could not be worked out.
-                    </p>
+                    <p className={noteText()}>{memberPlanEndedLine(member.addedBy)}</p>
                   )}
 
                   <div className={statePensionRow()}>
@@ -288,7 +288,7 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
 
       {combined !== null ? (
         <PageSection
-          description={formatCombinedStartLine(combined.ages, data.withName)}
+          description={COMBINED_START_LINE}
           icon={Calendar}
           id="household-retirement-combined"
           title="Combined estimate"
@@ -302,17 +302,25 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
             >
               <thead>
                 <tr>
-                  <th className={combinedHeaderCell()}>Case</th>
-                  <th className={combinedHeaderCell()}>Combined yearly income after tax</th>
+                  <th className={combinedHeaderCell()} scope="col">
+                    Case
+                  </th>
+                  <th className={combinedHeaderCell()} scope="col">
+                    Combined yearly income after tax
+                  </th>
                   {target?.differenceGbp ? (
-                    <th className={combinedHeaderCell()}>Compared with target</th>
+                    <th className={combinedHeaderCell()} scope="col">
+                      Compared with target
+                    </th>
                   ) : null}
                 </tr>
               </thead>
               <tbody>
                 {CASES.map(({ key, label }) => (
                   <tr key={key}>
-                    <td className={combinedCell()}>{label}</td>
+                    <th className={combinedRowHeaderCell()} scope="row">
+                      {label}
+                    </th>
                     <td className={combinedCell()}>
                       <Money
                         fractionDigits={0}

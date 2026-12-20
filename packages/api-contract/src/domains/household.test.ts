@@ -242,8 +242,10 @@ describe("household contract, retirement for two (E34 C6)", () => {
   const band = { lower: 18_000, middle: 22_500.5, higher: 27_000.25 };
   const member = {
     addedBy: "other",
-    fromAge: 67,
+    retirementAge: 67,
+    alreadyRetired: false,
     yearlyIncomeAfterTaxGbp: band,
+    includesStatePension: true,
     statePensionYearlyGbp: 11_973,
   };
 
@@ -301,6 +303,33 @@ describe("household contract, retirement for two (E34 C6)", () => {
     expect(HouseholdRetirementResponse.parse(response)).toEqual(response);
     for (const extra of [{ hiddenCount: 1 }, { otherShares: false }, { otherHasPlan: true }]) {
       expect(HouseholdRetirementResponse.safeParse({ ...response, ...extra }).success).toBe(false);
+    }
+  });
+
+  it("no current age: a retirement age only while ahead, and none in the combined block", () => {
+    const retired = { ...member, retirementAge: null, alreadyRetired: true };
+    expect(HouseholdRetirementMember.parse(retired)).toEqual(retired);
+    for (const bad of [
+      { ...member, alreadyRetired: true },
+      { ...member, retirementAge: null },
+      { ...member, currentAge: 46 },
+      { ...member, fromAge: 67 },
+    ]) {
+      expect(HouseholdRetirementMember.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    }
+    const combined = { fromLaterRetirement: true, yearlyIncomeAfterTaxGbp: band };
+    expect(
+      HouseholdRetirementResponse.parse({ members: [member], combined, target: null }).combined,
+    ).toEqual(combined);
+    for (const extra of [{ yearsFromNow: 21 }, { ages: [{ addedBy: "you", age: 71 }] }]) {
+      expect(
+        HouseholdRetirementResponse.safeParse({
+          members: [member],
+          combined: { ...combined, ...extra },
+          target: null,
+        }).success,
+        JSON.stringify(extra),
+      ).toBe(false);
     }
   });
 

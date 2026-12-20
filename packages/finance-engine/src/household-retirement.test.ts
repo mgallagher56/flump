@@ -32,11 +32,6 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
     // higher 27,000.25 + 19,999.80 = 47,000.05. Both retire at 67 from 40: 27 years from now.
     const result = combineHouseholdRetirement([you, other], null);
     expect(result.combined).toEqual({
-      yearsFromNow: 27,
-      ages: [
-        { addedBy: "you", age: 67 },
-        { addedBy: "other", age: 67 },
-      ],
       fromLaterRetirement: false,
       yearlyIncomeAfterTaxGbp: { lower: 30_000, middle: 37_501.25, higher: 47_000.05 },
     });
@@ -53,22 +48,25 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
     expect(result.members).toEqual([
       {
         addedBy: "you",
-        fromAge: 67,
+        retirementAge: 67,
+        alreadyRetired: false,
         yearlyIncomeAfterTaxGbp: you.yearlyIncomeAfterTaxGbp,
+        includesStatePension: false,
         statePensionYearlyGbp: 11_973,
       },
       {
         addedBy: "other",
-        fromAge: 67,
+        retirementAge: 67,
+        alreadyRetired: false,
         yearlyIncomeAfterTaxGbp: other.yearlyIncomeAfterTaxGbp,
+        includesStatePension: false,
         statePensionYearlyGbp: 9000,
       },
     ]);
+    // No age, date or count of years in the combined block.
     expect(Object.keys(result.combined ?? {}).sort()).toEqual([
-      "ages",
       "fromLaterRetirement",
       "yearlyIncomeAfterTaxGbp",
-      "yearsFromNow",
     ]);
     expect(JSON.stringify(result)).not.toContain("20973");
   });
@@ -101,32 +99,68 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
       // By hand: 30,000 + 15,000 = 45,000; 34,000 + 18,000 = 52,000; 38,000 + 21,000 = 59,000.
       for (const statePensionAge of [67, 71]) {
         expect(combineHouseholdRetirement([early(statePensionAge), later], null).combined).toEqual({
-          yearsFromNow: 21,
-          ages: [
-            { addedBy: "you", age: 71 },
-            { addedBy: "other", age: 66 },
-          ],
           fromLaterRetirement: true,
           yearlyIncomeAfterTaxGbp: { lower: 45_000, middle: 52_000, higher: 59_000 },
         });
       }
     });
 
+    it("each card shows the income in force at the later retirement, so the cards add up", () => {
+      // By hand: at 71 your State Pension (from 67) has started, so your card shows 30,000 /
+      // 34,000 / 38,000 with your State Pension in it, not your first-year 20,000 / 24,000 /
+      // 28,000. Their card shows 15,000 / 18,000 / 21,000 (no State Pension age given). The cards
+      // add up to the combined figure: 30,000 + 15,000 = 45,000 (not 20,000 + 15,000 = 35,000);
+      // 34,000 + 18,000 = 52,000; 38,000 + 21,000 = 59,000.
+      const result = combineHouseholdRetirement([early(67), later], null);
+      expect(result.members).toEqual([
+        {
+          addedBy: "you",
+          retirementAge: 60,
+          alreadyRetired: false,
+          yearlyIncomeAfterTaxGbp: { lower: 30_000, middle: 34_000, higher: 38_000 },
+          includesStatePension: true,
+          statePensionYearlyGbp: null,
+        },
+        {
+          addedBy: "other",
+          retirementAge: 66,
+          alreadyRetired: false,
+          yearlyIncomeAfterTaxGbp: { lower: 15_000, middle: 18_000, higher: 21_000 },
+          includesStatePension: false,
+          statePensionYearlyGbp: null,
+        },
+      ]);
+      for (const c of ["lower", "middle", "higher"] as const) {
+        const cardsSum =
+          (result.members[0]?.yearlyIncomeAfterTaxGbp?.[c] ?? 0) +
+          (result.members[1]?.yearlyIncomeAfterTaxGbp?.[c] ?? 0);
+        expect(cardsSum).toBe(result.combined?.yearlyIncomeAfterTaxGbp[c]);
+      }
+    });
+
     it("uses your pots-only figure when your State Pension starts after then (at 72)", () => {
       // By hand: 20,000 + 15,000 = 35,000; 24,000 + 18,000 = 42,000; 28,000 + 21,000 = 49,000.
-      const combined = combineHouseholdRetirement([early(72), later], null).combined;
-      expect(combined?.yearlyIncomeAfterTaxGbp).toEqual({
+      // Your card shows 20,000 / 24,000 / 28,000 with no State Pension in it (72 is after 71).
+      const result = combineHouseholdRetirement([early(72), later], null);
+      expect(result.combined?.yearlyIncomeAfterTaxGbp).toEqual({
         lower: 35_000,
         middle: 42_000,
         higher: 49_000,
+      });
+      expect(result.members[0]).toMatchObject({
+        yearlyIncomeAfterTaxGbp: { lower: 20_000, middle: 24_000, higher: 28_000 },
+        includesStatePension: false,
       });
     });
 
     it("gives no combined figure when your plan has ended before the other retires", () => {
       // You are 71 when they retire: a plan to 71 has ended (no pots left), a plan to 72 has not.
-      expect(
-        combineHouseholdRetirement([{ ...early(67), planToAge: 71 }, later], null).combined,
-      ).toBeNull();
+      const ended = combineHouseholdRetirement([{ ...early(67), planToAge: 71 }, later], null);
+      expect(ended.combined).toBeNull();
+      // Your card has no income in force then; theirs still shows 15,000 / 18,000 / 21,000.
+      expect(ended.members[0]?.yearlyIncomeAfterTaxGbp).toBeNull();
+      expect(ended.members[0]?.includesStatePension).toBe(false);
+      expect(ended.members[1]?.yearlyIncomeAfterTaxGbp?.lower).toBe(15_000);
       expect(
         combineHouseholdRetirement([{ ...early(67), planToAge: 72 }, later], null).combined,
       ).not.toBeNull();
@@ -147,12 +181,10 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
   });
 
   it("with one member only, the combined figure is that member's own", () => {
-    // By hand: 25 years from now (65 - 40), the other member's own £12,000.00 / £15,000.75 /
+    // By hand: from their own retirement at 65, the other member's own £12,000.00 / £15,000.75 /
     // £19,999.80, unchanged; the target £20,000.00 less each: -8,000.00, -4,999.25, -0.20.
     const result = combineHouseholdRetirement([{ ...other, retirementAge: 65 }], 20_000);
     expect(result.combined).toEqual({
-      yearsFromNow: 25,
-      ages: [{ addedBy: "other", age: 65 }],
       fromLaterRetirement: false,
       yearlyIncomeAfterTaxGbp: { lower: 12_000, middle: 15_000.75, higher: 19_999.8 },
     });
@@ -183,11 +215,15 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
     expect(combineHouseholdRetirement([noAge], null).combined?.yearlyIncomeAfterTaxGbp).toEqual(
       you.yearlyIncomeAfterTaxGbp,
     );
-    // State Pension started (67, retiring at 67) but no figure for it: the first-year figure.
+    // State Pension started (67, retiring at 67) but no figure for it: the first-year figure,
+    // which holds the State Pension since it started by the first year.
     const noPhase = member({ statePensionAge: 67 });
-    expect(combineHouseholdRetirement([noPhase], null).combined?.yearlyIncomeAfterTaxGbp).toEqual(
-      you.yearlyIncomeAfterTaxGbp,
-    );
+    const noPhaseResult = combineHouseholdRetirement([noPhase], null);
+    expect(noPhaseResult.combined?.yearlyIncomeAfterTaxGbp).toEqual(you.yearlyIncomeAfterTaxGbp);
+    expect(noPhaseResult.members[0]?.includesStatePension).toBe(true);
+    // State Pension from 68, after retiring at 67, with no figure for it: the first year has none.
+    const laterNoPhase = combineHouseholdRetirement([member({ statePensionAge: 68 })], null);
+    expect(laterNoPhase.members[0]?.includesStatePension).toBe(false);
     // No first-year figure (income tax refused): no total, even with a State Pension phase.
     const refused = member({
       statePensionAge: 67,
@@ -197,16 +233,49 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
     expect(combineHouseholdRetirement([refused], null).combined).toBeNull();
   });
 
-  it("a retirement already begun starts now, not in the past", () => {
-    // 70 now, retired at 66: 0 years from now (not -4), aged 70; the other member 40 now: 27 years.
-    const retired = member({ currentAge: 70, retirementAge: 66, planToAge: 100 });
-    const combined = combineHouseholdRetirement([retired, other], null).combined;
-    expect(combined?.yearsFromNow).toBe(27);
-    expect(combined?.ages).toEqual([
-      { addedBy: "you", age: 97 },
-      { addedBy: "other", age: 67 },
-    ]);
-    expect(combineHouseholdRetirement([retired], null).combined?.yearsFromNow).toBe(0);
+  describe("a retirement already begun gives no age away", () => {
+    // The builder lifts a past retirement age to the current age: 70 now, saved 66, arrives as 70.
+    // You: first year £18,000 / £22,500.50 / £27,000.25; from State Pension age (67, started)
+    // £25,000 / £29,000 / £33,000.
+    const retired = member({
+      currentAge: 70,
+      retirementAge: 70,
+      planToAge: 100,
+      statePensionAge: 67,
+      yearlyIncomeFromStatePensionAgeAfterTaxGbp: { lower: 25_000, middle: 29_000, higher: 33_000 },
+    });
+
+    it("sends alreadyRetired with no retirement age, and no age in the combined block", () => {
+      // By hand: the other member (40 now) retires at 67 in 27 years, when you are 97, under your
+      // plan to 100. Your income then is the State Pension phase: 25,000 / 29,000 / 33,000. Combined:
+      // 25,000 + 12,000 = 37,000; 29,000 + 15,000.75 = 44,000.75; 33,000 + 19,999.80 = 52,999.80.
+      const result = combineHouseholdRetirement([retired, other], null);
+      expect(result.members[0]).toEqual({
+        addedBy: "you",
+        retirementAge: null,
+        alreadyRetired: true,
+        yearlyIncomeAfterTaxGbp: { lower: 25_000, middle: 29_000, higher: 33_000 },
+        includesStatePension: true,
+        statePensionYearlyGbp: null,
+      });
+      expect(result.members[1]).toMatchObject({ retirementAge: 67, alreadyRetired: false });
+      expect(result.combined).toEqual({
+        fromLaterRetirement: true,
+        yearlyIncomeAfterTaxGbp: { lower: 37_000, middle: 44_000.75, higher: 52_999.8 },
+      });
+      expect(JSON.stringify(result)).not.toMatch(/\b(70|97)\b/);
+    });
+
+    it("a retirement age this year counts as already retired; next year does not", () => {
+      // 70 now: retiring at 70 is not ahead (alreadyRetired); retiring at 71 is (age 71 sent).
+      expect(combineHouseholdRetirement([retired], null).members[0]).toMatchObject({
+        retirementAge: null,
+        alreadyRetired: true,
+      });
+      expect(
+        combineHouseholdRetirement([{ ...retired, retirementAge: 71 }], null).members[0],
+      ).toMatchObject({ retirementAge: 71, alreadyRetired: false });
+    });
   });
 });
 

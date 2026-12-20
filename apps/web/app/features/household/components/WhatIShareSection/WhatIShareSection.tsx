@@ -20,7 +20,7 @@ export const SHARE_SWITCH_LABEL =
 export const SHARE_RETIREMENT_LABEL = "Share my retirement estimate";
 
 const SHARE_RETIREMENT_HINT =
-  "Shows your estimated retirement income and State Pension figures only, never your accounts or budget.";
+  "Shows your retirement age while it is ahead, your estimated yearly income after tax and your State Pension. Never your age, accounts or budget.";
 
 const PENSION_SEPARATE_NOTE =
   "Pensions are always individual. Shared pensions appear side by side in the household view, never merged.";
