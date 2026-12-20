@@ -4,13 +4,14 @@
     // expo/types is listed here, not left to the gitignored expo-env.d.ts that `expo start` writes,
     // so CI type-checks against the same declarations as a developer's machine.
     "types": ["jest", "node", "expo/types"],
-    // The document pictures' shape lists (STYLE-GUIDE IL4): one pure-data file from packages/ui,
-    // mapped by path rather than a dependency on @repo/ui, whose react-dom peer expo-doctor rejects.
-    // Expo's Metro reads these paths too (CROSS-PLATFORM X2).
+    // The document pictures' shape lists (STYLE-GUIDE IL4) and the money guides' words: pure-data
+    // files from packages/ui, mapped by path rather than a dependency on @repo/ui, whose react-dom
+    // peer expo-doctor rejects. Expo's Metro reads these paths too (CROSS-PLATFORM X2).
     "paths": {
       "@repo/ui/illustration-data": [
         "../../packages/ui/src/primitives/Illustration/Illustration.documents.ts"
-      ]
+      ],
+      "@repo/ui/learn": ["../../packages/ui/src/learn/learnGuides.ts"]
     }
   },
   // .expo/types holds the typed-route declarations. The `typegen` script (`expo customize`, no

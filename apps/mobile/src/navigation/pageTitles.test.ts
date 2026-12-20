@@ -9,6 +9,7 @@ describe("pageTitleFor", () => {
     expect(pageTitleFor("accounts")).toBe(ACCOUNTS.pageTitle);
     expect(pageTitleFor("mortgage")).toBe(MORTGAGE.title);
     expect(pageTitleFor("tools")).toBe(CALCULATORS.title);
+    expect(pageTitleFor("learn")).toBe("Money guides");
   });
 
   it("names Pay the same by its page key and by its tab key", () => {

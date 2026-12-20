@@ -3,7 +3,7 @@ app: web
 route: /learn
 title: Money guides
 auth: public
-purpose: Browse the six money guides (everyday habits, costs that build up, debt, mortgages, savings, pensions) as equal tiles and open any guide. General guidance, not advice, the same for every reader. Linked from the account menu, the signed-out footer and the marketing footer.
+purpose: Browse the seven money guides (everyday habits, reading your payslip, costs that build up, debt, mortgages, savings, pensions) as equal tiles and open any guide. General guidance, not advice, the same for every reader. Linked from the account menu, the phone drawer's footer rows, the signed-out footer and the marketing footer. The phone app lists the same guides under More.
 route_file: apps/web/app/routes/learn._index.tsx
 
 sections:

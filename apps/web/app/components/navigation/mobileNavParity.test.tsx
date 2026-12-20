@@ -296,7 +296,7 @@ describe("the mobile More list mirrors the phone drawer", () => {
     },
   );
 
-  it("ends with the drawer's footer rows: Accounts, Settings, Connect AI and Calculators", async () => {
+  it("ends with the drawer's footer rows: Accounts, Settings, Connect AI, Calculators and Money guides", async () => {
     const { MORE_FOOTER } = await loadMobile();
     expect(MORE_FOOTER.map((p) => ({ ...p, icon: lucideIcon(p.icon) }))).toEqual(
       DRAWER_FOOTER_ROUTES.map((route) => {

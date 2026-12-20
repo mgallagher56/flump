@@ -1,0 +1,14 @@
+id: mobile-learn-guide
+app: mobile
+route: /learn/:slug
+title: The guide's name (from the money guides in @repo/ui/learn)
+auth: required
+purpose: One of web's seven money guides, also opened by flump://learn/<slug>, as web's /learn/<slug>; the header carries the guide's name. Opened from Money guides in More (and the tablet sidebar). The words are web's own data, the same for every reader. The line under the title, each section as a heading with its paragraphs and list, the topic's calculators (each opening in the app; left out while the calculators area is not open to the person), GOV.UK links in the browser, the topic's fixed MoneyHelper line (debt, pensions) and the guidance notice with the month the rules were checked. Reads nothing, so it works the same offline. An unknown slug shows not found with one way back, to More.
+route_file: apps/mobile/app/(app)/learn/[slug].tsx
+
+sections:
+  - id: guide
+    component: apps/mobile/src/screens/LearnGuide/LearnGuide.tsx
+
+  - id: not-found
+    component: apps/mobile/src/screens/PageNotFound/PageNotFound.tsx

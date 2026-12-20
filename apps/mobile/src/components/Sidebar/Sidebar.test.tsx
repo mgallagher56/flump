@@ -84,6 +84,7 @@ describe("Sidebar", () => {
       "sidebar-row-settings",
       "sidebar-row-connectAi",
       "sidebar-row-tools",
+      "sidebar-row-learn",
       "sidebar-row-profile",
     ]);
     expect(screen.getByTestId("sidebar-row-takeHome")).toHaveTextContent("Pay");
@@ -231,7 +232,7 @@ describe("Sidebar", () => {
     expect(screen.getAllByTestId("sidebar-row-profile").at(-1)).toHaveTextContent("Profile");
   });
 
-  it("holds the colour theme switch at the foot, after Calculators and before Profile", async () => {
+  it("holds the colour theme switch at the foot, after Money guides and before Profile", async () => {
     // As on a phone's More: the choice is in the menu, not in a strip over the pages.
     await sidebar(sidebarStates.defaultPages);
     // Not `accessible` itself (as OptionList), which would make one element of it on iOS: by id.
@@ -241,9 +242,9 @@ describe("Sidebar", () => {
       "Colour theme",
     ]);
     const order = screen
-      .getAllByTestId(/^(sidebar-row-tools|sidebar-theme|sidebar-row-profile)$/)
+      .getAllByTestId(/^(sidebar-row-learn|sidebar-theme|sidebar-row-profile)$/)
       .map((node) => stringProp(node, "testID"));
-    expect(order).toEqual(["sidebar-row-tools", "sidebar-theme", "sidebar-row-profile"]);
+    expect(order).toEqual(["sidebar-row-learn", "sidebar-theme", "sidebar-row-profile"]);
   });
 
   it("sends feedback and signs out from the foot", async () => {
@@ -383,6 +384,7 @@ describe("Sidebar", () => {
       "sidebar-row-settings",
       "sidebar-row-connectAi",
       "sidebar-row-tools",
+      "sidebar-row-learn",
       "sidebar-theme",
     ]) {
       expect(within(list).getByTestId(id)).toBeOnTheScreen();
@@ -442,10 +444,10 @@ describe("Sidebar", () => {
     }
     expect(
       within(screen.getByTestId("sidebar-list"))
-        .getAllByTestId(/^sidebar-(row-tools|theme|row-profile|send-feedback|sign-out)$/)
+        .getAllByTestId(/^sidebar-(row-learn|theme|row-profile|send-feedback|sign-out)$/)
         .map((node) => stringProp(node, "testID")),
     ).toEqual([
-      "sidebar-row-tools",
+      "sidebar-row-learn",
       "sidebar-theme",
       "sidebar-row-profile",
       "sidebar-send-feedback",

@@ -77,6 +77,8 @@ describe("More", () => {
       "more-row-settings",
       "more-row-connectAi",
       "more-row-tools",
+      // Money guides: public reading, so no rollout flag (web's drawer row).
+      "more-row-learn",
       // Web's avatar menu and footer have it too.
       "more-send-feedback",
       // The development links at the foot (S5: moved from Home; Jest runs as a development build).
@@ -101,9 +103,9 @@ describe("More", () => {
       "Colour theme",
     ]);
     const order = screen
-      .getAllByTestId(/^(more-row-tools|more-theme|more-send-feedback)$/)
+      .getAllByTestId(/^(more-row-learn|more-theme|more-send-feedback)$/)
       .map((node) => stringProp(node, "testID"));
-    expect(order).toEqual(["more-row-tools", "more-theme", "more-send-feedback"]);
+    expect(order).toEqual(["more-row-learn", "more-theme", "more-send-feedback"]);
     expect(screen.getAllByRole("radio").map((r) => stringProp(r, "accessibilityLabel"))).toEqual([
       "System theme",
       "Light theme",
@@ -218,7 +220,13 @@ describe("More", () => {
         within(grid)
           .getAllByRole("link")
           .map((tile) => stringProp(tile, "testID")),
-      ).toEqual(["more-row-accounts", "more-row-settings", "more-row-connectAi", "more-row-tools"]);
+      ).toEqual([
+        "more-row-accounts",
+        "more-row-settings",
+        "more-row-connectAi",
+        "more-row-tools",
+        "more-row-learn",
+      ]);
       expect(within(grid).queryByRole("button", { name: "Sign out" })).toBeNull();
     });
 

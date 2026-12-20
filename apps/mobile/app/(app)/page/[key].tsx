@@ -5,6 +5,7 @@ import { useCallback, useContext, useMemo } from "react";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { ESTIMATES } from "../../../src/copy/mortgageEstimates";
 import { AreaGate } from "../../../src/navigation/areaGate";
+import { learnGuidePath } from "../../../src/navigation/learnItems";
 import { findMorePage, MORTGAGE_ESTIMATES_KEY } from "../../../src/navigation/navItems";
 import { useOpenTab } from "../../../src/navigation/openTab";
 import { pageTitleFor } from "../../../src/navigation/pageTitles";
@@ -31,6 +32,7 @@ import { Calculators } from "../../../src/screens/Calculators/Calculators";
 import { ComingSoon } from "../../../src/screens/ComingSoon/ComingSoon";
 import { ConnectAi } from "../../../src/screens/ConnectAi/ConnectAi";
 import { Invoicing } from "../../../src/screens/Invoicing/Invoicing";
+import { Learn } from "../../../src/screens/Learn/Learn";
 import { Loading } from "../../../src/screens/Loading/Loading";
 import { MortgageEstimates } from "../../../src/screens/MortgageEstimates/MortgageEstimates";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
@@ -161,6 +163,9 @@ function MorePageBody({
         </InvoicingReading>
       ) : page?.key === "tools" ? (
         <Calculators onOpenTool={openTool} />
+      ) : page?.key === "learn" ? (
+        // Money guides: public reading, open to everyone, so no rollout flag (as web's /learn).
+        <Learn onOpenGuide={(slug) => router.push(learnGuidePath(slug))} />
       ) : page?.key === "connectAi" ? (
         // Never wrapped in OfflineReading: connection tokens are never cached offline (plan 9.11).
         <ConnectAi

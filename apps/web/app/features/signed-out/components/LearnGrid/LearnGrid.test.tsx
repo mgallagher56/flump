@@ -28,7 +28,9 @@ describe("LearnGrid", () => {
   });
 
   it("colours each tile by the guide's area, with the icon hidden from screen readers", () => {
-    const { container } = render(<LearnGrid guides={LEARN_GUIDES.slice(3, 4)} />);
+    const { container } = render(
+      <LearnGrid guides={LEARN_GUIDES.filter((g) => g.slug === "understanding-mortgages")} />,
+    );
     const tile = container.querySelector('[data-domain="mortgage"]');
     expect(tile?.getAttribute("aria-hidden")).toBe("true");
     expect(screen.getByText(/Read the guide/)).toBeTruthy();

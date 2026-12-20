@@ -9,9 +9,13 @@
  * `flump://tools` or `flump://tools/<slug>` goes to the signed-in Calculators (`/page/tools`) or
  * tool (`/calculators/<slug>`) instead, so every `flump://` link still shows sign-in first when
  * signed out, as before S17.
+ *
+ * The money guides: web's `/learn` is the app's Money guides list, `flump://page/learn`, so a bare
+ * `flump://learn` goes there; `flump://learn/<slug>` is already the guide's own route.
  */
 const SIGN_IN_CALLBACK = /^(?:flump:\/\/\/?|\/)?auth\/callback(?:[/?#]|$)/;
 const SIGNED_OUT_TOOLS = /^(?:flump:\/\/\/?|\/)?tools(?:\/([^/?#]+))?\/?(?:[?#].*)?$/;
+const LEARN_INDEX = /^(?:flump:\/\/\/?|\/)?learn\/?(?:[?#].*)?$/;
 
 export function redirectSystemPath({
   path,
@@ -26,6 +30,9 @@ export function redirectSystemPath({
   const tools = SIGNED_OUT_TOOLS.exec(path);
   if (tools) {
     return tools[1] ? `/calculators/${tools[1]}` : "/page/tools";
+  }
+  if (LEARN_INDEX.test(path)) {
+    return "/page/learn";
   }
   return path;
 }

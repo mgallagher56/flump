@@ -14,6 +14,7 @@ import type { ToolSlug } from "../tools/toolCatalog";
 
 export const LEARN_SLUGS = [
   "money-habits",
+  "reading-your-payslip",
   "costs-that-build-up",
   "understanding-debt",
   "understanding-mortgages",
@@ -24,11 +25,12 @@ export const LEARN_SLUGS = [
 export type LearnSlug = (typeof LEARN_SLUGS)[number];
 
 /** Picks the guide's tile colour; the same names as `IconTile`'s domains. */
-export type LearnDomain = "budget" | "debt" | "mortgage" | "savings" | "pension";
+export type LearnDomain = "budget" | "pay" | "debt" | "mortgage" | "savings" | "pension";
 
 /** Names an icon in `learnIcons.ts`; a string so this file stays free of React. */
 export type LearnIconName =
   | "list-checks"
+  | "file-text"
   | "receipt"
   | "credit-card"
   | "house"
@@ -78,6 +80,16 @@ export const LEARN_INDEX_DESCRIPTION =
 /** Under every guide and the index: what these pages are and are not (advice boundary R6). */
 export const LEARN_NOTICE =
   "General guidance about how these things work in the UK. It is not advice about your own situation.";
+
+/** The heading over a guide's calculators, on web and in the phone app. */
+export const LEARN_CALCULATORS_HEADING = "Calculators for this topic";
+
+/** The heading over a guide's GOV.UK links. */
+export const LEARN_LINKS_HEADING = "Government services";
+
+/** The notice at the foot of a guide, with the month its rules and figures were checked. */
+export const learnGuideNotice = (checked: string) =>
+  `${LEARN_NOTICE} Rules and figures checked ${checked}.`;
 
 const ENTRIES: Readonly<Record<LearnSlug, Omit<LearnGuideEntry, "slug">>> = {
   "money-habits": {
@@ -134,6 +146,104 @@ const ENTRIES: Readonly<Record<LearnSlug, Omit<LearnGuideEntry, "slug">>> = {
       },
     ],
     tools: ["uk-pay-rise-take-home-calculator"],
+  },
+  "reading-your-payslip": {
+    title: "Reading your payslip",
+    description:
+      "What each line on a payslip means: gross pay, tax code, Income Tax, National Insurance, pension and student loan.",
+    domain: "pay",
+    icon: "file-text",
+    checked: "December 2026",
+    sections: [
+      {
+        id: "what-a-payslip-shows",
+        heading: "What a payslip shows",
+        body: [
+          "Employees in the UK have a right to a payslip on or before each pay day. It can be on paper or online.",
+          "It shows pay before anything is taken off, the amounts taken off, and what is paid into your account.",
+          "When pay depends on hours worked, the payslip also shows the hours being paid for.",
+        ],
+      },
+      {
+        id: "gross-and-net",
+        heading: "Gross pay and net pay",
+        body: [
+          "Gross pay is the total earned in the pay period before anything is taken off. It can include overtime, bonuses, commission and holiday pay.",
+          "Net pay, or take-home pay, is what is left after the deductions. This is the amount that reaches your bank account.",
+        ],
+      },
+      {
+        id: "tax-code",
+        heading: "Your tax code",
+        body: [
+          "A tax code tells your employer how much pay is free of Income Tax. HMRC sets it, and it appears on the payslip.",
+          "The most common code is 1257L. The number is the Personal Allowance of £12,570 without its last digit, and L means the standard allowance.",
+          "Codes can change, for example with a second job, a company car or tax owed from an earlier year. HMRC usually tells you when a code changes.",
+        ],
+        points: [
+          "W1, M1 or X after the code: an emergency code, often used after starting a new job. Each pay period is taxed on its own.",
+          "BR: all pay from this job is taxed at the basic rate, often used for a second job.",
+          "0T: no tax-free allowance is given against this pay.",
+          "K at the start: deductions are more than the allowance, so extra pay is taxed.",
+          "S or C at the start: Scottish or Welsh rates of Income Tax.",
+        ],
+      },
+      {
+        id: "income-tax",
+        heading: "Income Tax",
+        body: [
+          "Income Tax is worked out across the tax year, from 6 April to 5 April. Each payslip usually shows the tax for the period and the total so far this year.",
+          "Pay above the tax-free allowance is taxed in bands. Scotland has its own bands and rates.",
+        ],
+      },
+      {
+        id: "national-insurance",
+        heading: "National Insurance",
+        body: [
+          "Employees pay National Insurance on earnings above a weekly or monthly threshold. Most pay 8% on earnings between set limits and 2% above them.",
+          "For most employees, National Insurance is worked out for each pay period on its own, not across the year. It builds the record that counts towards the State Pension.",
+          "The payslip often shows a National Insurance category letter. A is the most common.",
+        ],
+      },
+      {
+        id: "pension",
+        heading: "Pension contributions",
+        body: [
+          "Workplace pension contributions are usually taken from pay. The employer's contribution is often shown too, even though it is not taken from your pay.",
+          "Under a net pay arrangement, the contribution is taken before Income Tax is worked out. Under relief at source, it is taken after tax and the pension adds basic rate relief.",
+          "With salary sacrifice, your contract pay is lower and the employer pays the difference into the pension. Less Income Tax and National Insurance is then due.",
+        ],
+      },
+      {
+        id: "student-loan",
+        heading: "Student loan repayments",
+        body: [
+          "Student loan repayments are taken through pay once earnings pass the threshold for the plan. The payslip shows the amount for the period.",
+          "Plans 1, 2, 4 and 5 take 9% of earnings above their threshold. A Postgraduate Loan takes 6% above its own threshold.",
+          "Repayments depend on earnings, not on how much is owed. Someone repaying a plan and a Postgraduate Loan can see two lines.",
+        ],
+      },
+      {
+        id: "other-lines",
+        heading: "Other lines",
+        body: [
+          "Some payslips show other deductions, such as a season ticket loan, union fees, charity giving or a court order.",
+          "The year-to-date figures add up pay and deductions since 6 April. After the tax year ends, the employer gives a P60 with the totals.",
+          "When a figure looks different from usual, payroll or HR can usually explain it. HMRC can check a tax code.",
+        ],
+      },
+    ],
+    tools: ["uk-pay-rise-take-home-calculator"],
+    links: [
+      {
+        label: "Read about payslips on GOV.UK",
+        href: "https://www.gov.uk/payslips",
+      },
+      {
+        label: "Read about tax codes on GOV.UK",
+        href: "https://www.gov.uk/tax-codes",
+      },
+    ],
   },
   "costs-that-build-up": {
     title: "Costs that build up over time",
