@@ -6,6 +6,7 @@ import { checkMtdQualifyingIncome, getCategoriesForSource } from "@flump/finance
 import type { MtdIncomeTaxPosition, TaxRecordFields } from "@flump/finance-engine";
 import { DELTA_PANEL_COPY } from "@repo/ui";
 import { describe, expect, it } from "vite-plus/test";
+import { PLUS_PROMPT_MESSAGE } from "../plus/plusCopy";
 import { MTD_NOTICE_DETAILS_LABEL, mtdNoticeCopy } from "./mtdNotice";
 import type { MtdNoticeCopy } from "./mtdNotice";
 import { categoryShortLabel, RENTAL_SHARE_NOTICE, SCOTTISH_BANDS_NOTE } from "./tax-labels";
@@ -21,6 +22,8 @@ import { categoryShortLabel, RENTAL_SHARE_NOTICE, SCOTTISH_BANDS_NOTE } from "./
 const MOBILE_SRC = new URL("../../../../mobile/src/", import.meta.url);
 
 interface MobileSelfAssessment {
+  RECEIPT: { plusNote: string };
+  receiptTitle(name: string): string;
   HERO: { estimateLabel: string };
   WEBSITE: { deleteYear(taxYear: string): string };
   MTD_NOTICE_DETAILS_LABEL: string;
@@ -65,6 +68,9 @@ const WEB = [
   "./components/TaxRecordsTable/TaxRecordsTable.tsx",
   "./components/TaxRecordDialog/TaxRecordDialog.tsx",
   "./components/TaxYearBar/TaxYearBar.tsx",
+  "./components/TaxReceiptDialog/TaxReceiptDialog.tsx",
+  "./taxActions.server.ts",
+  "../../containers/tax/receipt-file.ts",
   "../../services/conflict.ts",
 ]
   .map(source)
@@ -94,7 +100,6 @@ const MOBILE_ONLY = new Set([
   "WEBSITE.allowanceComparison",
   "WEBSITE.yearByYear",
   "WEBSITE.figuresToCheck",
-  "WEBSITE.receipt",
   "WEBSITE.linkRecord",
   "WEBSITE.linkRentalRecords",
   // What the sheet says after a write, and when a write fails (as the budget sheet's).
@@ -108,6 +113,19 @@ const MOBILE_ONLY = new Set([
   "RECORD_FORM.deletedElsewhere",
   // A failed turn-on (web's form shows its action's error).
   "OFF.failed",
+  // The phone's receipt choice: one button opens camera, photos or files (web has two file
+  // inputs), and Replace picks another in place of the one shown (web removes, then uploads).
+  "RECEIPT.add",
+  "RECEIPT.choosePhoto",
+  "RECEIPT.chooseFile",
+  "RECEIPT.replace",
+  // What the phone says when its camera access is off, a stored receipt will not download, or
+  // the share sheet will not open it (web's browser does each of these itself).
+  "RECEIPT.cameraDenied",
+  "RECEIPT.viewFailed",
+  "RECEIPT.openFailed",
+  // Web's Plus sentence, built from its allowance: pinned whole to PLUS_PROMPT_MESSAGE below.
+  "RECEIPT.plusNote",
 ]);
 
 /** Every string in the mobile copy's objects, by path ("HERO.label"). */
@@ -151,6 +169,13 @@ const over = (amount: number, date: string, taxYear: string): MtdIncomeTaxPositi
 };
 
 describe("the mobile Self Assessment pages say what web's say", () => {
+  it("the receipt's Plus note and viewer title are web's", async () => {
+    const copy = await load();
+    expect(copy.RECEIPT.plusNote).toBe(PLUS_PROMPT_MESSAGE.receipts);
+    expect(copy.receiptTitle("Printer ink")).toBe("Receipt for Printer ink");
+    expect(WEB.includes("`Receipt for ${record.name}`")).toBe(true);
+  });
+
   it("every label and sentence is web's own, word for word, except the app's own words", async () => {
     const copy = await load();
     const all = strings(

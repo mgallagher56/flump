@@ -3,7 +3,9 @@ import { resolve } from "node:path";
 import { dark, light } from "@flump/tokens/native";
 import type { AndroidManifest } from "expo/config-plugins";
 import config, {
+  CAMERA_PERMISSION,
   FACE_ID_PERMISSION,
+  PHOTOS_PERMISSION,
   ICON_BACKGROUND,
   SPLASH,
   SPLASH_BACKGROUND,
@@ -22,6 +24,15 @@ describe("app.config (E12 S9)", () => {
       faceIDPermission: FACE_ID_PERMISSION,
     });
     expect(options("expo-notifications")).toEqual({ enableRemoteNotifications: false });
+  });
+
+  it("the image picker asks for the camera and photos in en-GB, for receipts, and never the microphone", () => {
+    expect(options("expo-image-picker")).toEqual({
+      cameraPermission: "Flump uses the camera to photograph a receipt for a tax record.",
+      photosPermission: "Flump opens your photos to attach a receipt to a tax record.",
+      microphonePermission: false,
+    });
+    expect([CAMERA_PERMISSION, PHOTOS_PERMISSION].join(" ")).not.toMatch(/—|!|&/);
   });
 
   it("the sentence says what Face ID does and claims nothing more", () => {

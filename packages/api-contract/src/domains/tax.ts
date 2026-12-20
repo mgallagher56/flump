@@ -21,6 +21,34 @@ const MIB = 1024 * 1024;
  */
 export const RECEIPT_IMAGE_MAX_EDGE_PX = 2000;
 
+/** The longest receipt file name the API keeps (the `receiptFilename` column's limit). */
+export const RECEIPT_MAX_NAME_LENGTH = 255;
+
+/**
+ * JPEG qualities the apps try in turn until a shrunk image fits under `RECEIPT_MAX_IMAGE_BYTES`.
+ * 0.82 keeps printed text sharp at 2,000 px; the lower steps are for busy photos that still do
+ * not fit.
+ */
+export const RECEIPT_JPEG_QUALITIES = [0.82, 0.7, 0.6] as const;
+
+/**
+ * The size to draw a receipt image at: its long edge at most `RECEIPT_IMAGE_MAX_EDGE_PX`, the
+ * shape kept, never enlarged, and never below 1 px.
+ */
+export const receiptShrunkSize = (width: number, height: number) => {
+  const scale = Math.min(1, RECEIPT_IMAGE_MAX_EDGE_PX / Math.max(width, height));
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
+};
+
+/** The receipt's file name with a `.jpg` ending in place of its own ("receipt.jpg" if no stem). */
+export const receiptJpegName = (name: string): string => {
+  const stem = name.replace(/\.[^./\\]*$/, "");
+  return `${stem || "receipt"}.jpg`;
+};
+
 /**
  * Largest image receipt the backend stores (2 MiB). A 2,000 px JPEG at the web app's quality is
  * usually 300 KB to 900 KB, so 2 MiB leaves room for a busy photo or a PNG screenshot that was

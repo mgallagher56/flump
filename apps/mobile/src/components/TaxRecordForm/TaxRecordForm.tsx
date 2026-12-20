@@ -3,7 +3,7 @@ import {
   SUPPORTED_UK_TAX_YEARS,
 } from "@flump/finance-engine/self-assessment";
 import type { TaxSource } from "@flump/finance-engine/self-assessment";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { FIX_FIELDS } from "../../copy/accountForms";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
@@ -11,11 +11,13 @@ import {
   categoryHint,
   categoryShortLabel,
   FREQUENCY_OPTIONS,
+  RECEIPT,
   RECORD_FORM,
   recordDateRangeError,
   SOURCE_OPTIONS,
   TYPE_OPTIONS,
 } from "../../copy/selfAssessment";
+import type { ReadyReceipt, ReceiptSource } from "../../data/receiptFiles";
 import type { TaxRecordValues } from "../../data/taxRecords";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -56,6 +58,36 @@ interface TaxRecordFormLink {
   testID?: string;
 }
 
+/** A saved record's receipt, as the list read gives it. */
+interface SavedReceipt {
+  name: string;
+  mimeType: string | null;
+}
+
+/** What a receipt pick gave the form: a file ready to send, a refusal in web's words, or nothing. */
+export type ReceiptPick =
+  | { kind: "ready"; file: ReadyReceipt }
+  | { kind: "refused"; error: string }
+  | { kind: "cancelled" };
+
+/** What the save does with the receipt: keep the stored one, remove it, or send a new file. */
+export type ReceiptChange =
+  | { kind: "keep" }
+  | { kind: "clear" }
+  | { kind: "upload"; file: ReadyReceipt };
+
+/** The receipt part's state: the saved file, a newly chosen one, or none (removed, or never). */
+type ReceiptDraft =
+  | { kind: "saved"; receipt: SavedReceipt }
+  | { kind: "chosen"; file: ReadyReceipt }
+  | { kind: "none"; cleared: boolean };
+
+const RECEIPT_SOURCES: ReadonlyArray<{ source: ReceiptSource; label: string }> = [
+  { source: "camera", label: RECEIPT.takePhoto },
+  { source: "photos", label: RECEIPT.choosePhoto },
+  { source: "files", label: RECEIPT.chooseFile },
+];
+
 export interface TaxRecordFormProps {
   mode: "add" | "edit";
   initial: TaxRecordDraft;
@@ -64,15 +96,24 @@ export interface TaxRecordFormProps {
    * changes a link (decision 6), and the save leaves it as it is.
    */
   linkedAccount?: string | null;
-  /** Links to the website for what the app does not do (receipts, linking an account). */
+  /** Links to the website for what the app does not do (linking an account). */
   elsewhere?: ReadonlyArray<TaxRecordFormLink>;
+  /** Edit only: the record's stored receipt, or null. */
+  savedReceipt?: SavedReceipt | null;
+  /**
+   * Opens the camera, the photo library or the file picker and gets the file ready (an image made
+   * smaller). Without it the form has no receipt part (a build without the pickers).
+   */
+  pickReceipt?: (source: ReceiptSource) => Promise<ReceiptPick>;
+  /** Opens the stored receipt's viewer ("View receipt"). */
+  onViewReceipt?: () => void;
   /** A save or delete is running: the buttons say so and ignore presses. */
   saving?: boolean;
   /** What went wrong with the last save or delete. */
   error?: string | null;
   /** The connection dropped: what was typed stays, nothing is sent, and one line says so. */
   offline?: boolean;
-  onSave: (values: TaxRecordValues) => void;
+  onSave: (values: TaxRecordValues, receipt: ReceiptChange) => void;
   /** Every press of Save, before the checks: the screen clears the last save's error. */
   onTry?: () => void;
   /** A Save refused for a field: the screen brings the top of the form into view. */
@@ -106,14 +147,19 @@ const DATE_RANGE_ERROR = recordDateRangeError(Number(FIRST_START), Number(LAST_E
  * Add or edit one tax record, with web's fields and words (`TaxRecordDialog`): name, amount, how
  * often, the date (or first payment) and an end date for a regular record, the income source and
  * type, and under "Category and notes" the category with web's short names and hints, and notes.
- * A saved account link is shown, never changed; receipts are on the website. It saves nothing
- * itself: the screen sends the change and passes back what went wrong.
+ * A saved account link is shown, never changed. Under the notes, the receipt (optional), as web's:
+ * add one from the camera, the photos or the files, see its name, replace or remove it, and view
+ * the stored one. It saves nothing itself: the screen sends the change and passes back what went
+ * wrong.
  */
 export function TaxRecordForm({
   mode,
   initial,
   linkedAccount = null,
   elsewhere = [],
+  savedReceipt = null,
+  pickReceipt,
+  onViewReceipt,
   saving = false,
   error = null,
   offline = false,
@@ -136,6 +182,14 @@ export function TaxRecordForm({
   const [endIso, setEndIso] = useState<string | null>(initial.endDate || null);
   const [endBlank, setEndBlank] = useState(!initial.endDate);
   const [tried, setTried] = useState(false);
+  const [receipt, setReceipt] = useState<ReceiptDraft>(() =>
+    savedReceipt ? { kind: "saved", receipt: savedReceipt } : { kind: "none", cleared: false },
+  );
+  const [choosing, setChoosing] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const [receiptError, setReceiptError] = useState<string | null>(null);
+  // A newer pick wins: an older one still shrinking is dropped when it ends (web's `receiptPick`).
+  const receiptPick = useRef(0);
   const set = <K extends keyof TaxRecordDraft>(key: K, value: TaxRecordDraft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
 
@@ -177,8 +231,49 @@ export function TaxRecordForm({
   const invalid = nameError ?? amountError ?? dateError ?? endDateError ?? categoryError;
   const shown = (message: string | null) => (tried ? message : null);
 
+  const pick = async (source: ReceiptSource) => {
+    if (!pickReceipt) {
+      return;
+    }
+    setChoosing(false);
+    receiptPick.current += 1;
+    const current = receiptPick.current;
+    setReceiptError(null);
+    setPreparing(true);
+    let result: ReceiptPick;
+    try {
+      result = await pickReceipt(source);
+    } catch {
+      result = { kind: "refused", error: RECEIPT.imageReadError };
+    }
+    if (current !== receiptPick.current) {
+      return;
+    }
+    setPreparing(false);
+    if (result.kind === "refused") {
+      setReceiptError(result.error);
+    } else if (result.kind === "ready") {
+      setReceipt({ kind: "chosen", file: result.file });
+    }
+  };
+
+  const removeReceipt = () => {
+    receiptPick.current += 1;
+    setPreparing(false);
+    setReceiptError(null);
+    setReceipt({ kind: "none", cleared: savedReceipt !== null });
+  };
+
+  const receiptChange = (): ReceiptChange =>
+    receipt.kind === "chosen"
+      ? { kind: "upload", file: receipt.file }
+      : receipt.kind === "none" && receipt.cleared
+        ? { kind: "clear" }
+        : { kind: "keep" };
+
   const submit = () => {
-    if (offline || saving) {
+    // Save waits while an image is made smaller (web's `busy`).
+    if (offline || saving || preparing) {
       return;
     }
     onTry?.();
@@ -187,17 +282,20 @@ export function TaxRecordForm({
       onInvalid?.();
       return;
     }
-    onSave({
-      name: draft.name.trim(),
-      source: draft.source,
-      type: draft.type,
-      category: draft.category,
-      amount: draft.amount,
-      date: dateIso,
-      frequency: draft.frequency,
-      endDate: draft.frequency === "one-off" ? "" : (endIso ?? ""),
-      notes: draft.notes.trim(),
-    });
+    onSave(
+      {
+        name: draft.name.trim(),
+        source: draft.source,
+        type: draft.type,
+        category: draft.category,
+        amount: draft.amount,
+        date: dateIso,
+        frequency: draft.frequency,
+        endDate: draft.frequency === "one-off" ? "" : (endIso ?? ""),
+        notes: draft.notes.trim(),
+      },
+      receiptChange(),
+    );
   };
 
   const categoryOptions = [
@@ -354,10 +452,93 @@ export function TaxRecordForm({
           />
         </FormField>
       </CollapsibleDrawer>
+      {pickReceipt ? (
+        <View style={styles.receipt} testID={`${testID}-receipt`}>
+          <Text textStyle="label.md" accessibilityRole="header">
+            {RECORD_FORM.receipt}
+          </Text>
+          <Text color="secondary">{RECEIPT.hint}</Text>
+          {receipt.kind === "none" ? (
+            <Button
+              label={RECEIPT.add}
+              variant="secondary"
+              style={styles.link}
+              pending={preparing}
+              disabled={offline || saving || choosing}
+              testID={`${testID}-receipt-add`}
+              onPress={() => setChoosing(true)}
+            />
+          ) : (
+            <View style={styles.receiptActions}>
+              <Text testID={`${testID}-receipt-name`}>
+                {receipt.kind === "saved" ? receipt.receipt.name : receipt.file.name}
+              </Text>
+              {receipt.kind === "saved" && onViewReceipt ? (
+                <Button
+                  label={RECEIPT.view}
+                  variant="secondary"
+                  style={styles.link}
+                  testID={`${testID}-receipt-view`}
+                  onPress={onViewReceipt}
+                />
+              ) : null}
+              <Button
+                label={RECEIPT.replace}
+                variant="secondary"
+                style={styles.link}
+                pending={preparing}
+                disabled={offline || saving || choosing}
+                testID={`${testID}-receipt-replace`}
+                onPress={() => setChoosing(true)}
+              />
+              <Button
+                label={RECEIPT.remove}
+                variant="dangerSubtle"
+                style={styles.link}
+                disabled={offline || saving}
+                testID={`${testID}-receipt-remove`}
+                onPress={removeReceipt}
+              />
+            </View>
+          )}
+          {/* Where the receipt comes from, with Cancel: the same three on both phones. */}
+          {choosing && !offline ? (
+            <View style={styles.receiptActions} testID={`${testID}-receipt-choice`}>
+              {RECEIPT_SOURCES.map(({ source, label }) => (
+                <Button
+                  key={source}
+                  label={label}
+                  variant="secondary"
+                  disabled={saving}
+                  testID={`${testID}-receipt-${source}`}
+                  onPress={() => void pick(source)}
+                />
+              ))}
+              <Button
+                label={RECORD_FORM.cancel}
+                variant="ghost"
+                testID={`${testID}-receipt-choice-cancel`}
+                onPress={() => setChoosing(false)}
+              />
+            </View>
+          ) : null}
+          {/* Always present, so a screen reader hears its text change (web's output). */}
+          <Text
+            color="secondary"
+            accessibilityLiveRegion="polite"
+            testID={`${testID}-receipt-status`}
+          >
+            {preparing ? RECEIPT.preparing : ""}
+          </Text>
+          {receiptError ? (
+            <InlineAlert message={receiptError} testID={`${testID}-receipt-error`} />
+          ) : null}
+        </View>
+      ) : null}
       <View style={styles.actions}>
         <Button
           label={mode === "edit" ? RECORD_FORM.save : RECORD_FORM.add}
-          pending={saving}
+          pending={saving || preparing}
           disabled={offline}
           testID={`${testID}-save`}
           onPress={submit}

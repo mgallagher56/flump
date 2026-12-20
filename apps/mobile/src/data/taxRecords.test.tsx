@@ -1,0 +1,226 @@
+import { act, render, waitFor } from "@testing-library/react-native";
+import { useEffect } from "react";
+import { fail, fakeApi, testQueryClient, withApi } from "./fakeApi";
+import { queryKeys } from "./queryKeys";
+import type { ReadyReceipt, ReceiptDevice } from "./receiptFiles";
+import { useTaxRecordWrites } from "./taxRecords";
+import type { AppTaxRecord, TaxRecordValues, TaxRecordWrites } from "./taxRecords";
+
+const ID = "11111111-1111-4111-8111-111111111111";
+const VERSION = "2026-12-01T09:00:00.000Z";
+const AFTER = "2026-12-01T09:05:00.000Z";
+
+const RECORD: AppTaxRecord = {
+  id: ID,
+  type: "expense",
+  source: "self-employed",
+  category: "office_costs",
+  name: "Printer ink",
+  amount: 40,
+  frequency: "one-off",
+  date: "2026-05-01",
+  endDate: null,
+  notes: null,
+  accountId: null,
+  hasReceipt: false,
+  receiptFilename: null,
+  receiptMimeType: null,
+  updatedAt: VERSION,
+};
+
+const VALUES: TaxRecordValues = {
+  name: "Printer ink",
+  source: "self-employed",
+  type: "expense",
+  category: "office_costs",
+  amount: 40,
+  date: "2026-05-01",
+  frequency: "one-off",
+  endDate: "",
+  notes: "",
+};
+
+const FILE: ReadyReceipt = {
+  uri: "file:///cache/manipulated/1.jpg",
+  name: "ink & toner.jpg",
+  mimeType: "image/jpeg",
+};
+
+const BYTES = new Blob(["jpeg"]);
+
+function Harness({ onReady }: { onReady: (writes: TaxRecordWrites) => void }) {
+  const writes = useTaxRecordWrites();
+  useEffect(() => onReady(writes), [writes, onReady]);
+  return null;
+}
+
+async function setUp(routes: Parameters<typeof fakeApi>[0]) {
+  const api = fakeApi(routes);
+  const uploadApi = fakeApi(routes);
+  const queryClient = testQueryClient();
+  queryClient.setQueryData(queryKeys.taxRecords(), [RECORD]);
+  const device: ReceiptDevice = {
+    uploadApi: uploadApi.client,
+    bytesOf: jest.fn(async () => BYTES),
+    pick: jest.fn(),
+    prepare: jest.fn(),
+    download: jest.fn(),
+    discard: jest.fn(),
+    open: jest.fn(),
+  };
+  let writes: TaxRecordWrites | undefined;
+  const { ui } = withApi(
+    <Harness
+      onReady={(w) => {
+        writes = w;
+      }}
+    />,
+    api.client,
+    queryClient,
+    device,
+  );
+  await render(ui);
+  await waitFor(() => expect(writes).not.toBeUndefined());
+  if (!writes) {
+    throw new Error("no writes");
+  }
+  const rows = () => queryClient.getQueryData<Array<AppTaxRecord>>(queryKeys.taxRecords());
+  return { api, uploadApi, device, writes, rows };
+}
+
+describe("uploadReceipt", () => {
+  it("PUTs the bytes on the 30 second client with the type, the encoded name and If-Match, and caches the answer", async () => {
+    const { api, uploadApi, device, writes, rows } = await setUp({
+      [`PUT /tax-records/${ID}/receipt`]: () => ({
+        ...RECORD,
+        hasReceipt: true,
+        receiptFilename: "ink & toner.jpg",
+        receiptMimeType: "image/jpeg",
+        updatedAt: AFTER,
+      }),
+    });
+    let result: unknown;
+    await act(async () => {
+      result = await writes.uploadReceipt(ID, FILE);
+    });
+    expect(result).toEqual({ kind: "saved" });
+    expect(device.bytesOf).toHaveBeenCalledWith(FILE.uri);
+    expect(api.calls).toEqual([]);
+    expect(uploadApi.calls).toEqual([
+      {
+        method: "PUT",
+        path: `/tax-records/${ID}/receipt`,
+        body: undefined,
+        ifMatch: `"${VERSION}"`,
+        upload: {
+          bytes: BYTES,
+          contentType: "image/jpeg",
+          headers: { "X-Receipt-Filename": "ink%20%26%20toner.jpg" },
+        },
+      },
+    ]);
+    expect(rows()?.[0]).toMatchObject({
+      hasReceipt: true,
+      receiptFilename: "ink & toner.jpg",
+      updatedAt: AFTER,
+    });
+  });
+
+  it.each([
+    [
+      "receipt_too_large",
+      413,
+      "We saved the record but not the receipt, because the file is too large. Try a smaller file.",
+    ],
+    [
+      "payload_too_large",
+      413,
+      "We saved the record but not the receipt, because the file is too large. Try a smaller file.",
+    ],
+    [
+      "receipt_allowance_full",
+      409,
+      "We saved the record but not the receipt, because this file would take you past your receipt space. Remove a receipt you no longer need, then try again.",
+    ],
+    [
+      "unsupported_media_type",
+      415,
+      "We saved the record but not the receipt, because we could not read the file. Try a PNG, JPEG, WebP or PDF file.",
+    ],
+    [
+      "internal_error",
+      500,
+      "We saved the record but not the receipt. Edit the record to add the receipt again.",
+    ],
+  ])(
+    "says web's words for %s, and leaves the cached record as it was",
+    async (code, status, words) => {
+      const { writes, rows } = await setUp({
+        [`PUT /tax-records/${ID}/receipt`]: () => fail("client", status, code),
+      });
+      let result: unknown;
+      await act(async () => {
+        result = await writes.uploadReceipt(ID, FILE);
+      });
+      expect(result).toEqual({ kind: "error", message: words });
+      expect(rows()?.[0]).toEqual(RECORD);
+    },
+  );
+
+  it.each(["plus_required", "plan_limit_reached"])(
+    "a 403 %s is web's Plus note, not an error",
+    async (code) => {
+      const { writes } = await setUp({
+        [`PUT /tax-records/${ID}/receipt`]: () => fail("client", 403, code),
+      });
+      let result: unknown;
+      await act(async () => {
+        result = await writes.uploadReceipt(ID, FILE);
+      });
+      expect(result).toEqual({
+        kind: "note",
+        message:
+          "We saved the record without the receipt. You have attached 20 receipts this tax year, the most on Flump. Flump Plus has no limit.",
+      });
+    },
+  );
+
+  it("a 403 with another code is the plain error", async () => {
+    const { writes } = await setUp({
+      [`PUT /tax-records/${ID}/receipt`]: () => fail("client", 403, "forbidden"),
+    });
+    let result: unknown;
+    await act(async () => {
+      result = await writes.uploadReceipt(ID, FILE);
+    });
+    expect(result).toMatchObject({ kind: "error" });
+  });
+});
+
+describe("update with clearReceipt", () => {
+  it("sends receiptData: null in the record's own PATCH, with If-Match", async () => {
+    const { api, writes } = await setUp({
+      [`PATCH /tax-records/${ID}`]: () => ({ ...RECORD, updatedAt: AFTER }),
+    });
+    await act(async () => {
+      await writes.update(ID, VALUES, { clearReceipt: true });
+    });
+    expect(api.calls[0]).toMatchObject({
+      method: "PATCH",
+      ifMatch: `"${VERSION}"`,
+      body: expect.objectContaining({ receiptData: null }),
+    });
+  });
+
+  it("leaves receiptData out otherwise, so the stored receipt stays", async () => {
+    const { api, writes } = await setUp({
+      [`PATCH /tax-records/${ID}`]: () => ({ ...RECORD, updatedAt: AFTER }),
+    });
+    let saved: unknown;
+    await act(async () => {
+      saved = await writes.update(ID, VALUES);
+    });
+    expect(saved).toEqual({ result: "saved", id: ID });
+    expect(api.calls[0]?.body).not.toHaveProperty("receiptData");
+  });
+});

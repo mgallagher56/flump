@@ -10,6 +10,7 @@
  */
 
 import { requireOptionalNativeModule } from "expo";
+import type * as DocumentPicker from "expo-document-picker";
 import {
   cacheDirectory,
   deleteAsync,
@@ -21,6 +22,8 @@ import {
   readDirectoryAsync,
   writeAsStringAsync,
 } from "expo-file-system/legacy";
+import type * as ImageManipulator from "expo-image-manipulator";
+import type * as ImagePicker from "expo-image-picker";
 import type * as Print from "expo-print";
 import type * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
@@ -125,4 +128,68 @@ function isPrintModule(value: unknown): value is Pick<typeof Print, "printToFile
     "printToFileAsync" in value &&
     typeof value.printToFileAsync === "function"
   );
+}
+
+/** Shape checks for the receipt modules, so a module of another shape fails here, not later. */
+function isImagePicker(value: unknown): value is typeof ImagePicker {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "launchCameraAsync" in value &&
+    typeof value.launchCameraAsync === "function" &&
+    "launchImageLibraryAsync" in value &&
+    typeof value.launchImageLibraryAsync === "function" &&
+    "requestCameraPermissionsAsync" in value &&
+    typeof value.requestCameraPermissionsAsync === "function"
+  );
+}
+
+function isDocumentPicker(value: unknown): value is typeof DocumentPicker {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "getDocumentAsync" in value &&
+    typeof value.getDocumentAsync === "function"
+  );
+}
+
+function isImageManipulator(value: unknown): value is typeof ImageManipulator {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "ImageManipulator" in value &&
+    typeof value.ImageManipulator === "object" &&
+    value.ImageManipulator !== null &&
+    "SaveFormat" in value &&
+    typeof value.SaveFormat === "object"
+  );
+}
+
+/**
+ * The receipt pickers and image shrinking (`receiptDevice.ts`), each required only once its native
+ * module is known to be in the build: a development build from before receipts then says it cannot
+ * open the file instead of failing to start. Null when it is not there.
+ */
+export function imagePicker(): typeof ImagePicker | null {
+  if (!requireOptionalNativeModule("ExponentImagePicker")) {
+    return null;
+  }
+  const picker: unknown = require("expo-image-picker");
+  return isImagePicker(picker) ? picker : null;
+}
+
+export function documentPicker(): typeof DocumentPicker | null {
+  if (!requireOptionalNativeModule("ExpoDocumentPicker")) {
+    return null;
+  }
+  const picker: unknown = require("expo-document-picker");
+  return isDocumentPicker(picker) ? picker : null;
+}
+
+export function imageManipulator(): typeof ImageManipulator | null {
+  if (!requireOptionalNativeModule("ExpoImageManipulator")) {
+    return null;
+  }
+  const manipulator: unknown = require("expo-image-manipulator");
+  return isImageManipulator(manipulator) ? manipulator : null;
 }

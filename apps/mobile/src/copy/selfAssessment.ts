@@ -424,7 +424,6 @@ export const WEBSITE = {
   yearByYear: "Year by year on the website",
   figuresToCheck: "Figures to check on the website",
   deleteYear: (taxYear: string) => `Delete all records for ${taxYear} on the website`,
-  receipt: "View receipt on the website",
   linkRecord: "Link this record to an account on the website",
   linkRentalRecords: "Link rental records to their property on the website",
 } as const;
@@ -563,6 +562,58 @@ export const RECORD_FORM = {
   /** Mobile only: an open record that a fresh read no longer has. Web has no such message. */
   deletedElsewhere: "This record was deleted on another device.",
 } as const;
+
+/**
+ * A record's receipt: web's `receipt-file.ts` (the hint and the refusals), `TaxRecordDialog` (the
+ * receipt part), `taxActions.server.ts` (`receiptUploadError`), `TaxReceiptDialog` (the viewer) and
+ * the Plus prompt's receipts sentence. Web's parity test pins each one.
+ */
+export const RECEIPT = {
+  hint: "An image, or a PDF up to 4 MB. We make images smaller before saving.",
+  typeError: "Use a PNG, JPEG, WebP or PDF file.",
+  nameError: "Use a file with a name of 255 characters or fewer.",
+  pdfSizeError: "This PDF is larger than 4 MB. Use a smaller file.",
+  imageReadError: "We could not open this image. Try another file.",
+  imageSizeError: "We could not make this image small enough. Try another file.",
+  preparing: "Getting the file ready.",
+  remove: "Remove receipt",
+  takePhoto: "Take a photo",
+  view: "View receipt",
+  pdfTile: "PDF document",
+  noPreview: "No preview for this file",
+  open: "Open",
+  close: "Close",
+  uploadTooLarge:
+    "We saved the record but not the receipt, because the file is too large. Try a smaller file.",
+  uploadAllowanceFull:
+    "We saved the record but not the receipt, because this file would take you past your receipt space. Remove a receipt you no longer need, then try again.",
+  uploadUnreadable:
+    "We saved the record but not the receipt, because we could not read the file. Try a PNG, JPEG, WebP or PDF file.",
+  uploadFailed:
+    "We saved the record but not the receipt. Edit the record to add the receipt again.",
+  /**
+   * Web's Plus prompt for receipts (`PLUS_PROMPT_MESSAGE.receipts`, with web's free allowance of 20):
+   * the record saved, the free plan's receipts this tax year are used up. A note, not an error.
+   */
+  plusNote:
+    "We saved the record without the receipt. You have attached 20 receipts this tax year, the most on Flump. Flump Plus has no limit.",
+  /** Mobile only: the button that opens the phone's choice of where the receipt comes from. */
+  add: "Add receipt",
+  /** Mobile only: the choice's other two items (web's file input is one "Upload a file"). */
+  choosePhoto: "Choose a photo",
+  chooseFile: "Choose a file",
+  /** Mobile only: choosing another file in place of the one shown (web removes, then uploads). */
+  replace: "Replace",
+  /** Mobile only: the phone's camera access is off for Flump. */
+  cameraDenied: "Flump cannot use the camera. Turn on camera access for Flump in Settings.",
+  /** Mobile only: the stored receipt could not be fetched to show it. */
+  viewFailed: "We could not open this receipt. Check your connection and try again.",
+  /** Mobile only: the share sheet could not open the file. */
+  openFailed: "We could not open this file. Try again.",
+} as const;
+
+/** Web's viewer title: "Receipt for Flat rent". */
+export const receiptTitle = (name: string) => `Receipt for ${name}`;
 
 /** Web's delete title: "Delete Flat rent?". */
 export const deleteTitle = (name: string) => `Delete ${name || "this record"}?`;

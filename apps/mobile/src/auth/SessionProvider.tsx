@@ -5,6 +5,7 @@ import type { ApiClient } from "../data/apiClient";
 import type { UpdateCheck } from "../data/clientPolicy";
 import type { OfflineCache } from "../data/offlineCache";
 import type { EditsDevice } from "../data/outbox";
+import type { ReceiptDevice } from "../data/receiptFiles";
 import type { CheckInReminder } from "../device/checkInReminder";
 import type { Connectivity } from "../device/connectivity";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
@@ -30,6 +31,8 @@ export interface AppSession {
   checkForUpdate?: UpdateCheck;
   /** "Download your data" and "Delete your account", with this session's token (E12 S9). */
   accountData?: AccountDataActions;
+  /** A tax record receipt's phone side: pickers, shrinking, the 30 s upload client and the viewer. */
+  receipts?: ReceiptDevice;
   /** The optional app lock on this phone (E12 S9); absent where the build has no lock module. */
   appLock?: AppLock;
   /** Hide amounts on this phone (E12 S18), read by `HideAmountsProvider` inside `app/(app)`. */

@@ -276,6 +276,8 @@ import { TabBar } from "../../components/TabBar/TabBar";
 import { tabBarStates } from "../../components/TabBar/TabBar.states";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
 import { taxRatesStatusBannerStates } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner.states";
+import { TaxReceiptViewer } from "../../components/TaxReceiptViewer/TaxReceiptViewer";
+import { taxReceiptViewerStates } from "../../components/TaxReceiptViewer/TaxReceiptViewer.states";
 import { TaxRecordForm } from "../../components/TaxRecordForm/TaxRecordForm";
 import { taxRecordFormStates } from "../../components/TaxRecordForm/TaxRecordForm.states";
 import { TaxRecordList } from "../../components/TaxRecordList/TaxRecordList";
@@ -677,6 +679,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PaymentDates", PaymentDates, paymentDatesStates),
   entry("MtdNotice", MtdNotice, mtdNoticeStates),
   entry("TaxRecordList", TaxRecordList, taxRecordListStates),
+  entry("TaxReceiptViewer", TaxReceiptViewer, taxReceiptViewerStates),
   entry("TaxRecordForm", TaxRecordForm, taxRecordFormStates),
   entry("ToolList", ToolList, toolListStates),
   entry("ToolOutcome", ToolOutcome, toolOutcomeStates),

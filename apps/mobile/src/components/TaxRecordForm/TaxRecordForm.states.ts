@@ -1,6 +1,8 @@
-import type { TaxRecordFormProps } from "./TaxRecordForm";
+import type { ReceiptPick, TaxRecordFormProps } from "./TaxRecordForm";
 
 const noop = () => undefined;
+/** The gallery's pick: nothing chosen (the pickers are the phone's own screens). */
+const cancelledPick = async (): Promise<ReceiptPick> => ({ kind: "cancelled" });
 
 const blank = {
   name: "",
@@ -51,5 +53,30 @@ export const taxRecordFormStates = {
     offline: true,
     onSave: noop,
     onCancel: noop,
+  },
+  /** Adding, with the receipt part: "Add receipt" and web's hint. */
+  addWithReceipt: {
+    mode: "add",
+    initial: blank,
+    pickReceipt: cancelledPick,
+    onSave: noop,
+    onCancel: noop,
+  },
+  /** Editing a record with a stored receipt: its name, View receipt, Replace and Remove receipt. */
+  editWithReceipt: {
+    mode: "edit",
+    initial: {
+      ...blank,
+      name: "Printer ink",
+      type: "expense",
+      category: "office_costs",
+      amount: 40,
+    },
+    savedReceipt: { name: "ink-receipt.jpg", mimeType: "image/jpeg" },
+    pickReceipt: cancelledPick,
+    onViewReceipt: noop,
+    onSave: noop,
+    onCancel: noop,
+    onDelete: noop,
   },
 } satisfies Record<string, TaxRecordFormProps>;

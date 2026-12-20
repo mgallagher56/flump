@@ -27,6 +27,18 @@ const typeDate = async (
   }
 };
 
+/** A filled-in add form, so Save sends. */
+const fillIn = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.type(screen.getByTestId("tax-record-form-name"), "Printer ink");
+  await user.type(screen.getByTestId("tax-record-form-amount"), "40");
+};
+
+/** A pick that never ends, as a large image still being made smaller. */
+const neverSettles = () =>
+  new Promise<never>(() => {
+    // Never resolves.
+  });
+
 describe("TaxRecordForm", () => {
   it("adds a record with web's fields: the values it gives, and nothing about links or receipts", async () => {
     const onSave = jest.fn();
@@ -36,17 +48,20 @@ describe("TaxRecordForm", () => {
     await user.type(screen.getByTestId("tax-record-form-name"), "Design work");
     await user.type(screen.getByTestId("tax-record-form-amount"), "2000");
     await user.press(screen.getByTestId("tax-record-form-save"));
-    expect(onSave).toHaveBeenCalledWith({
-      name: "Design work",
-      source: "self-employed",
-      type: "income",
-      category: "self_employed_income",
-      amount: 2000,
-      date: "2026-04-06",
-      frequency: "monthly",
-      endDate: "",
-      notes: "",
-    });
+    expect(onSave).toHaveBeenCalledWith(
+      {
+        name: "Design work",
+        source: "self-employed",
+        type: "income",
+        category: "self_employed_income",
+        amount: 2000,
+        date: "2026-04-06",
+        frequency: "monthly",
+        endDate: "",
+        notes: "",
+      },
+      { kind: "keep" },
+    );
   });
 
   it("refuses a blank name and a £0 amount in web's words, and sends nothing", async () => {
@@ -78,7 +93,9 @@ describe("TaxRecordForm", () => {
     // 6 April 2020, its first day, is taken.
     await typeDate(user, "tax-record-form-date", ["6", "4", "2020"]);
     await user.press(screen.getByTestId("tax-record-form-save"));
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ date: "2020-04-06" }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ date: "2020-04-06" }), {
+      kind: "keep",
+    });
   });
 
   it("an amount is sent to the penny: a third decimal is refused, as web rounds to 2 places", async () => {
@@ -93,7 +110,9 @@ describe("TaxRecordForm", () => {
     await user.clear(screen.getByTestId("tax-record-form-amount"));
     await user.type(screen.getByTestId("tax-record-form-amount"), "245.50");
     await user.press(screen.getByTestId("tax-record-form-save"));
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ amount: 245.5 }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ amount: 245.5 }), {
+      kind: "keep",
+    });
   });
 
   it("a half-typed end date says so under the field and blocks Save; a whole one or none is sent", async () => {
@@ -112,7 +131,9 @@ describe("TaxRecordForm", () => {
     expect(onSave).not.toHaveBeenCalled();
     await user.type(screen.getByTestId("tax-record-form-end-date-year"), "2027");
     await user.press(screen.getByTestId("tax-record-form-save"));
-    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ endDate: "2027-04-05" }));
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ endDate: "2027-04-05" }), {
+      kind: "keep",
+    });
     expect(screen.queryByText("Enter a date between 6 April 2020 and 5 April 2028.")).toBeNull();
     // A one-off has no end date, so what was typed there no longer counts.
     await user.clear(screen.getByTestId("tax-record-form-end-date-year"));
@@ -120,6 +141,7 @@ describe("TaxRecordForm", () => {
     await user.press(screen.getByTestId("tax-record-form-save"));
     expect(onSave).toHaveBeenLastCalledWith(
       expect.objectContaining({ frequency: "one-off", endDate: "" }),
+      { kind: "keep" },
     );
   });
 
@@ -147,6 +169,7 @@ describe("TaxRecordForm", () => {
     await user.press(screen.getByTestId("tax-record-form-save"));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ source: "paye", category: "paye_bonus" }),
+      { kind: "keep" },
     );
   });
 
@@ -187,6 +210,122 @@ describe("TaxRecordForm", () => {
     expect(screen.getByTestId("tax-record-form-offline")).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByTestId("tax-record-form-save"));
     expect(onSave).not.toHaveBeenCalled();
+  });
+
+  describe("the receipt", () => {
+    const READY = {
+      kind: "ready",
+      file: { uri: "file:///cache/1.jpg", name: "till.jpg", mimeType: "image/jpeg" },
+    } as const;
+
+    it("has no receipt part without the pickers", async () => {
+      await draw(taxRecordFormStates.add);
+      expect(screen.queryByTestId("tax-record-form-receipt")).toBeNull();
+    });
+
+    it("Add receipt offers the camera, the photos and the files with Cancel, and shows web's hint", async () => {
+      await draw(taxRecordFormStates.addWithReceipt);
+      expect(screen.getByText("Receipt (optional)")).toBeOnTheScreen();
+      expect(
+        screen.getByText("An image, or a PDF up to 4 MB. We make images smaller before saving."),
+      ).toBeOnTheScreen();
+      const user = userEvent.setup();
+      await user.press(screen.getByTestId("tax-record-form-receipt-add"));
+      for (const label of ["Take a photo", "Choose a photo", "Choose a file", "Cancel"]) {
+        expect(screen.getAllByRole("button", { name: label }).length).toBeGreaterThan(0);
+      }
+      await user.press(screen.getByTestId("tax-record-form-receipt-choice-cancel"));
+      expect(screen.queryByTestId("tax-record-form-receipt-choice")).toBeNull();
+    });
+
+    it("a chosen file shows its name and Save sends it as an upload", async () => {
+      const onSave = jest.fn();
+      const pickReceipt = jest.fn(async () => READY);
+      await draw({ ...taxRecordFormStates.addWithReceipt, pickReceipt, onSave });
+      const user = userEvent.setup();
+      await fillIn(user);
+      await user.press(screen.getByTestId("tax-record-form-receipt-add"));
+      await user.press(screen.getByTestId("tax-record-form-receipt-photos"));
+      expect(pickReceipt).toHaveBeenCalledWith("photos");
+      expect(await screen.findByText("till.jpg")).toBeOnTheScreen();
+      await user.press(screen.getByTestId("tax-record-form-save"));
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: "Printer ink" }), {
+        kind: "upload",
+        file: READY.file,
+      });
+    });
+
+    it("a refused file shows web's words and Save keeps the receipt as it was", async () => {
+      const onSave = jest.fn();
+      const pickReceipt = jest.fn(async () => ({
+        kind: "refused" as const,
+        error: "Use a PNG, JPEG, WebP or PDF file.",
+      }));
+      await draw({ ...taxRecordFormStates.addWithReceipt, pickReceipt, onSave });
+      const user = userEvent.setup();
+      await fillIn(user);
+      await user.press(screen.getByTestId("tax-record-form-receipt-add"));
+      await user.press(screen.getByTestId("tax-record-form-receipt-files"));
+      expect(await screen.findByText("Use a PNG, JPEG, WebP or PDF file.")).toBeOnTheScreen();
+      await user.press(screen.getByTestId("tax-record-form-save"));
+      expect(onSave).toHaveBeenCalledWith(expect.anything(), { kind: "keep" });
+    });
+
+    it("Save waits while an image is made smaller, and says the file is being got ready", async () => {
+      const onSave = jest.fn();
+      const pickReceipt = jest.fn(neverSettles);
+      await draw({ ...taxRecordFormStates.addWithReceipt, pickReceipt, onSave });
+      const user = userEvent.setup();
+      await fillIn(user);
+      await user.press(screen.getByTestId("tax-record-form-receipt-add"));
+      await user.press(screen.getByTestId("tax-record-form-receipt-camera"));
+      expect(screen.getByTestId("tax-record-form-receipt-status")).toHaveTextContent(
+        "Getting the file ready.",
+      );
+      await user.press(screen.getByTestId("tax-record-form-save"));
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it("a stored receipt shows its name and View receipt; Remove receipt makes Save clear it", async () => {
+      const onSave = jest.fn();
+      const onViewReceipt = jest.fn();
+      await draw({ ...taxRecordFormStates.editWithReceipt, onSave, onViewReceipt });
+      expect(screen.getByText("ink-receipt.jpg")).toBeOnTheScreen();
+      const user = userEvent.setup();
+      await user.press(screen.getByTestId("tax-record-form-receipt-view"));
+      expect(onViewReceipt).toHaveBeenCalledTimes(1);
+      await user.press(screen.getByTestId("tax-record-form-receipt-remove"));
+      expect(screen.queryByText("ink-receipt.jpg")).toBeNull();
+      expect(screen.getByTestId("tax-record-form-receipt-add")).toBeOnTheScreen();
+      await user.press(screen.getByTestId("tax-record-form-save"));
+      expect(onSave).toHaveBeenCalledWith(expect.anything(), { kind: "clear" });
+    });
+
+    it("a stored receipt left alone is kept; Replace sends the new file", async () => {
+      const onSave = jest.fn();
+      const pickReceipt = jest.fn(async () => READY);
+      await draw({ ...taxRecordFormStates.editWithReceipt, onSave, pickReceipt });
+      const user = userEvent.setup();
+      await user.press(screen.getByTestId("tax-record-form-save"));
+      expect(onSave).toHaveBeenLastCalledWith(expect.anything(), { kind: "keep" });
+      await user.press(screen.getByTestId("tax-record-form-receipt-replace"));
+      await user.press(screen.getByTestId("tax-record-form-receipt-camera"));
+      expect(await screen.findByText("till.jpg")).toBeOnTheScreen();
+      // A new file is not the stored one: nothing to view until it is saved.
+      expect(screen.queryByTestId("tax-record-form-receipt-view")).toBeNull();
+      await user.press(screen.getByTestId("tax-record-form-save"));
+      expect(onSave).toHaveBeenLastCalledWith(expect.anything(), {
+        kind: "upload",
+        file: READY.file,
+      });
+    });
+
+    it("offline, the receipt buttons are off", async () => {
+      await draw({ ...taxRecordFormStates.editWithReceipt, offline: true });
+      for (const id of ["replace", "remove"]) {
+        expect(screen.getByTestId(`tax-record-form-receipt-${id}`)).toBeDisabled();
+      }
+    });
   });
 
   it.each(Object.entries(taxRecordFormStates))("%s holds at 200%% text", async (_n, props) => {

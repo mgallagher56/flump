@@ -10,6 +10,7 @@ import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { fail, fakeApi, fakePage, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
 import { OutboxProvider } from "../../data/OutboxProvider";
+import type { ReceiptDevice } from "../../data/receiptFiles";
 import { NOW } from "../../features/check-in/checkInTestData";
 import {
   EMPLOYED,
@@ -67,8 +68,11 @@ async function selfAssessment(
   {
     offline = false,
     phone,
+    receipts = null,
   }: {
     offline?: boolean;
+    /** The phone's receipt side (pickers, upload, viewer); none by default. */
+    receipts?: ReceiptDevice | null;
     /** A phone that keeps changes to send later (`OutboxProvider`); none by default. */
     phone?: ReturnType<typeof memoryOutboxDevice>;
   } = {},
@@ -118,6 +122,7 @@ async function selfAssessment(
       ),
       api.client,
       queryClient,
+      receipts,
     ).ui;
   const view = await render(build(offline));
   return {
@@ -129,6 +134,16 @@ async function selfAssessment(
 
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
+
+/** Opens the self-employed record's sheet from the records drawer. */
+const openTradingRecord = async () => {
+  await screen.findByTestId("self-assessment-hero");
+  await user().press(screen.getByTestId("self-assessment-records-toggle"));
+  await user().press(
+    screen.getByTestId(`self-assessment-records-self-employed-list-${IDS.trading}`),
+  );
+  expect(await screen.findByTestId("tax-record-sheet")).toBeOnTheScreen();
+};
 
 /** The cursor a page was asked for, if any. */
 const cursorOf = (query: unknown): string | undefined =>
@@ -640,6 +655,122 @@ describe("SelfAssessment", () => {
       expect(sent[0]?.body).toMatchObject({ amount: 1100, name: "Flat B rent" });
       expect(keysOf(sent[0]?.body)).not.toContain("accountId");
       expect(keysOf(sent[0]?.body).some((k) => k.startsWith("receipt"))).toBe(false);
+    });
+
+    describe("receipts", () => {
+      const withReceipt = taxRecord({
+        id: IDS.trading,
+        name: "Design work",
+        amount: 2000,
+        hasReceipt: true,
+        receiptFilename: "invoice.pdf",
+        receiptMimeType: "application/pdf",
+        updatedAt: "2026-10-01T09:00:00.000Z",
+      });
+      const READY_FILE = {
+        uri: "file:///cache/1.jpg",
+        name: "till.jpg",
+        mimeType: "image/jpeg",
+      } as const;
+      const device = (over: Partial<ReceiptDevice> = {}): ReceiptDevice => ({
+        uploadApi: fakeApi({}).client,
+        bytesOf: jest.fn(async () => new Blob(["x"])),
+        pick: jest.fn(async () => ({
+          kind: "picked" as const,
+          file: {
+            uri: "file:///p.jpg",
+            name: "till.jpg",
+            mimeType: "image/jpeg",
+            size: 1,
+            source: "photos" as const,
+          },
+        })),
+        prepare: jest.fn(async () => ({ kind: "ready" as const, file: READY_FILE })),
+        download: jest.fn(async () => ({
+          kind: "ready" as const,
+          uri: "file:///cache/receipts/receipt-1.pdf",
+        })),
+        discard: jest.fn(async () => undefined),
+        open: jest.fn(async () => "shared" as const),
+        ...over,
+      });
+
+      it("views the stored receipt in the app (no website link), and deletes its file on close", async () => {
+        const receipts = device();
+        const api = fakeApi(routesFor({ records: [withReceipt] }));
+        await selfAssessment(api, { receipts });
+        await openTradingRecord();
+        expect(screen.queryByText("View receipt on the website")).toBeNull();
+        expect(screen.getByText("invoice.pdf")).toBeOnTheScreen();
+        await user().press(screen.getByTestId("tax-record-form-receipt-view"));
+        await settle();
+        expect(receipts.download).toHaveBeenCalledWith(IDS.trading, "application/pdf");
+        expect(await screen.findByText("Receipt for Design work")).toBeOnTheScreen();
+        expect(screen.getByText("PDF document")).toBeOnTheScreen();
+        await user().press(screen.getByTestId("tax-receipt-viewer-open"));
+        await settle();
+        expect(receipts.open).toHaveBeenCalledWith(
+          "file:///cache/receipts/receipt-1.pdf",
+          "application/pdf",
+        );
+        await user().press(screen.getByTestId("tax-receipt-viewer-close"));
+        await settle();
+        expect(receipts.discard).toHaveBeenCalledWith("file:///cache/receipts/receipt-1.pdf");
+      });
+
+      it("Remove receipt sends receiptData: null in the record's PATCH", async () => {
+        const patch = jest.fn(() => ({
+          ...withReceipt,
+          hasReceipt: false,
+          updatedAt: "2026-11-20T12:05:00.000Z",
+        }));
+        const api = fakeApi(
+          routesFor({
+            records: [withReceipt],
+            overrides: { [`PATCH /tax-records/${IDS.trading}`]: patch },
+          }),
+        );
+        await selfAssessment(api, { receipts: device() });
+        await openTradingRecord();
+        await user().press(screen.getByTestId("tax-record-form-receipt-remove"));
+        await user().press(screen.getByTestId("tax-record-form-save"));
+        await settle();
+        const sent = api.calls.filter((c) => c.method === "PATCH");
+        expect(sent).toHaveLength(1);
+        expect(sent[0]?.body).toMatchObject({ receiptData: null });
+      });
+
+      it("a failed upload keeps the saved record: the sheet closes and the page says why in web's words", async () => {
+        const uploadApi = fakeApi({
+          [`PUT /tax-records/${IDS.trading}/receipt`]: () =>
+            fail("client", 409, "receipt_allowance_full"),
+        });
+        const api = fakeApi(
+          routesFor({
+            records: [withReceipt],
+            overrides: {
+              [`PATCH /tax-records/${IDS.trading}`]: () => ({
+                ...withReceipt,
+                updatedAt: "2026-11-20T12:05:00.000Z",
+              }),
+            },
+          }),
+        );
+        await selfAssessment(api, { receipts: device({ uploadApi: uploadApi.client }) });
+        await openTradingRecord();
+        await user().press(screen.getByTestId("tax-record-form-receipt-replace"));
+        await user().press(screen.getByTestId("tax-record-form-receipt-photos"));
+        expect(await screen.findByText("till.jpg")).toBeOnTheScreen();
+        await user().press(screen.getByTestId("tax-record-form-save"));
+        await settle();
+        expect(uploadApi.calls).toHaveLength(1);
+        // The PUT carries the version the PATCH answered with.
+        expect(uploadApi.calls[0]?.ifMatch).toBe('"2026-11-20T12:05:00.000Z"');
+        expect(screen.queryByTestId("tax-record-sheet")).toBeNull();
+        expect(screen.getByTestId("self-assessment-receipt-notice")).toHaveTextContent(
+          "We saved the record but not the receipt, because this file would take you past your receipt space. Remove a receipt you no longer need, then try again.",
+        );
+      });
     });
 
     it("a 412 reads the list again, keeps the conflict words and starts from the fresh record", async () => {
