@@ -1,4 +1,4 @@
-import { css } from "@repo/ui/styled-system/css";
+import { css, cva } from "@repo/ui/styled-system/css";
 import type { PieceKey } from "./heroData";
 
 /**
@@ -474,8 +474,16 @@ export const pieceStart: Record<PieceKey, string> = {
 export const glyph = css({ display: "grid", placeItems: "center", justifySelf: "center" });
 
 /** The store badges under the hero's button, lined up with it. */
-export const heroStores = css({
-  display: "flex",
-  justifyContent: "center",
-  lg: { justifyContent: "flex-start" },
+/**
+ * The store badges, in one place per width (display none keeps the other out of the
+ * accessibility tree): under the button from 1024px, after the dashboard below that.
+ */
+export const heroStores = cva({
+  base: { justifyContent: "center", lg: { justifyContent: "flex-start" } },
+  variants: {
+    at: {
+      wide: { display: { base: "none", lg: "flex" } },
+      narrow: { display: { base: "flex", lg: "none" } },
+    },
+  },
 });

@@ -294,8 +294,10 @@ export const HomeHero: FC = () => {
             label="Try your ballpark figures"
             onClick={moveToStart}
           />
-          {/* The stores first (owner feedback, 20 Dec 2026): the app is coming to both. */}
-          <div className={heroStores}>
+          {/* The stores (owner feedback, 20 Dec 2026): the app is coming to both. From 1024px they
+              sit under the button; on a phone they follow the dashboard, which must start above
+              its line (60% of the screen) to assemble on load. */}
+          <div className={heroStores({ at: "wide" })}>
             <StoreBadges data-testid="hero-store-badges" size="compact" />
           </div>
           <div className={heroAside}>
@@ -317,6 +319,9 @@ export const HomeHero: FC = () => {
               </span>
             </div>
           </div>
+        </div>
+        <div className={heroStores({ at: "narrow" })}>
+          <StoreBadges data-testid="hero-store-badges-narrow" size="compact" />
         </div>
       </div>
     </section>
