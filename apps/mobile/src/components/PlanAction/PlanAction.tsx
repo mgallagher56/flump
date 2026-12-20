@@ -1,0 +1,189 @@
+import type { EntitlementsResponse } from "@flump/api-contract";
+import { useMemo, useState } from "react";
+import { Linking, Platform, View } from "react-native";
+import { PLAN_ACTION, storePriceLine } from "../../copy/plan";
+import type { StorePlan } from "../../copy/plan";
+import type { UsePlusPurchaseResult } from "../../features/plus/usePlusPurchase";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { Text } from "../Text/Text";
+import { createStyles } from "./PlanAction.styles";
+
+/** The parts of a RevenueCat package this reads (`PurchasesPackage` has them all). */
+export interface PlanPackage {
+  readonly identifier: string;
+  readonly packageType: string;
+  readonly product: { readonly priceString: string };
+}
+
+/** The store's subscription pages, where a store subscription is cancelled or changed. */
+export const STORE_SUBSCRIPTIONS_URL = {
+  ios: "https://apps.apple.com/account/subscriptions",
+  android: "https://play.google.com/store/account/subscriptions",
+} as const;
+
+/** RevenueCat's package types for the three plans, in the order web's Plus page lists them. */
+const PLAN_BY_PACKAGE_TYPE: ReadonlyArray<readonly [string, StorePlan]> = [
+  ["MONTHLY", "monthly"],
+  ["ANNUAL", "annual"],
+  ["LIFETIME", "lifetime"],
+];
+
+type Notice = "pending" | "purchased" | "restored";
+
+export interface PlanActionProps<Pkg extends PlanPackage = PlanPackage> {
+  /** The plan as `GET /me/entitlements` read it. */
+  entitlements: EntitlementsResponse;
+  /** The store's state and actions: `usePlusPurchase()` in the app. */
+  store: UsePlusPurchaseResult<Pkg>;
+  /** The phone's platform; defaults to `Platform.OS`. */
+  os?: string;
+  testID?: string;
+}
+
+/**
+ * The control under Settings' "Your plan". On Flump: the store's three plans at the store's
+ * prices, a buy button for each and "Restore purchases". On Plus from this phone's store: a link
+ * to the store's subscription page. On Plus from Stripe or a grant: a line saying it is managed on
+ * the website, never a link (App Store rules). Nothing in a build without a RevenueCat key.
+ */
+export function PlanAction<Pkg extends PlanPackage>({
+  entitlements,
+  store,
+  os = Platform.OS,
+  testID = "plan-action",
+}: PlanActionProps<Pkg>) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [buying, setBuying] = useState<string | null>(null);
+
+  if (!store.available) {
+    return null;
+  }
+
+  if (entitlements.plus) {
+    return <ManagePlus entitlements={entitlements} os={os} testID={testID} />;
+  }
+
+  const plans = PLAN_BY_PACKAGE_TYPE.flatMap(([type, plan]) => {
+    const pkg = store.packages?.find((p) => p.packageType === type);
+    return pkg ? [{ plan, pkg }] : [];
+  });
+
+  const buy = async (pkg: Pkg) => {
+    setNotice(null);
+    setBuying(pkg.identifier);
+    try {
+      const outcome = await store.purchase(pkg);
+      if (outcome.kind === "pending" || outcome.kind === "purchased") {
+        setNotice(outcome.kind);
+      }
+    } finally {
+      setBuying(null);
+    }
+  };
+
+  const restore = async () => {
+    setNotice(null);
+    if (await store.restore()) {
+      setNotice("restored");
+    }
+  };
+
+  const problem =
+    store.problem === "purchaseFailed"
+      ? PLAN_ACTION.purchaseFailed
+      : store.problem === "restoreFailed"
+        ? PLAN_ACTION.restoreFailed
+        : null;
+
+  return (
+    <View style={styles.root} testID={testID}>
+      {store.loading ? (
+        <Text color="secondary" testID={`${testID}-loading`}>
+          {PLAN_ACTION.loading}
+        </Text>
+      ) : store.problem === "loadFailed" ? (
+        <>
+          <InlineAlert message={PLAN_ACTION.loadFailed} testID={`${testID}-load-failed`} />
+          <Button label={PLAN_ACTION.retry} variant="outline" onPress={() => store.reload()} />
+        </>
+      ) : (
+        <View style={styles.plans}>
+          {plans.map(({ plan, pkg }) => (
+            <View key={pkg.identifier} style={styles.plan} testID={`${testID}-${plan}`}>
+              <Text textStyle="body.lg">{PLAN_ACTION.plans[plan].label}</Text>
+              <Text color="secondary" tabular testID={`${testID}-${plan}-price`}>
+                {storePriceLine(pkg.product.priceString, plan)}
+              </Text>
+              <Button
+                label={PLAN_ACTION.plans[plan].buy}
+                pending={buying === pkg.identifier}
+                disabled={store.busy && buying !== pkg.identifier}
+                onPress={() => void buy(pkg)}
+              />
+            </View>
+          ))}
+        </View>
+      )}
+      {problem ? <InlineAlert message={problem} testID={`${testID}-problem`} /> : null}
+      {notice ? (
+        <>
+          <InlineAlert message={PLAN_ACTION[notice]} tone="info" testID={`${testID}-notice`} />
+          <Button
+            label={PLAN_ACTION.checkAgain}
+            variant="outline"
+            disabled={store.busy}
+            onPress={() => void store.refreshEntitlements()}
+          />
+        </>
+      ) : null}
+      <Button
+        label={PLAN_ACTION.restore}
+        variant="ghost"
+        pending={store.busy && buying === null}
+        disabled={store.busy && buying !== null}
+        onPress={() => void restore()}
+      />
+    </View>
+  );
+}
+
+/** Plus: the store link for this phone's own store, or a line saying where it is managed. */
+function ManagePlus({
+  entitlements,
+  os,
+  testID,
+}: {
+  entitlements: EntitlementsResponse;
+  os: string;
+  testID: string;
+}) {
+  const source = entitlements.source;
+  if (source === "app_store" || source === "play") {
+    const storeOs = source === "app_store" ? "ios" : "android";
+    if (os === storeOs) {
+      return (
+        <Button
+          label={source === "app_store" ? PLAN_ACTION.manageAppStore : PLAN_ACTION.manageGooglePlay}
+          variant="outline"
+          accessibilityRole="link"
+          testID={`${testID}-manage`}
+          onPress={() => void Linking.openURL(STORE_SUBSCRIPTIONS_URL[storeOs])}
+        />
+      );
+    }
+    return (
+      <Text color="secondary" testID={`${testID}-other-store`}>
+        {source === "app_store" ? PLAN_ACTION.boughtInAppStore : PLAN_ACTION.boughtInGooglePlay}
+      </Text>
+    );
+  }
+  return (
+    <Text color="secondary" testID={`${testID}-web`}>
+      {source === "stripe" ? PLAN_ACTION.stripe : PLAN_ACTION.manual}
+    </Text>
+  );
+}

@@ -1,4 +1,6 @@
 import { router } from "expo-router";
+import { PlanAction } from "../components/PlanAction/PlanAction";
+import { usePlusPurchase } from "../features/plus/usePlusPurchase";
 import { DataSettings } from "../screens/DataSettings/DataSettings";
 import { SettingsPreferences } from "../screens/SettingsPreferences/SettingsPreferences";
 import type { SettingsPreferencesProps } from "../screens/SettingsPreferences/SettingsPreferences";
@@ -53,14 +55,19 @@ export function PreferencesSettingsPage({ focus }: Pick<SettingsPreferencesProps
   );
 }
 
-/** Security: account email, Change password on website, your plan, and Connect AI. */
+/**
+ * Security: account email, Change password on website, your plan (with buying or managing Flump
+ * Plus in the store), and Connect AI.
+ */
 export function SecuritySettingsPage() {
   const shell = useShell();
+  const store = usePlusPurchase();
   return (
     <SettingsSecurity
       offline={shell.offline}
       changePassword={webLink(shell, SECURITY_SETTINGS_WEB_ROUTE)}
       onOpenConnectAi={openConnectAi}
+      planAction={(entitlements) => <PlanAction entitlements={entitlements} store={store} />}
     />
   );
 }
