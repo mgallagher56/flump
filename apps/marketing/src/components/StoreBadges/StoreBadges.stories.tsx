@@ -27,3 +27,25 @@ export const Dark: Story = {
   parameters: { backgrounds: { default: "dark" } },
   play: assertBadges,
 };
+
+/** The compact row under the home hero's button and at the foot of the phone menu: no button. */
+const assertCompact: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  await expect(canvas.getByRole("img", { name: "App Store, coming soon" })).toBeVisible();
+  await expect(canvas.getByRole("img", { name: "Google Play, coming soon" })).toBeVisible();
+  await expect(canvas.getByText("Coming soon to both stores.")).toBeVisible();
+  await expect(canvas.queryByRole("link")).toBeNull();
+};
+
+export const CompactLight: Story = {
+  args: { size: "compact" },
+  globals: { theme: "light" },
+  play: assertCompact,
+};
+
+export const CompactDark: Story = {
+  args: { size: "compact" },
+  globals: { theme: "dark" },
+  parameters: { backgrounds: { default: "dark" } },
+  play: assertCompact,
+};
