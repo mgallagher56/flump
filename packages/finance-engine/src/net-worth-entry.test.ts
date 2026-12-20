@@ -45,6 +45,10 @@ describe("the net worth entry", () => {
       "selectDebtsOverTime",
       "selectHoldingsChartGroups",
       "holdingsRestAmount",
+      // Recorded against the estimate (E30 v2 V4 on the phone).
+      "selectSnapshotForecast",
+      "forecastFlatSentence",
+      "forecastAddedLaterSentence",
     ]) {
       expect(typeof (entry as Record<string, unknown>)[name]).toBe("function");
     }

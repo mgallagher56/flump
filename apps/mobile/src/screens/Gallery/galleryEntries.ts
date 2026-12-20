@@ -64,6 +64,10 @@ import { FigureWorking } from "../../components/FigureWorking/FigureWorking";
 import { figureWorkingStates } from "../../components/FigureWorking/FigureWorking.states";
 import { FlumpLogo } from "../../components/FlumpLogo/FlumpLogo";
 import { flumpLogoStates } from "../../components/FlumpLogo/FlumpLogo.states";
+import { ForecastChart } from "../../components/ForecastChart/ForecastChart";
+import { forecastChartStates } from "../../components/ForecastChart/ForecastChart.states";
+import { ForecastComparison } from "../../components/ForecastComparison/ForecastComparison";
+import { forecastComparisonStates } from "../../components/ForecastComparison/ForecastComparison.states";
 import { FormField } from "../../components/FormField/FormField";
 import { formFieldStates } from "../../components/FormField/FormField.states";
 import { GoalCard } from "../../components/GoalCard/GoalCard";
@@ -597,6 +601,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("ChartFigure", ChartFigure, chartFigureStates),
   entry("MonthStackedBars", MonthStackedBars, monthStackedBarsStates),
   entry("OverTimeSection", OverTimeSection, overTimeSectionStates),
+  entry("ForecastChart", ForecastChart, forecastChartStates),
+  entry("ForecastComparison", ForecastComparison, forecastComparisonStates),
   entry("CollapsibleDrawer", CollapsibleDrawer, collapsibleDrawerStates),
   entry("CollapsibleSection", CollapsibleSection, collapsibleSectionStates),
   entry("Switch", Switch, switchStates),

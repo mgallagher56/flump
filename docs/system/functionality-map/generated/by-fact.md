@@ -144,6 +144,7 @@
 | `account-monthly-amount`          | `mobile.mobile-more-page.savings-recorded-returns`                | mobile/mobile-more-page              | `/page/:key`                   |
 | `account-monthly-amount`          | `mobile.mobile-more-page.savings-scenario-zone`                   | mobile/mobile-more-page              | `/page/:key`                   |
 | `account-monthly-amount`          | `mobile.mobile-mortgage.hero-and-kpis`                            | mobile/mobile-mortgage               | `/mortgage`                    |
+| `account-monthly-amount`          | `mobile.mobile-net-worth-history.forecast-drawer`                 | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `account-monthly-amount`          | `mobile.mobile-pension.details`                                   | mobile/mobile-pension                | `/pension`                     |
 | `account-monthly-amount`          | `mobile.mobile-pension.hero-and-kpis`                             | mobile/mobile-pension                | `/pension`                     |
 | `account-monthly-amount`          | `mobile.mobile-savings.hero-and-kpis`                             | mobile/mobile-savings                | `/savings`                     |
@@ -233,6 +234,7 @@
 | `account-rate`                    | `mobile.mobile-mortgage.empty-or-partial-state`                   | mobile/mobile-mortgage               | `/mortgage`                    |
 | `account-rate`                    | `mobile.mobile-mortgage.hero-and-kpis`                            | mobile/mobile-mortgage               | `/mortgage`                    |
 | `account-rate`                    | `mobile.mobile-mortgage.scenario-zone`                            | mobile/mobile-mortgage               | `/mortgage`                    |
+| `account-rate`                    | `mobile.mobile-net-worth-history.forecast-drawer`                 | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `account-rate`                    | `mobile.mobile-pension.details`                                   | mobile/mobile-pension                | `/pension`                     |
 | `account-rate`                    | `mobile.mobile-savings.hero-and-kpis`                             | mobile/mobile-savings                | `/savings`                     |
 | `account-rate`                    | `mobile.mobile-savings.savings-goals`                             | mobile/mobile-savings                | `/savings`                     |
@@ -313,6 +315,7 @@
 | `balance-history`                 | `mobile.mobile-net-worth-history.changes-by-account`              | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `balance-history`                 | `mobile.mobile-net-worth-history.debts-over-time`                 | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `balance-history`                 | `mobile.mobile-net-worth-history.download-spreadsheet`            | mobile/mobile-net-worth-history      | `/accounts/history`            |
+| `balance-history`                 | `mobile.mobile-net-worth-history.forecast-drawer`                 | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `balance-history`                 | `mobile.mobile-net-worth-history.hero`                            | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `balance-history`                 | `mobile.mobile-net-worth-history.history-chart`                   | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `balance-history`                 | `mobile.mobile-net-worth-history.holdings-over-time`              | mobile/mobile-net-worth-history      | `/accounts/history`            |
@@ -580,6 +583,7 @@
 | `net-worth-choices`               | `mobile.mobile-accounts.net-worth-basis`                          | mobile/mobile-accounts               | `/accounts`                    |
 | `net-worth-choices`               | `mobile.mobile-accounts.net-worth-summary`                        | mobile/mobile-accounts               | `/accounts`                    |
 | `net-worth-choices`               | `mobile.mobile-net-worth-history.debts-over-time`                 | mobile/mobile-net-worth-history      | `/accounts/history`            |
+| `net-worth-choices`               | `mobile.mobile-net-worth-history.forecast-drawer`                 | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `net-worth-choices`               | `mobile.mobile-net-worth-history.hero`                            | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `net-worth-choices`               | `mobile.mobile-net-worth-history.holdings-over-time`              | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `net-worth-choices`               | `mobile.mobile-settings-preferences.net-worth-choices`            | mobile/mobile-settings-preferences   | `/settings/preferences`        |
@@ -620,6 +624,7 @@
 | `ownership-share`                 | `mobile.mobile-mortgage.details`                                  | mobile/mobile-mortgage               | `/mortgage`                    |
 | `ownership-share`                 | `mobile.mobile-mortgage.hero-and-kpis`                            | mobile/mobile-mortgage               | `/mortgage`                    |
 | `ownership-share`                 | `mobile.mobile-net-worth-history.debts-over-time`                 | mobile/mobile-net-worth-history      | `/accounts/history`            |
+| `ownership-share`                 | `mobile.mobile-net-worth-history.forecast-drawer`                 | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `ownership-share`                 | `mobile.mobile-net-worth-history.holdings-over-time`              | mobile/mobile-net-worth-history      | `/accounts/history`            |
 | `ownership-share`                 | `mobile.mobile-retirement.plan-details`                           | mobile/mobile-retirement             | `/retirement`                  |
 | `ownership-share`                 | `mobile.mobile-savings.accounts-list`                             | mobile/mobile-savings                | `/savings`                     |
@@ -1028,6 +1033,7 @@
 | `net-worth`                         | `web.dashboard.hero`                                              | web/dashboard                   | `/`                            |
 | `net-worth`                         | `web.dashboard.sections-grid`                                     | web/dashboard                   | `/`                            |
 | `net-worth`                         | `web.history.check-in-sheet`                                      | web/history                     | `/app/accounts/history`        |
+| `net-worth-against-estimate`        | `mobile.mobile-net-worth-history.forecast-drawer`                 | mobile/mobile-net-worth-history | `/accounts/history`            |
 | `net-worth-against-estimate`        | `web.history.forecast-drawer`                                     | web/history                     | `/app/accounts/history`        |
 | `net-worth-change`                  | `mobile.sign-in.hero`                                             | mobile/sign-in                  | `/`                            |
 | `net-worth-change`                  | `web.dashboard.hero`                                              | web/dashboard                   | `/`                            |
