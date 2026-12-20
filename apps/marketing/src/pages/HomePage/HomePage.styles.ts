@@ -32,15 +32,17 @@ export const mainContent = cva({
       "@media (min-width: 64rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 905px" },
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 965px" },
     },
+    // The journey: +48px at every width (+49.8 at 390, +47.6 from 768) for the accounts stop's
+    // two group panels (owner feedback, 20 Dec 2026), measured against main with reduced motion.
     "& > :nth-child(3)": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 4676px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 4726px" },
       "@media (min-width: 48rem) and (max-width: 59.99rem)": {
-        containIntrinsicSize: "auto 4596px",
+        containIntrinsicSize: "auto 4644px",
       },
       "@media (min-width: 60rem) and (max-width: 89.99rem)": {
-        containIntrinsicSize: "auto 3277px",
+        containIntrinsicSize: "auto 3325px",
       },
-      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 3418px" },
+      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 3466px" },
     },
     // Start in minutes (16 Dec 2026, owner): the four steps with "Try it with ballpark figures"
     // merged in, the five fields in the first step and the three figures in the second, and no
@@ -71,9 +73,10 @@ export const mainContent = cva({
     // phone beside the words from there. Content height (less the band's padding), measured on the
     // production build in CI's Chromium (the Playwright image of apps/e2e/visual/visual.Dockerfile):
     // 1154.0px at 390, 684.6 to 698.0 from 768 to 1023, 698.0 to 722.9 from 1024 to 1439 (713.4 at
-    // 1280), 723.0 at 1440.
+    // 1280), 723.0 at 1440. 20 Dec 2026: the trademark credit moved to the footer, 1052.0 at 390
+    // (the phone, not the words, sets the height from 768).
     "& > #mobile-app": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1154px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1052px" },
       "@media (min-width: 48rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 692px" },
       "@media (min-width: 64rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 713px" },
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 723px" },

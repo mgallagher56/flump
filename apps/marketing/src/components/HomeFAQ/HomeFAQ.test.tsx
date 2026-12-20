@@ -148,7 +148,7 @@ describe("HomeFAQ: prototype 10's cascade (MK2)", () => {
     const list = htmlElement(container.querySelector("ul"));
     const { kit, set, create, tl } = fakeKit();
     faqMoment(kit, list);
-    const [targets] = set.mock.calls[0] as unknown as [Array<Element>];
+    const [targets] = set.mock.calls[1] as unknown as [Array<Element>];
     // Compared by identity: a failed deep comparison of DOM nodes prints the whole tree.
     const items = [...list.querySelectorAll(":scope > li")];
     expect(targets.length).toBe(items.length);

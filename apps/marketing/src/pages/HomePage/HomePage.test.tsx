@@ -302,9 +302,14 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     const { container } = renderHome();
     const text = container.textContent ?? "";
     expect(text).not.toMatch(/bank feed|bank connection|Open Banking/i);
-    // "Coming soon" only for the mobile app in the stores (owner, 9 Dec 2026), nowhere else.
+    // "Coming soon" only for the mobile app in the stores (owner, 9 Dec 2026), nowhere else: the
+    // mobile app band and the store badges under the hero's button (owner, 20 Dec 2026).
     const mobile = container.querySelector("#mobile-app");
-    const elsewhere = text.replace(mobile?.textContent ?? "", "");
+    const heroStores = container.querySelector('[data-testid="hero-store-badges"]');
+    expect(heroStores?.textContent ?? "").toMatch(/Coming soon to both stores\./);
+    const elsewhere = text
+      .replace(mobile?.textContent ?? "", "")
+      .replace(heroStores?.textContent ?? "", "");
     expect(elsewhere).not.toMatch(/coming soon/i);
     expect(mobile?.textContent ?? "").toMatch(/Coming soon to both stores\./);
     expect(text).not.toMatch(/AISP|PISP|FCA-regulated/);
