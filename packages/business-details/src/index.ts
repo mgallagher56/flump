@@ -140,6 +140,14 @@ const PRIVACY_AI_CHANGES_EFFECTIVE_FROM = "2026-12-11";
 const TERMS_AI_CHANGES_EFFECTIVE_FROM = "2026-12-25";
 
 /**
+ * When terms 0.3 (Flump Plus, the paid plan) applies: 14 days after it was written on 20 December
+ * 2026, as the terms promise. Until then terms 0.2 (or 0.1 before 25 December) stays in force and
+ * people may agree to 0.3 early. The `plus` rollout flag stays off until 0.3 is in force. The
+ * terms page's version line states this date too.
+ */
+const TERMS_PLUS_EFFECTIVE_FROM = "2027-01-03";
+
+/**
  * The legal pages (E19). Both apps' footers and the pages themselves read paths, names and version
  * lines from here, and the backend reads the terms and privacy versions people must agree to or be
  * shown (terms acceptance). Change a page's wording and add a version at the top of its `history`
@@ -152,6 +160,9 @@ export const LEGAL_PAGES: ReadonlyArray<LegalPage> = [
     label: "Privacy",
     title: "Privacy notice",
     history: [
+      // 0.9 (Flump Plus payments through Stripe) applies the day it was written, as earlier notice
+      // versions did. If it deploys later, the date moves to the deploy day here and on the page.
+      { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
       // 0.8 ("Send feedback" notes) applies the day it was written, as earlier notice versions
       // did. If it deploys later, the date moves to the deploy day here and on the privacy page.
       { version: "0.8", updated: "11 December 2026", effectiveFrom: "2026-12-11" },
@@ -174,6 +185,11 @@ export const LEGAL_PAGES: ReadonlyArray<LegalPage> = [
     label: "Terms",
     title: "Terms of use",
     history: [
+      {
+        version: "0.3",
+        updated: "20 December 2026",
+        effectiveFrom: TERMS_PLUS_EFFECTIVE_FROM,
+      },
       {
         version: "0.2",
         updated: "11 December 2026",
