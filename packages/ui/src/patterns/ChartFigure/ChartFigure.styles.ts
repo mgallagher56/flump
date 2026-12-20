@@ -35,6 +35,11 @@ export const chartFigureSummary = cva({
 
 export const chartFigureData = cva({
   base: {
+    // Each item in the data drawer (a summary list, then the table) gets the same gap; without it
+    // a list sat flush on the table below (owner, 20 December 2026, Savings "Show data").
+    display: "flex",
+    flexDirection: "column",
+    gap: "4",
     fontVariantNumeric: "tabular-nums",
     // Wide data tables scroll inside the drawer instead of the page (audit R-17).
     overflowX: "auto",

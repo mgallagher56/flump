@@ -29,6 +29,26 @@ describe("ResultBlock", () => {
     expect(root.className).not.toContain("accent");
   });
 
+  it("puts an explain info button titled with the label in the top right corner", () => {
+    render(
+      <ResultBlock
+        explain="How long your savings would cover the essentials."
+        figure="1.5 months"
+        label="Breathing room"
+      />,
+    );
+    const button = screen.getByRole("button", { name: "About Breathing room" });
+    const corner = domAs(button.parentElement, HTMLElement);
+    // The corner pushes itself to the row's end, after the label.
+    expect(corner.className).toContain("ms_auto");
+    expect(corner.previousElementSibling?.textContent).toBe("Breathing room");
+  });
+
+  it("draws no explain button while the label is hidden", () => {
+    render(<ResultBlock explain="Why" figure="1.5 months" hideLabel label="Breathing room" />);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("shows one supporting row as a term and its value", () => {
     render(
       <ResultBlock

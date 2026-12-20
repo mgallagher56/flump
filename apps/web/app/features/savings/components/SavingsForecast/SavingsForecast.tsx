@@ -30,7 +30,7 @@ import {
   xTickAnchor,
 } from "@repo/ui";
 import { useMemo } from "react";
-import type { FC, ReactNode } from "react";
+import type { FC } from "react";
 import {
   Line,
   LineChart,
@@ -85,13 +85,6 @@ export interface SavingsForecastProps {
   ) => void;
   /** Today's total across the saved accounts. */
   startingBalance: number;
-  /**
-   * The change in take-home pay a month handed over from Take-home pay: added to the monthly
-   * amount for a rise, taken off it for less pay, never below £0 (`forecastMonthlyIn`).
-   */
-  payChangeMonthly?: number;
-  /** The removable pay change row, shown above the inputs when a pay change was handed over. */
-  payChange?: ReactNode;
   /** Calendar year of "today", for the chart axis. */
   startYear?: number;
 }
@@ -113,17 +106,23 @@ const CHIP_ANCHOR_GAP = 9;
 /** Whole pounds, en-GB (P8). */
 const money = (n: number): string => pounds.format(Math.round(n));
 
-/** The engine's forecast (E12 S12): the typed monthly amount plus any handed-over pay change. */
-const runForecast = (values: EngineForecastValues, starting: number, payChange: number) =>
-  selectSavingsForecast(values, starting, payChange);
+/** The engine's forecast (E12 S12) at the typed monthly amount. */
+const runForecast = (values: EngineForecastValues, starting: number) =>
+  selectSavingsForecast(values, starting);
+
+/** The result card's info button: what the figure is and how it is worked out. */
+const FORECAST_OUTCOME_EXPLAIN =
+  "Today's total savings, plus the monthly amount each month, with interest added monthly at the rate set here. In today's money, it allows for inflation too.";
+
+/** The y axis and x axis lines, so the chart has its two edges (owner, 20 December 2026). */
+const AXIS_LINE = chartXAxisProps.axisLine;
 
 /** The one outcome line, for the zone's announcement. */
 export function forecastOutcomeText(
   values: SavingsForecastValues,
   startingBalance: number,
-  payChangeMonthly = 0,
 ): string {
-  const result = runForecast(values, startingBalance, payChangeMonthly).projection;
+  const result = runForecast(values, startingBalance).projection;
   if (result.flat) {
     return FORECAST_PROMPT;
   }
@@ -176,14 +175,9 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
   values,
   onChange,
   startingBalance,
-  payChangeMonthly = 0,
-  payChange,
   startYear = new Date().getFullYear(),
 }) => {
-  const forecast = useMemo(
-    () => runForecast(values, startingBalance, payChangeMonthly),
-    [values, startingBalance, payChangeMonthly],
-  );
+  const forecast = useMemo(() => runForecast(values, startingBalance), [values, startingBalance]);
   const result = forecast.projection;
 
   const chartData = useMemo(
@@ -210,7 +204,6 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
 
   const controls = (
     <div className={forecastControls()}>
-      {payChange}
       <SliderField
         format="currency"
         bands={SAVINGS_MONTHLY_BANDS}
@@ -285,6 +278,7 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
       {/* The zone's one result card (E17 5A); the goal line is its sentence. */}
       {result.flat ? null : (
         <ResultBlock
+          explain={FORECAST_OUTCOME_EXPLAIN}
           figure={formatEstimate(result.final)}
           id="savings-forecast-outcome"
           label={`Estimated balance in ${formatYears(values.years)}`}
@@ -341,7 +335,7 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
               }}
             >
               <XAxis
-                axisLine={false}
+                axisLine={AXIS_LINE}
                 dataKey="label"
                 tick={({ x, y, payload, index }) => (
                   <text
@@ -361,7 +355,7 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
                 minTickGap={chartXAxisProps.minTickGap}
               />
               <YAxis
-                axisLine={false}
+                axisLine={AXIS_LINE}
                 domain={yAxis.domain}
                 // Every round tick is drawn (the set is already short), so £0 never drops out.
                 interval={0}

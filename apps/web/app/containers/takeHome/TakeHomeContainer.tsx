@@ -2,7 +2,7 @@ import { getUkCalendarDate } from "@flump/finance-engine";
 import { PageBody, PageHeader } from "@repo/ui";
 import { useMemo, useState } from "react";
 import type { FC } from "react";
-import { useLoaderData, useNavigate } from "react-router";
+import { useLoaderData } from "react-router";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { HoursLog } from "~/features/take-home/components/HoursLog/HoursLog";
 import { TakeHomeCalculator } from "~/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator";
@@ -15,7 +15,6 @@ import { pageRoot } from "./TakeHomeContainer.styles";
 /** Take-home pay from saved figures, and what a change in pay would do to it. */
 const TakeHomeContainer: FC = () => {
   const loaderData = useLoaderData<typeof loader>();
-  const navigate = useNavigate();
   const { profile: rootProfile } = useUserProfile();
   const userProfile = loaderData?.userProfile;
   // Loader data only (audit slice 8): this page's saved profile, else the root loader's.
@@ -36,12 +35,6 @@ const TakeHomeContainer: FC = () => {
         initialSalary={effectiveSalary}
         // The saved row from the first render.
         profile={profile}
-        onTryInSavings={(monthlyChange) =>
-          // Router state, not the URL: no money values in links or history entries.
-          void navigate("/app/savings#forecast", {
-            state: { payChange: Math.round(monthlyChange) },
-          })
-        }
       />
       {profile?.payBasis === "hourly" ? (
         <HoursLogSection usualHoursAWeek={profile.usualHoursAWeek ?? null} />

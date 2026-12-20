@@ -280,6 +280,25 @@ describe("ChartFigure Pattern", () => {
     expect(screen.queryByRole("note")).toBeNull();
   });
 
+  it("spaces a summary list and the table in the data drawer apart", () => {
+    // Owner, 20 December 2026: on Savings, "You pay in" and "Interest" sat flush on the table.
+    renderFigure({
+      dataTable: (
+        <>
+          <dl data-testid="split" />
+          <table>
+            <caption>Yearly balance</caption>
+          </table>
+        </>
+      ),
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Show data" }));
+    const wrap = screen.getByTestId("split").parentElement;
+    expect(wrap?.className).toContain("d_flex");
+    expect(wrap?.className).toContain("flex-d_column");
+    expect(wrap?.className).toContain("gap_4");
+  });
+
   it("omits the drawer without a dataTable", () => {
     renderFigure();
     expect(screen.queryByRole("button", { name: "Show data" })).toBeNull();

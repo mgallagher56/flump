@@ -28,7 +28,7 @@ const EMPLOYED: Partial<UserProfile> = {
 };
 
 const render = (salary: number | null, overrides: Partial<UserProfile> = {}) =>
-  customRender(<TakeHomeCalculator initialSalary={salary} onTryInSavings={vi.fn()} />, {
+  customRender(<TakeHomeCalculator initialSalary={salary} />, {
     wrapper: withRootLoader({ userProfile: { ...DEFAULT_PROFILE, ...EMPLOYED, ...overrides } }),
   });
 
@@ -119,7 +119,7 @@ describe("take-home characterisation: the state choice", () => {
     expect(heroText(container)).toBe("Monthly take-home pay£2,500The take-home pay you entered");
     expect(getByText("Add your salary before tax to see what comes off your pay")).toBeDefined();
     expect(strip(container)).toEqual([]);
-    expect(queryByLabelText("Change in pay a year, before tax")).toBeNull();
+    expect(queryByLabelText("Increase or decrease in pay a year, before tax")).toBeNull();
   });
 });
 
@@ -202,20 +202,29 @@ describe("take-home characterisation: the worked-out strip", () => {
 });
 
 describe("take-home characterisation: the details", () => {
-  test("share not taken home and pay after pension", () => {
-    // (32,000 - 25,280) / 32,000 = 0.21: "21%". 32,000 - 1,600 = £30,400.
-    const { getByRole, getByText } = render(32_000);
+  test("the details hold the table only: no share, pay after pension or estimate lines", () => {
+    // Owner, 20 December 2026 (T5): the share not taken home (21% on £32,000), pay after pension
+    // (£30,400), the estimate note and the assumption lines left the details.
+    const { container, getByRole } = render(32_000, { taxRegion: null });
     fireEvent.click(getByRole("button", { name: "Show details" }));
-    const share = getByText("Share of pay not taken home").parentElement?.textContent ?? "";
-    expect(share).toContain("21%");
-    const after = getByText("Pay after pension, before tax").parentElement?.textContent ?? "";
-    expect(after).toContain("£30,400");
+    const text = container.textContent ?? "";
+    expect(getByRole("table", { name: "Where your pay goes each month" })).toBeDefined();
+    expect(text).not.toContain("Share of pay not taken home");
+    expect(text).not.toContain("£30,400");
+    expect(text).not.toContain("based on the figures you entered");
+    expect(text).not.toContain("Assuming England, Wales and Northern Ireland rates.");
   });
 
-  test("a region not saved: the assumption shows in the details", () => {
-    const { getByRole, getByText } = render(32_000, { taxRegion: null });
-    fireEvent.click(getByRole("button", { name: "Show details" }));
-    expect(getByText("Assuming England, Wales and Northern Ireland rates.")).toBeDefined();
+  test("a region not saved: the assumption stays in the hero's working", () => {
+    const { container, getByRole } = render(32_000, { taxRegion: null });
+    const trigger = container.querySelector<HTMLElement>("#take-home-pay-working-trigger");
+    if (!trigger) {
+      throw new Error("the hero's working trigger is missing");
+    }
+    fireEvent.click(trigger);
+    const body = container.ownerDocument.querySelector("#take-home-pay-working");
+    expect(body?.textContent).toContain("Assuming England, Wales and Northern Ireland rates.");
+    expect(getByRole("button", { name: "Show details" })).toBeDefined();
   });
 
   test("a left-out loan is the hero's line, not repeated in the details", () => {
@@ -244,7 +253,7 @@ describe("take-home characterisation: the pay rise", () => {
     // £2,673. 2,673 - 2,107 = £566.
     const { container, getByLabelText, getByRole } = render(32_000);
     openZone(getByRole);
-    fireEvent.change(getByLabelText("Change in pay a year, before tax"), {
+    fireEvent.change(getByLabelText("Increase or decrease in pay a year, before tax"), {
       target: { value: "10000" },
     });
     expect(outcome(container)).toContain("+£566");
@@ -259,7 +268,7 @@ describe("take-home characterisation: the pay rise", () => {
     // take-home 21,879.60, a month 1,823.30: £1,823. 1,823 - 2,107 = -£284.
     const { container, getByLabelText, getByRole } = render(32_000);
     openZone(getByRole);
-    fireEvent.change(getByLabelText("Change in pay a year, before tax"), {
+    fireEvent.change(getByLabelText("Increase or decrease in pay a year, before tax"), {
       target: { value: "-5000" },
     });
     expect(outcome(container)).toContain("-£284minus £284 a month");
@@ -272,7 +281,7 @@ describe("take-home characterisation: the pay rise", () => {
   test("a rise of £0 shows no change, with no sign", () => {
     const { container, getByLabelText, getByRole } = render(32_000);
     openZone(getByRole);
-    fireEvent.change(getByLabelText("Change in pay a year, before tax"), {
+    fireEvent.change(getByLabelText("Increase or decrease in pay a year, before tax"), {
       target: { value: "0" },
     });
     expect(outcome(container)).toBe("Change in take-home pay£0 a month");
@@ -289,7 +298,7 @@ describe("take-home characterisation: the pay rise", () => {
     // 394.60, so 3,410.60; take-home 49,057.40, a month 4,088.12: £4,088. 4,088 - 3,127 = £961.
     const { container, getByLabelText, getByRole } = render(50_000);
     openZone(getByRole);
-    fireEvent.change(getByLabelText("Change in pay a year, before tax"), {
+    fireEvent.change(getByLabelText("Increase or decrease in pay a year, before tax"), {
       target: { value: "20000" },
     });
     expect(outcome(container)).toContain("+£961plus £961 a month");

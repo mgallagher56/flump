@@ -148,7 +148,7 @@ describe("Savings", () => {
       ).toEqual([
         "How total savings is worked out",
         "How saved each month is worked out",
-        "How interest over the next 12 months is worked out",
+        "How interest earned over the next year is worked out",
         "How paid into ISAs this tax year is worked out",
       ]);
       await user().press(screen.getByRole("button", { name: /^How saved each month/ }));

@@ -8,19 +8,6 @@ const loader = vi.hoisted(() => ({
   accounts: [] as Array<RawAccount>,
   accountDetails: [] as Array<RawAccountDetail>,
 }));
-interface MockLocation {
-  pathname: string;
-  hash: string;
-  state: { payChange?: number } | null;
-}
-
-interface MockLocationBox {
-  current: MockLocation;
-}
-
-const mockLocation = vi.hoisted((): MockLocationBox => ({
-  current: { pathname: "/app/savings", hash: "", state: null },
-}));
 
 vi.mock("react-router", async () => {
   // The loader sends the shared picture's savings figures, built here from the same rows.
@@ -47,7 +34,6 @@ vi.mock("react-router", async () => {
       };
     },
     useNavigate: () => vi.fn(),
-    useLocation: () => mockLocation.current,
     useFetcher: () => ({ submit: vi.fn(), state: "idle", data: null }),
     Link: ({ to, children }: { to: string; children?: ReactNode }) => <a href={to}>{children}</a>,
   };
@@ -160,7 +146,6 @@ afterEach(() => {
   vi.useRealTimers();
   loader.accounts = [];
   loader.accountDetails = [];
-  mockLocation.current = { pathname: "/app/savings", hash: "", state: null };
 });
 
 const text = (selector: string): string | null =>
@@ -181,6 +166,7 @@ function firstView(accounts: Array<Row>, details: Array<RawAccountDetail> = []) 
       "Add what you save each month and your interest rates to see more here",
     ),
     rows: [...view.container.querySelectorAll("[data-list-row]")].map((r) => r.textContent),
+    // The recorded returns section left the page (owner, 20 December 2026, S6).
     returns: text("#investment-returns"),
     zoneSummary: pageText().match(/Starting from your savings[^.]*\./)?.[0] ?? null,
     empty: screen.queryByRole("heading", { level: 2, name: "No savings accounts yet" }) !== null,
@@ -190,7 +176,9 @@ function firstView(accounts: Array<Row>, details: Array<RawAccountDetail> = []) 
 /**
  * The Savings page's figures and rules as web works them out today, pinned before they move into
  * the engine (E12 S12 PR A, the S5 method). Written and run against web's own code first; after
- * the move only import lines may change, never an expected value. The page is driven from saved
+ * the move only import lines may change, never an expected value, except where the owner changes
+ * the page (20 December 2026: the strip's captions, the interest label, the recorded returns
+ * section and the pay change hand-over left; Time to a target counts interest). The page is driven from saved
  * rows through web's loader path (the shared picture's total and ISA figures), so what is pinned
  * is what the page shows. Sums are worked out by hand beside each case; the compound projections
  * come from `projectCompoundSavings`, which this slice does not change, with a rough check beside.
@@ -206,9 +194,9 @@ describe("the first view", () => {
     expect(firstView(OWNER)).toEqual({
       hero: "Total savings£17,600Across 2 savings and investment accounts",
       strip: [
-        "Saved each month£300Across your accounts",
-        "Interest over the next 12 months£791An estimate, before tax. ISA interest is tax-free.",
-        "Paid into ISAs this tax year£800From what you save each month, since 6 April",
+        "Saved each month£300",
+        "Interest earned over the next year£791",
+        "Paid into ISAs this tax year£800",
       ],
       prompt: false,
       rows: ["Easy access savingsBalance £7,600Edit", "Cash ISABalance £10,000Edit"],
@@ -222,10 +210,7 @@ describe("the first view", () => {
     // 3,200 x 4% = 128 plus 150 a month at 4% (about 33) = 161. No ISA account: two cards.
     expect(firstView(RENTER)).toEqual({
       hero: "Total savings£3,200Across 1 savings or investment account",
-      strip: [
-        "Saved each month£150Into your account",
-        "Interest over the next 12 months£161An estimate, before tax.",
-      ],
+      strip: ["Saved each month£150", "Interest earned over the next year£161"],
       prompt: false,
       rows: ["Easy access savingsBalance £3,200Edit"],
       returns: null,
@@ -243,20 +228,15 @@ describe("the first view", () => {
     // Jan, Feb, Apr, May, Jun 2026 ("No change" in March left out, Jan 2027 is in the future).
     expect(firstView(MIXED, MIXED_DETAILS)).toEqual({
       hero: "Total savings£16,500Across 3 savings and investment accounts",
-      strip: [
-        "Saved each month£400Across your accounts",
-        "Interest over the next 12 months£169An estimate, before tax.",
-      ],
+      strip: ["Saved each month£400", "Interest earned over the next year£169"],
       prompt: false,
       rows: [
         "Joint saverSavingsBalance £4,001Edit",
         "Stocks and shares ISAInvestmentBalance £12,000Edit",
         "Rainy day potSavingsBalance £500Edit",
       ],
-      // Closed to its summary on first view (collapsible sections spec, 9 Dec 2026); the
-      // content stays in the page, hidden, so its text is unchanged.
-      returns:
-        "Estimated return from your recorded balances1 investment accountStocks and shares ISA2026 (3 months)6.0%Overall, over 3 months6.0%Assumes £250 paid in each month, your monthly contribution.Investment returns can go down as well as up.The estimated annual return you set for this account is 6%.",
+      // No recorded returns section, even with the investment's recorded months (S6).
+      returns: null,
       zoneSummary: "Starting from your savings of £16,500 and £400 a month going in.",
       empty: false,
     });
@@ -430,40 +410,6 @@ describe("How it could grow", () => {
   });
 });
 
-describe("a pay change handed over from Take-home pay", () => {
-  it("opens the zone, says the monthly amount and adds a rise to the forecast", () => {
-    // 125.4 a month is kept as a whole 125 (parsePayChange), shown as it is added. The forecast
-    // runs on 300 + 125 = 425 a month: 425 x 60 = 25,500 paid in.
-    mockLocation.current = { pathname: "/app/savings", hash: "", state: { payChange: 125.4 } };
-    const result = forecast(OWNER);
-    expect(pageText()).toContain(
-      "Estimated extra take-home pay from the pay rise you tried: £125 a month, added to what you save",
-    );
-    expect(result.split).toBe("You pay in£25,500Interest~£6,610");
-  });
-
-  it("takes less pay off the forecast's monthly amount", () => {
-    // 300 - 125 = 175 a month: 175 x 60 = 10,500 paid in.
-    mockLocation.current = { pathname: "/app/savings", hash: "", state: { payChange: -125 } };
-    const result = forecast(OWNER);
-    expect(pageText()).toContain(
-      "Estimated fall in take-home pay from the lower pay you tried: £125 a month, taken off what you save",
-    );
-    expect(result.split).toMatch(/^You pay in£10,500Interest~£/);
-    expect(pageText()).not.toContain("This is more than your monthly amount");
-  });
-
-  it("puts in nothing a month when less pay is more than the monthly amount", () => {
-    // 300 - 400 = -100 a month, floored at 0: nothing paid in, the 17,600 only earns interest.
-    mockLocation.current = { pathname: "/app/savings", hash: "", state: { payChange: -400 } };
-    const result = forecast(OWNER);
-    expect(pageText()).toContain(
-      "This is more than your monthly amount, so the estimate pays in £0 a month.",
-    );
-    expect(result.split).toMatch(/^You pay in£0Interest~£/);
-  });
-});
-
 /** The Time to a target tab after the given changes. */
 function deposit(accounts: Array<Row>, change?: () => void) {
   loader.accounts = accounts;
@@ -485,11 +431,15 @@ function deposit(accounts: Array<Row>, change?: () => void) {
 describe("Time to a target", () => {
   it("opens on the next round 5,000 above the total, with the months and the month reached", () => {
     // Target: floor(17,600 / 5,000) + 1 = 4, x 5,000 = 20,000. Still to save 20,000 - 17,600 =
-    // 2,400; at 300 a month that is 8 months, reached 8 months after December 2026: August 2027.
+    // 2,400. The accounts' rate weighted by balance: (7,600 x 4 + 10,000 x 4.2) / 17,600 =
+    // 4.1136%, the forecast's 4.1%. Monthly r = 1.041^(1/12) - 1 = 0.0033541, 300 / r =
+    // 89,442.91; after n months the balance is (17,600 + 89,442.91) x (1 + r)^n - 89,442.91:
+    // n = 6 gives £19,772.34 (short), n = 7 gives £20,138.66. So 7 months (8 without interest),
+    // reached 7 months after December 2026: July 2027.
     expect(deposit(OWNER)).toEqual({
       target: "20000",
       result:
-        "Time to your target, not counting interest8 monthsStill to save: £2,400.Reached byAug 2027",
+        "Time to your target7 monthsStill to save: £2,400. Includes interest at 4.1% a year.Reached byJul 2027",
       summary: null,
     });
   });
@@ -502,23 +452,26 @@ describe("Time to a target", () => {
     ).toBe("15000");
   });
 
-  it("a target met, one never met with no saving, and one in years and months", () => {
+  it("a target met, one reached on interest alone, and one in years and months", () => {
     expect(deposit(OWNER, () => slide(/Target amount/i, 15_000)).summary).toBe(
       "Your illustration: Your starting amount already meets this target.",
     );
     cleanup();
+    // Nothing saved a month: 17,600 x 1.041^(n / 12) >= 20,000. n = 38: £19,988.18 (short);
+    // n = 39: £20,055.23. So 39 months, 3 years 3 months (never, without interest).
     expect(deposit(OWNER, () => slide(/Monthly saving/i, 0)).summary).toBe(
-      "Your illustration: With no monthly saving, this target is not reached in this estimate.",
+      "Your illustration: Estimated time to reach target: 3 years 3 months.",
     );
     cleanup();
-    // 40,000 - 17,600 = 22,400 at 300 a month = 74.67, so 75 months: 6 years 3 months, reached
-    // 75 months after December 2026: March 2033.
+    // 40,000 at 300 a month and 4.1%, as above: n = 56 gives £39,677.42 (short), n = 57 gives
+    // £40,110.51. So 57 months, 4 years 9 months (75 without interest), reached 57 months after
+    // December 2026: September 2031.
     const far = deposit(OWNER, () => slide(/Target amount/i, 40_000));
     expect(far.result).toBe(
-      "Time to your target, not counting interest6 years 3 monthsStill to save: £22,400.Reached byMar 2033",
+      "Time to your target4 years 9 monthsStill to save: £22,400. Includes interest at 4.1% a year.Reached bySep 2031",
     );
     expect(far.summary).toBe(
-      "Your illustration: Estimated time to reach target: 6 years 3 months.",
+      "Your illustration: Estimated time to reach target: 4 years 9 months.",
     );
   });
 });

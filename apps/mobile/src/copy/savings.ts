@@ -259,6 +259,10 @@ export function depositOutcomeText(outcome: DepositOutcome): string {
   if (outcome.kind === "not-reachable") {
     return DEPOSIT.notReachable;
   }
+  if (outcome.kind === "not-within") {
+    // Web's words for a target past the engine's 50-year search (20 December 2026).
+    return `This estimate does not reach your target within ${formatSavingsYears(outcome.years)}.`;
+  }
   return `Estimated time to reach target: ${formatSavingsDuration(outcome.months)}`;
 }
 

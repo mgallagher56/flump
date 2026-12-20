@@ -11,7 +11,7 @@ const interest = (isa: number, outsideIsa: number, accountsWithoutRate = 0) => (
   accountsWithoutRate,
   working: {
     kind: "sum" as const,
-    figureLabel: "interest over the next 12 months",
+    figureLabel: "interest earned over the next year",
     parts: [
       { labelKey: "s1", label: "Saver", sign: "+" as const, amount: Math.round(isa + outsideIsa) },
     ],
@@ -35,11 +35,16 @@ describe("SavingsSummaryCards", () => {
     expect(screen.getByText("Total savings")).toBeDefined();
     expect(screen.getByText("£21,000")).toBeDefined();
     expect(screen.getByText("Saved each month")).toBeDefined();
-    expect(screen.getByText(INTEREST_LABEL)).toBeDefined();
+    // Owner, 20 December 2026 (S3): the label is "Interest earned over the next year".
+    expect(screen.getByText("Interest earned over the next year")).toBeDefined();
     // 126.83 + 123.36 = 250.19, shown to the pound.
     expect(screen.getByText("£250")).toBeDefined();
-    expect(screen.getByText("An estimate, before tax. ISA interest is tax-free.")).toBeDefined();
     expect(screen.getByText("Paid into ISAs this tax year")).toBeDefined();
+    // S4: no captions under the cards.
+    const text = container.textContent ?? "";
+    expect(text).not.toContain("ISA interest is tax-free");
+    expect(text).not.toContain("Across your accounts");
+    expect(text).not.toContain("From what you save each month, since 6 April");
     // A fact from saved figures, so no Estimate chip.
     expect(screen.queryByText("Estimate")).toBeNull();
     expect(screen.queryByText("Weighted by balance (AER)")).toBeNull();
@@ -63,8 +68,8 @@ describe("SavingsSummaryCards", () => {
     expect(container.textContent).not.toMatch(/£0(?![\d,])|0\.00%/);
   });
 
-  it("leaves out the ISA card when no account is an ISA, and says interest outside an ISA is before tax", () => {
-    render(
+  it("leaves out the ISA card when no account is an ISA, with no caption under the interest", () => {
+    const { container } = render(
       <SavingsSummaryCards
         accountCount={1}
         interest={interest(0, 144)}
@@ -76,7 +81,9 @@ describe("SavingsSummaryCards", () => {
     );
     expect(screen.queryByText("Paid into ISAs this tax year")).toBeNull();
     expect(screen.getByText("£144")).toBeDefined();
-    expect(screen.getByText("An estimate, before tax.")).toBeDefined();
+    expect(container.textContent).not.toContain("An estimate, before tax.");
+    // One account: no "Into your account" caption either.
+    expect(container.textContent).not.toContain("Into your account");
     expect(screen.queryByText(/%/)).toBeNull();
   });
 
@@ -109,20 +116,6 @@ describe("SavingsSummaryCards", () => {
     );
     expect(screen.queryByText(INTEREST_LABEL)).toBeNull();
     expect(container.textContent).not.toMatch(/£0(?![\d,])/);
-  });
-
-  it("says an ISA-only estimate is tax-free without saying before tax", () => {
-    render(
-      <SavingsSummaryCards
-        accountCount={1}
-        interest={interest(80, 0)}
-        hasIsaAccount
-        isaUsed={1200}
-        monthlySaving={100}
-        totalSavingsBalance={4000}
-      />,
-    );
-    expect(screen.getByText("An estimate. ISA interest is tax-free.")).toBeDefined();
   });
 
   it("renders FigureWorking buttons for Total savings and all 3 KPI cards when workings are provided", () => {
@@ -162,7 +155,7 @@ describe("SavingsSummaryCards", () => {
       screen.getByRole("button", { name: "How saved each month is worked out" }),
     ).toBeDefined();
     expect(
-      screen.getByRole("button", { name: "How interest over the next 12 months is worked out" }),
+      screen.getByRole("button", { name: "How interest earned over the next year is worked out" }),
     ).toBeDefined();
     expect(
       screen.getByRole("button", { name: "How paid into ISAs this tax year is worked out" }),

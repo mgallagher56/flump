@@ -53,7 +53,6 @@ describe("the savings entry", () => {
       "defaultDepositTarget",
       "selectRecordedReturns",
       "savingsZoneSummary",
-      "payRiseYearly",
       "formatSavingsDuration",
       "formatSavingsYears",
       "roundEstimate",

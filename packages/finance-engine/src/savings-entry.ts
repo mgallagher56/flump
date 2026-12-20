@@ -47,7 +47,6 @@ export {
   isRealFigure,
   isSavingsAccountType,
   monthsToGoal,
-  payRiseYearly,
   projectSavings,
   type RecordedReturnAccount,
   type RecordedReturnDetail,

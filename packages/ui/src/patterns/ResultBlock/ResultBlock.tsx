@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
+import { InfoTip } from "../../primitives/InfoTip/InfoTip";
 import { VisuallyHidden } from "../../primitives/VisuallyHidden/VisuallyHidden";
 import { resultBlock } from "./ResultBlock.styles";
 
@@ -19,8 +20,14 @@ export interface ResultBlockProps {
    * already shows the same words, so they are not printed twice.
    */
   hideLabel?: boolean;
-  /** Sits beside the label: an info tip or an "Estimate" badge. */
+  /** Sits beside the label: an "Estimate" badge. */
   labelAddon?: ReactNode;
+  /**
+   * What the figure is and how it is worked out, in one or two plain sentences. Shown as an
+   * `InfoTip` titled with the label, in the card's top right corner like KpiCard's `explain`
+   * (owner, 20 December 2026). Not drawn while the label is hidden.
+   */
+  explain?: ReactNode;
   /** A few words read before the figure: "About". */
   leadIn?: ReactNode;
   /**
@@ -51,6 +58,7 @@ export const ResultBlock: FC<ResultBlockProps> = ({
   label,
   hideLabel = false,
   labelAddon,
+  explain,
   leadIn,
   figure,
   emptyPrompt = "Not set",
@@ -81,6 +89,11 @@ export const ResultBlock: FC<ResultBlockProps> = ({
             {label}
           </p>
           {labelAddon}
+          {explain ? (
+            <span className={slots.corner}>
+              <InfoTip term={label}>{explain}</InfoTip>
+            </span>
+          ) : null}
         </div>
       )}
       {known ? (

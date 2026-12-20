@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { DEFAULT_PROFILE } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { TakeHomeCalculator } from "./TakeHomeCalculator";
@@ -24,7 +24,7 @@ const meta: Meta<typeof TakeHomeCalculator> = {
   tags: ["visual"],
   component: TakeHomeCalculator,
   parameters: { layout: "padded", ...savedProfile({}) },
-  args: { initialSalary: 62_000, onTryInSavings: fn() },
+  args: { initialSalary: 62_000 },
 };
 
 export default meta;
@@ -32,7 +32,7 @@ type Story = StoryObj<typeof TakeHomeCalculator>;
 
 // The Storybook decorator renders light and dark side by side, so queries use the first match.
 export const Default: Story = {
-  play: async ({ canvasElement, args }) => {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByText("Monthly take-home pay")[0]).toBeDefined();
     await expect(canvas.getAllByRole("button", { name: "Show details" })[0]).toBeDefined();
@@ -42,12 +42,10 @@ export const Default: Story = {
       throw new Error("Zone toggle missing");
     }
     await userEvent.click(toggle);
-    const button = canvas.getAllByRole("button", { name: "Try this in your savings forecast" })[0];
-    if (!button) {
-      throw new Error("Button missing");
-    }
-    await userEvent.click(button);
-    await expect(args.onTryInSavings).toHaveBeenCalled();
+    await expect(
+      canvas.getAllByLabelText("Increase or decrease in pay a year, before tax")[0],
+    ).toBeDefined();
+    await expect(canvas.queryAllByRole("button", { name: /savings forecast/ })).toHaveLength(0);
   },
 };
 

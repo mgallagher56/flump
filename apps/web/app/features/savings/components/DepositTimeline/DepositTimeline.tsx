@@ -3,6 +3,8 @@ import {
   depositOutcome,
   depositReachedBy,
   formatSavingsDuration as formatDuration,
+  formatSavingsRate,
+  formatSavingsYears,
 } from "@flump/finance-engine";
 import {
   formatMoney,
@@ -37,12 +39,28 @@ export interface DepositTimelineProps {
   saved?: DepositTimelineValues;
   /** "Today", for the "Reached by" month. Defaults to now. */
   today?: Date;
+  /**
+   * The accounts' saved rate weighted by balance, as an AER in percent (the page's `seedRate`,
+   * which also opens "How it could grow"); investment accounts count at the growth saved on them.
+   * Null when no account has a rate: no interest is counted.
+   */
+  annualRate?: number | null;
 }
 
 export const DEPOSIT_EMPTY_TEXT = "Enter a target amount to see an estimate.";
 
-/** The outcome label: it carries the one assumption, so no separate note is needed. */
-export const DEPOSIT_OUTCOME_LABEL = "Time to your target, not counting interest";
+/** The outcome label (owner, 20 December 2026: "not counting interest" left; interest counts). */
+export const DEPOSIT_OUTCOME_LABEL = "Time to your target";
+
+/** The result card's info button: what the figure is and how it is worked out. */
+const DEPOSIT_OUTCOME_EXPLAIN =
+  "How long your savings could take to reach the target, starting from today's total and adding the monthly saving. Interest is added each month at your accounts' average rate.";
+
+/** The note's assumption, beside the result (copy guide 4.4): the rate the estimate uses. */
+export const depositRateNote = (rate: number | null): string =>
+  rate !== null && rate > 0
+    ? `Includes interest at ${formatSavingsRate(rate)} a year.`
+    : "No interest is included, as no account has a rate.";
 
 /** A round slider top at least `value`, never below `floor`. */
 const roundUp = (value: number, floor: number): number => {
@@ -89,8 +107,11 @@ export const depositRanges = (saved: DepositTimelineValues) => {
 const outcomeOf = depositOutcome;
 
 /** The one outcome line for the current inputs (also the zone's announcement). */
-export function depositOutcomeText(values: DepositTimelineValues): string {
-  const outcome = outcomeOf(values);
+export function depositOutcomeText(
+  values: DepositTimelineValues,
+  annualRate: number | null = null,
+): string {
+  const outcome = outcomeOf(values, annualRate);
   if (outcome.kind === "empty") {
     return DEPOSIT_EMPTY_TEXT;
   }
@@ -99,6 +120,9 @@ export function depositOutcomeText(values: DepositTimelineValues): string {
   }
   if (outcome.kind === "not-reachable") {
     return "With no monthly saving, this target is not reached in this estimate.";
+  }
+  if (outcome.kind === "not-within") {
+    return `This estimate does not reach your target within ${formatSavingsYears(outcome.years)}.`;
   }
   return `Estimated time to reach target: ${formatDuration(outcome.months)}`;
 }
@@ -120,17 +144,18 @@ const money = (n: number) => formatMoney(n, { fractionDigits: 0 }).text;
 /**
  * How long a target takes at a monthly saving (E32, R2-8): two sliders like "How it could
  * grow", starting from the saved total (the zone says so), one result card with the time, one
- * supporting row and one sentence. Plain arithmetic from the engine: no
- * interest. Lives inside a ScenarioZone, so nothing here is saved.
+ * supporting row and one sentence. The engine adds interest each month at the accounts' rate
+ * (owner, 20 December 2026). Lives inside a ScenarioZone, so nothing here is saved.
  */
 export const DepositTimeline: FC<DepositTimelineProps> = ({
   values,
   onChange,
   saved = values,
   today = new Date(),
+  annualRate = null,
 }) => {
   const ranges = depositRanges(saved);
-  const outcome = outcomeOf(values);
+  const outcome = outcomeOf(values, annualRate);
 
   return (
     <SimulatorSplitLayout
@@ -166,7 +191,7 @@ export const DepositTimeline: FC<DepositTimelineProps> = ({
         <ResultBlock
           emptyPrompt={
             <span data-testid="deposit-timeline-outcome" id="deposit-timeline-outcome">
-              {depositOutcomeText(values)}
+              {depositOutcomeText(values, annualRate)}
             </span>
           }
           figure={
@@ -176,11 +201,14 @@ export const DepositTimeline: FC<DepositTimelineProps> = ({
               </span>
             ) : null
           }
+          explain={DEPOSIT_OUTCOME_EXPLAIN}
           hideLabel={outcome.kind !== "months"}
           id="deposit-timeline-result"
           label={DEPOSIT_OUTCOME_LABEL}
           note={
-            outcome.kind === "months" ? `Still to save: ${money(outcome.stillToSave)}.` : undefined
+            outcome.kind === "months"
+              ? `Still to save: ${money(outcome.stillToSave)}. ${depositRateNote(annualRate)}`
+              : undefined
           }
           row={
             outcome.kind === "months"

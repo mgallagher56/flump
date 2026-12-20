@@ -62,6 +62,12 @@ export const DELTA_PANEL_COPY = {
   partColumn: "Part",
   estimateBadge: "Estimate",
   unverifiedBadge: "Unverified estimate",
+  /**
+   * The Take-home pay hero's tag (owner, 20 December 2026: "'Unverified estimate' tag ->
+   * 'Estimated'"). A fixed-wording change (copy guide 7.3) for that hero only; the full
+   * `unverifiedBanner` sentence still leads the page's one notice.
+   */
+  takeHomeEstimateBadge: "Estimated",
   unverifiedBanner:
     "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them.",
   assumptionsHeading: "How this is worked out",

@@ -170,13 +170,14 @@ describe("the mobile Pay tab says what web's Take-home pay page says", () => {
     const m = await load();
     const h = m.HERO;
     expect(calculator).toContain(`const heroLabel = "${h.label}";`);
-    expect(h.estimateLabel).toBe(DELTA_PANEL_COPY.unverifiedBadge);
-    expect(calculator).toContain("estimateLabel={DELTA_PANEL_COPY.unverifiedBadge}");
+    // Web's hero tag reads "Estimated" since 20 December 2026 (owner, T2); the phone still shows
+    // "Unverified estimate" until its own change (see "web changes the phone has not had yet").
+    expect(calculator).toContain("estimateLabel={DELTA_PANEL_COPY.takeHomeEstimateBadge}");
     expect(calculator).toContain(`subline={loanLeftOutNotice ?? "${h.workedOut}"}`);
     expect(calculator).toContain(`subline="${h.typed}"`);
     expect(calculator).toContain(`emptyPrompt="${h.noSalary}"`);
-    expect(calculator).toContain(`profileLink("${h.addSalary}", "primary", SALARY_HREF)`);
-    expect(calculator).toContain(`profileLink("${h.addDetails}", "primary")`);
+    expect(calculator).toContain(`profileLink("${h.addSalary}", SALARY_HREF)`);
+    expect(calculator).toContain(`profileLink("${h.addDetails}")`);
     expect(calculator).toContain(`(state.notice ?? "${h.refusedFallback}")`);
     expect(calculator).toContain(
       "`Add your ${state.missingWords} to see an estimate of your take-home pay.`",
@@ -192,7 +193,6 @@ describe("the mobile Pay tab says what web's Take-home pay page says", () => {
     expect(calculator).toContain(`label="${s.salary}"`);
     expect(calculator).toContain(`subtext="${s.salaryCaption}"`);
     expect(calculator).toContain(`label="${s.payBeforeTax}"`);
-    expect(calculator).toContain(`subtext="${s.payBeforeTaxCaption}"`);
     expect(calculator).toContain(`label="${s.taxAndNi}"`);
     expect(calculator).toContain(`label="${s.incomeTax}"`);
     expect(calculator).toContain(`label="${s.nationalInsurance}"`);
@@ -205,23 +205,12 @@ describe("the mobile Pay tab says what web's Take-home pay page says", () => {
     }
   });
 
-  it("Show details: the table, the two detail figures and the estimate note", async () => {
+  it("Show details: the table", async () => {
     const m = await load();
     const d = m.DETAILS;
     expect(breakdown).toContain(`title="${d.show}"`);
     expect(breakdown).toContain(`caption="${d.tableCaption}"`);
     expect(m.PAY_PART_LABELS).toEqual(PAY_PART_LABELS);
-    expect(calculator).toContain(`>${d.shareNotTakenHome}</dt>`);
-    expect(calculator).toContain(d.shareNotTakenHomeHint);
-    expect(calculator).toContain(`>${d.payAfterPension}</dt>`);
-    expect(calculator).toContain(`>${d.payAfterPensionHint}</dd>`);
-    // Web's en-GB whole percentage: 0.217375 is 22%, 0.21 is 21%.
-    expect(m.sharePercent(0.217375)).toBe("22%");
-    expect(m.sharePercent(0.21)).toBe("21%");
-    expect(estimateNote).toContain("Estimate for {taxYear}, based on the figures you entered");
-    expect(m.taxEstimateNote("2026/27")).toBe(
-      "Estimate for 2026/27, based on the figures you entered",
-    );
   });
 
   it("the what-if zone, its notice, summaries and announcement", async () => {
@@ -229,12 +218,10 @@ describe("the mobile Pay tab says what web's Take-home pay page says", () => {
     const z = m.ZONE;
     expect(calculator).toContain(`title="${z.title}"`);
     expect(calculator).toContain(`showLabel="${z.show}"`);
-    expect(calculator).toContain(`intro="${z.intro}"`);
     expect(z.unverifiedBanner).toBe(DELTA_PANEL_COPY.unverifiedBanner);
     expect(calculator).toContain(
       "notice={<ProjectionNotice lead={DELTA_PANEL_COPY.unverifiedBanner} />}",
     );
-    expect(calculator).toContain(`"${z.calculator}",`);
     expect(calculator).toContain(
       "`Starting from your saved salary of ${formatCurrency(salary)} a year and your take-home pay above.`",
     );
@@ -267,15 +254,54 @@ describe("the mobile Pay tab says what web's Take-home pay page says", () => {
 
   it("Change your pay", async () => {
     const { PAY_CHANGE } = await load();
-    expect(payChange).toContain(`label="${PAY_CHANGE.label}"`);
-    expect(payChange).toContain(`helperText="${PAY_CHANGE.hint}"`);
     expect(payChange).toContain(`label="${PAY_CHANGE.result}"`);
     expect(payChange).toContain(`<span className={outcomeUnit()}>${PAY_CHANGE.unit}</span>`);
     // The shared Heading primitive (h3, sm, text.primary), not a faint label.md paragraph.
     expect(payChange.replaceAll(/\s+/g, " ")).toContain(
-      `<Heading as="h3" className={partsHeading()} id="pay-change-parts" size="sm"> ${PAY_CHANGE.partsHeading} </Heading>`,
+      `<Heading as="h3" className={partsHeading()} id="pay-change-parts" size="sm"> Changes </Heading>`,
     );
     expect(payChange).toContain(`label: "${PAY_CHANGE.payBeforeTax}"`);
+  });
+
+  /**
+   * The owner's 20 December 2026 Take-home feedback (T2, T3, T5, T7, T8, T9) changed web only; the
+   * phone's Pay tab is a separate change. Each line pins what the phone still says and that web no
+   * longer says it, so the gap is listed here and closes the moment either side moves.
+   */
+  it("web changes the phone has not had yet", async () => {
+    const m = await load();
+    const d = m.DETAILS;
+    const differs = (mobileWords: string, webWords: string) => {
+      expect(calculator + payChange).not.toContain(mobileWords);
+      expect(calculator + payChange).toContain(webWords);
+    };
+    // T2: the hero tag.
+    expect(m.HERO.estimateLabel).toBe(DELTA_PANEL_COPY.unverifiedBadge);
+    expect(DELTA_PANEL_COPY.takeHomeEstimateBadge).toBe("Estimated");
+    // T3: the pay before tax card's caption left web.
+    expect(calculator).not.toContain(m.STRIP.payBeforeTaxCaption);
+    // T5: the share not taken home, pay after pension and the estimate note left web's details.
+    for (const words of [
+      d.shareNotTakenHome,
+      d.shareNotTakenHomeHint,
+      d.payAfterPension,
+      d.payAfterPensionHint,
+    ]) {
+      expect(calculator).not.toContain(words);
+    }
+    expect(calculator).not.toContain("TaxEstimateNote");
+    expect(estimateNote).toContain("Estimate for {taxYear}, based on the figures you entered");
+    expect(m.taxEstimateNote("2026/27")).toBe(
+      "Estimate for 2026/27, based on the figures you entered",
+    );
+    // T7: the zone's intro names both directions; the minus hint left and the label says it.
+    differs(m.ZONE.intro, "See how your take-home pay would change with an increase or decrease.");
+    differs(`helperText="${m.PAY_CHANGE.hint}"`, "Increase or decrease in pay a year, before tax");
+    expect(payChange).not.toContain(`label="${m.PAY_CHANGE.label}"`);
+    // T8: the parts heading.
+    expect(payChange).not.toContain(m.PAY_CHANGE.partsHeading);
+    // T9: the link to the pay rise calculator left web.
+    expect(calculator).not.toContain(m.ZONE.calculator);
   });
 
   it("the pay details sheet: each field's label and options from where web edits it", async () => {

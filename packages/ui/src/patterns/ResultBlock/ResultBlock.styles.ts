@@ -10,6 +10,7 @@ export const resultBlock = sva({
     "root",
     "labelRow",
     "label",
+    "corner",
     "answer",
     "leadIn",
     "figure",
@@ -40,6 +41,13 @@ export const resultBlock = sva({
       flexWrap: "wrap",
       alignItems: "center",
       gap: "1",
+    },
+    /** The card's top right corner: the info button, as on KpiCard and HeroFigure (H7). */
+    corner: {
+      display: "flex",
+      alignItems: "center",
+      flex: "none",
+      marginInlineStart: "auto",
     },
     label: {
       margin: "0",

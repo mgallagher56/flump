@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 86 | Sections: 562 | Excluded routes: 24
+Mapped pages: 86 | Sections: 561 | Excluded routes: 24
 
 ## web
 
@@ -384,19 +384,18 @@ Mapped pages: 86 | Sections: 562 | Excluded routes: 24
 ### savings: Your savings
 
 - Route: `/app/savings` (auth: `required`, file: `apps/web/app/routes/app.savings.tsx`)
-- Purpose: View saved savings and investment balances, estimated 12-month interest, ISA allowance used, recorded investment returns, set goals for things being saved for (progress, estimated time to reach each and savings with it spent), and test what-if growth (at the
+- Purpose: View saved savings and investment balances, estimated interest earned over the next year, ISA allowance used, set goals for things being saved for (progress, estimated time to reach each and savings with it spent), and test what-if growth (at the
 
-| Section              | Component                                                                                      | Facts read                                                                                                     | Figures                                                   |
-| -------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `header`             | `apps/web/app/containers/savings/SavingsContainer.tsx`                                         | -                                                                                                              | -                                                         |
-| `tax-rates-banner`   | `packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx`                       | -                                                                                                              | -                                                         |
-| `hero-and-kpis`      | `apps/web/app/features/savings/components/SavingsSummaryCards/SavingsSummaryCards.tsx`         | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `ownership-share`                 | `savings-total`, `savings-interest`, `isa-allowance-used` |
-| `accounts-list`      | `apps/web/app/features/savings/components/SavingsAccountsList/SavingsAccountsList.tsx`         | `account-name`, `account-balance`, `account-type`, `ownership-share`                                           | -                                                         |
-| `savings-goals`      | `apps/web/app/features/savings/components/SavingsGoals/SavingsGoals.tsx`                       | `account-goal`, `account-name`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | `savings-goal-progress`, `savings-total`                  |
-| `investment-returns` | `apps/web/app/features/savings/components/InvestmentReturns/InvestmentReturns.tsx`             | `balance-history`, `investment-return`, `account-monthly-amount`                                               | -                                                         |
-| `scenario-zone`      | `apps/web/app/containers/savings/SavingsContainer.tsx`                                         | `account-balance`, `account-monthly-amount`, `account-rate`                                                    | `savings-total`                                           |
-| `empty-state`        | `apps/web/app/containers/savings/SavingsContainer.tsx`                                         | -                                                                                                              | -                                                         |
-| `account-dialog`     | `apps/web/app/features/savings/components/AddSavingsAccountDialog/AddSavingsAccountDialog.tsx` | `account-name`, `account-type`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | -                                                         |
+| Section            | Component                                                                                      | Facts read                                                                                                     | Figures                                                   |
+| ------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `header`           | `apps/web/app/containers/savings/SavingsContainer.tsx`                                         | -                                                                                                              | -                                                         |
+| `tax-rates-banner` | `packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx`                       | -                                                                                                              | -                                                         |
+| `hero-and-kpis`    | `apps/web/app/features/savings/components/SavingsSummaryCards/SavingsSummaryCards.tsx`         | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `ownership-share`                 | `savings-total`, `savings-interest`, `isa-allowance-used` |
+| `accounts-list`    | `apps/web/app/features/savings/components/SavingsAccountsList/SavingsAccountsList.tsx`         | `account-name`, `account-balance`, `account-type`, `ownership-share`                                           | -                                                         |
+| `savings-goals`    | `apps/web/app/features/savings/components/SavingsGoals/SavingsGoals.tsx`                       | `account-goal`, `account-name`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | `savings-goal-progress`, `savings-total`                  |
+| `scenario-zone`    | `apps/web/app/containers/savings/SavingsContainer.tsx`                                         | `account-balance`, `account-monthly-amount`, `account-rate`                                                    | `savings-total`                                           |
+| `empty-state`      | `apps/web/app/containers/savings/SavingsContainer.tsx`                                         | -                                                                                                              | -                                                         |
+| `account-dialog`   | `apps/web/app/features/savings/components/AddSavingsAccountDialog/AddSavingsAccountDialog.tsx` | `account-name`, `account-type`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | -                                                         |
 
 ### self-assessment: Self Assessment
 
@@ -472,7 +471,7 @@ Mapped pages: 86 | Sections: 562 | Excluded routes: 24
 ### take-home: Income
 
 - Route: `/app/take-home` (auth: `required`, file: `apps/web/app/routes/app.take-home.tsx`)
-- Purpose: The Income page (headed Income, the area's name, since 20 December 2026; it was Take-home pay). View estimated monthly take-home pay from saved salary, tax region, pension, and student loan settings, inspect deductions, and estimate a change in pay up to £50,000 either way with what changes in each part a month (a rise or a fall can be tried in the savings forecast; a link opens the pay rise calculator for other salaries, bonuses and pensions); prompts for missing details when the estimate cannot be made.
+- Purpose: The Income page (headed Income, the area's name, since 20 December 2026; it was Take-home pay). View estimated monthly take-home pay from saved salary, tax region, pension, and student loan settings, inspect deductions, and estimate a change in pay up to £50,000 either way with the changes in each part a month; prompts for missing details when the estimate cannot be made.
 
 | Section            | Component                                                                              | Facts read                                                                                         | Figures     |
 | ------------------ | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------- |
