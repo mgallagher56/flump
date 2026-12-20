@@ -17,7 +17,15 @@ import { writeSnapshotRows } from "../../src/modules/snapshots/snapshot-write";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { parseBody } from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
-import { bootAuthzHarness, MISSING_ID, sansRequestId, truncateAll, USER_A } from "./support";
+import {
+  bootAuthzHarness,
+  MISSING_ID,
+  sansRequestId,
+  shareWithAi,
+  truncateAll,
+  USER_A,
+  USER_B,
+} from "./support";
 import type { AuthzHarness } from "./support";
 
 vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
@@ -115,6 +123,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
 
   beforeEach(async () => {
     await truncateAll(h.dataSource);
+    await shareWithAi(h.dataSource, [USER_A, USER_B]);
     await h.resetRateLimits();
     const create = async (token: string, name: string, balance: number) => {
       const res = await h.call("post", "/accounts", token, { name, type: "Saving", balance });

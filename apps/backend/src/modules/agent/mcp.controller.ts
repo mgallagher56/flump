@@ -3,6 +3,7 @@ import { hasScopes, RAW_INPUT_SCOPES } from "@flump/mcp";
 import {
   Body,
   Controller,
+  Inject,
   Delete,
   ForbiddenException,
   Get,
@@ -22,6 +23,7 @@ import type { AuthenticatedRequest } from "../../auth/authenticated-request";
 import { McpKillSwitchGuard } from "../../auth/mcp-access";
 import { resolvePage, sendPage } from "../../contract/pagination";
 import { RateLimit } from "../../security/rate-limit.decorator";
+import { AiDataAccessService } from "../ai-data-access/ai-data-access.service";
 import { AgentAuditService } from "./agent-audit.service";
 import { McpPatGuard } from "./mcp-pat.guard";
 import type { PatAuthenticatedRequest } from "./mcp-pat.guard";
@@ -34,6 +36,8 @@ export class McpController {
     private readonly mcpService: McpService,
     private readonly tokenService: McpTokenService,
     private readonly audit: AgentAuditService,
+    @Inject(AiDataAccessService)
+    private readonly aiDataAccess: Pick<AiDataAccessService, "assertAnyShared">,
   ) {}
 
   // .well-known/oauth-protected-resource route removed while OAuth is off; re-enable with OAuth ticket.
@@ -106,13 +110,17 @@ export class McpController {
   }
 
   /**
-   * Generate a new Personal Access Token (PAT)
+   * Generate a new Personal Access Token (PAT). Refused with 409 `ai_data_access_required` while
+   * the user shares no data set with AI (AI data access, 20 Dec 2026): a token could read nothing.
+   * `anonymizeInstitutions` is still accepted from older clients and decides nothing: the user's
+   * showPersonalDetails setting decides, per request, whether names are shown.
    */
   @Post("mcp-tokens")
   @HttpCode(201)
   @RateLimit("tokenMint")
   @UseGuards(McpKillSwitchGuard, AuthGuard)
   async createToken(@Req() req: AuthenticatedRequest, @Body() body: CreateMcpTokenRequest) {
+    await this.aiDataAccess.assertAnyShared(req.user.id);
     return this.tokenService.createPatToken(req.user.id, body.name, {
       expiryDays: body.expiryDays,
       anonymizeInstitutions: body.anonymizeInstitutions,
@@ -158,7 +166,9 @@ export class McpController {
   }
 
   /**
-   * Offline AI Context Pack Exporter (.json and .md)
+   * Offline AI Context Pack Exporter (.json and .md): only the data sets the user shares, and
+   * names only when they have turned on personal details. `anonymize=false` cannot reveal more
+   * than that; anything but "false" anonymises.
    */
   @Get("mcp-tokens/context-pack")
   @HttpCode(200)

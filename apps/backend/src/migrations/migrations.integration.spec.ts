@@ -33,6 +33,10 @@ import {
   DOWN_REFUSAL as SUBTYPE_DOWN_REFUSAL,
 } from "./AddAccountSubtypeCreditLimitAndPromo1795300000000";
 import {
+  AddAiDataAccess1797920000000,
+  AI_DATA_ACCESS_DOWN_REFUSAL,
+} from "./AddAiDataAccess1797920000000";
+import {
   AddBudgetEntryJointShare1795350000000,
   BUDGET_JOINT_DOWN_REFUSAL,
 } from "./AddBudgetEntryJointShare1795350000000";
@@ -259,6 +263,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     const rows: Array<{ name: string }> = await ds.query("SELECT name FROM migrations ORDER BY id");
     return rows.map((r) => r.name);
   };
+
+  // One person's AI data access choice (AddAiDataAccess1797920000000).
+  const insertAiDataAccess = (dataSets: Array<string>, userId = "user_ai_1") =>
+    ds.query(`INSERT INTO "ai_data_access" ("user_id", "data_sets") VALUES ($1, $2::text[])`, [
+      userId,
+      dataSets,
+    ]);
 
   // Undoes migrations newest first until `name` itself has been undone.
   const undoThrough = async (name: string): Promise<void> => {
@@ -5473,6 +5484,59 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         runUpInTransaction(new AuditActionManualEntitlement1797500000000()),
       ).resolves.toBe(undefined);
       await insertAction("entitlement.manual_granted");
+    });
+  });
+
+  describe("AddAiDataAccess1797920000000 (AI data access, 20 Dec 2026)", () => {
+    const NAME = "AddAiDataAccess1797920000000";
+    const undoLaterMigrations = async (): Promise<void> => {
+      while ((await applied()).at(-1) !== NAME) {
+        await ds.undoLastMigration();
+      }
+    };
+
+    it("up builds the table with nothing shared by default, one row per person and known keys only", async () => {
+      await ds.runMigrations();
+      expect(await applied()).toContain(NAME);
+      await ds.query(`INSERT INTO "ai_data_access" ("user_id") VALUES ('user_ai_default')`);
+      const [row] = await ds.query(
+        `SELECT "data_sets", "show_personal_details", "version" FROM "ai_data_access" WHERE "user_id" = 'user_ai_default'`,
+      );
+      expect(row).toEqual({ data_sets: [], show_personal_details: false, version: 1 });
+      await insertAiDataAccess(["accounts", "profile"]);
+      await expect(insertAiDataAccess(["budget"])).rejects.toThrow(/UQ_ai_data_access_user_id/);
+      await expect(insertAiDataAccess(["calculators"], "user_ai_2")).rejects.toThrow(
+        /CHK_ai_data_access_data_sets/,
+      );
+      await insertAction("ai_data_access.changed");
+      await ds.query(`DELETE FROM "ai_data_access"`);
+    });
+
+    it("down with no rows drops the table and restores the previous check", async () => {
+      await ds.runMigrations();
+      await undoLaterMigrations();
+      await ds.undoLastMigration();
+      expect(await applied()).not.toContain(NAME);
+      const [table] = await ds.query(`SELECT to_regclass('"ai_data_access"') AS "t"`);
+      expect(table.t).toBeNull();
+      expect(await actionCheck()).not.toContain("ai_data_access.changed");
+      expect(await actionCheck()).toContain("entitlement.manual_removed");
+      await ds.runMigrations();
+    });
+
+    it("down is refused while a person's choice exists, and changes nothing", async () => {
+      await ds.runMigrations();
+      await insertAiDataAccess(["budget"], "user_ai_keep");
+      await undoLaterMigrations();
+      await expect(ds.undoLastMigration()).rejects.toThrow(AI_DATA_ACCESS_DOWN_REFUSAL);
+      expect(await applied()).toContain(NAME);
+      await ds.query(`DELETE FROM "ai_data_access"`);
+    });
+
+    it("up is idempotent", async () => {
+      await ds.runMigrations();
+      await expect(runUpInTransaction(new AddAiDataAccess1797920000000())).resolves.toBe(undefined);
+      await insertAction("ai_data_access.changed");
     });
   });
 });

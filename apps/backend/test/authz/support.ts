@@ -1,5 +1,6 @@
 import "reflect-metadata";
-import { RECEIPT_FILENAME_HEADER } from "@flump/api-contract";
+import { AI_DATA_SETS, RECEIPT_FILENAME_HEADER } from "@flump/api-contract";
+import type { AiDataSet } from "@flump/api-contract";
 import { Logger } from "@nestjs/common";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
@@ -14,6 +15,7 @@ import { TOKEN_VERIFIER } from "../../src/auth/token-verifier";
 import { WorkOsJwtVerifier } from "../../src/auth/workos-jwt.verifier";
 import { validateBootEnv } from "../../src/config/boot-guards";
 import { applySecurity } from "../../src/config/security.config";
+import { AiDataAccess } from "../../src/entities/ai-data-access.entity";
 import { McpService } from "../../src/modules/agent/mcp.service";
 import { requestContextMiddleware } from "../../src/observability/request-context.middleware";
 import {
@@ -335,6 +337,21 @@ export function parseResponseViolation(message: unknown): Array<string> {
   } catch {
     return [];
   }
+}
+
+/**
+ * Lets AI read `dataSets` (all of them by default) for each user, as the AI data access settings
+ * would. Minting an MCP token, the context pack and Ask all need at least one set (20 Dec 2026).
+ */
+export async function shareWithAi(
+  dataSource: DataSource,
+  userIds: ReadonlyArray<string>,
+  dataSets: ReadonlyArray<AiDataSet> = AI_DATA_SETS,
+): Promise<void> {
+  await dataSource.getRepository(AiDataAccess).upsert(
+    userIds.map((userId) => ({ userId, dataSets: [...dataSets] })),
+    ["userId"],
+  );
 }
 
 /** Empties every entity table (derived from the entity metadata, so a new entity is included). */

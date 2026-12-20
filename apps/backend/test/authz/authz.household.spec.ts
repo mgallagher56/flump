@@ -42,6 +42,7 @@ import {
   expectProbeRejected,
   MISSING_ID,
   sansRequestId,
+  shareWithAi,
   truncateAll,
   USER_A,
   USER_B,
@@ -177,6 +178,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
 
   beforeEach(async () => {
     await truncateAll(h.dataSource);
+    await shareWithAi(h.dataSource, [USER_A, USER_B]);
     await h.resetRateLimits();
     on();
   });
@@ -535,6 +537,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
     it("two people accepting one link at once: exactly one joins", async () => {
       for (let round = 0; round < 4; round++) {
         await truncateAll(h.dataSource);
+        await shareWithAi(h.dataSource, [USER_A, USER_B]);
         await h.resetRateLimits();
         const c = await thirdPerson();
         const link = await createLink(h.tokens.a);

@@ -1,13 +1,9 @@
-import type { McpInputResponse } from "@flump/api-contract";
+import { AI_DATA_SETS } from "@flump/api-contract";
+import type { ContextPackResponse, McpInputResponse } from "@flump/api-contract";
 import { buildFlumpAiContextPack, formatAiContextPackMarkdown } from "@flump/finance-engine";
-import {
-  effectiveAnonymize,
-  HttpMcpHandler,
-  RAW_INPUT_AUDIT_NAME,
-  RAW_INPUT_SCOPES,
-} from "@flump/mcp";
+import { HttpMcpHandler, RAW_INPUT_AUDIT_NAME, RAW_INPUT_SCOPES } from "@flump/mcp";
 import type { McpAuditCaller, McpAuditEvent } from "@flump/mcp";
-import { Inject, Injectable, Logger } from "@nestjs/common";
+import { ConflictException, Inject, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AUTH_MODE } from "../../auth/auth.module";
 import { DEV_BYPASS_TOKEN, DEV_USER } from "../../auth/dev-bypass.verifier";
@@ -21,13 +17,21 @@ import { FeatureStatesService } from "../../features/feature-states.service";
 import { mcpToolFilter } from "../../features/mcp-tool-areas";
 import type { SharedRateLimitStore } from "../../security/rate-limit.store";
 import { SHARED_RATE_LIMIT_STORE } from "../../security/shared-rate-limit";
+import {
+  aiDataAccessRequiredException,
+  AiDataAccessService,
+} from "../ai-data-access/ai-data-access.service";
 import { webOriginBootWarning } from "../imports/review-url";
 import { runAsUserRequest } from "../privacy/user-data-lock";
 import { AgentAuditService } from "./agent-audit.service";
 import { AgentDataService } from "./agent-data.service";
+import { contextPackPartsLeftOut, notSharedSets, redactContextPack } from "./context-pack-access";
 import { McpImportsAdapter } from "./mcp-imports.adapter";
 import { toMcpInputToken, toMcpInputWire } from "./mcp-input";
 import { McpTokenService } from "./mcp-token.service";
+
+/** What the MCP service reads of the AI data access settings: the choice, fresh per request. */
+export type McpAiDataAccess = Pick<AiDataAccessService, "forMcp">;
 
 /** Handler wiring and the offline context pack. Tokens and data live in their own services. */
 @Injectable()
@@ -45,6 +49,7 @@ export class McpService {
     private readonly audit: AgentAuditService,
     private readonly importsAdapter: McpImportsAdapter,
     private readonly features: FeatureStatesService,
+    @Inject(AiDataAccessService) private readonly aiDataAccess: McpAiDataAccess,
     // BE-07 (M10): the shared Postgres counters, so the MCP limits hold across replicas and
     // restarts. Optional only for unit tests that build the service by hand (in-memory default).
     @Inject(SHARED_RATE_LIMIT_STORE)
@@ -77,6 +82,10 @@ export class McpService {
       // registered on their server (features/mcp-tool-areas.ts).
       toolFilterFor: async (verified) =>
         mcpToolFilter(await this.features.enabledFor(verified.userId)),
+      // AI data access (owner, 20 Dec 2026): the data sets the user shares and whether personal
+      // details are shown, read from the database on every request (never cached), so a set
+      // switched off is gone from the very next request.
+      dataAccessFor: (verified) => this.aiDataAccess.forMcp(verified.userId),
       fingerprintArgs: (args) => this.audit.fingerprint(args),
       // E20-N18: the kill switch is read per request; origins are read once at boot.
       isEnabled: () => readMcpAccessConfig(process.env).enabled,
@@ -149,22 +158,32 @@ export class McpService {
 
   /**
    * The token owner's engine input, loaded exactly as the remote tools load it, and anonymised
-   * before it leaves when the token is. The user id comes from the verified token only.
+   * before it leaves unless the user has turned on personal details. The user id comes from the
+   * verified token only. The raw input crosses every data set, so it is sent only while the user
+   * shares all of them (AI data access): otherwise 409 `ai_data_access_required`, audited as denied.
    */
   async getInput(caller: McpAuditCaller): Promise<McpInputResponse> {
     const startedAt = Date.now();
     const { token } = caller;
     try {
+      const access = await this.aiDataAccess.forMcp(token.userId);
+      if (!AI_DATA_SETS.every((set) => access.dataSets.includes(set))) {
+        await this.recordInputRead(caller, { outcome: "denied", startedAt });
+        throw new ConflictException({
+          code: "ai_data_access_required",
+          message:
+            "The local AI connection reads every kind of data. Share every data set in Settings, under AI data access, or use the remote connection.",
+        });
+      }
+      const anonymise = !access.showPersonalDetails;
       const raw = await this.agentData.getUserFinancialData(token.userId);
       const body = {
-        token: toMcpInputToken(token),
+        token: toMcpInputToken(token, anonymise),
         // Retirement is open to everyone the beta lets in (owner, 20 Nov 2026, superseding RD9).
         // Still sent: a local MCP server released before then hides the retirement tools unless
         // this says they are available.
         retirementAvailable: true,
-        // The same rule the remote tools use: only a token with the full-read scope and the
-        // flag off gets real names (a legacy row with the flag off but only the anonymised scope does not).
-        input: toMcpInputWire(raw, effectiveAnonymize(token.anonymizeInstitutions, token.scopes)),
+        input: toMcpInputWire(raw, anonymise),
       };
       await this.recordInputRead(caller, {
         outcome: "ok",
@@ -173,20 +192,35 @@ export class McpService {
       });
       return body;
     } catch (error) {
-      await this.recordInputRead(caller, { outcome: "error", startedAt });
+      if (!(error instanceof ConflictException)) {
+        await this.recordInputRead(caller, { outcome: "error", startedAt });
+      }
       throw error;
     }
   }
 
   // --- Context Pack for Offline Exporter ---
 
-  async getContextPack(userId: string, anonymizeInstitutions = true) {
+  /**
+   * The offline pack, with only the data sets the user shares (AI data access) and names only when
+   * they have turned on personal details. `anonymize` can only make it more private: false is
+   * ignored while personal details are off. Refused with 409 `ai_data_access_required` while
+   * nothing is shared.
+   */
+  async getContextPack(userId: string, anonymize = true): Promise<ContextPackResponse> {
+    const access = await this.aiDataAccess.forMcp(userId);
+    if (access.dataSets.length === 0) {
+      throw aiDataAccessRequiredException();
+    }
+    const anonymizeInstitutions = anonymize || !access.showPersonalDetails;
     const rawData = await this.agentData.getUserFinancialData(userId, { anonymizeInstitutions });
-    const pack = buildFlumpAiContextPack(rawData, { anonymizeInstitutions });
-    const markdown = formatAiContextPackMarkdown(pack);
+    const built = buildFlumpAiContextPack(rawData, { anonymizeInstitutions });
     return {
-      pack,
-      markdown,
+      pack: redactContextPack(built, access.dataSets),
+      markdown: formatAiContextPackMarkdown(built, {
+        leaveOut: contextPackPartsLeftOut(access.dataSets),
+      }),
+      notShared: notSharedSets(access.dataSets),
     };
   }
 }

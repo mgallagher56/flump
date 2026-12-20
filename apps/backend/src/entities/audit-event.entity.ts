@@ -22,6 +22,7 @@ export const AUDIT_ACTIONS = [
   "billing.early_fraud_warning_created",
   "entitlement.manual_granted",
   "entitlement.manual_removed",
+  "ai_data_access.changed",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

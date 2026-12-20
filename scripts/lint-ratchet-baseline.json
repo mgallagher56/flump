@@ -1445,7 +1445,7 @@
     "apps/backend/src/modules/agent/mcp-token.service.pat.spec.ts": 6,
     "apps/backend/src/modules/agent/mcp-token.service.spec.ts": 11,
     "apps/backend/src/modules/agent/mcp.controller.spec.ts": 20,
-    "apps/backend/src/modules/agent/mcp.service.spec.ts": 53,
+    "apps/backend/src/modules/agent/mcp.service.spec.ts": 49,
     "apps/backend/src/modules/banking/bank-connection-oauth.spec.ts": 5,
     "apps/backend/src/modules/banking/bank-connection-sync.integration.spec.ts": 3,
     "apps/backend/src/modules/banking/bank-connection-sync.spec.ts": 7,

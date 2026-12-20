@@ -1,7 +1,9 @@
+import { AI_DATA_SETS } from "@flump/api-contract";
+import type { AiDataSet } from "@flump/api-contract";
 import { DEFAULT_FINANCIAL_BASELINE } from "@flump/finance-engine";
 import type { BuildContextPackInput } from "@flump/finance-engine";
-import type { HttpTransportOptions } from "@flump/mcp";
-import { Logger } from "@nestjs/common";
+import type { HttpTransportOptions, McpAuditCaller, McpScope } from "@flump/mcp";
+import { ConflictException, Logger } from "@nestjs/common";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { allowAllPlanService } from "../../testing/billingDeps";
 import { fakeAuthGate } from "../../testing/fake-auth-gate";
@@ -21,6 +23,7 @@ vi.mock("@flump/mcp", async (importOriginal) => {
 });
 
 import { DEV_BYPASS_TOKEN, DEV_USER } from "../../auth/dev-bypass.verifier";
+import { caught } from "../../testing/caught";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { financeServiceWithIntake } from "../../testing/finance-service";
 import { at, must } from "../../testing/must";
@@ -28,7 +31,17 @@ import { UserProfileService } from "../profile/user-profile.service";
 import { AgentDataService } from "./agent-data.service";
 import { FinancialPictureService } from "./financial-picture.service";
 import { McpTokenService } from "./mcp-token.service";
+import type { McpAiDataAccess } from "./mcp.service";
 import { McpService } from "./mcp.service";
+
+/** AI data access stand-in: the given sets shared, personal details as given. */
+const sharing = (
+  dataSets: ReadonlyArray<AiDataSet> = AI_DATA_SETS,
+  showPersonalDetails = false,
+): McpAiDataAccess => ({
+  forMcp: vi.fn(async () => ({ dataSets: [...dataSets], showPersonalDetails })),
+});
+const ALL_SHARED = sharing();
 
 /** The service with its picture loader built from the same mocks (old positional order). */
 function agentData(
@@ -78,7 +91,16 @@ function agentData(
 function build(mode: "workos" | "dev") {
   const config = { get: vi.fn().mockReturnValue(undefined) };
   const nothing = {} as never;
-  return new McpService(nothing, nothing, config as never, mode, nothing, nothing, ALL_AREAS_ON);
+  return new McpService(
+    nothing,
+    nothing,
+    config as never,
+    mode,
+    nothing,
+    nothing,
+    ALL_AREAS_ON,
+    ALL_SHARED,
+  );
 }
 
 const make = (record = vi.fn().mockResolvedValue(undefined)) => {
@@ -93,6 +115,7 @@ const make = (record = vi.fn().mockResolvedValue(undefined)) => {
     audit as never,
     adapter as never,
     ALL_AREAS_ON,
+    ALL_SHARED,
   );
   return { service, audit, adapter, options: at(handlerOptions, 0) };
 };
@@ -112,6 +135,7 @@ describe("McpService audit and staging wiring (E17 re-plan PR D)", () => {
       {} as never,
       {} as never,
       ALL_AREAS_ON,
+      ALL_SHARED,
       store,
     );
     expect(at(handlerOptions, 0).limitStore).toBe(store);
@@ -313,7 +337,16 @@ describe("McpService dev token wiring", () => {
     };
     const nothing = {} as never;
     const configured = { get: vi.fn((name: string) => settings[name]) };
-    new McpService(nothing, nothing, configured as never, "workos", nothing, nothing, ALL_AREAS_ON);
+    new McpService(
+      nothing,
+      nothing,
+      configured as never,
+      "workos",
+      nothing,
+      nothing,
+      ALL_AREAS_ON,
+      ALL_SHARED,
+    );
     expect(at(handlerOptions, 0).expectedAudience).toBe("https://mcp.example.test");
     expect(at(handlerOptions, 0).authServerUrl).toBe("https://auth.example.test");
     // Unset (or empty): the documented defaults, the "flump-mcp" audience and WorkOS's API.
@@ -323,7 +356,7 @@ describe("McpService dev token wiring", () => {
   });
 });
 
-const caller = (anonymizeInstitutions: boolean, scopes: Array<string>) => ({
+const caller = (anonymizeInstitutions: boolean, scopes: Array<McpScope>): McpAuditCaller => ({
   token: { userId: "user_real", tokenId: "tok-1", scopes, anonymizeInstitutions, type: "pat" },
 });
 
@@ -338,7 +371,7 @@ describe("McpService.getInput (GET /mcp/input) anonymises as the remote tools do
     budgetEntries: [],
     taxRecords: [],
   };
-  const make = () => {
+  const make = (access: McpAiDataAccess = ALL_SHARED) => {
     const agentData = { getUserFinancialData: vi.fn().mockResolvedValue(raw) };
     const audit = { record: vi.fn().mockResolvedValue(undefined), fingerprint: vi.fn() };
     const service = new McpService(
@@ -349,13 +382,14 @@ describe("McpService.getInput (GET /mcp/input) anonymises as the remote tools do
       audit as never,
       {} as never,
       ALL_AREAS_ON,
+      access,
     );
-    return { service, agentData };
+    return { service, agentData, audit };
   };
 
   it("a legacy row with the flag off but only the anonymised scope gets no real name or type", async () => {
     const { service, agentData } = make();
-    const body = await service.getInput(caller(false, ["mcp:read:anonymized"]) as never);
+    const body = await service.getInput(caller(false, ["mcp:read:anonymized"]));
     const text = JSON.stringify(body);
     for (const hidden of ["Jane", "4471", "user_real"]) {
       expect(text, hidden).not.toContain(hidden);
@@ -365,9 +399,16 @@ describe("McpService.getInput (GET /mcp/input) anonymises as the remote tools do
     expect(agentData.getUserFinancialData).toHaveBeenCalledWith("user_real");
   });
 
-  it("a full-read token with the flag off still gets the real names", async () => {
+  it("a full-read token with the flag off no longer gets real names: the user's setting decides", async () => {
     const { service } = make();
-    const body = await service.getInput(caller(false, ["mcp:read:full"]) as never);
+    const body = await service.getInput(caller(false, ["mcp:read:full"]));
+    expect(body.token.anonymizeInstitutions).toBe(true);
+    expect(JSON.stringify(body)).not.toContain("Jane");
+  });
+
+  it("gets the real names once the user has turned on personal details, whatever the token says", async () => {
+    const { service } = make(sharing(AI_DATA_SETS, true));
+    const body = await service.getInput(caller(true, ["mcp:read:anonymized"]));
     expect(body.token.anonymizeInstitutions).toBe(false);
     expect(body.input.accounts[0]).toMatchObject({
       name: "Jane's joint 4471",
@@ -375,9 +416,25 @@ describe("McpService.getInput (GET /mcp/input) anonymises as the remote tools do
     });
   });
 
+  it("is refused with 409 ai_data_access_required unless every data set is shared, audited as denied", async () => {
+    const { service, agentData, audit } = make(
+      sharing(AI_DATA_SETS.filter((set) => set !== "workLog")),
+    );
+    const error = await caught(
+      service.getInput(caller(true, ["mcp:read:anonymized"])),
+      ConflictException,
+    );
+    expect(error.getResponse()).toMatchObject({ code: "ai_data_access_required" });
+    expect(agentData.getUserFinancialData).not.toHaveBeenCalled();
+    expect(audit.record).toHaveBeenCalledTimes(1);
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ outcome: "denied", responseBytes: 0 }),
+    );
+  });
+
   it("tells an older local server the retirement tools are available, for everyone", async () => {
     const { service } = make();
-    const body = await service.getInput(caller(false, ["mcp:read:full"]) as never);
+    const body = await service.getInput(caller(false, ["mcp:read:full"]));
     expect(body.retirementAvailable).toBe(true);
   });
 
@@ -393,10 +450,9 @@ describe("McpService.getInput (GET /mcp/input) anonymises as the remote tools do
       audit as never,
       {} as never,
       ALL_AREAS_ON,
+      ALL_SHARED,
     );
-    await expect(service.getInput(caller(true, ["mcp:read:anonymized"]) as never)).rejects.toBe(
-      failure,
-    );
+    await expect(service.getInput(caller(true, ["mcp:read:anonymized"]))).rejects.toBe(failure);
     expect(audit.record).toHaveBeenCalledTimes(1);
     expect(audit.record).toHaveBeenCalledWith(
       expect.objectContaining({ userId: "user_real", outcome: "error", responseBytes: 0 }),
@@ -404,16 +460,16 @@ describe("McpService.getInput (GET /mcp/input) anonymises as the remote tools do
   });
 });
 
-describe("McpService.getContextPack anonymises by default", () => {
-  it("asks for anonymised institutions when the caller does not say", async () => {
-    const raw: BuildContextPackInput = {
-      baseline: { ...DEFAULT_FINANCIAL_BASELINE, userId: "u1" },
-      netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
-      accounts: [],
-      accountDetails: [],
-      budgetEntries: [],
-      taxRecords: [],
-    };
+describe("McpService.getContextPack follows AI data access", () => {
+  const raw: BuildContextPackInput = {
+    baseline: { ...DEFAULT_FINANCIAL_BASELINE, userId: "u1", annualGrossSalary: 40_000 },
+    netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
+    accounts: [{ id: "acc-1", name: "Jane's saver", type: "Saving", balance: "2500.00" }],
+    accountDetails: [],
+    budgetEntries: [],
+    taxRecords: [],
+  };
+  const make = (access: McpAiDataAccess) => {
     const agentData = { getUserFinancialData: vi.fn().mockResolvedValue(raw) };
     const service = new McpService(
       {} as never,
@@ -423,11 +479,63 @@ describe("McpService.getContextPack anonymises by default", () => {
       {} as never,
       {} as never,
       ALL_AREAS_ON,
+      access,
     );
+    return { service, agentData };
+  };
+
+  it("asks for anonymised institutions when the caller does not say", async () => {
+    const { service, agentData } = make(ALL_SHARED);
     await service.getContextPack("u1");
     expect(agentData.getUserFinancialData).toHaveBeenCalledWith("u1", {
       anonymizeInstitutions: true,
     });
+  });
+
+  it("anonymize=false cannot reveal names while personal details are off", async () => {
+    const { service, agentData } = make(sharing(AI_DATA_SETS, false));
+    const out = await service.getContextPack("u1", false);
+    expect(agentData.getUserFinancialData).toHaveBeenCalledWith("u1", {
+      anonymizeInstitutions: true,
+    });
+    expect(out.pack.metadata.isAnonymized).toBe(true);
+  });
+
+  it("shows names only when personal details are on and the caller asks for them", async () => {
+    const on = make(sharing(AI_DATA_SETS, true));
+    expect((await on.service.getContextPack("u1", false)).pack.metadata.isAnonymized).toBe(false);
+    // anonymize=true can still make it more private.
+    expect((await on.service.getContextPack("u1", true)).pack.metadata.isAnonymized).toBe(true);
+  });
+
+  it("is refused with 409 ai_data_access_required while nothing is shared", async () => {
+    const { service, agentData } = make(sharing([]));
+    const error = await caught(service.getContextPack("u1"), ConflictException);
+    expect(error.getResponse()).toMatchObject({ code: "ai_data_access_required" });
+    expect(agentData.getUserFinancialData).not.toHaveBeenCalled();
+  });
+
+  it("leaves out the sets that are not shared, in the JSON and the Markdown", async () => {
+    const { service } = make(sharing(["budget", "selfAssessment"]));
+    const out = await service.getContextPack("u1");
+    expect(out.notShared).toEqual([
+      "accounts",
+      "debt",
+      "workLog",
+      "savingsGoals",
+      "retirement",
+      "profile",
+    ]);
+    // The saver's £2,500 is accounts data: gone from the JSON, and the Markdown says not shared.
+    expect(out.pack.portfolio.accounts).toEqual([]);
+    expect(out.pack.portfolio.netWorth).toBe(0);
+    expect(out.pack.baseline).toEqual({});
+    expect(out.pack.taxSummary.ukTaxCalculation).toEqual({});
+    expect(out.markdown).toContain("## 2. Net worth\n- Not shared with AI.");
+    expect(out.markdown).not.toContain("2,500");
+    expect(out.markdown).not.toContain("40,000");
+    // The budget is shared: its section reads as usual.
+    expect(out.markdown).toContain("**Breathing room:**");
   });
 });
 
@@ -509,6 +617,7 @@ describe("McpService.getContextPack for a brand-new user", () => {
       {} as never,
       {} as never,
       ALL_AREAS_ON,
+      ALL_SHARED,
     );
 
     const { pack, markdown } = await service.getContextPack(userId);

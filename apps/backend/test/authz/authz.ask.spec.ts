@@ -7,7 +7,7 @@ import type { AskModelClient } from "../../src/modules/ask/ask-model.client";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { parseBody } from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
-import { bootAuthzHarness, truncateAll } from "./support";
+import { bootAuthzHarness, shareWithAi, truncateAll, USER_A, USER_B } from "./support";
 import type { AuthzHarness } from "./support";
 
 // Migrations run on boot; see support.ts.
@@ -63,6 +63,7 @@ describe.skipIf(dbMode === "skip")("authz: AI questions (real Postgres)", () => 
 
   beforeEach(async () => {
     await truncateAll(h.dataSource);
+    await shareWithAi(h.dataSource, [USER_A, USER_B]);
     await h.resetRateLimits();
     await setAsk("on");
   });

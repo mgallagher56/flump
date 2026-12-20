@@ -5,6 +5,7 @@ import { AccountDetail } from "../entities/account-detail.entity";
 import { AccountGoal } from "../entities/account-goal.entity";
 import { Account } from "../entities/account.entity";
 import { AgentAuditEvent } from "../entities/agent-audit-event.entity";
+import { AiDataAccess } from "../entities/ai-data-access.entity";
 import { AskAnswer } from "../entities/ask-answer.entity";
 import { AskUsage } from "../entities/ask-usage.entity";
 import { AuditEvent } from "../entities/audit-event.entity";
@@ -64,6 +65,7 @@ export const ENTITIES: Array<Function> = [
   McpToken,
   AskAnswer,
   AskUsage,
+  AiDataAccess,
   RetirementPlan,
   SnapshotCheckin,
   ImportBatch,

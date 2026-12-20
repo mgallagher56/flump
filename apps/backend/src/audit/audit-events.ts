@@ -20,6 +20,9 @@ const METADATA_KEYS = new Set([
   "providerRef",
   "status",
   "reason",
+  // AI data access: the data set keys turned on and the personal details switch.
+  "dataSets",
+  "showPersonalDetails",
 ]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const IDENT = /^[A-Za-z0-9:_.-]{1,64}$/;

@@ -158,16 +158,21 @@ describe("McpTokenService.createPatToken lifecycle rules (E20-N16)", () => {
     expect(max.name).toHaveLength(64);
   });
 
-  it("rejects anonymizeInstitutions:false with an explanation, accepts true or omitted", async () => {
-    const { service, repo } = buildTokenService();
-    await expect(
-      service.createPatToken("u1", "Cursor", { anonymizeInstitutions: false }),
-    ).rejects.toThrow(/step-up/i);
-    expect(repo.save).not.toHaveBeenCalled();
-    const a = await service.createPatToken("u1", "A", { anonymizeInstitutions: true });
-    const b = await service.createPatToken("u1", "B");
-    expect(a.anonymizeInstitutions).toBe(true);
-    expect(b.anonymizeInstitutions).toBe(true);
+  it("accepts anonymizeInstitutions for older clients but always stores the token anonymised", async () => {
+    // AI data access (20 Dec 2026): the user's showPersonalDetails decides per request, so the
+    // field decides nothing. A non-boolean is still a 400.
+    const { service } = buildTokenService();
+    const off = await service.createPatToken("u1", "Cursor", { anonymizeInstitutions: false });
+    const on = await service.createPatToken("u1", "A", { anonymizeInstitutions: true });
+    const omitted = await service.createPatToken("u1", "B");
+    expect([off, on, omitted].map((t) => t.anonymizeInstitutions)).toEqual([true, true, true]);
+    // A request body as it arrives, untyped: the string is not a boolean.
+    const notBoolean: { anonymizeInstitutions?: boolean } = JSON.parse(
+      '{ "anonymizeInstitutions": "no" }',
+    );
+    await expect(service.createPatToken("u1", "C", notBoolean)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 });
 

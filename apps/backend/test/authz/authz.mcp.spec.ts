@@ -32,7 +32,7 @@ import {
   stringField,
 } from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
-import { bootAuthzHarness, truncateAll, USER_A, USER_B } from "./support";
+import { bootAuthzHarness, shareWithAi, truncateAll, USER_A, USER_B } from "./support";
 import type { AuthzHarness } from "./support";
 
 // Migrations run on boot; see support.ts.
@@ -101,6 +101,7 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
 
   beforeEach(async () => {
     await truncateAll(h.dataSource);
+    await shareWithAi(h.dataSource, [USER_A, USER_B]);
     await h.resetRateLimits();
     patA = await mint(h.tokens.a, "A agent");
     patB = await mint(h.tokens.b, "B agent");

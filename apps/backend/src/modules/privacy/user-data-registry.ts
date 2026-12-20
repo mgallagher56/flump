@@ -4,6 +4,7 @@ import { AccountDetail } from "../../entities/account-detail.entity";
 import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
 import { AgentAuditEvent } from "../../entities/agent-audit-event.entity";
+import { AiDataAccess } from "../../entities/ai-data-access.entity";
 import { AskAnswer } from "../../entities/ask-answer.entity";
 import { AskUsage } from "../../entities/ask-usage.entity";
 import { AuditEvent } from "../../entities/audit-event.entity";
@@ -1095,6 +1096,39 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "totalToolCalls",
         "revokedAt",
         "createdAt",
+      ],
+    },
+  }),
+  table({
+    entity: AiDataAccess,
+    key: "aiDataAccess",
+    deleteOnErasure: true,
+    export: {
+      shape: "object",
+      columns: ["dataSets", "showPersonalDetails", "version", "createdAt", "updatedAt"],
+      excluded: {
+        id: "internal row id, never shown in Flump",
+        userId: USER_ID_IN_ENVELOPE,
+      },
+      orderBy: ["createdAt"],
+      batchSize: 1,
+    },
+    reset: {
+      kind: "revoke",
+      reason:
+        "what AI may read; a reset revokes every AI token and withdraws AI consent, so the choices go back to nothing shared",
+    },
+    valueMap: {
+      noUserFacts:
+        "the person's choices about what AI may read (data sets and personal details), not a fact about their money",
+      columns: [
+        "id",
+        "userId",
+        "dataSets",
+        "showPersonalDetails",
+        "version",
+        "createdAt",
+        "updatedAt",
       ],
     },
   }),

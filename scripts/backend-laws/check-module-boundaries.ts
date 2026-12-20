@@ -37,10 +37,14 @@ export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>
   retirement: ["privacy"],
   // privacy: the user-data lock, the erased-account check and the one leave function (E34 C3).
   household: ["privacy"],
+  // What a person lets AI read (owner, 20 Dec 2026): read by every AI feature, imports nothing.
+  "ai-data-access": [],
   // privacy: /mcp writes run as the token's user under the user-data write fence (finding F1).
-  agent: ["finance", "imports", "privacy", "profile", "retirement"],
-  // In-app AI questions: the figure pack is built from agent's one server-side picture assembler.
-  ask: ["agent"],
+  // ai-data-access: which data sets /mcp, the context pack and token minting may use.
+  agent: ["ai-data-access", "finance", "imports", "privacy", "profile", "retirement"],
+  // In-app AI questions: the figure pack is built from agent's one server-side picture assembler;
+  // ai-data-access: each question needs its data set shared.
+  ask: ["agent", "ai-data-access"],
   // privacy: Stripe webhook writes run under the shared user-data lock and erased-account check.
   billing: ["privacy"],
   // privacy: each legal change email is sent under the shared user-data lock and erased-account check.

@@ -21,7 +21,7 @@ import { AccountDeletionService } from "../../src/modules/privacy/account-deleti
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { parseBody } from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
-import { bootAuthzHarness, truncateAll, USER_A, USER_B } from "./support";
+import { bootAuthzHarness, shareWithAi, truncateAll, USER_A, USER_B } from "./support";
 import type { AuthzHarness } from "./support";
 
 vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
@@ -215,6 +215,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
 
   beforeEach(async () => {
     await truncateAll(h.dataSource);
+    await shareWithAi(h.dataSource, [USER_A, USER_B]);
     // Tombstones were truncated: drop the guard's cached "erased" answers with them.
     h.app.get(AccountDeletionService).clearErasedCache();
     await h.resetRateLimits();
