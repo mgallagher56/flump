@@ -8,10 +8,13 @@ const REVENUECAT_ANONYMOUS_PREFIX = "$RCAnonymousID";
 /** Longest `provider_ref` and user id the columns hold. */
 const MAX_REF_LENGTH = 255;
 
+/** Most fallback ids (`original_app_user_id` and `aliases`) tried for an anonymous app user id. */
+const MAX_FALLBACK_USER_IDS = 10;
+
+type StoreSource = Extract<EntitlementSource, "app_store" | "play">;
+
 /** The grant source for a RevenueCat `store`, or null for a store Flump does not sell through. */
-function sourceForStore(
-  store: string | null | undefined,
-): Extract<EntitlementSource, "app_store" | "play"> | null {
+function sourceForStore(store: string | null | undefined): StoreSource | null {
   switch (store) {
     case "APP_STORE":
     case "MAC_APP_STORE":
@@ -49,10 +52,14 @@ export const RevenueCatEvent = z.looseObject({
   id: z.string().trim().min(1).max(200),
   type: z.string().trim().min(1).max(64),
   app_user_id: OptionalString,
+  original_app_user_id: OptionalString,
+  aliases: z.array(z.string()).nullish(),
   product_id: OptionalString,
   store: OptionalString,
   environment: OptionalString,
   expiration_at_ms: OptionalMs,
+  purchased_at_ms: OptionalMs,
+  event_timestamp_ms: OptionalMs,
   original_transaction_id: OptionalString,
   transaction_id: OptionalString,
   cancel_reason: OptionalString,
@@ -63,33 +70,73 @@ export type RevenueCatEvent = z.infer<typeof RevenueCatEvent>;
 
 export const RevenueCatWebhookBody = z.looseObject({ event: RevenueCatEvent });
 
+interface GrantTarget {
+  /**
+   * The Flump user ids to try, in order: the service writes to the first known, not erased one.
+   * Only `app_user_id` when it is a Flump id; for an anonymous one, `original_app_user_id` and the
+   * `aliases` that are not anonymous.
+   */
+  userIds: Array<string>;
+  source: StoreSource;
+  plan: BillingPlan;
+  providerRef: string;
+}
+
 export type RevenueCatAction =
   | { kind: "ignore"; reason: string }
-  | {
+  | (GrantTarget & {
       kind: "activate";
-      userId: string;
-      source: EntitlementSource;
-      plan: BillingPlan;
-      providerRef: string;
       /** Null only for lifetime. */
       periodEnd: Date | null;
-    }
-  | {
+      /**
+       * When the store transaction behind this event was bought. A grant ended by a refund is
+       * reactivated only by an event bought after the refund: Apple keeps one
+       * `original_transaction_id` when the person subscribes again in the same group.
+       */
+      purchasedAt: Date | null;
+    })
+  | (GrantTarget & {
       kind: "end";
-      userId: string;
-      source: EntitlementSource;
-      plan: BillingPlan;
-      providerRef: string;
+      /**
+       * Expiry: `expiration_at_ms`. Refund: the moment of the refund (`event_timestamp_ms`, else
+       * null for "now"), kept so a later purchase on the same `original_transaction_id` can be
+       * told apart from a stale event of the refunded one. Null for lifetime.
+       */
       periodEnd: Date | null;
       endedReason: "refunded" | "expired";
-    }
-  | { kind: "transfer"; fromUserIds: Array<string>; toUserId: string };
+    })
+  | (GrantTarget & {
+      kind: "restore";
+      /** A refund was reversed: the grant is active again until here (null for lifetime). */
+      periodEnd: Date | null;
+    })
+  | {
+      kind: "transfer";
+      fromUserIds: Array<string>;
+      toUserId: string;
+      /** The store grants that move: the event's store, or both when it names none. */
+      sources: Array<StoreSource>;
+    };
+
+export interface RevenueCatPlanOptions {
+  /** Whether `SANDBOX` events grant Plus (`revenueCatAllowsSandbox`). */
+  allowSandbox: boolean;
+}
 
 /** The webhook's shared secret, or null when it is unset or blank (the route then answers 503). */
 export function revenueCatWebhookAuth(env: Record<string, string | undefined>): string | null {
   // The shared secret RevenueCat sends, as configured, in the webhook's `Authorization` header.
   const value = env.REVENUECAT_WEBHOOK_AUTH?.trim() ?? "";
   return value.length > 0 ? value : null;
+}
+
+/**
+ * Whether sandbox (test purchase) events may grant Plus: only when `REVENUECAT_ALLOW_SANDBOX` is
+ * exactly `true`. On in staging; off in production at live launch, where a sandbox event is
+ * recorded and ignored so nobody gets Plus from a free test purchase.
+ */
+export function revenueCatAllowsSandbox(env: Record<string, string | undefined>): boolean {
+  return env.REVENUECAT_ALLOW_SANDBOX === "true";
 }
 
 const digest = (value: string): Buffer => createHash("sha256").update(value, "utf8").digest();
@@ -134,6 +181,26 @@ export function planForProduct(productId: string | null | undefined): BillingPla
 
 const ignore = (reason: string): RevenueCatAction => ({ kind: "ignore", reason });
 
+const dateFromMs = (ms: number | null | undefined): Date | null =>
+  typeof ms === "number" ? new Date(ms) : null;
+
+/**
+ * The Flump user ids an event may belong to. A Flump `app_user_id` is the only one. An anonymous
+ * one (a purchase before `Purchases.logIn` finished) falls back to `original_app_user_id` and the
+ * `aliases`: RevenueCat aliases the anonymous id to the Flump id once the app logs in.
+ */
+function candidateUserIds(event: RevenueCatEvent): Array<string> {
+  const primary = flumpUserIdFrom(event.app_user_id);
+  if (primary) {
+    return [primary];
+  }
+  const fallbacks = [event.original_app_user_id, ...(event.aliases ?? [])].flatMap((id) => {
+    const flumpId = flumpUserIdFrom(id);
+    return flumpId ? [flumpId] : [];
+  });
+  return [...new Set(fallbacks)].slice(0, MAX_FALLBACK_USER_IDS);
+}
+
 /**
  * Decides what one RevenueCat event does to `entitlement_grants`. Pure: the service checks that
  * the user is a known Flump user and not erased, and writes the grant.
@@ -143,26 +210,38 @@ const ignore = (reason: string): RevenueCatAction => ({ kind: "ignore", reason }
  *   `expiration_at_ms`.
  * - `NON_RENEWING_PURCHASE` of the lifetime product grants lifetime (no end).
  * - `CANCELLATION` with `cancel_reason` `CUSTOMER_SUPPORT` is a refund: it ends the grant, lifetime
- *   included, and the grant is never reactivated.
+ *   included. Only an event whose `purchased_at_ms` is after the refund reactivates it (Apple keeps
+ *   the `original_transaction_id` when the person subscribes again in the same group); a stale
+ *   event of the refunded purchase never does, and a refunded lifetime grant never comes back.
+ * - `REFUND_REVERSED` restores a refunded grant until `expiration_at_ms` (lifetime: no end).
  * - `EXPIRATION` ends the grant.
- * - `TRANSFER` moves the store grants of the `transferred_from` users to the `transferred_to` user.
+ * - `TRANSFER` moves the `transferred_from` users' grants of the event's store to the
+ *   `transferred_to` user.
  * - `PRODUCT_CHANGE` (the next `RENEWAL` carries the new product), `SUBSCRIPTION_PAUSED` (access
  *   stays until the `EXPIRATION` that starts the pause), `TEST` and every other type change nothing.
  *
  * Only App Store, Mac App Store and Play Store purchases count; RevenueCat's own Stripe, Amazon,
  * web billing and promotional grants are ignored (web Plus comes from Flump's own Stripe webhook).
- * Sandbox events count like production ones: Apple's reviewers buy with sandbox accounts against
- * the production app, and sandbox subscriptions end within hours.
+ * `SANDBOX` events (test purchases, which cost nothing) count only when `allowSandbox` is set
+ * (`REVENUECAT_ALLOW_SANDBOX`); otherwise they are ignored.
  */
-export function planRevenueCatEvent(event: RevenueCatEvent): RevenueCatAction {
+export function planRevenueCatEvent(
+  event: RevenueCatEvent,
+  options: RevenueCatPlanOptions,
+): RevenueCatAction {
+  if (event.environment === "SANDBOX" && !options.allowSandbox) {
+    return ignore("sandbox_not_allowed");
+  }
   if (event.type === "TRANSFER") {
     return planTransfer(event);
   }
   const isRefund = event.type === "CANCELLATION" && event.cancel_reason === REFUND_CANCEL_REASON;
+  const isRefundReversed = event.type === "REFUND_REVERSED";
   const isLifetimePurchase = event.type === "NON_RENEWING_PURCHASE";
   if (
     !ACTIVE_SUBSCRIPTION_EVENTS.has(event.type) &&
     event.type !== "EXPIRATION" &&
+    !isRefundReversed &&
     !isLifetimePurchase
   ) {
     return ignore("unhandled_type");
@@ -172,8 +251,8 @@ export function planRevenueCatEvent(event: RevenueCatEvent): RevenueCatAction {
   if (!source) {
     return ignore("unhandled_store");
   }
-  const userId = flumpUserIdFrom(event.app_user_id);
-  if (!userId) {
+  const userIds = candidateUserIds(event);
+  if (userIds.length === 0) {
     return ignore("anonymous_user");
   }
   const plan = planForProduct(event.product_id);
@@ -184,48 +263,63 @@ export function planRevenueCatEvent(event: RevenueCatEvent): RevenueCatAction {
   if (providerRef.length === 0 || providerRef.length > MAX_REF_LENGTH) {
     return ignore("missing_transaction");
   }
-  const expiresAt =
-    typeof event.expiration_at_ms === "number" ? new Date(event.expiration_at_ms) : null;
+  const target: GrantTarget = { userIds, source, plan, providerRef };
+  const expiresAt = dateFromMs(event.expiration_at_ms);
+  const purchasedAt = dateFromMs(event.purchased_at_ms);
 
   if (plan === "lifetime") {
     if (isRefund) {
-      return {
-        kind: "end",
-        userId,
-        source,
-        plan,
-        providerRef,
-        periodEnd: null,
-        endedReason: "refunded",
-      };
+      return { ...target, kind: "end", periodEnd: null, endedReason: "refunded" };
+    }
+    if (isRefundReversed) {
+      return { ...target, kind: "restore", periodEnd: null };
     }
     // A lifetime purchase ends only by refund; any other event for it changes nothing.
     return isLifetimePurchase
-      ? { kind: "activate", userId, source, plan, providerRef, periodEnd: null }
+      ? { ...target, kind: "activate", periodEnd: null, purchasedAt }
       : ignore("lifetime_unchanged");
   }
 
   if (isLifetimePurchase) {
     return ignore("unrecognised_product");
   }
-  if (isRefund || event.type === "EXPIRATION") {
+  if (isRefund) {
     return {
+      ...target,
       kind: "end",
-      userId,
-      source,
-      plan,
-      providerRef,
-      periodEnd: expiresAt,
-      endedReason: isRefund ? "refunded" : "expired",
+      periodEnd: dateFromMs(event.event_timestamp_ms),
+      endedReason: "refunded",
     };
+  }
+  if (event.type === "EXPIRATION") {
+    return { ...target, kind: "end", periodEnd: expiresAt, endedReason: "expired" };
   }
   if (!expiresAt) {
     return ignore("missing_expiration");
   }
-  return { kind: "activate", userId, source, plan, providerRef, periodEnd: expiresAt };
+  if (isRefundReversed) {
+    return { ...target, kind: "restore", periodEnd: expiresAt };
+  }
+  return { ...target, kind: "activate", periodEnd: expiresAt, purchasedAt };
 }
 
+/**
+ * A `TRANSFER` names no transaction: RevenueCat moves every purchase of the store account that
+ * restored (one Apple ID or Google account) from the old app user ids to the new one. Flump's
+ * grants for the old users in that store are exactly the purchases RevenueCat saw on their
+ * customers, so the grants of the event's store move; grants from the other store stay. With no
+ * store named (RevenueCat's TRANSFER events carry one), both stores' grants move rather than leave
+ * the person who restored without the Plus they paid for.
+ */
 function planTransfer(event: RevenueCatEvent): RevenueCatAction {
+  let sources: Array<StoreSource> = ["app_store", "play"];
+  if (event.store) {
+    const source = sourceForStore(event.store);
+    if (!source) {
+      return ignore("unhandled_store");
+    }
+    sources = [source];
+  }
   const to = (event.transferred_to ?? []).map(flumpUserIdFrom).filter((id) => id !== null);
   const from = (event.transferred_from ?? [])
     .map(flumpUserIdFrom)
@@ -237,5 +331,5 @@ function planTransfer(event: RevenueCatEvent): RevenueCatAction {
   if (from.length === 0) {
     return ignore("transfer_from_anonymous");
   }
-  return { kind: "transfer", fromUserIds: [...new Set(from)], toUserId };
+  return { kind: "transfer", fromUserIds: [...new Set(from)], toUserId, sources };
 }

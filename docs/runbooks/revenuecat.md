@@ -21,8 +21,17 @@ Flump Plus is sold in the iPhone and Android apps through the App Store and Goog
 4. **Webhook.** In RevenueCat, Integrations, Webhooks, add:
    - URL: `https://api.flump.io/v1/webhooks/revenuecat` (staging: `<staging backend URL>/v1/webhooks/revenuecat`, on its own webhook).
    - Authorization header value: a new random value, for example `Bearer ` and 32 random bytes in hex. Set the same value as `REVENUECAT_WEBHOOK_AUTH` on the backend service (`docs/runbooks/staging.md` section 4.1). A different value for staging.
-   - Environment: both production and sandbox. Apple's reviewers buy with sandbox accounts against the production app, so sandbox events must reach production too; sandbox subscriptions end within hours.
+   - Environment: both production and sandbox. The backend decides what a sandbox event does, by `REVENUECAT_ALLOW_SANDBOX` (below).
    - Events: all. The backend records every event and acts on the ones it needs.
+   - Backend variables (`docs/runbooks/staging.md` section 4.1):
+
+     | Name                       | Production                  | Staging          |
+     | -------------------------- | --------------------------- | ---------------- |
+     | `REVENUECAT_WEBHOOK_AUTH`  | the production header value | a separate value |
+     | `REVENUECAT_ALLOW_SANDBOX` | unset (off) at live launch  | `true`           |
+
+     `REVENUECAT_ALLOW_SANDBOX` grants Plus for sandbox (test purchase) events only when it is exactly `true`; otherwise the backend records each sandbox event and ignores it, so nobody gets Plus from a free test purchase. Keep it on in staging and off in production at live launch. With it off, an Apple reviewer's sandbox purchase against the production app does not show Plus; if App Review needs it, turning it on for the review and off again is the owner's call.
+
 5. **App keys.** Copy the two public SDK keys (Project settings, API keys) into the EAS build environment: `EXPO_PUBLIC_REVENUECAT_IOS_KEY` (`appl_...`) and `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` (`goog_...`) (`docs/runbooks/staging.md` section 4.4). Never put a secret RevenueCat key (`sk_...`) in the app.
 6. **Check.** Send RevenueCat's test event from the webhook page: the backend answers 200 and records it. Then buy the monthly plan with a sandbox account in a development build signed in to a test account, and check that `GET /v1/me/entitlements` answers `plus: true` with source `app_store` (or `play`).
 
@@ -32,10 +41,15 @@ Flump Plus is sold in the iPhone and Android apps through the App Store and Goog
 
 - A purchase, renewal, uncancellation, extension, billing issue or a cancellation of auto-renew keeps Plus until `expiration_at_ms`.
 - A lifetime purchase gives Plus with no end.
-- A refund (a `CANCELLATION` with `cancel_reason` `CUSTOMER_SUPPORT`) ends Plus, lifetime included, and the grant is never reactivated.
-- `EXPIRATION` ends Plus. `TRANSFER` moves the store grants to the new Flump account.
-- Only a known Flump user gets a grant. The app calls `Purchases.logIn` with the Flump user id after sign-in, so anonymous RevenueCat ids are ignored.
+- A refund (a `CANCELLATION` with `cancel_reason` `CUSTOMER_SUPPORT`) ends Plus, lifetime included. Apple keeps the same `original_transaction_id` when the person subscribes again in the same subscription group, so only an event whose `purchased_at_ms` is after the refund turns Plus back on; a late event of the refunded purchase never does, and a refunded lifetime purchase never comes back.
+- `REFUND_REVERSED` (Apple undid a refund) turns the refunded grant back on until `expiration_at_ms`.
+- `EXPIRATION` ends Plus. `TRANSFER` moves the old accounts' grants from the event's store to the new Flump account. The event names no transaction: RevenueCat moves every purchase of the Apple or Google account that restored, so all of that store's grants move.
+- Only a known Flump user gets a grant. The app calls `Purchases.logIn` with the Flump user id after sign-in. For a purchase made before that finished (an anonymous RevenueCat id), the backend tries `original_app_user_id` and the `aliases` and uses the first known Flump user; with none, the event is ignored.
+- A sandbox event counts only while `REVENUECAT_ALLOW_SANDBOX` is `true`.
+- Logs carry the event id, type and environment, never the store transaction id.
 
 ## Account deletion
 
 Deleting a Flump account deletes its store grants with the rest of its data. Flump cannot cancel an App Store or Google Play subscription: only the person can, in their Apple or Google account. Telling them so on the Plus page is separate work.
+
+RevenueCat keeps the Flump user id (its app user id) and the purchase history after the Flump account is deleted. Deleting that RevenueCat customer (REST `DELETE /v1/subscribers/{app_user_id}`) needs the owner's secret RevenueCat API key (`sk_...`), which the backend does not hold, so account deletion does not call RevenueCat today. Follow-up: once the owner adds a secret key to the backend, delete the RevenueCat customer as part of account deletion.

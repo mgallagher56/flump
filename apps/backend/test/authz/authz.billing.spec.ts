@@ -531,6 +531,18 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       expect((await sendRc(rcEvent())).status).toBe(503);
       process.env.REVENUECAT_WEBHOOK_AUTH = rcSecret;
       expect((await sendRc(rcEvent(), `${rcSecret}x`)).status).toBe(401);
+
+      // Sandbox events are recorded and ignored unless REVENUECAT_ALLOW_SANDBOX is exactly "true"
+      delete process.env.REVENUECAT_ALLOW_SANDBOX;
+      const ignoredSandbox = rcEvent();
+      expect((await sendRc(ignoredSandbox)).status).toBe(200);
+      expect((await entitlementsOf(h.tokens.a)).plus).toBe(false);
+      const recorded = await h.dataSource.query<Array<{ count: string }>>(
+        `SELECT count(*)::text AS count FROM billing_events WHERE event_id = $1`,
+        [`revenuecat:${ignoredSandbox.id}`],
+      );
+      expect(Number(recorded[0]?.count)).toBe(1);
+      process.env.REVENUECAT_ALLOW_SANDBOX = "true";
       expect((await sendRc(rcEvent(), null)).status).toBe(401);
       expect((await entitlementsOf(h.tokens.a)).plus).toBe(false);
 
@@ -558,13 +570,16 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       );
       expect((await entitlementsOf(h.tokens.a)).until).toBe(new Date(renewedEnd).toISOString());
 
-      // Refund ends Plus; a later renewal never reactivates it
+      // Refund ends Plus; a stale renewal (bought before the refund, or with no purchase time)
+      // never reactivates it
+      const refundedAt = Date.now() - day;
       await sendRc(
         rcEvent({
           type: "CANCELLATION",
           cancel_reason: "CUSTOMER_SUPPORT",
           original_transaction_id: otx,
-          expiration_at_ms: Date.now(),
+          expiration_at_ms: renewedEnd,
+          event_timestamp_ms: refundedAt,
         }),
       );
       expect((await entitlementsOf(h.tokens.a)).plus).toBe(false);
@@ -573,6 +588,59 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
           type: "RENEWAL",
           original_transaction_id: otx,
           expiration_at_ms: renewedEnd + 30 * day,
+        }),
+      );
+      await sendRc(
+        rcEvent({
+          type: "RENEWAL",
+          original_transaction_id: otx,
+          expiration_at_ms: renewedEnd + 30 * day,
+          purchased_at_ms: refundedAt - 1,
+        }),
+      );
+      expect((await entitlementsOf(h.tokens.a)).plus).toBe(false);
+
+      // Subscribing again in the same App Store group keeps the original_transaction_id: a purchase
+      // made after the refund reactivates the grant
+      const resubEnd = Date.now() + 30 * day;
+      await sendRc(
+        rcEvent({
+          type: "RENEWAL",
+          original_transaction_id: otx,
+          expiration_at_ms: resubEnd,
+          purchased_at_ms: refundedAt + 1,
+        }),
+      );
+      expect(await entitlementsOf(h.tokens.a)).toEqual({
+        plus: true,
+        until: new Date(resubEnd).toISOString(),
+        source: "app_store",
+      });
+
+      // A reversed refund restores the grant; it ends again on a second refund
+      await sendRc(
+        rcEvent({
+          type: "CANCELLATION",
+          cancel_reason: "CUSTOMER_SUPPORT",
+          original_transaction_id: otx,
+          event_timestamp_ms: Date.now(),
+        }),
+      );
+      expect((await entitlementsOf(h.tokens.a)).plus).toBe(false);
+      await sendRc(
+        rcEvent({
+          type: "REFUND_REVERSED",
+          original_transaction_id: otx,
+          expiration_at_ms: resubEnd,
+        }),
+      );
+      expect((await entitlementsOf(h.tokens.a)).until).toBe(new Date(resubEnd).toISOString());
+      await sendRc(
+        rcEvent({
+          type: "CANCELLATION",
+          cancel_reason: "CUSTOMER_SUPPORT",
+          original_transaction_id: otx,
+          event_timestamp_ms: Date.now(),
         }),
       );
       expect((await entitlementsOf(h.tokens.a)).plus).toBe(false);
@@ -589,6 +657,9 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       expect((await entitlementsOf(h.tokens.a)).source).toBe("play");
       await sendRc(rcEvent({ ...play, type: "EXPIRATION", expiration_at_ms: playEnd }));
       await sendRc(rcEvent({ ...play, type: "RENEWAL", expiration_at_ms: playEnd }));
+      expect((await entitlementsOf(h.tokens.a)).plus).toBe(false);
+      // A reversed refund never revives a grant that only expired
+      await sendRc(rcEvent({ ...play, type: "REFUND_REVERSED", expiration_at_ms: playEnd + day }));
       expect((await entitlementsOf(h.tokens.a)).plus).toBe(false);
 
       // Lifetime purchase on the App Store grants Plus with no end
@@ -616,7 +687,22 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
         source: "app_store",
       });
 
-      // Anonymous and unknown app user ids write nothing
+      // An anonymous app user id falls back to a known Flump alias
+      const aliasTx = tok("otx");
+      await sendRc(
+        rcEvent({
+          app_user_id: "$RCAnonymousID:abc",
+          aliases: ["$RCAnonymousID:abc", USER_B],
+          original_transaction_id: aliasTx,
+        }),
+      );
+      const aliasGrant = await h.dataSource.query<Array<{ user_id: string }>>(
+        `SELECT user_id FROM entitlement_grants WHERE provider_ref = $1`,
+        [aliasTx],
+      );
+      expect(aliasGrant).toEqual([{ user_id: USER_B }]);
+
+      // Anonymous ids with no Flump alias, and unknown app user ids, write nothing
       await sendRc(rcEvent({ app_user_id: "$RCAnonymousID:abc" }));
       await sendRc(rcEvent({ app_user_id: tok("user_unknown") }));
       const strays = await h.dataSource.query<Array<{ count: string }>>(
@@ -638,6 +724,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       expect(Number(afterDelete[0]?.count)).toBe(0);
 
       exercised.add("POST /webhooks/revenuecat");
+      delete process.env.REVENUECAT_ALLOW_SANDBOX;
     });
   });
 
