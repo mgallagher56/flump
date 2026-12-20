@@ -19,6 +19,9 @@ import {
   planStatus,
 } from "./PlanSection.styles";
 
+/** The section's title and description, also pinned by the mobile app's copy parity test. */
+export const PLAN_TITLE = "Your plan";
+export const PLAN_DESCRIPTION = "The plan your account is on.";
 /** Said when the plan could not be read. */
 export const PLAN_UNAVAILABLE = "We could not load your plan. Reload the page to try again.";
 /** Said when the Stripe subscription page did not open. */
@@ -71,11 +74,11 @@ export const PlanSection: FC<PlanSectionProps> = ({
   const status = entitlements ? planStatusLine(entitlements) : null;
   return (
     <PageSection
-      description="The plan your account is on."
+      description={PLAN_DESCRIPTION}
       headingId="settings-plan-heading"
       icon={WalletCards}
       id="settings-plan"
-      title="Your plan"
+      title={PLAN_TITLE}
       tone="neutral"
     >
       <Card grain="standard" className={planCard()}>

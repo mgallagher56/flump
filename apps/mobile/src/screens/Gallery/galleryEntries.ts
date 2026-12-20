@@ -192,6 +192,8 @@ import { PhraseConfirm } from "../../components/PhraseConfirm/PhraseConfirm";
 import { phraseConfirmStates } from "../../components/PhraseConfirm/PhraseConfirm.states";
 import { PictureScene } from "../../components/PictureScene/PictureScene";
 import { pictureSceneStates } from "../../components/PictureScene/PictureScene.states";
+import { PlanSection } from "../../components/PlanSection/PlanSection";
+import { planSectionStates } from "../../components/PlanSection/PlanSection.states";
 import { PotList } from "../../components/PotList/PotList";
 import { potListStates } from "../../components/PotList/PotList.states";
 import { Pressable } from "../../components/Pressable/Pressable";
@@ -618,6 +620,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("AppLockSetting", AppLockSetting, appLockSettingStates),
   entry("HideAmountsSetting", HideAmountsSetting, hideAmountsSettingStates),
   entry("PhoneTabsSetting", PhoneTabsSetting, phoneTabsSettingStates),
+  entry("PlanSection", PlanSection, planSectionStates),
   entry("QuickActionsSetting", QuickActionsSetting, quickActionsSettingStates),
   entry("QuickActionsMenu", QuickActionsMenu, quickActionsMenuStates),
   entry("QuickActionsButton", QuickActionsButtonPreview, quickActionsButtonStates),
