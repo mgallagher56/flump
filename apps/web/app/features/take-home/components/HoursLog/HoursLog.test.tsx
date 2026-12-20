@@ -198,7 +198,10 @@ describe("HoursLog", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Remove hours" }));
     await waitFor(() => expect(onRemove).toHaveBeenCalledWith("b"));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-    expect((await screen.findByRole("status")).textContent).toBe("Hours removed.");
+    const removed = await screen.findByRole("status");
+    expect(removed.textContent).toBe("Hours removed.");
+    // The removed row's button went with it: focus lands on the words, not lost to the page.
+    await waitFor(() => expect(document.activeElement).toBe(removed));
   });
 
   it("keeps the stretch when the remove is cancelled", async () => {

@@ -266,6 +266,7 @@ export const HoursLog: FC<HoursLogProps> = ({
             <output
               className={hoursLogStatus()}
               data-testid="hours-log-status"
+              id="hours-log-status"
               ref={statusRef}
               tabIndex={-1}
             >
