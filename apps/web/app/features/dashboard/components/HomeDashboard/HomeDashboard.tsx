@@ -1,20 +1,23 @@
-import { getUkTaxYearContext, selectHomeStrip } from "@flump/finance-engine";
+import {
+  getUkTaxYearContext,
+  netWorthBasisFromProfile,
+  selectHomeStrip,
+} from "@flump/finance-engine";
 import type {
   FigureWorking,
   HomeStripBudget,
+  NetWorthChoicesAvailable,
   NetWorthLeftOut,
   NetWorthTrend,
 } from "@flump/finance-engine";
-import { LayoutGrid, SlidersHorizontal } from "@flump/icons/web";
+import { SlidersHorizontal } from "@flump/icons/web";
 import {
   Button,
-  DELTA_PANEL_COPY,
   formatMoney,
   HeroFigure,
   Icon,
   PageBody,
   PageHeader,
-  PageSection,
   ProjectionNotice,
   TaxRatesStatusBanner,
   VisuallyHidden,
@@ -22,8 +25,7 @@ import {
 import { useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
-import { ACCOUNTS_ROUTE, isSelfEmployedWorkVisible } from "~/components/navigation/navConfig";
-import { NetWorthBasisLine } from "~/features/accounts/components/NetWorthBasisLine/NetWorthBasisLine";
+import { HOME_VALUE_MISSING_TEXT } from "~/features/accounts/components/NetWorthBasisLine/NetWorthBasisLine";
 import { HouseholdDashboardView } from "~/features/household/components/HouseholdDashboardView/HouseholdDashboardView";
 import { HouseholdViewSwitch } from "~/features/household/components/HouseholdViewSwitch/HouseholdViewSwitch";
 import type { HouseholdPageViewData, HouseholdViewMode } from "~/features/household/household";
@@ -58,6 +60,7 @@ import { DashboardEmptyState } from "../DashboardEmptyState/DashboardEmptyState"
 import { DashboardKpiStrip, stripShowsDebt } from "../DashboardKpiStrip/DashboardKpiStrip";
 import { DebtWidget, debtCardShowsEstimate } from "../DebtWidget/DebtWidget";
 import { MortgageWidget } from "../MortgageWidget/MortgageWidget";
+import { NetWorthEditButton, netWorthEditOffered } from "../NetWorthEditButton/NetWorthEditButton";
 import { NetWorthTrendBars } from "../NetWorthTrendBars/NetWorthTrendBars";
 import { PensionWidget } from "../PensionWidget/PensionWidget";
 import { SavingsWidget } from "../SavingsWidget/SavingsWidget";
@@ -65,16 +68,12 @@ import { SetupChecklist } from "../SetupChecklist/SetupChecklist";
 import type { SetupChecklistProps } from "../SetupChecklist/SetupChecklist";
 import { TaxWidget, taxCardShowsEstimate } from "../TaxWidget/TaxWidget";
 import { WidgetVisibilityPanel } from "../WidgetVisibilityPanel/WidgetVisibilityPanel";
-import { WorkLogRow } from "../WorkLogRow/WorkLogRow";
 import {
   dashboardHeader,
-  accountsLinks,
-  homeTextLink,
   housekeepingGroup,
-  noticeLeadLine,
+  sectionsFoot,
   sectionsRegion,
   showHideButton,
-  showHideText,
   widgetGrid,
 } from "./HomeDashboard.styles";
 
@@ -107,6 +106,8 @@ export interface HomeDashboardProps {
   consumerDebtTotal?: number | null;
   /** Engine-built working for consumer debt total in the strip (W5 / G15). */
   consumerDebtWorking?: FigureWorking | null;
+  /** Which net worth choices apply to these accounts (Settings' rule), for the hero's pencil (H6). */
+  netWorthChoices?: NetWorthChoicesAvailable | null;
   /**
    * Whether "Choose what shows here" choices (which sections show and their order) are saved to
    * the user's profile. `false` keeps them in this session only and never calls the backend
@@ -195,6 +196,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   debtData,
   consumerDebtTotal = null,
   consumerDebtWorking = null,
+  netWorthChoices = null,
   persistVisibility = true,
   householdView = null,
 }) => {
@@ -466,14 +468,46 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   // Beside the figure on a wide hero, under it on a phone; dropped when net worth is unknown.
   const trendAside = netWorthTrend ? <NetWorthTrendBars trend={netWorthTrend} /> : undefined;
 
+  // The tax card's "Unverified estimate" sentence opens from its own badge (H3); the page's one
+  // projection notice stays at the foot of the cards while a card shows an estimate.
   const showsTaxEstimate = cards.includes("tax") && taxCardShowsEstimate(taxData);
   const showsDebtEstimate = cards.includes("debt") && debtCardShowsEstimate(debtData);
   const showNotice = showsTaxEstimate || showsDebtEstimate;
-  // Shown by the invoicing switch, as the Pay menu's Work log and invoicing (owner, 16 Dec 2026).
-  // The stored list, not the shown pages: a closed area's choice must not read as nothing stored.
-  const showsWorkLog =
-    isFeatureOn(features, "workLog") && isSelfEmployedWorkVisible(profile.enabledPages);
   const ratesContext = useMemo(() => getUkTaxYearContext(), []);
+
+  // What the figure leaves out is said in its info pop-up (H6): the engine's working carries the
+  // choices it leaves out, and Home adds a home with no value yet.
+  const homeValueMissing = leftOut.includes("homeValueMissing");
+  const heroWorking: FigureWorking | undefined =
+    netWorth === null || !netWorthWorking
+      ? undefined
+      : homeValueMissing && netWorthWorking.kind === "sum"
+        ? { ...netWorthWorking, notes: [...(netWorthWorking.notes ?? []), HOME_VALUE_MISSING_TEXT] }
+        : netWorthWorking;
+  // The pencil opens the same choices as Settings, saved in place (H6).
+  const editChoices = hasAccounts ? netWorthChoices : null;
+  const basis = netWorthBasisFromProfile(profile);
+  const editButton =
+    netWorth !== null && netWorthEditOffered(editChoices) ? (
+      <NetWorthEditButton
+        choices={editChoices}
+        countPension={basis.countPension}
+        countProperty={basis.countProperty}
+        countStudentLoan={basis.countStudentLoan}
+        homeValueMissing={homeValueMissing}
+        onSave={(update) => updateProfile(update)}
+      />
+    ) : undefined;
+  // The whole card opens the net worth history, which has the chart and the table (H5).
+  const historyLink = historyOn ? (
+    <Link
+      data-testid="home-net-worth-history-link"
+      id="home-net-worth-history-link"
+      to={HISTORY_ROUTE}
+    >
+      <VisuallyHidden>Net worth history</VisuallyHidden>
+    </Link>
+  ) : undefined;
 
   return (
     <PageBody data-testid="dashboard-page" id="dashboard-page">
@@ -491,54 +525,10 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
         <HouseholdDashboardView data={householdView} />
       ) : (
         <>
+          {/* The monthly check-in, when due, first under the page header (H2). */}
+          {checkInShows && checkIn ? <CheckInRow {...checkIn} /> : null}
+
           <TaxRatesStatusBanner {...ratesContext} />
-
-          {delta ? (
-            <HeroFigure
-              aside={trendAside}
-              delta={delta}
-              label={heroLabel}
-              value={netWorth === null ? null : heroValue(netWorth)}
-              working={netWorth !== null ? (netWorthWorking ?? undefined) : undefined}
-              workingId="home-net-worth-working"
-            />
-          ) : (
-            <HeroFigure
-              aside={trendAside}
-              emptyAction={
-                // No way in while Accounts is not open yet (rollout flags).
-                accountsListOn ? (
-                  <Button asChild size="sm" variant="ghost">
-                    <Link to="/app/accounts">Add an account</Link>
-                  </Button>
-                ) : undefined
-              }
-              emptyPrompt={accountsListOn ? HERO_EMPTY_PROMPT : HERO_EMPTY_PROMPT_ACCOUNTS_CLOSED}
-              label={heroLabel}
-              value={netWorth === null ? null : heroValue(netWorth)}
-              working={netWorth !== null ? (netWorthWorking ?? undefined) : undefined}
-              workingId="home-net-worth-working"
-            />
-          )}
-
-          {/* One quiet line, only when the figure leaves something out. */}
-          <NetWorthBasisLine id="dashboard-net-worth-basis" leftOut={leftOut} />
-
-          {/* A refused budget is not set here: web's strip shows its prompt and the Budget card says why. */}
-          <DashboardKpiStrip
-            firstWorking={"working" in strip.first ? (strip.first.working ?? null) : null}
-            incomeOnly={strip.first.kind === "incomeOnly" ? strip.first.figure : null}
-            leavesOut={"leavesOut" in strip.first ? strip.first.leavesOut : null}
-            monthlySurplus={
-              strip.first.kind === "leftOver" || strip.first.kind === "short"
-                ? strip.first.figure
-                : null
-            }
-            short={strip.first.kind === "short"}
-            pensionPot={strip.second.kind === "pension" ? strip.second.figure : null}
-            secondWorking={"working" in strip.second ? (strip.second.working ?? null) : null}
-            totalOwed={totalOwed}
-          />
 
           <div className={housekeepingGroup()}>
             <SetupChecklist
@@ -552,66 +542,52 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
               onSkipStep={handleSkipChecklistStep}
               skipError={checklistError}
             />
-            {checkInShows && checkIn ? <CheckInRow {...checkIn} /> : null}
-            {/* After the check-in row, so a keyboard user still reaches the check-in first. */}
-            {showsWorkLog ? <WorkLogRow /> : null}
-            {/* The accounts behind the figure and the month-by-month record. After the check-in row,
-            so a keyboard user reaches the check-in first, as before these links were added.
-            Accounts is not a menu area (owner, 12 Dec 2026): Home is its main way in. */}
-            {hasAccounts && (accountsListOn || historyOn) ? (
-              <div className={accountsLinks()}>
-                {accountsListOn ? (
-                  <Link
-                    className={homeTextLink()}
-                    data-testid="home-accounts-link"
-                    id="home-accounts-link"
-                    to={ACCOUNTS_ROUTE}
-                  >
-                    Your accounts
-                  </Link>
-                ) : null}
-                {historyOn ? (
-                  <Link
-                    className={homeTextLink()}
-                    data-testid="home-net-worth-history-link"
-                    id="home-net-worth-history-link"
-                    to={HISTORY_ROUTE}
-                  >
-                    Net worth history
-                  </Link>
-                ) : null}
-              </div>
-            ) : null}
           </div>
 
-          <PageSection
+          {/* The net worth card heads the sections, full width, with the section cards straight
+              after it in two columns at every width (Marc, 20 Dec 2026, H2). The heading is for
+              assistive technology only. */}
+          <section
+            aria-labelledby="dashboard-sections-title"
             className={sectionsRegion()}
-            description="A short summary of each area of your money, with a link to its page."
-            headingId="dashboard-sections-title"
-            icon={LayoutGrid}
+            data-testid="dashboard-sections"
             id="dashboard-sections"
-            title="Your sections"
-            // Neutral: the section cards carry their own area colours (STYLE-GUIDE C7).
-            tone="neutral"
-            action={
-              // Beside the cards it changes (owner request, 19 Nov 2026). An icon button below md, so
-              // the heading keeps its row at 375; the words return from md. Same name at every width.
-              <Button
-                aria-haspopup="dialog"
-                aria-label={SHOW_HIDE_LABEL}
-                className={showHideButton()}
-                id="dashboard-show-hide"
-                size="sm"
-                variant="outline"
-                onClick={() => setPanelOpen(true)}
-              >
-                <Icon icon={SlidersHorizontal} size="sm" stamp="small" />
-                <span aria-hidden="true" className={showHideText()}>
-                  {SHOW_HIDE_LABEL}
-                </span>
-              </Button>
-            }
           >
+            <VisuallyHidden as="h2" id="dashboard-sections-title">
+              Your sections
+            </VisuallyHidden>
+            {delta ? (
+              <HeroFigure
+                aside={trendAside}
+                cardLink={historyLink}
+                cornerActions={editButton}
+                delta={delta}
+                label={heroLabel}
+                value={netWorth === null ? null : heroValue(netWorth)}
+                working={heroWorking}
+                workingId="home-net-worth-working"
+              />
+            ) : (
+              <HeroFigure
+                aside={trendAside}
+                cardLink={historyLink}
+                cornerActions={editButton}
+                emptyAction={
+                  // No way in while Accounts is not open yet (rollout flags).
+                  accountsListOn ? (
+                    <Button asChild size="sm" variant="ghost">
+                      <Link to="/app/accounts">Add an account</Link>
+                    </Button>
+                  ) : undefined
+                }
+                emptyPrompt={accountsListOn ? HERO_EMPTY_PROMPT : HERO_EMPTY_PROMPT_ACCOUNTS_CLOSED}
+                label={heroLabel}
+                value={netWorth === null ? null : heroValue(netWorth)}
+                working={heroWorking}
+                workingId="home-net-worth-working"
+              />
+            )}
+
             {cards.length === 0 ? (
               <DashboardEmptyState
                 accountsOpen={accountsListOn}
@@ -646,22 +622,47 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
                 })}
               </div>
             )}
-            {showNotice ? (
-              // Two fixed disclaimers in one notice: each on its own line, not run together (R2-4).
-              // Both wordings are fixed (copy guide 7.3), so they are not shortened here.
-              <ProjectionNotice
-                lead={
-                  showsTaxEstimate ? (
-                    <span className={noticeLeadLine()}>{DELTA_PANEL_COPY.unverifiedBanner}</span>
-                  ) : undefined
-                }
-              />
-            ) : null}
-          </PageSection>
+
+            <div className={sectionsFoot()}>
+              {/* A small control at the end of the cards it changes (owner, 19 Nov 2026). */}
+              <Button
+                aria-haspopup="dialog"
+                className={showHideButton()}
+                id="dashboard-show-hide"
+                size="sm"
+                variant="ghost"
+                onClick={() => setPanelOpen(true)}
+              >
+                <Icon icon={SlidersHorizontal} size="sm" stamp="small" />
+                {SHOW_HIDE_LABEL}
+              </Button>
+            </div>
+
+            {/* The page's one projection notice, for the estimates on the cards above. */}
+            {showNotice ? <ProjectionNotice /> : null}
+          </section>
+
+          {/* Left over and what you owe, after the section cards (H2; the owner is asked whether
+              to keep it). A refused budget is not set here: the strip shows its prompt and the
+              Budget card says why. */}
+          <DashboardKpiStrip
+            firstWorking={"working" in strip.first ? (strip.first.working ?? null) : null}
+            incomeOnly={strip.first.kind === "incomeOnly" ? strip.first.figure : null}
+            leavesOut={"leavesOut" in strip.first ? strip.first.leavesOut : null}
+            monthlySurplus={
+              strip.first.kind === "leftOver" || strip.first.kind === "short"
+                ? strip.first.figure
+                : null
+            }
+            short={strip.first.kind === "short"}
+            pensionPot={strip.second.kind === "pension" ? strip.second.figure : null}
+            secondWorking={"working" in strip.second ? (strip.second.working ?? null) : null}
+            totalOwed={totalOwed}
+          />
 
           <WidgetVisibilityPanel
             error={visibilityError}
-            // Back to the sections heading's button when the sheet opened with nothing focused (P10).
+            // Back to the cards' button when the sheet opened with nothing focused (P10).
             returnFocusTo={() => document.getElementById("dashboard-show-hide")}
             open={panelOpen}
             shownKeys={cards}

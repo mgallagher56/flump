@@ -686,7 +686,7 @@ describe.each(BASIS_CASES)(
       expect(picture.netWorth.leftOut).toEqual(leftOut);
     });
 
-    it("the dashboard hero shows the picture's net worth, with the line only when something is left out", async () => {
+    it("the dashboard hero shows the picture's net worth, and its working says what is left out", async () => {
       const data = plainOf(await dashboardLoader(args()));
       expect(data.accountsData.netWorth).toBe(netWorth);
       expect(data.accountsData.leftOut).toEqual(leftOut);
@@ -714,9 +714,12 @@ describe.each(BASIS_CASES)(
       for (const r of figures) {
         expect(matches(r, netWorth)).toBe(true);
       }
-      const line = home.container.querySelector("#dashboard-net-worth-basis");
-      expect(line !== null).toBe(fixture.accounts.length > 0 && leftOut.length > 0);
-      expect(line?.textContent ?? "").not.toMatch(/\d|£/);
+      // No line under the hero since H6 (20 December 2026): the info pop-up says what the figure
+      // leaves out, from the engine's working, only when a choice leaves something out.
+      expect(home.container.querySelector("#dashboard-net-worth-basis")).toBeNull();
+      const notes: ReadonlyArray<string> = data.accountsData.netWorthWorking?.notes ?? [];
+      const choicesLeftOut = leftOut.filter((k: string) => k !== "homeValueMissing");
+      expect(notes.some((n) => n.includes("chosen not to count"))).toBe(choicesLeftOut.length > 0);
       home.unmount();
     });
 

@@ -1732,7 +1732,6 @@
     "apps/web/app/features/budget/components/RunwayCalculator/RunwayCalculator.stories.tsx": 1,
     "apps/web/app/features/budget/components/RunwayCalculator/RunwayCalculator.test.tsx": 1,
     "apps/web/app/features/dashboard/components/DebtWidget/DebtWidget.test.tsx": 1,
-    "apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.test.tsx": 2,
     "apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx": 1,
     "apps/web/app/features/dashboard/components/WidgetCard/WidgetCard.test.tsx": 1,
     "apps/web/app/features/dashboard/components/WidgetVisibilityPanel/WidgetVisibilityPanel.stories.tsx": 2,

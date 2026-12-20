@@ -31,6 +31,7 @@ export const heroFigure = sva({
     "aside",
     "labelRow",
     "corner",
+    "cardLink",
     "label",
     "estimate",
     "value",
@@ -59,6 +60,13 @@ export const heroFigure = sva({
       // The figure steps down its size by the card's own width (NARROW_CARD).
       containerType: "inline-size",
       containerName: "hero-figure",
+      "&:has([data-hero-card-link] a)": { cursor: "pointer" },
+      "&:has([data-hero-card-link] a:focus-visible)": {
+        outlineWidth: "2px",
+        outlineStyle: "solid",
+        outlineColor: "border.focusRing",
+        outlineOffset: "2px",
+      },
     },
     // Only drawn with an aside: the figure and the aside side by side on a wide card, the aside
     // under the figure on a narrow one, so neither is ever squeezed.
@@ -79,7 +87,17 @@ export const heroFigure = sva({
       gap: "1",
       minWidth: "0",
     },
-    aside: { flexShrink: "0", minWidth: "0" },
+    // Above a whole-card link, so the trend bars keep their own pointing and tapping.
+    aside: { flexShrink: "0", minWidth: "0", position: "relative", zIndex: 1 },
+    // A whole-card link (`cardLink`): the link inside stretches over the card with its ::after,
+    // and the card draws its focus ring. The link's words are for assistive technology.
+    cardLink: {
+      "& > a": {
+        position: "static",
+        outline: "none",
+        _after: { content: '""', position: "absolute", inset: "0", borderRadius: "inherit" },
+      },
+    },
     // The label row spans the card: the label on the left, the corner controls on the right.
     labelRow: {
       display: "flex",
@@ -91,7 +109,8 @@ export const heroFigure = sva({
     corner: {
       display: "flex",
       alignItems: "center",
-      gap: "1",
+      // 8px between controls side by side (the control gap check).
+      gap: "2",
       flex: "none",
       marginInlineStart: "auto",
       // Above a whole-card link's overlay (Home's net worth card), so each control works alone.

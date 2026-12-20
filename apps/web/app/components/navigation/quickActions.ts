@@ -10,12 +10,14 @@ import {
   Wallet,
 } from "@flump/icons/web";
 import type { IconComponent } from "@flump/icons/web";
-import { LOG_WORK_ROUTE } from "~/features/dashboard/components/WorkLogRow/WorkLogRow";
 import { isPageEnabled } from "~/utils/pageConfig";
 import type { AppPageKey } from "~/utils/pageConfig";
 import { isFeatureOn, PAGE_FEATURE } from "~/utils/rollout";
 import type { RolloutFeatures } from "~/utils/rollout";
 import { isSelfEmployedWorkVisible } from "./navConfig";
+
+/** Where "Log work" goes: the invoicing page, opened at its add form with the description focused. */
+export const LOG_WORK_ROUTE = "/app/invoicing#log-work";
 import type { NavRouteFacts } from "./navConfig";
 
 /**

@@ -306,6 +306,7 @@
 | `account-type`                    | `web.budget.breathing-room-basis`                                 | web/budget                           | `/app/budget`                  |
 | `account-type`                    | `web.dashboard.check-in-row`                                      | web/dashboard                        | `/`                            |
 | `account-type`                    | `web.dashboard.household-view`                                    | web/dashboard                        | `/`                            |
+| `account-type`                    | `web.dashboard.net-worth-edit`                                    | web/dashboard                        | `/`                            |
 | `account-type`                    | `web.debt.debt-dialog`                                            | web/debt                             | `/app/debt`                    |
 | `account-type`                    | `web.debt.debts-list`                                             | web/debt                             | `/app/debt`                    |
 | `account-type`                    | `web.debt.empty-state`                                            | web/debt                             | `/app/debt`                    |
@@ -468,7 +469,6 @@
 | `employment-type`                 | `mobile.mobile-tax.headline-or-empty`                             | mobile/mobile-tax                    | `/tax`                         |
 | `employment-type`                 | `mobile.mobile-tax.mtd-notice`                                    | mobile/mobile-tax                    | `/tax`                         |
 | `employment-type`                 | `mobile.sign-in.work-log-row`                                     | mobile/sign-in                       | `/`                            |
-| `employment-type`                 | `web.dashboard.work-log-row`                                      | web/dashboard                        | `/`                            |
 | `employment-type`                 | `web.invoicing.mtd-notice`                                        | web/invoicing                        | `/app/invoicing`               |
 | `employment-type`                 | `web.onboarding.step-review`                                      | web/onboarding                       | `/app/onboarding`              |
 | `employment-type`                 | `web.profile.age-and-pay`                                         | web/profile                          | `/app/profile`                 |
@@ -494,7 +494,6 @@
 | `enabled-pages-and-widgets`       | `web.dashboard.housekeeping`                                      | web/dashboard                        | `/`                            |
 | `enabled-pages-and-widgets`       | `web.dashboard.sections-grid`                                     | web/dashboard                        | `/`                            |
 | `enabled-pages-and-widgets`       | `web.dashboard.visibility-sheet`                                  | web/dashboard                        | `/`                            |
-| `enabled-pages-and-widgets`       | `web.dashboard.work-log-row`                                      | web/dashboard                        | `/`                            |
 | `enabled-pages-and-widgets`       | `web.self-assessment.opt-in-gate`                                 | web/self-assessment                  | `/app/self-assessment`         |
 | `enabled-pages-and-widgets`       | `web.settings.phone-tabs`                                         | web/settings                         | `/app/settings`                |
 | `enabled-pages-and-widgets`       | `web.settings.quick-actions`                                      | web/settings                         | `/app/settings`                |
@@ -619,7 +618,7 @@
 | `net-worth-choices`               | `web.accounts.accounts-lists`                                     | web/accounts                         | `/app/accounts`                |
 | `net-worth-choices`               | `web.accounts.net-worth-summary`                                  | web/accounts                         | `/app/accounts`                |
 | `net-worth-choices`               | `web.dashboard.hero`                                              | web/dashboard                        | `/`                            |
-| `net-worth-choices`               | `web.dashboard.net-worth-basis`                                   | web/dashboard                        | `/`                            |
+| `net-worth-choices`               | `web.dashboard.net-worth-edit`                                    | web/dashboard                        | `/`                            |
 | `net-worth-choices`               | `web.history.csv-download`                                        | web/history                          | `/app/accounts/history`        |
 | `net-worth-choices`               | `web.history.debts-over-time`                                     | web/history                          | `/app/accounts/history`        |
 | `net-worth-choices`               | `web.history.forecast-drawer`                                     | web/history                          | `/app/accounts/history`        |

@@ -83,7 +83,6 @@ const WEB = [
   "./components/InvoicePrintDialog/InvoicePrintDialog.tsx",
   "./components/InvoicePrintSheet/InvoicePrintSheet.tsx",
   "../../services/conflict.ts",
-  "../dashboard/components/WorkLogRow/WorkLogRow.tsx",
 ]
   .map(source)
   .join("\n")
@@ -125,7 +124,12 @@ const MOBILE_ONLY = new Set([
  * Groups that are the app's own words throughout (S23 PR C): the invoice write outcomes, the
  * empty Invoices line (web's says "in the Work log tab") and the confirm dialogs (ruling 5).
  */
-const MOBILE_ONLY_GROUPS = ["INVOICE_ACTIONS."];
+const MOBILE_ONLY_GROUPS = [
+  "INVOICE_ACTIONS.",
+  // Web's Home dropped its Log work row (owner, 20 December 2026: the phone's quick action menu
+  // has Log work); the phone's Home still shows it until it follows.
+  "WORK_LOG_ROW.",
+];
 
 const escapeRegExp = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
