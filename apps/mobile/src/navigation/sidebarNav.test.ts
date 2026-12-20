@@ -25,6 +25,8 @@ describe("sidebarPlace", () => {
     ["/page/learn", "learn", true],
     ["/learn/reading-your-payslip", "learn", false],
     ["/self-assessment/self-employed", "tax", false],
+    ["/imports", "imports", true],
+    ["/imports/b0000000-0000-4000-8000-000000000001", "imports", false],
     ["/profile", "profile", true],
   ])("%s is %s, its own page: %s", (path, key, atRoot) => {
     expect(sidebarPlace(path)).toEqual({ key, atRoot });

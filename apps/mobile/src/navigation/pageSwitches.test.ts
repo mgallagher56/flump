@@ -239,12 +239,31 @@ describe("moreFooterEntries", () => {
       "connectAi",
       "tools",
       "learn",
+      "imports",
     ]);
+  });
+
+  it("lists the phone's own Imports last, after web's footer rows, in Connect AI's area", () => {
+    const imports = moreFooterEntries().at(-1);
+    expect(imports).toMatchObject({
+      key: "imports",
+      label: "Imports",
+      webRoute: "/app/imports",
+      comingSoon: false,
+    });
+    expect(moreFooterEntries(undefined, { features: ["pay"] }).at(-1)).toMatchObject({
+      key: "imports",
+      comingSoon: true,
+    });
+    expect(moreFooterEntries(undefined, { features: ["connectAi"] }).at(-1)).toMatchObject({
+      key: "imports",
+      comingSoon: false,
+    });
   });
 
   it("leaves Accounts out when it is a picked tab, as web's drawer footer does", () => {
     expect(
       moreFooterEntries(new Set(["accounts", "budget", "takeHome"])).map((p) => p.key),
-    ).toEqual(["settings", "connectAi", "tools", "learn"]);
+    ).toEqual(["settings", "connectAi", "tools", "learn", "imports"]);
   });
 });

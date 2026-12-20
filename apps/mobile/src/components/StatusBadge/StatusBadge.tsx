@@ -17,7 +17,7 @@ export interface StatusBadgeProps {
   testID?: string;
 }
 
-/** A small pill that labels something. Not interactive; never a warning colour. */
+/** A small pill that labels something. Not interactive. */
 export function StatusBadge({ label, tone = "neutral", icon, testID }: StatusBadgeProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);

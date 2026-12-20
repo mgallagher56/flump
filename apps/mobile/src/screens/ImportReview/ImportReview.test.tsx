@@ -1,0 +1,762 @@
+import type { ImportBatch, ImportPreview } from "@flump/finance-engine/imports";
+import {
+  BUSINESS_DETAILS_PREVIEW,
+  CHANGE_COMMITTED_BATCH,
+  CHANGE_EXPIRED_BATCH,
+  CHANGE_PREVIEW,
+  CHANGE_PREVIEW_AFTER_CONFLICT,
+  CHANGE_REVERTED_BATCH,
+  CHANGE_STAGED_BATCH,
+  COMMITTED_BATCH,
+  EXISTING_ACCOUNTS,
+  EXPIRED_BATCH,
+  PREVIEW,
+  REVERTED_BATCH,
+  STAGED_BATCH,
+} from "@flump/finance-engine/imports-fixtures";
+import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import type { ComponentProps } from "react";
+import { AccessibilityInfo, Alert } from "react-native";
+import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import type { FakeRoute } from "../../data/fakeApi";
+import { onTheWire } from "../../data/importsTestData";
+import { ImportReview } from "./ImportReview";
+import type { ImportReviewProps } from "./ImportReview";
+
+const BALANCES_ID = STAGED_BATCH.batchId;
+const CHANGES_ID = CHANGE_STAGED_BATCH.batchId;
+const SAVER = EXISTING_ACCOUNTS[1]?.id ?? "";
+const CURRENT = EXISTING_ACCOUNTS[0]?.id ?? "";
+
+// The balances import expires on 20 Nov 2026 10:00 UTC, the change set on 17 Dec 2026 10:00 UTC.
+const BALANCES_NOW = new Date("2026-11-17T10:00:00.000Z");
+const CHANGES_NOW = new Date("2026-12-14T10:00:00.000Z");
+
+/**
+ * The sheets' last props by test id. A closed `Modal` draws nothing, so its `onDismiss` (which iOS
+ * calls once a sheet has finished closing) is read from what the sheet was last given.
+ */
+const mockSheetProps = new Map<string, { onDismiss?: () => void }>();
+jest.mock("../../components/SheetModal/SheetModal", () => {
+  const actual = jest.requireActual<typeof import("../../components/SheetModal/SheetModal")>(
+    "../../components/SheetModal/SheetModal",
+  );
+  const { createElement } = jest.requireActual<typeof import("react")>("react");
+  return {
+    ...actual,
+    SheetModal: (props: ComponentProps<typeof actual.SheetModal>) => {
+      mockSheetProps.set(props.testID ?? "", props);
+      return createElement(actual.SheetModal, props);
+    },
+  };
+});
+const finishClosing = async (testID: string) => {
+  await act(async () => {
+    mockSheetProps.get(testID)?.onDismiss?.();
+  });
+};
+
+type Routes = Parameters<typeof fakeApi>[0];
+
+/** The reads and writes of one import, each answered as the backend would. */
+function importRoutes(
+  id: string,
+  {
+    batch,
+    preview,
+    commit,
+    revert,
+    previewAnswer,
+  }: {
+    batch: ImportBatch;
+    preview?: ImportPreview;
+    commit?: FakeRoute;
+    revert?: FakeRoute;
+    previewAnswer?: FakeRoute;
+  },
+): Routes {
+  return {
+    [`GET /imports/${id}`]: () => onTheWire(batch),
+    "GET /accounts": () => EXISTING_ACCOUNTS,
+    [`POST /imports/${id}/preview`]: previewAnswer ?? (() => preview),
+    [`POST /imports/${id}/commit`]: commit ?? (() => fail("client", 500)),
+    [`POST /imports/${id}/revert`]: revert ?? (() => fail("client", 500)),
+  };
+}
+
+async function show(routes: Routes, id: string, now: Date, over: Partial<ImportReviewProps> = {}) {
+  const api = fakeApi(routes);
+  const props: ImportReviewProps = {
+    id,
+    offline: false,
+    onRetry: jest.fn(),
+    onSignOut: jest.fn(),
+    onOpenList: jest.fn(),
+    onOpenHistory: jest.fn(),
+    now,
+    ...over,
+  };
+  const { ui } = withApi(<ImportReview {...props} />, api.client);
+  await render(ui);
+  return { api, props };
+}
+
+const posts = (api: ReturnType<typeof fakeApi>, suffix: string) =>
+  api.calls.filter((c) => c.method === "POST" && c.path.endsWith(suffix)).map((c) => c.body);
+
+/** The alert's button with this text is pressed, as the person would. */
+async function pressAlert(
+  alert: jest.SpyInstance<void, Parameters<typeof Alert.alert>>,
+  text: string,
+) {
+  const buttons = alert.mock.calls.at(-1)?.[2];
+  await act(async () => {
+    buttons?.find((b) => b.text === text)?.onPress?.();
+  });
+}
+
+beforeEach(() => {
+  jest.useRealTimers();
+  jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(false);
+});
+
+afterEach(() => jest.restoreAllMocks());
+
+type RouteOptions = Partial<Parameters<typeof importRoutes>[1]>;
+
+const balancesRoutes = (over: RouteOptions = {}) =>
+  importRoutes(BALANCES_ID, { batch: STAGED_BATCH, preview: PREVIEW, ...over });
+
+const openBalances = async (over: RouteOptions = {}) => {
+  const shown = await show(balancesRoutes(over), BALANCES_ID, BALANCES_NOW);
+  await waitFor(() => expect(screen.getByTestId("import-list")).toBeOnTheScreen());
+  return shown;
+};
+
+describe("ImportReview, accounts and balances", () => {
+  it("opens on the suggested account matches: one dry run for them, then one with them", async () => {
+    const { api } = await openBalances();
+    expect(posts(api, "/preview")).toEqual([
+      { accountMap: {} },
+      // Easy access saver is suggested the saver account (a...02); Stocks ISA has no match.
+      { accountMap: { saver: SAVER, isa: null } },
+    ]);
+  });
+
+  it("says what is in the import, when it expires and what saving will do", async () => {
+    await openBalances();
+    expect(screen.getByRole("header", { name: "Review import" })).toBeOnTheScreen();
+    expect(screen.getByTestId("import-status")).toBeOnTheScreen();
+    // 6 balances for 2 accounts, August to October 2026.
+    expect(screen.getByTestId("import-description")).toHaveTextContent(
+      "6 monthly balances for 2 accounts, August 2026 to October 2026. Nothing is saved until you confirm.",
+    );
+    expect(screen.getByTestId("import-expiry")).toHaveTextContent("This import expires in 3 days.");
+    // Nothing ticked: 3 new (Stocks ISA), 1 replaced (saver, Oct), 1 unchanged, 1 flagged skipped.
+    expect(screen.getByTestId("commit-bar-summary")).toHaveTextContent(
+      "3 new balances, 1 replaced, 1 unchanged, 1 skipped.",
+    );
+    expect(screen.getByRole("button", { name: "Save 4 monthly balances" })).toBeOnTheScreen();
+  });
+
+  it("lists the months newest first, each row with what happens to it", async () => {
+    await openBalances();
+    const months = screen
+      .getAllByRole("header")
+      .map((h) => String(h.props.children))
+      .filter((text) => /20\d\d$/.test(text));
+    expect(months).toEqual(["October 2026", "September 2026", "August 2026"]);
+    expect(screen.getByTestId("import-row-saver:2026-10").props.accessibilityLabel).toBe(
+      "October 2026, Easy access saver. In the import £4,500. Saved now £4,480. Replaces.",
+    );
+    expect(screen.getByTestId("import-row-isa:2026-08").props.accessibilityLabel).toBe(
+      "August 2026, Stocks ISA. In the import £11,800. Saved now None. New.",
+    );
+    expect(screen.getByTestId("import-row-saver:2026-08").props.accessibilityLabel).toBe(
+      "August 2026, Easy access saver. In the import £4,200. Saved now £4,200. No change.",
+    );
+  });
+
+  it("holds a flagged row back until it is ticked, and its tick box names the month and account", async () => {
+    const user = userEvent.setup();
+    await openBalances();
+    expect(screen.getByTestId("import-row-saver:2026-09").props.accessibilityLabel).toContain(
+      "Skipped unless ticked.",
+    );
+    const box = screen.getByRole("checkbox", {
+      name: "Replace the value you entered (£4,300), September 2026, Easy access saver",
+    });
+    expect(box.props.accessibilityState).toMatchObject({ checked: false });
+    await user.press(box);
+    expect(box.props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.getByTestId("import-row-saver:2026-09").props.accessibilityLabel).toContain(
+      "Will be saved.",
+    );
+    // Ticked: 3 new, 2 replaced, 1 unchanged, none kept back.
+    expect(screen.getByTestId("commit-bar-summary")).toHaveTextContent(
+      "3 new balances, 2 replaced, 1 unchanged.",
+    );
+    expect(screen.getByRole("button", { name: "Save 5 monthly balances" })).toBeOnTheScreen();
+  });
+
+  it("commits with the account map and only the ticked flagged rows, then says what was saved", async () => {
+    const user = userEvent.setup();
+    const { api } = await openBalances({ commit: () => onTheWire(COMMITTED_BATCH) });
+    await user.press(screen.getByRole("checkbox"));
+    await user.press(screen.getByRole("button", { name: "Save 5 monthly balances" }));
+    await waitFor(() => expect(screen.getByTestId("import-result")).toBeOnTheScreen());
+    expect(posts(api, "/commit")).toEqual([
+      { accountMap: { saver: SAVER, isa: null }, overwriteManual: ["saver:2026-09"] },
+    ]);
+    expect(screen.getByRole("header", { name: "Import saved" })).toBeOnTheScreen();
+    // 3 new + 1 replaced + 1 unchanged + 1 skipped, as the server counted them.
+    expect(screen.getByTestId("import-result")).toHaveTextContent(
+      "3 new balances saved, 1 replaced, 1 unchanged, 1 skipped.",
+    );
+    expect(screen.getByTestId("import-when")).toHaveTextContent("Saved on 13 Nov 2026.");
+    expect(screen.getByLabelText("New balances: 3")).toBeOnTheScreen();
+    expect(screen.queryByTestId("import-list")).toBeNull();
+  });
+
+  it("commits with no overwrite keys when nothing flagged is ticked", async () => {
+    const user = userEvent.setup();
+    const { api } = await openBalances({ commit: () => onTheWire(COMMITTED_BATCH) });
+    await user.press(screen.getByRole("button", { name: "Save 4 monthly balances" }));
+    await waitFor(() => expect(screen.getByTestId("import-result")).toBeOnTheScreen());
+    expect(posts(api, "/commit")).toEqual([
+      { accountMap: { saver: SAVER, isa: null }, overwriteManual: [] },
+    ]);
+  });
+
+  it("runs the dry run again when an account is matched differently, and unticks rows no longer flagged", async () => {
+    const user = userEvent.setup();
+    const { api } = await openBalances();
+    await user.press(screen.getByRole("checkbox"));
+    await user.press(screen.getByTestId("account-mapping-isa"));
+    await user.press(screen.getByTestId(`account-mapping-isa-option-${CURRENT}`));
+    await waitFor(() => expect(posts(api, "/preview")).toHaveLength(3));
+    expect(posts(api, "/preview")[2]).toEqual({ accountMap: { saver: SAVER, isa: CURRENT } });
+    // The new dry run (the fake answers the same rows) still flags the saver row, so it stays ticked.
+    await waitFor(() =>
+      expect(screen.getByTestId("commit-bar-summary")).toHaveTextContent(
+        "3 new balances, 2 replaced, 1 unchanged.",
+      ),
+    );
+  });
+
+  it("says Updating changes… and holds the save while the dry run is out", async () => {
+    const user = userEvent.setup();
+    let release: (() => void) | undefined;
+    let calls = 0;
+    await openBalances({
+      previewAnswer: () => {
+        calls += 1;
+        return calls <= 2
+          ? PREVIEW
+          : new Promise((resolve) => {
+              release = () => resolve(PREVIEW);
+            });
+      },
+    });
+    await user.press(screen.getByTestId("account-mapping-isa"));
+    await user.press(screen.getByTestId(`account-mapping-isa-option-${CURRENT}`));
+    await waitFor(() =>
+      expect(screen.getByTestId("commit-bar-summary")).toHaveTextContent("Updating changes…"),
+    );
+    expect(screen.getByRole("button", { name: "Save 4 monthly balances" })).toBeDisabled();
+    release?.();
+    await waitFor(() =>
+      expect(screen.getByTestId("commit-bar-summary")).not.toHaveTextContent("Updating changes…"),
+    );
+  });
+
+  it("a failed save says nothing changed and leaves the review as it was", async () => {
+    const user = userEvent.setup();
+    await openBalances({ commit: () => fail("client", 400) });
+    await user.press(screen.getByRole("button", { name: "Save 4 monthly balances" }));
+    await waitFor(() => expect(screen.getByTestId("import-error")).toBeOnTheScreen());
+    expect(
+      screen.getByText(
+        "The import could not be saved. Nothing has changed. Try again in a moment.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Save 4 monthly balances" })).toBeEnabled();
+  });
+
+  it("says rows that were not valid will not be saved", async () => {
+    await openBalances({ preview: { ...PREVIEW, totals: { ...PREVIEW.totals, errors: 2 } } });
+    expect(screen.getByTestId("import-invalid")).toBeOnTheScreen();
+    expect(screen.getByText(/2 rows in the import were not valid/)).toBeOnTheScreen();
+  });
+
+  it("offers nothing to save when every row is unchanged", async () => {
+    await openBalances({
+      preview: {
+        ...PREVIEW,
+        rows: PREVIEW.rows.filter((r) => r.status === "unchanged"),
+        totals: { new: 0, overwrite: 0, unchanged: 1, needsTick: 0, errors: 0 },
+      },
+    });
+    expect(screen.getByRole("button", { name: "Nothing to save" })).toBeDisabled();
+  });
+
+  it("a saved import shows the figures, links to net worth history and can be undone", async () => {
+    const user = userEvent.setup();
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const { api, props } = await show(
+      balancesRoutes({ batch: COMMITTED_BATCH, revert: () => onTheWire(REVERTED_BATCH) }),
+      BALANCES_ID,
+      BALANCES_NOW,
+    );
+    await waitFor(() => expect(screen.getByTestId("import-result")).toBeOnTheScreen());
+    // Not open: no dry run was sent.
+    expect(posts(api, "/preview")).toEqual([]);
+    await user.press(screen.getByRole("button", { name: "View net worth history" }));
+    expect(props.onOpenHistory).toHaveBeenCalledTimes(1);
+    await user.press(screen.getByRole("button", { name: "Undo import" }));
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect((alert.mock.calls[0] ?? [])[0]).toBe("Undo this import?");
+    // Cancel sends nothing.
+    await pressAlert(alert, "Cancel");
+    expect(posts(api, "/revert")).toEqual([]);
+    await user.press(screen.getByRole("button", { name: "Undo import" }));
+    await pressAlert(alert, "Undo import");
+    await waitFor(() =>
+      expect(screen.getByRole("header", { name: "Import undone" })).toBeOnTheScreen(),
+    );
+    expect(posts(api, "/revert")).toEqual([{}]);
+    expect(screen.getByTestId("import-result")).toHaveTextContent(
+      "Import undone: 1 restored, 3 removed.",
+    );
+    expect(screen.getByTestId("import-when")).toHaveTextContent("Undone on 13 Nov 2026.");
+    expect(screen.queryByRole("button", { name: "Undo import" })).toBeNull();
+  });
+
+  it("a failed undo says nothing changed and keeps the import saved", async () => {
+    const user = userEvent.setup();
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    await show(
+      balancesRoutes({ batch: COMMITTED_BATCH, revert: () => fail("client", 400) }),
+      BALANCES_ID,
+      BALANCES_NOW,
+    );
+    await waitFor(() => expect(screen.getByTestId("import-result")).toBeOnTheScreen());
+    await user.press(screen.getByRole("button", { name: "Undo import" }));
+    await pressAlert(alert, "Undo import");
+    await waitFor(() => expect(screen.getByTestId("import-undo-error")).toBeOnTheScreen());
+    expect(screen.getByRole("header", { name: "Import saved" })).toBeOnTheScreen();
+  });
+
+  it("an undone import has no way to undo it again", async () => {
+    await show(balancesRoutes({ batch: REVERTED_BATCH }), BALANCES_ID, BALANCES_NOW);
+    await waitFor(() =>
+      expect(screen.getByRole("header", { name: "Import undone" })).toBeOnTheScreen(),
+    );
+    expect(screen.queryByRole("button", { name: "Undo import" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "View net worth history" })).toBeNull();
+  });
+
+  it("an expired import says so, with no dry run and nothing to save", async () => {
+    const { api } = await show(balancesRoutes({ batch: EXPIRED_BATCH }), BALANCES_ID, BALANCES_NOW);
+    await waitFor(() => expect(screen.getByTestId("import-expired")).toBeOnTheScreen());
+    expect(screen.getByText("This import has expired")).toBeOnTheScreen();
+    expect(posts(api, "/preview")).toEqual([]);
+    expect(screen.queryByTestId("commit-bar")).toBeNull();
+  });
+});
+
+const changeRoutes = (over: RouteOptions = {}) =>
+  importRoutes(CHANGES_ID, { batch: CHANGE_STAGED_BATCH, preview: CHANGE_PREVIEW, ...over });
+
+const openChanges = async (over: RouteOptions = {}) => {
+  const shown = await show(changeRoutes(over), CHANGES_ID, CHANGES_NOW);
+  await waitFor(() => expect(screen.getByTestId("import-list")).toBeOnTheScreen());
+  return shown;
+};
+
+const withBusiness = () =>
+  changeRoutes({
+    preview: BUSINESS_DETAILS_PREVIEW,
+    commit: () => onTheWire(CHANGE_COMMITTED_BATCH),
+  });
+
+/** Whether the tick box with this name is ticked. */
+const isTicked = (name: string): boolean =>
+  Boolean(screen.getByRole("checkbox", { name }).props.accessibilityState.checked);
+
+describe("ImportReview, change sets", () => {
+  it("asks for the changes with no account map, and lists them by kind then action", async () => {
+    const { api } = await openChanges();
+    expect(posts(api, "/preview")).toEqual([{}]);
+    expect(screen.getByRole("header", { name: "Review changes" })).toBeOnTheScreen();
+    expect(screen.getByTestId("import-description")).toHaveTextContent(
+      "7 changes prepared for your work log. Nothing is saved until you confirm.",
+    );
+    expect(screen.getByTestId("import-expiry")).toHaveTextContent(
+      "These changes expire in 3 days.",
+    );
+    expect(screen.getByRole("header", { name: "Work log" })).toBeOnTheScreen();
+    for (const action of ["Add", "Edit", "Delete"]) {
+      expect(screen.getByRole("header", { name: action })).toBeOnTheScreen();
+    }
+  });
+
+  it("starts with every ready change ticked except a possible duplicate, and says what saving does", async () => {
+    await openChanges();
+    expect(isTicked("Add: Website build, sprint 3")).toBe(true);
+    expect(isTicked("Add: Client call")).toBe(false);
+    expect(isTicked("Edit: Logo revisions")).toBe(true);
+    expect(isTicked("Delete: Test entry")).toBe(true);
+    // The conflict and the blocked change cannot be ticked.
+    expect(
+      screen.getByRole("checkbox", { name: "Edit: Copywriting" }).props.accessibilityState,
+    ).toMatchObject({ checked: false, disabled: true });
+    expect(
+      screen.getByRole("checkbox", { name: "Delete: November retainer" }).props.accessibilityState,
+    ).toMatchObject({ checked: false, disabled: true });
+    // 1 add, 1 edit, 2 deletes ticked; 1 duplicate left; 2 that cannot be saved.
+    expect(screen.getByTestId("commit-bar-summary")).toHaveTextContent(
+      "1 to add, 1 to edit, 2 to delete, 1 skipped, 2 cannot be saved.",
+    );
+    expect(screen.getByRole("button", { name: "Save 4 changes" })).toBeOnTheScreen();
+  });
+
+  it("shows Now and After for an edit and what is saved now for a delete", async () => {
+    await openChanges();
+    // 3 hours becomes 4.5; £120.00 becomes £180.00.
+    expect(screen.getByTestId("change-row-c3-field-hoursWorked").props.accessibilityLabel).toBe(
+      "Hours worked. Now: 3. After: 4.5.",
+    );
+    expect(screen.getByTestId("change-row-c3-field-amount").props.accessibilityLabel).toBe(
+      "Amount. Now: £120.00. After: £180.00.",
+    );
+    expect(screen.getByTestId("change-row-c5-field-hoursWorked").props.accessibilityLabel).toBe(
+      "Hours worked. Now: 0.5.",
+    );
+  });
+
+  it("with a delete ticked, Save opens the delete warning first and sends nothing", async () => {
+    const user = userEvent.setup();
+    const { api } = await openChanges({ commit: () => onTheWire(CHANGE_COMMITTED_BATCH) });
+    await user.press(screen.getByRole("button", { name: "Save 4 changes" }));
+    expect(screen.getByRole("header", { name: "Delete 2 work log entries?" })).toBeOnTheScreen();
+    expect(posts(api, "/commit")).toEqual([]);
+    // Cancel leaves the review as it was.
+    await user.press(screen.getByTestId("delete-changes-sheet-cancel"));
+    expect(screen.queryByRole("header", { name: "Delete 2 work log entries?" })).toBeNull();
+    expect(posts(api, "/commit")).toEqual([]);
+  });
+
+  it("confirming the delete warning commits the ticked changes with confirmDeletes only", async () => {
+    const user = userEvent.setup();
+    const { api } = await openChanges({ commit: () => onTheWire(CHANGE_COMMITTED_BATCH) });
+    await user.press(screen.getByRole("button", { name: "Save 4 changes" }));
+    await user.press(screen.getByRole("button", { name: "Delete and save" }));
+    await waitFor(() =>
+      expect(screen.getByRole("header", { name: "Changes saved" })).toBeOnTheScreen(),
+    );
+    expect(posts(api, "/commit")).toEqual([
+      { rows: ["c1", "c3", "c5", "c6"], confirmDeletes: true },
+    ]);
+    expect(screen.getByTestId("import-result")).toHaveTextContent("4 changes saved, 1 skipped.");
+  });
+
+  it("with no delete ticked, Save commits at once with no confirmation keys", async () => {
+    const user = userEvent.setup();
+    const { api } = await openChanges({ commit: () => onTheWire(CHANGE_COMMITTED_BATCH) });
+    await user.press(screen.getByRole("checkbox", { name: "Delete: Test entry" }));
+    await user.press(screen.getByRole("checkbox", { name: "Delete: Duplicate of client call" }));
+    await user.press(screen.getByRole("button", { name: "Save 2 changes" }));
+    await waitFor(() =>
+      expect(screen.getByRole("header", { name: "Changes saved" })).toBeOnTheScreen(),
+    );
+    expect(posts(api, "/commit")).toEqual([{ rows: ["c1", "c3"] }]);
+  });
+
+  it("a delete warning that fails stays open and says so, and the review is unchanged", async () => {
+    const user = userEvent.setup();
+    await openChanges({ commit: () => fail("client", 400) });
+    await user.press(screen.getByRole("button", { name: "Save 4 changes" }));
+    await user.press(screen.getByRole("button", { name: "Delete and save" }));
+    await waitFor(() => expect(screen.getByTestId("delete-changes-sheet-error")).toBeOnTheScreen());
+    expect(screen.getByRole("header", { name: "Delete 2 work log entries?" })).toBeOnTheScreen();
+  });
+
+  describe("the business details warning", () => {
+    it("starts unticked, and ticking it brings the business details warning before the save", async () => {
+      const user = userEvent.setup();
+      const { api } = await show(withBusiness(), CHANGES_ID, CHANGES_NOW);
+      await waitFor(() => expect(screen.getByTestId("import-list")).toBeOnTheScreen());
+      const box = screen.getByRole("checkbox", { name: "Edit: Invoicing settings" });
+      expect(box.props.accessibilityState).toMatchObject({ checked: false });
+      await user.press(box);
+      await user.press(screen.getByRole("button", { name: "Save 5 changes" }));
+      expect(
+        screen.getByRole("header", { name: "Change your business details?" }),
+      ).toBeOnTheScreen();
+      expect(posts(api, "/commit")).toEqual([]);
+      await user.press(screen.getByTestId("business-details-sheet-cancel"));
+      expect(posts(api, "/commit")).toEqual([]);
+    });
+
+    it("with only business details ticked, its confirm alone sends confirmBusinessDetails", async () => {
+      const user = userEvent.setup();
+      const { api } = await show(withBusiness(), CHANGES_ID, CHANGES_NOW);
+      await waitFor(() => expect(screen.getByTestId("import-list")).toBeOnTheScreen());
+      await user.press(screen.getByRole("checkbox", { name: "Edit: Invoicing settings" }));
+      await user.press(screen.getByRole("checkbox", { name: "Delete: Test entry" }));
+      await user.press(screen.getByRole("checkbox", { name: "Delete: Duplicate of client call" }));
+      await user.press(screen.getByRole("button", { name: "Save 3 changes" }));
+      await user.press(screen.getByRole("button", { name: "Change and save" }));
+      await waitFor(() =>
+        expect(screen.getByRole("header", { name: "Changes saved" })).toBeOnTheScreen(),
+      );
+      expect(posts(api, "/commit")).toEqual([
+        { rows: ["c1", "c3", "s1"], confirmBusinessDetails: true },
+      ]);
+    });
+
+    it("with deletes ticked too, the business warning is followed by the delete warning, and both confirmations are sent", async () => {
+      const user = userEvent.setup();
+      const { api } = await show(withBusiness(), CHANGES_ID, CHANGES_NOW);
+      await waitFor(() => expect(screen.getByTestId("import-list")).toBeOnTheScreen());
+      await user.press(screen.getByRole("checkbox", { name: "Edit: Invoicing settings" }));
+      await user.press(screen.getByRole("button", { name: "Save 5 changes" }));
+      await user.press(screen.getByRole("button", { name: "Change and save" }));
+      // Nothing is sent by the first confirm, and the delete warning waits for the first to close.
+      expect(posts(api, "/commit")).toEqual([]);
+      expect(screen.queryByRole("header", { name: "Delete 2 work log entries?" })).toBeNull();
+      await finishClosing("business-details-sheet");
+      await waitFor(() =>
+        expect(
+          screen.getByRole("header", { name: "Delete 2 work log entries?" }),
+        ).toBeOnTheScreen(),
+      );
+      await user.press(screen.getByRole("button", { name: "Delete and save" }));
+      await waitFor(() =>
+        expect(screen.getByRole("header", { name: "Changes saved" })).toBeOnTheScreen(),
+      );
+      expect(posts(api, "/commit")).toEqual([
+        {
+          rows: ["c1", "c3", "c5", "c6", "s1"],
+          confirmDeletes: true,
+          confirmBusinessDetails: true,
+        },
+      ]);
+    });
+
+    it("cancelling the delete warning after the business one sends nothing, and starts over on the next save", async () => {
+      const user = userEvent.setup();
+      const { api } = await show(withBusiness(), CHANGES_ID, CHANGES_NOW);
+      await waitFor(() => expect(screen.getByTestId("import-list")).toBeOnTheScreen());
+      await user.press(screen.getByRole("checkbox", { name: "Edit: Invoicing settings" }));
+      await user.press(screen.getByRole("button", { name: "Save 5 changes" }));
+      await user.press(screen.getByRole("button", { name: "Change and save" }));
+      await finishClosing("business-details-sheet");
+      await waitFor(() =>
+        expect(
+          screen.getByRole("header", { name: "Delete 2 work log entries?" }),
+        ).toBeOnTheScreen(),
+      );
+      await user.press(screen.getByTestId("delete-changes-sheet-cancel"));
+      expect(posts(api, "/commit")).toEqual([]);
+      await user.press(screen.getByRole("button", { name: "Save 5 changes" }));
+      expect(
+        screen.getByRole("header", { name: "Change your business details?" }),
+      ).toBeOnTheScreen();
+    });
+  });
+
+  it("a commit refused because records changed writes nothing: it checks again and marks what changed", async () => {
+    const user = userEvent.setup();
+    let previews = 0;
+    const { api } = await openChanges({
+      commit: () => fail("client", 409, "import_conflict"),
+      previewAnswer: () => {
+        previews += 1;
+        return previews === 1 ? CHANGE_PREVIEW : CHANGE_PREVIEW_AFTER_CONFLICT;
+      },
+    });
+    await user.press(screen.getByRole("button", { name: "Save 4 changes" }));
+    await user.press(screen.getByRole("button", { name: "Delete and save" }));
+    await waitFor(() => expect(screen.getByTestId("change-conflict")).toBeOnTheScreen());
+    // The edit c3 and the delete c5 changed: 2 entries.
+    expect(
+      screen.getByText(
+        "Nothing was saved. 2 entries have changed since you opened this page and cannot be saved now. The rest are ready to save again.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId("change-row-c3-changed")).toBeOnTheScreen();
+    expect(screen.getByTestId("change-row-c5-changed")).toBeOnTheScreen();
+    expect(screen.queryByTestId("change-row-c1-changed")).toBeNull();
+    // The warning is closed, and what is still ready keeps its tick: c1 and c6.
+    expect(screen.queryByRole("header", { name: "Delete 2 work log entries?" })).toBeNull();
+    expect(screen.getByTestId("commit-bar-summary")).toHaveTextContent(
+      "1 to add, 0 to edit, 1 to delete, 1 skipped, 4 cannot be saved.",
+    );
+    expect(posts(api, "/preview")).toHaveLength(2);
+    expect(screen.queryByTestId("import-error")).toBeNull();
+  });
+
+  it("a refused commit whose check also fails says the changes could not be checked", async () => {
+    const user = userEvent.setup();
+    let previews = 0;
+    await openChanges({
+      commit: () => fail("client", 409, "import_conflict"),
+      previewAnswer: () => {
+        previews += 1;
+        return previews === 1 ? CHANGE_PREVIEW : fail("client", 400);
+      },
+    });
+    await user.press(screen.getByRole("checkbox", { name: "Delete: Test entry" }));
+    await user.press(screen.getByRole("checkbox", { name: "Delete: Duplicate of client call" }));
+    await user.press(screen.getByRole("button", { name: "Save 2 changes" }));
+    await waitFor(() => expect(screen.getByTestId("import-error")).toBeOnTheScreen());
+    expect(
+      screen.getByText(
+        "The changes could not be checked again. Nothing was saved. Reload the page to see them.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it("a saved change set says until when it can be undone, and undoing it sends an empty body", async () => {
+    const user = userEvent.setup();
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const { api } = await show(
+      changeRoutes({
+        batch: CHANGE_COMMITTED_BATCH,
+        revert: () => onTheWire(CHANGE_REVERTED_BATCH),
+      }),
+      CHANGES_ID,
+      CHANGES_NOW,
+    );
+    await waitFor(() => expect(screen.getByTestId("import-result")).toBeOnTheScreen());
+    expect(screen.getByTestId("import-result")).toHaveTextContent("4 changes saved, 1 skipped.");
+    // Committed on 10 Dec 2026: 30 days later is 9 Jan 2027.
+    expect(screen.getByTestId("import-undo-until")).toHaveTextContent(
+      "You can undo these changes until 9 Jan 2027.",
+    );
+    expect(posts(api, "/preview")).toEqual([]);
+    await user.press(screen.getByRole("button", { name: "Undo changes" }));
+    expect((alert.mock.calls[0] ?? [])[0]).toBe("Undo these changes?");
+    await pressAlert(alert, "Undo changes");
+    await waitFor(() =>
+      expect(screen.getByRole("header", { name: "Changes undone" })).toBeOnTheScreen(),
+    );
+    expect(posts(api, "/revert")).toEqual([{}]);
+    expect(screen.getByTestId("import-result")).toHaveTextContent(
+      "Changes undone: 3 restored, 1 deleted.",
+    );
+    expect(screen.queryByRole("button", { name: "Undo changes" })).toBeNull();
+  });
+
+  it("after 30 days there is no undo, only the line that says how long it lasts", async () => {
+    await show(
+      changeRoutes({ batch: CHANGE_COMMITTED_BATCH }),
+      CHANGES_ID,
+      new Date("2027-01-10T00:00:00.000Z"),
+    );
+    await waitFor(() => expect(screen.getByTestId("import-undo-expired")).toBeOnTheScreen());
+    expect(
+      screen.getByText("Changes can be undone for 30 days after they are saved."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Undo changes" })).toBeNull();
+  });
+
+  it("the last day of the window still offers undo", async () => {
+    await show(
+      changeRoutes({ batch: CHANGE_COMMITTED_BATCH }),
+      CHANGES_ID,
+      new Date("2027-01-09T10:04:59.000Z"),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Undo changes" })).toBeOnTheScreen(),
+    );
+  });
+
+  it("expired changes say so and offer nothing to save", async () => {
+    await show(changeRoutes({ batch: CHANGE_EXPIRED_BATCH }), CHANGES_ID, CHANGES_NOW);
+    await waitFor(() => expect(screen.getByTestId("import-expired")).toBeOnTheScreen());
+    expect(screen.getByText("These changes have expired")).toBeOnTheScreen();
+    expect(screen.queryByTestId("commit-bar")).toBeNull();
+  });
+
+  it("a long list of changes is drawn a screenful at a time", async () => {
+    const many = {
+      ...CHANGE_PREVIEW,
+      changes: Array.from({ length: 150 }, (_, i) => ({
+        ref: `m${i}`,
+        kind: "work_log",
+        action: "add" as const,
+        status: "ready" as const,
+        possibleDuplicate: false,
+        title: `Entry ${i}`,
+        fields: [],
+      })),
+    };
+    await show(changeRoutes({ preview: many }), CHANGES_ID, CHANGES_NOW);
+    await waitFor(() => expect(screen.getByTestId("import-list")).toBeOnTheScreen());
+    expect(screen.queryByRole("checkbox", { name: "Add: Entry 149" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Save 150 changes" })).toBeOnTheScreen();
+  });
+});
+
+describe("ImportReview, around the import", () => {
+  it("an id that is not a UUID is not found, and nothing is sent", async () => {
+    const user = userEvent.setup();
+    const { api, props } = await show({}, "not-an-import", BALANCES_NOW);
+    expect(screen.getByText("This import was not found")).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Back to imports" }));
+    expect(props.onOpenList).toHaveBeenCalledTimes(1);
+    expect(api.calls).toEqual([]);
+  });
+
+  it("an import the server does not have is not found", async () => {
+    await show(
+      { [`GET /imports/${BALANCES_ID}`]: () => fail("not-found", 404) },
+      BALANCES_ID,
+      BALANCES_NOW,
+    );
+    await waitFor(() => expect(screen.getByText("This import was not found")).toBeOnTheScreen());
+  });
+
+  it("a failed read is a failure with Try again, never an empty review", async () => {
+    const user = userEvent.setup();
+    let down = true;
+    await show(
+      {
+        ...importRoutes(BALANCES_ID, { batch: COMMITTED_BATCH }),
+        [`GET /imports/${BALANCES_ID}`]: () =>
+          down ? fail("client", 400) : onTheWire(COMMITTED_BATCH),
+      },
+      BALANCES_ID,
+      BALANCES_NOW,
+    );
+    await waitFor(() => expect(screen.getByTestId("import-load-error")).toBeOnTheScreen());
+    down = false;
+    await user.press(screen.getByTestId("import-retry"));
+    await waitFor(() => expect(screen.getByTestId("import-result")).toBeOnTheScreen());
+  });
+
+  it("offline it shows the Offline state and sends nothing", async () => {
+    const { api } = await show(
+      importRoutes(BALANCES_ID, { batch: STAGED_BATCH, preview: PREVIEW }),
+      BALANCES_ID,
+      BALANCES_NOW,
+      { offline: true },
+    );
+    expect(screen.getByText("We could not reach Flump")).toBeOnTheScreen();
+    expect(api.calls).toEqual([]);
+  });
+
+  it("opens a change set whose batch an older backend sent without a mode as a balances import", async () => {
+    const { mode: _mode, ...older } = STAGED_BATCH;
+    await show(
+      importRoutes(BALANCES_ID, { batch: older, preview: PREVIEW }),
+      BALANCES_ID,
+      BALANCES_NOW,
+    );
+    await waitFor(() => expect(screen.getByTestId("import-list")).toBeOnTheScreen());
+    expect(screen.getByRole("header", { name: "Review import" })).toBeOnTheScreen();
+  });
+});

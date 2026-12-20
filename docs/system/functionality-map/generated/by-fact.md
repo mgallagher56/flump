@@ -22,6 +22,7 @@
 | `account-balance`                 | `mobile.mobile-debt.hero-and-kpis`                                | mobile/mobile-debt                   | `/debt`                        |
 | `account-balance`                 | `mobile.mobile-debt.list`                                         | mobile/mobile-debt                   | `/debt`                        |
 | `account-balance`                 | `mobile.mobile-debt.scenario-zone`                                | mobile/mobile-debt                   | `/debt`                        |
+| `account-balance`                 | `mobile.mobile-import-review.diff-list`                           | mobile/mobile-import-review          | `/imports/:id`                 |
 | `account-balance`                 | `mobile.mobile-more-page.debt-hero-and-kpis`                      | mobile/mobile-more-page              | `/page/:key`                   |
 | `account-balance`                 | `mobile.mobile-more-page.debt-list`                               | mobile/mobile-more-page              | `/page/:key`                   |
 | `account-balance`                 | `mobile.mobile-more-page.debt-scenario-zone`                      | mobile/mobile-more-page              | `/page/:key`                   |
@@ -186,6 +187,8 @@
 | `account-name`                    | `mobile.mobile-account-edit.edit-account-form`                    | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
 | `account-name`                    | `mobile.mobile-accounts.accounts-lists`                           | mobile/mobile-accounts               | `/accounts`                    |
 | `account-name`                    | `mobile.mobile-debt.list`                                         | mobile/mobile-debt                   | `/debt`                        |
+| `account-name`                    | `mobile.mobile-import-review.account-mapping`                     | mobile/mobile-import-review          | `/imports/:id`                 |
+| `account-name`                    | `mobile.mobile-import-review.diff-list`                           | mobile/mobile-import-review          | `/imports/:id`                 |
 | `account-name`                    | `mobile.mobile-more-page.debt-list`                               | mobile/mobile-more-page              | `/page/:key`                   |
 | `account-name`                    | `mobile.mobile-more-page.mortgage-details`                        | mobile/mobile-more-page              | `/page/:key`                   |
 | `account-name`                    | `mobile.mobile-more-page.mortgage-header`                         | mobile/mobile-more-page              | `/page/:key`                   |
@@ -280,6 +283,7 @@
 | `account-type`                    | `mobile.mobile-accounts.accounts-lists`                           | mobile/mobile-accounts               | `/accounts`                    |
 | `account-type`                    | `mobile.mobile-accounts.net-worth-basis`                          | mobile/mobile-accounts               | `/accounts`                    |
 | `account-type`                    | `mobile.mobile-debt.list`                                         | mobile/mobile-debt                   | `/debt`                        |
+| `account-type`                    | `mobile.mobile-import-review.account-mapping`                     | mobile/mobile-import-review          | `/imports/:id`                 |
 | `account-type`                    | `mobile.mobile-more-page.debt-list`                               | mobile/mobile-more-page              | `/page/:key`                   |
 | `account-type`                    | `mobile.mobile-more-page.mortgage-header`                         | mobile/mobile-more-page              | `/page/:key`                   |
 | `account-type`                    | `mobile.mobile-more-page.savings-accounts-list`                   | mobile/mobile-more-page              | `/page/:key`                   |
@@ -323,6 +327,7 @@
 | `balance-history`                 | `mobile.mobile-account-detail.balance-history`                    | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `balance-history`                 | `mobile.mobile-account-detail.hero`                               | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `balance-history`                 | `mobile.mobile-accounts.net-worth-summary`                        | mobile/mobile-accounts               | `/accounts`                    |
+| `balance-history`                 | `mobile.mobile-import-review.diff-list`                           | mobile/mobile-import-review          | `/imports/:id`                 |
 | `balance-history`                 | `mobile.mobile-more-page.retirement-scenario-zone`                | mobile/mobile-more-page              | `/page/:key`                   |
 | `balance-history`                 | `mobile.mobile-more-page.savings-recorded-returns`                | mobile/mobile-more-page              | `/page/:key`                   |
 | `balance-history`                 | `mobile.mobile-mortgage.recorded-history`                         | mobile/mobile-mortgage               | `/mortgage`                    |

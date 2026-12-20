@@ -1,0 +1,17 @@
+id: mobile-imports
+app: mobile
+route: /imports
+title: Imports
+auth: required
+purpose: The imports an AI connection prepared (E12 Imports PR 2b), also opened by flump://imports, from Connect AI's Review imports button and the Imports row in More, as web's /app/imports. Every import newest first (every page of the list), each with the day it arrived, its status (Ready to review, Saved, Undone or Expired), what it holds or did, and for one still waiting how long is left. A row opens its review at /imports/:id. Read only, and never kept on the phone, so offline it shows Offline and a failed read says so with Try again, never an empty list. In Connect AI's rollout area; a closed area says it is coming soon.
+route_file: apps/mobile/app/(app)/imports/index.tsx
+
+sections:
+  - id: imports-list
+    component: apps/mobile/src/screens/Imports/Imports.tsx
+
+  - id: import-row
+    component: apps/mobile/src/components/ImportListRow/ImportListRow.tsx
+
+  - id: empty-state
+    component: apps/mobile/src/screens/Imports/Imports.tsx

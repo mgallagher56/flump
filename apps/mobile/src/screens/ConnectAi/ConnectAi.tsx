@@ -29,14 +29,12 @@ import {
   TOKEN_FORM,
   TOKENS_UNAVAILABLE,
 } from "../../copy/connectAi";
-import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { WRITE_STAGE_SCOPE } from "../../data/mcpTokens";
 import type { McpTokenExpiryDays, McpTokenItem } from "../../data/mcpTokens";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { createDeviceClipboard } from "../../device/clipboard";
 import type { ClipboardWriter } from "../../device/clipboard";
 import { useConnectAi } from "../../features/ai-connections/useConnectAi";
-import type { WebLink } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Offline } from "../Offline/Offline";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
@@ -51,7 +49,8 @@ export interface ConnectAiProps {
   marketingOrigin: string;
   guideUrl?: string;
   serverUrl?: string;
-  importsLink: WebLink;
+  /** Opens the phone's own Imports list (`flump://imports`), where staged imports are reviewed. */
+  onOpenImports: () => void;
   /** Injected clipboard writer for tests; defaults to `createDeviceClipboard()`. */
   clipboard?: ClipboardWriter;
   /** Injected blur subscription for tests; defaults to React Navigation's blur listener. */
@@ -77,7 +76,7 @@ export function ConnectAi({
   marketingOrigin,
   guideUrl,
   serverUrl,
-  importsLink,
+  onOpenImports,
   clipboard,
   subscribeBlur,
 }: ConnectAiProps) {
@@ -362,13 +361,12 @@ export function ConnectAi({
           <Card>
             <View style={styles.actionRow}>
               <Button
-                label={importsLink.exact ? IMPORTS_SECTION.action : OPEN_FLUMP_WEBSITE}
-                accessibilityLabel={websiteButtonName(importsLink, IMPORTS_SECTION.action)}
+                label={IMPORTS_SECTION.action}
                 variant="outline"
                 size="sm"
                 accessibilityRole="link"
                 testID="settings-imports-link"
-                onPress={() => void Linking.openURL(importsLink.url)}
+                onPress={onOpenImports}
               />
             </View>
           </Card>

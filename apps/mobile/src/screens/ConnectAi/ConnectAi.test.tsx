@@ -45,7 +45,6 @@ jest.mock("../../components/McpTokenBanner/McpTokenBanner", () => {
 
 const SAMPLE_PREFIX = ["flump", "pat", "aaaa...aaaa"].join("_");
 const SAMPLE_RAW_TOKEN = `flump_pat_${"a".repeat(32)}`;
-const IMPORTS_LINK = { url: "https://app.test.invalid/app/imports", exact: true } as const;
 const GUIDE_URL = "https://marketing.test.invalid/features/ai-connection#setup";
 const SERVER_URL = "https://api.test.invalid/mcp";
 
@@ -148,6 +147,8 @@ function memoryStore() {
   return store;
 }
 
+const onOpenImports = jest.fn();
+
 function renderScreen(
   api: ReturnType<typeof fakeApi> | null,
   options: {
@@ -169,7 +170,7 @@ function renderScreen(
         marketingOrigin="https://marketing.test.invalid"
         guideUrl={GUIDE_URL}
         serverUrl={SERVER_URL}
-        importsLink={IMPORTS_LINK}
+        onOpenImports={onOpenImports}
         clipboard={clipboard}
         subscribeBlur={options.subscribeBlur}
       />
@@ -229,7 +230,7 @@ function loadedScreen() {
           marketingOrigin="https://marketing.test.invalid"
           guideUrl={GUIDE_URL}
           serverUrl={SERVER_URL}
-          importsLink={IMPORTS_LINK}
+          onOpenImports={onOpenImports}
           clipboard={fakeClipboard()}
         />
       </MotionProvider>
@@ -331,6 +332,9 @@ describe("ConnectAi", () => {
     expect(screen.getByTestId("new-token-banner-value")).toHaveTextContent(SAMPLE_RAW_TOKEN);
     expect(screen.getByText("Can propose changes")).toBeOnTheScreen();
     expect(screen.getByTestId("connect-ai-imports")).toBeOnTheScreen();
+    // "Review imports" opens the phone's own list, not the website.
+    await user.press(screen.getByRole("link", { name: "Review imports" }));
+    expect(onOpenImports).toHaveBeenCalledTimes(1);
 
     // Always sends anonymizeInstitutions: true and idempotencyKey: false.
     expect(api.calls.find((c) => c.method === "POST")).toEqual({
