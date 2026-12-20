@@ -1563,7 +1563,7 @@ facts:
           note: "stages accounts and month-end balances; change sets (adds, edits, deletes) are staged through ImportsService.stageChanges",
         }
     readers:
-      - { surface: imports, path: apps/web/app/features/imports/importModel.ts }
+      - { surface: imports, path: packages/finance-engine/src/imports/review.ts }
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
     verdict: holds
     note: "Staged text is dropped at commit, at expiry (7 days) and by the retention job, all with BLANK_STAGED_PAYLOAD_SQL. Undo data goes with the batch 30 days after its last change; a change set's undo is refused 30 days after its commit."

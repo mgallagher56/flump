@@ -1,6 +1,6 @@
+import { BATCH_LIST } from "@flump/finance-engine/imports-fixtures";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "storybook/test";
-import { BATCH_LIST } from "../../fixtures";
 import { ImportsListPage } from "./ImportsListPage";
 
 const meta: Meta<typeof ImportsListPage> = {

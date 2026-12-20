@@ -1,7 +1,11 @@
+import {
+  LONG_PREVIEW,
+  PREVIEW_ACCOUNTS,
+  PREVIEW_ROWS,
+} from "@flump/finance-engine/imports-fixtures";
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
-import { LONG_PREVIEW, PREVIEW_ACCOUNTS, PREVIEW_ROWS } from "../../fixtures";
 import { ImportDiffTable } from "./ImportDiffTable";
 import type { ImportDiffTableProps } from "./ImportDiffTable";
 

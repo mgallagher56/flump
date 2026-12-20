@@ -1,8 +1,8 @@
+import type { ChangeRow } from "@flump/finance-engine/imports";
+import { CHANGE_ROWS, MANY_DELETES_PREVIEW } from "@flump/finance-engine/imports-fixtures";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { CHANGE_ROWS, MANY_DELETES_PREVIEW } from "../../fixtures";
-import type { ChangeRow } from "../../importModel";
 import { DeleteChangesDialog } from "./DeleteChangesDialog";
 
 const DELETES = CHANGE_ROWS.filter((c) => c.action === "delete" && c.status === "ready");

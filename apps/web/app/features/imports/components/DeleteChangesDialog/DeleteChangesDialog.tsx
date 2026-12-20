@@ -1,3 +1,5 @@
+import { firstOf } from "@flump/finance-engine/imports";
+import type { ChangeRow } from "@flump/finance-engine/imports";
 import { ConfirmDialog } from "@repo/ui";
 import type { FC } from "react";
 import {
@@ -9,8 +11,6 @@ import {
   deleteDialogTitle,
   UNTITLED,
 } from "../../importCopy";
-import { firstOf } from "../../importModel";
-import type { ChangeRow } from "../../importModel";
 import { body, line, titleList } from "./DeleteChangesDialog.styles";
 
 /** The warning lists this many titles, then a count of the rest. */

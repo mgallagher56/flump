@@ -5,7 +5,7 @@ import {
   CHANGE_PREVIEW_AFTER_CONFLICT,
   CHANGE_ROWS,
   INVOICE_NOTES_WITH_IBAN,
-} from "./fixtures";
+} from "./fixtures.js";
 import {
   businessDetailFields,
   changedSince,
@@ -26,8 +26,8 @@ import {
   undoDeadline,
   untickedForRequired,
   usedBy,
-} from "./importModel";
-import type { ChangeRow } from "./importModel";
+} from "./review.js";
+import type { ChangeRow } from "./review.js";
 
 const AFTER = CHANGE_PREVIEW_AFTER_CONFLICT.changes ?? [];
 

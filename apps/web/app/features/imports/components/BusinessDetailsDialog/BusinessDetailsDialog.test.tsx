@@ -1,8 +1,8 @@
+import type { ChangeRow } from "@flump/finance-engine/imports";
+import { BUSINESS_DETAILS_ROW } from "@flump/finance-engine/imports-fixtures";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { BUSINESS_DETAILS_ROW } from "../../fixtures";
-import type { ChangeRow } from "../../importModel";
 import { BusinessDetailsDialog } from "./BusinessDetailsDialog";
 
 const must = <T,>(value: T | undefined): T => {

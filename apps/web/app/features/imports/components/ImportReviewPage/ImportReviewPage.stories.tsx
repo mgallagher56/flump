@@ -1,5 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react";
-import { expect, fn, userEvent, within } from "storybook/test";
 import {
   COMMITTED_BATCH,
   EXISTING_ACCOUNTS,
@@ -8,7 +6,9 @@ import {
   PREVIEW,
   REVERTED_BATCH,
   STAGED_BATCH,
-} from "../../fixtures";
+} from "@flump/finance-engine/imports-fixtures";
+import type { Meta, StoryObj } from "@storybook/react";
+import { expect, fn, userEvent, within } from "storybook/test";
 import { ImportReviewPage } from "./ImportReviewPage";
 
 const meta: Meta<typeof ImportReviewPage> = {

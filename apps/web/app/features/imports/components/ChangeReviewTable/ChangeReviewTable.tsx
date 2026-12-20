@@ -1,3 +1,10 @@
+import {
+  changeSections,
+  formatReviewValue,
+  paymentDetailFields,
+  usedBy,
+} from "@flump/finance-engine/imports";
+import type { ChangeAction, ChangeField, ChangeRow } from "@flump/finance-engine/imports";
 import { Checkbox, StatusBadge, Table, TBody, Td, THead, Th, Tr, VisuallyHidden } from "@repo/ui";
 import { useId, useMemo } from "react";
 import type { FC } from "react";
@@ -21,8 +28,6 @@ import {
   UNTITLED,
   VALUE_COLUMN,
 } from "../../importCopy";
-import { changeSections, formatReviewValue, paymentDetailFields, usedBy } from "../../importModel";
-import type { ChangeAction, ChangeField, ChangeRow } from "../../importModel";
 import {
   fieldTable,
   groupHeading,

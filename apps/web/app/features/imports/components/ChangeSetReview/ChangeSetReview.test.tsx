@@ -1,8 +1,3 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vite-plus/test";
-import { BackendError } from "~/services/backend-error";
 import {
   BUSINESS_DETAILS_PREVIEW,
   CHANGE_COMMITTED_BATCH,
@@ -17,7 +12,12 @@ import {
   INVOICE_ENTRY_SWAP,
   PREVIEW,
   REVERTED_BATCH,
-} from "../../fixtures";
+} from "@flump/finance-engine/imports-fixtures";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { BackendError } from "~/services/backend-error";
 import type { ImportActions } from "../../useImportActions";
 import { ChangeSetReview } from "./ChangeSetReview";
 import type { ChangeSetReviewProps } from "./ChangeSetReview";

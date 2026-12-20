@@ -1,14 +1,14 @@
-import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { initialChangeSelection } from "@flump/finance-engine/imports";
+import type { ChangeRow } from "@flump/finance-engine/imports";
 import {
   BUSINESS_DETAILS_ROW,
   CHANGE_ROWS,
   INVOICE_ENTRY_SWAP,
   INVOICE_NOTES_WITH_IBAN,
-} from "../../fixtures";
-import { initialChangeSelection } from "../../importModel";
-import type { ChangeRow } from "../../importModel";
+} from "@flump/finance-engine/imports-fixtures";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { ChangeReviewTable } from "./ChangeReviewTable";
 
 const renderTable = (

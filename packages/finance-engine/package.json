@@ -92,6 +92,16 @@
       "import": "./dist/self-assessment-entry.js",
       "default": "./src/self-assessment-entry.ts"
     },
+    "./imports": {
+      "types": "./dist/imports-entry.d.ts",
+      "import": "./dist/imports-entry.js",
+      "default": "./src/imports-entry.ts"
+    },
+    "./imports-fixtures": {
+      "types": "./dist/imports/fixtures.d.ts",
+      "import": "./dist/imports/fixtures.js",
+      "default": "./src/imports/fixtures.ts"
+    },
     "./disclaimers": {
       "types": "./dist/disclaimers.d.ts",
       "import": "./dist/disclaimers.js",

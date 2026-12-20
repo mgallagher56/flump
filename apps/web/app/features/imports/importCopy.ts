@@ -4,6 +4,14 @@ import {
   OWNERSHIP_OPTIONS,
   STUDENT_LOAN_PLAN_OPTIONS,
 } from "@flump/finance-engine";
+import type {
+  ChangeAction,
+  ChangePlan,
+  ChangeRow,
+  CommitPlan,
+  ImportStatus,
+  PreviewRow,
+} from "@flump/finance-engine/imports";
 import { PLAN_TO_AGE_LABEL } from "@flump/finance-engine/retirement";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import {
@@ -27,14 +35,6 @@ import {
   TYPE_OPTIONS,
 } from "~/features/tax/tax-labels";
 import { getCategoryLabel } from "~/types/budget";
-import type {
-  ChangeAction,
-  ChangePlan,
-  ChangeRow,
-  CommitPlan,
-  ImportStatus,
-  PreviewRow,
-} from "./importModel";
 
 /** Copy for the import review (E17 re-plan PR E). Neutral and factual; en-GB. */
 

@@ -1,7 +1,3 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vite-plus/test";
 import {
   CHANGE_COMMITTED_BATCH,
   CHANGE_PREVIEW,
@@ -12,7 +8,11 @@ import {
   PREVIEW,
   REVERTED_BATCH,
   STAGED_BATCH,
-} from "../../fixtures";
+} from "@flump/finance-engine/imports-fixtures";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { ImportActions } from "../../useImportActions";
 import { ImportReviewPage } from "./ImportReviewPage";
 import type { ImportReviewPageProps } from "./ImportReviewPage";

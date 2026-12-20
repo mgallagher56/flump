@@ -82,8 +82,9 @@ export const INVOICING_BUSINESS_DETAIL_FIELDS = [
  * separators (\p{Zl}, \p{Zp}), private use characters (\p{Co}) and the fillers that draw as
  * blank space (Hangul fillers U+115F, U+1160, U+3164, U+FFA0 and the blank Braille pattern
  * U+2800). In a business detail they could make the warning show one thing and the invoice print
- * another. The address may keep line breaks (\n, \r), as the form's text area takes them. The web
- * review page's payment details check takes out the same set (importModel.ts, foldForCheck).
+ * another. The address may keep line breaks (\n, \r), as the form's text area takes them. The import
+ * review model's payment details check takes out the same set (finance-engine imports/review.ts,
+ * foldForCheck).
  */
 const HIDDEN_CHARACTER = /[\p{Cf}\p{Cc}\p{Zl}\p{Zp}\p{Co}ᅟᅠㅤﾠ⠀]/u;
 

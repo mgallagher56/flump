@@ -1,8 +1,8 @@
 import { ImportBatchResponse, ImportPreviewResponse } from "@flump/api-contract";
+import type { AccountMap, ImportBatch, ImportPreview } from "@flump/finance-engine/imports";
 import { useMemo } from "react";
 import { useRevalidator } from "react-router";
 import { apiFetch } from "~/services/api-client";
-import type { AccountMap, ImportBatch, ImportPreview } from "./importModel";
 
 /** The warnings the user confirmed before a change set commit. */
 export interface CommitConfirmations {

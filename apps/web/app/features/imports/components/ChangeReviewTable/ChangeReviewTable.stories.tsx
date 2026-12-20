@@ -1,6 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
-import { useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { initialChangeSelection } from "@flump/finance-engine/imports";
 import {
   ACCOUNT_CHANGE_ROWS,
   BUSINESS_DETAILS_ROW,
@@ -8,8 +6,10 @@ import {
   INVOICE_ENTRY_SWAP,
   INVOICE_NOTES_WITH_IBAN,
   PLAN_AND_PROFILE_CHANGE_ROWS,
-} from "../../fixtures";
-import { initialChangeSelection } from "../../importModel";
+} from "@flump/finance-engine/imports-fixtures";
+import type { Meta, StoryObj } from "@storybook/react";
+import { useState } from "react";
+import { expect, fn, userEvent, within } from "storybook/test";
 import { ChangeReviewTable } from "./ChangeReviewTable";
 import type { ChangeReviewTableProps } from "./ChangeReviewTable";
 
