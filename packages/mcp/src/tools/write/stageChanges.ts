@@ -40,7 +40,7 @@ export const KIND_READ_TOOLS = {
   account: ["list_accounts"],
   balance: ["list_balances"],
   savings_goal: ["list_savings_goals"],
-  retirement_plan: ["get_profile_and_plan", "get_retirement_picture", "simulate_retirement"],
+  retirement_plan: ["get_profile_and_plan", "get_retirement_picture"],
   profile_finance: ["get_profile_and_plan"],
 } as const satisfies Record<(typeof MCP_CHANGE_KINDS)[number], ReadonlyArray<string>>;
 

@@ -27,7 +27,7 @@ const TOKEN_ID = [ACCOUNT_ID.slice(0, 24), "0".repeat(11), "1"].join("");
 const okInput = {
   token: {
     id: TOKEN_ID,
-    scopes: ["mcp:read:anonymized", "mcp:simulate"],
+    scopes: ["mcp:read:anonymized"],
     anonymizeInstitutions: true,
   },
   input: {
@@ -282,7 +282,6 @@ describe("runStdio", () => {
   it("never runs with the staging scope, and drops scopes it does not know", () => {
     expect(localScopes(["mcp:read:anonymized", "mcp:simulate", "write:stage", "admin"])).toEqual([
       "mcp:read:anonymized",
-      "mcp:simulate",
     ]);
   });
 
@@ -339,19 +338,16 @@ describe("runStdio", () => {
     const absent = await names(okInput);
     expect(absent).toContain("list_accounts");
     expect(absent).toContain("get_retirement_picture");
-    expect(absent).toContain("simulate_retirement");
     const refused = await names({ ...okInput, retirementAvailable: false });
     expect(refused).toContain("get_retirement_picture");
-    expect(refused).toContain("simulate_retirement");
     const allowed = await names({ ...okInput, retirementAvailable: true });
     expect(allowed).toContain("get_retirement_picture");
-    expect(allowed).toContain("simulate_retirement");
   }, 20_000);
 
   it("applies the token's own scopes: a token without a read scope reads nothing", async () => {
     const { client } = await connectClient({
       ...okInput,
-      token: { ...okInput.token, scopes: ["mcp:simulate"] },
+      token: { ...okInput.token, scopes: ["write:stage"] },
     });
     const result = await client.callTool({ name: "list_accounts", arguments: {} });
     expect(result.isError).toBe(true);
@@ -381,7 +377,7 @@ describe("runStdio", () => {
     const JOINT_ID = "6f1c6a4e-5b0e-4a63-9d0a-3f2f2a9d1c22";
     const token = {
       id: TOKEN_ID,
-      scopes: ["mcp:read:full", "mcp:simulate"] satisfies Array<McpScope>,
+      scopes: ["mcp:read:full"] satisfies Array<McpScope>,
     };
     // Age 60 this year, whatever year the test runs in.
     const birthYear = new Date().getUTCFullYear() - 60;

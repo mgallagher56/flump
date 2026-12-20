@@ -504,7 +504,6 @@ Other code paths that compute it:
 
 - `local salary times rate` [duplicate] in `apps/web/app/containers/pension/PensionContainer.tsx`
 - `selectPensionContributionMonthly` [duplicate] in `packages/finance-engine/src/picture/selectors/pension-contribution.ts` (the Dashboard estimate, salary times the employee rate, moved into the engine unchanged)
-- `project_net_worth pension saving` [duplicate] in `packages/mcp/src/tools/simulate/projectNetWorth.ts`
 
 Shown on:
 
@@ -1209,14 +1208,12 @@ Other code paths that compute it:
 
 - `selectDebtPage` [wrapper] in `packages/finance-engine/src/debt-page.ts` (the Debt page's minimum-only date, flags and sums (E12 S11))
 - `selectDebtSummary` [wrapper] in `packages/finance-engine/src/picture/selectors/debt-summary.ts` (the picture's debt summary; the Dashboard, get_debt_overview and the context pack read it)
-- `simulate_debt_payoff` [duplicate] in `packages/mcp/src/tools/simulate/simulateDebtPayoff.ts` (drops debts with no rate and still gives a date)
 
 Shown on:
 
 - Dashboard: `apps/web/app/routes/_index.tsx`
 - AI read tools: `packages/mcp/src/tools/read/getDebtOverview.ts`
 - Debt: `apps/web/app/containers/debt/DebtContainer.tsx`
-- AI simulate tools: `packages/mcp/src/tools/simulate/simulateDebtPayoff.ts`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
 - Mobile app Cards and loans: `apps/mobile/src/features/debt/useDebtData.ts` (through selectDebtPageFromRows)
 
@@ -1686,7 +1683,6 @@ Shown on:
 Other code paths that compute it:
 
 - `deriveOnboardingSummary` [duplicate] in `apps/web/app/features/onboarding/deriveOnboardingSummary.ts`
-- `project_net_worth starting equity` [duplicate] in `packages/mcp/src/tools/simulate/projectNetWorth.ts` (all property less all mortgages, floored at 0)
 
 Shown on:
 
@@ -1806,7 +1802,7 @@ Read by:
 - Id: `net-worth-choices` (stored fact)
 - Verdict: Holds. Findings: AI-8. Links: L52.
 - Source of truth: `user_profiles.net_worth_counts_property, net_worth_counts_student_loan, net_worth_counts_pension` in `apps/backend/src/entities/user-profile.entity.ts`
-- Note: Every page, the mobile app and the AI tools honour the choices. AI-8 fixed, project_net_worth starts from the picture's net worth under the saved choices.
+- Note: Every page, the mobile app and the AI tools honour the choices. AI-8 fixed, and the AI tools read the picture's net worth under the saved choices.
 
 Other stores:
 
@@ -1823,7 +1819,6 @@ Read by:
 - History: `apps/web/app/routes/app.accounts.history.tsx`
 - Backend account service: `apps/backend/src/modules/finance/account-intake.service.ts`
 - AI read tools: `packages/mcp/src/tools/read/common.ts`
-- AI simulate tools: `packages/mcp/src/tools/simulate/projectNetWorth.ts` (starts from the picture net worth under the saved choices (AI-8 fixed))
 - Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts`
 - Mobile app Accounts: `apps/mobile/src/features/accounts/accountsModel.ts`
 - Mobile app Net worth history: `apps/mobile/src/features/accounts/accountsModel.ts`
@@ -2690,7 +2685,6 @@ Read by:
 
 - Retirement plan: `packages/finance-engine/src/retirement-input.ts`
 - AI read tools: `packages/mcp/src/tools/read/getRetirementPicture.ts`
-- AI simulate tools: `packages/mcp/src/tools/simulate/simulateRetirement.ts`
 - Mobile app Retirement: `apps/mobile/src/features/retirement/useRetirementData.ts`
 
 ### Household yearly retirement target
@@ -2733,7 +2727,6 @@ Shown on:
 
 - Retirement plan: `apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.tsx`
 - AI read tools: `packages/mcp/src/tools/read/getRetirementPicture.ts`
-- AI simulate tools: `packages/mcp/src/tools/simulate/simulateRetirement.ts`
 - Backend household retirement (GET /household/retirement): `apps/backend/src/modules/household/household-retirement-rows.ts` (each sharing member's own estimate for GET /household/retirement, figures only (E34 C6, behind the household switch))
 - Mobile app Retirement: `apps/mobile/src/features/retirement/useRetirementData.ts` (through selectRetirementPage)
 

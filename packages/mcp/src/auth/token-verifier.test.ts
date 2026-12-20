@@ -29,7 +29,7 @@ function storeWith(record: Partial<McpTokenRecord> | null): McpTokenStoreAdapter
         id: "tok_1",
         userId: "user_abc",
         tokenHash: hash,
-        scopes: ["mcp:read:anonymized", "mcp:simulate"],
+        scopes: ["mcp:read:anonymized"],
         anonymizeInstitutions: true,
         expiresAt: new Date(Date.now() + 86_400_000),
         revokedAt: null,
@@ -53,7 +53,7 @@ describe("TokenVerifier (PAT-only)", () => {
     const verifier = new TokenVerifier({ devToken: "dev-secret", devUserId: "dev_1" });
     await expect(verifier.verifyAuthorizationHeader("Bearer dev-secret")).resolves.toEqual({
       userId: "dev_1",
-      scopes: ["mcp:read:anonymized", "mcp:simulate"],
+      scopes: ["mcp:read:anonymized"],
       anonymizeInstitutions: true,
       type: "dev",
     });
@@ -204,12 +204,12 @@ describe("TokenVerifier details", () => {
     });
   });
 
-  it("gives a row with no stored scopes the default anonymised read and simulate scopes", async () => {
+  it("gives a row with no stored scopes the default anonymised read scope", async () => {
     const verifier = new TokenVerifier({
       tokenStore: storeWith({ scopes: null as unknown as Array<string> }),
     });
     const verified = await verifier.verifyAuthorizationHeader(`Bearer ${PAT}`);
-    expect(verified.scopes).toEqual(["mcp:read:anonymized", "mcp:simulate"]);
+    expect(verified.scopes).toEqual(["mcp:read:anonymized"]);
     expect(verified.anonymizeInstitutions).toBe(true);
   });
 
@@ -224,7 +224,7 @@ describe("TokenVerifier details", () => {
     expect(new TokenVerifier().getOAuthProtectedResourceMetadata()).toEqual({
       resource: "flump-mcp",
       authorization_servers: ["https://api.workos.com"],
-      scopes_supported: ["mcp:read:anonymized", "mcp:read:full", "mcp:simulate", "write:stage"],
+      scopes_supported: ["mcp:read:anonymized", "mcp:read:full", "write:stage"],
       bearer_methods_supported: ["header"],
     });
     const custom = new TokenVerifier({

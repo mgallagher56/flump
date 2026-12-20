@@ -1,9 +1,9 @@
 /**
  * The tools Flump MCP registers today, in the order `packages/mcp/src/server.ts` lists them
- * (`READ_TOOLS`, `SIMULATE_TOOLS`, `WRITE_TOOLS`). `AiConnectionPage.test.tsx` reads the tool names from
+ * (`READ_TOOLS`, `WRITE_TOOLS`). `AiConnectionPage.test.tsx` reads the tool names from
  * the `packages/mcp` source and fails if this list drifts from it.
  */
-type McpToolKind = "read" | "calculate" | "stage";
+type McpToolKind = "read" | "stage";
 
 export interface McpToolEntry {
   name: string;
@@ -101,30 +101,6 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
     kind: "read",
     description:
       "The financial details saved in your profile, such as your year of birth, salary, other and rental income, pension contributions and tax region. It also reads your student loan plan, housing costs, whether you have a mortgage and your retirement plan details, including the accounts it leaves out. Your name, email and other settings are never sent.",
-  },
-  {
-    name: "compare_mortgage_overpay_vs_invest",
-    kind: "calculate",
-    description:
-      "Sets the interest saved by overpaying your recorded mortgage beside the growth on the same amount invested at a rate you choose. It states both and does not choose between them.",
-  },
-  {
-    name: "simulate_debt_payoff",
-    kind: "calculate",
-    description:
-      "Models paying off your recorded debts highest rate first (avalanche) and smallest balance first (snowball), with an optional extra monthly amount. Debts with no recorded APR are left out, not guessed.",
-  },
-  {
-    name: "project_net_worth",
-    kind: "calculate",
-    description:
-      "Estimates net worth year by year from your recorded balances. You can add up to 10 events, each with a one-off or monthly cost you set, and you choose the growth rate.",
-  },
-  {
-    name: "simulate_retirement",
-    kind: "calculate",
-    description:
-      "Simulates estimated yearly retirement income in today's prices with overrides for retirement age, the age your money should last until, extra monthly contributions, growth rates, State Pension, and your own target. Nothing is saved.",
   },
   {
     name: "stage_import",

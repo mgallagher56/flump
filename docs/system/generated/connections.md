@@ -250,7 +250,6 @@ flowchart LR
   s_account_service["Backend account service"]
   s_imports["Staged import"]
   s_mcp_read["AI read tools"]
-  s_mcp_simulate["AI simulate tools"]
   s_mcp_write["AI write tools (stage an import)"]
   s_context_pack["AI context pack"]
   s_export["Data export and erasure"]
@@ -519,7 +518,6 @@ flowchart LR
   g_debt_free_date -.-> s_dashboard
   g_debt_free_date -.-> s_mcp_read
   g_debt_free_date -.-> s_debt
-  g_debt_free_date -.-> s_mcp_simulate
   g_debt_free_date -.-> s_context_pack
   g_debt_free_date -.-> s_mobile_debt
   g_savings_total{{"Savings total and saved each month"}}
@@ -774,7 +772,6 @@ flowchart LR
   s_picture["Engine picture (headline figures)"]
   s_account_service["Backend account service"]
   s_mcp_read["AI read tools"]
-  s_mcp_simulate["AI simulate tools"]
   s_export["Data export and erasure"]
   f_name_and_avatar(["Name and profile picture"])
   s_profile --> f_name_and_avatar
@@ -795,7 +792,6 @@ flowchart LR
   f_net_worth_choices -.-> s_history
   f_net_worth_choices -.-> s_account_service
   f_net_worth_choices -.-> s_mcp_read
-  f_net_worth_choices -.-> s_mcp_simulate
   f_net_worth_choices -.-> s_mobile_home
   f_net_worth_choices -.-> s_mobile_accounts
   f_net_worth_choices -.-> s_mobile_history
@@ -1102,7 +1098,6 @@ flowchart LR
   s_mobile_retirement["Mobile app Retirement"]
   s_retirement["Retirement plan"]
   s_mcp_read["AI read tools"]
-  s_mcp_simulate["AI simulate tools"]
   s_export["Data export and erasure"]
   s_household_retirement["Backend household retirement (GET /household/retirement)"]
   f_retirement_plan(["Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts)"])
@@ -1110,7 +1105,6 @@ flowchart LR
   s_mobile_retirement --> f_retirement_plan
   f_retirement_plan -.-> s_retirement
   f_retirement_plan -.-> s_mcp_read
-  f_retirement_plan -.-> s_mcp_simulate
   f_retirement_plan -.-> s_mobile_retirement
   f_household_retirement_target(["Household yearly retirement target"])
   s_household_retirement --> f_household_retirement_target
@@ -1140,7 +1134,6 @@ flowchart LR
   f_tax_region ==> g_retirement_income
   g_retirement_income -.-> s_retirement
   g_retirement_income -.-> s_mcp_read
-  g_retirement_income -.-> s_mcp_simulate
   g_retirement_income -.-> s_household_retirement
   g_retirement_income -.-> s_mobile_retirement
   g_household_retirement_income{{"Household retirement income over shared estimates"}}

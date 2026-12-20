@@ -8,7 +8,6 @@ import type { McpLogger } from "./logger.js";
 import { registerImportPrompts } from "./prompts/import-prompts.js";
 import { registerSchemaResource } from "./resources/schema.resource.js";
 import { READ_TOOLS } from "./tools/read/index.js";
-import { SIMULATE_TOOLS } from "./tools/simulate/index.js";
 import { WRITE_TOOLS } from "./tools/write/index.js";
 import type {
   McpAuditEvent,
@@ -25,11 +24,7 @@ const { version: SERVER_VERSION } = createRequire(import.meta.url)("../package.j
  * Tools built with `defineFlumpTool` (envelope, error contract, own scope check). Registered in
  * array order on the raw server, so `tools/list` order is deterministic.
  */
-export const FLUMP_TOOLS: ReadonlyArray<DefinedFlumpTool> = [
-  ...READ_TOOLS,
-  ...SIMULATE_TOOLS,
-  ...WRITE_TOOLS,
-];
+export const FLUMP_TOOLS: ReadonlyArray<DefinedFlumpTool> = [...READ_TOOLS, ...WRITE_TOOLS];
 
 export interface CreateMcpServerOptions {
   token: VerifiedToken;

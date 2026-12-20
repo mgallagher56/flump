@@ -7,10 +7,9 @@ import { callResult } from "../../testing/call-result.js";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
 import type { TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
-import { simulateRetirementResult } from "../simulate/simulateRetirement.js";
 import { getRetirementPictureResult } from "./getRetirementPicture.js";
 
-const FULL: VerifiedToken = { ...TEST_TOKEN, scopes: ["mcp:read:full", "mcp:simulate"] };
+const FULL: VerifiedToken = { ...TEST_TOKEN, scopes: ["mcp:read:full"] };
 
 // Age 60 this year, whatever year the test runs in.
 const birthYear = new Date().getUTCFullYear() - 60;
@@ -66,13 +65,10 @@ describe("retirement MCP tools read the saved plan", () => {
     expect(collectToolOutputViolations(e)).toEqual([]);
   });
 
-  it("with no plan saved (retirementPlan null) both tools return null figures and the missing list", async () => {
+  it("with no plan saved (retirementPlan null) get_retirement_picture returns null figures and the missing list", async () => {
     h = await connectTestClient({ ...saver, retirementPlan: null }, { token: FULL });
-    for (const [tool, result] of [
-      ["get_retirement_picture", getRetirementPictureResult],
-      ["simulate_retirement", simulateRetirementResult],
-    ] as const) {
-      const e = await callResult(result, h, tool, {});
+    for (const tool of ["get_retirement_picture"] as const) {
+      const e = await callResult(getRetirementPictureResult, h, tool, {});
       expect(e.result.estimatedYearlyIncomeGbp, tool).toBeNull();
       expect(e.result.incomeFromStatePensionAgeGbp, tool).toBeNull();
       expect(e.result.retirementAge, tool).toBeNull();
@@ -125,34 +121,16 @@ describe("retirement MCP tools read the saved plan", () => {
     expect(rates?.value).toBe("2%, 2%, 2% a year before inflation; 2% inflation");
   });
 
-  it("simulate_retirement applies inputs on top of the saved plan", async () => {
-    h = await connectTestClient(saver, { token: FULL });
-    const e = await callResult(simulateRetirementResult, h, "simulate_retirement", {
-      retirementAge: 70,
-    });
+  it("get_retirement_picture reads a saved retirement age after State Pension age", async () => {
+    h = await connectTestClient(
+      { ...saver, retirementPlan: { ...saver.retirementPlan, retirementAge: 70 } },
+      { token: FULL },
+    );
+    const e = await callResult(getRetirementPictureResult, h, "get_retirement_picture", {});
     // Retiring at 70 (after State Pension age): 100,000 ÷ 10 = 10,000 + 11,000 = £21,000.
     expect(e.result.retirementAge).toBe(70);
     expect(e.result.incomeBeforeStatePensionAgeGbp).toBeNull();
     expect(e.result.estimatedYearlyIncomeGbp?.middle).toBe(21_000);
-    // The saved plan is unchanged: a read afterwards still uses 60.
-    const read = await callResult(getRetirementPictureResult, h, "get_retirement_picture", {});
-    expect(read.result.retirementAge).toBe(60);
-  });
-
-  it("simulate_retirement can take tax-free cash as one lump sum at retirement", async () => {
-    h = await connectTestClient(saver, { token: FULL });
-    const e = await callResult(simulateRetirementResult, h, "simulate_retirement", {
-      taxFreeLumpSumAtRetirement: true,
-    });
-    // Lump sum 25% x 100,000 = 25,000; 75,000 ÷ 20 = 3,750 a year, all taxed but under the
-    // allowance. From 67: 3,750 + 11,000 = 14,750; (14,750 - 12,570) x 20% = 436; 14,314.
-    expect(e.result.taxFreeLumpSumGbp?.middle).toBe(25_000);
-    expect(e.result.estimatedYearlyIncomeGbp?.middle).toBe(3750);
-    expect(e.result.incomeFromStatePensionAgeAfterTaxGbp?.middle).toBe(14_314);
-    expect(e.result.assumptions.withdrawalMethod).toBe("lumpSum");
-    // Saves nothing: a read afterwards uses UFPLS again.
-    const read = await callResult(getRetirementPictureResult, h, "get_retirement_picture", {});
-    expect(read.result.taxFreeLumpSumGbp).toBeNull();
   });
 
   it("leaves the State Pension out and asks for its age when none is saved", async () => {

@@ -18,10 +18,6 @@ export const MINIMAL_TOOL_ARGS: Readonly<Record<string, Record<string, unknown>>
   list_invoices: {},
   get_retirement_picture: {},
   get_profile_and_plan: {},
-  compare_mortgage_overpay_vs_invest: { monthlyAmountGbp: 300, expectedReturnPct: 5 },
-  simulate_debt_payoff: {},
-  project_net_worth: { expectedReturnPct: 5 },
-  simulate_retirement: { retirementAge: 67 },
   stage_import: {
     idempotencyKey: "minimal-key-0001",
     accounts: [{ ref: "acc1", name: "Everyday account", type: "Current" }],

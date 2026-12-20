@@ -60,12 +60,12 @@ describe("McpTokenService audit trail (BE-06)", () => {
     const { service, auditInsert } = buildTokenService();
     await service.createPatToken("u1", "Reader");
     await service.createPatToken("u1", "Stager", { allowStaging: true, expiryDays: 30 });
-    // Default mint: read and simulate, the 90-day default expiry, staging off.
+    // Default mint: read only, the 90-day default expiry, staging off.
     expect(auditInsert).toHaveBeenNthCalledWith(
       1,
       expect.objectContaining({
         metadata: {
-          scopes: ["mcp:read:anonymized", "mcp:simulate"],
+          scopes: ["mcp:read:anonymized"],
           expiryDays: 90,
           allowStaging: false,
         },
@@ -76,7 +76,7 @@ describe("McpTokenService audit trail (BE-06)", () => {
       2,
       expect.objectContaining({
         metadata: {
-          scopes: ["mcp:read:anonymized", "mcp:simulate", "write:stage"],
+          scopes: ["mcp:read:anonymized", "write:stage"],
           expiryDays: 30,
           allowStaging: true,
         },
@@ -87,9 +87,9 @@ describe("McpTokenService audit trail (BE-06)", () => {
   it("names each granted scope in the AI-access consent's version", async () => {
     const { service, consentInsert } = buildTokenService();
     await service.createPatToken("u1", "Reader");
-    // The consent records what was agreed to: the two default scopes, comma-separated.
+    // The consent records what was agreed to: the granted scopes, comma-separated.
     expect(consentInsert).toHaveBeenCalledWith(
-      expect.objectContaining({ version: "mcp:read:anonymized,mcp:simulate" }),
+      expect.objectContaining({ version: "mcp:read:anonymized" }),
     );
   });
 
@@ -219,12 +219,9 @@ describe("McpTokenService write:stage opt-in (E17 re-plan PR D)", () => {
     expect(WRITE_STAGE_SCOPE).toBe("write:stage");
   });
 
-  it("is off by default: read and simulate only", async () => {
+  it("is off by default: read only", async () => {
     const { service } = buildTokenService();
-    expect((await service.createPatToken("u1", "Reader")).scopes).toEqual([
-      "mcp:read:anonymized",
-      "mcp:simulate",
-    ]);
+    expect((await service.createPatToken("u1", "Reader")).scopes).toEqual(["mcp:read:anonymized"]);
     expect(
       (await service.createPatToken("u1", "Reader", { allowStaging: false })).scopes,
     ).not.toContain("write:stage");
@@ -233,9 +230,9 @@ describe("McpTokenService write:stage opt-in (E17 re-plan PR D)", () => {
   it("adds write:stage, and nothing else, when allowStaging is true", async () => {
     const { service, repo } = buildTokenService();
     const res = await service.createPatToken("u1", "Stager", { allowStaging: true });
-    expect(res.scopes).toEqual(["mcp:read:anonymized", "mcp:simulate", "write:stage"]);
+    expect(res.scopes).toEqual(["mcp:read:anonymized", "write:stage"]);
     expect(repo.save).toHaveBeenCalledWith(
-      expect.objectContaining({ scopes: ["mcp:read:anonymized", "mcp:simulate", "write:stage"] }),
+      expect.objectContaining({ scopes: ["mcp:read:anonymized", "write:stage"] }),
     );
   });
 

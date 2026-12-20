@@ -429,13 +429,13 @@ describe("toMcpInputToken", () => {
     const token = toMcpInputToken({
       userId: "user_real",
       tokenId: TOKEN_ID,
-      scopes: ["mcp:read:anonymized", "mcp:simulate"],
+      scopes: ["mcp:read:anonymized"],
       anonymizeInstitutions: true,
       type: "pat",
     });
     expect(token).toEqual({
       id: TOKEN_ID,
-      scopes: ["mcp:read:anonymized", "mcp:simulate"],
+      scopes: ["mcp:read:anonymized"],
       anonymizeInstitutions: true,
     });
     expect(JSON.stringify(token)).not.toContain("user_real");

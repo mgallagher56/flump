@@ -30,7 +30,7 @@ const renderPage = (path = "/features/ai-connection") =>
 const registeredToolNames = (): Array<string> => {
   const toolsDir = resolve(__dirname, "../../../../../packages/mcp/src/tools");
   const names: Array<string> = [];
-  for (const group of ["read", "simulate", "write"]) {
+  for (const group of ["read", "write"]) {
     for (const file of readdirSync(join(toolsDir, group))) {
       if (!file.endsWith(".ts") || file.endsWith(".test.ts")) {
         continue;
@@ -176,9 +176,9 @@ describe("Marketing AI connection page (E42 S2b)", () => {
     for (const tool of MCP_TOOLS) {
       expect(screen.getByTestId(`mcp-tool-${tool.name}`)).toBeDefined();
     }
-    const readOrCalculate = MCP_TOOLS.filter((t) => t.kind !== "stage").length;
+    const readTools = MCP_TOOLS.filter((t) => t.kind !== "stage").length;
     const staging = MCP_TOOLS.filter((t) => t.kind === "stage").length;
-    expect(screen.getByText(`${readOrCalculate} tools that read or calculate`)).toBeDefined();
+    expect(screen.getByText(`${readTools} tools that read`)).toBeDefined();
     expect(screen.getByText(`${staging} staging tools, off by default`)).toBeDefined();
   });
 

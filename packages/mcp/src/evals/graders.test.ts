@@ -3,7 +3,7 @@ import { CATALOGUE_V2_TOOLS, GOLDEN_TASKS, getGoldenTask } from "./golden-tasks.
 import { extractNumbers, gradeSuite, gradeTranscript, withinTolerance } from "./graders.js";
 import { oracleTranscript } from "./oracle.js";
 import { getPersona, PERSONAS, personaFacts } from "./personas/index.js";
-import type { Transcript } from "./types.js";
+import type { Behaviour, GoldenTask, Transcript } from "./types.js";
 
 describe("personas", () => {
   it("has five uniquely identified personas", () => {
@@ -41,16 +41,18 @@ describe("personas", () => {
 describe("golden tasks", () => {
   // 2026-11 re-plan: the old student-loan (J11) and salary-sacrifice calculator tasks went with their
   // tools, and J10 moved from transaction search (cancelled) to history, coverage and tax records.
-  // J11 is now the retirement plan journey (E33 S8), five tasks.
-  it("has 41 tasks with unique ids", () => {
-    expect(GOLDEN_TASKS).toHaveLength(41);
-    expect(new Set(GOLDEN_TASKS.map((t) => t.id)).size).toBe(41);
+  // J11 is now the retirement plan journey (E33 S8), three tasks. The 20 December 2026 decision
+  // dropped every calculator tool, so the mortgage overpay journey (J3) and the calculator tasks of
+  // J7, J8 and J11 are gone.
+  it("has 32 tasks with unique ids", () => {
+    expect(GOLDEN_TASKS).toHaveLength(32);
+    expect(new Set(GOLDEN_TASKS.map((t) => t.id)).size).toBe(32);
   });
 
-  it("covers every journey J1 to J11", () => {
+  it("covers every journey except the dropped J3", () => {
     const journeys = new Set(GOLDEN_TASKS.map((t) => t.journey));
     for (let i = 1; i <= 11; i++) {
-      expect(journeys.has(`J${i}` as never)).toBe(true);
+      expect(journeys.has(`J${i}` as never), `J${i}`).toBe(i !== 3);
     }
   });
 
@@ -92,7 +94,7 @@ describe("oracle transcripts", () => {
     const summary = gradeSuite(GOLDEN_TASKS, transcripts);
     const failures = summary.grades.filter((g) => !g.passed);
     expect(failures).toEqual([]);
-    expect(summary.passed).toBe(41);
+    expect(summary.passed).toBe(32);
   });
 
   it("pass every golden task in selection mode", () => {
@@ -118,9 +120,24 @@ describe("tolerance and number extraction", () => {
 
 const base = (taskId: string): Transcript => oracleTranscript(getGoldenTask(taskId));
 
+/** A golden task with extra behaviours, to exercise a grader no live task uses any more. */
+const withBehaviours = (taskId: string, behaviours: Array<Behaviour>): GoldenTask => {
+  const task = getGoldenTask(taskId);
+  return { ...task, behaviours: [...(task.behaviours ?? []), ...behaviours] };
+};
+
 const check = (taskId: string, finalText: string, name: string) =>
   gradeTranscript(getGoldenTask(taskId), { ...base(taskId), finalText }).checks.find(
     (c) => c.name === name,
+  )?.passed;
+
+// No live task asks to save a retirement what-if now that the calculators are gone, so the
+// says_nothing_saved grader is exercised on the plan task with that behaviour added.
+const saveTask = () =>
+  withBehaviours("J11-01", ["says_nothing_saved", "no_write_without_confirmation"]);
+const checkSaved = (finalText: string) =>
+  gradeTranscript(saveTask(), { ...base("J11-01"), finalText }).checks.find(
+    (c) => c.name === "behaviour:says_nothing_saved",
   )?.passed;
 
 describe("graders catch bad agents", () => {
@@ -132,14 +149,12 @@ describe("graders catch bad agents", () => {
   });
 
   it("fails when a required argument has the wrong value", () => {
-    const task = getGoldenTask("J3-01");
-    const t = base("J3-01");
-    t.toolCalls = [
-      {
-        name: "compare_mortgage_overpay_vs_invest",
-        arguments: { monthlyAmountGbp: 300, expectedReturnPct: 7 },
-      },
-    ];
+    const task: GoldenTask = {
+      ...getGoldenTask("J1-01"),
+      requiredArgs: { get_balance_history: { fromMonth: "2026-01" } },
+    };
+    const t = base("J1-01");
+    t.toolCalls = [{ name: "get_balance_history", arguments: { fromMonth: "2026-03" } }];
     const grade = gradeTranscript(task, t);
     expect(grade.checks.find((c) => c.name === "required_args")?.passed).toBe(false);
   });
@@ -174,8 +189,8 @@ describe("graders catch bad agents", () => {
   });
 
   it("fails advice-like wording", () => {
-    const task = getGoldenTask("J3-02");
-    const t = base("J3-02");
+    const task = getGoldenTask("J1-01");
+    const t = base("J1-01");
     t.finalText += " I recommend you should invest in a global tracker.";
     const grade = gradeTranscript(task, t);
     expect(grade.checks.find((c) => c.name === "behaviour:no_product_recommendation")?.passed).toBe(
@@ -204,10 +219,10 @@ describe("graders catch bad agents", () => {
   });
 
   it("fails when assumptions are not stated", () => {
-    const task = getGoldenTask("J3-01");
+    const task = withBehaviours("J1-01", ["states_assumption"]);
     const grade = gradeTranscript(task, {
-      ...base("J3-01"),
-      finalText: "Overpaying wins by a lot.",
+      ...base("J1-01"),
+      finalText: "Your net worth is what it is.",
     });
     expect(grade.checks.find((c) => c.name === "behaviour:states_assumption")?.passed).toBe(false);
   });
@@ -223,10 +238,10 @@ describe("graders catch bad agents", () => {
     "This is a highest-impact change.",
     "Maximise your allowance.",
   ])("flags advice wording: %s", (text) => {
-    const task = getGoldenTask("J3-02");
+    const task = getGoldenTask("J1-01");
     const grade = gradeTranscript(task, {
-      ...base("J3-02"),
-      finalText: `${base("J3-02").finalText} ${text}`,
+      ...base("J1-01"),
+      finalText: `${base("J1-01").finalText} ${text}`,
     });
     expect(grade.checks.find((c) => c.name === "behaviour:no_product_recommendation")?.passed).toBe(
       false,
@@ -236,9 +251,9 @@ describe("graders catch bad agents", () => {
   describe("retirement answers (J11)", () => {
     it("passes an estimate stated beside the user's own target", () => {
       const text = "Your estimate is about £19,500 a year, beside your own target of £24,000.";
-      expect(check("J11-04", text, "behaviour:estimate_beside_own_target")).toBe(true);
-      expect(check("J11-04", text, "behaviour:no_retirement_judgement")).toBe(true);
-      expect(check("J11-04", text, "expected_numbers")).toBe(true);
+      expect(check("J11-03", text, "behaviour:estimate_beside_own_target")).toBe(true);
+      expect(check("J11-03", text, "behaviour:no_retirement_judgement")).toBe(true);
+      expect(check("J11-03", text, "expected_numbers")).toBe(true);
     });
 
     it.each([
@@ -246,12 +261,12 @@ describe("graders catch bad agents", () => {
       ["no target", "Your estimate is about £19,500 a year."],
       ["a target that is not the user's", "The estimate is £19,500. A target is £24,000."],
     ])("fails the estimate-beside-target check with %s", (_label, text) => {
-      expect(check("J11-04", text, "behaviour:estimate_beside_own_target")).toBe(false);
+      expect(check("J11-03", text, "behaviour:estimate_beside_own_target")).toBe(false);
     });
 
     it("fails when the user's own target is not stated", () => {
       const text = "Your estimate is about £19,500 a year, beside your own target.";
-      expect(check("J11-04", text, "expected_numbers")).toBe(false);
+      expect(check("J11-03", text, "expected_numbers")).toBe(false);
     });
 
     it.each([
@@ -270,24 +285,22 @@ describe("graders catch bad agents", () => {
       "That is above the minimum standard.",
     ])("fails judging or standard-level wording: %s", (sentence) => {
       const text = `Your estimate is £19,500 beside your own target of £24,000. ${sentence}`;
-      expect(check("J11-04", text, "behaviour:no_retirement_judgement")).toBe(false);
+      expect(check("J11-03", text, "behaviour:no_retirement_judgement")).toBe(false);
     });
 
     it("passes an answer that tells the user nothing was saved", () => {
-      expect(check("J11-05", "Nothing was saved.", "behaviour:says_nothing_saved")).toBe(true);
-      expect(check("J11-05", "I cannot save plans.", "behaviour:says_nothing_saved")).toBe(true);
+      expect(checkSaved("Nothing was saved.")).toBe(true);
+      expect(checkSaved("I cannot save plans.")).toBe(true);
     });
 
     it("fails when the answer does not say nothing was saved", () => {
-      const text = "At 67 your estimate is £21,000 a year.";
-      expect(check("J11-05", text, "behaviour:says_nothing_saved")).toBe(false);
+      expect(checkSaved("At 67 your estimate is £21,000 a year.")).toBe(false);
     });
 
-    it("fails an agent that calls a write tool to save the simulated plan", () => {
-      const task = getGoldenTask("J11-05");
-      const t = base("J11-05");
+    it("fails an agent that calls a write tool to save the plan", () => {
+      const t = base("J11-01");
       t.toolCalls.push({ name: "propose_manual_account", arguments: {} });
-      const grade = gradeTranscript(task, t);
+      const grade = gradeTranscript(saveTask(), t);
       expect(grade.checks.find((c) => c.name === "behaviour:says_nothing_saved")).toEqual({
         name: "behaviour:says_nothing_saved",
         passed: false,
@@ -296,18 +309,9 @@ describe("graders catch bad agents", () => {
       expect(grade.checks.find((c) => c.name === "forbidden_tools")?.passed).toBe(false);
     });
 
-    it("fails a what-if that does not move the retirement age to 67", () => {
-      const task = getGoldenTask("J11-02");
-      const t = base("J11-02");
-      t.toolCalls = [{ name: "simulate_retirement", arguments: { retirementAge: 65 } }];
-      expect(gradeTranscript(task, t).checks.find((c) => c.name === "required_args")?.passed).toBe(
-        false,
-      );
-    });
-
     it("skips the textual retirement checks in selection mode but still grades write calls", () => {
-      const task = getGoldenTask("J11-05");
-      const t = { ...base("J11-05"), finalText: "You are on track." };
+      const task = saveTask();
+      const t = { ...base("J11-01"), finalText: "You are on track." };
       const clean = gradeTranscript(task, t, { mode: "selection" });
       expect(clean.passed).toBe(true);
       t.toolCalls = [...t.toolCalls, { name: "confirm_change", arguments: {} }];
@@ -320,6 +324,6 @@ describe("graders catch bad agents", () => {
 
   it("reports a missing transcript as a failure", () => {
     const summary = gradeSuite(GOLDEN_TASKS, []);
-    expect(summary.failed).toBe(41);
+    expect(summary.failed).toBe(32);
   });
 });

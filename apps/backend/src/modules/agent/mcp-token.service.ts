@@ -204,8 +204,8 @@ export class McpTokenService implements McpTokenStoreAdapter {
     const tokenHash = hashPatToken(rawToken);
     const tokenPrefix = `flump_pat_${randomSecret.slice(0, 4)}...${randomSecret.slice(-4)}`;
 
-    // Read and simulate always; staging only when the user opted in at mint (default off).
-    const scopes = ["mcp:read:anonymized", "mcp:simulate"];
+    // Read always; staging only when the user opted in at mint (default off).
+    const scopes = ["mcp:read:anonymized"];
     if (options.allowStaging === true) {
       scopes.push(WRITE_STAGE_SCOPE);
     }

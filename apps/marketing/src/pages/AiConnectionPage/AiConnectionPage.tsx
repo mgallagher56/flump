@@ -57,7 +57,7 @@ export const EXAMPLE_QUESTIONS = [
   "Which Income Tax band does my salary reach this tax year?",
 ] as const;
 
-const READ_AND_CALCULATE = MCP_TOOLS.filter((tool) => tool.kind !== "stage");
+const READ_ONLY = MCP_TOOLS.filter((tool) => tool.kind !== "stage");
 const STAGING = MCP_TOOLS.filter((tool) => tool.kind === "stage");
 
 const count = new Intl.NumberFormat("en-GB");
@@ -229,10 +229,10 @@ export const AiConnectionPage: FC = () => {
 
                 <div className={section()}>
                   <h3 className={techHeading()}>
-                    {count.format(READ_AND_CALCULATE.length)} tools that read or calculate
+                    {count.format(READ_ONLY.length)} tools that read
                   </h3>
                   <ul className={toolList()}>
-                    {READ_AND_CALCULATE.map((tool) => (
+                    {READ_ONLY.map((tool) => (
                       <li
                         className={toolItem()}
                         data-testid={`mcp-tool-${tool.name}`}

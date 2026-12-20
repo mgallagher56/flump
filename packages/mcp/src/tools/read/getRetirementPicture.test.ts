@@ -8,12 +8,11 @@ import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
 import { createFakeProvider } from "../../testing/fake-provider.js";
 import { emptyUser } from "../../testing/personas.js";
 import type { McpServerContext } from "../../types.js";
-import { simulateRetirementResult } from "../simulate/simulateRetirement.js";
 import { getRetirementPictureResult, runRetirementPlan } from "./getRetirementPicture.js";
 
 type Env = ResultEnvelope<typeof getRetirementPictureResult>;
 
-const FULL: VerifiedToken = { ...TEST_TOKEN, scopes: ["mcp:read:full", "mcp:simulate"] };
+const FULL: VerifiedToken = { ...TEST_TOKEN, scopes: ["mcp:read:full"] };
 
 // Age 60 this year, whatever year the test runs in.
 const birthYear = new Date().getUTCFullYear() - 60;
@@ -267,17 +266,14 @@ describe("income tax refused: a Scottish taxpayer in a year with no Scottish rat
     );
   });
 
-  it("both tools answer, with the notice in their notes", async () => {
+  it("get_retirement_picture answers, with the notice in its notes", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2027-06-01T12:00:00Z"));
     try {
       const h = await connectTestClient(scot, { token: FULL });
       try {
-        for (const [tool, result] of [
-          ["get_retirement_picture", getRetirementPictureResult],
-          ["simulate_retirement", simulateRetirementResult],
-        ] as const) {
-          const e = await callResult(result, h, tool, {});
+        for (const tool of ["get_retirement_picture"] as const) {
+          const e = await callResult(getRetirementPictureResult, h, tool, {});
           expect(e.result.notes, tool).toContain(SCOT_NOTICE);
           expect(e.result.estimatedYearlyIncomeAfterTaxGbp, tool).toBeNull();
           expect(e.result.estimatedYearlyIncomeGbp, tool).not.toBeNull();

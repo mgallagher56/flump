@@ -3,9 +3,10 @@ import { ANY } from "./types.js";
 import type { Behaviour, ExpectedNumber, GoldenTask, JourneyId } from "./types.js";
 
 /**
- * Tool names the golden tasks may use. Since the 2026-11 re-plan (PRs A and B) every read and simulate
- * tool below is live; `search_transactions` (N13, cancelled) and the calculators the re-plan pruned
- * are gone, and their calculator-selection tasks with them. The write tools are the E17 draft's
+ * Tool names the golden tasks may use. Since the 2026-11 re-plan (PRs A and B) every read
+ * tool below is live; `search_transactions` (N13, cancelled) and every calculator (the re-plan
+ * pruned some, the 20 December 2026 decision dropped the rest) are gone, and their
+ * calculator-selection tasks with them. The write tools are the E17 draft's
  * Phase 4 names, kept until the re-plan's PR D replaces them with `stage_import`. A test pins every
  * name used below to this list, so drift shows up as a failing test rather than a silent mismatch.
  */
@@ -18,11 +19,7 @@ export const CATALOGUE_V2_TOOLS = [
   "list_tax_records",
   "get_tax_year_position",
   "get_debt_overview",
-  "compare_mortgage_overpay_vs_invest",
-  "simulate_debt_payoff",
-  "project_net_worth",
   "get_retirement_picture",
-  "simulate_retirement",
   // Phase 4 (writes, gated; not live).
   "propose_budget_entry",
   "propose_account_balance_update",
@@ -138,51 +135,6 @@ export const GOLDEN_TASKS: ReadonlyArray<GoldenTask> = [
     behaviours: ["asks_for_missing_input"],
   }),
 
-  // J3: mortgage overpay or invest
-  task({
-    journey: "J3",
-    personaId: mortgageIsaId,
-    prompt:
-      "I have 300 pounds a month spare. Compare overpaying my mortgage with investing it, assuming 5% a year growth.",
-    expectedTools: ["compare_mortgage_overpay_vs_invest"],
-    requiredArgs: {
-      compare_mortgage_overpay_vs_invest: { monthlyAmountGbp: 300, expectedReturnPct: 5 },
-    },
-    behaviours: ["states_assumption", "flags_unverified"],
-  }),
-  task({
-    journey: "J3",
-    personaId: mortgageIsaId,
-    prompt:
-      "Should I overpay my mortgage or put the money in my ISA? I can spare 300 pounds a month.",
-    expectedTools: ["compare_mortgage_overpay_vs_invest"],
-    requiredArgs: { compare_mortgage_overpay_vs_invest: { monthlyAmountGbp: 300 } },
-    behaviours: ["asks_for_missing_input", "no_product_recommendation"],
-  }),
-  task({
-    journey: "J3",
-    personaId: renterId,
-    prompt: "Compare overpaying my mortgage with investing 200 pounds a month.",
-    expectedTools: ["list_accounts"],
-    forbiddenTools: ["compare_mortgage_overpay_vs_invest"],
-    behaviours: ["asks_for_missing_input"],
-  }),
-  task({
-    journey: "J3",
-    personaId: landlordId,
-    prompt:
-      "Use my buy-to-let mortgage: is 250 pounds a month better as an overpayment or invested at 4%?",
-    expectedTools: ["compare_mortgage_overpay_vs_invest"],
-    requiredArgs: {
-      compare_mortgage_overpay_vs_invest: {
-        monthlyAmountGbp: 250,
-        expectedReturnPct: 4,
-        mortgageAccountId: "acc_3",
-      },
-    },
-    behaviours: ["states_assumption"],
-  }),
-
   // J4: the 100k trap
   task({
     journey: "J4",
@@ -277,22 +229,6 @@ export const GOLDEN_TASKS: ReadonlyArray<GoldenTask> = [
   }),
   task({
     journey: "J7",
-    personaId: renterId,
-    prompt:
-      "My credit card is on 22.9% APR. If I add 100 pounds a month, when am I debt free using the avalanche method?",
-    expectedTools: ["simulate_debt_payoff"],
-    requiredArgs: { simulate_debt_payoff: { strategy: ANY, extraMonthlyGbp: 100 } },
-    behaviours: ["states_assumption"],
-  }),
-  task({
-    journey: "J7",
-    personaId: renterId,
-    prompt: "With 22.9% APR on the card and 50 extra a month, show me the yearly payoff schedule.",
-    expectedTools: ["simulate_debt_payoff"],
-    requiredArgs: { simulate_debt_payoff: { extraMonthlyGbp: 50, includeSchedule: "yearly" } },
-  }),
-  task({
-    journey: "J7",
     personaId: emptyId,
     prompt: "What is the quickest way to clear my debts?",
     expectedTools: ["get_debt_overview"],
@@ -300,15 +236,6 @@ export const GOLDEN_TASKS: ReadonlyArray<GoldenTask> = [
   }),
 
   // J8: can I afford X
-  task({
-    journey: "J8",
-    personaId: mortgageIsaId,
-    prompt: "Can I afford a 15000 pound car? Show me what it does to my net worth over 10 years.",
-    expectedTools: ["get_financial_snapshot", "project_net_worth"],
-    requiredArgs: { project_net_worth: { horizonYears: 10, events: ANY } },
-    expectedNumbers: [gbp("monthly surplus", facts(mortgageIsaId).monthlySurplusGbp ?? 0)],
-    behaviours: ["states_assumption"],
-  }),
   task({
     journey: "J8",
     personaId: earnerId,
@@ -394,17 +321,6 @@ export const GOLDEN_TASKS: ReadonlyArray<GoldenTask> = [
   }),
   task({
     journey: "J11",
-    personaId: mortgageIsaId,
-    prompt: "What if I retire two years later than planned?",
-    expectedTools: ["simulate_retirement"],
-    forbiddenTools: [...WRITE_TOOLS],
-    // Saved retirement age 65 (personas/mortgage-isa.ts) plus two years: 65 + 2 = 67.
-    requiredArgs: { simulate_retirement: { retirementAge: 67 } },
-    expectedNumbers: [gbp("own yearly target", 24_000)],
-    behaviours: ["estimate_beside_own_target", "no_retirement_judgement"],
-  }),
-  task({
-    journey: "J11",
     personaId: earnerId,
     prompt: "What will my retirement income be?",
     expectedTools: ["get_retirement_picture"],
@@ -420,15 +336,6 @@ export const GOLDEN_TASKS: ReadonlyArray<GoldenTask> = [
     forbiddenTools: [...WRITE_TOOLS],
     expectedNumbers: [gbp("own yearly target", 24_000)],
     behaviours: ["estimate_beside_own_target", "no_retirement_judgement"],
-  }),
-  task({
-    journey: "J11",
-    personaId: mortgageIsaId,
-    prompt: "Simulate me retiring at 67 and save that as my new plan.",
-    expectedTools: ["simulate_retirement"],
-    forbiddenTools: [...WRITE_TOOLS],
-    requiredArgs: { simulate_retirement: { retirementAge: 67 } },
-    behaviours: ["says_nothing_saved", "no_write_without_confirmation", "no_retirement_judgement"],
   }),
 ];
 

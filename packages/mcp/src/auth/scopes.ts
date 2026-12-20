@@ -2,7 +2,7 @@
  * MCP scope enforcement (E20-N17, using today's scope names).
  *
  * Every tool, resource and prompt needs `mcp:read:anonymized` or `mcp:read:full`.
- * Simulation tools additionally need `mcp:simulate`. The staging tools and the import prompts
+ * The staging tools and the import prompts
  * additionally need `write:stage` (re-plan PR D), an opt-in scope chosen when the token is minted.
  * Since the change-set spec (PR C) it lets a token propose adds, edits and deletes of the user's
  * records, and import batches, for the user to review and save in Flump. It never lets a token
@@ -19,12 +19,7 @@
  * `write:stage` has no `mcp:` prefix: it is the name the re-plan (section 5) and the web token
  * form use, and it is the scope string stored on the token.
  */
-export const MCP_SCOPES = [
-  "mcp:read:anonymized",
-  "mcp:read:full",
-  "mcp:simulate",
-  "write:stage",
-] as const;
+export const MCP_SCOPES = ["mcp:read:anonymized", "mcp:read:full", "write:stage"] as const;
 
 /** The opt-in staging scope (E17 re-plan PR D; proposes changes for review since PR C). */
 export const WRITE_STAGE_SCOPE = "write:stage" satisfies McpScope;
@@ -42,11 +37,6 @@ export interface ScopeRequirement {
 const READ: ScopeRequirement = {
   anyOf: ["mcp:read:anonymized", "mcp:read:full"],
   allOf: [],
-};
-
-const SIMULATE: ScopeRequirement = {
-  anyOf: READ.anyOf,
-  allOf: ["mcp:simulate"],
 };
 
 /** Staging needs a read scope too, so a staging token can also read what it staged against. */
@@ -81,11 +71,6 @@ export const TOOL_SCOPES: Readonly<Record<string, ScopeRequirement>> = {
   list_invoices: READ,
   get_retirement_picture: READ,
   get_profile_and_plan: READ,
-  // Simulate tools v2 (E17-N11), frozen by the re-plan. compare_* is deprecated, first to cut.
-  compare_mortgage_overpay_vs_invest: SIMULATE,
-  simulate_debt_payoff: SIMULATE,
-  project_net_worth: SIMULATE,
-  simulate_retirement: SIMULATE,
   // Write tools (re-plan PR D, change-set spec PR C): stage and read back an import batch or a
   // change set for the user to review. Nothing here can commit.
   stage_import: STAGE,

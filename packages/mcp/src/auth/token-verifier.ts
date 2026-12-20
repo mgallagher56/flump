@@ -117,7 +117,7 @@ export class TokenVerifier {
     if (this.devToken && token === this.devToken) {
       return {
         userId: this.devUserId,
-        scopes: ["mcp:read:anonymized", "mcp:simulate"],
+        scopes: ["mcp:read:anonymized"],
         anonymizeInstitutions: true,
         type: "dev",
       };
@@ -154,7 +154,7 @@ export class TokenVerifier {
         throw new AuthenticationError("This AI connection token has expired.");
       }
 
-      const scopes = filterKnownScopes(record.scopes ?? ["mcp:read:anonymized", "mcp:simulate"]);
+      const scopes = filterKnownScopes(record.scopes ?? ["mcp:read:anonymized"]);
 
       return {
         userId: record.userId,

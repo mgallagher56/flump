@@ -458,8 +458,8 @@ describe("stage_changes", () => {
   });
 
   it("refuses a kind whose read tool the host hides from this caller, staging nothing", async () => {
-    // As a host hiding retirement: every retirement tool, the plan's read included.
-    const hidden = new Set(["get_retirement_picture", "simulate_retirement"]);
+    // As a host hiding retirement: the retirement plan read.
+    const hidden = new Set(["get_retirement_picture"]);
     h = await connectTestClient(emptyUser, { isToolAvailable: (name) => !hidden.has(name) });
     const plan = { ref: "p1", kind: "retirement_plan", action: "edit", fields: {} };
     const res: unknown = await h.callJson("stage_changes", {

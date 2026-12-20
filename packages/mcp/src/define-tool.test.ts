@@ -355,7 +355,7 @@ describe("defineFlumpTool error contract", () => {
 describe("defineFlumpTool scopes and hooks", () => {
   it("denies a token without the required scope as INSUFFICIENT_SCOPE", async () => {
     const handler = vi.fn(() => ({ result: { items: [] } }));
-    const { call } = await connect(def({ handler }), { scopes: ["mcp:simulate"] });
+    const { call } = await connect(def({ handler }), { scopes: ["write:stage"] });
     const res = await call({ n: 0 });
     expect(res.isError).toBe(true);
     expect(JSON.parse(text(res)).error.code).toBe("INSUFFICIENT_SCOPE");
@@ -504,7 +504,7 @@ describe("defineFlumpTool error and audit details", () => {
   });
 
   it("gives a denied call a hint and marks it not retryable", async () => {
-    const { call } = await connect(def(), { scopes: ["mcp:simulate"] });
+    const { call } = await connect(def(), { scopes: ["write:stage"] });
     const body = JSON.parse(text(await call({ n: 0 }))).error;
     expect(body.code).toBe("INSUFFICIENT_SCOPE");
     expect(body.hint.length).toBeGreaterThan(0);

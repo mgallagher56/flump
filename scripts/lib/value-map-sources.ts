@@ -301,7 +301,7 @@ export function blankComments(file: string, source: string): string {
 /**
  * The names a file defines, from its syntax tree: function, class, variable, type, interface and
  * enum declarations (destructured names too), methods, properties and object keys, the names in an
- * `export { ... } from`, and every string literal (an AI tool's `name: "simulate_debt_payoff"`).
+ * `export { ... } from`, and every string literal (an AI tool's `name: "get_debt_overview"`).
  * A bare use or an import is not a definition, so a deleted function that is still imported is
  * not found.
  */

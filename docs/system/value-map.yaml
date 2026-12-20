@@ -279,12 +279,6 @@ surfaces:
     }
   - { id: mcp-read, name: AI read tools, kind: tool, path: packages/mcp/src/tools/read/index.ts }
   - {
-      id: mcp-simulate,
-      name: AI simulate tools,
-      kind: tool,
-      path: packages/mcp/src/tools/simulate/index.ts,
-    }
-  - {
       id: mcp-write,
       name: AI write tools (stage an import),
       kind: tool,
@@ -2682,7 +2676,6 @@ facts:
     readers:
       - { surface: retirement, path: packages/finance-engine/src/retirement-input.ts }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/getRetirementPicture.ts }
-      - { surface: mcp-simulate, path: packages/mcp/src/tools/simulate/simulateRetirement.ts }
       - {
           surface: mobile-retirement,
           path: apps/mobile/src/features/retirement/useRetirementData.ts,
@@ -2772,18 +2765,13 @@ facts:
           path: apps/backend/src/modules/finance/account-intake.service.ts,
         }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/common.ts }
-      - {
-          surface: mcp-simulate,
-          path: packages/mcp/src/tools/simulate/projectNetWorth.ts,
-          note: "starts from the picture net worth under the saved choices (AI-8 fixed)",
-        }
       - { surface: mobile-home, path: apps/mobile/src/features/home/useHomeData.ts }
       - { surface: mobile-accounts, path: apps/mobile/src/features/accounts/accountsModel.ts }
       - { surface: mobile-history, path: apps/mobile/src/features/accounts/accountsModel.ts }
     links: [L52]
     verdict: holds
     findings: [AI-8]
-    note: Every page, the mobile app and the AI tools honour the choices. AI-8 fixed, project_net_worth starts from the picture's net worth under the saved choices.
+    note: Every page, the mobile app and the AI tools honour the choices. AI-8 fixed, and the AI tools read the picture's net worth under the saved choices.
 
   - id: check-in-day
     name: Check-in day of the month
@@ -3604,18 +3592,11 @@ figures:
           path: packages/finance-engine/src/picture/selectors/debt-summary.ts,
           note: "the picture's debt summary; the Dashboard, get_debt_overview and the context pack read it",
         }
-      - {
-          function: simulate_debt_payoff,
-          status: duplicate,
-          path: packages/mcp/src/tools/simulate/simulateDebtPayoff.ts,
-          note: "drops debts with no rate and still gives a date",
-        }
     inputs: [account-balance, account-rate, account-monthly-amount, card-limit-and-zero-percent-end]
     shown_on:
       - { surface: dashboard, path: apps/web/app/routes/_index.tsx }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/getDebtOverview.ts }
       - { surface: debt, path: apps/web/app/containers/debt/DebtContainer.tsx }
-      - { surface: mcp-simulate, path: packages/mcp/src/tools/simulate/simulateDebtPayoff.ts }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
       - {
           surface: mobile-debt,
@@ -3635,12 +3616,6 @@ figures:
           function: deriveOnboardingSummary,
           status: duplicate,
           path: apps/web/app/features/onboarding/deriveOnboardingSummary.ts,
-        }
-      - {
-          function: "project_net_worth starting equity",
-          status: duplicate,
-          path: packages/mcp/src/tools/simulate/projectNetWorth.ts,
-          note: "all property less all mortgages, floored at 0",
         }
     inputs: [home-value, account-balance, ownership-share, property-kind]
     shown_on:
@@ -4187,11 +4162,6 @@ figures:
           path: packages/finance-engine/src/picture/selectors/pension-contribution.ts,
           note: "the Dashboard estimate, salary times the employee rate, moved into the engine unchanged",
         }
-      - {
-          function: "project_net_worth pension saving",
-          status: duplicate,
-          path: packages/mcp/src/tools/simulate/projectNetWorth.ts,
-        }
     inputs: [salary, pension-rates, account-monthly-amount]
     shown_on:
       - { surface: pension, path: apps/web/app/containers/pension/PensionContainer.tsx }
@@ -4241,7 +4211,6 @@ figures:
           path: apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.tsx,
         }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/getRetirementPicture.ts }
-      - { surface: mcp-simulate, path: packages/mcp/src/tools/simulate/simulateRetirement.ts }
       - {
           surface: household-retirement,
           path: apps/backend/src/modules/household/household-retirement-rows.ts,

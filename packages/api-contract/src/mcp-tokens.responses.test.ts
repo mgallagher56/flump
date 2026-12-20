@@ -18,7 +18,7 @@ const listed = {
   id: "0b6f4e1a-9c2d-4e3f-a1b2-c3d4e5f60718",
   name: "Claude Desktop",
   tokenPrefix: MASKED_PREFIX,
-  scopes: ["mcp:read:anonymized", "mcp:simulate"],
+  scopes: ["mcp:read:anonymized"],
   anonymizeInstitutions: true,
   expiresAt: "2027-02-11T10:00:00.000Z",
   lastUsedAt: null,

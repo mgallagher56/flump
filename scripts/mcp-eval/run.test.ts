@@ -58,9 +58,9 @@ describe("parseArgs", () => {
 });
 
 describe("runDry", () => {
-  test("oracle transcripts pass all 41 golden tasks", () => {
+  test("oracle transcripts pass all 32 golden tasks", () => {
     const summary = runDry(GOLDEN_TASKS);
-    expect(summary.total).toBe(41);
+    expect(summary.total).toBe(32);
     expect(summary.failed).toBe(0);
   });
 });
@@ -97,7 +97,7 @@ describe("runLive", () => {
     expect(calls).toHaveLength(1);
   });
 
-  test("sends the persona's saved retirement plan and offers both retirement tools", async () => {
+  test("sends the persona's saved retirement plan and offers the retirement tool", async () => {
     const bodies: Array<{ system: string; tools: Array<{ name: string }> }> = [];
     const fetchImpl = (async (_url: string, init: RequestInit) => {
       bodies.push(JSON.parse(String(init.body)));
@@ -113,7 +113,6 @@ describe("runLive", () => {
     );
     const names = bodies[0]?.tools.map((t) => t.name) ?? [];
     expect(names).toContain("get_retirement_picture");
-    expect(names).toContain("simulate_retirement");
   });
 
   test("stops at the cap without sending further requests", async () => {
@@ -166,7 +165,7 @@ describe("main", () => {
     const code = await main([], {}, { log: (m) => out.push(m) });
     expect(code).toBe(0);
     expect(out.join("\n")).toContain("dry run");
-    expect(out.join("\n")).toContain("41/41");
+    expect(out.join("\n")).toContain("32/32");
   });
 
   test("a bad cap exits non-zero", async () => {
