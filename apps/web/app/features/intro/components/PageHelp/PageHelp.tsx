@@ -7,12 +7,20 @@ import {
 import type { PageHelpKey } from "@flump/api-contract";
 import { Info } from "@flump/icons/web";
 import { Button, Dialog, Icon, IconButton } from "@repo/ui";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import type { FC } from "react";
+import { askFlagOn, isAskPage } from "~/features/ask/askClient";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { PAGE_HELP_VISUAL, pageHelpChip } from "../../introVisuals";
 import { IntroPicture } from "../IntroPicture/IntroPicture";
 import { IntroPoints } from "../IntroPoints/IntroPoints";
 import { pageHelpRecipe } from "./PageHelp.styles";
+
+// Loaded only when the help opens on a page with questions and the flag is on: AI questions are
+// off by default, so the pages' first load carries none of it.
+const AskSection = lazy(async () => ({
+  default: (await import("~/features/ask/components/AskSection/AskSection")).AskSection,
+}));
 
 export interface PageHelpProps {
   /** The page whose help this is (PAGE_HELP_KEYS). */
@@ -26,6 +34,7 @@ export interface PageHelpProps {
 export const PageHelp: FC<PageHelpProps> = ({ page }) => {
   const classes = pageHelpRecipe();
   const [open, setOpen] = useState(false);
+  const askOn = askFlagOn(useRolloutFeatures());
   const copy = PAGE_HELP_COPY[page];
   const visual = PAGE_HELP_VISUAL[page];
   // Only an area's example picture earns room; a page with none keeps one narrow column, its icon in
@@ -77,6 +86,13 @@ export const PageHelp: FC<PageHelpProps> = ({ page }) => {
               </Button>
             </div>
             <p className={classes.note}>{PAGE_HELP_NOTE}</p>
+            {/* In-app AI questions (design 19 Dec 2026): at the foot, only where the page has
+                preset questions and AI questions are open to this person. */}
+            {askOn && isAskPage(page) ? (
+              <Suspense fallback={null}>
+                <AskSection page={page} />
+              </Suspense>
+            ) : null}
           </div>
         </div>
       </Dialog>

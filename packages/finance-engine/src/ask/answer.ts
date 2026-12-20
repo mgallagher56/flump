@@ -128,8 +128,9 @@ function firstMatch(text: string, patterns: ReadonlyArray<RegExp>): string | nul
 
 /**
  * Whether an answer may be shown for this pack. Checks run in order and the first failure is the
- * reason: shape and size, slot references, numbers in the model's text, then the advice lexicon,
- * the judgement list and the question's own forbidden words, over the text with slots in place.
+ * reason: shape and size, slot references, numbers in the model's text, then the advice lexicon
+ * and the judgement list over the text with slots in place, then the question's own forbidden
+ * words over the model's own text.
  */
 export function checkAskAnswer(
   answer: AskAnswer,
@@ -185,17 +186,22 @@ export function checkAskAnswer(
   if (judgement !== null) {
     return { ok: false, reason: "judgement-words", detail: judgement };
   }
-  const own = firstMatch(text, ASK_QUESTIONS[pack.questionId].forbidden);
+  // The question's own words read the model's text only: a label the person typed, such as a
+  // category called "Debt", is their own word and is not refused.
+  const own = firstMatch(ownWords, ASK_QUESTIONS[pack.questionId].forbidden);
   if (own !== null) {
     return { ok: false, reason: "question-words", detail: own };
   }
   return { ok: true };
 }
 
-/** A shown piece: the model's text, or a slot with Flump's own value for the app to format. */
+/**
+ * A shown piece: the model's text, or a slot with Flump's own value for the app to format and the
+ * value the model was sent (`sent`), for "What was sent".
+ */
 export type AskShownPiece =
   | { text: string }
-  | { slot: string; kind: AskSlot["kind"]; value: number | string };
+  | { slot: string; kind: AskSlot["kind"]; value: number | string; sent: number | string };
 
 export type AskShownBlock =
   | { kind: "heading"; pieces: Array<AskShownPiece> }
@@ -220,7 +226,7 @@ export function fillAskAnswer(
     if (!slot) {
       throw new Error(`Unknown slot ${p.slot}`);
     }
-    return { slot: slot.id, kind: slot.kind, value: slot.value };
+    return { slot: slot.id, kind: slot.kind, value: slot.value, sent: slot.sent };
   };
   return answer.blocks.map((b) =>
     b.kind === "list"

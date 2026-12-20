@@ -1,3 +1,4 @@
+import { AskResponse } from "@flump/api-contract";
 import type { AskQuestionId, AskSavedAnswer } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import { figureKnown, figureUnknown } from "@flump/finance-engine";
@@ -7,7 +8,7 @@ import type {
   AskPicture,
   FigureWorking,
 } from "@flump/finance-engine";
-import type { TakeHome } from "@flump/finance-engine/budget";
+import type { BudgetTotals } from "@flump/finance-engine/budget";
 import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { caught } from "../../testing/caught";
@@ -31,50 +32,45 @@ const USER = "user_ask";
 const NOW = new Date("2026-12-19T12:00:00.000Z");
 
 /**
- * Take-home 2,134.56 a month; income tax 301.20 and National Insurance 98.70; no pension or
- * student loan. Pay before tax 2,134.56 + 301.20 + 98.70 = 2,534.46. Only the fields the pay pack
- * reads are set.
+ * A budget of 2,534.46 coming in, 399.90 going out (all Essential) and nothing saved, so
+ * 2,534.46 - 399.90 = 2,134.56 is left over. Only the fields the budget pack reads are set.
  */
 const NO_WORKING: FigureWorking = { kind: "formula", figureLabel: "", sentence: "" };
 
-function workedOut(takeHome: number): TakeHome {
-  const parts = { takeHome, incomeTax: 301.2, nationalInsurance: 98.7, pension: 0, studentLoan: 0 };
+function budgetTotals(surplus: number): BudgetTotals {
   return {
-    basis: "worked-out",
-    monthly: takeHome,
-    annual: takeHome * 12,
-    incomeTax: parts.incomeTax * 12,
-    nationalInsurance: parts.nationalInsurance * 12,
-    studentLoan: 0,
-    pension: 0,
-    taxYear: "2026/27",
-    region: "ENGLAND_NI_WALES",
-    monthlyParts: parts,
+    income: 2534.46,
+    essentials: 399.9,
+    savings: 0,
+    discretionary: 0,
+    outgoings: 399.9,
+    surplus,
+    debtPayments: 0,
+    hasIncome: true,
+    hasEssentials: true,
     workings: {
-      takeHome: NO_WORKING,
-      payBeforeTax: NO_WORKING,
-      secondCard: NO_WORKING,
-      thirdCard: NO_WORKING,
+      surplus: NO_WORKING,
+      shortfall: NO_WORKING,
+      income: NO_WORKING,
+      goingOut: NO_WORKING,
+      outgoings: NO_WORKING,
     },
   };
 }
 
-const PICTURE: AskPicture = {
-  budget: figureUnknown(["budget"]),
-  budgetRows: [],
-  estimatedTaxDue: figureUnknown(["untaxedIncomeRecords"]),
-  loanToValue: figureUnknown(["homeValue"]),
-  fixedRateEnds: [],
-  takeHome: figureKnown(workedOut(2134.56)),
-};
+const PICTURE: AskPicture = { budget: figureKnown(budgetTotals(2134.56)), budgetRows: [] };
 
-const SOURCES: AskPackSources = { picture: PICTURE, accounts: [] };
+const SOURCES: AskPackSources = { picture: PICTURE };
 
 const GOOD: AskSavedAnswer = {
   blocks: [
     {
       kind: "paragraph",
-      pieces: [{ text: "Your take-home pay is " }, { slot: "take_home" }, { text: " each month." }],
+      pieces: [
+        { text: "After everything goes out, " },
+        { slot: "left_over" },
+        { text: " is left." },
+      ],
     },
   ],
 };
@@ -264,7 +260,7 @@ function service(overrides: { model?: AskModelClient | null; sources?: AskPackSo
   );
 }
 
-const ask = (questionId: AskQuestionId = "pay-explained") =>
+const ask = (questionId: AskQuestionId = "budget-improve") =>
   service().ask(USER, { questionId }, NOW);
 
 beforeEach(() => {
@@ -281,15 +277,15 @@ describe("AskService.ask", () => {
     const res = await ask();
     expect(res).toEqual({
       status: "answer",
-      questionId: "pay-explained",
+      questionId: "budget-improve",
       blocks: [
         {
           kind: "paragraph",
           pieces: [
-            { text: "Your take-home pay is " },
-            // The exact figure, not the 2,130 the model was sent.
-            { slot: "take_home", kind: "money", value: 2134.56 },
-            { text: " each month." },
+            { text: "After everything goes out, " },
+            // The exact figure to show, and the 2,130 the model was sent, for "What was sent".
+            { slot: "left_over", kind: "money", value: 2134.56, sent: 2130 },
+            { text: " is left." },
           ],
         },
       ],
@@ -297,11 +293,11 @@ describe("AskService.ask", () => {
       // 3 a month, this one used: 2 left.
       remaining: 2,
     });
-    // The model saw rounded figures only: take-home to the nearest 10 (2,134.56 to 2,130) and pay
-    // before tax 2,534.46 to 2,530.
+    // The model saw rounded figures only: left over to the nearest 10 (2,134.56 to 2,130) and
+    // income 2,534.46 to 2,530.
     const sent = model.answer.mock.calls[0]?.[0];
-    expect(sent?.slots.take_home).toEqual({ kind: "money", value: 2130 });
-    expect(sent?.slots.pay_before_tax).toEqual({ kind: "money", value: 2530 });
+    expect(sent?.slots.left_over).toEqual({ kind: "money", value: 2130 });
+    expect(sent?.slots.income).toEqual({ kind: "money", value: 2530 });
     expect(store.rows.map((r) => r.result)).toEqual([
       {
         outcome: "shown",
@@ -323,24 +319,42 @@ describe("AskService.ask", () => {
     expect(store.rows).toHaveLength(1);
   });
 
+  it("sends each slot's sent value with the answer, fresh or saved, as the contract reads it", async () => {
+    for (const res of [await ask(), await ask()]) {
+      const parsed = AskResponse.parse(res);
+      if (parsed.status !== "answer") {
+        throw new Error("expected an answer");
+      }
+      const slots = parsed.blocks.flatMap((b) => (b.kind === "list" ? b.items.flat() : b.pieces));
+      expect(slots.filter((p) => "slot" in p)).toEqual([
+        { slot: "left_over", kind: "money", value: 2134.56, sent: 2130 },
+      ]);
+    }
+  });
+
   it("asks again when the rounded figures change", async () => {
     await ask();
     const changed: AskPackSources = {
       ...SOURCES,
       // 2,234.56 sends as 2,230, not 2,130: a different pack.
-      picture: { ...PICTURE, takeHome: figureKnown(workedOut(2234.56)) },
+      picture: { ...PICTURE, budget: figureKnown(budgetTotals(2234.56)) },
     };
-    const res = await service({ sources: changed }).ask(USER, { questionId: "pay-explained" }, NOW);
+    const res = await service({ sources: changed }).ask(
+      USER,
+      { questionId: "budget-improve" },
+      NOW,
+    );
     expect(res).toMatchObject({ status: "answer", saved: false, remaining: 1 });
     expect(model.answer).toHaveBeenCalledTimes(2);
   });
 
   it("stops at missing figures without calling the model or counting", async () => {
-    const res = await ask("tax-estimate");
+    const none: AskPackSources = { picture: { budget: figureUnknown(["budget"]), budgetRows: [] } };
+    const res = await service({ sources: none }).ask(USER, { questionId: "budget-keep-to" }, NOW);
     expect(res).toEqual({
       status: "missing",
-      questionId: "tax-estimate",
-      missing: ["untaxedIncomeRecords"],
+      questionId: "budget-keep-to",
+      missing: ["budget"],
       notice: null,
     });
     expect(model.answer).not.toHaveBeenCalled();
@@ -354,7 +368,7 @@ describe("AskService.ask", () => {
     const res = await ask();
     expect(res).toEqual({
       status: "limit_reached",
-      questionId: "pay-explained",
+      questionId: "budget-improve",
       resetsOn: "2027-01-01",
     });
     expect(model.answer).toHaveBeenCalledTimes(1);
@@ -368,7 +382,7 @@ describe("AskService.ask", () => {
     }
     expect(await ask()).toEqual({
       status: "fallback",
-      questionId: "pay-explained",
+      questionId: "budget-improve",
       reason: "limit",
     });
     expect(model.answer).toHaveBeenCalledTimes(10);
@@ -385,7 +399,7 @@ describe("AskService.ask", () => {
     store.otherSpend = 5_000_000 - 62_972 - BOTH_COST + 1;
     expect(await ask()).toEqual({
       status: "fallback",
-      questionId: "pay-explained",
+      questionId: "budget-improve",
       reason: "busy",
     });
     expect(model.answer).toHaveBeenCalledTimes(1);
@@ -400,7 +414,7 @@ describe("AskService.ask", () => {
     const first = ask();
     await vi.waitFor(() => expect(model.answer).toHaveBeenCalledTimes(1));
     store.optedIn.add("user_other");
-    const second = await service().ask("user_other", { questionId: "pay-explained" }, NOW);
+    const second = await service().ask("user_other", { questionId: "budget-improve" }, NOW);
     expect(second).toMatchObject({ status: "fallback", reason: "busy" });
     held.release();
     expect((await first).status).toBe("answer");
@@ -414,7 +428,7 @@ describe("AskService.ask", () => {
     });
     expect(await ask()).toEqual({
       status: "fallback",
-      questionId: "pay-explained",
+      questionId: "budget-improve",
       reason: "refused",
     });
     expect(store.rows[0]?.result).toMatchObject({ outcome: "refused", reason: "refusal" });
@@ -529,7 +543,7 @@ describe("AskService.ask", () => {
     store.failFinishes = 1;
     expect(await ask()).toEqual({
       status: "fallback",
-      questionId: "pay-explained",
+      questionId: "budget-improve",
       reason: "error",
     });
     // The second try, without the answer, settled it at what both calls cost.
@@ -601,9 +615,9 @@ describe("AskService.ask", () => {
     await ask();
     const changed: AskPackSources = {
       ...SOURCES,
-      picture: { ...PICTURE, takeHome: figureKnown(workedOut(2234.56)) },
+      picture: { ...PICTURE, budget: figureKnown(budgetTotals(2234.56)) },
     };
-    await service({ sources: changed }).ask(USER, { questionId: "pay-explained" }, NOW);
+    await service({ sources: changed }).ask(USER, { questionId: "budget-improve" }, NOW);
     expect(store.answers.size).toBe(1);
   });
 
@@ -619,9 +633,9 @@ describe("AskService.ask", () => {
     if (!forModel) {
       throw new Error("expected a pack");
     }
-    expect(key).toBe(`${USER}|pay-explained|${askFiguresHash(forModel)}`);
+    expect(key).toBe(`${USER}|budget-improve|${askFiguresHash(forModel)}`);
     store.answers.set(
-      `${USER}|pay-explained|${askFiguresHash(forModel, "an older writer")}`,
+      `${USER}|budget-improve|${askFiguresHash(forModel, "an older writer")}`,
       answer,
     );
     expect(await ask()).toMatchObject({ status: "answer", saved: false });
@@ -640,29 +654,35 @@ describe("AskService.ask", () => {
     const flagOff = await caught(ask(), NotFoundException);
     expect(flagOff.getResponse()).toMatchObject({ code: "feature_disabled" });
     off.clear();
-    off.add("pay");
+    // Both questions need the budget area on.
+    off.add("budget");
     expect((await caught(ask(), NotFoundException)).getStatus()).toBe(404);
-    // Another question whose area is on still works.
-    expect((await ask("tax-estimate")).status).toBe("missing");
+    expect((await caught(ask("budget-keep-to"), NotFoundException)).getStatus()).toBe(404);
+    off.clear();
+    expect((await ask("budget-keep-to")).status).toBe("answer");
   });
 
   it("refuses a body with figures in it or an unknown question with 400", async () => {
-    for (const body of [{ questionId: "pay-explained", takeHome: 1 }, { questionId: "nope" }, {}]) {
+    for (const body of [
+      { questionId: "budget-improve", leftOver: 1 },
+      { questionId: "nope" },
+      {},
+    ]) {
       const error = await caught(service().ask(USER, body, NOW), BadRequestException);
       expect(error.getResponse()).toMatchObject({ code: "validation_failed" });
     }
   });
 
   it("answers fallback error without a model client", async () => {
-    const res = await service({ model: null }).ask(USER, { questionId: "pay-explained" }, NOW);
-    expect(res).toEqual({ status: "fallback", questionId: "pay-explained", reason: "error" });
+    const res = await service({ model: null }).ask(USER, { questionId: "budget-improve" }, NOW);
+    expect(res).toEqual({ status: "fallback", questionId: "budget-improve", reason: "error" });
   });
 });
 
 describe("askFiguresHash", () => {
   const pack: AskModelPack = {
-    question: "pay-explained",
-    slots: { take_home: { kind: "money", value: 2130 } },
+    question: "budget-improve",
+    slots: { left_over: { kind: "money", value: 2130 } },
     flags: {},
   };
 
@@ -676,7 +696,7 @@ describe("askFiguresHash", () => {
     expect(askFiguresHash(pack)).toBe(askFiguresHash(pack, ASK_ANSWER_WRITER));
     expect(askFiguresHash(pack, "version 2")).not.toBe(askFiguresHash(pack, "version 1"));
     expect(
-      askFiguresHash({ ...pack, slots: { take_home: { kind: "money", value: 2140 } } }),
+      askFiguresHash({ ...pack, slots: { left_over: { kind: "money", value: 2140 } } }),
     ).not.toBe(askFiguresHash(pack));
     expect(askFiguresHash(pack)).toMatch(/^[0-9a-f]{64}$/);
   });

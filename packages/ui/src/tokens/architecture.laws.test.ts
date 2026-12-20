@@ -48,6 +48,10 @@ const INTRO_FEATURES_DIR = path.resolve(
   __dirname,
   "../../../../apps/web/app/features/intro/components",
 );
+const ASK_FEATURES_DIR = path.resolve(
+  __dirname,
+  "../../../../apps/web/app/features/ask/components",
+);
 const TEMPLATES_DIR = path.join(UI_SRC, "templates");
 const MARKETING_COMPONENTS_DIR = path.resolve(
   __dirname,
@@ -375,6 +379,14 @@ describe("Architecture & Design System Laws", () => {
       expect(introComponents.length).toBeGreaterThanOrEqual(6);
       for (const comp of introComponents) {
         verifyColocatedStructure(INTRO_FEATURES_DIR, comp);
+      }
+    });
+
+    it("enforces colocated structure for features/ask components (in-app AI questions)", () => {
+      const askComponents = getSubdirectories(ASK_FEATURES_DIR);
+      expect(askComponents.length).toBeGreaterThanOrEqual(2);
+      for (const comp of askComponents) {
+        verifyColocatedStructure(ASK_FEATURES_DIR, comp);
       }
     });
 

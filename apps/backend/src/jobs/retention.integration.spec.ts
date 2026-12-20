@@ -120,7 +120,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         );
         await ds.query(
           `INSERT INTO ask_usage (user_id, question, month, outcome, created_at)
-         VALUES ($1, 'pay-explained', '2025-11', 'shown', ${ago(age)})`,
+         VALUES ($1, 'budget-improve', '2025-11', 'shown', ${ago(age)})`,
           [OWNER_ID],
         );
       }
@@ -128,7 +128,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       for (const age of ["5 minutes 1 second", "4 minutes 59 seconds"]) {
         await ds.query(
           `INSERT INTO ask_usage (user_id, question, month, outcome, cost_micro_usd, created_at)
-         VALUES ($1, 'tax-estimate', '2026-11', 'pending', 62972, ${ago(age)})`,
+         VALUES ($1, 'budget-keep-to', '2026-11', 'pending', 62972, ${ago(age)})`,
           [OWNER_ID],
         );
       }
@@ -424,7 +424,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(
         await ds.query(
           `SELECT outcome, reason, cost_micro_usd FROM ask_usage
-           WHERE question = 'tax-estimate' ORDER BY created_at`,
+           WHERE question = 'budget-keep-to' ORDER BY created_at`,
         ),
       ).toEqual([
         { outcome: "fallback", reason: "stale", cost_micro_usd: 62_972 },

@@ -7,6 +7,7 @@ export {
   BACKEND_ERROR_KINDS,
   BackendError,
   type BackendErrorKind,
+  isAreaClosed,
   kindFromStatus,
 } from "@flump/api-client";
 

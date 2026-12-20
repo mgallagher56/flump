@@ -7,7 +7,7 @@ type Ready = Extract<AskFigurePack, { status: "ready" }>;
 
 const BUDGET: Ready = {
   status: "ready",
-  questionId: "budget-look-over",
+  questionId: "budget-improve",
   slots: [
     { id: "left_over", kind: "money", value: 1742.5, sent: 1740 },
     { id: "line_1", kind: "label", value: "Gym", sent: "Lifestyle 2" },
@@ -16,12 +16,7 @@ const BUDGET: Ready = {
   flags: { short: false },
 };
 
-const MORTGAGE: Ready = {
-  status: "ready",
-  questionId: "mortgage-fix-end",
-  slots: [{ id: "loan_to_value", kind: "percent", value: 74.6, sent: 75 }],
-  flags: {},
-};
+const KEEP_TO: Ready = { ...BUDGET, questionId: "budget-keep-to" };
 
 function para(...pieces: Array<AskAnswerPiece>): AskAnswer {
   return { blocks: [{ kind: "paragraph", pieces }] };
@@ -92,7 +87,7 @@ describe("checkAskAnswer", () => {
     expect(checkAskAnswer(para({ text: "It sh\u200bould go." }), BUDGET)).toMatchObject({
       reason: "judgement-words",
     });
-    expect(checkAskAnswer(para({ text: "Spend  less there." }), BUDGET)).toMatchObject({
+    expect(checkAskAnswer(para({ text: "Stop  paying for it." }), BUDGET)).toMatchObject({
       reason: "question-words",
     });
     // A full-width digit folds to an ordinary one.
@@ -150,21 +145,73 @@ describe("checkAskAnswer", () => {
     ).toEqual({ ok: false, reason: "judgement-words", detail: "too much" });
   });
 
-  it("refuses the question's own forbidden words, and only on that question", () => {
-    const cut = para({ text: "You could cut " }, { slot: "line_1" });
-    expect(checkAskAnswer(cut, BUDGET)).toEqual({
+  it.each([BUDGET, KEEP_TO])("refuses the ideas words on $questionId", (pack) => {
+    const pension = para({ text: "You could pay more into a pension than " }, { slot: "line_1" });
+    expect(checkAskAnswer(pension, pack)).toEqual({
       ok: false,
       reason: "question-words",
-      detail: "cut",
+      detail: "pension",
     });
-    const remortgage = para({ text: "Many people remortgage at " }, { slot: "loan_to_value" });
-    expect(checkAskAnswer(remortgage, MORTGAGE)).toMatchObject({
+    expect(checkAskAnswer(para({ text: "Most people do this." }), pack)).toEqual({
       ok: false,
       reason: "question-words",
+      detail: "Most people",
     });
-    // "cut" is a budget word only: a mortgage answer is not refused for it.
-    expect(checkAskAnswer(para({ text: "Rates are cut by lenders." }), MORTGAGE)).toEqual({
+    // Word boundaries: "funds" is refused, "refund" is not.
+    expect(checkAskAnswer(para({ text: "Move some funds." }), pack)).toEqual({
+      ok: false,
+      reason: "question-words",
+      detail: "funds",
+    });
+    expect(checkAskAnswer(para({ text: "You could check for a refund." }), pack)).toEqual({
       ok: true,
+    });
+  });
+
+  it("allows the ideas framing and the words the old budget question refused", () => {
+    const idea = para(
+      { text: "You could set your own limit for " },
+      { slot: "line_1" },
+      { text: ". One option is to cut or trim a regular payment, and spend less there." },
+    );
+    expect(checkAskAnswer(idea, BUDGET)).toEqual({ ok: true });
+  });
+
+  it("reads the ideas words on the model's own text only, never on a slot's sent value", () => {
+    // Packs never send a debt-like line or a typed name, so this slot is made by hand: its sent
+    // value holds "Loans", an ideas word that is in neither the advice nor the judgement list.
+    const LOANS_SLOT: Ready = {
+      ...BUDGET,
+      slots: [{ id: "category_1", kind: "label", value: "Loans", sent: "Loans" }],
+    };
+    expect(
+      checkAskAnswer(
+        para({ text: "It may be worth looking at " }, { slot: "category_1" }),
+        LOANS_SLOT,
+      ),
+    ).toEqual({ ok: true });
+    // The same word written by the model is refused.
+    expect(
+      checkAskAnswer(para({ text: "Loans sit in " }, { slot: "category_1" }), LOANS_SLOT),
+    ).toEqual({ ok: false, reason: "question-words", detail: "Loans" });
+  });
+
+  it.each([
+    "You could set a weekly allowance for ",
+    "One benefit of tracking is seeing ",
+    "You could start a holiday fund beside ",
+    "A line of interest is ",
+    "Council\u00a0tax is a bill, like ",
+    "Your council  tax sits apart from ",
+  ])("passes the everyday wording %j", (text) => {
+    expect(checkAskAnswer(para({ text }, { slot: "line_1" }), BUDGET)).toEqual({ ok: true });
+  });
+
+  it("refuses a number before any fenced word: zero per cent interest never reaches the word list", () => {
+    expect(checkAskAnswer(para({ text: "A 0% interest deal." }), BUDGET)).toEqual({
+      ok: false,
+      reason: "number-in-text",
+      detail: "0",
     });
   });
 
@@ -290,17 +337,17 @@ describe("checkAskAnswer", () => {
 });
 
 describe("fillAskAnswer", () => {
-  it("puts Flump's exact figure and the person's own line name in each slot", () => {
+  it("puts Flump's exact figure and the person's own line name in each slot, with what was sent", () => {
     expect(fillAskAnswer(GOOD, BUDGET)).toEqual([
       {
         kind: "paragraph",
         pieces: [
           { text: "After everything goes out, " },
-          { slot: "left_over", kind: "money", value: 1742.5 },
+          { slot: "left_over", kind: "money", value: 1742.5, sent: 1740 },
           { text: " is left each month. The largest line not marked Essential is " },
-          { slot: "line_1", kind: "label", value: "Gym" },
+          { slot: "line_1", kind: "label", value: "Gym", sent: "Lifestyle 2" },
           { text: " at " },
-          { slot: "line_1_monthly", kind: "money", value: 42 },
+          { slot: "line_1_monthly", kind: "money", value: 42, sent: 40 },
           { text: "." },
         ],
       },
@@ -314,7 +361,12 @@ describe("fillAskAnswer", () => {
     expect(fillAskAnswer(list, BUDGET)).toEqual([
       {
         kind: "list",
-        items: [[{ slot: "line_1", kind: "label", value: "Gym" }, { text: " a month" }]],
+        items: [
+          [
+            { slot: "line_1", kind: "label", value: "Gym", sent: "Lifestyle 2" },
+            { text: " a month" },
+          ],
+        ],
       },
     ]);
   });

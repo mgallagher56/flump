@@ -42,6 +42,8 @@ export interface ProxyRule {
   pattern: string;
   /** Query parameters this route forwards on GET. Default: the paging parameters. */
   query?: Readonly<Record<string, QueryCheck>>;
+  /** How long the proxy waits for the backend, when longer than the default. */
+  timeoutMs?: number;
 }
 
 /**
@@ -74,12 +76,19 @@ export const API_ALLOW_LIST: ReadonlyArray<ProxyRule> = [
   // Imports (E17): the review page's preview, commit and revert (the list and the batch load in
   // loaders, server-side). The backend answers 404 to a user the imports rollout does not include.
   { methods: ["POST"], pattern: `/imports/${UUID}/(preview|commit|revert)` },
+  // In-app AI questions (page help): ask one preset question, read the allowance, turn answers on
+  // or off. An answer can take the backend's model budget (30 seconds) and its wait for a second
+  // click, so the proxy waits longer for it.
+  { methods: ["POST"], pattern: "/ask", timeoutMs: 40_000 },
+  { methods: ["GET"], pattern: "/ask/status" },
+  { methods: ["PUT"], pattern: "/me/ask-consent" },
 ];
 
 const COMPILED = API_ALLOW_LIST.map((rule) => ({
   methods: rule.methods,
   regex: new RegExp(`^${rule.pattern}$`),
   query: rule.query ?? PAGE_QUERY,
+  timeoutMs: rule.timeoutMs,
 }));
 
 export const MAX_BODY_BYTES = 64 * 1024;
@@ -229,13 +238,14 @@ export async function handleApiProxy(
   const method = request.method.toUpperCase();
   const now = deps.now ?? Date.now;
   const doFetch = deps.fetchImpl ?? fetch;
-  const timeoutMs = deps.timeoutMs ?? PROXY_TIMEOUT_MS;
 
   // 1. Path: normalise, then allow-list. Anything else is a 404 (also before any auth work).
   const path = normaliseApiPath(new URL(request.url).pathname);
-  if (path === null || !matchAllowList(method, path)) {
+  const rule = path === null ? undefined : findRule(method, path);
+  if (path === null || rule === undefined) {
     return json(404, {});
   }
+  const timeoutMs = deps.timeoutMs ?? rule.timeoutMs ?? PROXY_TIMEOUT_MS;
   const endpoint = path;
 
   // 2. CSRF: custom header always, same-origin Origin on writes (and on any request that sends one).

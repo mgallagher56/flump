@@ -1,7 +1,27 @@
 import { PAGE_HELP_KEYS } from "@flump/api-contract";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vite-plus/test";
+import type { ReactNode } from "react";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { PageHelp } from "./PageHelp";
+
+const askStatus = vi.fn(async () => ({
+  enabled: true,
+  optedIn: true,
+  used: 0,
+  limit: 3,
+  resetsOn: "2027-01-01",
+}));
+vi.mock("~/features/ask/askClient", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/features/ask/askClient")>()),
+  askClient: { status: () => askStatus(), ask: vi.fn(), setConsent: vi.fn() },
+}));
+
+const withAsk = (children: ReactNode) => (
+  <RolloutFeaturesContext.Provider value={["ask", "budget", "selfAssessment"]}>
+    {children}
+  </RolloutFeaturesContext.Provider>
+);
 
 describe("<PageHelp />", () => {
   it("opens the page's help from the button, and Close closes it", () => {
@@ -42,6 +62,28 @@ describe("<PageHelp />", () => {
       fireEvent.click(screen.getByTestId("page-help-button"));
       expect(screen.getByRole("dialog").id).toBe(`page-help-${page}`);
       unmount();
+    }
+  });
+
+  it("ends with Ask about this page where the page has questions and AI questions are open", async () => {
+    const { unmount } = render(withAsk(<PageHelp page="budget" />));
+    fireEvent.click(screen.getByTestId("page-help-button"));
+    const section = await screen.findByRole("region", { name: "Ask about this page" });
+    expect(section.textContent).toContain("How can I improve my budget?");
+    // At the foot: after the help's note.
+    expect(screen.getByRole("dialog").lastElementChild?.textContent).toContain(
+      "How could I make my budget easier to keep to?",
+    );
+    unmount();
+    // Pages with no ideas question, including those that had an explanation question before
+    // 20 December 2026 (tax, mortgage, home, pay), show no section.
+    for (const page of ["debt", "tax", "mortgage", "home", "pay"] as const) {
+      askStatus.mockClear();
+      const other = render(withAsk(<PageHelp page={page} />));
+      fireEvent.click(screen.getByTestId("page-help-button"));
+      expect(screen.queryByTestId("ask-section")).toBeNull();
+      expect(askStatus).not.toHaveBeenCalled();
+      other.unmount();
     }
   });
 });

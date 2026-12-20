@@ -5626,13 +5626,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "questionId": {
-                    "enum": [
-                      "budget-look-over",
-                      "tax-estimate",
-                      "mortgage-fix-end",
-                      "home-month-change",
-                      "pay-explained"
-                    ],
+                    "enum": ["budget-improve", "budget-keep-to"],
                     "type": "string"
                   }
                 },
@@ -5682,6 +5676,10 @@
                                               "enum": ["money", "percent", "months", "label"],
                                               "type": "string"
                                             },
+                                            "sent": {
+                                              "default": null,
+                                              "type": ["number", "string", "null"]
+                                            },
                                             "slot": {
                                               "type": "string"
                                             },
@@ -5689,7 +5687,7 @@
                                               "type": ["number", "string"]
                                             }
                                           },
-                                          "required": ["slot", "kind", "value"],
+                                          "required": ["slot", "kind", "value", "sent"],
                                           "type": "object"
                                         }
                                       ]
@@ -5727,6 +5725,10 @@
                                               "enum": ["money", "percent", "months", "label"],
                                               "type": "string"
                                             },
+                                            "sent": {
+                                              "default": null,
+                                              "type": ["number", "string", "null"]
+                                            },
                                             "slot": {
                                               "type": "string"
                                             },
@@ -5734,7 +5736,7 @@
                                               "type": ["number", "string"]
                                             }
                                           },
-                                          "required": ["slot", "kind", "value"],
+                                          "required": ["slot", "kind", "value", "sent"],
                                           "type": "object"
                                         }
                                       ]
@@ -5769,6 +5771,10 @@
                                                 "enum": ["money", "percent", "months", "label"],
                                                 "type": "string"
                                               },
+                                              "sent": {
+                                                "default": null,
+                                                "type": ["number", "string", "null"]
+                                              },
                                               "slot": {
                                                 "type": "string"
                                               },
@@ -5776,7 +5782,7 @@
                                                 "type": ["number", "string"]
                                               }
                                             },
-                                            "required": ["slot", "kind", "value"],
+                                            "required": ["slot", "kind", "value", "sent"],
                                             "type": "object"
                                           }
                                         ]
@@ -5798,13 +5804,7 @@
                           "type": "array"
                         },
                         "questionId": {
-                          "enum": [
-                            "budget-look-over",
-                            "tax-estimate",
-                            "mortgage-fix-end",
-                            "home-month-change",
-                            "pay-explained"
-                          ],
+                          "enum": ["budget-improve", "budget-keep-to"],
                           "type": "string"
                         },
                         "remaining": {
@@ -5836,13 +5836,7 @@
                           "type": ["string", "null"]
                         },
                         "questionId": {
-                          "enum": [
-                            "budget-look-over",
-                            "tax-estimate",
-                            "mortgage-fix-end",
-                            "home-month-change",
-                            "pay-explained"
-                          ],
+                          "enum": ["budget-improve", "budget-keep-to"],
                           "type": "string"
                         },
                         "status": {
@@ -5857,13 +5851,7 @@
                       "additionalProperties": false,
                       "properties": {
                         "questionId": {
-                          "enum": [
-                            "budget-look-over",
-                            "tax-estimate",
-                            "mortgage-fix-end",
-                            "home-month-change",
-                            "pay-explained"
-                          ],
+                          "enum": ["budget-improve", "budget-keep-to"],
                           "type": "string"
                         },
                         "reason": {
@@ -5882,13 +5870,7 @@
                       "additionalProperties": false,
                       "properties": {
                         "questionId": {
-                          "enum": [
-                            "budget-look-over",
-                            "tax-estimate",
-                            "mortgage-fix-end",
-                            "home-month-change",
-                            "pay-explained"
-                          ],
+                          "enum": ["budget-improve", "budget-keep-to"],
                           "type": "string"
                         },
                         "resetsOn": {
