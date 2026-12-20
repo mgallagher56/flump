@@ -1,4 +1,4 @@
-import { BUSINESS_DETAILS } from "@flump/business-details";
+import { BUSINESS_DETAILS, LEGAL_PAGES, pageIn } from "@flump/business-details";
 import { PROJECTION_NOTICE } from "@flump/finance-engine";
 import { expectPageRules } from "@repo/ui/testing";
 import { render, screen, within } from "@testing-library/react";
@@ -35,6 +35,7 @@ describe("TermsPage", () => {
       "Using Flump fairly",
       "Your figures stay yours",
       "The AI connection (preview)",
+      "Flump Plus",
       "Client details you add for invoicing",
       "What we are responsible for",
       "Ending your account",
@@ -59,11 +60,68 @@ describe("TermsPage", () => {
     expect(guidance.querySelector("strong")?.textContent).toBe(PROJECTION_NOTICE);
   });
 
-  it("says the test phase takes no payment", () => {
+  it("drops the no-payment promise from the test phase but keeps the invite and faults", () => {
     renderPage();
-    expect(sectionText("Flump is in a test phase")).toContain(
-      "We do not charge for Flump during the test phase, and we take no payment details.",
+    const testPhase = sectionText("Flump is in a test phase");
+    // Terms 0.3: Flump Plus is paid, so the 0.2 promises about not charging went.
+    expect(testPhase).not.toContain("we take no payment details");
+    expect(testPhase).not.toContain("If we start charging");
+    expect(testPhase).toContain("You need an invite to create an account.");
+    expect(testPhase).toContain("Flump may change, have faults or be unavailable at times.");
+    expect(testPhase).toContain("Flump Plus is an optional paid plan");
+  });
+
+  it("states the Flump Plus prices, limits and terms the owner set", () => {
+    renderPage();
+    const plus = sectionText("Flump Plus");
+    // Figures written out by hand from the owner's decision (11 December 2026), not read from
+    // BUSINESS_DETAILS, so a changed figure there fails here until the terms are changed too.
+    expect(plus).toContain("The free plan lets you issue 3 invoices a calendar month");
+    expect(plus).toContain("attach 20 receipts a UK tax year");
+    expect(plus).toContain("Flump Plus removes those limits and includes the AI connection.");
+    expect(plus).toContain("Prices include VAT if any applies.");
+    expect(plus).toContain("Monthly is £4.99 a month and annual is £44.99 a year.");
+    expect(plus).toContain("Both renew until you cancel.");
+    expect(plus).toContain(
+      "Lifetime is £149, paid once, and does not renew. Lifetime means for as long as Flump runs.",
     );
+    expect(plus).toContain("We never see or store your full card number.");
+    expect(plus).toContain("you tick that you want Flump Plus to start at once");
+    expect(plus).toContain("in Settings, under Manage subscription");
+    expect(plus).toContain("stays on until the end of the period you have paid for");
+    expect(plus).toContain(
+      "within 14 days of your first payment and get a full refund. For lifetime, that is 14 days from paying.",
+    );
+    expect(plus).toContain("use Send feedback in the menu");
+    expect(plus).toContain(
+      "we lose the dispute, Flump Plus ends and any subscription is cancelled. This includes lifetime.",
+    );
+    expect(plus).toContain("at least 30 days before you pay the new price");
+    expect(plus).toContain("If the app on your phone sells Flump Plus");
+    // Bank connections are not promised (owner, 20 December 2026).
+    expect(plus).not.toMatch(/bank/i);
+  });
+
+  it("says deleting the account ends Flump Plus, as the Stripe clean-up does", () => {
+    renderPage();
+    expect(sectionText("Ending your account")).toContain(
+      "deleting your account cancels any subscription straight away and ends Flump Plus, including lifetime.",
+    );
+  });
+
+  it("dates version 0.3 from 3 January 2027, 14 days after it was written", () => {
+    renderPage();
+    const changes = screen.getByRole("region", { name: "Changes to these terms" });
+    const [newest] = within(changes).getAllByRole("listitem").slice(-3);
+    expect(newest?.textContent).toMatch(
+      /^Version 0\.3, 20 December 2026, applying from 3 January 2027: adds Flump Plus/,
+    );
+    // 20 December 2026 + 14 days = 3 January 2027.
+    expect(pageIn(LEGAL_PAGES, "terms").history[0]).toEqual({
+      version: "0.3",
+      updated: "20 December 2026",
+      effectiveFrom: "2027-01-03",
+    });
   });
 
   it("keeps the responsibility that the law does not let a trader limit", () => {
