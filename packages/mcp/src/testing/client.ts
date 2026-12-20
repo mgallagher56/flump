@@ -5,6 +5,7 @@ import type { VerifiedToken } from "../auth/token-verifier.js";
 import type { InMemoryDataSet } from "../provider/in-memory.js";
 import { createFlumpMcpServer } from "../server.js";
 import type { McpAuditEvent } from "../types.js";
+import { cachedJsonSchemaValidator } from "./cached-validator.js";
 import { createFakeImports } from "./fake-imports.js";
 import type { FakeImports } from "./fake-imports.js";
 import { createFakeProvider } from "./fake-provider.js";
@@ -56,7 +57,10 @@ export async function connectTestClient(
     audit: (e) => void auditEvents.push(e),
     ...(options.isToolAvailable && { isToolAvailable: options.isToolAvailable }),
   });
-  const client = new Client({ name: "flump-test-client", version: "0.0.0" });
+  const client = new Client(
+    { name: "flump-test-client", version: "0.0.0" },
+    { jsonSchemaValidator: cachedJsonSchemaValidator },
+  );
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
 
