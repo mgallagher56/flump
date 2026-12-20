@@ -125,6 +125,10 @@ export const USER_DATA_TABLES = [
   // Legal change emails already sent (user_id, document, version): cleared so a reseeded persona
   // counts as not yet told about the newest terms or privacy notice.
   "legal_notices",
+  // Check-in reminder consent and the months already emailed: cleared so a reseeded persona starts
+  // with reminders off and nothing sent.
+  "check_in_reminder_consents",
+  "check_in_reminder_sends",
 ] as const;
 
 /**

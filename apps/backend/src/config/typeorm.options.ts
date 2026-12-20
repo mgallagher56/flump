@@ -15,6 +15,8 @@ import { BetaMember } from "../entities/beta-member.entity";
 import { BillingCustomer } from "../entities/billing-customer.entity";
 import { BillingEvent } from "../entities/billing-event.entity";
 import { BudgetEntry } from "../entities/budget-entry.entity";
+import { CheckInReminderConsent } from "../entities/check-in-reminder-consent.entity";
+import { CheckInReminderSend } from "../entities/check-in-reminder-send.entity";
 import { Consent } from "../entities/consent.entity";
 import { EntitlementGrant } from "../entities/entitlement-grant.entity";
 import { FeatureReview } from "../entities/feature-review.entity";
@@ -57,6 +59,8 @@ export const ENTITIES: Array<Function> = [
   TaxRecord,
   TermsAcceptance,
   LegalNotice,
+  CheckInReminderConsent,
+  CheckInReminderSend,
   McpToken,
   AskAnswer,
   AskUsage,

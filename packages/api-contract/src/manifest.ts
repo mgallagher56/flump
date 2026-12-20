@@ -34,6 +34,11 @@ import {
   UpdateBudgetEntryRequest,
 } from "./domains/budget.js";
 import {
+  CheckInRemindersResponse,
+  UnsubscribeCheckInRemindersRequest,
+  UpdateCheckInRemindersRequest,
+} from "./domains/check-in-reminders.js";
+import {
   AddFeatureReviewRequest,
   AdminFeatureDto,
   AdminFeatureListResponse,
@@ -281,8 +286,15 @@ export const isIdempotentRoute = (route: RouteDefinition): boolean =>
  * other update route is `etag: "conditional"`. Shrink-only.
  * - `profile.updateChecklist`: sets one named checklist step to done or not done. The client sends
  *   no figure it read earlier, so there is nothing to overwrite.
+ * - `checkInReminders.update`: turns reminder emails on or off, a consent the person gives or
+ *   withdraws as it stands now; the client sends no figure it read earlier, and a withdrawal must
+ *   never be refused as out of date.
  */
-export const UNCONDITIONAL_UPDATE_ROUTES = ["profile.updateChecklist", "ask.setConsent"] as const;
+export const UNCONDITIONAL_UPDATE_ROUTES = [
+  "profile.updateChecklist",
+  "ask.setConsent",
+  "checkInReminders.update",
+] as const;
 
 /** Whether a route accepts `If-Match` and answers 412 when the resource has changed since. */
 export const isConditionalRoute = (route: RouteDefinition): boolean => route.etag === "conditional";
@@ -502,6 +514,53 @@ export const routes = {
       group: "snapshots",
       response: UpsertSnapshotResponse,
       etag: "conditional",
+    }),
+  },
+  /**
+   * Monthly check-in reminder emails (E30 PR3, 20 Dec 2026): opt-in, no figures, one-click
+   * unsubscribe (D12). Not behind the `checkIn` flag: the way out (turning off, unsubscribing)
+   * stays open whatever the flags say, and the apps show the switch only where the check-in shows.
+   */
+  checkInReminders: {
+    /** The switch: whether the server can send reminders, and the person's choice. */
+    get: defineRoute({
+      id: "checkInReminders.get",
+      method: "GET",
+      path: "check-in-reminders",
+      auth: "user",
+      ownership: "user",
+      group: "profile",
+      response: CheckInRemindersResponse,
+    }),
+    /**
+     * Turn reminders on (with the consent wording's version) or off. 409 `reminders_unavailable`
+     * when turning on while the server cannot send; 409 `consent_outdated` for another wording
+     * version. Off always works.
+     */
+    update: defineRoute({
+      id: "checkInReminders.update",
+      method: "PUT",
+      path: "check-in-reminders",
+      auth: "user",
+      ownership: "user",
+      body: UpdateCheckInRemindersRequest,
+      group: "profile",
+      response: CheckInRemindersResponse,
+    }),
+    /**
+     * The email's unsubscribe link, with no sign-in (the web app's /email/unsubscribe posts it):
+     * turns reminders off for the token's owner. 204 whether or not the token matched, so it tells
+     * nobody whether a token exists. Under the per-address ceiling every public route has.
+     */
+    unsubscribe: defineRoute({
+      id: "checkInReminders.unsubscribe",
+      method: "POST",
+      path: "check-in-reminders/unsubscribe",
+      auth: "public",
+      ownership: "none",
+      status: 204,
+      body: UnsubscribeCheckInRemindersRequest,
+      group: "profile",
     }),
   },
   imports: {

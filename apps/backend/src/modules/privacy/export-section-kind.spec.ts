@@ -22,6 +22,8 @@ describe("EXPORT_SECTION_KIND", () => {
       "auditEvents",
       "bankOAuthStates",
       "billingCustomer",
+      "checkInReminderConsent",
+      "checkInReminderSends",
       "consents",
       "entitlementGrants",
       "idempotencyKeys",

@@ -26,6 +26,8 @@ import { AuditEvent } from "../../entities/audit-event.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
 import { BankOAuthState } from "../../entities/bank-oauth-state.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
+import { CheckInReminderConsent } from "../../entities/check-in-reminder-consent.entity";
+import { CheckInReminderSend } from "../../entities/check-in-reminder-send.entity";
 import { Consent } from "../../entities/consent.entity";
 import { IdempotencyKey } from "../../entities/idempotency-key.entity";
 import { ImportBatch } from "../../entities/import-batch.entity";
@@ -366,6 +368,24 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       }),
     );
     await m.save(m.create(LegalNotice, { userId, document: "terms", version: "0.2" }));
+    await m.save(
+      m.create(CheckInReminderConsent, {
+        userId,
+        optedIn: true,
+        consentedAt: new Date("2026-12-01T10:00:00Z"),
+        consentVersion: "check-in-reminders-1",
+        // Built at runtime: the unsubscribe secret must never reach the export.
+        unsubscribeToken: `tok-${userId}-${Date.now()}`,
+      }),
+    );
+    await m.save(
+      m.create(CheckInReminderSend, {
+        userId,
+        month: "2026-12",
+        outcome: "sent",
+        sentAt: new Date(),
+      }),
+    );
     // Invite-only beta: the link they used (the admin's row) and their member row.
     const [invite] = await m.query(
       `INSERT INTO beta_invites (token_hash, label, created_by, expires_at, redeemed_by_user_id, redeemed_at)
@@ -1124,7 +1144,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(doc.profile?.firstName).toBe("AFirst");
     expect(doc.retirementPlan?.retirementAge).toBe(67);
     for (const t of USER_DATA_REGISTRY) {
-      if (t.key === "profile" || t.key === "retirementPlan" || t.key === "billingCustomer") {
+      if (
+        t.key === "profile" ||
+        t.key === "retirementPlan" ||
+        t.key === "billingCustomer" ||
+        t.key === "checkInReminderConsent"
+      ) {
         continue;
       }
       // auditEvents also holds the user.exported row written just before this export.
@@ -1136,6 +1161,17 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     );
     expect(doc.billingCustomer?.stripeCustomerId).toBe(customerA.stripe_customer_id);
     expect(doc.entitlementGrants[0]).toMatchObject({ source: "manual", plan: "lifetime" });
+    // The reminder consent without its unsubscribe secret, and the month's send.
+    expect(doc.checkInReminderConsent).toMatchObject({
+      optedIn: true,
+      consentedAt: "2026-12-01T10:00:00.000Z",
+      consentVersion: "check-in-reminders-1",
+      optedOutAt: null,
+      optOutSource: null,
+    });
+    expect(Object.keys(doc.checkInReminderConsent ?? {})).not.toContain("unsubscribeToken");
+    expect(text).not.toContain(`tok-${USER_A}`);
+    expect(doc.checkInReminderSends).toMatchObject([{ month: "2026-12", outcome: "sent" }]);
     expect(doc.accounts[0]).toMatchObject({ name: "A saver", balance: 1234.5 });
     expect(doc.snapshotCheckins).toEqual([{ month: "2026-11", completedAt: null }]);
     // The wellbeing questions and their table were removed on 28 Nov 2026.
@@ -1406,6 +1442,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       terms_acceptances: 1,
       // Nor is the record of legal change emails: a reset keeps it, so nobody is emailed twice.
       legal_notices: 1,
+      // Nor are reminder consents and sends: a reset neither changes consent nor re-sends a month.
+      check_in_reminder_consents: 1,
+      check_in_reminder_sends: 1,
       transactions: 0,
       user_profiles: 1,
       work_log_entries: 0,

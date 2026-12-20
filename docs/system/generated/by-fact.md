@@ -67,6 +67,8 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Billing Stripe customer id](#billing-customer)                                                                                          | fact   | preferences | Holds                                     |
 | [Flump Plus entitlement grants](#plus-entitlement)                                                                                       | fact   | preferences | Holds                                     |
 | [Legal change emails sent](#legal-notice-sent)                                                                                           | fact   | preferences | Holds                                     |
+| [Check-in reminder email consent](#check-in-reminder-consent)                                                                            | fact   | preferences | Holds                                     |
+| [Check-in reminder emails sent](#check-in-reminder-sent)                                                                                 | fact   | preferences | Holds                                     |
 | [Net worth today](#net-worth)                                                                                                            | figure | accounts    | Holds                                     |
 | [Net worth over time](#net-worth-over-time)                                                                                              | figure | accounts    | Holds                                     |
 | [Where your money is held each month, by group and share](#holdings-over-time)                                                           | figure | accounts    | Holds                                     |
@@ -2076,6 +2078,50 @@ Other stores:
 Entered or changed by:
 
 - Settings: `apps/backend/src/modules/legal-notices/legal-notices.service.ts` (POST /v1/beta/admin/legal-notices (admin only) claims one row per person before emailing them about the newest terms or privacy version, then sets sent_at after the send, or skipped_reason (no_address, address_rejected) when they cannot be emailed, called from the Settings route action (apps/web/app/routes/app.settings.tsx).)
+
+Read by:
+
+- none
+
+### Check-in reminder email consent
+
+<a id="check-in-reminder-consent"></a>
+
+- Id: `check-in-reminder-consent` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `check_in_reminder_consents (user_id, opted_in, consented_at, consent_version, opted_out_at, opt_out_source)` in `apps/backend/src/entities/check-in-reminder-consent.entity.ts`
+- Note: Added 20 Dec 2026 (E30 PR3, D12). The unsubscribe token is stored as is (it only turns reminders off) and left out of the export. Deleted with the account, kept on a financial reset, in the export as checkInReminderConsent.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- Settings: `apps/backend/src/modules/check-in-reminders/check-in-reminders.service.ts` (PUT /v1/check-in-reminders from the Settings switch (web route action and mobile Settings, Preferences): on records consented_at, the wording version and a fresh unsubscribe token; off records opted_out_at with source settings. POST /v1/check-in-reminders/unsubscribe (public, the email link) turns it off with source email_link.)
+
+Read by:
+
+- Settings: `apps/web/app/features/settings/components/CheckInReminderSetting` (GET /v1/check-in-reminders: the switch, shown only while the server can send)
+- Mobile app Settings (Profile): `apps/mobile/src/components/CheckInEmailReminder/CheckInEmailReminder.tsx`
+- Settings: `apps/backend/src/modules/check-in-reminders/check-in-reminder.scheduler.ts` (the in-process scheduler emails only people opted in)
+
+### Check-in reminder emails sent
+
+<a id="check-in-reminder-sent"></a>
+
+- Id: `check-in-reminder-sent` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `check_in_reminder_sends (user_id, month, claimed_at, sent_at, outcome)` in `apps/backend/src/entities/check-in-reminder-send.entity.ts`
+- Note: Added 20 Dec 2026 (E30 PR3). Read only to skip a month already handled; a claimed row with no outcome is retried with the same Idempotency-Key. No address is stored. Deleted with the account, kept on a financial reset, in the export as checkInReminderSends.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- Settings: `apps/backend/src/modules/check-in-reminders/check-in-reminder.scheduler.ts` (claims one row per person and Europe/London month before the email, then sets sent_at and outcome sent, or outcome no_address or address_rejected)
 
 Read by:
 

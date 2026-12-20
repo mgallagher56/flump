@@ -160,6 +160,11 @@ const backendEnvSchema = z.looseObject({
   // cron command is not affected.
   RETENTION_SCHEDULE_ENABLED: bool(),
 
+  // Check-in reminder emails (E30 PR3, O2): off unless exactly true. Sending also needs the mailer
+  // (RESEND_API_KEY and MAIL_FROM). Only the owner turns it on, once the PECR opinion lands
+  // (docs/runbooks/email.md). Read at each check.
+  CHECK_IN_REMINDERS_ENABLED: bool(),
+
   // Ignored since terms acceptance (versions come from LEGAL_PAGES); still accepted, whatever its
   // value, so an old value left in Railway does not fail boot. Logged once at boot when set.
   TERMS_VERSION: text(),
