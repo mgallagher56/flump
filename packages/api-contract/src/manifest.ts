@@ -8,6 +8,7 @@ import {
   SaveHomePairRequest,
   UpdateAccountRequest,
 } from "./domains/accounts.js";
+import { AiDataAccessResponse, UpdateAiDataAccessRequest } from "./domains/ai-data-access.js";
 import { AskConsentRequest, AskRequest, AskResponse, AskStatusResponse } from "./domains/ask.js";
 import { ConnectBankRequest } from "./domains/bank-connections.js";
 import {
@@ -1269,6 +1270,36 @@ export const routes = {
       feature: "connectAi",
       group: "mcp-tokens",
       response: ContextPackResponse,
+    }),
+  },
+  /**
+   * AI data access (owner, 20 Dec 2026): which data sets AI may read and whether personal details
+   * are shown. Signed-in sessions only (the AuthGuard takes WorkOS sessions alone, so an AI
+   * connection token is refused with 401): an AI can never widen its own access. No rollout flag,
+   * so a person can always see and narrow what AI reads. The PUT takes the version it read in the
+   * body (409 `conflict` when stale) and also accepts If-Match like every other update.
+   */
+  aiDataAccess: {
+    get: defineRoute({
+      id: "aiDataAccess.get",
+      method: "GET",
+      path: "ai-data-access",
+      auth: "user",
+      ownership: "user",
+      group: "mcp-tokens",
+      response: AiDataAccessResponse,
+      etag: "read",
+    }),
+    update: defineRoute({
+      id: "aiDataAccess.update",
+      method: "PUT",
+      path: "ai-data-access",
+      auth: "user",
+      ownership: "user",
+      body: UpdateAiDataAccessRequest,
+      group: "mcp-tokens",
+      response: AiDataAccessResponse,
+      etag: "conditional",
     }),
   },
   mcp: {

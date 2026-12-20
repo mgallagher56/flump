@@ -1,7 +1,6 @@
 import { etagFor, IsoDate } from "@flump/api-contract";
 import { MCP_NOTICE } from "@flump/finance-engine";
 import { z } from "zod";
-import { effectiveAnonymize } from "../../auth/scopes.js";
 import { defineFlumpTool } from "../../define-tool.js";
 import { FlumpToolError } from "../../errors.js";
 import { shortId, shortIdKey } from "../../short-ids.js";
@@ -36,7 +35,7 @@ const result = z.object({
       amountGbp: z.number(),
       /** True when the entry is on an invoice. */
       billed: z.boolean(),
-      /** The entry's description, sanitised; only with full read access. */
+      /** The entry's description, sanitised; only when the user has turned on personal details. */
       description: z.string().optional(),
     }),
   ),
@@ -48,7 +47,7 @@ export const listWorkLog = defineFlumpTool({
   name: "list_work_log",
   title: "Work log",
   description:
-    "The user's self-employed work log entries dated between fromDate and toDate: date, hours, hourly rate, amount and whether each is on an invoice, oldest first, up to 500. rowCount counts every entry in the range; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete. Descriptions appear only with full read access; client names and notes never do.",
+    "The user's self-employed work log entries dated between fromDate and toDate: date, hours, hourly rate, amount and whether each is on an invoice, oldest first, up to 500. rowCount counts every entry in the range; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete. Descriptions appear only when the user has turned on personal details; client names and notes never do.",
   input: {
     fromDate: isoDate.describe("First day, in the form 2026-04-06"),
     toDate: isoDate.describe("Last day, in the form 2027-04-05"),
@@ -76,7 +75,7 @@ export const listWorkLog = defineFlumpTool({
         hint: "Give fromDate on or before toDate.",
       });
     }
-    const anonymise = effectiveAnonymize(ctx.token.anonymizeInstitutions, ctx.token.scopes);
+    const anonymise = ctx.token.anonymizeInstitutions;
     const key = shortIdKey(ctx.token);
     const page = await ctx.dataProvider.getWorkLogEntries(ctx.token.userId, {
       fromDate: input.fromDate,

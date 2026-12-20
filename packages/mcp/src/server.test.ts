@@ -1,6 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { allDataSets } from "./data-access.js";
 import { createFlumpMcpServer } from "./server.js";
 import type { CreateMcpServerOptions } from "./server.js";
 import { TEST_TOKEN } from "./testing/client.js";
@@ -12,6 +13,7 @@ async function connect(options: Partial<CreateMcpServerOptions>) {
   const server = createFlumpMcpServer({
     token: TEST_TOKEN,
     dataProvider: createFakeProvider(emptyUser),
+    dataAccess: allDataSets(false),
     ...options,
   });
   const client = new Client({ name: "c", version: "0" });

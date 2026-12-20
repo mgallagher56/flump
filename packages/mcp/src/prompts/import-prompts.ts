@@ -61,8 +61,24 @@ export function monthlyCheckInText(month: string): string {
   ].join("\n");
 }
 
-/** Registers the two import prompts (E17 re-plan PR D). Pass the scope facade, not the raw server. */
-export function registerImportPrompts(server: McpServer, now: () => Date = () => new Date()) {
+/**
+ * Registers the two import prompts (E17 re-plan PR D). Pass the scope facade, not the raw server.
+ * A prompt `isAvailable` rejects (its data set is off) is not registered.
+ */
+export function registerImportPrompts(
+  server: McpServer,
+  now: () => Date = () => new Date(),
+  isAvailable: (promptName: string) => boolean = () => true,
+) {
+  if (isAvailable("import-spreadsheet")) {
+    registerImportSpreadsheet(server, now);
+  }
+  if (isAvailable("monthly-check-in")) {
+    registerMonthlyCheckIn(server, now);
+  }
+}
+
+function registerImportSpreadsheet(server: McpServer, now: () => Date) {
   server.registerPrompt(
     "import-spreadsheet",
     {
@@ -79,7 +95,9 @@ export function registerImportPrompts(server: McpServer, now: () => Date = () =>
       ],
     }),
   );
+}
 
+function registerMonthlyCheckIn(server: McpServer, now: () => Date) {
   server.registerPrompt(
     "monthly-check-in",
     {

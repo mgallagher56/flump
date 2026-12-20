@@ -3,6 +3,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { withPrimitiveAudit } from "./audit.js";
 import { hasScopes, withScopeEnforcement } from "./auth/scopes.js";
 import type { VerifiedToken } from "./auth/token-verifier.js";
+import { isPromptInDataAccess, isToolInDataAccess, toolDataSet } from "./data-access.js";
+import type { McpDataAccess } from "./data-access.js";
 import type { DefinedFlumpTool } from "./define-tool.js";
 import type { McpLogger } from "./logger.js";
 import { registerImportPrompts } from "./prompts/import-prompts.js";
@@ -29,6 +31,13 @@ export const FLUMP_TOOLS: ReadonlyArray<DefinedFlumpTool> = [...READ_TOOLS, ...W
 export interface CreateMcpServerOptions {
   token: VerifiedToken;
   dataProvider: McpUserDataProvider;
+  /**
+   * What the user lets AI read (AI data access, owner 20 Dec 2026), read by the host for this
+   * request. Required, so no host can forget it: pass NO_DATA_ACCESS when there is nothing to read.
+   * A tool or prompt whose data set is off is not registered, and personal details are hidden
+   * unless `showPersonalDetails` is true (the token's own flag no longer decides it).
+   */
+  dataAccess: McpDataAccess;
   /** Staging access (re-plan PR D). Without it the staging tools refuse. */
   imports?: McpImportProvider;
   /**
@@ -50,19 +59,35 @@ export interface CreateMcpServerOptions {
 
 /** Creates a Flump McpServer with its one resource, its tools and the two import prompts. */
 export function createFlumpMcpServer(options: CreateMcpServerOptions): McpServer {
+  // Fail closed: a tool with no data set would read data nobody chose to share.
+  const unmapped = FLUMP_TOOLS.flatMap((t) => (toolDataSet(t.name) === undefined ? [t.name] : []));
+  if (unmapped.length > 0) {
+    throw new Error(`Tools with no AI data set: ${unmapped.join(", ")}`);
+  }
+  const { dataAccess } = options;
+  // Personal details follow the user's setting alone: hidden unless they turned them on.
+  const token: VerifiedToken = {
+    ...options.token,
+    anonymizeInstitutions: !dataAccess.showPersonalDetails,
+  };
+  const hostFilter = options.isToolAvailable ?? (() => true);
+  const available = (toolName: string) =>
+    isToolInDataAccess(dataAccess, toolName) && hostFilter(toolName);
+
   const server = new McpServer({
     name: "flump-finance-mcp",
     version: SERVER_VERSION,
   });
 
   const context: McpServerContext = {
-    token: options.token,
+    token,
     dataProvider: options.dataProvider,
+    dataAccess,
     ...(options.imports && { imports: options.imports }),
     ...(options.audit && { audit: options.audit }),
     ...(options.fingerprintArgs && { fingerprintArgs: options.fingerprintArgs }),
     ...(options.logger && { logger: options.logger }),
-    ...(options.isToolAvailable && { isToolAvailable: options.isToolAvailable }),
+    isToolAvailable: available,
     authorize: (requirement) => hasScopes(options.token.scopes, requirement),
   };
 
@@ -72,12 +97,11 @@ export function createFlumpMcpServer(options: CreateMcpServerOptions): McpServer
   const scoped = withScopeEnforcement(withPrimitiveAudit(server, context), options.token.scopes);
 
   // Resource: the data dictionary, behind the scope facade.
-  registerSchemaResource(scoped, options.isToolAvailable);
-  // Prompts (re-plan PR D), behind the scope facade like the resource.
-  registerImportPrompts(scoped);
+  registerSchemaResource(scoped, available);
+  // Prompts (re-plan PR D), behind the scope facade like the resource, while their set is on.
+  registerImportPrompts(scoped, undefined, (name) => isPromptInDataAccess(dataAccess, name));
 
   // Defined tools do their own scope check, so they take the raw server, not `scoped`.
-  const available = options.isToolAvailable ?? (() => true);
   for (const tool of FLUMP_TOOLS) {
     if (available(tool.name)) {
       tool.register(server, getContext);

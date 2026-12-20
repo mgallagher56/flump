@@ -869,6 +869,19 @@ export const AccountExportMcpToken = z.strictObject({
   createdAt: ExportTimestamp,
 });
 
+/**
+ * `aiDataAccess`: the data sets the person lets AI read and whether personal details are shown
+ * (owner, 20 Dec 2026). Null when they have never saved a choice (nothing shared, details hidden).
+ */
+export const AccountExportAiDataAccess = z.strictObject({
+  dataSets: z.array(z.string()),
+  showPersonalDetails: z.boolean(),
+  version: z.number().int(),
+  createdAt: ExportTimestamp,
+  updatedAt: ExportTimestamp,
+});
+export type AccountExportAiDataAccess = z.infer<typeof AccountExportAiDataAccess>;
+
 /** `agentAuditEvents`: what each AI connection did (tool names and timings, no amounts). */
 export const AccountExportAgentAuditEvent = z.strictObject({
   id: Uuid,
@@ -1165,6 +1178,8 @@ export const AccountExportDocument = z.strictObject({
   checkInReminderConsent: AccountExportCheckInReminderConsent.nullable().default(null),
   /** Added 20 Dec 2026 with check-in reminder emails; empty against an older backend. */
   checkInReminderSends: z.array(AccountExportCheckInReminderSend).default([]),
+  /** Added 20 Dec 2026 with AI data access; null (nothing shared) against an older backend. */
+  aiDataAccess: AccountExportAiDataAccess.nullable().default(null),
 });
 export type AccountExportDocument = z.infer<typeof AccountExportDocument>;
 
@@ -1219,4 +1234,5 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   legalNotices: AccountExportLegalNotice,
   checkInReminderConsent: AccountExportCheckInReminderConsent,
   checkInReminderSends: AccountExportCheckInReminderSend,
+  aiDataAccess: AccountExportAiDataAccess,
 } as const satisfies Record<AccountExportKey, z.ZodType>;

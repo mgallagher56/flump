@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import type { VerifiedToken } from "../auth/token-verifier.js";
-import { connectTestClient } from "../testing/client.js";
+import { connectTestClient, SHOW_DETAILS } from "../testing/client.js";
 import type { TestHarness } from "../testing/client.js";
 import { emptyUser } from "../testing/personas.js";
 import { MINIMAL_TOOL_ARGS } from "../testing/tool-args.js";
@@ -128,7 +128,7 @@ describe("MCP prompt-injection defense (E36 H5)", () => {
   });
 
   it("full reads: marks userText provenance, strips control/bidi/newlines, caps length, and isolates missing/notice", async () => {
-    h = await connectTestClient(poisonedPersona, { token: FULL_TOKEN });
+    h = await connectTestClient(poisonedPersona, { token: FULL_TOKEN, dataAccess: SHOW_DETAILS });
     for (const [name, args] of READ_TOOLS_UNDER_TEST) {
       const text = await h.callText(name, args);
       const env = JSON.parse(text) as ParsedEnvelope;
@@ -168,7 +168,10 @@ describe("MCP prompt-injection defense (E36 H5)", () => {
       },
     };
     for (const token of [ANON_TOKEN, FULL_TOKEN]) {
-      h = await connectTestClient(budgetBuiltPlan, { token });
+      h = await connectTestClient(budgetBuiltPlan, {
+        token,
+        ...(token === FULL_TOKEN && { dataAccess: SHOW_DETAILS }),
+      });
       const name = "get_retirement_picture";
       const text = await h.callText(name, {});
       const env = JSON.parse(text) as ParsedEnvelope;
@@ -186,7 +189,7 @@ describe("MCP prompt-injection defense (E36 H5)", () => {
   });
 
   it("staged-import flow: marks userText provenance, never echoes imported text, and never commits without web review", async () => {
-    h = await connectTestClient(emptyUser, { token: FULL_TOKEN });
+    h = await connectTestClient(emptyUser, { token: FULL_TOKEN, dataAccess: SHOW_DETAILS });
     const stageAccounts = INJECTION_FIXTURES.map((name, i) => ({
       ref: `inj-${i}`,
       name: name.slice(0, 120),

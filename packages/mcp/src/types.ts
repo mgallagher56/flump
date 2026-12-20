@@ -11,6 +11,7 @@ import type {
 } from "@flump/finance-engine";
 import type { ScopeRequirement } from "./auth/scopes.js";
 import type { VerifiedToken } from "./auth/token-verifier.js";
+import type { McpDataAccess } from "./data-access.js";
 import type { McpLogger } from "./logger.js";
 
 /** One stored monthly value (`account_details`), as the ranged reads return it. */
@@ -58,7 +59,7 @@ export type McpTaxRecord = Pick<
 
 /**
  * One work log entry as the MCP reads it. Client name and notes are never read; `description` is
- * the user's own text, which the tool returns sanitised and only to a token with full read access.
+ * the user's own text, which the tool returns sanitised and only when the user has turned on personal details.
  */
 export interface McpWorkLogEntry {
   id: string;
@@ -85,7 +86,7 @@ export interface McpWorkLogPage {
 
 /**
  * One invoice as the MCP reads it. The client's email and address are never read; `clientName` is
- * the user's own text, which the tool returns sanitised and only to a token with full read access.
+ * the user's own text, which the tool returns sanitised and only when the user has turned on personal details.
  * Totals are as the invoices page shows them (a draft's worked out from its entries).
  */
 export interface McpInvoice {
@@ -502,8 +503,14 @@ export interface McpAuditEvent {
 }
 
 export interface McpServerContext {
+  /** The verified token, with `anonymizeInstitutions` set from the user's AI data access. */
   token: VerifiedToken;
   dataProvider: McpUserDataProvider;
+  /**
+   * What the user lets AI read, for tools that null figures from a set that is off. Absent only in
+   * unit tests that call a handler directly: read it through `dataSetOn`, which then answers off.
+   */
+  dataAccess?: McpDataAccess;
   /** Staging access (PR D). Absent on transports that cannot stage, such as stdio. */
   imports?: McpImportProvider;
   contextPack?: FlumpAiContextPack;
@@ -519,7 +526,8 @@ export interface McpServerContext {
   /** Where tool failures are logged (L6). Default: stderr. */
   logger?: McpLogger;
   /**
-   * The host's per-caller tool filter (CreateMcpServerOptions.isToolAvailable). stage_changes
+   * The tool filter for this caller: the user's data sets and the host's own filter
+   * (CreateMcpServerOptions.isToolAvailable) combined. stage_changes
    * refuses a kind whose read tool it hides. Absent: every tool is available.
    */
   isToolAvailable?: (toolName: string) => boolean;

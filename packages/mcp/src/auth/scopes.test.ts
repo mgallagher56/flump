@@ -3,7 +3,6 @@ import { connectTestClient } from "../testing/client.js";
 import { mortgageAndIsa } from "../testing/personas.js";
 import { MINIMAL_TOOL_ARGS } from "../testing/tool-args.js";
 import {
-  effectiveAnonymize,
   filterKnownScopes,
   hasScopes,
   INSUFFICIENT_SCOPE,
@@ -94,13 +93,6 @@ describe("scope helpers", () => {
       "no scope entry",
     );
   });
-
-  it("computes effective anonymisation", () => {
-    expect(effectiveAnonymize(true, ["mcp:read:full"])).toBe(true);
-    expect(effectiveAnonymize(false, ["mcp:read:full"])).toBe(false);
-    expect(effectiveAnonymize(false, ["mcp:read:anonymized"])).toBe(true);
-    expect(effectiveAnonymize(undefined, ["mcp:read:full"])).toBe(true);
-  });
 });
 
 describe("TokenVerifier scope handling", () => {
@@ -127,9 +119,11 @@ describe("TokenVerifier scope handling", () => {
     expect(t.scopes).toEqual(["mcp:read:full"]);
   });
 
-  it("forces anonymisation without mcp:read:full", async () => {
+  it("is always anonymised at token level, whatever the stored flag and scopes say", async () => {
+    // AI data access (20 Dec 2026): the user's showPersonalDetails decides, per request, in the
+    // server. The retired mcp:read:full step-up no longer reveals names.
     expect((await verify(["mcp:read:anonymized"], false)).anonymizeInstitutions).toBe(true);
-    expect((await verify(["mcp:read:full"], false)).anonymizeInstitutions).toBe(false);
+    expect((await verify(["mcp:read:full"], false)).anonymizeInstitutions).toBe(true);
   });
 
   it("keeps the default PAT scopes anonymised", async () => {

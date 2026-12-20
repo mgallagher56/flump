@@ -2,6 +2,8 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import type { VerifiedToken } from "../auth/token-verifier.js";
+import { allDataSets } from "../data-access.js";
+import type { McpDataAccess } from "../data-access.js";
 import type { InMemoryDataSet } from "../provider/in-memory.js";
 import { createFlumpMcpServer } from "../server.js";
 import type { McpAuditEvent } from "../types.js";
@@ -45,6 +47,11 @@ export async function connectTestClient(
     noImports?: boolean;
     /** Passed to the server: tools it rejects are not registered. */
     isToolAvailable?: (toolName: string) => boolean;
+    /**
+     * The user's AI data access. Default: every data set on and personal details hidden, so a
+     * test that needs names turns them on itself.
+     */
+    dataAccess?: McpDataAccess;
   } = {},
 ): Promise<TestHarness> {
   const provider = createFakeProvider(data, options);
@@ -53,6 +60,7 @@ export async function connectTestClient(
   const server = createFlumpMcpServer({
     token: options.token ?? TEST_TOKEN,
     dataProvider: provider,
+    dataAccess: options.dataAccess ?? allDataSets(false),
     ...(!options.noImports && { imports }),
     audit: (e) => void auditEvents.push(e),
     ...(options.isToolAvailable && { isToolAvailable: options.isToolAvailable }),
@@ -129,3 +137,6 @@ export function detectDefaultLeaks(output: unknown): Array<number | string> {
   const seen = new Set(values.map(norm));
   return KNOWN_DEFAULTS.filter((d) => seen.has(norm(d)));
 }
+
+/** Every data set on and personal details turned on: the access a test needs to see names. */
+export const SHOW_DETAILS: McpDataAccess = allDataSets(true);

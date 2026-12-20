@@ -172,7 +172,7 @@ describe("the export's ask sections", () => {
         .filter((k) => !["schemaVersion", "exportedAt", "userId", "notes"].includes(k))
         .map((k) => [
           k,
-          ["profile", "retirementPlan", "billingCustomer", "checkInReminderConsent"].includes(k)
+          ["profile", "retirementPlan", "billingCustomer", "checkInReminderConsent", "aiDataAccess"].includes(k)
             ? null
             : [],
         ]),

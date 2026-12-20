@@ -158,6 +158,7 @@ describe("conditional updates (BE-09, audit M7, L15)", () => {
     ).toEqual([
       "accounts.update",
       "accounts.updateGoal",
+      "aiDataAccess.update",
       "budget.update",
       "features.setState",
       "feedback.adminUpdate",

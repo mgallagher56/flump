@@ -7,6 +7,7 @@ import {
   selectNetWorthSeries,
 } from "@flump/finance-engine";
 import { z } from "zod";
+import { dataSetOn, notSharedMissing } from "../../data-access.js";
 import { defineFlumpTool } from "../../define-tool.js";
 import { FlumpToolError } from "../../errors.js";
 import { monthLabel, parseMonth } from "../../provider/in-memory.js";
@@ -67,7 +68,7 @@ export const getFinancialSnapshot = defineFlumpTool({
   name: "get_financial_snapshot",
   title: "Summary of your figures",
   description:
-    "Summary of the user's figures in one call: net worth, what they own (assetsGbp), what they owe (liabilitiesGbp), cash, investments, pensions, debts and, when a budget exists, the amount left over each month (monthlySurplusAfterStoredMinimumsGbp: income entries minus spending and savings entries, the figure the Dashboard shows) and breathing room (emergencyRunwayMonths: how long current, savings and investment balances (pensions left out) would cover the essentials; one decimal place, where the app shows it to the nearest half month in monthlyEssentialSpendGbp). Built only from recorded accounts and budget entries; anything not recorded is null and listed in missing[] with a question to ask the user. Pass asOfMonth (in the form 2025-04) for balances as at the end of a past month, from recorded monthly history (budget figures are then null, as the budget is not kept by month). Net worth follows the user's choices for property, student loans and pensions; netWorthLeavesOut lists what it leaves out. Call this first for a summary.",
+    "Summary of the user's figures in one call: net worth, what they own (assetsGbp), what they owe (liabilitiesGbp), cash, investments, pensions, debts and, when a budget exists, the amount left over each month (monthlySurplusAfterStoredMinimumsGbp: income entries minus spending and savings entries, the figure the Dashboard shows) and breathing room (emergencyRunwayMonths: how long current, savings and investment balances (pensions left out) would cover the essentials; one decimal place, where the app shows it to the nearest half month in monthlyEssentialSpendGbp). Built only from recorded accounts and budget entries; the budget figures are null when the user has not shared their budget with AI. Anything not recorded is null and listed in missing[] with a question to ask the user. Pass asOfMonth (in the form 2025-04) for balances as at the end of a past month, from recorded monthly history (budget figures are then null, as the budget is not kept by month). Net worth follows the user's choices for property, student loans and pensions; netWorthLeavesOut lists what it leaves out. Call this first for a summary.",
   input: {
     asOfMonth: z
       .string()
@@ -86,6 +87,9 @@ export const getFinancialSnapshot = defineFlumpTool({
     }
     const m = await loadReadModel(ctx);
     const { netWorth } = m.picture;
+    if (!dataSetOn(ctx, "budget")) {
+      return withoutBudget(m);
+    }
     const budget = isFigureKnown(m.picture.budget) ? m.picture.budget.value : null;
     const cover = isFigureKnown(m.picture.monthsOfCover) ? m.picture.monthsOfCover.value : null;
     // Linked lines whose saved fact is not set (take-home pay, the housing payment).
@@ -181,6 +185,60 @@ export const getFinancialSnapshot = defineFlumpTool({
     };
   },
 });
+
+/** The budget figures this tool nulls while the user has not shared their budget. */
+const BUDGET_FIELDS = [
+  "monthlyIncomeGbp",
+  "monthlyEssentialSpendGbp",
+  "monthlySurplusAfterStoredMinimumsGbp",
+  "emergencyRunwayMonths",
+] as const;
+
+/**
+ * The current snapshot with the budget left out (AI data access: the budget set is off). Income,
+ * essentials, left over and breathing room all come from the budget, so they are null and one
+ * missing[] entry says the budget is not shared. The balances are the accounts set's own.
+ */
+function withoutBudget(m: Awaited<ReturnType<typeof loadReadModel>>) {
+  const { netWorth } = m.picture;
+  const missing: Array<Missing> = [
+    ...(m.accounts.length === 0 ? [ASK_NO_ACCOUNTS] : []),
+    notSharedMissing("budget", BUDGET_FIELDS.join(",")),
+  ];
+  return {
+    result: {
+      netWorthGbp: round2(netWorth.netWorth),
+      assetsGbp: round2(netWorth.totalAssets),
+      liabilitiesGbp: round2(netWorth.totalLiabilities),
+      liquidCashGbp: round2(netWorth.liquidCash),
+      investmentsGbp: round2(netWorth.investments),
+      pensionsGbp: round2(netWorth.pensions),
+      propertyGbp: round2(netWorth.property),
+      consumerDebtGbp: round2(m.picture.debt.consumerDebt),
+      mortgageGbp: round2(m.picture.debt.mortgage),
+      studentLoanGbp: round2(netWorth.studentLoans),
+      accountCount: m.accounts.length,
+      debtCount: m.picture.debt.debtCount,
+      monthlyIncomeGbp: null,
+      monthlyEssentialSpendGbp: null,
+      monthlySurplusAfterStoredMinimumsGbp: null,
+      emergencyRunwayMonths: null,
+      asOfMonth: null,
+      netWorthLeavesOut: m.netWorthLeavesOut,
+      notes: [
+        ...netWorthBasisNotes(m.basis, m.netWorthLeavesOut),
+        "The user has not shared their budget with AI, so the budget figures are null.",
+      ],
+    },
+    provenance: {
+      netWorthGbp: "account_balances",
+      debtCount: "account_balances",
+      ...Object.fromEntries(BUDGET_FIELDS.map((field) => [field, "not_shared"])),
+    },
+    missing,
+    notice: MCP_NOTICE,
+  };
+}
 
 /** A basis that counts every account, for reading each account's month-end value. */
 const COUNT_EVERY_ACCOUNT = {

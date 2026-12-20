@@ -2,7 +2,7 @@ import type { BudgetEntryItem } from "@flump/finance-engine";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { shortId, shortIdKey } from "../../short-ids.js";
 import { callResult } from "../../testing/call-result.js";
-import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
+import { connectTestClient, TEST_TOKEN, SHOW_DETAILS } from "../../testing/client.js";
 import type { TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 import { listBudgetEntriesResult } from "./listBudgetEntries.js";
@@ -51,7 +51,10 @@ describe("list_budget_entries", () => {
   });
 
   it("lists entries as stored, with short ids and versions, and never notes or the account", async () => {
-    h = await connectTestClient({ ...emptyUser, budgetEntries: ENTRIES }, { token: FULL });
+    h = await connectTestClient(
+      { ...emptyUser, budgetEntries: ENTRIES },
+      { token: FULL, dataAccess: SHOW_DETAILS },
+    );
     const out = await callResult(listBudgetEntriesResult, h, "list_budget_entries", {});
     const key = shortIdKey(FULL);
     expect(out.result.rows.map((r) => r.id)).toEqual([
@@ -98,7 +101,7 @@ describe("list_budget_entries", () => {
   });
 
   it("returns no rows for a user with no budget", async () => {
-    h = await connectTestClient(emptyUser, { token: FULL });
+    h = await connectTestClient(emptyUser, { token: FULL, dataAccess: SHOW_DETAILS });
     const out = await callResult(listBudgetEntriesResult, h, "list_budget_entries", {});
     expect(out.result).toEqual({ rows: [], rowCount: 0, rowsTruncated: false });
   });

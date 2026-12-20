@@ -2,7 +2,7 @@ import type { BuildContextPackInput, TaxRecord } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import type { VerifiedToken } from "../../auth/token-verifier.js";
 import { callResult } from "../../testing/call-result.js";
-import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
+import { connectTestClient, TEST_TOKEN, SHOW_DETAILS } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 import { listTaxRecordsResult } from "./listTaxRecords.js";
 
@@ -59,7 +59,9 @@ async function list(
   token = TEST_TOKEN,
 ) {
   const data: BuildContextPackInput = { ...emptyUser, taxRecords: records };
-  const h = await connectTestClient(data, { token });
+  // A token that asks for names stands for a user who has turned on personal details.
+  const dataAccess = token.anonymizeInstitutions ? undefined : SHOW_DETAILS;
+  const h = await connectTestClient(data, { token, ...(dataAccess && { dataAccess }) });
   try {
     return await callResult(listTaxRecordsResult, h, "list_tax_records", {
       taxYear: "2025/26",
@@ -172,7 +174,7 @@ describe("list_tax_records rows", () => {
     expect(e.result.rowsTruncated).toBe(false);
   });
 
-  it("with full read access shows an empty name for a record with no name", async () => {
+  it("with personal details on shows an empty name for a record with no name", async () => {
     const full: VerifiedToken = {
       ...TEST_TOKEN,
       scopes: ["mcp:read:full"],

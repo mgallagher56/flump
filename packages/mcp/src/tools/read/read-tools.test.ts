@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { estimateTokens } from "../../envelope.js";
 import { resolveShortId, shortId } from "../../short-ids.js";
 import { callResult, parseResult } from "../../testing/call-result.js";
-import { connectTestClient, detectDefaultLeaks } from "../../testing/client.js";
+import { connectTestClient, detectDefaultLeaks, SHOW_DETAILS } from "../../testing/client.js";
 import type { TestHarness } from "../../testing/client.js";
 import {
   emptyUser,
@@ -182,8 +182,8 @@ describe("read tools v2: mixed persona golden outputs", () => {
   });
 });
 
-describe("read tools v2: full-access token sees real names", () => {
-  it("returns account names when anonymisation is off and the token has full read", async () => {
+describe("read tools v2: personal details on shows real names", () => {
+  it("returns account names when the user has turned on personal details", async () => {
     const h = await connectTestClient(mixedAccountsWithHistory, {
       token: {
         userId: "u",
@@ -192,6 +192,7 @@ describe("read tools v2: full-access token sees real names", () => {
         anonymizeInstitutions: false,
         type: "pat",
       },
+      dataAccess: SHOW_DETAILS,
     });
     try {
       const e = await callResult(listAccountsResult, h, "list_accounts");
@@ -436,7 +437,7 @@ describe("read tools v2: oversized fixtures", () => {
     }
   });
 
-  it("get_budget_summary: custom category names reach the model only with full read (M-PRIV4)", async () => {
+  it("get_budget_summary: custom category names reach the model only with personal details on (M-PRIV4)", async () => {
     const budgetEntries = [
       { name: "Rent to J Smith", category: "Jane's nursery" },
       { name: "Council tax", category: "bills" },
@@ -460,6 +461,7 @@ describe("read tools v2: oversized fixtures", () => {
         anonymizeInstitutions: false,
         type: "pat",
       },
+      dataAccess: SHOW_DETAILS,
     });
     try {
       for (const responseFormat of ["concise", "detailed"] as const) {
@@ -701,8 +703,8 @@ describe("read tools v2: prompt-injection hardening", () => {
     }
   });
 
-  it("full read: names are sanitised and capped, and never appear in askUser or why", async () => {
-    const h = await connectTestClient(persona, { token: fullToken });
+  it("personal details on: names are sanitised and capped, and never appear in askUser or why", async () => {
+    const h = await connectTestClient(persona, { token: fullToken, dataAccess: SHOW_DETAILS });
     try {
       for (const [name, args, result] of [
         ["list_accounts", {}, listAccountsResult],

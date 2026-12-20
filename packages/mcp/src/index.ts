@@ -4,6 +4,7 @@ export * from "./auth/limit-store.js";
 export * from "./auth/rate-limiter.js";
 export * from "./auth/scopes.js";
 export * from "./auth/token-verifier.js";
+export * from "./data-access.js";
 export * from "./define-tool.js";
 export * from "./envelope.js";
 export * from "./errors.js";

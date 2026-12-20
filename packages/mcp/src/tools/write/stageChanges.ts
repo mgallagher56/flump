@@ -1,5 +1,8 @@
+import { AI_DATA_SET_NAME } from "@flump/api-contract";
 import { MCP_NOTICE } from "@flump/finance-engine";
 import { z } from "zod";
+import { changeKindDataSet, dataSetOn } from "../../data-access.js";
+import type { McpDataAccess } from "../../data-access.js";
 import { defineFlumpTool } from "../../define-tool.js";
 import { FlumpToolError } from "../../errors.js";
 import { MCP_CHANGE_ACTIONS, MCP_CHANGE_KINDS } from "../../types.js";
@@ -61,6 +64,31 @@ function refuseHiddenKinds(
       hint: "Stage only kinds whose list tools you can call.",
       field: `changes.${index}.kind`,
     });
+  }
+}
+
+/**
+ * Refuses the call when a change is of a kind whose data set the user has not shared with AI
+ * (AI data access, 20 Dec 2026): the whole call fails before anything is staged, naming the
+ * change's kind field and the set. A context with no data access refuses every kind.
+ */
+function refuseKindsNotShared(
+  changes: ReadonlyArray<{ kind: (typeof MCP_CHANGE_KINDS)[number] }>,
+  ctx: { dataAccess?: McpDataAccess },
+): void {
+  for (const [index, change] of changes.entries()) {
+    const set = changeKindDataSet(change.kind);
+    if (dataSetOn(ctx, set)) {
+      continue;
+    }
+    throw new FlumpToolError(
+      "INVALID_ARGUMENT",
+      `The user has not shared "${AI_DATA_SET_NAME[set]}" with AI, so this kind of record cannot be changed.`,
+      {
+        hint: "Stage only kinds from data sets the user has shared. They can turn one on in Flump, in Settings under AI data access.",
+        field: `changes.${index}.kind`,
+      },
+    );
   }
 }
 
@@ -165,6 +193,7 @@ export const stageChanges = defineFlumpTool({
   },
   async handler(input, ctx) {
     const imports = requireImports(ctx);
+    refuseKindsNotShared(input.changes, ctx);
     refuseHiddenKinds(input.changes, ctx.isToolAvailable);
     // Copy listed keys only, so nothing unexpected reaches the backend.
     const payload: McpStageChangesInput = {

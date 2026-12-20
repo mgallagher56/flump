@@ -150,7 +150,7 @@ describe("indexAccounts", () => {
 });
 
 describe("loadReadModel", () => {
-  it("asks the provider for anonymised data unless the token has full read", async () => {
+  it("asks the provider for anonymised data unless the per-request flag shows personal details", async () => {
     const anon = ctxFor(TEST_TOKEN);
     await loadReadModel(anon);
     expect(anon.dataProvider.calls).toEqual([
