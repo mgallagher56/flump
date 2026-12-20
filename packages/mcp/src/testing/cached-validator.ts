@@ -13,23 +13,25 @@ import type {
  * fraction of the limit locally.
  *
  * This validator compiles a schema only when a result is first checked against it, and keeps the
- * compiled check by the schema's text, shared across the clients of one test file. A result is still
+ * compiled check per schema text, shared across the clients of one test file. A result is still
  * validated against the real schema whenever the client has listed tools (the SDK's rule).
  */
-const compiled = new Map<string, JsonSchemaValidator<unknown>>();
+// One schema object per schema text. Ajv keeps its compiled check by schema object, so handing it
+// the same object each time makes every later client reuse the first compilation.
+const canonical = new Map<string, JsonSchemaType>();
 const ajv = new AjvJsonSchemaValidator();
 
 export const cachedJsonSchemaValidator: jsonSchemaValidator = {
   getValidator<T>(schema: JsonSchemaType): JsonSchemaValidator<T> {
-    const validate: JsonSchemaValidator<unknown> = (input) => {
-      const key = JSON.stringify(schema);
-      let validator = compiled.get(key);
+    let validator: JsonSchemaValidator<T> | undefined;
+    return (input) => {
       if (validator === undefined) {
-        validator = ajv.getValidator<unknown>(schema);
-        compiled.set(key, validator);
+        const key = JSON.stringify(schema);
+        const same = canonical.get(key) ?? schema;
+        canonical.set(key, same);
+        validator = ajv.getValidator<T>(same);
       }
       return validator(input);
     };
-    return validate as JsonSchemaValidator<T>;
   },
 };
