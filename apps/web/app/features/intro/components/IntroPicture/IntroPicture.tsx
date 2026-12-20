@@ -56,7 +56,7 @@ export const IntroPicture: FC<IntroPictureProps> = ({ area, tiles, id }) => {
             <svg
               aria-hidden="true"
               className={classes.arrow}
-              data-arrow-tip={`${focus.x.toFixed(1)} ${focus.y.toFixed(1)}`}
+              data-arrow-tip={`${focus.x} ${focus.y}`}
               focusable="false"
               viewBox={`0 0 ${DOCUMENT_GRID_WIDTH} ${picture.height}`}
             >
