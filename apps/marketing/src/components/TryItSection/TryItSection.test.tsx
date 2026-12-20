@@ -21,7 +21,9 @@ describe("TryItSection (D9)", () => {
     expect(within(section).getAllByRole("slider")).toHaveLength(2);
     expect(within(section).queryByRole("link")).toBeNull();
     expect(
-      within(section).getByText("In the app, the pay rise tool on Income uses your saved salary."),
+      within(section).getByText(
+        "In the app, the pay rise tool on the Income page uses your saved salary.",
+      ),
     ).toBeDefined();
   });
 

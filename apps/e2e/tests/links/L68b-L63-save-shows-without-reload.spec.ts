@@ -56,7 +56,7 @@ test("L63 a save shows on this page and the next, and a second save never confli
       window.l63NoReload = true;
     });
     const nav = page.locator("header").first().locator('nav[aria-label="Primary"]');
-    await nav.getByRole("link", { name: /^(Pay|Take-home pay)$/ }).click();
+    await nav.getByRole("link", { name: /^Income$/ }).click();
     await expect(page).toHaveURL(/\/app\/take-home$/);
     const inApp = pounds(await page.getByTestId("hero-figure").textContent());
     expect(await page.evaluate(() => window.l63NoReload)).toBe(true);

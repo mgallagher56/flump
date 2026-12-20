@@ -1,6 +1,6 @@
-# Take-home pay
+# Income (take-home pay)
 
-The Take-home pay page works out monthly take-home pay from the saved salary, pension and student loan at the current tax year's rates. A strip shows monthly pay before tax and what comes off it, and a what-if zone shows the change a rise or fall in pay would make, with what changes in each part. Nothing on the page is saved; the salary is edited in Settings.
+The Income page (Take-home pay until 20 December 2026) works out monthly take-home pay from the saved salary, pension and student loan at the current tax year's rates. A strip shows monthly pay before tax and what comes off it, and a what-if zone shows the change a rise or fall in pay would make, with what changes in each part. Nothing on the page is saved; the salary is edited in Settings.
 
 ## Sub-features
 

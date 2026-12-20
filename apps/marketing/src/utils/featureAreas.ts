@@ -256,7 +256,7 @@ export const TRY_IT = {
   title: "Try it with your own numbers",
   subtitle: "Nothing you enter here is saved. The starting figures are examples.",
   payRise: {
-    inApp: "In the app, the pay rise tool on Income uses your saved salary.",
+    inApp: "In the app, the pay rise tool on the Income page uses your saved salary.",
   },
   debtPayoff: {
     title: "Two ways to pay off debts",

@@ -418,7 +418,7 @@ you should, we recommend, recommended, recommendation, best option (or choice, s
 
 ### 6.4 Area and page names
 
-The five areas have one name each, the same on the marketing site, the web app and the phone app: Accounts, Budget, Income, Savings and retirement, and Debt and borrowing. The menus, the phone tabs, the page helps ("How Income works"), the intro tour, the "Coming soon" pages and the marketing pages all read the same name.
+The five areas have one name each, the same on the marketing site, the web app and the phone app: Accounts, Budget, Income, Savings and retirement, and Debt and borrowing. The menus, the phone tabs, the page helps ("How Income works"), the intro tour, the "Coming soon" pages and the marketing pages all read the same name. Where room is short, the phone bar and the home page journey use short labels (Savings, Debt); Income is short enough to stay whole.
 
 - **Income** (owner, 20 December 2026; was Pay). The area holds take-home pay, Self Assessment and Work log and invoicing. Its first page is headed Income too (owner's pick), and the phone tab and the menu link to it say Income.
 - **take-home pay** stays the name of the figure: the hero figure, budget rows, workings and calculators. Do not rename the figure to "income"; "income" is everything that comes in, and take-home pay is one part of it.
