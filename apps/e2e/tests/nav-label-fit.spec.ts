@@ -200,7 +200,7 @@ test.describe("the Debt and borrowing nav label fits", () => {
     expect(fit.lines).toBe(1);
     expect(fit.clipped).toBe(false);
     expect(fit.ellipsis).toBe(false);
-    // The drawer is the only menu at this width, so it lists Home and Pay too.
+    // The drawer is the only menu at this width, so it lists Home and Income too.
     await expect(drawer.getByRole("link", { name: "Home", exact: true })).toBeVisible();
     await expect(drawer.locator('a[href="/app/take-home"]')).toBeVisible();
   });

@@ -14,7 +14,7 @@ describe("featureAreas (E42 S1)", () => {
     expect(MONEY_AREAS.map((area) => area.name)).toEqual([
       "Accounts",
       "Budget",
-      "Pay",
+      "Income",
       "Savings and retirement",
       "Debt and borrowing",
     ]);

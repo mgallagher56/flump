@@ -28,7 +28,7 @@ const EN_LABELS: Readonly<Record<string, string>> = enCommon;
 const label = (t: Translate, key: string, fallback?: string): string =>
   (t as (k: string, f?: string) => string)(key, fallback ?? EN_LABELS[key] ?? key);
 
-/** A phone tab's short English label, as the bar shows it ("Pay", "Tax", "Debt"). */
+/** A phone tab's short English label, as the bar shows it ("Income", "Tax", "Debt"). */
 export const phoneTabLabel = (key: PhoneTabKey): string => EN_LABELS[PHONE_TABS[key].labelKey];
 
 /** A nav label or description key, translated, with the English locale string as the fallback. */

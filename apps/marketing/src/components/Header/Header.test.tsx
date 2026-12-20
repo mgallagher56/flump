@@ -66,7 +66,7 @@ describe("Header", () => {
     ).toEqual([
       ["Accounts", "/features/accounts"],
       ["Budget", "/features/budget"],
-      ["Pay", "/features/pay"],
+      ["Income", "/features/pay"],
       ["Savings and retirement", "/features/savings-and-pension"],
       ["Debt and borrowing", "/features/debt-and-borrowing"],
       ["Connect AI", "/features/ai-connection"],

@@ -113,8 +113,8 @@ export const PROFILE_BASICS = {
   on: "On",
   off: "Off",
   editPay: "Edit pay details",
-  /** Read after the name: it moves to the Pay tab, whose sheet also holds the tax region. */
-  editPayHint: "Opens Pay, where you can change your pay and tax region.",
+  /** Read after the name: it moves to the Income tab, whose sheet also holds the tax region. */
+  editPayHint: "Opens Income, where you can change your pay and tax region.",
   salaryYearly: (formatted: string) => `${formatted} a year`,
   takeHomeMonthly: (formatted: string) => `${formatted} take-home a month`,
 } as const;

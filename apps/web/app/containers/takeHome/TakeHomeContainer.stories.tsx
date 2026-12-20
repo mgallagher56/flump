@@ -28,7 +28,7 @@ type Story = StoryObj<typeof TakeHomeContainer>;
 export const Overview: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByRole("heading", { name: "Take-home pay" })[0]).toBeDefined();
+    await expect(canvas.getAllByRole("heading", { name: "Income" })[0]).toBeDefined();
     await expect(canvas.getAllByRole("button", { name: "Show details" })[0]).toBeDefined();
     // The what-if zone starts closed; opening it mounts the change your pay tool.
     await userEvent.click(

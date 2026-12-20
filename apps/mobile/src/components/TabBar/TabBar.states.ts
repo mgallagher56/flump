@@ -5,7 +5,7 @@ import type { TabBarProps } from "./TabBar";
 const noop = () => {};
 
 /**
- * A bar with Accounts picked (Home, Accounts, Budget, Pay, More), the default before 12 Dec 2026.
+ * A bar with Accounts picked (Home, Accounts, Budget, Income, More), the default before 12 Dec 2026.
  * "Accounts" is the longest of those labels, so the layout tests measure against this bar.
  */
 export const ACCOUNTS_BAR = tabItemsFor(["accounts", "budget", "takeHome"]);

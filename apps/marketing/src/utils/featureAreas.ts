@@ -102,10 +102,10 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
   {
     key: "pay",
     appLabelKey: "taxAndPay",
-    name: "Pay",
+    name: "Income",
     path: "/features/pay",
     menuDescription: "Take-home pay, and Self Assessment if you need it",
-    h1: "Take-home pay",
+    h1: "Income and take-home pay",
     lead: "Your take-home pay and an estimate of what a change would do to it, with Self Assessment if you need it.",
     facts: [
       "Enter your salary to see your take-home pay after Income Tax, National Insurance, pension and student loan.",
@@ -118,10 +118,10 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
       "Compare one tax year with another",
     ],
     sample: "none",
-    // Pay has no preview sample: its button opens the page's own pay rise tool.
+    // Income has no preview sample: its button opens the page's own pay rise tool.
     previewHref: "#try-it-title",
     meta: {
-      title: "Take-home pay and Self Assessment | Flump",
+      title: "Income: take-home pay and Self Assessment | Flump",
       description:
         "See your take-home pay under UK rules and how much of a pay rise you would keep. Self-employed or letting property: see an estimate of your tax bill.",
     },
@@ -225,12 +225,12 @@ export const FEATURES_INDEX = {
   menuLabel: "All features",
   menuDescription: "The full list, one line each",
   heading: "Everything Flump does",
-  lead: "You add your figures once. Flump shows your net worth, what is left over each month, your pay, your savings and what you owe.",
+  lead: "You add your figures once. Flump shows your net worth, what is left over each month, your income, your savings and what you owe.",
   hint: "Select a line to read a little more.",
   meta: {
     title: "Flump features | Flump",
     description:
-      "Every Flump feature in one list, grouped by area: accounts, budget, pay, savings and retirement, debt and borrowing, and Connect AI.",
+      "Every Flump feature in one list, grouped by area: accounts, budget, income, savings and retirement, debt and borrowing, and Connect AI.",
   },
 } as const;
 
@@ -256,7 +256,7 @@ export const TRY_IT = {
   title: "Try it with your own numbers",
   subtitle: "Nothing you enter here is saved. The starting figures are examples.",
   payRise: {
-    inApp: "In the app, the pay rise tool on Take-home pay uses your saved salary.",
+    inApp: "In the app, the pay rise tool on Income uses your saved salary.",
   },
   debtPayoff: {
     title: "Two ways to pay off debts",

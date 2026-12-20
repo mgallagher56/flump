@@ -36,7 +36,7 @@ const FACT_INDEX: Record<MoneyAreaKey, 0 | 1 | 2> = {
 const SHORT: Record<JourneyStopKey, string> = {
   accounts: "Accounts",
   budget: "Budget",
-  pay: "Pay",
+  pay: "Income",
   "savings-and-pension": "Savings",
   "debt-and-borrowing": "Debt",
   picture: "The picture",

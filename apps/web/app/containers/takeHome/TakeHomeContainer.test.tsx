@@ -82,7 +82,7 @@ describe("<TakeHomeContainer /> with saved figures", () => {
     // A strip of three, never one (RESCORE take-home).
     expect(container.querySelectorAll("[data-kpi-value]")).toHaveLength(3);
     expect(container.querySelectorAll('[data-tone="hero"]')).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1, name: "Take-home pay" })).toBeDefined();
+    expect(screen.getByRole("heading", { level: 1, name: "Income" })).toBeDefined();
   });
 
   it("shows no pence on any figure", () => {

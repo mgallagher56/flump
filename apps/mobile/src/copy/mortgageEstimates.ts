@@ -49,7 +49,7 @@ export const SAVED = {
     "Your take-home pay, less your essentials and debt payments. Housing is not counted.",
   /** Web's prompt, with Pay in place of Settings (ruling 3). */
   heroEmptyPrompt:
-    "Add your salary in Pay and your essentials in Budget to see what your figures leave.",
+    "Add your salary in Income and your essentials in Budget to see what your figures leave.",
   takeHome: "Take-home pay",
   essentials: "Essentials without housing",
   debts: "Debt payments",
@@ -60,9 +60,9 @@ export const DETAILS = {
   title: "Your details",
   /** Web's sentence, with Pay in place of Settings (ruling 3). */
   missing:
-    "Add your salary in Pay and your essentials in Budget to see what your figures leave each month before housing.",
+    "Add your salary in Income and your essentials in Budget to see what your figures leave each month before housing.",
   /** Web's "Open Settings": on the phone, salary is saved on Pay (ruling 3). */
-  openPay: "Open Pay",
+  openPay: "Open Income",
   openBudget: "Open Budget",
   subtitle:
     "Choose whether to subtract your planned savings or other spending from the figure above.",

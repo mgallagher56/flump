@@ -69,7 +69,7 @@ describe("Sidebar", () => {
   beforeEach(() => jest.useRealTimers());
   afterEach(() => jest.restoreAllMocks());
 
-  it("lists Home, the default pages in web's groups, then the footer, with Pay one row", async () => {
+  it("lists Home, the default pages in web's groups, then the footer, with Income one row", async () => {
     await sidebar(sidebarStates.defaultPages);
     expect(screen.getByText("Flump")).toBeOnTheScreen();
     // Accounts is current: no group holds it, so both groups start closed.
@@ -87,7 +87,7 @@ describe("Sidebar", () => {
       "sidebar-row-learn",
       "sidebar-row-profile",
     ]);
-    expect(screen.getByTestId("sidebar-row-takeHome")).toHaveTextContent("Pay");
+    expect(screen.getByTestId("sidebar-row-takeHome")).toHaveTextContent("Income");
     expect(screen.getByTestId("sidebar-group-borrowing")).toHaveTextContent("Debt and borrowing");
   });
 

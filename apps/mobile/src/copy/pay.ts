@@ -17,9 +17,9 @@ import { formatCurrency, formatPercent } from "@flump/format";
 /** Whole pounds, as web's `formatCurrency`: "£2,107". */
 const pounds = (value: number) => formatCurrency(value);
 
-/** Web's `PageHeader` on the Take-home pay page. */
+/** Web's `PageHeader` on the Income page (owner, 20 December 2026: was Take-home pay). */
 export const PAY = {
-  title: "Take-home pay",
+  title: "Income",
   description: "What you take home each month, and what a change in pay would do to it.",
   /** Opens the pay details sheet. Mobile only: web edits these on Profile and Pension. */
   editDetails: "Edit pay details",

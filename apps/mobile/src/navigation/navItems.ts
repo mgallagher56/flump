@@ -113,7 +113,7 @@ export const PHONE_TAB_ITEMS = {
   },
   takeHome: {
     key: "taxAndPay",
-    label: "Pay",
+    label: "Income",
     // Not web's calculator: Calculators in More has that one (device check, 26 November 2026).
     // web's mobileNavParity test names this as its one icon exception.
     icon: "banknote",
@@ -237,13 +237,13 @@ export const MORE_GROUPS = [
   },
   {
     key: "taxAndPay",
-    label: "Pay",
+    label: "Income",
     icon: "calculator",
     collapseTo: "group",
     pages: [
       {
         key: "takeHome",
-        label: "Take-home pay",
+        label: "Income",
         icon: "calculator",
         webRoute: "/app/take-home",
         alwaysOn: true,

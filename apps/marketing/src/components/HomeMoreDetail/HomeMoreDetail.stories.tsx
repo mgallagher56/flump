@@ -29,7 +29,7 @@ type Story = StoryObj<typeof HomeMoreDetail>;
 const assertList: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await expect(canvas.getAllByRole("listitem")).toHaveLength(4);
-  await expect(canvas.getByRole("link", { name: "About pay in Flump" })).toBeVisible();
+  await expect(canvas.getByRole("link", { name: "About income in Flump" })).toBeVisible();
 };
 
 export const Light: Story = { globals: { theme: "light" }, play: assertList };

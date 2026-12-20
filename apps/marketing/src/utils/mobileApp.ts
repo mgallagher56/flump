@@ -27,7 +27,7 @@ export const MOBILE_APP = {
     },
     {
       id: "five-areas",
-      text: "The same five areas as the website, from your accounts and budget to your pay, savings, pension and debts.",
+      text: "The same five areas as the website, from your accounts and budget to your income, savings, pension and debts.",
     },
     {
       id: "hide-amounts",

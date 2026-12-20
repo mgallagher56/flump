@@ -317,11 +317,11 @@ describe("the signed-in routes", () => {
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
-  it("the Pay tab is the app's own page (S13): the canned profile has no salary yet", async () => {
+  it("the Income tab is the app's own page (S13): the canned profile has no salary yet", async () => {
     const { router } = await openApp("/");
-    await userEvent.setup().press(tab("Pay"));
+    await userEvent.setup().press(tab("Income"));
     expect(router.getPathname()).toBe("/pay");
-    expect(tab("Pay").props.accessibilityState).toMatchObject({ selected: true });
+    expect(tab("Income").props.accessibilityState).toMatchObject({ selected: true });
     expect(
       await screen.findByText(
         "Add your salary before tax to see an estimate of your take-home pay.",
@@ -421,13 +421,13 @@ describe("the signed-in routes", () => {
     expect(router.getPathname()).toBe("/settings");
   });
 
-  it("Profile's Edit pay details opens the Pay tab's sheet in the one set of tabs", async () => {
+  it("Profile's Edit pay details opens the Income tab's sheet in the one set of tabs", async () => {
     const { router } = await openApp("/profile");
     await userEvent.setup().press(await screen.findByTestId("profile-edit-pay"));
     expect(router.getPathname()).toBe("/pay");
     expect(await screen.findByTestId("pay-details-sheet")).toBeOnTheScreen();
     expect(appStack(router)).toEqual(["(tabs)"]);
-    expect(tab("Pay").props.accessibilityState).toMatchObject({ selected: true });
+    expect(tab("Income").props.accessibilityState).toMatchObject({ selected: true });
   });
 
   it("flump://settings/profile lands on Profile and ?focus=net-worth lands on Preferences", async () => {
@@ -521,7 +521,7 @@ describe("the signed-in routes", () => {
     ["/page/mortgage", "Your mortgage"],
     ["/page/pension", "Your pension"],
     ["/page/debt", "Cards and loans"],
-    ["/pay", "Take-home pay"],
+    ["/pay", "Income"],
     ["/page/savings", "Your savings"],
     ["/page/retirement", "Your retirement"],
     ["/page/tax", "Self Assessment"],
@@ -631,10 +631,10 @@ describe("the signed-in routes", () => {
     expect(screen.queryByText("Page not found")).toBeNull();
   });
 
-  it("Mortgage estimates' Open Pay and Open Budget select their tab in the one set of tabs", async () => {
+  it("Mortgage estimates' Open Income and Open Budget select their tab in the one set of tabs", async () => {
     const user = userEvent.setup();
     const pay = await openApp("/page/mortgage-estimates");
-    await user.press(await screen.findByRole("button", { name: "Open Pay" }));
+    await user.press(await screen.findByRole("button", { name: "Open Income" }));
     expect(pay.router.getPathname()).toBe("/pay");
     expect(appStack(pay.router)).toEqual(["(tabs)"]);
 
@@ -1136,7 +1136,7 @@ describe("the signed-in routes", () => {
       await user.press(tab("More"));
       expect(screen.getByRole("link", { name: "Accounts" })).toBeOnTheScreen();
       expect(screen.getByRole("link", { name: "Budget" })).toBeOnTheScreen();
-      expect(screen.getByRole("link", { name: "Pay" })).toBeOnTheScreen();
+      expect(screen.getByRole("link", { name: "Income" })).toBeOnTheScreen();
       expect(screen.getByRole("link", { name: "Savings" })).toBeOnTheScreen();
       expect(screen.getByRole("link", { name: "Retirement" })).toBeOnTheScreen();
       expect(screen.queryByRole("link", { name: "Cards and loans" })).toBeNull();
@@ -1407,7 +1407,7 @@ describe("the signed-in routes", () => {
       expect(screen.getAllByRole("header", { name: "Cards and loans" })).toHaveLength(1);
     });
 
-    it("while /page/takeHome switches to the Pay tab, the stacked screen shows a named progress indicator", async () => {
+    it("while /page/takeHome switches to the Income tab, the stacked screen shows a named progress indicator", async () => {
       const { router } = await openApp("/");
       await screen.findByTestId("tab-home");
       const dismissTo = jest.spyOn(appRouter, "dismissTo").mockImplementation(() => {});
@@ -1415,7 +1415,7 @@ describe("the signed-in routes", () => {
       await waitFor(() => expect(dismissTo).toHaveBeenCalledWith("/pay"));
       expect(router.getPathname()).toBe("/page/takeHome");
       expect(screen.getByRole("progressbar", { name: "Loading" })).toBeOnTheScreen();
-      expect(screen.getAllByRole("header", { name: "Take-home pay" })).toHaveLength(1);
+      expect(screen.getAllByRole("header", { name: "Income" })).toHaveLength(1);
       expect(screen.queryByTestId("coming-soon-takeHome")).toBeNull();
     });
 

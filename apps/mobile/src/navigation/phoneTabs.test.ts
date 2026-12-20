@@ -92,7 +92,7 @@ describe("phoneTabs", () => {
   });
 
   it("returns web's short tab labels", () => {
-    expect(phoneTabLabel("takeHome")).toBe("Pay");
+    expect(phoneTabLabel("takeHome")).toBe("Income");
     expect(phoneTabLabel("tax")).toBe("Tax");
     expect(phoneTabLabel("debt")).toBe("Debt");
     expect(phoneTabLabel("mortgage")).toBe("Mortgage");

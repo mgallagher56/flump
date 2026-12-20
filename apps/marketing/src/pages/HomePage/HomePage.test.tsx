@@ -26,7 +26,7 @@ const serverMain = () => {
 
 // The order money moves (feature review, 9 Dec 2026).
 const JOURNEY_STOPS = [
-  "Take-home pay",
+  "Income and take-home pay",
   "Budget and breathing room",
   "Debt and borrowing",
   "Savings and retirement",
@@ -42,7 +42,7 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       hero.getByRole("heading", { level: 1, name: "All your money. One clear picture." }),
     ).toBeDefined();
     expect(
-      hero.getByText("Accounts, budget, pay, savings, pension and debts in one place."),
+      hero.getByText("Accounts, budget, income, savings, pension and debts in one place."),
     ).toBeDefined();
     expect(hero.getByRole("heading", { level: 2, name: "Monthly picture" })).toBeDefined();
     expect(hero.getAllByText("Example").length).toBeGreaterThanOrEqual(1);
@@ -209,7 +209,7 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     const detail = within(screen.getByRole("region", { name: "More detail when you want it" }));
     expect(detail.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual(
       [
-        ["About pay in Flump", "/features/pay"],
+        ["About income in Flump", "/features/pay"],
         ["About savings and retirement in Flump", "/features/savings-and-pension"],
         ["About debt and borrowing in Flump", "/features/debt-and-borrowing"],
         ["About accounts in Flump", "/features/accounts"],

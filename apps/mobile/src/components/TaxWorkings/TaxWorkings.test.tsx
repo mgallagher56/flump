@@ -71,7 +71,7 @@ describe("TaxWorkings", () => {
     );
   });
 
-  it("shows the saved salary, never a typed one, with the way to the Pay tab's details", async () => {
+  it("shows the saved salary, never a typed one, with the way to the Income tab's details", async () => {
     const onEditSalary = jest.fn();
     await draw({ ...taxWorkingsStates.sharesDiffer, onEditSalary });
     expect(screen.getByTestId("tax-workings-salary")).toHaveTextContent(
@@ -80,7 +80,7 @@ describe("TaxWorkings", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
     await userEvent
       .setup()
-      .press(screen.getByRole("link", { name: "Edit pay details on the Pay tab" }));
+      .press(screen.getByRole("link", { name: "Edit pay details on the Income tab" }));
     expect(onEditSalary).toHaveBeenCalledTimes(1);
   });
 

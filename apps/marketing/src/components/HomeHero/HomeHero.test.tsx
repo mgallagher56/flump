@@ -50,7 +50,7 @@ describe("HomeHero", () => {
       screen.getByRole("heading", { level: 1, name: "All your money. One clear picture." }).id,
     ).toBe("home-title");
     expect(
-      screen.getByText("Accounts, budget, pay, savings, pension and debts in one place."),
+      screen.getByText("Accounts, budget, income, savings, pension and debts in one place."),
     ).toBeDefined();
     // One primary call to action, lit (prototype 11's pointer light), to Start in minutes on the
     // same page (owner, 16 Dec 2026), and no invite request (owner, 28 Nov 2026: invite links are

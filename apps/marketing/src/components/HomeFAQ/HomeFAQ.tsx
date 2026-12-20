@@ -42,7 +42,7 @@ export function homeFaqs({
     {
       id: "bank",
       q: "Do I have to connect my bank accounts?",
-      a: "No. You type in your own figures. Ballpark figures are enough to start in each area: accounts, budget, pay, savings and retirement, and debt and borrowing.",
+      a: "No. You type in your own figures. Ballpark figures are enough to start in each area: accounts, budget, income, savings and retirement, and debt and borrowing.",
     },
     {
       id: "cover",

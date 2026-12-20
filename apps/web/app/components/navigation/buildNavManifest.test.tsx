@@ -69,7 +69,7 @@ describe("buildNavManifest", () => {
     expect(items.map((i) => i.key)).not.toContain("budget");
   });
 
-  it("shows Work log and invoicing under Pay when signed in with the invoicing switch on", () => {
+  it("shows Work log and invoicing under Income when signed in with the invoicing switch on", () => {
     const invoicingPages = ["accounts", "budget", "invoicing"];
     const signedOut = buildNavManifest({ ...base, signedIn: false, enabledPages: invoicingPages });
     expect(signedOut.map((i) => i.key)).toEqual(["home"]);
@@ -84,7 +84,7 @@ describe("buildNavManifest", () => {
     });
     const pay = selfEmployed.find((i) => i.key === "taxAndPay");
     expect(pay?.children?.map((c) => ({ key: c.key, href: c.href, label: c.label }))).toEqual([
-      { key: "takeHome", href: "/app/take-home", label: "Take-home pay" },
+      { key: "takeHome", href: "/app/take-home", label: "Income" },
       { key: "invoicing", href: "/app/invoicing", label: "Work log and invoicing" },
     ]);
     expect(findActiveNavKey(selfEmployed, "/app/invoicing")).toBe("invoicing");

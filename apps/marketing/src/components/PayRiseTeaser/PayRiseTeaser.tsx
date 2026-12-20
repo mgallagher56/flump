@@ -127,7 +127,7 @@ export const PayRiseTeaser: FC<PayRiseTeaserProps> = ({ link = "area", embedded 
           ) : link === "area" ? (
             <div className={teaserActions()}>
               <Button asChild size="md" variant="outline">
-                <Link to={PAY_PAGE_PATH}>About pay in Flump</Link>
+                <Link to={PAY_PAGE_PATH}>About income in Flump</Link>
               </Button>
             </div>
           ) : null}

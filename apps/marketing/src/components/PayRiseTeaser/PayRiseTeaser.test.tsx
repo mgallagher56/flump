@@ -85,9 +85,9 @@ describe("PayRiseTeaser", () => {
     expectPageRules(container, { projectionNotices: 1 });
   });
 
-  it("invite-only: links to the Pay page, no invite button and nothing stored", () => {
+  it("invite-only: links to the Income page, no invite button and nothing stored", () => {
     renderTeaser();
-    const link = screen.getByRole("link", { name: "About pay in Flump" });
+    const link = screen.getByRole("link", { name: "About income in Flump" });
     expect(link.getAttribute("href")).toBe("/features/pay");
     expect(document.querySelector('a[href^="/tools"]')).toBeNull();
     expect(screen.queryByText(/request an invite/i)).toBeNull();

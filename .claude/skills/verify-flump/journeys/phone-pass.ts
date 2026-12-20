@@ -45,8 +45,8 @@ const PAGES: Array<Case> = [
   { name: "pension", path: "/app/pension", bar: null, drawer: "Pension" },
   { name: "mortgage", path: "/app/mortgage", bar: null, drawer: "Mortgage" },
   { name: "retirement", path: "/app/retirement", bar: null, drawer: "Retirement" },
-  { name: "take-home", path: "/app/take-home", bar: "Pay", drawer: null },
-  { name: "tax", path: "/app/tax", bar: "Pay", drawer: null, lands: "/app/self-assessment" },
+  { name: "take-home", path: "/app/take-home", bar: "Income", drawer: null },
+  { name: "tax", path: "/app/tax", bar: "Income", drawer: null, lands: "/app/self-assessment" },
   { name: "profile", path: "/app/profile", bar: null, drawer: "Settings" },
   { name: "settings", path: "/app/settings", bar: null, drawer: "Settings" },
 ];

@@ -86,7 +86,7 @@ export interface TourAreaCopy {
 
 export const TOUR_AREA_COPY: Readonly<Record<TourAreaKey, TourAreaCopy>> = {
   pay: {
-    area: "Pay",
+    area: "Income",
     tip: "After tax, NI, pension and student loan",
     tipKind: "arrow",
     heading: "Know your take-home pay",
@@ -223,7 +223,7 @@ export const PAGE_HELP_COPY: Readonly<Record<PageHelpKey, PageHelpCopy>> = {
     ],
   },
   pay: {
-    heading: "How Pay works",
+    heading: "How Income works",
     points: [
       "Add your salary and pension to see take-home pay",
       "Try a pay change to see what you would keep",

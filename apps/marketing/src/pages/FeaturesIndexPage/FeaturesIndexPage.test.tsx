@@ -21,7 +21,7 @@ describe("FeaturesIndexPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Everything Flump does" })).toBeDefined();
     expect(
       screen.getByText(
-        "You add your figures once. Flump shows your net worth, what is left over each month, your pay, your savings and what you owe.",
+        "You add your figures once. Flump shows your net worth, what is left over each month, your income, your savings and what you owe.",
       ),
     ).toBeDefined();
     expect(screen.getByText("Select a line to read a little more.")).toBeDefined();
@@ -44,7 +44,7 @@ describe("FeaturesIndexPage", () => {
       ["Home and setup", null],
       ["Accounts", "/features/accounts"],
       ["Budget", "/features/budget"],
-      ["Pay", "/features/pay"],
+      ["Income", "/features/pay"],
       ["Savings and retirement", "/features/savings-and-pension"],
       ["Debt and borrowing", "/features/debt-and-borrowing"],
       ["Connect AI", "/features/ai-connection"],

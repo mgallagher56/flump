@@ -52,7 +52,7 @@ describe("<PhoneTabsSetting />", () => {
     expect(Array.from(slot("Second tab").options).map((o) => o.textContent)).toEqual([
       "Accounts",
       "Budget",
-      "Pay",
+      "Income",
       "Tax (switched off)",
       "Savings",
       "Pension",

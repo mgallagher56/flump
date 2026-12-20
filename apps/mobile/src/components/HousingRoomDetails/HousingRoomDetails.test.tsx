@@ -64,24 +64,24 @@ describe("HousingRoomDetails", () => {
 
   it("its buttons are at least 48 by 48 points", async () => {
     await draw(housingRoomDetailsStates.missing);
-    for (const name of ["Open Pay", "Open Budget"]) {
+    for (const name of ["Open Income", "Open Budget"]) {
       const style = StyleSheet.flatten(screen.getByRole("button", { name }).props.style);
       expect(style.minHeight).toBeGreaterThanOrEqual(48);
       expect(style.minWidth).toBeGreaterThanOrEqual(48);
     }
   });
 
-  it("no figure: the sentence says Pay, and its buttons open Pay and Budget (ruling 3)", async () => {
+  it("no figure: the sentence says Income, and its buttons open Income and Budget (ruling 3)", async () => {
     const onOpenPay = jest.fn();
     const onOpenBudget = jest.fn();
     await draw({ ...housingRoomDetailsStates.missing, onOpenPay, onOpenBudget });
     expect(
       screen.getByText(
-        "Add your salary in Pay and your essentials in Budget to see what your figures leave each month before housing.",
+        "Add your salary in Income and your essentials in Budget to see what your figures leave each month before housing.",
       ),
     ).toBeOnTheScreen();
     expect(screen.queryByRole("switch")).toBeNull();
-    await userEvent.setup().press(screen.getByRole("button", { name: "Open Pay" }));
+    await userEvent.setup().press(screen.getByRole("button", { name: "Open Income" }));
     expect(onOpenPay).toHaveBeenCalledTimes(1);
     expect(onOpenBudget).not.toHaveBeenCalled();
     await userEvent.setup().press(screen.getByRole("button", { name: "Open Budget" }));

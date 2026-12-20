@@ -9,8 +9,8 @@ import { describe, expect, it } from "vite-plus/test";
  * plan 9.10h). The app keeps its words in `apps/mobile/src/copy/mortgageEstimates.ts`; this test,
  * run by web's suite so a web-only change fails at once, pins them to web's container and
  * components. The mobile file sits outside this project, so it is loaded by path (as
- * `mortgageCopyParity.test.tsx`). The one mobile-only wording is ruling 3's: salary is saved on Pay
- * in the app, so where web says Profile the app says Pay.
+ * `mortgageCopyParity.test.tsx`). The one mobile-only wording is ruling 3's: salary is saved on Income
+ * in the app, so where web says Profile the app says Income.
  */
 const MOBILE_SRC = new URL("../../../../mobile/src/", import.meta.url);
 
@@ -75,12 +75,12 @@ describe("the mobile Mortgage estimates screen says what web's page says", () =>
     expect(container).toContain(`label="${s.takeHome}"`);
     expect(container).toContain(`label="${s.essentials}"`);
     expect(container).toContain(`label="${s.debts}"`);
-    // Ruling 3: web's prompt with Pay in place of Profile (Settings until the Profile page split),
+    // Ruling 3: web's prompt with Income in place of Profile (Settings until the Profile page split),
     // nothing else changed.
     expect(container).toContain(
-      `emptyPrompt="${s.heroEmptyPrompt.replace("in Pay", "in Profile")}"`,
+      `emptyPrompt="${s.heroEmptyPrompt.replace("in Income", "in Profile")}"`,
     );
-    expect(s.heroEmptyPrompt).toContain("Add your salary in Pay");
+    expect(s.heroEmptyPrompt).toContain("Add your salary in Income");
   });
 
   it("Your details: the heading, the switches, the housing fact and the missing prompt", async () => {
@@ -98,10 +98,10 @@ describe("the mobile Mortgage estimates screen says what web's page says", () =>
     expect(summary).toContain('{housingFact.estimated ? " (estimate)" : ""}');
     expect(m.housingFactValue(1250, true)).toBe("£1,250 a month (estimate)");
     expect(m.housingFactValue(950, false)).toBe("£950 a month");
-    // Ruling 3: Pay in place of Profile, in the sentence and the button.
-    expect(flat(summary)).toContain(d.missing.replace("in Pay", "in Profile"));
+    // Ruling 3: Income in place of Profile, in the sentence and the button.
+    expect(flat(summary)).toContain(d.missing.replace("in Income", "in Profile"));
     expect(summary).toContain("Open Profile\n");
-    expect(d.openPay).toBe("Open Pay");
+    expect(d.openPay).toBe("Open Income");
     expect(summary).toContain(`${d.openBudget}\n`);
   });
 

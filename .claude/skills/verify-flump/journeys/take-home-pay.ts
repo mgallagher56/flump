@@ -40,7 +40,7 @@ await journey("take-home-pay", async ({ page, step, save }) => {
 
   await step("open Take-home pay: the hero shows £3,451 a month", async () => {
     await open(page, "/app/take-home");
-    await expect(page.getByRole("heading", { level: 1, name: "Take-home pay" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Income" })).toBeVisible();
     const hero = page.getByRole("group", { name: "Monthly take-home pay" });
     await expect(hero).toContainText("£3,451");
     figures.hero = pounds((await hero.textContent()) ?? "");
