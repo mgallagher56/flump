@@ -13,7 +13,8 @@ export interface IntroPointsProps {
   as?: "h1" | "h2" | "h3" | "p";
   /** The chip above the heading: the area's or section's name with its stamp. */
   chip?: { readonly label: string; readonly tile: IntroTile } | null;
-  heading: string;
+  /** Null when the dialog's drawn title already carries it (a page help with no chip). */
+  heading: string | null;
   /** The heading's id, for a dialog or region it names. */
   headingId?: string;
   points: ReadonlyArray<string>;
@@ -42,14 +43,16 @@ export const IntroPoints: FC<IntroPointsProps> = ({
           {chip.label}
         </span>
       ) : null}
-      <HeadingTag
-        aria-hidden={HeadingTag === "p" ? true : undefined}
-        className={classes.heading}
-        id={headingId}
-        tabIndex={HeadingTag === "h1" ? -1 : undefined}
-      >
-        {heading}
-      </HeadingTag>
+      {heading === null ? null : (
+        <HeadingTag
+          aria-hidden={HeadingTag === "p" ? true : undefined}
+          className={classes.heading}
+          id={headingId}
+          tabIndex={HeadingTag === "h1" ? -1 : undefined}
+        >
+          {heading}
+        </HeadingTag>
+      )}
       <ul className={classes.list}>
         {points.map((point) => (
           <li className={classes.point} key={point}>

@@ -1,5 +1,5 @@
 import { PAGE_HELP_KEYS } from "@flump/api-contract";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
@@ -24,7 +24,7 @@ const withAsk = (children: ReactNode) => (
 );
 
 describe("<PageHelp />", () => {
-  it("opens the page's help from the button, and Close closes it", () => {
+  it("opens the page's help from the button, and the close icon closes it", () => {
     render(<PageHelp page="budget" />);
     expect(screen.queryByRole("dialog")).toBeNull();
     // A small icon button: its name is for assistive tech.
@@ -33,13 +33,23 @@ describe("<PageHelp />", () => {
     fireEvent.click(button);
     const dialog = screen.getByRole("dialog", { name: "How Budget works" });
     expect(dialog.textContent).toContain("Open a category to see where your money goes");
-    expect(dialog.textContent).toContain(
-      "Open this again from the info button at the top of this page.",
-    );
-    expect(screen.getByTestId("intro-chip").textContent).toBe("Budget");
+    // No "open this again" note and no Close text button (Marc, 20 Dec 2026, H10).
+    expect(dialog.textContent).not.toContain("Open this again");
+    expect(screen.queryByTestId("page-help-close")).toBeNull();
+    // The close icon is the dialog's only button.
+    expect(
+      within(dialog)
+        .getAllByRole("button")
+        .map((b) => b.getAttribute("aria-label")),
+    ).toEqual(["Close"]);
+    // The page's name sits in the header row, beside the close icon.
+    const chip = screen.getByTestId("intro-chip");
+    expect(chip.textContent).toBe("Budget");
+    const close = screen.getByRole("button", { name: "Close" });
+    expect(chip.parentElement?.parentElement).toBe(close.parentElement);
     // The area's example with its note.
     expect(dialog.querySelector('svg[data-scene="feature-budget"]')).not.toBeNull();
-    fireEvent.click(screen.getByTestId("page-help-close"));
+    fireEvent.click(close);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -52,8 +62,11 @@ describe("<PageHelp />", () => {
     unmount();
     render(<PageHelp page="home" />);
     fireEvent.click(screen.getByTestId("page-help-button"));
-    expect(screen.getByRole("dialog", { name: "How Home works" })).toBeDefined();
+    const home = screen.getByRole("dialog", { name: "How Home works" });
     expect(screen.queryByTestId("intro-chip")).toBeNull();
+    // With no chip, the heading is the drawn title beside the close icon, and is drawn once.
+    expect(home.querySelector("h2")?.textContent).toBe("How Home works");
+    expect(home.textContent?.match(/How Home works/g)).toHaveLength(1);
   });
 
   it("has a help for every page that offers one", () => {
@@ -70,7 +83,7 @@ describe("<PageHelp />", () => {
     fireEvent.click(screen.getByTestId("page-help-button"));
     const section = await screen.findByRole("region", { name: "Ask about this page" });
     expect(section.textContent).toContain("How can I improve my budget?");
-    // At the foot: after the help's note.
+    // At the foot of the help.
     expect(screen.getByRole("dialog").lastElementChild?.textContent).toContain(
       "How could I make my budget easier to keep to?",
     );

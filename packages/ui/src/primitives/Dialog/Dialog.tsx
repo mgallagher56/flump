@@ -25,6 +25,11 @@ export interface DialogProps {
   /** Keep the title for assistive tech but do not draw it. Use sparingly. */
   hideTitle?: boolean;
   description?: string;
+  /**
+   * Drawn at the start of the header row, level with the close button, such as a chip naming the
+   * page (PageHelp). Usually with `hideTitle`, so the row holds this and the close button alone.
+   */
+  headerStart?: ReactNode;
   children: ReactNode;
   /**
    * Action row (`FormActions`), primary action last. Right-aligned from `sm` up; stacked full width
@@ -66,6 +71,7 @@ export const Dialog: FC<DialogProps> = ({
   title,
   hideTitle = false,
   description,
+  headerStart,
   children,
   footer,
   footerLeading,
@@ -114,6 +120,7 @@ export const Dialog: FC<DialogProps> = ({
                     {description}
                   </RadixDialog.Description>
                 ) : null}
+                {headerStart}
               </div>
               <RadixDialog.Close asChild>
                 <button type="button" aria-label={closeLabel} className={dialogCloseRecipe()}>
