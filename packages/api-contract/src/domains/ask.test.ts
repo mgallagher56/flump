@@ -138,7 +138,9 @@ describe("the export's ask sections", () => {
         .filter((k) => !["schemaVersion", "exportedAt", "userId", "notes"].includes(k))
         .map((k) => [
           k,
-          k === "profile" || k === "retirementPlan" || k === "billingCustomer" ? null : [],
+          ["profile", "retirementPlan", "billingCustomer", "checkInReminderConsent"].includes(k)
+            ? null
+            : [],
         ]),
     );
     const { askAnswers: _answers, askUsage: _usage, ...older } = sections;

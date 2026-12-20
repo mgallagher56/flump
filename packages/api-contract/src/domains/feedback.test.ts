@@ -181,7 +181,9 @@ describe("the export's feedbackReports section", () => {
         .filter((k) => !["schemaVersion", "exportedAt", "userId", "notes"].includes(k))
         .map((k) => [
           k,
-          k === "profile" || k === "retirementPlan" || k === "billingCustomer" ? null : [],
+          ["profile", "retirementPlan", "billingCustomer", "checkInReminderConsent"].includes(k)
+            ? null
+            : [],
         ]),
     );
     const { feedbackReports: _dropped, ...older } = sections;

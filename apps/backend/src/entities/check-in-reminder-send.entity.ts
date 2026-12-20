@@ -5,7 +5,7 @@ export type CheckInReminderOutcome = "sent" | "no_address" | "address_rejected";
 
 /**
  * One monthly check-in reminder email for one person and one Europe/London month ("YYYY-MM"),
- * claimed before the send and closed after it (AddCheckInReminders1797800200000). The key makes it
+ * claimed before the send and closed after it (AddCheckInReminders1797920000000). The key makes it
  * a database fact that nobody gets two reminders in a month. A claimed row with no outcome is a
  * send that may not have finished: a later run retries it with the same Idempotency-Key. No
  * address is stored. Deleted with the account; kept on a financial reset.
