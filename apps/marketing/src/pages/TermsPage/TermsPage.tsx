@@ -282,6 +282,13 @@ export const TermsPage: FC = () => (
           <strong>For any other reason,</strong> including closing the test phase, we will email you
           at least 30 days before, so that you can download your data.
         </li>
+        <li>
+          If we end your account for any other reason, or Flump closes, while you have Flump Plus,
+          we cancel any subscription. If you paid for a year, we refund the part of that year you
+          have not used. A monthly plan runs to the end of the month you paid for. Lifetime ends
+          with no refund. If Flump closes, that is because lifetime lasts only for as long as Flump
+          runs.
+        </li>
       </ul>
       <p>
         The <LegalLink to="/privacy#how-long">privacy notice</LegalLink> says what happens to your
