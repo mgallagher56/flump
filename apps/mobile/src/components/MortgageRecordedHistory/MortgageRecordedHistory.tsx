@@ -123,7 +123,7 @@ export function MortgageRecordedHistory({
     <CollapsibleSection
       title={COPY.title}
       description={COPY.description}
-      tile={{ name: "chart-line", tone: "apricot" }}
+      tile={{ name: "chart-line", tone: "teal" }}
       persistKey="mortgage.recorded-balances"
       testID={testID}
     >
@@ -162,6 +162,8 @@ export function MortgageRecordedHistory({
                     ? undefined
                     : { label: COPY.schedule, figure: pounds(r.schedule) },
                 note: note(
+                  // Web names this column "Whole loan" on a joint mortgage: the share is used below.
+                  joint ? COPY.wholeLoanColumn : null,
                   SOURCE_WORDS[r.balanceSource],
                   r.difference === null
                     ? null

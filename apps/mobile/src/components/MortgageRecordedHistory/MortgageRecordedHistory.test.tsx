@@ -18,11 +18,16 @@ async function show(props: MortgageRecordedHistoryProps, open = true) {
 }
 
 describe("MortgageRecordedHistory", () => {
-  it("starts closed with web's title and description, its figures hidden", async () => {
+  it("starts closed with web's title, its figures hidden, and web's description once open", async () => {
     await show(states.repayment, false);
     expect(screen.getByText("Your recorded balances")).toBeOnTheScreen();
     expect(screen.queryByTestId("h-schedule-difference")).toBeNull();
     expect(screen.getByTestId("h-content", HIDDEN).props.accessibilityElementsHidden).toBe(true);
+    // The description takes the line under the title once open, as on every section.
+    await userEvent.setup().press(screen.getByTestId("h-toggle"));
+    expect(screen.getByTestId("h-description")).toHaveTextContent(
+      "Your mortgage balance as recorded each month, beside the schedule, your equity and your savings.",
+    );
   });
 
   it("shows the schedule difference, equity and savings for the latest month", async () => {
@@ -77,6 +82,9 @@ describe("MortgageRecordedHistory", () => {
     await show(states.interestOnly);
     expect(screen.getByText("Against the interest-only schedule")).toBeOnTheScreen();
     expect(screen.queryByText("Against the repayment schedule")).toBeNull();
+    expect(screen.getByTestId("h-schedule")).toHaveTextContent(
+      /Your mortgage is interest-only, so the schedule stays at the balance recorded in January 2026\./,
+    );
   });
 
   it("on a joint mortgage says the whole loan and uses your share for equity and savings", async () => {
@@ -89,6 +97,11 @@ describe("MortgageRecordedHistory", () => {
       "Equity in April 2026, £262,700",
     );
     const user = userEvent.setup();
+    await user.press(screen.getByTestId("h-schedule-data-toggle"));
+    // Web heads this column "Whole loan" on a joint mortgage, so the row says so.
+    expect(screen.getByTestId("h-schedule-months-row-2026-04").props.accessibilityLabel).toMatch(
+      /^April 2026, £98,600, .*Whole loan\. /,
+    );
     await user.press(screen.getByTestId("h-equity-data-toggle"));
     await user.press(screen.getByTestId("h-savings-data-toggle"));
     expect(screen.getByTestId("h-equity-months-row-2026-04").props.accessibilityLabel).toBe(
