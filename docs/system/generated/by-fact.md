@@ -672,7 +672,7 @@ Entered or changed by:
 
 Read by:
 
-- Staged import: `apps/web/app/features/imports/importModel.ts`
+- Staged import: `packages/finance-engine/src/imports/review.ts`
 - Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
 
 ### Whether a month's check-in was started or finished

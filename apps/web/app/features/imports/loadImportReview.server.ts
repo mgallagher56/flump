@@ -3,13 +3,13 @@ import {
   ImportBatchResponse,
   ImportPreviewResponse,
 } from "@flump/api-contract";
+import { initialAccountMap } from "@flump/finance-engine/imports";
+import type { ExistingAccount, ImportBatch, ImportPreview } from "@flump/finance-engine/imports";
 import type { LoaderFunctionArgs } from "react-router";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
-import { initialAccountMap } from "./importModel";
-import type { ExistingAccount, ImportBatch, ImportPreview } from "./importModel";
 
 export interface ImportReviewData {
   batch: ImportBatch;

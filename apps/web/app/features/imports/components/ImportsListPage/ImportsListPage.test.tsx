@@ -1,12 +1,12 @@
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vite-plus/test";
 import {
   BATCH_LIST,
   CHANGE_COMMITTED_BATCH,
   CHANGE_STAGED_BATCH,
   STAGED_BATCH,
-} from "../../fixtures";
+} from "@flump/finance-engine/imports-fixtures";
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { ImportsListPage } from "./ImportsListPage";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));

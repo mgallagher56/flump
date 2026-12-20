@@ -1,6 +1,6 @@
 // @vitest-environment node
+import { PREVIEW_ROWS } from "@flump/finance-engine/imports-fixtures";
 import { describe, expect, it } from "vite-plus/test";
-import { PREVIEW_ROWS } from "./fixtures";
 import {
   CHANGES_UNDO_CONFIRM,
   changePlanSentence,

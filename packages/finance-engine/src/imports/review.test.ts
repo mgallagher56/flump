@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { EXISTING_ACCOUNTS, PREVIEW_ACCOUNTS, PREVIEW_ROWS } from "./fixtures";
+import { EXISTING_ACCOUNTS, PREVIEW_ACCOUNTS, PREVIEW_ROWS } from "./fixtures.js";
 import {
   commitPlan,
   daysLeft,
@@ -9,17 +9,25 @@ import {
   monthRange,
   overwriteKeys,
   takenAccountIds,
-} from "./importModel";
+} from "./review.js";
 
-const SAVER = EXISTING_ACCOUNTS[1]?.id;
+const saverAccount = EXISTING_ACCOUNTS[1];
+if (saverAccount === undefined) {
+  throw new Error("The import fixtures lost their saver account");
+}
+const SAVER = saverAccount.id;
+const firstStaged = PREVIEW_ACCOUNTS[0];
+if (firstStaged === undefined) {
+  throw new Error("The import fixtures lost their staged accounts");
+}
 
-describe("importModel", () => {
+describe("import review model", () => {
   it("starts each staged account on its mapping or suggestion, never one account twice", () => {
     expect(initialAccountMap(PREVIEW_ACCOUNTS)).toEqual({ saver: SAVER, isa: null });
     const twice = [
-      { ...PREVIEW_ACCOUNTS[0], ref: "a", mappedAccountId: null },
-      { ...PREVIEW_ACCOUNTS[0], ref: "b", mappedAccountId: null },
-    ] as typeof PREVIEW_ACCOUNTS;
+      { ...firstStaged, ref: "a", mappedAccountId: null },
+      { ...firstStaged, ref: "b", mappedAccountId: null },
+    ];
     expect(initialAccountMap(twice)).toEqual({ a: SAVER, b: null });
   });
 

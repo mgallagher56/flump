@@ -1,9 +1,9 @@
+import { initialAccountMap } from "@flump/finance-engine/imports";
+import type { AccountMap } from "@flump/finance-engine/imports";
+import { EXISTING_ACCOUNTS, PREVIEW_ACCOUNTS } from "@flump/finance-engine/imports-fixtures";
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
-import { EXISTING_ACCOUNTS, PREVIEW_ACCOUNTS } from "../../fixtures";
-import { initialAccountMap } from "../../importModel";
-import type { AccountMap } from "../../importModel";
 import { AccountMappingPanel } from "./AccountMappingPanel";
 
 const Stateful = () => {

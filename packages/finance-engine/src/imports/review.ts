@@ -1,7 +1,11 @@
 /**
- * Staged import review (E17 re-plan PR E). Shapes mirror `packages/api-contract` (domains/imports):
- * `ImportBatchResponse` and `ImportPreviewResponse`. The web tsconfig does not import the contract
- * package, so they are restated here; the backend contract tests keep the server side honest.
+ * Staged import review (E17 re-plan PR E), shared by web and the phone through
+ * `@flump/finance-engine/imports` (E12 Imports PR 2a). Shapes mirror `packages/api-contract`
+ * (domains/imports): `ImportBatchResponse` and `ImportPreviewResponse`. They are restated, not
+ * inferred, because the engine does not depend on the contract package and web reads zod's nullable
+ * keys as optional (`strictNullChecks: false`); the `?:` fields below take a parsed body under
+ * either setting. Web's `useImportActions` passes contract-parsed bodies to these types, so its
+ * typecheck fails if they drift; the backend contract tests keep the server side honest.
  */
 
 export type ImportStatus = "staged" | "committed" | "reverted" | "expired";

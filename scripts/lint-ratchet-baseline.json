@@ -330,7 +330,7 @@
     "apps/web/app/features/budget/components/BudgetEditor/BudgetEditor.tsx": 1,
     "apps/web/app/features/debt/components/DebtAccountsList/DebtAccountsList.tsx": 1,
     "apps/web/app/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary.test.tsx": 1,
-    "apps/web/app/features/imports/importModel.ts": 1,
+    "packages/finance-engine/src/imports/review.ts": 1,
     "apps/web/app/features/onboarding/components/FinishSummary/FinishSummary.tsx": 2,
     "apps/web/app/features/pension/components/PensionAccountsList/PensionAccountsList.test.tsx": 1,
     "apps/web/app/features/savings/components/SavingsAccountsList/SavingsAccountsList.test.tsx": 1,

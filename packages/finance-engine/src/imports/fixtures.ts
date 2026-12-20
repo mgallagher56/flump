@@ -1,4 +1,7 @@
-/** Illustrative import fixtures for stories and tests. Example figures only; no real data. */
+/**
+ * Illustrative import fixtures for stories and tests (`@flump/finance-engine/imports-fixtures`),
+ * shared by web and the phone. Example figures only; no real data. Never imported by app code.
+ */
 import type {
   ChangeField,
   ChangeRow,
@@ -7,7 +10,7 @@ import type {
   ImportPreview,
   PreviewAccount,
   PreviewRow,
-} from "./importModel";
+} from "./review.js";
 
 const BATCH_ID = "b0000000-0000-4000-8000-000000000001";
 

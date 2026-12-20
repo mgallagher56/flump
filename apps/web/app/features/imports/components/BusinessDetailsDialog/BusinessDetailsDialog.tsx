@@ -1,3 +1,9 @@
+import {
+  businessDetailFields,
+  formatReviewValue,
+  paymentDetailFields,
+} from "@flump/finance-engine/imports";
+import type { ChangeField, ChangeRow } from "@flump/finance-engine/imports";
 import { ConfirmDialog, Table, TBody, Td, THead, Th, Tr } from "@repo/ui";
 import type { FC } from "react";
 import {
@@ -14,8 +20,6 @@ import {
   paymentDetailsNote,
   reviewFieldLabel,
 } from "../../importCopy";
-import { businessDetailFields, formatReviewValue, paymentDetailFields } from "../../importModel";
-import type { ChangeField, ChangeRow } from "../../importModel";
 import { body, fieldTable, line, valueText } from "./BusinessDetailsDialog.styles";
 
 export interface BusinessDetailsDialogProps {

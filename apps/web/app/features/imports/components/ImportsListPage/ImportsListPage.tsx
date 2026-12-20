@@ -1,3 +1,4 @@
+import type { ImportBatch } from "@flump/finance-engine/imports";
 import {
   Button,
   Card,
@@ -30,7 +31,6 @@ import {
   STATUS_LABEL,
   STATUS_TONE,
 } from "../../importCopy";
-import type { ImportBatch } from "../../importModel";
 import { MAX_OPEN_ROWS } from "../ImportDiffTable/ImportDiffTable";
 import { tableCard } from "./ImportsListPage.styles";
 

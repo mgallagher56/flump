@@ -1,6 +1,6 @@
+import { CHANGE_ROWS, MANY_DELETES_PREVIEW } from "@flump/finance-engine/imports-fixtures";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { CHANGE_ROWS, MANY_DELETES_PREVIEW } from "../../fixtures";
 import { DeleteChangesDialog } from "./DeleteChangesDialog";
 
 const meta: Meta<typeof DeleteChangesDialog> = {

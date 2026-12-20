@@ -1,9 +1,9 @@
 import { ImportBatchListResponse } from "@flump/api-contract";
+import type { ImportBatch } from "@flump/finance-engine/imports";
 import type { ReactElement } from "react";
 import { data, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { ImportsListPage } from "~/features/imports/components/ImportsListPage/ImportsListPage";
-import type { ImportBatch } from "~/features/imports/importModel";
 import { backendFetchAll } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";

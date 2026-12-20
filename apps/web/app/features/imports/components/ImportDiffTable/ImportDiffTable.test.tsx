@@ -1,7 +1,11 @@
+import {
+  LONG_PREVIEW,
+  PREVIEW_ACCOUNTS,
+  PREVIEW_ROWS,
+} from "@flump/finance-engine/imports-fixtures";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { LONG_PREVIEW, PREVIEW_ACCOUNTS, PREVIEW_ROWS } from "../../fixtures";
 import { ImportDiffTable } from "./ImportDiffTable";
 
 describe("ImportDiffTable", () => {

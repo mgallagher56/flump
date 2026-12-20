@@ -1,3 +1,5 @@
+import { groupByMonth } from "@flump/finance-engine/imports";
+import type { PreviewAccount, PreviewRow } from "@flump/finance-engine/imports";
 import {
   Card,
   Checkbox,
@@ -19,8 +21,6 @@ import type { FC, ReactNode } from "react";
 import { formatMonth } from "~/features/snapshot/snapshotModel";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { FLAGGED_HELP, replaceLabel, rowStatusLabel } from "../../importCopy";
-import { groupByMonth } from "../../importModel";
-import type { PreviewAccount, PreviewRow } from "../../importModel";
 import { flaggedList, heading, note, section, tableCard } from "./ImportDiffTable.styles";
 
 /** Tables longer than this go inside a CollapsibleDrawer (AGENTS.md section 3). */

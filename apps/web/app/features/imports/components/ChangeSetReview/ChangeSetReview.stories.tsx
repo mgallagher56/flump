@@ -1,6 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react";
-import { expect, fn, userEvent, within } from "storybook/test";
-import { BackendError } from "~/services/backend-error";
 import {
   BUSINESS_DETAILS_PREVIEW,
   CHANGE_COMMITTED_BATCH,
@@ -11,7 +8,10 @@ import {
   CHANGE_STAGED_BATCH,
   COMMITTED_BATCH,
   PREVIEW,
-} from "../../fixtures";
+} from "@flump/finance-engine/imports-fixtures";
+import type { Meta, StoryObj } from "@storybook/react";
+import { expect, fn, userEvent, within } from "storybook/test";
+import { BackendError } from "~/services/backend-error";
 import { ChangeSetReview } from "./ChangeSetReview";
 
 const conflict = () => {

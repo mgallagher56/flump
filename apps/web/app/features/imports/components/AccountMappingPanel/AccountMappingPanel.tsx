@@ -1,9 +1,9 @@
+import { takenAccountIds } from "@flump/finance-engine/imports";
+import type { AccountMap, ExistingAccount, PreviewAccount } from "@flump/finance-engine/imports";
 import { Card, FormField, Select } from "@repo/ui";
 import { useId } from "react";
 import type { FC } from "react";
 import { MAPPING_HELP, NEW_ACCOUNT_OPTION } from "../../importCopy";
-import { takenAccountIds } from "../../importModel";
-import type { AccountMap, ExistingAccount, PreviewAccount } from "../../importModel";
 import { heading, help, list, staged, stagedType } from "./AccountMappingPanel.styles";
 
 const NEW = "__new__";
