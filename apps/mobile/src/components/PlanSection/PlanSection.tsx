@@ -19,9 +19,10 @@ export interface PlanSectionProps {
   state: PlanState;
   /**
    * The slot under the plan for buying or managing Plus (the store purchase and its wiring come
-   * separately). Drawn only once the plan is read, so it never shows beside a plan not yet known.
+   * separately). Called only once the plan is read, with that plan, so it can choose what to offer
+   * (or nothing) and never shows beside a plan not yet known.
    */
-  action?: ReactNode;
+  action?: (entitlements: EntitlementsResponse) => ReactNode;
   testID?: string;
 }
 
@@ -54,7 +55,7 @@ export function PlanSection({ state, action, testID = "plan" }: PlanSectionProps
               </Text>
             ) : null}
           </View>
-          {action ? <View style={styles.action}>{action}</View> : null}
+          {action ? <View style={styles.action}>{action(state.entitlements)}</View> : null}
         </>
       ) : (
         <Text color="secondary" testID={`${testID}-${state.kind}`}>

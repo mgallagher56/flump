@@ -43,13 +43,15 @@ describe("PlanSection", () => {
     expect(screen.queryByTestId("plan-name")).toBeNull();
   });
 
-  it("draws the action slot under a read plan", async () => {
-    await show({ ...states.free, action: <View testID="slot" /> });
+  it("draws the action slot under a read plan, given that plan", async () => {
+    const action = jest.fn(() => <View testID="slot" />);
+    await show({ ...states.free, action });
     expect(screen.getByTestId("slot")).toBeOnTheScreen();
+    expect(action).toHaveBeenCalledWith({ plus: false, until: null, source: null });
   });
 
   it("leaves the action slot out while the plan is not known", async () => {
-    await show({ ...states.loading, action: <View testID="slot" /> });
+    await show({ ...states.loading, action: () => <View testID="slot" /> });
     expect(screen.queryByTestId("slot")).toBeNull();
   });
 });
