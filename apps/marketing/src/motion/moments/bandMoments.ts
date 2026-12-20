@@ -144,7 +144,12 @@ export const unstackMoment =
     const moving = sheets.map((sheet) => (inner && sheet.querySelector(inner)) || sheet);
     // offsetTop ignores transforms, so a re-measure on a refresh never reads the stack itself.
     const lift = (i: number) => first.offsetTop - (sheets[i]?.offsetTop ?? 0) + i * UNSTACK.step;
-    const stack = () =>
+    // The depth is drawn with translateZ, which does not change which sheet paints over which:
+    // without a z-index each later sheet, meant to sit behind, painted over the first through its
+    // glass, so the stack read as a jumble before it unfolded (owner feedback, 20 Dec 2026). The
+    // first sheet is on top, each later one under the last, until the cascade ends.
+    const stack = () => {
+      gsap.set(sheets, { position: "relative", zIndex: (i: number) => sheets.length - i });
       gsap.set(moving, {
         y: lift,
         z: (i: number) => -i * UNSTACK.depth,
@@ -152,6 +157,7 @@ export const unstackMoment =
         transformPerspective: UNSTACK.perspective,
         transformOrigin: "50% 0%",
       });
+    };
     stack();
     const tl = gsap.timeline({ paused: true });
     tl.to(moving, {
@@ -165,6 +171,7 @@ export const unstackMoment =
     tl.timeScale(tl.duration() / arriveSeconds());
     tl.eventCallback("onComplete", () => {
       gsap.set(moving, { clearProps: "transform,transformOrigin,opacity" });
+      gsap.set(sheets, { clearProps: "position,zIndex" });
     });
     let played = false;
     // A band above can grow while the list waits below its start (the journey's scene going live

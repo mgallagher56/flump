@@ -42,12 +42,20 @@ describe("StoreBadges", () => {
     expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 
-  it("claims no store availability in its words, and credits both stores' trademarks", () => {
+  it("claims no store availability in its words, and leaves the trademark credit to the footer", () => {
     const { container } = render(<StoreBadges />);
     expect(container.textContent).not.toMatch(/download|get it on|available on/i);
-    expect(container.textContent).toContain("App Store is a service mark of Apple Inc.");
-    expect(container.textContent).toContain(
-      "Google Play and the Google Play logo are trademarks of Google LLC.",
-    );
+    // The credit moved to the footer's small print (owner, 20 Dec 2026): Footer.test.tsx.
+    expect(container.textContent).not.toMatch(/trademark|service mark/i);
+  });
+
+  it("draws the compact row for the hero and phone menu: smaller badges, no button", () => {
+    render(<StoreBadges size="compact" />);
+    const pictures = within(screen.getByRole("list", { name: "App stores" })).getAllByRole("img");
+    const full = render(<StoreBadges />).container.querySelector("img");
+    expect(pictures[0]?.className).not.toBe(full?.className);
+    expect(pictures).toHaveLength(2);
+    expect(screen.queryAllByRole("link")).toHaveLength(1);
+    expect(screen.getAllByText("Coming soon to both stores.")).toHaveLength(2);
   });
 });

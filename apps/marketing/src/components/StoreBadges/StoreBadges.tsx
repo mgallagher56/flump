@@ -5,19 +5,16 @@ import type { AppStoreKey } from "../../utils/mobileApp";
 import { waitlistHref } from "../../utils/site";
 import appStoreBadge from "./app-store-badge.svg";
 import googlePlayBadge from "./google-play-badge.png";
-import {
-  availability,
-  badge,
-  badgeImage,
-  badgeList,
-  badgeRow,
-  root,
-  trademarks,
-} from "./StoreBadges.styles";
+import { availability, badge, badgeImage, badgeList, badgeRow, root } from "./StoreBadges.styles";
 
 export interface StoreBadgesProps {
   /** Left out, the waitlist button shows; the page's close leaves it out when its hero has one. */
   waitlist?: boolean;
+  /**
+   * `compact` is the small row for the home hero and the phone menu (owner feedback, 20 Dec 2026:
+   * people should see the stores first): 40px badges, Apple's onscreen minimum, and no button.
+   */
+  size?: "full" | "compact";
   "data-testid"?: string;
 }
 
@@ -36,10 +33,15 @@ const BADGE_ART: Record<AppStoreKey, { src: string; width: number; height: numbe
  * and Google Play badges, Apple's first, then "Join the waitlist". The apps are not in the stores
  * yet, so the badges are pictures, not links, and the line under them says they are coming soon;
  * they become links to the listings at store release. Each picture's text names its store and says
- * "coming soon", so a screen reader hears no promise of a download.
+ * "coming soon", so a screen reader hears no promise of a download. Wherever they show, the
+ * footer carries the stores' trademark credit (`Footer`).
  */
-export const StoreBadges: FC<StoreBadgesProps> = ({ waitlist = true, "data-testid": testId }) => (
-  <div className={root} data-testid={testId ?? "store-badges"}>
+export const StoreBadges: FC<StoreBadgesProps> = ({
+  waitlist = true,
+  size = "full",
+  "data-testid": testId,
+}) => (
+  <div className={root({ size })} data-testid={testId ?? "store-badges"}>
     <div className={badgeRow}>
       <ul aria-label="App stores" className={badgeList}>
         {APP_STORES.map((store) => {
@@ -48,7 +50,7 @@ export const StoreBadges: FC<StoreBadgesProps> = ({ waitlist = true, "data-testi
             <li className={badge} data-store={store.key} key={store.key}>
               <img
                 alt={`${store.name}, coming soon`}
-                className={badgeImage}
+                className={badgeImage({ size })}
                 decoding="async"
                 height={art.height}
                 src={art.src}
@@ -58,13 +60,14 @@ export const StoreBadges: FC<StoreBadgesProps> = ({ waitlist = true, "data-testi
           );
         })}
       </ul>
-      {waitlist && (
+      {waitlist && size === "full" && (
         <Button asChild size="lg" variant="primary">
           <a href={waitlistHref()}>Join the waitlist</a>
         </Button>
       )}
     </div>
+    {/* The stores' trademark credit is in the footer's small print on every page (owner, 20 Dec
+        2026), the credit area both stores' badge rules name. */}
     <p className={availability}>{MOBILE_APP.availability}</p>
-    <p className={trademarks}>{MOBILE_APP.trademarks}</p>
   </div>
 );

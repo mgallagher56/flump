@@ -6,11 +6,16 @@ export const securityCard = css({
   borderRadius: "28px",
 });
 
-/** The picture beside the words from `md`, above them on a phone. */
+/**
+ * The picture beside the words from `md`; above them on a phone, where picture and words are
+ * centred, since left-aligned under a narrower picture they looked lopsided (owner feedback,
+ * 20 Dec 2026).
+ */
 export const securityRow = css({
   display: "flex",
   flexDirection: { base: "column", md: "row" },
-  alignItems: { base: "flex-start", md: "center" },
+  alignItems: "center",
+  textAlign: { base: "center", md: "left" },
   gap: { base: "6", md: "12" },
 });
 

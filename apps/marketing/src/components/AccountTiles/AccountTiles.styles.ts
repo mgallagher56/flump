@@ -26,11 +26,22 @@ export const deck = css({
   gap: "14px",
 });
 
-/** One group: its small heading, then its cards. Not positioned, so a card measures from the deck. */
+/**
+ * One group: its small heading, then its cards, on one shared panel, so the heading and its cards
+ * read as one set over the bubbles behind them (owner feedback, 20 Dec 2026: on a phone "What you
+ * have" and "What you owe" were hard to pick out with nothing behind them). Not positioned, so a
+ * card measures from the deck.
+ */
 export const group = css({
   display: "grid",
-  gap: "6px",
+  gap: "8px",
   minWidth: "0",
+  padding: { base: "12px", md: "16px" },
+  borderRadius: "20px",
+  borderWidth: "1px",
+  borderStyle: "solid",
+  borderColor: "border",
+  backgroundColor: "surface.card",
   // What you owe, the last group, is dealt after what you have, so its cards lie above.
   "&:last-child > ul > li:nth-child(1)": { zIndex: "4" },
   "&:last-child > ul > li:nth-child(2)": { zIndex: "5" },
@@ -126,9 +137,4 @@ export const totalFigure = css({
   fontWeight: "bold",
   lineHeight: "1.05",
   letterSpacing: "-0.03em",
-});
-
-export const caption = css({
-  color: "text.secondary",
-  fontSize: "sm",
 });

@@ -125,7 +125,12 @@ describe("unstackMoment (prototype 10's cascade)", () => {
     const { kit, gsap, tl } = unstackKit(0.98);
     const sheets = [sheet(0), sheet(80), sheet(160)];
     unstackMoment("li")(kit, rootWith(sheets));
-    const [targets, from] = gsap.set.mock.calls[0] as unknown as [
+    // The first sheet paints over the rest while stacked: depth alone did not order them.
+    const layer: { position: string; zIndex: (i: number) => number } = gsap.set.mock.calls[0]?.[1];
+    expect(gsap.set.mock.calls[0]?.[0]).toEqual(sheets);
+    expect(layer.position).toBe("relative");
+    expect([0, 1, 2].map(layer.zIndex)).toEqual([3, 2, 1]);
+    const [targets, from] = gsap.set.mock.calls[1] as unknown as [
       Array<unknown>,
       Record<string, unknown>,
     ];
@@ -165,11 +170,11 @@ describe("unstackMoment (prototype 10's cascade)", () => {
     const { kit, gsap, tl, trigger } = unstackKit(0.98);
     unstackMoment("li")(kit, listAt([sheet(0), sheet(80)], -2000));
     trigger().onRefresh();
-    expect(gsap.set).toHaveBeenCalledTimes(2);
+    expect(gsap.set).toHaveBeenCalledTimes(4);
     trigger().onLeave(self());
     expect(tl.play).toHaveBeenCalledTimes(1);
     trigger().onRefresh();
-    expect(gsap.set).toHaveBeenCalledTimes(2);
+    expect(gsap.set).toHaveBeenCalledTimes(4);
   });
 
   it("waits in the stack when the scroll passes a start measured before a band above grew", () => {
@@ -186,7 +191,7 @@ describe("unstackMoment (prototype 10's cascade)", () => {
     expect(early.kill).not.toHaveBeenCalled();
     // The refresh measures again and restacks; the reader then reaches the real start.
     trigger().onRefresh();
-    expect(gsap.set).toHaveBeenCalledTimes(2);
+    expect(gsap.set).toHaveBeenCalledTimes(4);
     top.value = 850;
     trigger().onEnter(self());
     expect(tl.play).toHaveBeenCalledTimes(1);
@@ -226,11 +231,13 @@ describe("unstackMoment (prototype 10's cascade)", () => {
     const { kit, gsap, done } = unstackKit(0.5);
     const cards = ["card a", "card b"];
     unstackMoment("li", ":scope > *")(kit, rootWith([sheet(0, cards[0]), sheet(50, cards[1])]));
-    expect((gsap.set.mock.calls[0] as unknown as [Array<unknown>])[0]).toEqual(cards);
+    const sheets: unknown = gsap.set.mock.calls[0]?.[0];
+    expect(gsap.set.mock.calls[1]?.[0]).toEqual(cards);
     done();
-    expect(gsap.set).toHaveBeenLastCalledWith(cards, {
+    expect(gsap.set).toHaveBeenCalledWith(cards, {
       clearProps: "transform,transformOrigin,opacity",
     });
+    expect(gsap.set).toHaveBeenLastCalledWith(sheets, { clearProps: "position,zIndex" });
   });
 
   it("does nothing on a list with no sheets", () => {

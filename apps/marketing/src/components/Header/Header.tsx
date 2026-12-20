@@ -23,6 +23,7 @@ import { COMING_SOON, isComingSoon } from "../../utils/openAreas";
 import { getAppUrl } from "../../utils/url";
 import { ComingSoonBadge } from "../ComingSoonBadge/ComingSoonBadge";
 import { MotionToggle } from "../MotionToggle/MotionToggle";
+import { StoreBadges } from "../StoreBadges/StoreBadges";
 import {
   belowWide,
   drawerCta,
@@ -264,6 +265,8 @@ export const Header: FC = () => {
                 </a>
               </Button>
             )}
+            {/* The app's stores at the bottom of the phone menu (owner feedback, 20 Dec 2026). */}
+            <StoreBadges data-testid="drawer-store-badges" size="compact" />
           </div>
         }
         id={DRAWER_ID}

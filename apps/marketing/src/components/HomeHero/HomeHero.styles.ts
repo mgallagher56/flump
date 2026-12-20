@@ -1,4 +1,4 @@
-import { css, cva } from "@repo/ui/styled-system/css";
+import { css } from "@repo/ui/styled-system/css";
 import type { PieceKey } from "./heroData";
 
 /**
@@ -468,43 +468,14 @@ export const pieceStart: Record<PieceKey, string> = {
   }),
 };
 
-/* ---------- Glyphs: the pieces' small forms in the "Accounts" rows ---------- */
+/* ---------- Stamps: the "Accounts" rows' glyphs ---------- */
 
-export const glyph = cva({
-  base: { display: "block", justifySelf: "center", borderRadius: "xs" },
-  variants: {
-    kind: {
-      card: {
-        width: "2.4rem",
-        aspectRatio: "16 / 10",
-        background: "var(--card-bg)",
-        boxShadow:
-          "inset 0 0 0 1px color-mix(in oklab, var(--card-ink) 20%, transparent), inset 6px 6px 0 -3px color-mix(in oklab, var(--card-ink) 45%, transparent)",
-      },
-      document: {
-        width: "1.55rem",
-        aspectRatio: "14 / 12",
-        background:
-          "linear-gradient({colors.border.strong}, {colors.border.strong}) 4px 6px / 60% 2px no-repeat, linear-gradient({colors.border}, {colors.border}) 4px 10px / 70% 2px no-repeat, {colors.material.paper.fill}",
-        boxShadow: "inset 0 0 0 1px {colors.border.strong}",
-      },
-      receipt: {
-        width: "1.3rem",
-        aspectRatio: "1 / 1",
-        background:
-          "linear-gradient({colors.border.strong}, {colors.border.strong}) 4px 6px / 60% 2px no-repeat, linear-gradient({colors.border}, {colors.border}) 4px 10px / 70% 2px no-repeat, {colors.surface.sunken}",
-        boxShadow: "inset 0 0 0 1px {colors.border.strong}",
-      },
-      statement: {
-        width: "1.4rem",
-        aspectRatio: "13 / 15",
-        borderTopWidth: "2px",
-        borderTopStyle: "solid",
-        borderTopColor: "primary",
-        background:
-          "linear-gradient({colors.border.strong}, {colors.border.strong}) 3px 6px / 60% 2px no-repeat, linear-gradient({colors.border}, {colors.border}) 3px 10px / 70% 2px no-repeat, {colors.material.paper.fill}",
-        boxShadow: "inset 0 0 0 1px {colors.border.strong}",
-      },
-    },
-  },
+/** The row's stamp slot: the pieces dock onto it, so it keeps one square size. */
+export const glyph = css({ display: "grid", placeItems: "center", justifySelf: "center" });
+
+/** The store badges under the hero's button, lined up with it. */
+export const heroStores = css({
+  display: "flex",
+  justifyContent: "center",
+  lg: { justifyContent: "flex-start" },
 });

@@ -19,11 +19,11 @@ import * as s from "./HomeJourney.styles";
 
 /** The journey's path in the reader's words, in the stops' order (pay, budget, debt, savings, accounts). */
 const JOURNEY_PATH = [
-  "Your income",
-  "What goes out each month",
-  "What you owe",
-  "What you put by",
-  "Everything you have",
+  "Income",
+  "Outgoings",
+  "Debt and borrowing",
+  "Savings",
+  "Overall financial picture",
 ] as const;
 
 const SWATCHES = ["canvas", "floor", "ink", "primary"] as const;
@@ -227,7 +227,7 @@ export const HomeJourney: FC = () => {
               </li>
             ))}
           </ol>
-          <p className={s.lead}>Then the picture they make.</p>
+          <p className={s.lead}>Then where you stand.</p>
         </div>
       </div>
       {JOURNEY_STOPS.map((stop, index) => (

@@ -73,6 +73,14 @@ describe("Footer", () => {
     expect(container.querySelector("footer")?.textContent).toContain("Finance without the fog.");
   });
 
+  it("credits the App Store and Google Play trademarks in its small print, on every page", () => {
+    const { container } = renderFooter();
+    expect(container.textContent).toContain("App Store is a service mark of Apple Inc.");
+    expect(container.textContent).toContain(
+      "Google Play and the Google Play logo are trademarks of Google LLC.",
+    );
+  });
+
   it("names its product column 'Product', not the brand again", () => {
     renderFooter();
     expect(screen.getByRole("heading", { name: "Product" })).toBeDefined();

@@ -1,6 +1,9 @@
 import { TAGLINE } from "@flump/copy/brand";
+import { Banknote, CreditCard, House, PiggyBank, Receipt, Sprout } from "@flump/icons/web";
+import type { IconComponent } from "@flump/icons/web";
 import {
   FlumpLogo,
+  IconTile,
   BREATHING_ROOM_DESCRIPTION,
   BREATHING_ROOM_LABEL,
   ExampleTag,
@@ -9,6 +12,7 @@ import {
   LEFT_OVER_DESCRIPTION,
   usePrefersReducedMotion,
 } from "@repo/ui";
+import type { IconTileDomain } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { ArrowDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -21,7 +25,7 @@ import { BubbleField } from "../BubbleField/BubbleField";
 import { START_IN_MINUTES_ID } from "../HomeRoughFigures/HomeRoughFigures";
 import { LitCtas } from "../LitCtas/LitCtas";
 import { MoneyPiece } from "../MoneyPieces/MoneyPieces";
-import { cardTone } from "../MoneyPieces/MoneyPieces.styles";
+import { StoreBadges } from "../StoreBadges/StoreBadges";
 import { HERO_BUBBLE_DENSITY, HERO_BUBBLES } from "./heroBubbles.styles";
 import { HERO_FIGURES as FIG, HERO_SOURCES } from "./heroData";
 import type { PieceKey } from "./heroData";
@@ -36,6 +40,7 @@ import {
   glint,
   glintClip,
   glyph,
+  heroStores,
   hero,
   heroAside,
   heroBrand,
@@ -78,21 +83,19 @@ const Value: FC<{ k: "net" | "left" | "room"; text: string }> = ({ k, text }) =>
   </span>
 );
 
-const GLYPH_KIND: Record<PieceKey, "card" | "document" | "receipt" | "statement"> = {
-  card: "card",
-  credit: "card",
-  payslip: "document",
-  receipt: "receipt",
-  statement: "statement",
-  pension: "statement",
+/**
+ * Each row's stamp: the app's own glyph and area colour for the kind of money (IconTile's domain
+ * map), so no two rows look alike. They were small paper copies of the pieces, and four of the six
+ * read as the same blank document (owner feedback, 20 Dec 2026).
+ */
+const ROW_STAMP: Record<PieceKey, { icon: IconComponent; domain: IconTileDomain }> = {
+  card: { icon: PiggyBank, domain: "savings" },
+  pension: { icon: Sprout, domain: "pension" },
+  payslip: { icon: Banknote, domain: "pay" },
+  receipt: { icon: Receipt, domain: "budget" },
+  statement: { icon: House, domain: "mortgage" },
+  credit: { icon: CreditCard, domain: "debt" },
 };
-
-const glyphClass = (k: PieceKey) =>
-  cx(
-    glyph({ kind: GLYPH_KIND[k] }),
-    k === "card" ? cardTone({ tone: "savings" }) : undefined,
-    k === "credit" ? cardTone({ tone: "credit" }) : undefined,
-  );
 
 /**
  * The finished picture: the dashboard's own HeroFigure and KpiCards, then the rows it is made from.
@@ -136,11 +139,9 @@ const Dashboard: FC = () => (
         {HERO_SOURCES.map((source) => (
           <li className={madeRow} data-hero-row={source.key} key={source.key}>
             <span aria-hidden="true" className={madeBar} data-hero-bar="" />
-            <span
-              aria-hidden="true"
-              className={glyphClass(source.key)}
-              data-hero-glyph={source.key}
-            />
+            <span aria-hidden="true" className={glyph} data-hero-glyph={source.key}>
+              <IconTile size={32} {...ROW_STAMP[source.key]} />
+            </span>
             <span className={madeText}>
               <span className={madeName}>{source.name}</span>
               <span className={madeDetail}>
@@ -293,6 +294,10 @@ export const HomeHero: FC = () => {
             label="Try your ballpark figures"
             onClick={moveToStart}
           />
+          {/* The stores first (owner feedback, 20 Dec 2026): the app is coming to both. */}
+          <div className={heroStores}>
+            <StoreBadges data-testid="hero-store-badges" size="compact" />
+          </div>
           <div className={heroAside}>
             <ScrollCue />
           </div>
