@@ -37,6 +37,16 @@ export const hoursLogActions = cva({
   base: { gridColumn: "1 / -1", display: "flex", gap: "2" },
 });
 
+/** "Hours logged." or "Hours removed.", as the paid-off-by month's status line. */
+export const hoursLogStatus = cva({
+  base: {
+    display: "block",
+    margin: 0,
+    textStyle: "body.sm",
+    color: "text.secondary",
+  },
+});
+
 export const hoursLogList = cva({
   base: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" },
 });

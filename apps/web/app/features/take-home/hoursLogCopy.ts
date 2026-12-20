@@ -20,6 +20,9 @@ export const HOURS_LOG = {
   overlap: "These dates overlap hours you already logged.",
   saveFailed: "Your hours were not saved. Try again.",
   removeFailed: "Those hours were not removed. Try again.",
+  /** Said once a save or a remove went through, as the paid-off-by month's "Month saved.". */
+  logged: "Hours logged.",
+  removed: "Hours removed.",
   removeMessage: "Your pay will be worked out again from the hours left in your log.",
   removeConfirm: "Remove hours",
   needsConnection: "Logging hours needs a connection.",

@@ -26,7 +26,7 @@ import {
   Select,
   Tabs,
 } from "@repo/ui";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import {
   HOURS_KIND_OPTIONS,
@@ -48,6 +48,7 @@ import {
   hoursLogRow,
   hoursLogRowHours,
   hoursLogRowText,
+  hoursLogStatus,
   hoursLogSummary,
   numericField,
 } from "./HoursLog.styles";
@@ -95,6 +96,15 @@ export const HoursLog: FC<HoursLogProps> = ({
   const [removeTarget, setRemoveTarget] = useState<RemoveTarget | null>(null);
   const [removing, setRemoving] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  // What the last save or remove did, said once it went through (as the paid-off-by month's
+  // "Month saved."): the form only empties, and a removed row's button takes focus with it.
+  const [statusNote, setStatusNote] = useState<string | null>(null);
+  const statusRef = useRef<HTMLOutputElement>(null);
+  useEffect(() => {
+    if (statusNote) {
+      statusRef.current?.focus();
+    }
+  }, [statusNote]);
 
   const submit = async () => {
     const day = kind === "week" ? weekStart : monthStart;
@@ -115,6 +125,7 @@ export const HoursLog: FC<HoursLogProps> = ({
     setDayError(nextDayError);
     setHoursError(nextHoursError);
     setFormError(null);
+    setStatusNote(null);
     if (!stretch || hours === null || nextDayError || nextHoursError) {
       return;
     }
@@ -123,6 +134,7 @@ export const HoursLog: FC<HoursLogProps> = ({
       await onAdd({ ...stretch, hours });
       setHours(null);
       setWeekStart("");
+      setStatusNote(HOURS_LOG.logged);
     } catch (error) {
       setFormError(error instanceof Error ? error.message : String(error));
     } finally {
@@ -139,6 +151,7 @@ export const HoursLog: FC<HoursLogProps> = ({
     try {
       await onRemove(removeTarget.id);
       setRemoveTarget(null);
+      setStatusNote(HOURS_LOG.removed);
     } catch (error) {
       setRemoveError(error instanceof Error ? error.message : String(error));
     } finally {
@@ -249,6 +262,16 @@ export const HoursLog: FC<HoursLogProps> = ({
               </Button>
             </div>
           </form>
+          {statusNote ? (
+            <output
+              className={hoursLogStatus()}
+              data-testid="hours-log-status"
+              ref={statusRef}
+              tabIndex={-1}
+            >
+              {statusNote}
+            </output>
+          ) : null}
           {entries.length > 0 ? (
             <CollapsibleDrawer title={HOURS_LOG.show} variant="quiet">
               <ul className={hoursLogList()} data-testid="hours-log-list">
@@ -268,6 +291,7 @@ export const HoursLog: FC<HoursLogProps> = ({
                         variant="dangerSubtle"
                         onClick={() => {
                           setRemoveError(null);
+                          setStatusNote(null);
                           setRemoveTarget({ id: entry.id, name });
                         }}
                       >
