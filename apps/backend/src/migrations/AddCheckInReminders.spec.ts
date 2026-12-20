@@ -1,9 +1,9 @@
 import type { QueryRunner } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
-  AddCheckInReminders1797800200000,
+  AddCheckInReminders1797920000000,
   CHECK_IN_REMINDERS_DOWN_REFUSAL,
-} from "./AddCheckInReminders1797800200000";
+} from "./AddCheckInReminders1797920000000";
 
 function runnerWith(state: { tablesExist: boolean; rowsIn: ReadonlyArray<string> }) {
   const query = vi.fn(async (sql: string) => {
@@ -23,11 +23,11 @@ function runnerWith(state: { tablesExist: boolean; rowsIn: ReadonlyArray<string>
 const sqlOf = (query: { mock: { calls: Array<[string]> } }) =>
   query.mock.calls.map(([sql]) => String(sql));
 
-describe("AddCheckInReminders1797800200000", () => {
+describe("AddCheckInReminders1797920000000", () => {
   it("up() creates the consent table keyed by user, with the opt-out source check and the unique token index", async () => {
     const { query, runner } = runnerWith({ tablesExist: false, rowsIn: [] });
 
-    await new AddCheckInReminders1797800200000().up(runner);
+    await new AddCheckInReminders1797920000000().up(runner);
 
     const sqls = sqlOf(query);
     const consents = sqls.find((s) =>
@@ -45,7 +45,7 @@ describe("AddCheckInReminders1797800200000", () => {
   it("up() creates the sends table, one row per user and month, with the month and outcome checks", async () => {
     const { query, runner } = runnerWith({ tablesExist: false, rowsIn: [] });
 
-    await new AddCheckInReminders1797800200000().up(runner);
+    await new AddCheckInReminders1797920000000().up(runner);
 
     const sends = sqlOf(query).find((s) =>
       s.includes('CREATE TABLE IF NOT EXISTS "check_in_reminder_sends"'),
@@ -60,7 +60,7 @@ describe("AddCheckInReminders1797800200000", () => {
   it("down() drops both empty tables, each locked first", async () => {
     const { query, runner } = runnerWith({ tablesExist: true, rowsIn: [] });
 
-    await new AddCheckInReminders1797800200000().down(runner);
+    await new AddCheckInReminders1797920000000().down(runner);
 
     const sqls = sqlOf(query);
     expect(sqls).toContain(`LOCK TABLE "check_in_reminder_consents" IN ACCESS EXCLUSIVE MODE`);
@@ -76,7 +76,7 @@ describe("AddCheckInReminders1797800200000", () => {
     async (table) => {
       const { query, runner } = runnerWith({ tablesExist: true, rowsIn: [table] });
 
-      await expect(new AddCheckInReminders1797800200000().down(runner)).rejects.toThrow(
+      await expect(new AddCheckInReminders1797920000000().down(runner)).rejects.toThrow(
         CHECK_IN_REMINDERS_DOWN_REFUSAL,
       );
       expect(sqlOf(query).filter((s) => s.includes("DROP"))).toEqual([]);

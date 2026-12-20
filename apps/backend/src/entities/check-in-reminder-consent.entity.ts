@@ -5,7 +5,7 @@ export type CheckInReminderOptOutSource = "settings" | "email_link";
 
 /**
  * A person's choice about monthly check-in reminder emails (E30 PR3, D12), one row per person
- * (AddCheckInReminders1797800200000). Opt-in only: no row, or `opted_in` false, means no email.
+ * (AddCheckInReminders1797920000000). Opt-in only: no row, or `opted_in` false, means no email.
  * The consent record is `consented_at` with the `consent_version` of the wording the person saw
  * (CHECK_IN_REMINDER_CONSENT); a withdrawal keeps them and sets `opted_out_at` and where it came
  * from. Deleted with the account; kept on a financial reset (it is not financial data).

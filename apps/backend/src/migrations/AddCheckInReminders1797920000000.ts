@@ -20,8 +20,8 @@ import { takeMigrationLock } from "../config/migration-lock";
 export const CHECK_IN_REMINDERS_DOWN_REFUSAL =
   "check_in_reminder_consents or check_in_reminder_sends has rows; reverting would lose consent records and who was emailed";
 
-export class AddCheckInReminders1797800200000 implements MigrationInterface {
-  name = "AddCheckInReminders1797800200000";
+export class AddCheckInReminders1797920000000 implements MigrationInterface {
+  name = "AddCheckInReminders1797920000000";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);

@@ -82,48 +82,48 @@ export const loader = async (args: LoaderFunctionArgs) => {
       adminPlus,
       checkInReminders,
     ] = await Promise.all([
-        backendFetch("/user-profile", {
-          accessToken,
-          signal: args.request.signal,
-          schema: UserProfileResponse,
-        }) as Promise<UserProfile>,
-        // Resolves the sign-in email server-side from WorkOS only when the AuthKit session lacks one.
-        // Any failure (including 404 from an older backend) gives null so Settings still renders.
-        hasSessionEmail
-          ? Promise.resolve<string | null>(null)
-          : backendFetch("/user-profile/email", {
-              accessToken,
-              signal: args.request.signal,
-              schema: UserEmailResponse,
-            }).then(
-              (res): string | null => res.email ?? null,
-              (): null => null,
-            ),
-        ownAccountsRead.then((accounts): NetWorthChoicesAvailable | null =>
-          accounts ? netWorthChoicesAvailable(accounts) : null,
-        ),
-        isBetaAdminRead,
-        // Households (E34 C3 and C4): the tab exists only when the backend answers. With its switch
-        // off it answers 404, and any failure counts the same: null, no tab (fail closed).
-        ownAccountsRead.then((accounts) =>
-          loadHouseholdSettings(accessToken, args.request.signal, accounts),
-        ),
-        // Flump Plus (rollout area `plus`): the plan section's entitlement, read only while the area
-        // is on. Undefined: no section. Null: the section says the plan could not be loaded.
-        plusOnRead.then((plusOn) =>
-          plusOn
-            ? readEntitlements(accessToken, args.request.signal).catch((): null => null)
-            : undefined,
-        ),
-        // The admin Plus switch state (whether the caller's own manual grant exists), read only for
-        // an admin while the area is on. Null: no switch.
-        Promise.all([isBetaAdminRead, plusOnRead]).then(([admin, plusOn]) =>
-          admin && plusOn ? readAdminPlusEnabled(accessToken, args.request.signal) : null,
-        ),
-        // The reminder email switch: shown only while the server can send. Any failure: null, no
-        // switch.
-        readCheckInReminders(accessToken, args.request.signal),
-      ]);
+      backendFetch("/user-profile", {
+        accessToken,
+        signal: args.request.signal,
+        schema: UserProfileResponse,
+      }) as Promise<UserProfile>,
+      // Resolves the sign-in email server-side from WorkOS only when the AuthKit session lacks one.
+      // Any failure (including 404 from an older backend) gives null so Settings still renders.
+      hasSessionEmail
+        ? Promise.resolve<string | null>(null)
+        : backendFetch("/user-profile/email", {
+            accessToken,
+            signal: args.request.signal,
+            schema: UserEmailResponse,
+          }).then(
+            (res): string | null => res.email ?? null,
+            (): null => null,
+          ),
+      ownAccountsRead.then((accounts): NetWorthChoicesAvailable | null =>
+        accounts ? netWorthChoicesAvailable(accounts) : null,
+      ),
+      isBetaAdminRead,
+      // Households (E34 C3 and C4): the tab exists only when the backend answers. With its switch
+      // off it answers 404, and any failure counts the same: null, no tab (fail closed).
+      ownAccountsRead.then((accounts) =>
+        loadHouseholdSettings(accessToken, args.request.signal, accounts),
+      ),
+      // Flump Plus (rollout area `plus`): the plan section's entitlement, read only while the area
+      // is on. Undefined: no section. Null: the section says the plan could not be loaded.
+      plusOnRead.then((plusOn) =>
+        plusOn
+          ? readEntitlements(accessToken, args.request.signal).catch((): null => null)
+          : undefined,
+      ),
+      // The admin Plus switch state (whether the caller's own manual grant exists), read only for
+      // an admin while the area is on. Null: no switch.
+      Promise.all([isBetaAdminRead, plusOnRead]).then(([admin, plusOn]) =>
+        admin && plusOn ? readAdminPlusEnabled(accessToken, args.request.signal) : null,
+      ),
+      // The reminder email switch: shown only while the server can send. Any failure: null, no
+      // switch.
+      readCheckInReminders(accessToken, args.request.signal),
+    ]);
     // Chosen here so the first HTML already shows the tab `?tab=` names; unknown names and a
     // Household tab that is not there open General.
     const initialTab =
