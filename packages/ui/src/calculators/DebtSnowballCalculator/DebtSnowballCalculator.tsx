@@ -141,6 +141,19 @@ type DebtRowState = DebtMethodsRow;
 /** The engine's starting examples, where the two orders differ (RESCORE Appendix B, debt item 1). */
 export const STARTING_DEBTS: ReadonlyArray<DebtRowState> = DEBT_METHODS_EXAMPLE_DEBTS;
 
+/**
+ * The short form's starting examples (owner, 20 December 2026): four debts at typical UK rates and
+ * balances. The smallest balance has a low rate, so smallest balance first puts the extra on the
+ * personal loan while highest rate first puts it on the store card, and the two ways clear the
+ * debts in different orders with different dates and interest.
+ */
+export const SHORT_FORM_STARTING_DEBTS: ReadonlyArray<DebtRowState> = [
+  { id: "d1", kind: "credit card", type: "credit_card", balance: 4800, apr: 24.9, minimum: 145 },
+  { id: "d2", kind: "store card", type: "credit_card", balance: 2000, apr: 29.9, minimum: 60 },
+  { id: "d3", kind: "personal loan", type: "loan", balance: 1500, apr: 7.9, minimum: 50 },
+  { id: "d4", kind: "car finance", type: "loan", balance: 7200, apr: 10.9, minimum: 230 },
+];
+
 /** What the button pre-fills for sign-up: only the total the visitor entered. */
 export type DebtSnowballSeedPayload = OnboardingSeedPayload & {
   mode: "DEBT";
@@ -158,8 +171,9 @@ export interface DebtSnowballCalculatorProps {
   embedded?: boolean;
   /**
    * The short form for a marketing page (E42 section 4.4): no title, intro or button, the seed is
-   * never written, only the balances and the extra payment show until "Change the details" is
-   * opened, and the two ways sit side by side with equal weight. Default false.
+   * never written, it starts with four example debts, only the balances and the extra payment
+   * show until "Change the details" is opened, the extra payment has no helper line, and the two
+   * ways sit side by side with equal weight. Default false.
    */
   shortForm?: boolean;
 }
@@ -177,15 +191,16 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
   embedded = false,
   shortForm = false,
 }) => {
+  const startingDebts = shortForm ? SHORT_FORM_STARTING_DEBTS : STARTING_DEBTS;
   const [debts, setDebts] = useState<Array<DebtRowState>>(() =>
-    STARTING_DEBTS.map((d) => ({ ...d })),
+    startingDebts.map((d) => ({ ...d })),
   );
   const [extraPayment, setExtraPayment] = useState(floorAtZero(initialExtraPayment));
   // Rows whose rate and minimum are open. All start closed, so about three inputs show (P1.7).
   const [openRows, setOpenRows] = useState<ReadonlySet<string>>(() => new Set());
   // Short form: one toggle opens every row's rate and minimum, Remove and Add a debt together.
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const nextId = useRef(STARTING_DEBTS.length + 1);
+  const nextId = useRef(startingDebts.length + 1);
   const panelIdBase = useId();
   const detailsPanelId = `${panelIdBase}-details`;
   // Keyboard focus follows the row that was added, or the row before one that was removed, so it
@@ -453,7 +468,7 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
 
       <SliderField
         format="currency"
-        helperText={DEBT_SNOWBALL_COPY.extraHelp}
+        helperText={shortForm ? undefined : DEBT_SNOWBALL_COPY.extraHelp}
         label={DEBT_SNOWBALL_COPY.extra}
         max={DEBT_METHODS_LIMITS.extra.max}
         min={DEBT_METHODS_LIMITS.extra.min}

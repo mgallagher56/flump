@@ -29,7 +29,10 @@ export const mortgageIsaIntro = cva({
   base: { textStyle: "body.md", color: "text.secondary", margin: "0", maxWidth: "70ch" },
 });
 
-/** Left column: three visible inputs, then the "Mortgage term and ISA growth" drawer. */
+/**
+ * Left column: three visible inputs, then the "Mortgage term and ISA growth" drawer; in the short
+ * form, the shared amount and then the two groups.
+ */
 export const mortgageIsaControls = cva({
   base: { display: "flex", flexDirection: "column", gap: "4", minWidth: "0" },
 });
@@ -70,13 +73,28 @@ export const mortgageIsaOutcomes = cva({
   defaultVariants: { shortForm: false },
 });
 
-/** Short form: the two assumptions, stated under the result whether or not the drawer is open. */
-export const mortgageIsaAssumptions = cva({
+/** Short form: "Mortgage details" and "ISA details", each a labelled group of sliders. */
+export const mortgageIsaGroup = cva({
   base: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "4",
+    minWidth: "0",
+    // With the column's gap, 24px above each group, so the two read as separate sets.
     margin: "0",
-    textStyle: "body.sm",
-    color: "text.secondary",
-    fontVariantNumeric: "tabular-nums",
+    marginTop: "2",
+    padding: "0",
+    border: "none",
+  },
+});
+
+export const mortgageIsaGroupLegend = cva({
+  base: {
+    textStyle: "label.md",
+    fontWeight: "semibold",
+    color: "text.primary",
+    padding: "0",
+    marginBottom: "3",
   },
 });
 

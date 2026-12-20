@@ -307,18 +307,21 @@ export const RETIREMENT_SECTION = {
 export const TRY_IT = {
   title: "Try it with your own numbers",
   subtitle: "Nothing you enter here is saved. The starting figures are examples.",
-  payRise: {
-    inApp: "In the app, the pay rise tool on the Income page uses your saved salary.",
-  },
+  /** Names the toggle that shows one calculator at a time. */
+  switcherLabel: "Choose a calculator",
   debtPayoff: {
+    tab: "Debt payoff",
     title: "Two ways to pay off debts",
-    line: "Highest rate first or smallest balance first: see an estimate of when each clears the debts, and the interest for each.",
-    inApp: "In the app, the pay extra tool on Cards and loans does this with your saved debts.",
+    /** One short sentence per way, the same weight for each. */
+    methods: [
+      "Highest rate first puts any extra on the debt with the highest interest rate.",
+      "Smallest balance first puts any extra on the debt with the smallest balance.",
+    ],
   },
   mortgageIsa: {
+    tab: "ISA or overpay mortgage",
     lead: "If you have a mortgage",
-    title: "Mortgage overpayment or ISA, compared",
+    title: "Stocks and Shares ISA or overpay mortgage",
     line: "See the interest an overpayment could save beside what the same money could grow to in an ISA, at a rate you choose.",
-    inApp: "In the app, the overpay or save comparison on Mortgage uses your saved mortgage.",
   },
 } as const;
