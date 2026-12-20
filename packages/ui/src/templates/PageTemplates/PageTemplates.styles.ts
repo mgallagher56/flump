@@ -192,7 +192,9 @@ export const pageBody = css({
   marginInline: "auto",
   px: { base: "page.gutter.sm", md: "page.gutter.md", lg: "page.gutter.lg" },
   pt: { base: "page.top.sm", lg: "page.top.lg" },
-  pb: { base: "12", lg: "16" },
+  // The page ends with the section gap, so the last block (Budget's debt help line, say) has as
+  // much space below it as above. The footer adds no margin of its own on top (owner, 20 Dec 2026).
+  pb: "page.section",
   color: "text.primary",
   // Under 480px tall (a phone in landscape) the sections close up so the h1 and the headline
   // figure share the first view; PageHeader goes compact at the same height (P78).

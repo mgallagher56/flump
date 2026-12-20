@@ -26,7 +26,7 @@ test("L33 a linked take-home line follows the saved salary", async ({ page }) =>
     // Budget page: money in is that take-home (the only income line). The take-home hero moves a
     // pound or two of rounding between its parts (monthlyPayParts), so they agree to within £2.
     await page.goto("/app/budget");
-    const moneyIn = pounds(await kpiCard(page, "Money in each month").textContent());
+    const moneyIn = pounds(await kpiCard(page, "Money in").textContent());
     expect(Math.abs(moneyIn - takeHome)).toBeLessThanOrEqual(2);
     // And it is no longer the typed £3,450.
     expect(moneyIn).not.toBe(3450);

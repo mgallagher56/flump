@@ -80,7 +80,6 @@ const container = source("../../containers/budget/BudgetContainer.tsx");
 const overview = source("./components/BudgetOverview/BudgetOverview.tsx");
 const list = source("./components/BudgetCategoryList/BudgetCategoryList.tsx");
 const breathing = source("./components/BreathingRoom/BreathingRoom.tsx");
-const basis = source("./components/BreathingRoomBasis/BreathingRoomBasis.tsx");
 const runway = source("./components/RunwayCalculator/RunwayCalculator.tsx");
 const editor = source("./components/BudgetEditor/BudgetEditor.tsx");
 const dialog = source("./components/BudgetEntryDialog/BudgetEntryDialog.tsx");
@@ -93,7 +92,11 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
   it("the page header and the empty budget", async () => {
     const { BUDGET, EMPTY } = await load();
     expect(container).toContain(`title="${BUDGET.title}"`);
-    expect(container).toContain(`subtitle="${BUDGET.subtitle}"`);
+    // Web is ahead of the app here (owner, 20 Dec 2026; parity log row of that date): the app
+    // still says "Your income, spending and how long your money lasts."
+    expect(container).toContain(
+      'subtitle="Monthly income and spending, and how long your savings last."',
+    );
     expect(container).toContain(`title="${EMPTY.title}"`);
     expect(container).toContain(`description="${EMPTY.description}"`);
     // S15: the app opens its own setup wizard, so the words are web's own.
@@ -104,35 +107,27 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
   it("the overview's labels, prompts and sub-lines", async () => {
     const m = await load();
     const o = m.OVERVIEW;
-    expect(overview).toContain(`label={isShort ? "${o.short}" : "${o.leftOver}"}`);
+    // Web is ahead of the app (owner, 20 Dec 2026; parity log): no "each month" in the three
+    // titles, no captions under the two cards and no safe to spend line under the hero.
+    expect(overview).toContain('label={isShort ? "Short" : "Left over"}');
     expect(overview).toContain(`emptyPrompt={notSetPrompt ?? "${o.emptyPrompt}"}`);
     expect(overview).toContain(`${o.takeHomeNotSet}{" "}`);
     expect(overview).toContain(`"${o.housingNotSet} Add it in your housing details below."`);
     expect(overview).toContain(">\n          Add your salary\n");
     expect(o.addSalary).toBe("Add your salary on the website");
-    expect(o.addSalaryLine).toBe(
-      "Add your salary to see what you have each month after essential spending.",
-    );
-    expect(overview).toContain("to see what you have each month after essential spending.");
-    expect(overview).toContain(`"${o.addEssentialsLine}"`);
-    expect(overview).toContain(`label="${o.moneyIn}"`);
-    expect(overview).toContain(`subtext="${o.moneyInCaption}"`);
-    expect(overview).toContain(`label="${o.goingOut}"`);
-    expect(overview).toContain(`subtext="${o.goingOutCaption}"`);
+    expect(overview).not.toContain("to see what you have each month after essential spending.");
+    expect(overview).not.toContain(`"${o.addEssentialsLine}"`);
+    expect(overview).toContain('label="Money in"');
+    expect(overview).toContain('label="Going out"');
+    expect(overview).not.toContain("subtext=");
     expect(overview).toContain(`title: "${o.supportingPrompt}"`);
   });
 
-  it("the safe-to-spend sentence", async () => {
-    const m = await load();
-    // Web: "Safe to spend before flexible spending:{" "}" then the figure, then the rest.
-    expect(overview).toContain('Safe to spend before flexible spending:{" "}');
-    expect(overview).toContain("a month, after essential spending, debt payments and savings.");
-    expect(m.safeToSpendLine(1234)).toBe(
-      "Safe to spend before flexible spending: £1,234 a month, after essential spending, debt payments and savings.",
-    );
+  it("the overview's working buttons, with no safe-to-spend sentence on web", () => {
+    // Web took safe to spend off the Budget page (owner, 20 Dec 2026); the app still shows it.
+    expect(overview).not.toContain("Safe to spend before flexible spending");
     // W5 replaced the E16 equation chip with FigureWorking on Left over, Money in, and Going out.
     expect(overview).not.toContain('data-testid="budget-equation"');
-    expect(overview).toContain("FigureWorking");
     expect(overview).toContain("working={heroWorking}");
     expect(overview).toContain("working={budgetWorkings?.income ?? undefined}");
     expect(overview).toContain(
@@ -143,7 +138,8 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
   it("where your money goes: the heading, the labels, the tenure and the source lines", async () => {
     const m = await load();
     expect(list).toContain(`title="${m.CATEGORIES.title}"`);
-    expect(list).toContain(`description="${m.CATEGORIES.description}"`);
+    // Web is ahead of the app (owner, 20 Dec 2026; parity log).
+    expect(list).toContain('description="Regular spending by category"');
     expect(list).toContain(`${m.CATEGORIES.editBudget}\n`);
     for (const category of ["housing", "bills", "expenses", "savings", "income", "debt", "pets"]) {
       expect(m.categoryLabel(category)).toBe(getCategoryLabel(category));
@@ -178,11 +174,9 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
     expect(m.BREATHING_ROOM.moneyToDrawOn).toBe(MONEY_TO_DRAW_ON_LABEL);
     expect(breathing).toContain(`emptyPrompt="${m.BREATHING_ROOM.emptyPrompt}"`);
     expect(breathing).toContain(`${m.BREATHING_ROOM.viewSavings}\n`);
-    expect(breathing).toContain('From your savings of{" "}');
-    expect(breathing).toContain('and essentials of{" "}');
-    expect(m.breathingRoomSource(4500, 1675)).toBe(
-      "From your savings of £4,500 and essentials of £1,675 a month.",
-    );
+    // Web dropped the source line under the card and keeps the link in the info pop-up (owner,
+    // 20 Dec 2026); the app still shows the line.
+    expect(breathing).not.toContain('From your savings of{" "}');
     // One collapsible section (choices B and C): its title and its closed summary, both ways.
     expect(breathing).toContain(`MONEY_LASTS_TITLE = "${m.MONEY_LASTS.title}"`);
     expect(m.MONEY_LASTS.summaryUnsaved).toBe(
@@ -203,50 +197,8 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
         "utf8",
       ),
     ).toContain('PERSIST_KEY = "budget.money-lasts"');
-    const b = m.BASIS;
-    expect(basis).toContain(`closedLabel="${b.closed}"`);
-    expect(basis).toContain(`openLabel="${b.open}"`);
-    expect(basis).toContain(`title="${b.title}"`);
-    expect(basis.replaceAll(/\s+/g, " ")).toContain(b.introShown);
-    // The app says what its own basis does: the switch intro while it still has switches, web's
-    // read-only words once its basis loses them (parity log, 9 Dec 2026).
-    const mobileBreathing = readFileSync(
-      new URL("../../../../mobile/src/components/BreathingRoom/BreathingRoom.tsx", import.meta.url),
-      "utf8",
-    );
-    if (mobileBreathing.includes("<Switch")) {
-      expect(mobileBreathing).toContain("BASIS.intro}");
-    } else {
-      expect(mobileBreathing).toContain("BASIS.introShown");
-      expect(mobileBreathing).toContain("BASIS.editEssentials");
-    }
-    for (const words of [
-      b.editEssentials,
-      b.essentialCounted,
-      b.notEssential,
-      b.accountsHeading,
-      b.spendingHeading,
-      b.noAccounts,
-      b.noSpending,
-      b.notCounted,
-    ]) {
-      expect(basis).toContain(words);
-    }
-    expect(basis).toContain(`${b.viewOrUpdate}\n`);
-    expect(basis).toContain('housing: "From your housing details, always counted"');
-    expect(basis).toContain('debt: "Debt payments are always counted"');
-    expect(m.spendingHint("housing", 950, "housing")).toBe(
-      "Housing, £950 a month. From your housing details, always counted",
-    );
-    expect(basis).toContain(
-      '`${drawOn.length} ${drawOn.length === 1 ? "account" : "accounts"}, ${counted} of ${spending.length} spending entries`',
-    );
-    expect(m.basisSubtitle(1, 7, 11)).toBe("1 account, 7 of 11 spending entries");
-    expect(m.basisSubtitle(2, 0, 0)).toBe("2 accounts, 0 of 0 spending entries");
-    expect(m.spendingHint("bills", 115, null)).toBe("Bills, £115 a month");
-    expect(m.spendingHint("debt", 60, "debt")).toBe(
-      "Debt, £60 a month. Debt payments are always counted",
-    );
+    // Web took out "What Breathing room counts" (owner, 20 Dec 2026); the app still has it.
+    expect(breathing).not.toContain("BreathingRoomBasis");
   });
 
   it("the what-if zone, its notice and the debt help line", async () => {
@@ -265,10 +217,12 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
     expect(runway).toContain(`"${r.summaryUnsaved}"`);
     expect(runway).toContain(`label="${r.lump}"`);
     expect(runway).toContain(`${r.lumpHint}\n`);
-    expect(runway).toContain(`label="${r.cut}"`);
-    expect(runway).toContain(`title="${r.options}"`);
-    expect(runway).toContain(`label="${r.accounts}"`);
-    expect(runway).toContain(`label="${r.income}"`);
+    // Web is ahead of the app (owner, 20 Dec 2026; parity log): "Spending reduction", and no
+    // account or income switches, as the estimate uses the saved figure's own.
+    expect(runway).toContain('label="Spending reduction"');
+    expect(runway).not.toContain(`title="${r.options}"`);
+    expect(runway).not.toContain(`label="${r.accounts}"`);
+    expect(runway).not.toContain(`label="${r.income}"`);
     expect(runway).toContain(`label="${r.result}"`);
     expect(runway).toContain(`saved ? "${r.noEndDate}" : "${r.notSet}"`);
     expect(runway).toContain(

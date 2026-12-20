@@ -6,7 +6,6 @@ import {
 } from "@flump/finance-engine";
 import type { Figure, MonthsOfCover } from "@flump/finance-engine";
 import {
-  CollapsibleDrawer,
   CurrencyInput,
   FormField,
   InfoTip,
@@ -14,9 +13,8 @@ import {
   ProjectionNotice,
   ResultBlock,
   ScenarioZone,
-  Switch,
 } from "@repo/ui";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import type { BudgetEntry } from "~/types/budget";
@@ -24,19 +22,11 @@ import {
   breathingRoomPhrase,
   describeBreathingRoom,
   MONEY_TO_DRAW_ON_LABEL,
+  SPENDING_A_MONTH_LABEL,
 } from "~/utils/breathingRoom";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
 import type { RunwayScenario } from "~/utils/runwayStorage";
-import {
-  controlsStack,
-  optionGroup,
-  optionHint,
-  optionItems,
-  optionLegend,
-  optionsStack,
-  resultFigure,
-  zoneSummary,
-} from "./RunwayCalculator.styles";
+import { controlsStack, resultFigure, zoneSummary } from "./RunwayCalculator.styles";
 
 interface Account {
   id: string;
@@ -64,9 +54,8 @@ export interface RunwayCalculatorProps {
    */
   baseline?: Figure<MonthsOfCover>;
   /**
-   * Session-only scenario inputs (accounts counted, severance, cuts, dropped lines). Held by the
-   * container so they survive tab switches and clear on reload. Never saved, never read by a
-   * headline.
+   * Session-only scenario inputs (a lump sum and a spending reduction). Held by the container so
+   * they survive tab switches and clear on reload. Never saved, never read by a headline.
    */
   scenario?: RunwayScenario | null;
   onScenarioChange?: (scenario: RunwayScenario) => void;
@@ -78,40 +67,6 @@ export interface RunwayCalculatorProps {
   /** The zone's heading level: h3 inside the "How long your money lasts" section. */
   headingAs?: "h2" | "h3";
 }
-
-interface OptionItem {
-  id: string;
-  name: string;
-  amount: number;
-  /** Shown after the amount: "a month" for budget lines, nothing for balances. */
-  perMonth: boolean;
-  checked: boolean;
-  onToggle: () => void;
-}
-
-/** One group of switches inside "Accounts and spending to include": a plain label, no heading, no nested card. */
-const OptionGroup: FC<{ label: string; items: Array<OptionItem> }> = ({ label, items }) =>
-  items.length === 0 ? null : (
-    <fieldset className={optionGroup()}>
-      <legend className={optionLegend()}>{label}</legend>
-      <div className={optionItems()}>
-        {items.map((item) => (
-          <Switch
-            checked={item.checked}
-            hint={
-              <span className={optionHint()}>
-                <Money size="sm" tone="muted" value={item.amount} />
-                {item.perMonth ? " a month" : null}
-              </span>
-            }
-            key={item.id}
-            label={item.name}
-            onChange={item.onToggle}
-          />
-        ))}
-      </div>
-    </fieldset>
-  );
 
 export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
   entries,
@@ -131,28 +86,14 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
       buildWorkspacePicture({ accounts, accountDetails, budgetEntries: entries }).monthsOfCover,
     [baselineProp, accounts, accountDetails, entries],
   );
-  // The engine's setup: the saved figure, the accounts to draw on (every account the
-  // saved figure counts, switched on), other income (off: income stopping is the question) and the spending the
-  // saved figure counts (essential rows and debt payments), with balances from its snapshot.
+  // The engine's setup from the saved figure. The estimate draws on the same accounts and keeps the
+  // same income as the saved figure (owner, 20 Dec 2026): it only adds a lump sum or a reduction.
   const setup = useMemo(
     () => runwaySetup(baseline, entries, accounts, accountDetails),
     [baseline, entries, accounts, accountDetails],
   );
-  const { saved, poolAccounts, otherIncome, defaultAccounts, defaultIncome, defaultExpenses } =
-    setup;
+  const { saved } = setup;
   const initialScenario = scenario ?? null;
-
-  const [includedAccounts, setIncludedAccounts] = useState<Record<string, boolean>>(() => ({
-    ...defaultAccounts,
-    ...(initialScenario?.includedAccounts ?? {}),
-  }));
-  const [keptIncome, setKeptIncome] = useState<Record<string, boolean>>(() => ({
-    ...defaultIncome,
-    ...(initialScenario?.keptIncome ?? {}),
-  }));
-  // Which spending counts is each entry's saved Essential flag, switched in "What Breathing room
-  // counts" beside the saved figure (owner item 32b), so this illustration follows it.
-  const keptExpenses = defaultExpenses;
   const [severanceLump, setSeveranceLump] = useState<number>(
     () => initialScenario?.severanceLump ?? 0,
   );
@@ -160,36 +101,9 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
     () => initialScenario?.extraMonthlyCut ?? 0,
   );
 
-  // New accounts or lines added while the page is open take their default.
-  useEffect(() => {
-    setIncludedAccounts((prev) => ({ ...defaultAccounts, ...prev }));
-  }, [defaultAccounts]);
-  useEffect(() => {
-    setKeptIncome((prev) => ({ ...defaultIncome, ...prev }));
-  }, [defaultIncome]);
-
   // Everything here is a scenario input: it goes to the container's session memory only.
   const emit = (next: Partial<RunwayScenario>) => {
-    onScenarioChange?.({
-      includedAccounts,
-      keptIncome,
-      keptExpenses,
-      severanceLump,
-      extraMonthlyCut,
-      ...next,
-    });
-  };
-
-  const toggleAccount = (accId: string) => {
-    const next = { ...includedAccounts, [accId]: !includedAccounts[accId] };
-    setIncludedAccounts(next);
-    emit({ includedAccounts: next });
-  };
-
-  const toggleIncome = (incomeId: string) => {
-    const next = { ...keptIncome, [incomeId]: !keptIncome[incomeId] };
-    setKeptIncome(next);
-    emit({ keptIncome: next });
+    onScenarioChange?.({ severanceLump, extraMonthlyCut, ...next });
   };
 
   const handleSeveranceChange = (val: number) => {
@@ -205,17 +119,9 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
   };
 
   const handleResetScenario = () => {
-    setIncludedAccounts(defaultAccounts);
-    setKeptIncome(defaultIncome);
     setSeveranceLump(0);
     setExtraMonthlyCut(0);
-    onScenarioChange?.({
-      includedAccounts: defaultAccounts,
-      keptIncome: defaultIncome,
-      keptExpenses: defaultExpenses,
-      severanceLump: 0,
-      extraMonthlyCut: 0,
-    });
+    onScenarioChange?.({ severanceLump: 0, extraMonthlyCut: 0 });
   };
 
   // The illustration starts from the saved figure's own two numbers and applies only what the
@@ -223,14 +129,10 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
   // saved figure.
   const {
     pool,
+    monthlyBurn,
     months,
     isModified: isScenarioModified,
-  } = runwayIllustration(setup, {
-    includedAccounts,
-    keptIncome,
-    severanceLump,
-    extraMonthlyCut,
-  });
+  } = runwayIllustration(setup, { severanceLump, extraMonthlyCut });
   // Nothing to pay each month: with a saved figure the money has no end date in this illustration;
   // with none there is nothing to show yet. Never infinity.
   const wording = months === null ? null : describeBreathingRoom(months);
@@ -260,7 +162,7 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
           />
         )}
       </FormField>
-      <FormField label="Spending you would cut each month">
+      <FormField label="Spending reduction">
         {(field) => (
           <CurrencyInput
             id={field.id}
@@ -274,39 +176,8 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
     </div>
   );
 
-  // Line-by-line switches stay one tap away, so the first view holds two inputs (P1.7). They sit
-  // below the outcome, so opening them never pushes it out of view on a phone. Which spending
-  // counts is set beside the saved figure, on each entry's Essential flag (owner item 32b).
-  const moreOptions = (
-    <CollapsibleDrawer title="Accounts and income in this illustration" variant="quiet">
-      <div className={optionsStack()}>
-        <OptionGroup
-          items={poolAccounts.map(({ account: acc, balance }) => ({
-            id: acc.id,
-            name: acc.name,
-            amount: balance,
-            perMonth: false,
-            checked: !!includedAccounts[acc.id],
-            onToggle: () => toggleAccount(acc.id),
-          }))}
-          label="Accounts to draw on"
-        />
-        <OptionGroup
-          items={otherIncome.map(({ entry: e, monthly }) => ({
-            id: e.id,
-            name: e.name,
-            amount: monthly,
-            perMonth: true,
-            checked: !!keptIncome[e.id],
-            onToggle: () => toggleIncome(e.id),
-          }))}
-          label="Income you would keep"
-        />
-      </div>
-    </CollapsibleDrawer>
-  );
-
-  // The zone's one result card (E17 5A): the illustrated figure and one supporting row.
+  // The zone's one result card (E17 5A): the estimated figure, then what it draws on and what goes
+  // out each month, which follows the spending reduction as it is typed (owner, 20 Dec 2026).
   const result = (
     <ResultBlock
       emptyPrompt={emptyLabel}
@@ -320,7 +191,14 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
       id="runway-result"
       label="Breathing room in this illustration"
       leadIn={wording?.leadIn}
-      row={{ label: MONEY_TO_DRAW_ON_LABEL, value: <Money size="sm" value={pool} /> }}
+      row={[
+        { label: MONEY_TO_DRAW_ON_LABEL, value: <Money size="sm" value={pool} /> },
+        {
+          id: "runway-spending",
+          label: SPENDING_A_MONTH_LABEL,
+          value: <Money size="sm" value={monthlyBurn} />,
+        },
+      ]}
     />
   );
 
@@ -336,7 +214,6 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
           </span>
         )
       }
-      extra={moreOptions}
       collapsible={collapsible}
       headingAs={headingAs}
       isModified={isScenarioModified}

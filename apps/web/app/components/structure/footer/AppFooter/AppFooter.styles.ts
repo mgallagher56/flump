@@ -7,7 +7,9 @@ import { cva } from "@repo/ui/styled-system/css";
  */
 export const appFooterSpacing = cva({
   base: {
-    marginTop: { base: "8", md: "12" },
+    // No top margin: the page's own bottom padding (PageBody, the section gap) is the space above
+    // the footer line. Both together left 112px under a page's last block and 36px above it.
+    marginTop: "0",
     paddingInline: { base: "4", md: "6" },
     paddingBottom: {
       // The phone quick actions button sits above the bar: its offset keeps the footer line clear.

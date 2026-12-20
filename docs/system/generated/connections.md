@@ -959,7 +959,6 @@ flowchart LR
   f_pension_rates ==> g_safe_to_spend
   f_budget_entries ==> g_safe_to_spend
   f_account_monthly_amount ==> g_safe_to_spend
-  g_safe_to_spend -.-> s_budget
   g_safe_to_spend -.-> s_dashboard
   g_safe_to_spend -.-> s_context_pack
   g_safe_to_spend -.-> s_mobile_budget

@@ -57,15 +57,12 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByText("1.5 months")[0]).toBeDefined();
-    // The sentence is split across Money spans, so the whole paragraph's text is asserted.
-    const source = canvas.getByTestId("breathing-room-source");
-    await expect(source.textContent).toBe(
-      "From your savings of £4,200 and essentials of £2,800 a month. View your savings accounts",
-    );
+    // Where the figure comes from is in its info button only (owner, 20 Dec 2026).
+    await expect(canvas.queryAllByTestId("breathing-room-source")).toHaveLength(0);
   },
 };
 
-/** Opened: the saved figure, where it comes from, and the what-if below it. */
+/** Opened: the saved figure and the what-if below it. */
 export const Open: Story = {
   args: { whatIf: <p>The runway what-if sits here.</p> },
   play: async ({ canvasElement }) => {
@@ -99,16 +96,17 @@ export const EssentialsNotSet: Story = {
 const workingPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   const body = within(canvasElement.ownerDocument.body);
-  // The section starts closed to its summary (collapsible sections spec, choice C).
-  await userEvent.click(canvas.getAllByRole("button", { name: "How long your money lasts" })[0]);
-  const trigger = canvas.getAllByRole("button", { name: "How money to draw on is worked out" })[0];
-  await expect(trigger).toHaveAttribute("data-working-id", "breathing-room-savings-working");
+  const trigger = canvas.getAllByRole("button", { name: "How breathing room is worked out" })[0];
   if (!trigger) {
     throw new Error("Working trigger missing");
   }
+  await expect(trigger).toHaveAttribute("data-working-id", "breathing-room-result-working");
   await userEvent.click(trigger);
   const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
-  await expect(dialog).toHaveTextContent("Easy Saver £4,200");
+  await expect(dialog).toHaveTextContent("£4,200 savings");
+  // The pop-up ends with a link to the accounts the figure draws on.
+  const link = within(dialog).getByRole("link", { name: "View your savings accounts" });
+  await expect(link).toHaveAttribute("href", "/app/savings");
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
 };

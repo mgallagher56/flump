@@ -64,7 +64,7 @@ export function pounds(text: string | null): number {
 
 /**
  * The budget's left over as a signed figure: the hero shows a shortfall as a positive amount
- * under "Short each month", with `data-figure-sign="-1"`.
+ * under "Short", with `data-figure-sign="-1"`.
  */
 export async function leftOver(page: Page): Promise<number> {
   const figure = page.locator('[data-figure="budget.surplus"]').first();

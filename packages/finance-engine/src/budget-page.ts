@@ -122,27 +122,8 @@ export function rankBudgetCategories(
   entries: ReadonlyArray<BudgetPageEntry>,
   options: { keepEmpty?: boolean } = {},
 ): Array<BudgetCategoryRank> {
-  const all = Array.from(new Set([...categories, ...entries.map((e) => e.category)])).filter(
-    (category) => !isIncomeCategory(category, entries),
-  );
-  const ranked = all
-    .map((category, index) => {
-      const inCategory = entries.filter((e) => e.category === category && !isIncomeEntry(e));
-      const notSet = inCategory.some((e) => e.notSet === true);
-      // A linked line that is not set has no figure: never added as £0.
-      const total = inCategory
-        .filter((e) => e.notSet !== true)
-        .reduce((s, e) => s + budgetEntryShownMonthly(e), 0);
-      return {
-        index,
-        row: {
-          category,
-          total: Number.isFinite(total) ? total : 0,
-          count: inCategory.length,
-          notSet,
-        },
-      };
-    })
+  const ranked = categoryTotals(categories, entries)
+    .map((row, index) => ({ index, row }))
     .sort((a, b) => b.row.total - a.row.total || a.index - b.index)
     .map(({ row }) => row);
   return options.keepEmpty
@@ -150,14 +131,76 @@ export function rankBudgetCategories(
     : ranked.filter((row) => row.notSet || Math.round(row.total) > 0);
 }
 
+/** Each spending category's monthly total, in the order given (income categories left out). */
+function categoryTotals(
+  categories: ReadonlyArray<string>,
+  entries: ReadonlyArray<BudgetPageEntry>,
+): Array<BudgetCategoryRank> {
+  const all = Array.from(new Set([...categories, ...entries.map((e) => e.category)])).filter(
+    (category) => !isIncomeCategory(category, entries),
+  );
+  return all.map((category) => {
+    const inCategory = entries.filter((e) => e.category === category && !isIncomeEntry(e));
+    const notSet = inCategory.some((e) => e.notSet === true);
+    // A linked line that is not set has no figure: never added as £0.
+    const total = inCategory
+      .filter((e) => e.notSet !== true)
+      .reduce((s, e) => s + budgetEntryShownMonthly(e), 0);
+    return {
+      category,
+      total: Number.isFinite(total) ? total : 0,
+      count: inCategory.length,
+      notSet,
+    };
+  });
+}
+
+/**
+ * Going out each month as "Where your money goes" adds it up: every spending category's total.
+ * Null when a linked line is not set, since the total is then unknown (never a guess).
+ */
+export function budgetGoingOutTotal(entries: ReadonlyArray<BudgetPageEntry>): number | null {
+  const totals = categoryTotals([], entries);
+  if (totals.some((row) => row.notSet)) {
+    return null;
+  }
+  return totals.reduce((sum, row) => sum + row.total, 0);
+}
+
+/** A category's or entry's share of going out, as the page shows it beside its amount. */
+export interface GoingOutShare {
+  /** Whole percent, rounded to the nearest (halves up). */
+  percent: number;
+  /** "12%", "<1%" for a share under half a percent, ">99%" for one short of the whole. */
+  label: string;
+}
+
+/**
+ * The one place a share of going out is worked out and rounded (owner, 20 Dec 2026): whole
+ * percent, halves up. A share above £0 that rounds to 0% reads "<1%", never "0%"; one that rounds
+ * to 100% while other spending exists reads ">99%", never "100%". Null when there is nothing to
+ * show: an amount of £0 or less, or going out unknown or £0.
+ */
+export function goingOutShare(monthly: number, goingOut: number | null): GoingOutShare | null {
+  if (goingOut === null || !(goingOut > 0) || !(monthly > 0) || !Number.isFinite(monthly)) {
+    return null;
+  }
+  // Multiplied before dividing, so an exact half (£1 of £200) is 0.5 and rounds up.
+  const percent = Math.round((monthly * 100) / goingOut);
+  if (percent < 1) {
+    return { percent, label: "<1%" };
+  }
+  if (percent >= 100 && monthly < goingOut) {
+    return { percent, label: ">99%" };
+  }
+  return { percent, label: `${percent}%` };
+}
+
 /**
  * How an opened category shows one entry: a not-set line has no figure; with one entry the row's
  * own total already says it, so only the name shows; otherwise the entry's monthly figure.
  */
-export type BudgetCategoryEntryFigure =
-  | { kind: "notSet" }
-  | { kind: "nameOnly" }
-  | { kind: "amount"; monthly: number };
+export type BudgetCategoryEntryFigure = { kind: "notSet" } | { kind: "amount"; monthly: number };
 
 /** An opened category's entries (income left out), each with how its figure shows. */
 export function budgetCategoryEntries<E extends BudgetPageEntry>(
@@ -167,11 +210,11 @@ export function budgetCategoryEntries<E extends BudgetPageEntry>(
   const rows = entries.filter((e) => e.category === category && !e.isIncome);
   return rows.map((entry) => ({
     entry,
+    // Every entry shows its own figure, a category's only one too (owner, 20 Dec 2026): it
+    // carries its share of going out beside it, which the category row's figure does not say.
     figure: entry.notSet
       ? { kind: "notSet" }
-      : rows.length > 1
-        ? { kind: "amount", monthly: budgetEntryShownMonthly(entry) }
-        : { kind: "nameOnly" },
+      : { kind: "amount", monthly: budgetEntryShownMonthly(entry) },
   }));
 }
 

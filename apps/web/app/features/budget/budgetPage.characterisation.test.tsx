@@ -3,7 +3,6 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { BudgetEntry } from "~/types/budget";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
-import { BreathingRoomBasis } from "./components/BreathingRoomBasis/BreathingRoomBasis";
 import { rankCategories } from "./components/BudgetCategoryList/BudgetCategoryList";
 import { BudgetOverview } from "./components/BudgetOverview/BudgetOverview";
 import { RunwayCalculator } from "./components/RunwayCalculator/RunwayCalculator";
@@ -85,36 +84,33 @@ function overview(entries: Array<BudgetEntry>, userProfile?: unknown) {
 describe("the budget overview (characterisation)", () => {
   it("left over: money in less bills, spending and savings", () => {
     // 3,000 - 1,000 - 500 - 200 = 1,300 left over. Going out 1,000 + 500 + 200 = 1,700.
-    // Safe to spend: 3,000 - (essentials 1,000 + savings 200) - debt 0 = 1,800 a month.
+    // Safe to spend is not shown on the page (owner, 20 Dec 2026).
     const o = overview([SALARY, RENT, DINING, ISA]);
-    expect(o.text).toContain("Left over each month");
+    expect(o.text).toContain("Left over");
     expect(o.hero).toBe("£1,300");
     expect(o.sign).toBe("1");
     expect(o.text).toContain("£3,000");
     expect(o.text).toContain("£1,700");
-    expect(o.safe).toBe("£1,800");
+    expect(o.safe).toBeNull();
     expect(o.working).toBe(true);
   });
 
   it("short: the hero says short and shows the gap as a positive figure", () => {
-    // 1,500 - 1,700 = -200: short by 200. Safe to spend 1,500 - 1,200 = 300.
+    // 1,500 - 1,700 = -200: short by 200.
     const o = overview([{ ...SALARY, amount: 1500 }, RENT, DINING, ISA]);
-    expect(o.text).toContain("Short each month");
+    expect(o.text).toContain("Short");
     expect(o.hero).toBe("£200");
     expect(o.sign).toBe("-1");
-    expect(o.safe).toBe("£300");
-    expect(o.text).toContain("Short");
+    expect(o.safe).toBeNull();
   });
 
   it("income only: left over is the whole income, going out is £0, and essentials are asked for", () => {
-    // 3,000 - 0 = 3,000. No essential row, so safe to spend is unknown for want of essentials.
+    // 3,000 - 0 = 3,000. No safe to spend prompt under the hero any more (owner, 20 Dec 2026).
     const o = overview([SALARY]);
     expect(o.hero).toBe("£3,000");
     expect(o.text).toContain("£0");
     expect(o.safe).toBeNull();
-    expect(o.text).toContain(
-      "Add your essential spending to see what you have after it each month.",
-    );
+    expect(o.text).not.toContain("to see what you have after it each month");
   });
 
   it("no income: no hero figure, going out still shown", () => {
@@ -294,47 +290,6 @@ describe("the page's rows and the linked source line (characterisation)", () => 
   });
 });
 
-describe("what breathing room counts (characterisation)", () => {
-  it("lists current, savings and investment accounts at no less than £0, and counts essential, housing and debt rows", () => {
-    const accounts = [
-      { id: "cur", name: "Current", type: "Current", balance: 1200 },
-      { id: "sav", name: "Easy saver", type: "Saving", balance: 3000 },
-      { id: "isa", name: "Stocks ISA", type: "Investment", balance: 9000 },
-      { id: "od", name: "Joint current", type: "Current", balance: -300 },
-    ];
-    const entries = [
-      SALARY,
-      entry({ id: "home", category: "housing", name: "Rent", amount: 950, linked: "housing" }),
-      entry({ id: "energy", category: "bills", name: "Energy", amount: 100, isEssential: true }),
-      entry({ id: "tv", category: "expenses", name: "Streaming", amount: 15 }),
-      entry({ id: "loan", category: "debt", name: "Loan payment", amount: 200 }),
-      entry({ id: "gym", category: "expenses", name: "Gym", amount: 0, isEssential: true }),
-    ];
-    render(
-      <BreathingRoomBasis
-        accountDetails={[]}
-        accounts={accounts}
-        entries={entries}
-        onEditEssentials={vi.fn()}
-      />,
-    );
-    // Draws on: Current, Easy saver, Stocks ISA and the overdrawn Joint current (shown as £0) =
-    // 4 accounts.
-    // Spending (not income, above £0): Rent, Energy, Streaming, Loan payment = 4; counted: Rent
-    // (housing), Energy (essential), Loan payment (debt) = 3.
-    expect(screen.getByText("4 accounts, 3 of 4 spending entries")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /What Breathing room counts/ }));
-    const accountsCard = screen.getByRole("region", { name: "Accounts it draws on" });
-    expect(
-      within(accountsCard)
-        .getAllByRole("listitem")
-        .map((li) => li.textContent),
-    ).toEqual(["Current£1,200", "Easy saver£3,000", "Stocks ISA£9,000", "Joint current£0"]);
-    expect(screen.getByText(/Debt payments are always counted/)).toBeTruthy();
-    expect(screen.getByText(/From your housing details, always counted/)).toBeTruthy();
-  });
-});
-
 describe("the breathing room illustration (characterisation)", () => {
   const accounts = [
     { id: "cur", name: "Current", type: "Current", balance: 2000, currency: "GBP" },
@@ -363,17 +318,13 @@ describe("the breathing room illustration (characterisation)", () => {
     const result = () => within(screen.getByTestId("runway-result"));
     return {
       outcome: () => screen.queryByTestId("runway-outcome")?.textContent ?? null,
-      pool: () => result().getByRole("definition").textContent,
+      pool: () => result().getAllByRole("definition")[0]?.textContent,
       reset: () => screen.queryByRole("button", { name: /Reset/ }),
     };
   }
 
   const type = (label: string, value: string) =>
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
-  const openOptions = () =>
-    fireEvent.click(
-      screen.getByRole("button", { name: "Accounts and income in this illustration" }),
-    );
 
   it("starts from the saved figure: current, savings and investments on, debt and essentials counted", () => {
     // 2,000 + 8,000 + ISA 15,000 = 25,000 (the pension is left out). Essentials 1,000 + 500 +
@@ -403,20 +354,8 @@ describe("the breathing room illustration (characterisation)", () => {
   it("takes a monthly cut off the essentials", () => {
     // 1,750 - 250 = 1,500; 25,000 / 1,500 = 16.666..., 16.7: 1 year 4 months.
     const z = zone();
-    type("Spending you would cut each month", "250");
+    type("Spending reduction", "250");
     expect(z.outcome()).toBe("1 year 4 months");
-  });
-
-  it("leaves an investment account out when switched off, and counts other income kept", () => {
-    const z = zone();
-    openOptions();
-    // Investments start on; off, the pool is 25,000 - 15,000 = 10,000.
-    fireEvent.click(screen.getByRole("switch", { name: /Stocks ISA/ }));
-    expect(z.pool()).toBe("£10,000");
-    fireEvent.click(screen.getByRole("switch", { name: /Stocks ISA/ }));
-    // Side income kept: 1,750 - 400 = 1,350; 25,000 / 1,350 = 18.518..., 18.5: 1 year 6 months.
-    fireEvent.click(screen.getByRole("switch", { name: /Side income/ }));
-    expect(z.outcome()).toBe("1 year 6 months");
   });
 
   it("with no essential spending there is no saved figure and nothing to show", () => {
@@ -434,8 +373,8 @@ describe("the breathing room illustration (characterisation)", () => {
     );
     // Nothing essential: 0 a month to pay, so no figure; the pool is the default 25,000.
     expect(screen.queryByTestId("runway-outcome")).toBeNull();
-    expect(within(screen.getByTestId("runway-result")).getByRole("definition").textContent).toBe(
-      "£25,000",
-    );
+    expect(
+      within(screen.getByTestId("runway-result")).getAllByRole("definition")[0]?.textContent,
+    ).toBe("£25,000");
   });
 });

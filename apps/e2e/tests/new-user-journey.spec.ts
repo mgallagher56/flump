@@ -170,7 +170,7 @@ test("a new user sets up, adds an account and a budget entry, and the dashboard 
   await test.step("add a first budget entry", async () => {
     await open(page, "/app/budget");
     // Setup saved the take-home estimate as the budget's income, shown once as money in (R2-6).
-    await expect(page.getByText("Money in each month", { exact: true })).toBeVisible();
+    await expect(page.getByText("Money in", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Income/ })).toHaveCount(0);
     // What setup saved from the housing step: the rent as the Housing line (linked to the saved
     // rent) and the other spending as its own "Living" line. Nothing else is spending yet.
@@ -189,7 +189,7 @@ test("a new user sets up, adds an account and a budget entry, and the dashboard 
 
     await expect(page.getByRole("button", { name: /^Expenses/ })).toContainText(ENTRY.shown);
     // Take-home less rent 900, living 600 and the food shop 400: takeHome - 1,900.
-    await expect(page.getByRole("group", { name: "Left over each month" })).toContainText(
+    await expect(page.getByRole("group", { name: "Left over", exact: true })).toContainText(
       pounds(takeHome - SPENDING.amount),
     );
   });

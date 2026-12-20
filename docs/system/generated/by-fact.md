@@ -2301,7 +2301,7 @@ Other code paths that compute it:
 
 Shown on:
 
-- Budget: `apps/web/app/containers/budget/BudgetContainer.tsx` (BudgetOverview, BudgetCategoryList, BreathingRoomBasis and RunwayCalculator call the same module's functions (E12 S10))
+- Budget: `apps/web/app/containers/budget/BudgetContainer.tsx` (BudgetOverview, BudgetCategoryList (with goingOutShare) and RunwayCalculator call the same module's functions (E12 S10))
 - Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts` (selectBudgetPageFromRows)
 
 ### Left over each month and budget totals
@@ -2339,7 +2339,7 @@ Shown on:
 - Verdict: Holds. Findings: none. Links: L34, L35, L36.
 - Computed by: `selectSafeToSpend` in `packages/finance-engine/src/picture/selectors/safe-to-spend.ts`
 - Built from: `salary`, `pension-rates`, `budget-entries`, `account-monthly-amount`
-- Note: One code path. Since audit slice 5 it starts from the budget's income, the figure left over starts from: the linked take-home line, or the income lines the person typed.
+- Note: One code path. Since audit slice 5 it starts from the budget's income, the figure left over starts from: the linked take-home line, or the income lines the person typed. Web's Budget page stopped showing it on 20 Dec 2026 (owner); the phone's Budget screen still does.
 
 Other code paths that compute it:
 
@@ -2347,7 +2347,6 @@ Other code paths that compute it:
 
 Shown on:
 
-- Budget: `apps/web/app/features/budget/components/BudgetOverview/BudgetOverview.tsx`
 - Dashboard: `apps/web/app/routes/_index.tsx`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
 - Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts`

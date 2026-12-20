@@ -148,6 +148,23 @@ describe("FigureWorking", () => {
     expect(body.textContent).toContain("£641,700");
   });
 
+  it("shows its footer line after the notes, only while open", async () => {
+    render(
+      <FigureWorking
+        footer={<a href="/app/savings">View your savings accounts</a>}
+        working={formulaWorking}
+      />,
+    );
+    expect(screen.queryByRole("link", { name: "View your savings accounts" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /How paid into ISAs/ }));
+    const dialog = await screen.findByRole("dialog");
+    const link = within(dialog).getByRole("link", { name: "View your savings accounts" });
+    expect(link.getAttribute("href")).toBe("/app/savings");
+    // After the note, not before it.
+    const note = within(dialog).getByText(/Lump sums, transfers/);
+    expect(note.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("closes on outside click", async () => {
     render(
       <div>

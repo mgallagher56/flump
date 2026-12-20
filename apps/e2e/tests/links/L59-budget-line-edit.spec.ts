@@ -87,7 +87,7 @@ test("L59 editing a budget line's amount and frequency moves Budget and the Dash
 
       await page.getByRole("button", { name: "Finish editing" }).first().click();
       await expect(expensesRow(page)).toContainText(EDITED.expensesShown);
-      await expect(page.getByRole("group", { name: "Left over each month" })).toContainText(
+      await expect(page.getByRole("group", { name: "Left over", exact: true })).toContainText(
         `£${EDITED.leftOver}`,
       );
     });

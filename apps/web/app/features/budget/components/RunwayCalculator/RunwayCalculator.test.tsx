@@ -7,13 +7,14 @@ const results = () => within(screen.getByTestId("runway-result"));
 const outcomeFigure = () =>
   screen.getByTestId("runway-result").querySelector('[data-slot="figure"], [data-slot="empty"]')
     ?.textContent;
-/** The result card's one supporting row ("Money to draw on"). */
+/** The result card's two rows: "Money to draw on", then "Essential spending a month". */
 const supporting = (term: string) => {
-  expect(results().getByRole("term").textContent).toBe(term);
-  return results().getByRole("definition").textContent ?? "";
+  const terms = results()
+    .getAllByRole("term")
+    .map((t) => t.textContent);
+  expect(terms).toEqual(["Money to draw on", "Essential spending a month"]);
+  return results().getAllByRole("definition")[terms.indexOf(term)]?.textContent ?? "";
 };
-const openMoreOptions = () =>
-  fireEvent.click(screen.getByRole("button", { name: "Accounts and income in this illustration" }));
 
 describe("RunwayCalculator", () => {
   beforeEach(() => {
@@ -60,21 +61,23 @@ describe("RunwayCalculator", () => {
     },
   ];
 
-  it("shows two inputs and one outcome figure before Accounts and income in this illustration is opened", () => {
+  it("shows two inputs and one outcome figure, and no account or income switches", () => {
     render(<RunwayCalculator accountDetails={[]} accounts={mockAccounts} entries={mockEntries} />);
     expect(screen.getAllByRole("textbox").length).toBeLessThanOrEqual(2);
     expect(screen.getByLabelText("Redundancy pay or lump sum")).toBeDefined();
-    expect(screen.getByLabelText("Spending you would cut each month")).toBeDefined();
+    expect(screen.getByLabelText("Spending reduction")).toBeDefined();
+    expect(screen.queryByLabelText("Spending you would cut each month")).toBeNull();
     // E17 5A: exactly one result card in the zone, and it is labelled as an illustration.
     expect(
       screen.getAllByRole("group", { name: "Breathing room in this illustration" }),
     ).toHaveLength(1);
     // The saved figure is not in the zone: it has its own section (BreathingRoom).
     expect(document.querySelector('[data-figure="monthsOfCover"]')).toBeNull();
-    // The line-by-line switches wait behind "Accounts and income in this illustration".
+    // The estimate uses the saved figure's own accounts and income (owner, 20 Dec 2026).
     expect(screen.queryAllByRole("switch")).toHaveLength(0);
-    const more = screen.getByRole("button", { name: "Accounts and income in this illustration" });
-    expect(more.getAttribute("aria-expanded")).toBe("false");
+    expect(
+      screen.queryByRole("button", { name: "Accounts and income in this illustration" }),
+    ).toBeNull();
     // No bulk buttons, no progress bar, no link away to another page.
     expect(screen.queryByRole("button", { name: /Include all|Include none/ })).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
@@ -87,15 +90,11 @@ describe("RunwayCalculator", () => {
     // the nearest half month as 8.5. The pension is left out.
     expect(outcomeFigure()).toBe("8.5 months");
     expect(supporting("Money to draw on")).toBe("£13,000");
-    // One supporting figure: the essential spending line is gone. A saved budget shows no basis
-    // line: it would only restate the zone (UX-GUIDELINES S5, owner, 18 December 2026).
-    expect(results().queryByText("Essential spending to cover each month")).toBeNull();
+    // 1,000 rent + 500 groceries, both essential.
+    expect(supporting("Essential spending a month")).toBe("£1,500");
+    // A saved budget shows no basis line: it would only restate the zone (UX-GUIDELINES S5,
+    // owner, 18 December 2026).
     expect(screen.queryByTestId("runway-basis")).toBeNull();
-    // Pension and mortgage accounts are never offered.
-    openMoreOptions();
-    expect(screen.getByRole("switch", { name: "Main Current" })).toBeDefined();
-    expect(screen.queryByText("Workplace Pension")).toBeNull();
-    expect(screen.queryByText("Home Mortgage")).toBeNull();
   });
 
   it("uses the baseline the container passes, not a recomputation", () => {
@@ -179,32 +178,7 @@ describe("RunwayCalculator", () => {
     expect(document.querySelector('[data-figure="monthsOfCover"]')).toBeNull();
   });
 
-  it("switching investments off is an illustration: nothing is saved", () => {
-    const onScenarioChange = vi.fn();
-    render(
-      <RunwayCalculator
-        accountDetails={[]}
-        accounts={mockAccounts}
-        entries={mockEntries}
-        onScenarioChange={onScenarioChange}
-      />,
-    );
-    openMoreOptions();
-    const isa = screen.getByRole("switch", { name: "Vanguard S&S ISA" }) as HTMLInputElement;
-    // The saved figure counts investments (owner, 4 December 2026), so the switch starts on.
-    expect(isa.checked).toBe(true);
-    fireEvent.click(isa);
-    expect(isa.checked).toBe(false);
-    // £10,000 over £1,500 = 6.67, stored 6.7, shown to the nearest half month as 6.5.
-    expect(outcomeFigure()).toBe("6.5 months");
-    expect(supporting("Money to draw on")).toBe("£10,000");
-    expect(onScenarioChange).toHaveBeenCalledWith(
-      expect.objectContaining({ includedAccounts: expect.objectContaining({ "acc-3": false }) }),
-    );
-    expect(localStorage.getItem("flump_runway_calculator_settings")).toBeNull();
-  });
-
-  it("starts other income excluded, and keeping it is an illustration", () => {
+  it("keeps no income in the estimate: other income lines are not counted", () => {
     const entriesWithIncome = [
       ...mockEntries,
       {
@@ -226,44 +200,10 @@ describe("RunwayCalculator", () => {
     render(
       <RunwayCalculator accountDetails={[]} accounts={mockAccounts} entries={entriesWithIncome} />,
     );
-    // Other income starts excluded, so the untouched illustration matches the saved figure.
+    // £13,000 over £1,500 = 8.67, shown as 8.5: the £300 of income is not taken off spending.
     expect(outcomeFigure()).toBe("8.5 months");
-    openMoreOptions();
-    const toggle = screen.getByRole("switch", { name: "Freelance Writing" }) as HTMLInputElement;
-    expect(toggle.checked).toBe(false);
-    fireEvent.click(toggle);
-    // £13,000 over £1,200 = 10.83, stored 10.8, shown as 11 months.
-    expect(outcomeFigure()).toBe("11 months");
-  });
-
-  it("leaves out the linked take-home line, and reads no stored primary-income flag", () => {
-    const row = {
-      userId: "user-1",
-      category: "income" as const,
-      frequency: "monthly" as const,
-      isIncome: true,
-      isEssential: false,
-      notes: null,
-      isDefault: false,
-      createdAt: "2026-01-01T00:00:00Z",
-      updatedAt: "2026-01-01T00:00:00Z",
-    };
-    const entriesWithIncome = [
-      ...mockEntries,
-      // The engine's linked take-home line: the pay that stops, so never offered as kept.
-      { ...row, id: "th", name: "Take-home pay", amount: 2500, isPrimaryIncome: false },
-      // An old row flagged primary income but linked to nothing (system audit leftovers, item 5):
-      // the flag is no longer read, so it is offered like any other income line.
-      { ...row, id: "old", name: "Salary", amount: 400, isPrimaryIncome: true },
-    ].map((e) => (e.id === "th" ? { ...e, linked: "take_home" as const } : e));
-    render(
-      <RunwayCalculator accountDetails={[]} accounts={mockAccounts} entries={entriesWithIncome} />,
-    );
-    // Other income starts excluded, so the saved figure is unchanged: £13,000 over £1,500.
-    expect(outcomeFigure()).toBe("8.5 months");
-    openMoreOptions();
-    expect(screen.queryByRole("switch", { name: "Take-home pay" })).toBeNull();
-    expect(screen.getByRole("switch", { name: "Salary" })).toBeDefined();
+    expect(supporting("Essential spending a month")).toBe("£1,500");
+    expect(screen.queryByRole("switch", { name: "Freelance Writing" })).toBeNull();
   });
 
   it("labels the calculator as an estimate zone, with no badge", () => {
@@ -290,14 +230,17 @@ describe("RunwayCalculator", () => {
     fireEvent.change(screen.getByLabelText("Redundancy pay or lump sum"), {
       target: { value: "5000" },
     });
-    fireEvent.change(screen.getByLabelText(/Spending you would cut each month/i), {
+    fireEvent.change(screen.getByLabelText("Spending reduction"), {
       target: { value: "250" },
     });
-    expect(onScenarioChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ severanceLump: 5000, extraMonthlyCut: 250 }),
-    );
+    expect(onScenarioChange).toHaveBeenLastCalledWith({
+      severanceLump: 5000,
+      extraMonthlyCut: 250,
+    });
     // £18,000 over £1,250 = 14.4 months: 14 whole months = 1 year 2 months.
     expect(supporting("Money to draw on")).toBe("£18,000");
+    // The spending line follows the reduction as it is typed: 1,500 - 250 = 1,250.
+    expect(supporting("Essential spending a month")).toBe("£1,250");
     expect(outcomeFigure()).toBe("1 year 2 months");
     expect(localStorage.getItem("flump_runway_calculator_settings")).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -311,7 +254,7 @@ describe("RunwayCalculator", () => {
         accountDetails={[]}
         accounts={mockAccounts}
         entries={mockEntries}
-        scenario={{ keptIncome: {}, keptExpenses: {}, severanceLump: 6000, extraMonthlyCut: 0 }}
+        scenario={{ severanceLump: 6000, extraMonthlyCut: 0 }}
         onScenarioChange={onScenarioChange}
       />,
     );
@@ -383,9 +326,7 @@ describe("RunwayCalculator untouched illustration equals the saved figure", () =
     // £6,000 over £1,050 (900 + 100 + 50) = 5.71, stored 5.7, shown as 5.5 months: the debt and
     // pets rows are counted, as in the saved figure.
     expect(outcomeFigure()).toBe("5.5 months");
-    // Which spending counts is each entry's Essential flag, set beside the saved figure (item
-    // 32b), so the illustration has no spending switches of its own.
-    openMoreOptions();
+    // Which spending counts is each entry's Essential flag, so the estimate has no switches.
     expect(screen.queryByRole("switch", { name: "pets" })).toBeNull();
   });
 

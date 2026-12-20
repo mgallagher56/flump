@@ -228,14 +228,16 @@ describe("BudgetContainer", () => {
     expect(screen.getByRole("button", { name: "Edit budget" })).toBeDefined();
     expect(screen.queryByRole("button", { name: "Set up your budget" })).toBeNull();
     const hero = screen.getByTestId("hero-figure");
-    expect(hero.textContent).toContain("Left over each month");
+    expect(hero.textContent).toContain("Left over");
+    expect(hero.textContent).not.toContain("each month");
     // 4,000 - 1,200 - 300
     expect(hero.querySelector('[data-figure="budget.surplus"]')?.textContent).toBe("£2,500");
-    // First view: the hero (with its weekly sub-line) and the strip of 2, 4 figures at most.
-    expect(countFigures(hero)).toBeLessThanOrEqual(2);
+    // First view: the hero's one figure (no safe to spend line) and the strip of 2.
+    expect(countFigures(hero)).toBe(1);
+    expect(hero.querySelector('[data-figure="safeToSpend.monthly"]')).toBeNull();
     const firstView = hero.parentElement as HTMLElement;
-    expect(within(firstView).getByText("Money in each month")).toBeDefined();
-    expect(within(firstView).getByText("Going out each month")).toBeDefined();
+    expect(within(firstView).getByText("Money in")).toBeDefined();
+    expect(within(firstView).getByText("Going out")).toBeDefined();
     expect(within(firstView).queryByText("Breathing room")).toBeNull();
     expect(within(firstView).queryByText("Bills and essentials")).toBeNull();
     expect(within(firstView).queryByText("Flexible spending")).toBeNull();
@@ -296,9 +298,7 @@ describe("BudgetContainer", () => {
     expect(h1.compareDocumentPosition(hero) & 4).toBeTruthy();
   });
 
-  // Audit slice 5 (link L34): safe to spend starts from the budget's income, as left over does,
-  // so the typed £4,000 salary line is enough with no take-home saved.
-  it("with take-home pay unknown, safe to spend starts from the typed income line", () => {
+  it("with take-home pay unknown, left over starts from the typed income line", () => {
     mockLoaderData = {
       ...baseLoaderData,
       userProfile: { ...baseLoaderData.userProfile, monthlyTakeHome: null },
@@ -306,9 +306,7 @@ describe("BudgetContainer", () => {
     };
     render(<BudgetContainer />);
     const hero = screen.getByTestId("hero-figure");
-    // 4,000 - 1,200 mortgage (essential) = 2,800; eating out is what it is spent on.
-    expect(hero.querySelector('[data-figure="safeToSpend.monthly"]')?.textContent).toBe("£2,800");
-    // Left over: 4,000 - 1,200 - 300 = 2,500, from the same income.
+    // Left over: 4,000 - 1,200 - 300 = 2,500, from the typed income.
     expect(hero.querySelector('[data-figure="budget.surplus"]')?.textContent).toBe("£2,500");
     expect(hero.textContent).not.toMatch(/Add your salary/);
   });
@@ -674,12 +672,9 @@ describe("BudgetContainer", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Show estimate: redundancy pay, a spending cut" }),
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: /Accounts and income in this illustration/ }),
-    );
-    const group = screen.getByRole("group", { name: "Accounts to draw on" });
-    expect(group.textContent).toContain("£3,040");
-    expect(group.textContent).not.toContain("£1,216");
+    const result = screen.getByTestId("runway-result");
+    expect(within(result).getAllByRole("definition")[0]?.textContent).toBe("£3,040");
+    expect(result.textContent).not.toContain("£1,216");
   });
 
   it("keeps the row and shows an error when deleting an entry fails", async () => {
@@ -799,7 +794,7 @@ describe("BudgetContainer", () => {
     expect(housingRow.tagName).toBe("A");
     expect(housingRow.getAttribute("href")).toBe("/app/mortgage");
     expect(housingRow.textContent).toMatch(
-      /^Housing\s*Mortgage\s*£[\d,]+ a month, open the mortgage page$/,
+      /^Housing\s*Mortgage\s*\d+% of going out,\s*£[\d,]+ a month, open the mortgage page$/,
     );
     // No panel opens: no housing details and no rent form.
     expect(screen.queryByTestId("housing-details")).toBeNull();
@@ -1064,11 +1059,8 @@ describe("BudgetContainer", () => {
       await waitFor(() => expect(posted()).toHaveLength(1));
       expect(posted()[0]).toMatchObject({ isIncome: true, amount: 2500 });
       expect(posted()[0]?.linkKind).toBeUndefined();
-      const label = screen.getByText("Money in each month");
-      let card: HTMLElement | null = label;
-      while (card && !card.textContent?.includes("£")) {
-        card = card.parentElement;
-      }
+      const card = document.getElementById("budget-money-in");
+      expect(card?.textContent).toContain("Money in");
       expect(card?.textContent).toContain("£2,500");
     });
 
@@ -1159,28 +1151,14 @@ describe("BudgetContainer", () => {
       await waitFor(() => expect(screen.queryByTestId("budget-link-notice")).toBeNull());
     });
 
-    it("shows where Breathing room comes from, with links to Savings", () => {
-      mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
-      render(<BudgetContainer />);
-      // Monzo £4,500 over the £1,200 essential mortgage row = 3.8 months.
-      expect(screen.getByTestId("breathing-room-source").textContent).toContain(
-        "From your savings of £4,500 and essentials of £1,200 a month.",
-      );
-    });
-
-    it("opens Edit budget from What Breathing room counts, where the Essential switch lives", async () => {
+    it("shows no source line or what-it-counts drawer under Breathing room (owner, 20 Dec 2026)", () => {
       mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
       render(<BudgetContainer />);
       fireEvent.click(screen.getByRole("button", { name: "How long your money lasts" }));
-      fireEvent.click(screen.getByRole("button", { name: /What Breathing room counts/ }));
-      // Shown, not changed, here (collapsible sections spec, choice D).
-      expect(screen.queryByRole("switch", { name: /Eating out/ })).toBeNull();
-      fireEvent.click(
-        screen.getByRole("button", { name: "Change what is essential in Edit budget" }),
-      );
-      expect(screen.getByTestId("budget-editor")).toBeDefined();
-      expect(screen.queryByRole("region", { name: "How long your money lasts" })).toBeNull();
-      await waitFor(() => expect(document.activeElement?.id).toBe("budget-editor-heading"));
+      expect(screen.queryByTestId("breathing-room-source")).toBeNull();
+      expect(screen.queryByRole("button", { name: /What Breathing room counts/ })).toBeNull();
+      // Monzo £4,500 over the £1,200 essential mortgage row = 3.75, shown as 4 months.
+      expect(document.querySelector('[data-figure="monthsOfCover"]')?.textContent).toBe("4 months");
     });
 
     it("an Essential switch flipped in Edit budget saves and changes breathing room", async () => {
@@ -1195,11 +1173,7 @@ describe("BudgetContainer", () => {
       );
       mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
       render(<BudgetContainer />);
-      fireEvent.click(screen.getByRole("button", { name: "How long your money lasts" }));
-      fireEvent.click(screen.getByRole("button", { name: /What Breathing room counts/ }));
-      fireEvent.click(
-        screen.getByRole("button", { name: "Change what is essential in Edit budget" }),
-      );
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
       fireEvent.click(screen.getByTestId("budget-editor-essential-b-3"));
       await waitFor(() =>
         expect(apiFetch).toHaveBeenCalledWith(
@@ -1210,8 +1184,8 @@ describe("BudgetContainer", () => {
       fireEvent.click(screen.getByTestId("finish-editing-btn"));
       // £4,500 over £1,500 (1,200 + 300) = 3.0 months.
       await waitFor(() =>
-        expect(screen.getByTestId("breathing-room-source").textContent).toContain(
-          "essentials of £1,500 a month",
+        expect(screen.getByTestId("breathing-room-summary").textContent).toBe(
+          "Breathing room: about 3 months.",
         ),
       );
     });
@@ -1258,7 +1232,7 @@ const addCategory = (name: string) => {
 };
 
 const moneyIn = () => {
-  let card: HTMLElement | null = screen.getByText("Money in each month");
+  let card: HTMLElement | null = screen.getByText("Money in");
   while (card && !card.textContent?.includes("£")) {
     card = card.parentElement;
   }
@@ -1614,13 +1588,17 @@ describe("BudgetContainer behaviour around saved data", () => {
     expect(screen.queryByTestId("housing-details")).toBeNull();
   });
 
-  it("an opened category with one entry shows its name only, as the row has its figure", () => {
+  // Owner, 20 Dec 2026 (B13): a lone "ISA / Investments" showed no value, as a category's only
+  // entry showed its name alone. Every entry now shows its figure and its share of going out.
+  it("an opened category with one entry shows its figure and share of going out", () => {
     mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
     render(<BudgetContainer />);
     fireEvent.click(screen.getByTestId("budget-category-housing"));
     const list = screen.getByRole("list", { name: "Housing entries" });
     expect(within(list).getByText("Mortgage")).toBeDefined();
-    expect(within(list).queryByText("£1,200")).toBeNull();
+    expect(within(list).getByText("£1,200")).toBeDefined();
+    // Going out is 1,200 mortgage + 300 eating out = 1,500; 1,200 / 1,500 = 80%.
+    expect(screen.getByTestId("budget-entry-share-b-1").textContent).toBe("80% of going out, ");
     expect(within(list).queryByText("Eating out")).toBeNull();
   });
 

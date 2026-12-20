@@ -15,7 +15,7 @@ import type {
 } from "@flump/finance-engine";
 import { Info } from "@flump/icons/web";
 import { useEffect } from "react";
-import type { FC } from "react";
+import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { IconButton } from "../Button/Button";
 import { useFigureWorkingGroupItem } from "../FigureWorkingGroup/FigureWorkingGroup";
@@ -79,6 +79,11 @@ export interface FigureWorkingProps {
   /** Id for the popover body (also data-testid); `${id}-trigger` names its button. */
   id?: FigureWorkingId;
   className?: string;
+  /**
+   * One line after the notes, for a link to where the figure's inputs are kept ("View your savings
+   * accounts" under Breathing room). Never a second working.
+   */
+  footer?: ReactNode;
 }
 
 /** A sign, shown as itself and spoken as a word ("minus", "divided by"). */
@@ -127,7 +132,10 @@ const WorkingRow: FC<{ row: FormattedFigureWorkingRow; result?: boolean }> = ({ 
  * page renders free of formatting work. A working with lines shows one line per amount and the
  * answer on its own line; one without shows its sentence. Notes follow, one short line each.
  */
-const FigureWorkingBody: FC<{ working: FigureWorkingModel }> = ({ working }) => {
+const FigureWorkingBody: FC<{ working: FigureWorkingModel; footer?: ReactNode }> = ({
+  working,
+  footer,
+}) => {
   const formatted = formatFigureWorking(working);
   return (
     <div className={figureWorkingBodyRecipe()} data-figure-working-body="">
@@ -148,6 +156,7 @@ const FigureWorkingBody: FC<{ working: FigureWorkingModel }> = ({ working }) => 
           {note}
         </p>
       ))}
+      {footer ? <p className={figureWorkingNoteRecipe()}>{footer}</p> : null}
     </div>
   );
 };
@@ -170,6 +179,7 @@ export const FigureWorking: FC<FigureWorkingProps> = ({
   onOpenChange,
   id,
   className,
+  footer,
 }) => {
   const mismatch = figureWorkingMismatch(working);
   const hiddenGap =
@@ -216,7 +226,7 @@ export const FigureWorking: FC<FigureWorkingProps> = ({
         </IconButton>
       }
     >
-      <FigureWorkingBody working={working} />
+      <FigureWorkingBody footer={footer} working={working} />
     </Popover>
   );
 };

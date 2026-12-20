@@ -1,4 +1,4 @@
-import { rankBudgetCategories } from "@flump/finance-engine";
+import { budgetGoingOutTotal, rankBudgetCategories } from "@flump/finance-engine";
 import type { BudgetCategoryRank } from "@flump/finance-engine";
 import { ChartPie, Pencil, Plus } from "@flump/icons/web";
 import { Button, Card, Icon, IconTile, Money, PageSection, VisuallyHidden } from "@repo/ui";
@@ -11,6 +11,7 @@ import { Link } from "react-router";
 import type { BudgetEntry } from "~/types/budget";
 import { CATEGORY_LABELS } from "~/types/budget";
 import { categoryIcon } from "../../categoryIcons";
+import { GoingOutShareLabel } from "../GoingOutShareLabel/GoingOutShareLabel";
 import {
   categoryList,
   chevron,
@@ -107,6 +108,8 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
 }) => {
   const slots = categoryList();
   const rows = useMemo(() => rankCategories(categories, entries), [categories, entries]);
+  // What every share on the list is a share of: the same rows the Going out card adds up.
+  const goingOut = useMemo(() => budgetGoingOutTotal(entries), [entries]);
 
   return (
     <PageSection
@@ -124,7 +127,7 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
           </Button>
         ) : undefined
       }
-      description="Your regular monthly spending, by category (not one-off purchases). Open one to see its entries."
+      description="Regular spending by category"
       domain="budget"
       icon={ChartPie}
       pageActions={pageActions}
@@ -152,6 +155,13 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
                   </span>
                 </span>
                 <span className={rowEnd()}>
+                  {row.count > 0 && !row.notSet ? (
+                    <GoingOutShareLabel
+                      goingOut={goingOut}
+                      id={`budget-share-${slug}`}
+                      monthly={row.total}
+                    />
+                  ) : null}
                   {row.count > 0 ? (
                     <Money
                       className={rowAmount({ unset: row.notSet })}

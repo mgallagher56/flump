@@ -32,8 +32,11 @@ export interface ResultBlockProps {
   emptyPrompt?: ReactNode;
   /** One or two plain sentences under the figure. */
   note?: ReactNode;
-  /** At most one supporting row: a label and its value. */
-  row?: ResultBlockRow;
+  /**
+   * Supporting rows: a label and its value. Usually one; two where the figure is the first divided
+   * by the second (Budget's estimate: money to draw on, essential spending a month).
+   */
+  row?: ResultBlockRow | readonly [ResultBlockRow, ResultBlockRow];
   /** Id for the root element (also data-testid). */
   id?: string;
   className?: string;
@@ -41,7 +44,7 @@ export interface ResultBlockProps {
 
 /**
  * The result card (E17 5A, STYLE-GUIDE 12.5): one per section, for that section's key figure. A
- * label, an optional lead-in, the figure at 36px, a note and at most one supporting row. It is a
+ * label, an optional lead-in, the figure at 36px, a note and at most two supporting rows. It is a
  * plain card: never `surface.hero`, never a tint, never the accent.
  */
 export const ResultBlock: FC<ResultBlockProps> = ({
@@ -59,6 +62,7 @@ export const ResultBlock: FC<ResultBlockProps> = ({
   const labelId = useId();
   const slots = resultBlock();
   const known = figure !== null && figure !== undefined && figure !== false;
+  const rows: ReadonlyArray<ResultBlockRow> = row === undefined ? [] : "label" in row ? [row] : row;
   return (
     <div
       aria-labelledby={labelId}
@@ -92,12 +96,12 @@ export const ResultBlock: FC<ResultBlockProps> = ({
         </p>
       )}
       {note ? <p className={slots.note}>{note}</p> : null}
-      {row ? (
-        <dl className={slots.row} data-testid={row.id} id={row.id}>
-          <dt className={slots.rowLabel}>{row.label}</dt>
-          <dd className={slots.rowValue}>{row.value}</dd>
+      {rows.map((item, index) => (
+        <dl className={slots.row} data-testid={item.id} id={item.id} key={item.id ?? index}>
+          <dt className={slots.rowLabel}>{item.label}</dt>
+          <dd className={slots.rowValue}>{item.value}</dd>
         </dl>
-      ) : null}
+      ))}
     </div>
   );
 };
