@@ -107,6 +107,45 @@ describe("ResendMailer", () => {
     const mailer = new ResendMailer({ apiKey, from: "hello@flump.io" }, respond(200, {}));
     await expect(mailer.send(message)).resolves.toEqual({ id: "" });
   });
+
+  it("passes the message's own headers in Resend's headers field", async () => {
+    const fetchFn = respond(200, { id: "msg_h" });
+    const mailer = new ResendMailer({ apiKey, from: "hello@flump.io" }, fetchFn);
+    const headers = {
+      "List-Unsubscribe": "<https://app.example.invalid/email/unsubscribe?token=abc>",
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    };
+
+    await mailer.send({ ...message, headers });
+
+    const [, init] = fetchFn.mock.calls[0] ?? ["", {}];
+    expect(JSON.parse(String(init.body)).headers).toEqual(headers);
+  });
+
+  it("sends no headers field when the message has none", async () => {
+    const fetchFn = respond(200, { id: "msg_n" });
+    const mailer = new ResendMailer({ apiKey, from: "hello@flump.io" }, fetchFn);
+
+    await mailer.send({ ...message, headers: {} });
+
+    const [, init] = fetchFn.mock.calls[0] ?? ["", {}];
+    expect(Object.keys(JSON.parse(String(init.body)))).not.toContain("headers");
+  });
+
+  it.each([
+    ["a CR in a value", { "List-Unsubscribe": "<https://x.invalid>\rBcc: a@b.invalid" }],
+    ["an LF in a value", { "List-Unsubscribe": "<https://x.invalid>\nBcc: a@b.invalid" }],
+    ["a CRLF in a name", { "X-Flump\r\nBcc": "a@b.invalid" }],
+    ["an empty name", { " ": "value" }],
+  ])("refuses %s as rejected and sends nothing", async (_case, headers) => {
+    const fetchFn = respond(200, { id: "never" });
+    const mailer = new ResendMailer({ apiKey, from: "hello@flump.io" }, fetchFn);
+
+    expect(await mailErrorOf(mailer.send({ ...message, headers }))).toEqual(
+      new MailError("rejected"),
+    );
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
 });
 
 describe("InMemoryMailer", () => {
@@ -124,6 +163,14 @@ describe("InMemoryMailer", () => {
     const mailer = new InMemoryMailer();
     mailer.failWith = new MailError("rejected", 422);
     await expect(mailer.send(message)).rejects.toEqual(new MailError("rejected", 422));
+    expect(mailer.sent).toEqual([]);
+  });
+
+  it("refuses a header with a line break, as Resend's mailer does", async () => {
+    const mailer = new InMemoryMailer();
+    await expect(
+      mailer.send({ ...message, headers: { "List-Unsubscribe": "<a>\r\nBcc: x" } }),
+    ).rejects.toEqual(new MailError("rejected"));
     expect(mailer.sent).toEqual([]);
   });
 });
