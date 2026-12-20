@@ -151,15 +151,23 @@ const realDetails = (): BusinessDetails => {
 describe("business details guard", () => {
   test("reports every placeholder field and none once all are real", () => {
     expect(placeholderConfigFields().map((f) => f.key)).toEqual(
-      expect.arrayContaining(["legalName", "companyNumber", "registeredOffice", "price"]),
+      expect.arrayContaining(["legalName", "companyNumber", "registeredOffice"]),
     );
+    // The Flump Plus prices are real (owner, 11 December 2026); a stand-in price is still caught.
+    expect(placeholderConfigFields().map((f) => f.key)).not.toContain("price");
+    const standInPrice = realDetails();
+    standInPrice.price.isPlaceholder = true;
+    expect(placeholderConfigFields(standInPrice).map((f) => f.key)).toEqual(["price"]);
     expect(placeholderConfigFields(realDetails())).toEqual([]);
   });
   test("scans distinctive placeholder text, not the bare company number", () => {
     const ids = businessDetailPatterns().map((p) => p.id);
     expect(ids).toContain("business detail: registeredOffice");
-    expect(ids).toContain("business detail: price");
     expect(ids).not.toContain("business detail: companyNumber");
+    // Bare price figures ("£4.99") are not distinctive either: the config check covers a stand-in price.
+    const standInPrice = realDetails();
+    standInPrice.price.isPlaceholder = true;
+    expect(businessDetailPatterns(standInPrice)).toEqual([]);
     expect(businessDetailPatterns(realDetails())).toEqual([]);
   });
   test("a launch environment is ALLOW_INDEXING or FLUMP_LAUNCH exactly true", () => {

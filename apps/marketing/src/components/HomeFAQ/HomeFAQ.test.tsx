@@ -60,9 +60,7 @@ describe("HomeFAQ", () => {
     renderFaq();
     fireEvent.click(screen.getByRole("button", { name: /Is Flump free\?/i }));
     expect(
-      screen.getByText(
-        "Flump is free during the beta. A paid plan may come later and its price is not set.",
-      ),
+      screen.getByText("Flump is free during the beta. A paid plan may come later."),
     ).toBeDefined();
     expect(screen.queryByText(/not been announced|free tier|credit card/i)).toBeNull();
   });
@@ -198,11 +196,11 @@ describe("HomeFAQ pricing and AI answers", () => {
   it("names no price and says how testers get Connect AI until Flump Plus is open", () => {
     const faqs = homeFaqs({ plusOpen: false, connectAiOpen: true });
     expect(answer(faqs, "pricing")).toBe(
-      "Flump is free during the beta. A paid plan may come later and its price is not set.",
+      "Flump is free during the beta. A paid plan may come later.",
     );
     expect(answer(faqs, "ai")).toContain("switched on one account at a time");
     expect(HOME_FAQS.find((faq) => faq.id === "pricing")?.a).toBe(
-      "Flump is free during the beta. A paid plan may come later and its price is not set.",
+      "Flump is free during the beta. A paid plan may come later.",
     );
   });
 

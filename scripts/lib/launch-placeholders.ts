@@ -31,8 +31,9 @@ const escapeRegex = (text: string): string =>
 
 /**
  * Patterns for the business-details values that are still placeholders (packages/business-details).
- * Only distinctive text is scanned: a bare value such as the all-zero company number would match
- * unrelated bundle content, and the config-level check (placeholderConfigFields) covers it anyway.
+ * Only distinctive text is scanned: a bare value such as the all-zero company number or a stand-in
+ * price figure ("£4.99") would match unrelated bundle content, and the config-level check
+ * (placeholderConfigFields) covers it anyway.
  */
 export function businessDetailPatterns(
   details: BusinessDetails = BUSINESS_DETAILS,
