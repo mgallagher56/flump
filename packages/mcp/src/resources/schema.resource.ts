@@ -81,12 +81,6 @@ export const SCHEMA_DOCUMENT = {
       "Retirement plan estimate in today's prices, State Pension, housing in retirement, and monthly counted-pots series.",
     get_profile_and_plan:
       "The profile's financial details and the retirement plan details, with the versions stage_changes takes.",
-    simulate_debt_payoff: "Debt payoff timeline under a given strategy and extra payment.",
-    project_net_worth: "Net worth estimate at a given return, with optional events.",
-    simulate_retirement:
-      "Retirement income simulation in today's prices with overrides for age, contributions, growth, State Pension, and target.",
-    compare_mortgage_overpay_vs_invest:
-      "Deprecated: overpaying a mortgage beside investing the same amount.",
     stage_import:
       "Stages the user's own accounts and month-end balances for them to review and commit in Flump. Never saves anything itself.",
     stage_changes:

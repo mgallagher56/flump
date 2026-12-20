@@ -236,7 +236,7 @@ describe("read tools v2: size and scopes", () => {
 
   it("returns INSUFFICIENT_SCOPE without a read scope", async () => {
     const h = await connectTestClient(emptyUser, {
-      token: { userId: "u", scopes: ["mcp:simulate"], anonymizeInstitutions: true, type: "pat" },
+      token: { userId: "u", scopes: ["write:stage"], anonymizeInstitutions: true, type: "pat" },
     });
     try {
       for (const name of NAMES) {

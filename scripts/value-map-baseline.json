@@ -1,12 +1,6 @@
 {
   "problems": {},
   "secondFormulas": {
-    "packages/mcp/src/tools/simulate/simulateDebtPayoff.ts": {
-      "counts": {
-        "sum-of-saved-amounts": 1
-      },
-      "findings": ["SD-6"]
-    },
     "packages/mcp/src/tools/read/getDebtOverview.ts": {
       "counts": {
         "sum-of-saved-amounts": 2

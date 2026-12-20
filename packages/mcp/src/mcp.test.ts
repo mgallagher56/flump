@@ -100,7 +100,7 @@ describe("TokenVerifier", () => {
       id: "tok_1",
       userId: "user_abc",
       tokenHash: hashed,
-      scopes: ["mcp:read:anonymized", "mcp:simulate"],
+      scopes: ["mcp:read:anonymized"],
       anonymizeInstitutions: true,
       expiresAt: new Date(Date.now() + 86_400_000), // tomorrow
       revokedAt: null,
@@ -157,7 +157,7 @@ describe("TokenVerifier", () => {
     const meta = verifier.getOAuthProtectedResourceMetadata();
     expect(meta.resource).toBe("flump-mcp");
     expect(meta.scopes_supported).toContain("mcp:read:anonymized");
-    expect(meta.scopes_supported).toContain("mcp:simulate");
+    expect(meta.scopes_supported).not.toContain("mcp:simulate");
   });
 });
 
@@ -208,7 +208,7 @@ describe("Flump McpServer Tools & Resources", () => {
     const server = createFlumpMcpServer({
       token: {
         userId: "user_test",
-        scopes: ["mcp:read:anonymized", "mcp:simulate"],
+        scopes: ["mcp:read:anonymized"],
         anonymizeInstitutions: true,
         type: "pat",
       },

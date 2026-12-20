@@ -154,14 +154,6 @@ const matches = (e: AllowEntry, surface: string, v: PolicyViolation) =>
  */
 const TOOL_CALLS: Array<{ name: string; args: Record<string, unknown> }> = [
   ...Object.entries(MINIMAL_TOOL_ARGS).map(([name, args]) => ({ name, args })),
-  { name: "simulate_debt_payoff", args: { includeSchedule: "yearly", extraMonthlyGbp: 50 } },
-  {
-    name: "project_net_worth",
-    args: {
-      expectedReturnPct: 5,
-      events: [{ label: "Car", startYear: 2, lumpSumCostGbp: 15_000 }],
-    },
-  },
   {
     name: "get_balance_history",
     args: {

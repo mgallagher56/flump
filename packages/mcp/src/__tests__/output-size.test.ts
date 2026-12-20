@@ -18,15 +18,6 @@ describe("MCP output size and registration (E17-N3)", () => {
     await h.close();
   });
 
-  it("compare returns one summary per strategy and no per-debt schedule", async () => {
-    const text = await h.callText("simulate_debt_payoff", {
-      strategy: "compare",
-      debts: [],
-    });
-    expect(text).not.toContain("monthlySchedule");
-    expect(text).not.toContain('"payments":[');
-  });
-
   it("every resource and tool output is compact JSON", async () => {
     const { resources } = await h.client.listResources();
     for (const r of resources) {

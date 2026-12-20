@@ -1511,8 +1511,8 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     const tokenPrefix = ["flump", "pat", "0000...0000"].join("_");
     const rawToken = `flump_pat_${"0".repeat(30)}${suffix}`;
     const scopes = body.data.allowStaging
-      ? ["mcp:read:anonymized", "mcp:simulate", WRITE_STAGE_SCOPE]
-      : ["mcp:read:anonymized", "mcp:simulate"];
+      ? ["mcp:read:anonymized", WRITE_STAGE_SCOPE]
+      : ["mcp:read:anonymized"];
     const listed: McpTokenDto = {
       id: randomUUID(),
       name: body.data.name,

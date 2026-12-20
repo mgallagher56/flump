@@ -7,6 +7,7 @@ import {
   filterKnownScopes,
   hasScopes,
   INSUFFICIENT_SCOPE,
+  MCP_SCOPES,
   insufficientScopeMessage,
   PROMPT_SCOPES,
   RESOURCE_SCOPES,
@@ -24,10 +25,14 @@ function token(scopes: VerifiedToken["scopes"]): VerifiedToken {
 
 describe("scope helpers", () => {
   it("drops unknown scope strings", () => {
-    expect(filterKnownScopes(["mcp:simulate", "admin", "mcp:read:full", "write:all"])).toEqual([
-      "mcp:simulate",
-      "mcp:read:full",
+    expect(filterKnownScopes(["admin", "mcp:read:full", "write:all"])).toEqual(["mcp:read:full"]);
+  });
+
+  it("drops the retired mcp:simulate scope from old stored tokens", () => {
+    expect(filterKnownScopes(["mcp:read:anonymized", "mcp:simulate"])).toEqual([
+      "mcp:read:anonymized",
     ]);
+    expect(MCP_SCOPES).not.toContain("mcp:simulate");
   });
 
   it("knows write:stage", () => {
@@ -36,26 +41,32 @@ describe("scope helpers", () => {
     // stage_changes proposes adds, edits and deletes: staging scope plus a read scope.
     const changes = requirementFor("tool", "stage_changes");
     expect(hasScopes(["mcp:read:anonymized", "write:stage"], changes)).toBe(true);
-    expect(hasScopes(["mcp:read:full", "mcp:simulate"], changes)).toBe(false);
+    expect(hasScopes(["mcp:read:full"], changes)).toBe(false);
     expect(hasScopes(["write:stage"], changes)).toBe(false);
     // list_work_log is a plain read: any read scope, no staging scope needed.
     const workLog = requirementFor("tool", "list_work_log");
     expect(hasScopes(["mcp:read:anonymized"], workLog)).toBe(true);
-    expect(hasScopes(["mcp:simulate", "write:stage"], workLog)).toBe(false);
+    expect(hasScopes(["write:stage"], workLog)).toBe(false);
     // No tool name suggests a commit, revert or delete path.
     expect(Object.keys(TOOL_SCOPES).filter((n) => /commit|revert|delete|undo/.test(n))).toEqual([]);
   });
 
-  it("requires a read scope for everything, plus simulate for simulators", () => {
-    const sim = requirementFor("tool", "simulate_debt_payoff");
-    expect(hasScopes(["mcp:simulate"], sim)).toBe(false);
-    expect(hasScopes(["mcp:read:full"], sim)).toBe(false);
-    expect(hasScopes(["mcp:read:full", "mcp:simulate"], sim)).toBe(true);
+  it("requires a read scope for everything", () => {
+    const read = requirementFor("tool", "get_debt_overview");
+    expect(hasScopes(["write:stage"], read)).toBe(false);
+    expect(hasScopes(["mcp:read:full"], read)).toBe(true);
     expect(hasScopes(["mcp:read:anonymized"], requirementFor("resource", "schema"))).toBe(true);
-    expect(hasScopes(["mcp:simulate"], requirementFor("resource", "schema"))).toBe(false);
+    expect(hasScopes(["write:stage"], requirementFor("resource", "schema"))).toBe(false);
     expect(hasScopes(["mcp:read:full"], requirementFor("tool", "get_balance_history"))).toBe(true);
     // Deleted primitives (2026-11 re-plan PR A) are unlisted, so denied.
-    for (const name of ["evaluate_student_loan_overpayment", "get_net_worth_history"]) {
+    for (const name of [
+      "evaluate_student_loan_overpayment",
+      "get_net_worth_history",
+      "compare_mortgage_overpay_vs_invest",
+      "simulate_debt_payoff",
+      "project_net_worth",
+      "simulate_retirement",
+    ]) {
       expect(requirementFor("tool", name)).toBeUndefined();
     }
     expect(requirementFor("resource", "tax-ledger")).toBeUndefined();
@@ -64,9 +75,7 @@ describe("scope helpers", () => {
 
   it("denies unlisted names at runtime", () => {
     expect(requirementFor("tool", "nope")).toBeUndefined();
-    expect(hasScopes(["mcp:read:full", "mcp:simulate"], requirementFor("tool", "nope"))).toBe(
-      false,
-    );
+    expect(hasScopes(["mcp:read:full"], requirementFor("tool", "nope"))).toBe(false);
     expect(hasScopes(["mcp:read:full"], requirementFor("tool", "__proto__"))).toBe(false);
   });
 
@@ -78,7 +87,7 @@ describe("scope helpers", () => {
     const scoped = withScopeEnforcement(fake, ["mcp:read:full"]);
     expect(() => scoped.registerTool("unlisted", {}, async () => ({}))).toThrow("no scope entry");
     expect(() =>
-      (scoped.registerTool as (...a: Array<unknown>) => void)("simulate_debt_payoff", {}),
+      (scoped.registerTool as (...a: Array<unknown>) => void)("get_debt_overview", {}),
     ).toThrow("must be a function");
     expect(() => scoped.resource("schema", "flump://schema", async () => ({}))).not.toThrow();
     expect(() => scoped.resource("budget", "flump://context/budget", async () => ({}))).toThrow(
@@ -114,8 +123,8 @@ describe("TokenVerifier scope handling", () => {
     }).verifyAuthorizationHeader(`Bearer ${raw}`);
 
   it("filters unknown scopes", async () => {
-    const t = await verify(["mcp:simulate", "bogus"], true);
-    expect(t.scopes).toEqual(["mcp:simulate"]);
+    const t = await verify(["mcp:read:full", "mcp:simulate", "bogus"], true);
+    expect(t.scopes).toEqual(["mcp:read:full"]);
   });
 
   it("forces anonymisation without mcp:read:full", async () => {
@@ -124,8 +133,8 @@ describe("TokenVerifier scope handling", () => {
   });
 
   it("keeps the default PAT scopes anonymised", async () => {
-    const t = await verify(["mcp:read:anonymized", "mcp:simulate"], true);
-    expect(t.scopes).toEqual(["mcp:read:anonymized", "mcp:simulate"]);
+    const t = await verify(["mcp:read:anonymized"], true);
+    expect(t.scopes).toEqual(["mcp:read:anonymized"]);
     expect(t.anonymizeInstitutions).toBe(true);
   });
 });
@@ -133,12 +142,7 @@ describe("TokenVerifier scope handling", () => {
 const RESOURCE_URIS: Record<string, string> = {
   schema: "flump://schema",
 };
-const ALL: VerifiedToken["scopes"] = [
-  "mcp:read:anonymized",
-  "mcp:read:full",
-  "mcp:simulate",
-  "write:stage",
-];
+const ALL: VerifiedToken["scopes"] = ["mcp:read:anonymized", "mcp:read:full", "write:stage"];
 
 async function withToken<T>(
   scopes: VerifiedToken["scopes"],
@@ -173,7 +177,7 @@ describe("scope enforcement through the MCP server", () => {
     const extra = req.allOf[0];
     it(`${name}: enforces ${extra ? `read plus ${extra}` : "read only"}`, async () => {
       const args = CALL_ARGS[name] ?? {};
-      await withToken(["mcp:simulate", "write:stage"], async (h) => {
+      await withToken(["write:stage"], async (h) => {
         expect(await h.callText(name, args)).toContain("INSUFFICIENT_SCOPE");
       });
       await withToken(["mcp:read:anonymized"], async (h) => {
@@ -190,11 +194,11 @@ describe("scope enforcement through the MCP server", () => {
     });
   }
 
-  it("write:stage alone does not unlock simulators, and simulate does not unlock staging", async () => {
-    await withToken(["mcp:read:anonymized", "write:stage"], async (h) => {
-      expect(await h.callText("simulate_debt_payoff", {})).toContain("INSUFFICIENT_SCOPE");
+  it("write:stage alone does not unlock reads, and a read scope alone does not unlock staging", async () => {
+    await withToken(["write:stage"], async (h) => {
+      expect(await h.callText("get_debt_overview", {})).toContain("INSUFFICIENT_SCOPE");
     });
-    await withToken(["mcp:read:anonymized", "mcp:simulate"], async (h) => {
+    await withToken(["mcp:read:anonymized"], async (h) => {
       const text = await h.callText("stage_import", CALL_ARGS.stage_import ?? {});
       expect(text).toContain("INSUFFICIENT_SCOPE");
       expect(text).toContain("write:stage");
@@ -204,7 +208,7 @@ describe("scope enforcement through the MCP server", () => {
   });
 
   it("flags the call as an error and leaves tools/list unfiltered", async () => {
-    await withToken(["mcp:simulate"], async (h) => {
+    await withToken(["write:stage"], async (h) => {
       const res = await h.client.callTool({
         name: "get_debt_overview",
         arguments: {},
@@ -220,7 +224,7 @@ describe("scope enforcement through the MCP server", () => {
       if (uri === undefined) {
         throw new Error(`no URI for resource ${name}`);
       }
-      await withToken(["mcp:simulate"], async (h) => {
+      await withToken(["write:stage"], async (h) => {
         await expect(h.client.readResource({ uri })).rejects.toThrow("INSUFFICIENT_SCOPE");
       });
       await withToken(["mcp:read:anonymized"], async (h) => {
@@ -231,7 +235,7 @@ describe("scope enforcement through the MCP server", () => {
 
   for (const name of Object.keys(PROMPT_SCOPES)) {
     it(`prompt ${name}: denied without read plus write:stage, allowed with both`, async () => {
-      for (const scopes of [["write:stage"], ["mcp:read:anonymized", "mcp:simulate"]] as const) {
+      for (const scopes of [["write:stage"], ["mcp:read:anonymized"]] as const) {
         await withToken([...scopes], async (h) => {
           await expect(h.client.getPrompt({ name, arguments: {} })).rejects.toThrow(
             "INSUFFICIENT_SCOPE",
@@ -262,7 +266,7 @@ describe("the scope facade on directly registered handlers", () => {
 
   it("answers a tool call without the scope as an error result, and never runs the handler", async () => {
     const handler = vi.fn(() => "data");
-    const scoped = withScopeEnforcement(fakeServer(), ["mcp:simulate"]);
+    const scoped = withScopeEnforcement(fakeServer(), ["write:stage"]);
     for (const guarded of [
       scoped.registerTool("list_accounts", {}, handler) as Handler,
       scoped.tool("list_accounts", handler) as Handler,
@@ -297,9 +301,9 @@ describe("the scope facade on directly registered handlers", () => {
 
 describe("insufficientScopeMessage", () => {
   it("names every scope the primitive needs", () => {
-    const message = insufficientScopeMessage("tool", "simulate_debt_payoff");
+    const message = insufficientScopeMessage("tool", "get_debt_overview");
     expect(message.startsWith(INSUFFICIENT_SCOPE)).toBe(true);
-    for (const scope of ["mcp:read:anonymized", "mcp:read:full", "mcp:simulate"]) {
+    for (const scope of ["mcp:read:anonymized", "mcp:read:full"]) {
       expect(message).toContain(scope);
     }
   });

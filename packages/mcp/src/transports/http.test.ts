@@ -822,14 +822,14 @@ describe("authenticateExpress (the checks every PAT route shares)", () => {
 });
 
 const onlyFriends = (name: string, v: { userId: string }) =>
-  name !== "simulate_retirement" || v.userId === "friend";
+  name !== "get_retirement_picture" || v.userId === "friend";
 
 describe("isToolAvailable per verified caller", () => {
   const record = (userId: string) => ({
     id: `tok-${userId}`,
     userId,
     tokenHash: hashPatToken(PAT),
-    scopes: ["mcp:read:full", "mcp:simulate"],
+    scopes: ["mcp:read:full"],
     anonymizeInstitutions: true,
     expiresAt: new Date(Date.now() + 86_400_000),
     revokedAt: null,
@@ -872,7 +872,7 @@ describe("isToolAvailable per verified caller", () => {
   };
 
   it("lists every tool when the option is absent", async () => {
-    expect(await listTools(handlerFor("stranger"))).toContain('"simulate_retirement"');
+    expect(await listTools(handlerFor("stranger"))).toContain('"get_retirement_picture"');
   });
 
   it("asks per tool with the verified caller, and leaves rejected tools out", async () => {
@@ -883,9 +883,11 @@ describe("isToolAvailable per verified caller", () => {
     });
     const text = await listTools(handler);
     expect(text).toContain('"list_accounts"');
-    expect(text).not.toContain("simulate_retirement");
+    expect(text).not.toContain("get_retirement_picture");
     expect(new Set(seen)).toEqual(new Set(["stranger"]));
-    expect(await listTools(handlerFor("friend", onlyFriends))).toContain('"simulate_retirement"');
+    expect(await listTools(handlerFor("friend", onlyFriends))).toContain(
+      '"get_retirement_picture"',
+    );
   });
 
   const lookedUp = (
@@ -921,7 +923,7 @@ describe("isToolAvailable per verified caller", () => {
     const text = await listTools(handler);
     expect(text).toContain('"list_accounts"');
     expect(text).not.toContain('"name":"list_work_log"');
-    expect(text).not.toContain('"name":"simulate_retirement"');
+    expect(text).not.toContain('"name":"get_retirement_picture"');
   });
 });
 

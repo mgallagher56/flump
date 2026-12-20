@@ -107,7 +107,7 @@ const DATA: BuildContextPackInput = {
 
 const FULL_TOKEN: VerifiedToken = {
   ...TEST_TOKEN,
-  scopes: ["mcp:read:full", "mcp:simulate", "write:stage"],
+  scopes: ["mcp:read:full", "write:stage"],
   anonymizeInstitutions: false,
 };
 

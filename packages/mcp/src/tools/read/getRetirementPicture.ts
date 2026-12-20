@@ -36,7 +36,7 @@ const bandSchema = z.object({
 });
 
 /** The figures both retirement tools return. Every estimate is null while details are missing. */
-export const retirementFiguresSchema = {
+const retirementFiguresSchema = {
   currentAge: z.number().nullable(),
   retirementAge: z.number().nullable(),
   planToAge: z.number().nullable(),

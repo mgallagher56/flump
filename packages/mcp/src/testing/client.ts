@@ -13,7 +13,7 @@ import type { FakeProvider, FakeProviderOptions } from "./fake-provider.js";
 
 export const TEST_TOKEN: VerifiedToken = {
   userId: "user_test",
-  scopes: ["mcp:read:anonymized", "mcp:simulate", "write:stage"],
+  scopes: ["mcp:read:anonymized", "write:stage"],
   anonymizeInstitutions: true,
   type: "pat",
 };

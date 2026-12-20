@@ -13,14 +13,14 @@ describe("sanitiseAuditMetadata", () => {
   it("keeps allow-listed identifiers, flags, counts and identifier lists", () => {
     expect(
       sanitiseAuditMetadata({
-        scopes: ["mcp:read:anonymized", "mcp:simulate"],
+        scopes: ["mcp:read:anonymized"],
         expiryDays: 30,
         allowStaging: false,
         institutionId: "monzo",
         removed: { accounts: 2, transactions: 10 },
       }),
     ).toEqual({
-      scopes: ["mcp:read:anonymized", "mcp:simulate"],
+      scopes: ["mcp:read:anonymized"],
       expiryDays: 30,
       allowStaging: false,
       institutionId: "monzo",

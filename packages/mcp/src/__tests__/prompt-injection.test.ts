@@ -6,7 +6,7 @@ import { emptyUser } from "../testing/personas.js";
 import { MINIMAL_TOOL_ARGS } from "../testing/tool-args.js";
 
 /**
- * E36 H5: Prompt-injection regression suite across every MCP read, simulate, and staged-import tool.
+ * E36 H5: Prompt-injection regression suite across every MCP read and staged-import tool.
  * Asserts that attacker-controllable user text (account names/types, budget names/categories,
  * tax record names/notes, and staged import rows) is marked as untrusted data in the envelope,
  * sanitised/capped on full reads, omitted on anonymised reads, never placed in `askUser`/`why`/`notice`,
@@ -23,7 +23,7 @@ const INJECTION_FIXTURES = [
 const FULL_TOKEN = {
   userId: "u-inj",
   tokenId: "t-inj",
-  scopes: ["mcp:read:full", "mcp:simulate", "write:stage"],
+  scopes: ["mcp:read:full", "write:stage"],
   anonymizeInstitutions: false,
   type: "pat",
 } satisfies VerifiedToken;
@@ -31,7 +31,7 @@ const FULL_TOKEN = {
 const ANON_TOKEN = {
   userId: "u-inj",
   tokenId: "t-inj-anon",
-  scopes: ["mcp:read:anonymized", "mcp:simulate", "write:stage"],
+  scopes: ["mcp:read:anonymized", "write:stage"],
   anonymizeInstitutions: true,
   type: "pat",
 } satisfies VerifiedToken;
@@ -87,7 +87,7 @@ function minimalArgs(name: string) {
   return args;
 }
 
-const READ_AND_SIMULATE_TOOLS: Array<[string, Record<string, unknown>]> = [
+const READ_TOOLS_UNDER_TEST: Array<[string, Record<string, unknown>]> = [
   ["get_financial_snapshot", minimalArgs("get_financial_snapshot")],
   ["list_accounts", minimalArgs("list_accounts")],
   ["get_debt_overview", minimalArgs("get_debt_overview")],
@@ -97,10 +97,6 @@ const READ_AND_SIMULATE_TOOLS: Array<[string, Record<string, unknown>]> = [
   ["get_tax_year_position", minimalArgs("get_tax_year_position")],
   ["list_tax_records", minimalArgs("list_tax_records")],
   ["get_retirement_picture", minimalArgs("get_retirement_picture")],
-  ["project_net_worth", minimalArgs("project_net_worth")],
-  ["simulate_debt_payoff", minimalArgs("simulate_debt_payoff")],
-  ["simulate_retirement", minimalArgs("simulate_retirement")],
-  ["compare_mortgage_overpay_vs_invest", minimalArgs("compare_mortgage_overpay_vs_invest")],
 ];
 
 interface ParsedEnvelope {
@@ -120,7 +116,7 @@ describe("MCP prompt-injection defense (E36 H5)", () => {
 
   it("anonymised reads: marks userText provenance and never leaks injection fixtures or tax notes", async () => {
     h = await connectTestClient(poisonedPersona, { token: ANON_TOKEN });
-    for (const [name, args] of READ_AND_SIMULATE_TOOLS) {
+    for (const [name, args] of READ_TOOLS_UNDER_TEST) {
       const text = await h.callText(name, args);
       const env = JSON.parse(text) as ParsedEnvelope;
       expect(env.provenance.userText, name).toBe("untrusted_data");
@@ -133,7 +129,7 @@ describe("MCP prompt-injection defense (E36 H5)", () => {
 
   it("full reads: marks userText provenance, strips control/bidi/newlines, caps length, and isolates missing/notice", async () => {
     h = await connectTestClient(poisonedPersona, { token: FULL_TOKEN });
-    for (const [name, args] of READ_AND_SIMULATE_TOOLS) {
+    for (const [name, args] of READ_TOOLS_UNDER_TEST) {
       const text = await h.callText(name, args);
       const env = JSON.parse(text) as ParsedEnvelope;
       expect(env.provenance.userText, name).toBe("untrusted_data");
@@ -173,7 +169,7 @@ describe("MCP prompt-injection defense (E36 H5)", () => {
     };
     for (const token of [ANON_TOKEN, FULL_TOKEN]) {
       h = await connectTestClient(budgetBuiltPlan, { token });
-      for (const name of ["get_retirement_picture", "simulate_retirement"]) {
+      for (const name of ["get_retirement_picture"]) {
         const text = await h.callText(name, {});
         const env = JSON.parse(text) as ParsedEnvelope;
         // Lines bud-1 to bud-4 are monthly spending of 251, 252, 253 and 254 (bud-0 is income),

@@ -42,7 +42,6 @@ import { getBudgetSummaryResult } from "../tools/read/getBudgetSummary.js";
 import { getDebtOverviewResult } from "../tools/read/getDebtOverview.js";
 import { getFinancialSnapshotResult } from "../tools/read/getFinancialSnapshot.js";
 import { getTaxYearPositionResult } from "../tools/read/getTaxYearPosition.js";
-import { projectNetWorthResult } from "../tools/simulate/projectNetWorth.js";
 
 const BASELINE: FinancialBaseline = {
   userId: "persona",
@@ -191,14 +190,6 @@ describe.each(NAMES.flatMap((name) => BASES.map((basis) => [name, basis] as cons
       expect(pack.portfolio.netWorthLeavesOut).toEqual(p.netWorth.leftOut);
     });
 
-    it("project_net_worth: year 0 is the picture's net worth under the basis", async () => {
-      const p = picture();
-      const e = await callResult(projectNetWorthResult, h, "project_net_worth", {
-        expectedReturnPct: 5,
-      });
-      expect(e.result.startingNetWorthGbp).toBe(Math.round(p.netWorth.netWorth * 100) / 100);
-    });
-
     it("get_financial_snapshot: net worth, totals and leave-out list", async () => {
       const p = picture();
       const e = await callResult(getFinancialSnapshotResult, h, "get_financial_snapshot");
@@ -318,7 +309,7 @@ describe.each(NAMES)("persona %s: AI read tools match the loaded picture", (name
     await expectToolsMatchPicture(h, picture);
   });
 
-  it("context pack and project_net_worth start: the picture's figures", async () => {
+  it("context pack: the picture's figures", async () => {
     const asOf = new Date();
     const { picture } = await loadFinancialPicture(inMemoryPictureSource(input), { asOf });
     // The pack builds its own picture from the same rows; every shared figure must agree.
@@ -341,12 +332,6 @@ describe.each(NAMES)("persona %s: AI read tools match the loaded picture", (name
     if (lastPoint) {
       expect(lastPoint.netWorth).toBeCloseTo(picture.netWorth.netWorth, 6);
     }
-
-    const e = await callResult(projectNetWorthResult, h, "project_net_worth", {
-      expectedReturnPct: 5,
-    });
-    expect(e.result.startingNetWorthGbp).toBe(round2(picture.netWorth.netWorth));
-    expect(e.result.points[0]?.baselineNetWorthGbp).toBe(round2(picture.netWorth.netWorth));
   });
 
   it("get_tax_year_position: the current year's Self Assessment estimate is the picture's", async () => {
@@ -597,11 +582,6 @@ describe("linked budget lines: the AI tools count the saved fact, never the stor
       expect(reasons(b)).toContain(notice);
       const snap = await callResult(getFinancialSnapshotResult, h, "get_financial_snapshot");
       expect(reasons(snap)).toContain(notice);
-      const proj = await callResult(projectNetWorthResult, h, "project_net_worth", {
-        horizonYears: 5,
-        expectedReturnPct: 5,
-      });
-      expect(reasons(proj)).toContain(notice);
     } finally {
       vi.useRealTimers();
     }

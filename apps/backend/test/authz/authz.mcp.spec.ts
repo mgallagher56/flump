@@ -550,7 +550,7 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       // Control: the owner reaches the figures, so their absence for B below is meaningful.
       expect(asA.body.token).toEqual({
         id: patA.id,
-        scopes: ["mcp:read:anonymized", "mcp:simulate"],
+        scopes: ["mcp:read:anonymized"],
         anonymizeInstitutions: true,
       });
       expect(asA.body.input.accounts).toEqual([
@@ -638,7 +638,7 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       });
       await h.dataSource
         .getRepository(McpToken)
-        .update({ id: patA.id }, { scopes: ["mcp:simulate", "write:stage"] });
+        .update({ id: patA.id }, { scopes: ["write:stage"] });
       const res = await input(`Bearer ${patA.rawToken}`);
       expect(res.status).toBe(403);
       expect(res.body.code).toBe("insufficient_scope");

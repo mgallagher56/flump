@@ -243,7 +243,7 @@ describe("McpController GET /mcp/input", () => {
     expect(res.setHeader).toHaveBeenCalledWith("Cache-Control", "no-store");
   });
 
-  it.each([[[]], [["mcp:simulate"]], [["write:stage", "mcp:simulate"]]])(
+  it.each([[[]], [["write:stage"]]])(
     "refuses scopes %j with 403, records the denial and reads nothing",
     async (scopes) => {
       const { controller, service, res } = build();

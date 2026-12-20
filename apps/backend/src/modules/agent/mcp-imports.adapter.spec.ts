@@ -64,8 +64,8 @@ const token = (scopes: Array<string>): VerifiedToken => ({
   anonymizeInstitutions: true,
   type: "pat",
 });
-const STAGER = token(["mcp:read:anonymized", "mcp:simulate", "write:stage"]);
-const READER = token(["mcp:read:anonymized", "mcp:simulate"]);
+const STAGER = token(["mcp:read:anonymized", "write:stage"]);
+const READER = token(["mcp:read:anonymized"]);
 
 const input = (overrides: object = {}) => ({
   idempotencyKey: "key-0001-abcdef",
