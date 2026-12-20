@@ -1,5 +1,5 @@
 import type { MailConfig } from "./mail.config";
-import { MailError } from "./mailer";
+import { assertSafeMailHeaders, MailError } from "./mailer";
 import type { Mailer, MailMessage } from "./mailer";
 
 /** Resend's send endpoint (https://resend.com/docs/api-reference/emails/send-email). */
@@ -42,6 +42,8 @@ export class ResendMailer implements Mailer {
   ) {}
 
   async send(message: MailMessage): Promise<{ id: string }> {
+    // Before anything leaves: a line break in a header would let a value add headers of its own.
+    assertSafeMailHeaders(message.headers);
     let res: Response;
     try {
       res = await this.fetchFn(RESEND_EMAILS_URL, {
@@ -57,6 +59,10 @@ export class ResendMailer implements Mailer {
           subject: message.subject,
           text: message.text,
           html: message.html,
+          // Resend's own `headers` field: custom headers on the email (List-Unsubscribe and the like).
+          ...(message.headers && Object.keys(message.headers).length > 0
+            ? { headers: message.headers }
+            : {}),
         }),
         signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       });

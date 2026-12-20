@@ -20,6 +20,24 @@ export interface MailMessage {
    * not send it twice (the provider keeps a key for 24 hours). At most 256 characters.
    */
   idempotencyKey: string;
+  /**
+   * Extra headers for the message itself, such as `List-Unsubscribe` (RFC 8058). A name or value
+   * holding a line break is refused before anything is sent (assertSafeMailHeaders).
+   */
+  headers?: Record<string, string>;
+}
+
+/**
+ * Refuses a header name or value that holds CR or LF (header injection), or an empty name, with a
+ * MailError `rejected`: the message is malformed, so every other message built the same way would
+ * be too and a batch must stop. Nothing about the header is put in the error.
+ */
+export function assertSafeMailHeaders(headers: Record<string, string> | undefined): void {
+  for (const [name, value] of Object.entries(headers ?? {})) {
+    if (name.trim() === "" || /[\r\n]/.test(name) || /[\r\n]/.test(value)) {
+      throw new MailError("rejected");
+    }
+  }
 }
 
 export interface Mailer {
@@ -70,6 +88,7 @@ export class InMemoryMailer implements Mailer {
   private readonly byKey = new Map<string, string>();
 
   async send(message: MailMessage): Promise<{ id: string }> {
+    assertSafeMailHeaders(message.headers);
     if (this.failWith) {
       throw this.failWith;
     }
