@@ -1,6 +1,9 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 import { PaymentsOnAccountCard } from "./PaymentsOnAccountCard";
+
+const option = (name: RegExp) => screen.getByRole("radio", { name });
 
 describe("PaymentsOnAccountCard", () => {
   it("does not render when tax is 0", () => {
@@ -10,21 +13,41 @@ describe("PaymentsOnAccountCard", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("dates the bill and both payments on account after the tax year", () => {
+  it("starts on payments on account, marked expected, when the bill is £1,000 or more", () => {
+    // £4,800 bill: half is £2,400. January 4,800 + 2,400 = £7,200; July £2,400.
     render(<PaymentsOnAccountCard annualSelfAssessmentTax={4800} taxYear="2026/27" />);
-    expect(screen.getByText("Due 31 January 2028")).toBeDefined();
-    expect(screen.getByText("Due 31 July 2028")).toBeDefined();
-    expect(screen.getByText("£7,200")).toBeDefined();
-    expect(screen.getByText("£2,400")).toBeDefined();
+    expect(option(/^Payments on account \(expected\)$/)).toHaveProperty("checked", true);
+    expect(option(/^All at once$/)).toHaveProperty("checked", false);
+    expect(screen.getByText("Due 31 January 2028")).not.toBeNull();
+    expect(screen.getByText("Due 31 July 2028")).not.toBeNull();
+    expect(screen.getByText("£7,200")).not.toBeNull();
+    expect(screen.getByText("£2,400")).not.toBeNull();
   });
 
-  it("asks for payments on account at exactly £1,000", () => {
+  it("shows the bill alone on 31 January when all at once is chosen", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <PaymentsOnAccountCard annualSelfAssessmentTax={4800} taxYear="2026/27" />,
+    );
+    await user.click(option(/^All at once$/));
+    expect(screen.getByText("Due 31 January 2028")).not.toBeNull();
+    expect(screen.getByText("£4,800")).not.toBeNull();
+    expect(screen.queryByText("Due 31 July 2028")).toBeNull();
+    expect(container.textContent).not.toContain("£7,200");
+    // The reason still names the plan the engine expects.
+    expect(screen.getByText(/so this estimate expects them/)).not.toBeNull();
+  });
+
+  it("expects payments on account at exactly £1,000", () => {
+    // Half of £1,000 is £500: January £1,500, July £500.
     render(<PaymentsOnAccountCard annualSelfAssessmentTax={1000} taxYear="2026/27" />);
-    expect(screen.getByText("£1,500")).toBeDefined();
-    expect(screen.getByText("£500")).toBeDefined();
+    expect(option(/^Payments on account \(expected\)$/)).toHaveProperty("checked", true);
+    expect(screen.getByText("£1,500")).not.toBeNull();
+    expect(screen.getByText("£500")).not.toBeNull();
   });
 
-  it("shows one payment when more than 80% of the tax is taken at source", () => {
+  it("expects one payment when more than 80% of the tax is taken at source", () => {
+    // £9,000 at source of £11,000 is about 82%, more than 80%.
     const { container } = render(
       <PaymentsOnAccountCard
         annualSelfAssessmentTax={2000}
@@ -32,18 +55,26 @@ describe("PaymentsOnAccountCard", () => {
         taxYear="2026/27"
       />,
     );
-    expect(screen.getByText("£2,000")).toBeDefined();
+    expect(option(/^All at once \(expected\)$/)).toHaveProperty("checked", true);
+    expect(screen.getByText("£2,000")).not.toBeNull();
     expect(
       screen.getByText(/more than 80% of your tax for the year is taken at source/),
-    ).toBeDefined();
+    ).not.toBeNull();
     expect(container.textContent).not.toContain("£3,000");
   });
 
-  it("shows no £0 July figure under £1,000", () => {
+  it("expects one payment under £1,000 and still shows payments on account when chosen", async () => {
+    const user = userEvent.setup();
     const { container } = render(
       <PaymentsOnAccountCard annualSelfAssessmentTax={800} taxYear="2026/27" />,
     );
-    expect(screen.getByText(/No July payment/)).toBeDefined();
+    expect(option(/^All at once \(expected\)$/)).toHaveProperty("checked", true);
+    expect(screen.getByText(/when the bill is under £1,000/)).not.toBeNull();
     expect(container.textContent).not.toContain("£0");
+    // Half of £800 is £400: January 800 + 400 = £1,200; July £400.
+    await user.click(option(/^Payments on account$/));
+    expect(screen.getByText("£1,200")).not.toBeNull();
+    expect(screen.getByText("£400")).not.toBeNull();
+    expect(screen.getByText("Due 31 July 2028")).not.toBeNull();
   });
 });

@@ -17,7 +17,6 @@ import {
   ButtonLink,
   CollapsibleDrawer,
   ConfirmDialog,
-  DELTA_PANEL_COPY,
   Dialog,
   EmptyState,
   Icon,
@@ -26,7 +25,6 @@ import {
   Menu,
   PageBody,
   PageHeader,
-  ProjectionNotice,
   TaxRatesStatusBanner,
 } from "@repo/ui";
 import { useCallback, useMemo, useState } from "react";
@@ -40,7 +38,8 @@ import { AddIncomeMenu } from "~/features/tax/components/AddIncomeMenu/AddIncome
 import { CalculatedFigures } from "~/features/tax/components/CalculatedFigures/CalculatedFigures";
 import { CopyTaxYearModal } from "~/features/tax/components/CopyTaxYearModal/CopyTaxYearModal";
 import { MtdNotice } from "~/features/tax/components/MtdNotice/MtdNotice";
-import { TaxHeadline } from "~/features/tax/components/TaxHeadline/TaxHeadline";
+import { TaxEstimateNotice } from "~/features/tax/components/TaxEstimateNotice/TaxEstimateNotice";
+import { TaxHeadline, WORKINGS_TITLE } from "~/features/tax/components/TaxHeadline/TaxHeadline";
 import { TaxRecordsTable } from "~/features/tax/components/TaxRecordsTable/TaxRecordsTable";
 import { TaxReservePanel } from "~/features/tax/components/TaxReservePanel/TaxReservePanel";
 import { TaxSourcesPanel } from "~/features/tax/components/TaxSourcesPanel/TaxSourcesPanel";
@@ -51,12 +50,9 @@ import { calculatedInterestOffers } from "~/features/tax/linkedAccounts";
 import type { TaxAccount } from "~/features/tax/linkedAccounts";
 import { mtdNoticeCopy } from "~/features/tax/mtdNotice";
 import {
-  ACCOUNTS_PATH,
   addableEstimateFact,
   ESTIMATE_MISSING_PROMPT,
-  RENTAL_SHARE_NOTICE,
   SALARY_SETTINGS_PATH,
-  SCOTTISH_BANDS_NOTE,
   recordTypeCounts,
   SOURCE_ICON,
   SOURCE_LABEL,
@@ -70,7 +66,6 @@ import {
   drawers,
   errorText,
   headerActions,
-  narrowOnly,
   numeric,
   otherDatesHeading,
   pageRoot,
@@ -79,17 +74,9 @@ import {
   recordGroupHeading,
   recordGroupMeta,
   recordGroupTitles,
-  wideOnly,
-  workingsTrigger,
 } from "./TaxContainer.styles";
 
-/** The one standard tax caveat (copy audit ruling 3), folded into the page's single notice. */
-export const TAX_UNVERIFIED_LEAD = DELTA_PANEL_COPY.unverifiedBanner;
-
 const PAGE_TITLE = "Self Assessment";
-
-/** The workings button and the dialog it opens share one name. */
-const WORKINGS_TITLE = "How the estimate is worked out";
 
 /**
  * Adds "tax" to a stored list exactly as the settings toggle does (SectionsYouUse): the list is kept
@@ -158,35 +145,6 @@ const SelfAssessmentOff: FC<{
         </p>
       ) : null}
     </PageBody>
-  );
-};
-
-/**
- * The lead of the page's one notice: the standard tax caveat, then a Scottish taxpayer's rates
- * note (SA-3) and why unlinked rental records are counted in full (owner decision 6), when either
- * applies. One notice per surface (UX P4), so these fold into it.
- */
-export const EstimateNoticeLead: FC<{
-  scottish: boolean;
-  shareNotice: keyof typeof RENTAL_SHARE_NOTICE | null;
-}> = ({ scottish, shareNotice }) => {
-  const share = shareNotice ? RENTAL_SHARE_NOTICE[shareNotice] : null;
-  if (!scottish && !share) {
-    return TAX_UNVERIFIED_LEAD;
-  }
-  return (
-    <>
-      {TAX_UNVERIFIED_LEAD}
-      {scottish ? <span> {SCOTTISH_BANDS_NOTE}</span> : null}
-      {share ? (
-        <span data-testid="rental-share-notice" id="rental-share-notice">
-          {" "}
-          {share.before}
-          {share.link ? <Link to={ACCOUNTS_PATH}>{share.link}</Link> : null}
-          {share.after}
-        </span>
-      ) : null}
-    </>
   );
 };
 
@@ -402,10 +360,11 @@ const SelfAssessmentPage: FC<{
   // is missing. A year with expenses only, or ISA interest only, has no estimate, so no notice.
   const hasNonPayeIncome = activeYearData !== undefined || missingFact !== null;
   const showEstimate = activeYearData !== undefined;
+  // The workings are offered with an estimate, and while one fact it needs is missing.
+  const workingsOffered = hasNonPayeIncome && initialRecords.length > 0;
   // Rental records counted in full until they are linked (owner decision 6), and the share each
   // linked property gives, read from Accounts.
   const shareNotice = page.shareNotice;
-  const shareLines = page.shareLines;
   const offers = calculatedInterestOffers({
     accounts: taxAccounts,
     records: initialRecords,
@@ -449,28 +408,26 @@ const SelfAssessmentPage: FC<{
               selectedYear={selectedTaxYear}
               onSelectYear={setChosenYear}
             />
-            {/* From `md` only: under it the same action sits at the foot of the records. */}
+            {/* The year's own actions beside its select, at every width (Marc, 20 Dec 2026, A14). */}
             {recordsInSelectedTaxYear.length > 0 ? (
-              <span className={wideOnly()}>
-                <Menu
-                  align="end"
-                  aria-label={`More for ${selectedTaxYear}`}
-                  id="tax-year-menu"
-                  items={[
-                    {
-                      id: "delete-tax-year",
-                      label: `Delete all records for ${selectedTaxYear}`,
-                      tone: "danger",
-                      onSelect: () => setTaxYearToDelete(selectedTaxYear),
-                    },
-                  ]}
-                  trigger={
-                    <IconButton label={`More for ${selectedTaxYear}`} size="sm" variant="outline">
-                      <Icon icon={MoreHorizontal} size="sm" stamp="small" />
-                    </IconButton>
-                  }
-                />
-              </span>
+              <Menu
+                align="end"
+                aria-label={`More for ${selectedTaxYear}`}
+                id="tax-year-menu"
+                items={[
+                  {
+                    id: "delete-tax-year",
+                    label: `Delete all records for ${selectedTaxYear}`,
+                    tone: "danger",
+                    onSelect: () => setTaxYearToDelete(selectedTaxYear),
+                  },
+                ]}
+                trigger={
+                  <IconButton label={`More for ${selectedTaxYear}`} size="sm" variant="outline">
+                    <Icon icon={MoreHorizontal} size="sm" stamp="small" />
+                  </IconButton>
+                }
+              />
             ) : null}
           </div>
         }
@@ -517,41 +474,35 @@ const SelfAssessmentPage: FC<{
           result={activeYearData}
           taxYear={selectedTaxYear}
           unknownAction={refusalNotice ? undefined : unknownAction}
+          onOpenWorkings={workingsOffered ? openWorkings : undefined}
           unknownPrompt={
             refusalNotice ?? (missingFact ? ESTIMATE_MISSING_PROMPT[missingFact].prompt : undefined)
           }
         />
       )}
 
-      {/* How the estimate is worked out sits with the estimate, before the list of sources. It
-          opens in a dialog so the page's first view keeps to the bill and its sources (owner
-          request, 16 Dec 2026). Offered while the estimate is unknown too, so the salary can be
+      {/* How the estimate is worked out: a dialog opened from the bill's info button (Marc, 20 Dec
+          2026, A9), or from beside the prompt while the estimate is unknown, so the salary can be
           typed in there. */}
-      {hasNonPayeIncome && (activeYearData || missingFact) ? (
-        <div className={workingsTrigger()}>
-          <Button aria-haspopup="dialog" size="sm" variant="outline" onClick={openWorkings}>
-            {WORKINGS_TITLE}
-          </Button>
-          <Dialog
-            id="tax-workings"
-            open={workingsOpen}
-            size="lg"
-            title={WORKINGS_TITLE}
-            onOpenChange={setWorkingsOpen}
-          >
-            <TaxReservePanel
-              taxYear={selectedTaxYear}
-              result={activeYearData}
-              totalIncome={page.workingsTotalIncome}
-              payeSalary={payeSalary}
-              onPayeSalaryChange={setPayeSalary}
-              rentalShares={shareLines}
-              onSave={handleSaveProfile}
-              saveError={profileSaveError}
-              saving={isProfileSaving}
-            />
-          </Dialog>
-        </div>
+      {workingsOffered ? (
+        <Dialog
+          id="tax-workings"
+          open={workingsOpen}
+          size="lg"
+          title={WORKINGS_TITLE}
+          onOpenChange={setWorkingsOpen}
+        >
+          <TaxReservePanel
+            taxYear={selectedTaxYear}
+            result={activeYearData}
+            totalIncome={page.workingsTotalIncome}
+            payeSalary={payeSalary}
+            onPayeSalaryChange={setPayeSalary}
+            onSave={handleSaveProfile}
+            saveError={profileSaveError}
+            saving={isProfileSaving}
+          />
+        </Dialog>
       ) : null}
 
       <TaxSourcesPanel
@@ -644,17 +595,6 @@ const SelfAssessmentPage: FC<{
                 />
               </>
             ) : null}
-            {recordsInSelectedTaxYear.length > 0 ? (
-              <Button
-                className={narrowOnly()}
-                size="sm"
-                type="button"
-                variant="dangerSubtle"
-                onClick={() => setTaxYearToDelete(selectedTaxYear)}
-              >
-                Delete all records for {selectedTaxYear}
-              </Button>
-            ) : null}
           </CollapsibleDrawer>
         ) : null}
 
@@ -673,11 +613,7 @@ const SelfAssessmentPage: FC<{
 
       {/* The page's one notice, at its foot, under everything it covers. */}
       {showEstimate ? (
-        <ProjectionNotice
-          lead={
-            <EstimateNoticeLead scottish={taxRegion === "SCOTLAND"} shareNotice={shareNotice} />
-          }
-        />
+        <TaxEstimateNotice scottish={taxRegion === "SCOTLAND"} shareNotice={shareNotice} />
       ) : null}
 
       {editor.dialogs}

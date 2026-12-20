@@ -195,9 +195,9 @@ describe("Self Assessment characterisation: an employee with every source", () =
       "Estimated billUnverified estimate£24,548Income Tax and National Insurance on this income",
     );
     expect(strip(container)).toEqual([
-      "Income outside PAYE£57,360Before expenses, this tax year",
-      "Income after expenses£49,620Your income less the expenses you recorded",
-      "Bill due31 Jan 2028This year's bill and a first payment on account",
+      "Income outside PAYE£57,360",
+      "Income after expenses£49,620",
+      "2026/27 Self Assessment bill due31 Jan 2028",
     ]);
     expect(sources(container)).toEqual([
       "Self-employed2 records£40,800a year, after expenses",
@@ -205,7 +205,7 @@ describe("Self Assessment characterisation: an employee with every source", () =
       "Savings and dividends2 records£1,560a year, after expenses",
     ]);
     expect(notice()).toBe(
-      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Rental records are counted in full. Add the property in Accounts to set your share. Guidance, not advice. About these estimates",
+      "Unverified estimateRental records are counted in full. Add the property in Accounts to set your share.",
     );
   });
 
@@ -234,7 +234,7 @@ describe("Self Assessment characterisation: an employee with every source", () =
         "Total income in this estimate is £116,160, in the £100,000 to £125,140 band where the Personal Allowance reduces.",
       ],
       payments:
-        "Payment datesThis estimate assumes HMRC asks for two payments on account, on 31 January and 31 July, because the estimated bill is £1,000 or more.Due 31 January 2028£36,822This year's bill plus the first payment towards next yearDue 31 July 2028£12,274Second payment on account",
+        "Payment datesHow the bill is paidPayments on account (expected)All at onceHMRC usually asks for payments on account when the bill is £1,000 or more, so this estimate expects them.Due 31 January 2028£36,822This year's bill plus the first payment towards next yearDue 31 July 2028£12,274Second payment on account",
     });
   });
 
@@ -244,9 +244,9 @@ describe("Self Assessment characterisation: an employee with every source", () =
       "Estimated billUnverified estimate£400The estimate uses the trading allowance, which is more than the expenses you recorded.",
     );
     expect(strip(container)).toEqual([
-      "Income outside PAYE£2,000Before expenses, this tax year",
+      "Income outside PAYE£2,000",
       "Income after expensesNo expenses recordedAdd an expense",
-      "Bill due31 Jan 2026Paid to HMRC",
+      "2024/25 Self Assessment bill due31 Jan 2026",
     ]);
     expect(sources(container)).toEqual(["Self-employed1 record"]);
     expect(workings()).toEqual({
@@ -266,7 +266,7 @@ describe("Self Assessment characterisation: an employee with every source", () =
       ],
       lines: [],
       payments:
-        "Payment datesDue 31 January 2026£400One payment for this year's billDue 31 July 2026No July payment, because the estimated bill is under £1,000",
+        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when the bill is under £1,000, so this estimate expects one payment.Due 31 January 2026£400One payment for this year's bill, with nothing towards next year",
     });
   });
 });
@@ -321,9 +321,9 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
       "Estimated billUnverified estimate£0The estimate uses the trading allowance, which is more than the expenses you recorded.",
     );
     expect(strip(container)).toEqual([
-      "Income outside PAYE£400Before expenses, this tax year",
-      "Income after expenses£350Your income less the expenses you recorded",
-      "Bill due31 Jan 2028Paid to HMRC",
+      "Income outside PAYE£400",
+      "Income after expenses£350",
+      "2026/27 Self Assessment bill due31 Jan 2028",
     ]);
     expect(workings()).toEqual({
       rows: [
@@ -376,9 +376,9 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
   test("no expenses recorded: the after-expenses card says so", () => {
     const { container } = show([rec({ id: "s", amount: 2000 })]);
     expect(strip(container)).toEqual([
-      "Income outside PAYE£24,000Before expenses, this tax year",
+      "Income outside PAYE£24,000",
       "Income after expensesNo expenses recordedAdd an expense",
-      "Bill due31 Jan 2028This year's bill and a first payment on account",
+      "2026/27 Self Assessment bill due31 Jan 2028",
     ]);
     expect(sources(container)).toEqual(["Self-employed1 record"]);
   });
@@ -432,7 +432,7 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
         "Total income in this estimate is £93,000. The Personal Allowance reduces above £100,000.",
       ],
       payments:
-        "Payment datesDue 31 January 2028£2,000One payment for this year's billDue 31 July 2028No July payment, because more than 80% of your tax for the year is taken at source",
+        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.Due 31 January 2028£2,000One payment for this year's bill, with nothing towards next year",
     });
   });
 
@@ -475,7 +475,7 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
         "Total income in this estimate is £124,000, in the £100,000 to £125,140 band where the Personal Allowance reduces.",
       ],
       payments:
-        "Payment datesDue 31 January 2028£7,681One payment for this year's billDue 31 July 2028No July payment, because more than 80% of your tax for the year is taken at source",
+        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.Due 31 January 2028£7,681One payment for this year's bill, with nothing towards next year",
     });
   });
 
@@ -516,9 +516,9 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
       "Estimated billUnverified estimate£8,952The estimate uses the trading allowance, which is more than the expenses you recorded.",
     );
     expect(strip(container)).toEqual([
-      "Income outside PAYE£48,000Before expenses, this tax year",
+      "Income outside PAYE£48,000",
       "Income after expensesNo expenses recordedAdd an expense",
-      "Bill due31 Jan 2028This year's bill and a first payment on account",
+      "2026/27 Self Assessment bill due31 Jan 2028",
     ]);
     expect(workings()).toEqual({
       rows: [
@@ -537,7 +537,7 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
       ],
       lines: [],
       payments:
-        "Payment datesThis estimate assumes HMRC asks for two payments on account, on 31 January and 31 July, because the estimated bill is £1,000 or more.Due 31 January 2028£13,428This year's bill plus the first payment towards next yearDue 31 July 2028£4,476Second payment on account",
+        "Payment datesHow the bill is paidPayments on account (expected)All at onceHMRC usually asks for payments on account when the bill is £1,000 or more, so this estimate expects them.Due 31 January 2028£13,428This year's bill plus the first payment towards next yearDue 31 July 2028£4,476Second payment on account",
     });
   });
 });
@@ -576,7 +576,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       "Estimated billUnverified estimate£5,040Income Tax and National Insurance on this income",
     );
     expect(notice()).toBe(
-      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Rental records are counted in full. Add the property in Accounts to set your share. Guidance, not advice. About these estimates",
+      "Unverified estimateRental records are counted in full. Add the property in Accounts to set your share.",
     );
     expect(workings()).toEqual({
       rows: [
@@ -595,7 +595,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       ],
       lines: [],
       payments:
-        "Payment datesThis estimate assumes HMRC asks for two payments on account, on 31 January and 31 July, because the estimated bill is £1,000 or more.Due 31 January 2028£7,560This year's bill plus the first payment towards next yearDue 31 July 2028£2,520Second payment on account",
+        "Payment datesHow the bill is paidPayments on account (expected)All at onceHMRC usually asks for payments on account when the bill is £1,000 or more, so this estimate expects them.Due 31 January 2028£7,560This year's bill plus the first payment towards next yearDue 31 July 2028£2,520Second payment on account",
     });
   });
 
@@ -604,9 +604,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
     expect(hero(container)).toBe(
       "Estimated billUnverified estimate£2,520Income Tax and National Insurance on this income",
     );
-    expect(notice()).toBe(
-      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Guidance, not advice. About these estimates",
-    );
+    expect(notice()).toBe("Unverified estimate");
     expect(workings()).toEqual({
       rows: [
         ["Salary through PAYE", "£60,000"],
@@ -622,9 +620,9 @@ describe("Self Assessment characterisation: rent and its shares", () => {
         ["Tax credit for mortgage interest (Section 24)", "-£1,080minus £1,080"],
         ["Estimated tax bill", "£2,520"],
       ],
-      lines: ["Flat A. Your share: 50%, from Accounts"],
+      lines: [],
       payments:
-        "Payment datesDue 31 January 2028£2,520One payment for this year's billDue 31 July 2028No July payment, because more than 80% of your tax for the year is taken at source",
+        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.Due 31 January 2028£2,520One payment for this year's bill, with nothing towards next year",
     });
   });
 
@@ -647,12 +645,12 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       "Estimated billUnverified estimate£6,240Income Tax and National Insurance on this income",
     );
     expect(strip(container)).toEqual([
-      "Income outside PAYE£21,000Before expenses, this tax year",
-      "Income after expenses£10,200Your income less the expenses you recorded",
-      "Bill due31 Jan 2028This year's bill and a first payment on account",
+      "Income outside PAYE£21,000",
+      "Income after expenses£10,200",
+      "2026/27 Self Assessment bill due31 Jan 2028",
     ]);
     expect(notice()).toBe(
-      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Your rental properties have different shares. Link each rental record to its property so the right share is used. Guidance, not advice. About these estimates",
+      "Unverified estimateYour rental properties have different shares. Link each rental record to its property so the right share is used.",
     );
     expect(workings()).toEqual({
       rows: [
@@ -669,9 +667,9 @@ describe("Self Assessment characterisation: rent and its shares", () => {
         ["Tax credit for mortgage interest (Section 24)", "-£2,160minus £2,160"],
         ["Estimated tax bill", "£6,240"],
       ],
-      lines: ["Flat B. Your share: 25%, from Accounts"],
+      lines: [],
       payments:
-        "Payment datesThis estimate assumes HMRC asks for two payments on account, on 31 January and 31 July, because the estimated bill is £1,000 or more.Due 31 January 2028£9,360This year's bill plus the first payment towards next yearDue 31 July 2028£3,120Second payment on account",
+        "Payment datesHow the bill is paidPayments on account (expected)All at onceHMRC usually asks for payments on account when the bill is £1,000 or more, so this estimate expects them.Due 31 January 2028£9,360This year's bill plus the first payment towards next yearDue 31 July 2028£3,120Second payment on account",
     });
   });
 
@@ -709,11 +707,10 @@ describe("Self Assessment characterisation: rent and its shares", () => {
         ["Estimated tax bill", "£600"],
       ],
       lines: [
-        "Flat A. Your share: 50%, from Accounts",
         "£1,800 of mortgage interest could not be used this year. It carries forward to next year.",
       ],
       payments:
-        "Payment datesDue 31 January 2028£600One payment for this year's billDue 31 July 2028No July payment, because the estimated bill is under £1,000",
+        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when the bill is under £1,000, so this estimate expects one payment.Due 31 January 2028£600One payment for this year's bill, with nothing towards next year",
     });
   });
 
@@ -767,7 +764,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       "Estimated billUnverified estimate£2,700Income Tax and National Insurance on this income",
     );
     expect(notice()).toBe(
-      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Uses Scottish rates on salary, self-employed profit and rent. Savings and dividends use UK rates. Guidance, not advice. About these estimates",
+      "Unverified estimateUses Scottish rates on salary, self-employed profit and rent. Savings and dividends use UK rates.",
     );
   });
 });
@@ -776,7 +773,7 @@ describe("Self Assessment characterisation: no estimate", () => {
   test("an employee with no salary: the prompt, no strip, no notice", () => {
     const { container } = show(MIXED, { ...EMPLOYED, annualSalary: null });
     expect(hero(container)).toBe(
-      "Estimated billNot setAdd your salary to see an estimated tax bill. It decides the tax band your other income falls in.Add salary",
+      "Estimated billNot setAdd your salary to see an estimated tax bill. It decides the tax band your other income falls in.Add salaryHow the estimate is worked out",
     );
     expect(strip(container)).toEqual([]);
     expect(notice()).toBeNull();

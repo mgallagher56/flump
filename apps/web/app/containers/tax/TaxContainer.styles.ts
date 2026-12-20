@@ -17,11 +17,6 @@ export const numeric = cva({
   base: { fontVariantNumeric: "tabular-nums" },
 });
 
-/** The workings button keeps its own width in the page's column (the dialog it opens is portalled). */
-export const workingsTrigger = cva({
-  base: { alignSelf: "flex-start" },
-});
-
 /** The Records and Year by year drawers: an open drawer's last table keeps clear of the next toggle. */
 export const drawers = cva({
   base: { display: "flex", flexDirection: "column", gap: "6", minWidth: 0 },
@@ -34,25 +29,6 @@ export const drawers = cva({
  */
 export const headerActions = cva({
   base: { display: "flex", alignItems: "center", gap: "2" },
-});
-
-/** The year's menu beside the select, from `md`. */
-export const wideOnly = cva({
-  base: { display: { base: "none", md: "inline-flex" } },
-});
-
-/**
- * Under `md`, the year's delete action at the foot of the records, lined up with the table's
- * left edge (the ghost button's own padding is taken back).
- */
-export const narrowOnly = cva({
-  base: {
-    display: { base: "inline-flex", md: "none" },
-    alignSelf: "flex-start",
-    marginTop: "3",
-    marginInlineStart: "-4",
-    fontVariantNumeric: "tabular-nums",
-  },
 });
 
 export const errorText = cva({

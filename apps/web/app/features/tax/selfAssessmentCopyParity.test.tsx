@@ -23,6 +23,7 @@ const MOBILE_SRC = new URL("../../../../mobile/src/", import.meta.url);
 
 interface MobileSelfAssessment {
   RECEIPT: { plusNote: string };
+  WORKINGS: { salaryHint: string };
   receiptTitle(name: string): string;
   HERO: { estimateLabel: string };
   WEBSITE: { deleteYear(taxYear: string): string };
@@ -130,6 +131,29 @@ const MOBILE_ONLY = new Set([
   "RECEIPT.plusNote",
 ]);
 
+/**
+ * Words web dropped or reworded on Marc's feedback of 20 December 2026 (A2, A3, A5, A8, A10) that
+ * the phone still shows: the phone's Self Assessment screens follow in their own change, which
+ * empties this list. Each entry is a phone string web no longer has, never a new phone-only word.
+ */
+const WEB_AHEAD_OF_PHONE = new Set([
+  // A2: the strip's two sub-lines.
+  "STRIP.incomeCaption",
+  "STRIP.afterExpensesCaption",
+  // A3: "Bill due" is now "2026/27 Self Assessment bill due", with no sub-line.
+  "STRIP.billDue",
+  "STRIP.billDueWithPayment",
+  "STRIP.billDuePaid",
+  // A5: the salary field's hint.
+  "WORKINGS.salaryHint",
+  // A8: the payment dates now offer a choice of plan, with the reason for the expected one.
+  "PAYMENT_DATES.intro",
+  "PAYMENT_DATES.noJulyTakenAtSource",
+  "PAYMENT_DATES.noJulyUnderThreshold",
+  // A10: the income sources intro.
+  "SOURCES.description",
+]);
+
 /** Every string in the mobile copy's objects, by path ("HERO.label"). */
 function strings(value: unknown, path: string, out: Array<[string, string]>) {
   if (typeof value === "string") {
@@ -184,10 +208,21 @@ describe("the mobile Self Assessment pages say what web's say", () => {
       Object.fromEntries(Object.entries(copy).filter(([, v]) => typeof v !== "function")),
       "",
       [],
-    ).filter(([path, words]) => words !== "" && !MOBILE_ONLY.has(path));
+    ).filter(
+      ([path, words]) => words !== "" && !MOBILE_ONLY.has(path) && !WEB_AHEAD_OF_PHONE.has(path),
+    );
     expect(all.length).toBeGreaterThan(100);
     const missing = all.filter(([, words]) => !WEB.includes(words)).map(([path]) => path);
     expect(missing).toEqual([]);
+    // The list only holds what web really dropped: a phone string web still has is taken off it.
+    const stillOnWeb = strings(
+      Object.fromEntries(Object.entries(copy).filter(([, v]) => typeof v !== "function")),
+      "",
+      [],
+    )
+      .filter(([path, words]) => WEB_AHEAD_OF_PHONE.has(path) && WEB.includes(words))
+      .map(([path]) => path);
+    expect(stillOnWeb).toEqual([]);
   });
 
   it("the estimate label and the foot notice's lead are web's, as web's lead joins them", async () => {
@@ -228,10 +263,12 @@ describe("the mobile Self Assessment pages say what web's say", () => {
     }
   });
 
-  it("the saved salary line leads with web's salary hint", async () => {
+  it("the saved salary line leads with the phone's salary hint", async () => {
     const m = await load();
+    // Web dropped this hint on 20 Dec 2026 (A5); the phone keeps it until its own change, so the
+    // line is pinned to the phone's words here (WEB_AHEAD_OF_PHONE).
     const hint = "The salary your employer pays through PAYE";
-    expect(WEB.includes(`hint="${hint}"`)).toBe(true);
+    expect(m.WORKINGS.salaryHint).toBe(hint);
     expect(m.savedSalaryLine(null)).toBe(
       `${hint}: not saved. The estimate reads it from your pay details.`,
     );

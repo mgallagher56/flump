@@ -1,5 +1,7 @@
-import { selfAssessmentPaymentDates } from "@flump/finance-engine";
-import { Card, Money } from "@repo/ui";
+import { selfAssessmentPaymentPlans } from "@flump/finance-engine";
+import type { PaymentsOnAccountReason, SelfAssessmentPaymentPlanKind } from "@flump/finance-engine";
+import { Card, Money, SegmentedControl } from "@repo/ui";
+import { useState } from "react";
 import type { FC } from "react";
 import {
   body,
@@ -29,66 +31,86 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
 
 const formatDue = (isoDate: string) => dateFormat.format(new Date(`${isoDate}T00:00:00Z`));
 
+const PLAN_LABEL: Record<SelfAssessmentPaymentPlanKind, string> = {
+  paymentsOnAccount: "Payments on account",
+  allAtOnce: "All at once",
+};
+
+/** Why the engine expects the plan it does, said once under the choice. */
+const EXPECTED_REASON: Record<PaymentsOnAccountReason, string> = {
+  due: "HMRC usually asks for payments on account when the bill is £1,000 or more, so this estimate expects them.",
+  "bill-under-threshold":
+    "HMRC does not usually ask for payments on account when the bill is under £1,000, so this estimate expects one payment.",
+  "mostly-taken-at-source":
+    "HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.",
+};
+
 /**
- * When the estimated bill is paid. The dates, the £1,000 and 80% thresholds and the amounts come
- * from the engine's payment schedule (`calculateSelfAssessmentPayments`); this card only lays them
- * out. Neutral styling throughout: a deadline is a fact.
+ * When the estimated bill is paid. A choice between payments on account and paying all at once,
+ * starting on the one the engine expects and marked "expected"; the choice only changes what this
+ * card shows and is never saved. The dates, the £1,000 and 80% thresholds and the amounts come
+ * from the engine (`selfAssessmentPaymentPlans`); this card only lays them out. Neutral styling
+ * throughout: a deadline is a fact.
  */
 export const PaymentsOnAccountCard: FC<PaymentsOnAccountCardProps> = ({
   annualSelfAssessmentTax,
   taxYear,
   taxDeductedAtSource,
 }) => {
-  // The engine rounds the bill to the pound and gives the dates and amounts; none when no bill.
-  const payments = selfAssessmentPaymentDates(
-    annualSelfAssessmentTax,
-    taxYear,
-    taxDeductedAtSource,
-  );
-  if (!payments) {
+  // The engine rounds the bill to the pound and gives both plans; none when there is no bill.
+  const plans = selfAssessmentPaymentPlans(annualSelfAssessmentTax, taxYear, taxDeductedAtSource);
+  // A view choice only: null follows the engine's expected plan, so a new estimate moves with it.
+  const [chosen, setChosen] = useState<SelfAssessmentPaymentPlanKind | null>(null);
+  if (!plans) {
     return null;
   }
-  const january = formatDue(payments.january.date);
-  // The July date is shown either way, so the card says plainly when nothing is due then.
-  const july = formatDue(payments.july.date);
-  const withPaymentsOnAccount = payments.paymentsOnAccountDue;
+  const plan = chosen ?? plans.expected;
+  const optionLabel = (kind: SelfAssessmentPaymentPlanKind) =>
+    kind === plans.expected ? `${PLAN_LABEL[kind]} (expected)` : PLAN_LABEL[kind];
+  const january = formatDue(plans.allAtOnce.january.date);
 
   return (
     <Card grain="standard" as="section" data-testid="payments-on-account-card" padding="lg">
       <div className={body()}>
         <h3 className={title()}>Payment dates</h3>
-        {withPaymentsOnAccount ? (
-          <p className={intro()}>
-            This estimate assumes HMRC asks for two payments on account, on 31 January and 31 July,
-            because the estimated bill is £1,000 or more.
-          </p>
-        ) : null}
-        <div className={deadlines()}>
-          <div className={deadline()}>
-            <h4 className={deadlineName()}>Due {january}</h4>
-            <Money fractionDigits={0} size="md" value={payments.january.amount} />
-            <span className={caption()}>
-              {withPaymentsOnAccount
-                ? "This year's bill plus the first payment towards next year"
-                : "One payment for this year's bill"}
-            </span>
-          </div>
-          <div className={deadline()}>
-            <h4 className={deadlineName()}>Due {july}</h4>
-            {withPaymentsOnAccount ? (
-              <>
-                <Money fractionDigits={0} size="md" value={payments.july.amount ?? 0} />
-                <span className={caption()}>Second payment on account</span>
-              </>
-            ) : (
+        <SegmentedControl<SelfAssessmentPaymentPlanKind>
+          data-testid="payment-plan-choice"
+          hideLegend
+          legend="How the bill is paid"
+          options={[
+            { value: "paymentsOnAccount", label: optionLabel("paymentsOnAccount") },
+            { value: "allAtOnce", label: optionLabel("allAtOnce") },
+          ]}
+          value={plan}
+          onValueChange={setChosen}
+        />
+        <p className={intro()}>{EXPECTED_REASON[plans.reason]}</p>
+        {plan === "paymentsOnAccount" ? (
+          <div className={deadlines()}>
+            <div className={deadline()}>
+              <h4 className={deadlineName()}>Due {january}</h4>
+              <Money fractionDigits={0} size="md" value={plans.paymentsOnAccount.january.amount} />
               <span className={caption()}>
-                {payments.reason === "mostly-taken-at-source"
-                  ? "No July payment, because more than 80% of your tax for the year is taken at source"
-                  : "No July payment, because the estimated bill is under £1,000"}
+                This year&apos;s bill plus the first payment towards next year
               </span>
-            )}
+            </div>
+            <div className={deadline()}>
+              <h4 className={deadlineName()}>Due {formatDue(plans.paymentsOnAccount.july.date)}</h4>
+              <Money fractionDigits={0} size="md" value={plans.paymentsOnAccount.july.amount} />
+              <span className={caption()}>Second payment on account</span>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className={deadlines()}>
+            <div className={deadline()}>
+              <h4 className={deadlineName()}>Due {january}</h4>
+              <Money fractionDigits={0} size="md" value={plans.allAtOnce.january.amount} />
+              <span className={caption()}>
+                One payment for this year&apos;s bill, with nothing towards next year
+              </span>
+            </div>
+          </div>
+        )}
       </div>
     </Card>
   );

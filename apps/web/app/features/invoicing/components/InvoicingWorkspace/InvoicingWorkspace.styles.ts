@@ -273,11 +273,17 @@ export const secondaryButton = cva({
  * The filters over a list: every field a FormField with one label style, the controls on one
  * row. Each field takes an equal share; the date range (two fields) takes two.
  */
+/**
+ * The filters above a list. Each control sits on the row's bottom edge, so a label that wraps to
+ * two lines on a phone ("Search description or client") grows upwards and its field stays in line
+ * with the fields beside it (Marc, 20 Dec 2026, A15). They used to sit on the top edge, so a
+ * two-line label pushed its field down. The same rule as the shared TableToolbar.
+ */
 export const filterBar = cva({
   base: {
     display: "flex",
     flexWrap: "wrap",
-    alignItems: "flex-start",
+    alignItems: "flex-end",
     justifyContent: "flex-start",
     gap: "4",
     p: "4",

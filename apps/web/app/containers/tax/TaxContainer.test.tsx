@@ -187,8 +187,9 @@ vi.mock("~/hooks/useUserProfile", async (importOriginal) => ({
 }));
 
 import { expectPageRules } from "@repo/ui/testing";
+import { TAX_UNVERIFIED_LEAD } from "~/features/tax/components/TaxEstimateNotice/TaxEstimateNotice";
 import { SCOTTISH_BANDS_NOTE } from "~/features/tax/tax-labels";
-import TaxContainer, { TAX_UNVERIFIED_LEAD } from "./TaxContainer";
+import TaxContainer from "./TaxContainer";
 
 const openDrawer = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 /** The records drawer lists the selected year's records, so it opens on 2024/25. */
@@ -216,11 +217,14 @@ const pickFromMenu = async (
 const firstViewButtons = () => {
   const buttons = screen.getAllByRole("button");
   expect(buttons.filter((b) => b.getAttribute("aria-label") === PAGE_HELP_BUTTON)).toHaveLength(1);
-  expect(buttons.filter((b) => b.textContent === "About these estimates")).toHaveLength(1);
+  // The notice's info button, which holds the fixed caveat (A12).
+  expect(
+    buttons.filter((b) => b.getAttribute("aria-label") === "About this estimate"),
+  ).toHaveLength(1);
   return buttons.filter(
     (b) =>
       b.getAttribute("aria-label") !== PAGE_HELP_BUTTON &&
-      b.textContent !== "About these estimates",
+      b.getAttribute("aria-label") !== "About this estimate",
   );
 };
 
@@ -238,11 +242,13 @@ describe("TaxContainer, opted in", () => {
     // The hero is the answer the page exists to give, named as an estimate inside the hero.
     expect(hero.textContent).toContain("Estimated bill");
     expect(hero.querySelector("[data-estimate-label]")?.textContent).toBe("Unverified estimate");
-    const kpis = screen.getAllByText(/^(Income outside PAYE|Income after expenses|Bill due)\s*$/);
+    const kpis = screen.getAllByText(
+      /^(Income outside PAYE|Income after expenses|\d{4}\/\d{2} Self Assessment bill due)\s*$/,
+    );
     expect(kpis.map((k) => k.textContent?.trim())).toEqual([
       "Income outside PAYE",
       "Income after expenses",
-      "Bill due",
+      `${getCurrentUKTaxYear()} Self Assessment bill due`,
     ]);
   });
 
@@ -262,13 +268,19 @@ describe("TaxContainer, opted in", () => {
     expect(screen.queryByText(/^Copy from \d{4}/)).toBeNull();
   });
 
-  it("says the Unverified estimate sentence once, in the one notice, and labels the hero", () => {
+  it("keeps the Unverified estimate sentence behind the notice's info button, and labels the hero", () => {
     const { container } = render(<TaxContainer />);
-    // Twice in all: the label inside the hero and the one notice's sentence.
+    // Twice in all: the label inside the hero and the notice's short lead (A12).
     expect(container.textContent?.match(/Unverified estimate/g)).toHaveLength(2);
     expect(container.querySelectorAll("[data-estimate-label]")).toHaveLength(1);
-    const notice = screen.getByRole("note");
-    expect(notice.textContent).toContain(TAX_UNVERIFIED_LEAD);
+    const notice = screen.getByRole("note", { name: "Unverified estimate" });
+    expect(notice.textContent).toBe("Unverified estimate");
+    expect(container.textContent).not.toContain(TAX_UNVERIFIED_LEAD);
+    expect(container.textContent).not.toContain("Guidance, not advice.");
+    fireEvent.click(within(notice).getByRole("button", { name: "About this estimate" }));
+    expect(document.getElementById("tax-estimate-notice-detail")?.textContent).toContain(
+      `${TAX_UNVERIFIED_LEAD} Guidance, not advice.`,
+    );
     expect(container.textContent).not.toMatch(/Figures are estimates for guidance only/);
   });
 
@@ -350,16 +362,22 @@ describe("TaxContainer, opted in", () => {
     expect(screen.queryByTestId("tax-source-rental")).toBeNull();
   });
 
-  it("offers the year's estimate workings in a dialog and saves your figures", () => {
+  it("opens the year's estimate workings from the bill's info button and saves your salary", () => {
     mockSubmit.mockClear();
     render(<TaxContainer />);
-    const trigger = screen.getByRole("button", { name: "How the estimate is worked out" });
-    expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
+    // One way in, inside the bill's card (A9): no separate button under the strip.
+    const triggers = screen.getAllByRole("button", { name: "How the estimate is worked out" });
+    expect(triggers).toHaveLength(1);
+    const [trigger] = triggers;
+    expect(screen.getByRole("group", { name: "Estimated bill" }).contains(trigger ?? null)).toBe(
+      true,
+    );
+    expect(trigger?.getAttribute("aria-haspopup")).toBe("dialog");
     // Closed until asked for: the page's first view keeps to the bill and its sources.
-    expect(screen.queryByRole("heading", { name: "Your figures" })).toBeNull();
-    fireEvent.click(trigger);
+    expect(screen.queryByRole("heading", { name: "PAYE salary before tax" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "How the estimate is worked out" }));
     const dialog = screen.getByRole("dialog", { name: "How the estimate is worked out" });
-    expect(within(dialog).getByRole("heading", { name: "Your figures" })).toBeDefined();
+    expect(within(dialog).getByRole("heading", { name: "PAYE salary before tax" })).toBeDefined();
     // The share of a rental property comes from Accounts (owner decision 6): no field, none sent.
     expect(screen.queryByLabelText(/Your share of the rental property/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save details" }));
@@ -379,9 +397,7 @@ describe("TaxContainer, opted in", () => {
       render(<TaxContainer />);
       openDrawer(/How the estimate is worked out/);
       expect(screen.getAllByText("Add salary").length).toBeGreaterThan(0);
-      expect((screen.getByLabelText(/Yearly salary before tax/) as HTMLInputElement).value).toBe(
-        "",
-      );
+      expect((screen.getByLabelText("PAYE salary before tax") as HTMLInputElement).value).toBe("");
       fireEvent.click(screen.getByRole("button", { name: "Save details" }));
       expect(mockSubmit).toHaveBeenCalledWith(
         { intent: "update-profile", annualSalary: "" },
@@ -990,12 +1006,13 @@ describe("TaxContainer, rental shares and calculated figures (slice 7)", () => {
     });
   });
 
-  it("says nothing about shares with one rental property, and shows the share it uses", () => {
+  it("says nothing about shares with one rental property, in the notice or the workings (A7)", () => {
     withState([rent], [flat], () => {
       render(<TaxContainer />);
       expect(screen.queryByTestId("rental-share-notice")).toBeNull();
       openDrawer(/How the estimate is worked out/);
-      expect(screen.getByText("Flat 2. Your share: 50%, from Accounts")).toBeDefined();
+      const dialog = screen.getByRole("dialog", { name: "How the estimate is worked out" });
+      expect(dialog.textContent).not.toMatch(/Your share: .*from Accounts/);
     });
   });
 
@@ -1107,7 +1124,7 @@ const salaryRow = () =>
 
 const button = () => screen.getByRole("button", { name: "Turn on Self Assessment" });
 
-const salaryField = () => screen.getByLabelText(/Yearly salary before tax/) as HTMLInputElement;
+const salaryField = () => screen.getByLabelText("PAYE salary before tax") as HTMLInputElement;
 
 const reset = () => {
   mockIntrosSeen = ["tax"];
@@ -1400,10 +1417,17 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
       expect(screen.queryByRole("alertdialog")).toBeNull();
     });
 
-    it("offers delete-all at the foot of the records too", () => {
+    it("keeps delete-all in the year's menu only, never at the foot of the records (A14)", async () => {
+      const user = userEvent.setup();
       render(<TaxContainer />);
       openRecords();
-      fireEvent.click(screen.getByRole("button", { name: "Delete all records for 2024/25" }));
+      // The phone used to get a button at the foot of the records, drawn 16px past the drawer's
+      // left edge (a negative margin), which cut its border off. It now uses the year's menu.
+      expect(screen.queryByRole("button", { name: "Delete all records for 2024/25" })).toBeNull();
+      const more = screen.getByRole("button", { name: "More for 2024/25" });
+      // Not inside a wide-only wrapper: the menu shows at every width.
+      expect(more.closest("[class*='md:d_inline-flex']")).toBeNull();
+      await pickFromMenu(user, "More for 2024/25", "Delete all records for 2024/25");
       expect(screen.getByRole("alertdialog").textContent).toContain(
         "Delete all 6 records for 2024/25?",
       );

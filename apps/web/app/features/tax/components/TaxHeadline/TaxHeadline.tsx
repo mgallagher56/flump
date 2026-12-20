@@ -11,7 +11,7 @@ import {
 } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import type { FC, ReactNode } from "react";
-import { date, root } from "./TaxHeadline.styles";
+import { actions, date, root } from "./TaxHeadline.styles";
 
 export interface TaxHeadlineProps {
   taxYear: string;
@@ -28,7 +28,19 @@ export interface TaxHeadlineProps {
    */
   unknownPrompt?: string;
   unknownAction?: ReactNode;
+  /**
+   * Opens "How the estimate is worked out" (the page's dialog). The bill's info button opens it,
+   * and while the estimate is unknown a button beside the prompt does, so the salary can be typed
+   * there (Marc, 20 Dec 2026, A9).
+   */
+  onOpenWorkings?: () => void;
 }
+
+/** The workings button and the dialog it opens share one name. */
+export const WORKINGS_TITLE = "How the estimate is worked out";
+
+/** "2026/27 Self Assessment bill due": the KPI names the bill and its tax year (A3). */
+const billDueLabel = (taxYear: string): string => `${taxYear} Self Assessment bill due`;
 
 /**
  * One plain line when the engine used a trading or property allowance in place of the recorded
@@ -66,6 +78,7 @@ export const TaxHeadline: FC<TaxHeadlineProps> = ({
   onAddExpense,
   unknownPrompt,
   unknownAction,
+  onOpenWorkings,
 }) => {
   // The engine's figures, as the estimate taxes them: rent at the person's share, ISA interest
   // left out (SA-9), each rounded to the pound. Never a sum of the records here.
@@ -74,18 +87,38 @@ export const TaxHeadline: FC<TaxHeadlineProps> = ({
   // Income outside PAYE, but a fact the estimate depends on is not set.
   const unknown = result === undefined && unknownPrompt !== undefined;
   const allowance = allowanceLine(result);
+  const workingsButton = onOpenWorkings ? (
+    <Button aria-haspopup="dialog" size="sm" variant="outline" onClick={onOpenWorkings}>
+      {WORKINGS_TITLE}
+    </Button>
+  ) : null;
 
   return (
     <section aria-label="Summary" className={root()}>
       <HeroFigure
-        emptyAction={unknown ? unknownAction : emptyAction}
+        emptyAction={
+          unknown ? (
+            workingsButton && unknownAction ? (
+              <span className={actions()}>
+                {unknownAction}
+                {workingsButton}
+              </span>
+            ) : (
+              (unknownAction ?? workingsButton ?? undefined)
+            )
+          ) : (
+            emptyAction
+          )
+        }
         emptyPrompt={
           unknown
             ? unknownPrompt
             : "Add income outside PAYE, such as self-employment or rent, to see an estimated tax bill."
         }
         estimateLabel={DELTA_PANEL_COPY.unverifiedBadge}
-        explain={`Income Tax and National Insurance on your income outside PAYE, after expenses, on top of your salary, at ${taxYear} rates.`}
+        explainOpens={
+          onOpenWorkings ? { label: WORKINGS_TITLE, onOpen: onOpenWorkings } : undefined
+        }
         label="Estimated bill"
         // The allowance changes this figure, so the line about it sits here.
         subline={
@@ -98,7 +131,6 @@ export const TaxHeadline: FC<TaxHeadlineProps> = ({
         <KpiStrip columns={3}>
           <KpiCard
             label="Income outside PAYE"
-            subtext="Before expenses, this tax year"
             value={headline.income}
             valueFormat={{ fractionDigits: 0 }}
           />
@@ -113,17 +145,11 @@ export const TaxHeadline: FC<TaxHeadlineProps> = ({
             label="Income after expenses"
             // With no expenses recorded the figure would repeat the first card, so the card says so instead.
             notSetLabel="No expenses recorded"
-            subtext={headline.costs > 0 ? "Your income less the expenses you recorded" : undefined}
             value={headline.incomeAfterExpenses}
             valueFormat={{ fractionDigits: 0 }}
           />
           <KpiCard
-            label="Bill due"
-            subtext={
-              headline.paymentsOnAccountDue
-                ? "This year's bill and a first payment on account"
-                : "Paid to HMRC"
-            }
+            label={billDueLabel(taxYear)}
             value={<span className={cx(kpiMoney(), date())}>{formatDate(headline.billDue)}</span>}
           />
         </KpiStrip>

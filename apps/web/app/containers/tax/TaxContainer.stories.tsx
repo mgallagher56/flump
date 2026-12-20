@@ -222,7 +222,9 @@ export const WorkingsDialog: Story = {
     const dialog = await within(document.body).findByRole("dialog", {
       name: "How the estimate is worked out",
     });
-    await expect(within(dialog).getByRole("heading", { name: "Your figures" })).toBeTruthy();
+    await expect(
+      within(dialog).getByRole("heading", { name: "PAYE salary before tax" }),
+    ).toBeTruthy();
     await expect(within(dialog).getByText("Estimated tax bill")).toBeTruthy();
   },
 };

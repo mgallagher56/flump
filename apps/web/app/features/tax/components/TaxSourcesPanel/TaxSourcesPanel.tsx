@@ -4,8 +4,8 @@ import {
   selfAssessmentSourceRows,
 } from "@flump/finance-engine";
 import type { TaxRecord } from "@flump/finance-engine";
-import { Home, Layers } from "@flump/icons/web";
-import { IconTile, PageSection } from "@repo/ui";
+import { Home } from "@flump/icons/web";
+import { IconTile, VisuallyHidden } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { SOURCE_ICON, SOURCE_OPTIONS } from "../../tax-labels";
 import TaxIncomeSectionCard from "../TaxIncomeSectionCard/TaxIncomeSectionCard";
@@ -17,6 +17,7 @@ import {
   btlSourceRow,
   footer,
   list,
+  root,
 } from "./TaxSourcesPanel.styles";
 
 interface BtlSourceAccount {
@@ -34,7 +35,7 @@ export interface TaxSourcesPanelProps {
 }
 
 /**
- * "Income sources": one list, a row per source that has records in the tax year (plus any
+ * The income sources: one list, a row per source that has records in the tax year (plus any
  * buy-to-let mortgage accounts so they surface automatically even before rental records are
  * added). Rental income is added from the heading's one "Add income" menu, never from the row.
  */
@@ -61,16 +62,17 @@ export const TaxSourcesPanel: FC<TaxSourcesPanelProps> = ({
   );
 
   return (
-    <PageSection
-      // The add menu sits under the list, not beside the heading: at phone width a header action
-      // squeezed the description to one letter a line (P25).
-      description="Your income in this tax year, by where it comes from."
-      domain="tax"
-      headingId="tax-sources-heading"
-      icon={Layers}
+    // No visible heading or intro (Marc, 20 Dec 2026, A10): the rows name their sources. The
+    // heading stays for assistive technology, so the list is still a named region.
+    <section
+      aria-labelledby="tax-sources-heading"
+      className={root()}
+      data-testid="tax-sources"
       id="tax-sources"
-      title="Income sources"
     >
+      <VisuallyHidden as="h2" id="tax-sources-heading">
+        Income sources
+      </VisuallyHidden>
       <ul className={list()}>
         {/* Non-PAYE sources first: they are what the page is for. */}
         {SELF_ASSESSMENT_SOURCE_ORDER.map((source) => (
@@ -103,6 +105,6 @@ export const TaxSourcesPanel: FC<TaxSourcesPanelProps> = ({
           {action}
         </div>
       ) : null}
-    </PageSection>
+    </section>
   );
 };

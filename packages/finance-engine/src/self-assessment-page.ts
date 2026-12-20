@@ -38,7 +38,7 @@ import {
 } from "./uk-self-assessment.js";
 import type { AllowanceComparison, PaymentsOnAccountReason } from "./uk-self-assessment.js";
 import { getLatestSupportedUkTaxYear, isSupportedUkTaxYear } from "./uk-tax-year-calendar.js";
-import { getUkTaxYearRules, scottishRatesRefusal } from "./uk-tax-year.js";
+import { getUkTaxYearRules, roundPence, scottishRatesRefusal } from "./uk-tax-year.js";
 
 // ---------------------------------------------------------------------------
 // Tax years
@@ -410,6 +410,58 @@ export function selfAssessmentPaymentDates(
     },
     paymentsOnAccountDue: payments.paymentsOnAccountDue,
     reason: payments.reason,
+  };
+}
+
+/** How the bill is paid: with two payments on account towards next year, or all at once. */
+export type SelfAssessmentPaymentPlanKind = "paymentsOnAccount" | "allAtOnce";
+
+export interface SelfAssessmentPaymentPlans {
+  /**
+   * The plan HMRC's rule expects (`calculateSelfAssessmentPayments`): payments on account when the
+   * bill is £1,000 or more and no more than 80% of the year's tax was taken at source.
+   */
+  expected: SelfAssessmentPaymentPlanKind;
+  /** Why the expected plan is the one expected. */
+  reason: PaymentsOnAccountReason;
+  /**
+   * The bill plus two payments on account towards next year, each half the bill: the bill and
+   * the first half on 31 January, the second half on 31 July.
+   */
+  paymentsOnAccount: {
+    january: { date: string; amount: number };
+    july: { date: string; amount: number };
+  };
+  /** The bill alone, on 31 January, with nothing paid towards next year. */
+  allAtOnce: { january: { date: string; amount: number } };
+}
+
+/**
+ * Both ways of paying the estimated bill, for a page that lets the person look at either, and
+ * which one the engine expects. The bill is rounded to the pound first, as on the hero. The
+ * dates and the expected plan come from `calculateSelfAssessmentPayments`; each payment on
+ * account is half the bill, to the penny. null when there is no bill or the year is not supported.
+ */
+export function selfAssessmentPaymentPlans(
+  annualSelfAssessmentTax: number,
+  taxYear: string,
+  taxDeductedAtSource?: number,
+): SelfAssessmentPaymentPlans | null {
+  const bill = Math.max(0, Math.round(annualSelfAssessmentTax));
+  if (bill <= 0 || !isSupportedUkTaxYear(taxYear)) {
+    return null;
+  }
+  const schedule = calculateSelfAssessmentPayments({ taxYear, bill, taxDeductedAtSource });
+  const half = roundPence(bill / 2);
+  const january = schedule.january.date;
+  return {
+    expected: schedule.paymentsOnAccountDue ? "paymentsOnAccount" : "allAtOnce",
+    reason: schedule.reason,
+    paymentsOnAccount: {
+      january: { date: january, amount: roundPence(bill + half) },
+      july: { date: january.replace("-01-31", "-07-31"), amount: half },
+    },
+    allAtOnce: { january: { date: january, amount: bill } },
   };
 }
 

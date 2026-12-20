@@ -4,21 +4,12 @@ import type {
   TaperNote,
   TaxCalculationResult,
 } from "@flump/finance-engine";
-import {
-  Button,
-  Card,
-  CurrencyInput,
-  controlProps,
-  FormField,
-  Money,
-  section24CarriedForward,
-} from "@repo/ui";
+import { Button, Card, CurrencyInput, Money, section24CarriedForward } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { NotSet } from "~/features/feedback/components/NotSet/NotSet";
 import { PaymentsOnAccountCard } from "../PaymentsOnAccountCard/PaymentsOnAccountCard";
 import {
   cardBody,
-  cardIntro,
   cardTitle,
   list,
   paramsAndBreakdown,
@@ -26,7 +17,6 @@ import {
   row,
   saveErrorText,
   saveRow,
-  shareLine,
   taperLine,
 } from "./TaxReservePanel.styles";
 
@@ -56,8 +46,8 @@ const ALLOWANCE_IGNORES_BROUGHT_FORWARD =
 export interface TaxReservePanelProps {
   taxYear: string;
   /**
-   * The worked estimate. Undefined while a fact it depends on is not set: then only "Your
-   * figures" shows, so the salary can be added here, and no workings from a stand-in £0.
+   * The worked estimate. Undefined while a fact it depends on is not set: then only the PAYE
+   * salary field shows, so the salary can be added here, and no workings from a stand-in £0.
    */
   result?: TaxCalculationResult;
   /** Total income in this estimate, before pension contributions and Gift Aid. */
@@ -65,23 +55,21 @@ export interface TaxReservePanelProps {
   /** Yearly salary, 0 when that is the saved figure, null when it is not known. */
   payeSalary: number | null;
   onPayeSalaryChange: (value: number | null) => void;
-  /**
-   * The share each rental property gives the rental records, read from Accounts (owner decision
-   * 6). Shown read-only under the rental line; the share is changed on Accounts only.
-   */
-  rentalShares?: ReadonlyArray<{ accountId: string; name: string; sharePercent: number }>;
   onSave: () => void;
   saving: boolean;
   /** Why the last save failed, shown by the Save details button; null or absent when it did not. */
   saveError?: string | null;
 }
 
+const SALARY_HEADING_ID = "tax-workings-paye-salary-heading";
+
 const Line: FC<{
   label: ReactNode;
   value: ReactNode;
   emphasis?: "none" | "subtotal" | "total";
-}> = ({ label, value, emphasis = "none" }) => (
-  <div className={row({ emphasis })}>
+  closesIncome?: boolean;
+}> = ({ label, value, emphasis = "none", closesIncome = false }) => (
+  <div className={row({ emphasis, closesIncome })} data-closes-income={closesIncome || undefined}>
     <dt>{label}</dt>
     <dd>{value}</dd>
   </div>
@@ -94,8 +82,6 @@ const pounds = new Intl.NumberFormat("en-GB", {
   maximumFractionDigits: 0,
 });
 
-const percent = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
-
 /** The Personal Allowance taper line (copy audit ruling 6); the engine says which applies. */
 const taperSentence = (note: TaperNote | null): string | null =>
   note === null
@@ -105,7 +91,7 @@ const taperSentence = (note: TaperNote | null): string | null =>
       : `Total income in this estimate is ${pounds.format(note.totalIncome)}. The Personal Allowance reduces above £100,000.`;
 
 /**
- * "How the estimate is worked out": the figures the estimate uses (editable, saved only on
+ * "How the estimate is worked out": the PAYE salary the estimate uses (editable, saved only on
  * "Save details"), the workings line by line, one quiet line about the Personal Allowance taper
  * when income is near it, and the payment dates. The Self Assessment page shows it in a dialog,
  * which names it, so the panel has no heading of its own.
@@ -116,7 +102,6 @@ export const TaxReservePanel: FC<TaxReservePanelProps> = ({
   totalIncome,
   payeSalary,
   onPayeSalaryChange,
-  rentalShares = [],
   onSave,
   saving,
   saveError = null,
@@ -130,23 +115,16 @@ export const TaxReservePanel: FC<TaxReservePanelProps> = ({
       <div className={paramsAndBreakdown()}>
         <Card grain="standard" padding="lg">
           <div className={cardBody()}>
-            <h3 className={cardTitle()}>Your figures</h3>
-            <p className={cardIntro()}>
-              Change these to see the estimate change. Nothing is saved until you select &quot;Save
-              details&quot;.
-            </p>
-            <FormField
-              label="Yearly salary before tax"
-              hint="The salary your employer pays through PAYE"
-            >
-              {(field) => (
-                <CurrencyInput
-                  {...controlProps(field)}
-                  value={payeSalary}
-                  onValueChange={onPayeSalaryChange}
-                />
-              )}
-            </FormField>
+            {/* The one figure typed here, named by its heading (Marc, 20 Dec 2026, A5). */}
+            <h3 className={cardTitle()} id={SALARY_HEADING_ID}>
+              PAYE salary before tax
+            </h3>
+            <CurrencyInput
+              aria-labelledby={SALARY_HEADING_ID}
+              id="tax-workings-paye-salary"
+              value={payeSalary}
+              onValueChange={onPayeSalaryChange}
+            />
             {saveError ? (
               <p className={saveErrorText()} role="alert">
                 {saveError}
@@ -174,6 +152,7 @@ export const TaxReservePanel: FC<TaxReservePanelProps> = ({
                 {workings.rows.map((line) => (
                   <Line
                     key={line.key}
+                    closesIncome={line.key === "totalIncome"}
                     emphasis={line.emphasis}
                     label={WORKING_LABEL[line.key]}
                     value={
@@ -194,12 +173,6 @@ export const TaxReservePanel: FC<TaxReservePanelProps> = ({
               ) : null}
               {/* The Class 4 annual maximum, and the Class 1 it assumes (engine sentence). */}
               {workings.class4Note ? <p className={taperLine()}>{workings.class4Note}</p> : null}
-              {/* The share each rental property gives, read from Accounts: never typed here. */}
-              {rentalShares.map((share) => (
-                <p className={shareLine()} key={share.accountId}>
-                  {`${share.name}. Your share: ${percent.format(share.sharePercent)}%, from Accounts`}
-                </p>
-              ))}
               {workings.allowanceIgnoresBroughtForward ? (
                 <p className={taperLine()}>{ALLOWANCE_IGNORES_BROUGHT_FORWARD}</p>
               ) : null}

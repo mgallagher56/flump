@@ -1,10 +1,14 @@
 import { cva } from "@repo/ui/styled-system/css";
 
+export const root = cva({
+  base: { display: "flex", flexDirection: "column", minWidth: 0 },
+});
+
 export const list = cva({
   base: { listStyle: "none", margin: 0, padding: 0 },
 });
 
-/** The add menu under the list: its own row, so the heading's description keeps the full width. */
+/** The add menu under the list, on its own row. */
 export const footer = cva({
   base: { display: "flex", justifyContent: "flex-start", paddingTop: "3", minWidth: 0 },
 });

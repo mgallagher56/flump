@@ -41,7 +41,6 @@ const meta: Meta<typeof TaxReservePanel> = {
     result: taxResultFixture,
     totalIncome: 60_000,
     payeSalary: 52_000,
-    rentalShares: [{ accountId: "p1", name: "Flat 2", sharePercent: 50 }],
     onPayeSalaryChange: fn(),
     onSave: fn(),
     saving: false,
@@ -51,9 +50,9 @@ const meta: Meta<typeof TaxReservePanel> = {
 export default meta;
 type Story = StoryObj<typeof TaxReservePanel>;
 
-const sharePlay: Story["play"] = async ({ canvasElement }) => {
+const salaryPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
-  await expect(canvas.getByText("Flat 2. Your share: 50%, from Accounts")).toBeTruthy();
+  await expect(canvas.getByRole("textbox", { name: "PAYE salary before tax" })).toBeTruthy();
   await expect(canvas.queryByRole("textbox", { name: /share/i })).toBeNull();
 };
 
@@ -61,7 +60,6 @@ const repaymentArgs = {
   result: repaymentResult,
   totalIncome: 16_000,
   payeSalary: 13_000,
-  rentalShares: [{ accountId: "p1", name: "Flat 2", sharePercent: 100 }],
 };
 
 const repaymentPlay: Story["play"] = async ({ canvasElement }) => {
@@ -71,13 +69,12 @@ const repaymentPlay: Story["play"] = async ({ canvasElement }) => {
       "The mortgage interest credit is more than the tax on your rent, so this estimate expects £30 of PAYE tax to be repaid.",
     ),
   ).toBeTruthy();
-  await expect(canvas.getByText("Flat 2. Your share: 100%, from Accounts")).toBeTruthy();
   await expect(canvas.getByText("Estimated tax bill").closest("div")?.textContent).toContain("£0");
 };
 
-export const Light: Story = { globals: { theme: "light" }, play: sharePlay };
+export const Light: Story = { globals: { theme: "light" }, play: salaryPlay };
 
-export const Dark: Story = { globals: { theme: "dark" }, play: sharePlay };
+export const Dark: Story = { globals: { theme: "dark" }, play: salaryPlay };
 
 export const RepaymentLight: Story = {
   args: repaymentArgs,

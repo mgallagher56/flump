@@ -19,7 +19,7 @@ describe("TaxHeadline", () => {
     );
     expect(container.querySelectorAll("[data-estimate-label]")).toHaveLength(1);
     expect(screen.getByText("Income outside PAYE")).toBeDefined();
-    expect(screen.getByText("Bill due")).toBeDefined();
+    expect(screen.getByText("2026/27 Self Assessment bill due")).toBeDefined();
     expect(screen.getByText("Income after expenses")).toBeDefined();
     expect(container.querySelectorAll("[data-kpi-value]").length).toBe(3);
     expect(screen.getByText("31 Jan 2028")).toBeDefined();
@@ -50,7 +50,6 @@ describe("TaxHeadline", () => {
       taxResultFixture.savingsInterestGross +
       taxResultFixture.dividendIncomeGross;
     expect(values[0]).toContain(`£${Math.round(income).toLocaleString("en-GB")}`);
-    expect(screen.getByText("Your income less the expenses you recorded")).toBeDefined();
   });
 
   it("reads rent at the person's share and leaves ISA interest out (SA-9)", () => {
@@ -122,20 +121,53 @@ describe("TaxHeadline", () => {
     expect(onAddExpense).toHaveBeenCalledTimes(1);
   });
 
-  it("says when the January payment includes a first payment on account", () => {
+  it("drops the strip's sub-lines and names the bill and its year on the due date card (A2, A3)", () => {
     const withPayments = {
       ...taxResultFixture,
       payments: { ...taxResultFixture.payments, paymentsOnAccountDue: true },
     };
-    const { rerender } = render(<TaxHeadline result={withPayments} taxYear="2026/27" />);
-    expect(screen.getByText("This year's bill and a first payment on account")).toBeDefined();
-    const without = {
-      ...taxResultFixture,
-      payments: { ...taxResultFixture.payments, paymentsOnAccountDue: false },
-    };
-    rerender(<TaxHeadline result={without} taxYear="2026/27" />);
-    expect(screen.queryByText("This year's bill and a first payment on account")).toBeNull();
-    expect(screen.getByText("Paid to HMRC")).toBeDefined();
+    const { container, rerender } = render(<TaxHeadline result={withPayments} taxYear="2026/27" />);
+    for (const removed of [
+      "Before expenses, this tax year",
+      "Your income less the expenses you recorded",
+      "This year's bill and a first payment on account",
+      "Paid to HMRC",
+    ]) {
+      expect(container.textContent).not.toContain(removed);
+    }
+    expect(screen.getByText("2026/27 Self Assessment bill due")).not.toBeNull();
+    rerender(<TaxHeadline result={taxResultFixture} taxYear="2025/26" />);
+    expect(screen.getByText("2025/26 Self Assessment bill due")).not.toBeNull();
+    // 2025/26 ends on 5 April 2026, so its bill is due on 31 January 2027.
+    expect(screen.getByText("31 Jan 2027")).not.toBeNull();
+  });
+
+  it("opens the workings from the bill's info button (A9)", () => {
+    const onOpenWorkings = vi.fn();
+    render(
+      <TaxHeadline onOpenWorkings={onOpenWorkings} result={taxResultFixture} taxYear="2026/27" />,
+    );
+    const billHero = screen.getByRole("group", { name: "Estimated bill" });
+    const info = screen.getByRole("button", { name: "How the estimate is worked out" });
+    expect(billHero.contains(info)).toBe(true);
+    fireEvent.click(info);
+    expect(onOpenWorkings).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers the workings beside the prompt while the estimate is unknown", () => {
+    const onOpenWorkings = vi.fn();
+    render(
+      <TaxHeadline
+        onOpenWorkings={onOpenWorkings}
+        result={undefined}
+        taxYear="2026/27"
+        unknownAction={<a href="/app/profile">Add your salary</a>}
+        unknownPrompt="Add your salary to see the estimate."
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Add your salary" })).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "How the estimate is worked out" }));
+    expect(onOpenWorkings).toHaveBeenCalledTimes(1);
   });
 
   it("says when the engine used an allowance in place of recorded costs, from its flags only", () => {
@@ -164,8 +196,6 @@ describe("TaxHeadline", () => {
       .closest("[data-kpi-eyebrow]")?.parentElement;
     expect(afterCard?.textContent).not.toContain("allowance");
     expect(screen.queryByText("Income Tax and National Insurance on this income")).toBeNull();
-    // The after-costs card keeps its own subtext.
-    expect(screen.getByText("Your income less the expenses you recorded")).toBeDefined();
   });
 
   it("keeps the bill's default sub-line when no allowance was used", () => {
