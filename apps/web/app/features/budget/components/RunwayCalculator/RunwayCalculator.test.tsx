@@ -266,10 +266,10 @@ describe("RunwayCalculator", () => {
     expect(screen.getByRole("switch", { name: "Salary" })).toBeDefined();
   });
 
-  it("labels the calculator as an illustration that is not saved", () => {
+  it("labels the calculator as an estimate zone, with no badge", () => {
     render(<RunwayCalculator accountDetails={[]} accounts={mockAccounts} entries={mockEntries} />);
     expect(screen.getByRole("region", { name: "Estimate a change" })).toBeDefined();
-    expect(screen.getByText("Illustration, not saved")).toBeDefined();
+    expect(screen.queryByText("Illustration, not saved")).toBeNull();
     // The page's one notice sits in the zone footer, and no hero is drawn in the zone.
     expect(document.querySelectorAll('[data-notice="projection"]')).toHaveLength(1);
     expect(document.querySelector('[data-tone="hero"]')).toBeNull();

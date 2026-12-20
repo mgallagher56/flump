@@ -65,7 +65,8 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("region", { name: "Estimate a change" })).toBeInTheDocument();
-    await expect(canvas.getByText("Illustration, not saved")).toBeInTheDocument();
+    // No "Illustration, not saved" badge (owner, 20 December 2026).
+    await expect(canvas.queryByText("Illustration, not saved")).toBeNull();
     // Nothing differs from the saved figures yet, so there is no Reset (E16 round 3).
     await expect(canvas.queryByRole("button", { name: SCENARIO_RESET_LABEL })).toBeNull();
     // The footer holds "Update your details" and the page's single notice.
@@ -343,9 +344,8 @@ const WithResultBlock = () => {
 const resultPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   const zone = canvas.getByTestId("scenario-zone");
-  // E17 5A: exactly one result card in a zone, and the badge still says it is not saved.
+  // E17 5A: exactly one result card in a zone.
   await expect(within(zone).getAllByRole("group", { name: /Breathing room/ })).toHaveLength(1);
-  await expect(canvas.getByText("Illustration, not saved")).toBeVisible();
   await expect(canvas.getByTestId("scenario-zone-result")).toHaveTextContent("About 1.5 months");
 };
 

@@ -200,7 +200,7 @@ Every number on a screen uses tabular numerals and UK formatting (`Intl.NumberFo
 This is where finance copy most often misleads. Rules:
 
 1. **Say "estimate" for anything we computed about the future or about tax.** "Estimate" is the one approved word. Not "forecast" in a headline, not "projection" as a label on a figure, never "will". ("Projection" is fine in running text and in the name `ProjectionNotice`.)
-2. **"Illustration"** is the one word for a what-if result in a `ScenarioZone`. "Illustration, not saved."
+2. **"Illustration"** is the one word for a what-if result in a `ScenarioZone`. The zone carries no "Illustration, not saved" badge (owner, 20 December 2026).
 3. **Saved figures are stated flat.** "You owe £8,420." No "estimate" on a number the person entered.
 4. **State the assumption beside the result**, in one line, with at most 2 figures: "Assumes 5% growth a year and contributions of £200 a month." The person can change every assumption we state.
 5. **Prefer a range to a hedge word.** "Between £180,000 and £260,000" tells the reader more than "could be around £220,000", and research finds a numeric range costs little trust while vague hedges are read inconsistently. Do not stack hedges ("may potentially").
@@ -232,17 +232,17 @@ This is where finance copy most often misleads. Rules:
 
 **Saved and scenario zones** (unchanged from the scenario spec, `docs/design/e15/scenario-zone.md`):
 
-| Element               | Approved copy                                                               | Never                                  |
-| --------------------- | --------------------------------------------------------------------------- | -------------------------------------- |
-| Saved zone heading    | "Your mortgage", "Your pension" (plain, domain named)                       | "Settings", "Inputs"                   |
-| Saved zone state line | "Saved" plus the last-updated date, then an "Edit" button                   | "Synced", "Applied"                    |
-| Scenario zone heading | "Estimate a change" on every page (owner, 9 Dec 2026)                       | "Sandbox", "Simulator", "Playground"   |
-| Scenario badge        | "Illustration, not saved" (icon plus text)                                  | "Draft", "Preview"                     |
-| Basis line            | "Starting from your figures: £182,400 at 4.5%, 22 years left"               | A basis built from scenario values     |
-| Reset button          | "Reset to saved figures"                                                    | "Reset", "Clear"                       |
-| Footer link           | "Update your details" (opens the edit form with the saved values)           | "Apply to my details", "Save scenario" |
-| Cross-tool buttons    | "Try this in your savings forecast", "Model this in the pension forecaster" | "Apply", "Apply to ..."                |
-| Announcements         | Prefix "Illustration:" ("Illustration: interest saved £3,800")              | Unprefixed outcome announcements       |
+| Element               | Approved copy                                                                          | Never                                  |
+| --------------------- | -------------------------------------------------------------------------------------- | -------------------------------------- |
+| Saved zone heading    | "Your mortgage", "Your pension" (plain, domain named)                                  | "Settings", "Inputs"                   |
+| Saved zone state line | "Saved" plus the last-updated date, then an "Edit" button                              | "Synced", "Applied"                    |
+| Scenario zone heading | "Estimate a change" on every page (owner, 9 Dec 2026)                                  | "Sandbox", "Simulator", "Playground"   |
+| Scenario badge        | None on web (owner, 20 December 2026); the phone still shows "Illustration, not saved" | "Draft", "Preview"                     |
+| Basis line            | "Starting from your figures: £182,400 at 4.5%, 22 years left"                          | A basis built from scenario values     |
+| Reset button          | "Reset to saved figures"                                                               | "Reset", "Clear"                       |
+| Footer link           | "Update your details" (opens the edit form with the saved values)                      | "Apply to my details", "Save scenario" |
+| Cross-tool buttons    | "Try this in your savings forecast", "Model this in the pension forecaster"            | "Apply", "Apply to ..."                |
+| Announcements         | Prefix "Illustration:" ("Illustration: interest saved £3,800")                         | Unprefixed outcome announcements       |
 
 ### 5.2 Page introductions
 

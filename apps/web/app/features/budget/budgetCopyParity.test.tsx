@@ -13,7 +13,6 @@ import {
   PROJECTION_NOTICE_MORE_LABEL,
   PROJECTION_NOTICE_TEXT,
   SCENARIO_ANNOUNCEMENT_PREFIX,
-  SCENARIO_BADGE_TEXT,
   SCENARIO_HIDE_LABEL,
   SCENARIO_RESET_LABEL,
 } from "@repo/ui";
@@ -252,7 +251,6 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
 
   it("the what-if zone, its notice and the debt help line", async () => {
     const m = await load();
-    expect(m.SCENARIO.badge).toBe(SCENARIO_BADGE_TEXT);
     expect(m.SCENARIO.reset).toBe(SCENARIO_RESET_LABEL);
     expect(m.SCENARIO.announcementPrefix).toBe(SCENARIO_ANNOUNCEMENT_PREFIX);
     expect(m.SCENARIO.hide).toBe(SCENARIO_HIDE_LABEL);

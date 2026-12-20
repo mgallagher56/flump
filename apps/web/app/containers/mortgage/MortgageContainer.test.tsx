@@ -485,7 +485,7 @@ describe("<MortgageContainer />", () => {
       const { container, getByRole } = customRender(<MortgageContainer />);
       openZone();
       expect(getByRole("region", { name: "Estimate a change" })).toBeDefined();
-      expect(screen.getByText("Illustration, not saved")).toBeDefined();
+      expect(screen.queryByText("Illustration, not saved")).toBeNull();
       expect(getByRole("tablist", { name: "Mortgage change tools" })).toBeDefined();
       expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
         "Overpay",

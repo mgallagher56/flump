@@ -1,4 +1,4 @@
-import { CircleDashed, RotateCcw } from "@flump/icons/web";
+import { RotateCcw } from "@flump/icons/web";
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import type { FC, ReactNode } from "react";
@@ -7,11 +7,9 @@ import { Button } from "../../primitives/Button/Button";
 import { Heading } from "../../primitives/Heading/Heading";
 import { Icon } from "../../primitives/Icon/Icon";
 import { LiveRegion } from "../../primitives/LiveRegion/LiveRegion";
-import { StatusBadge } from "../../primitives/StatusBadge/StatusBadge";
 import { ProjectionNotice } from "../ProjectionNotice/ProjectionNotice";
 import { scenarioZone } from "./ScenarioZone.styles";
 
-export const SCENARIO_BADGE_TEXT = "Illustration, not saved";
 export const SCENARIO_RESET_LABEL = "Reset to saved figures";
 export const SCENARIO_ANNOUNCEMENT_PREFIX = "Illustration:";
 export const SCENARIO_SHOW_LABEL = "Show estimate";
@@ -218,9 +216,6 @@ export const ScenarioZone: FC<ScenarioZoneProps> = ({
           >
             {title}
           </Heading>
-          <StatusBadge variant="neutral" icon={<Icon icon={CircleDashed} size="sm" />}>
-            {SCENARIO_BADGE_TEXT}
-          </StatusBadge>
         </div>
         {intro ? (
           <p className={slots.intro} data-testid="scenario-zone-intro">

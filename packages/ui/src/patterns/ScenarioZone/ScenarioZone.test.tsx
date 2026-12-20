@@ -3,7 +3,6 @@ import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { domAs } from "../../testing";
 import {
-  SCENARIO_BADGE_TEXT,
   SCENARIO_HIDE_LABEL,
   SCENARIO_RESET_LABEL,
   SCENARIO_SHOW_LABEL,
@@ -49,7 +48,6 @@ describe("ScenarioZone", () => {
       </ScenarioZone>,
     );
     expect(screen.getByRole("region", { name: "Try it" })).toBeTruthy();
-    expect(screen.getByText(SCENARIO_BADGE_TEXT)).toBeTruthy();
     expect(screen.getByText(/Starting from your figures/)).toBeTruthy();
     expect(screen.getByTestId("projection-notice")).toBeTruthy();
   });
@@ -193,10 +191,11 @@ describe("ScenarioZone", () => {
     expect(screen.queryByTestId("scenario-zone-split")).toBeNull();
   });
 
-  it("keeps the badge inline with the title", () => {
+  it("carries no 'Illustration, not saved' badge (owner, 20 December 2026)", () => {
     render(<ScenarioZone>x</ScenarioZone>);
     const title = screen.getByTestId("scenario-zone-title");
-    expect(title.parentElement?.textContent).toContain(SCENARIO_BADGE_TEXT);
+    expect(title.parentElement?.textContent).toBe("Estimate a change");
+    expect(screen.queryByText("Illustration, not saved")).toBeNull();
   });
 
   it("calls onReset when Reset is pressed", () => {
@@ -295,7 +294,6 @@ describe("ScenarioZone", () => {
     it("starts closed with its title, badge, summary and a labelled disclosure button", () => {
       render(zone());
       expect(screen.getByRole("heading", { name: "Estimate a change" })).toBeTruthy();
-      expect(screen.getByText(SCENARIO_BADGE_TEXT)).toBeTruthy();
       expect(screen.getByTestId("scenario-zone-summary").textContent).toBe(
         "Starting from your pot of £50,000.",
       );

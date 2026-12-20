@@ -111,7 +111,7 @@ export const ScenarioZone: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const zone = (await canvas.findAllByRole("region", { name: "Estimate a change" }))[0];
-    await expect(within(zone).getByText("Illustration, not saved")).toBeDefined();
+    await expect(within(zone).queryByText("Illustration, not saved")).toBeNull();
     // The zone starts closed below the saved figures.
     await userEvent.click(
       within(zone).getByRole("button", { name: "Show estimate: change your contribution" }),
