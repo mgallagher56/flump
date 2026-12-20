@@ -306,7 +306,8 @@ export const TermsPage: FC = () => (
       <ul className={versionHistory()}>
         <li>
           Version 0.3, 20 December 2026, applying from 3 January 2027: adds Flump Plus, the paid
-          plan, and removes the line that Flump takes no payment details.
+          plan. The free plan now has limits on invoices and receipts, and the AI connection becomes
+          part of Flump Plus. Removes the line that Flump takes no payment details.
         </li>
         <li>
           Version 0.2, 11 December 2026, applying from 25 December 2026: the AI connection can
