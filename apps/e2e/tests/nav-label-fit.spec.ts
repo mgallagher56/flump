@@ -6,7 +6,7 @@ import { waitForHydration } from "../support/page";
 
 /**
  * "Debt and borrowing" (owner ruling 2026-11-15) fits the navigation without truncation or
- * wrapping: the desktop top bar at 1024 and 1280 wide, the tablet menu at 768 and the phone drawer
+ * wrapping: the desktop top bar at 1024, 1280 and 1344 wide (1344 is where the wide controls start), the tablet menu at 768 and the phone drawer
  * at 320 wide. Every top bar link has at least 12px each side of its text (owner report
  * 2026-11-18), and "Home" is a nav item at every width (owner ruling). Below 1024 the menu is the
  * only one: no inline links beside it (owner, 18 Dec 2026).
@@ -82,7 +82,7 @@ const visibleHrefs = (scope: Locator) =>
 test.describe("the Debt and borrowing nav label fits", () => {
   test.use({ storageState: AUTH_STATE });
 
-  for (const width of [1024, 1280]) {
+  for (const width of [1024, 1280, 1344]) {
     test(`top bar at ${width} wide: one line, not cut off, inside the header`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/app/debt");
@@ -143,7 +143,7 @@ test.describe("the Debt and borrowing nav label fits", () => {
     });
   }
 
-  for (const width of [1024, 1280]) {
+  for (const width of [1024, 1280, 1344]) {
     test(`top bar at ${width} wide: Home is a nav item and every link has room inside its fill`, async ({
       page,
     }) => {
@@ -356,7 +356,7 @@ test.describe("marketing top bar", () => {
       await expectNoPageOverflow(page);
     });
   }
-  for (const width of [1024, 1280]) {
+  for (const width of [1024, 1280, 1344]) {
     test(`at ${width} wide every link has room inside its fill and the bar fits`, async ({
       page,
     }) => {

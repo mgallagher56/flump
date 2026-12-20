@@ -1,7 +1,7 @@
 import { cva } from "@repo/ui/styled-system/css";
 
 /**
- * The theme switch swaps at the shared navRoomy condition (1280px), never a raw breakpoint: from
+ * The theme switch swaps at the shared navRoomy condition (1344px), never a raw breakpoint: from
  * navWide to navRoomy every group is inline, so the one 44px button leaves them room.
  */
 export const compactOnly = cva({ base: { _navRoomy: { display: "none" } } });
