@@ -11,7 +11,7 @@ import {
 } from "@repo/ui";
 import type { SelectOption } from "@repo/ui";
 import { useEffect, useState } from "react";
-import type { ChangeEvent, FC } from "react";
+import type { ChangeEvent, FC, ReactNode } from "react";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import { dayField } from "./CheckInDaySetting.styles";
 
@@ -42,14 +42,19 @@ export interface CheckInDaySettingProps {
   checkInDay: number | null;
   /** Saves the change through the profile update. Rejects when the save fails. */
   onSave: (update: CheckInDayUpdate) => Promise<void>;
+  /**
+   * Shown under the day in the same card: the reminder email switch, only while the server can
+   * send reminders.
+   */
+  reminder?: ReactNode;
 }
 
 /**
  * Which day of the month the monthly check-in falls on (UX Batch E). Saves as soon as it changes,
- * like the net worth choices, and goes back if the save fails. No reminders: the day only sets
- * when the check-in is shown and the "Next check-in" date.
+ * like the net worth choices, and goes back if the save fails. The day sets when the check-in is
+ * shown, the "Next check-in" date and, for those who turn them on, the reminder email's day.
  */
-export const CheckInDaySetting: FC<CheckInDaySettingProps> = ({ checkInDay, onSave }) => {
+export const CheckInDaySetting: FC<CheckInDaySettingProps> = ({ checkInDay, onSave, reminder }) => {
   const toast = useOptionalToast()?.toast;
   const [value, setValue] = useState(checkInDay ?? 1);
   const [saving, setSaving] = useState(false);
@@ -111,6 +116,7 @@ export const CheckInDaySetting: FC<CheckInDaySettingProps> = ({ checkInDay, onSa
             {error}
           </p>
         ) : null}
+        {reminder}
       </Card>
     </PageSection>
   );

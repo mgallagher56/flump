@@ -7,13 +7,14 @@ import {
   nonceContext,
   sentryConnectOrigin,
 } from "./csp.server";
-import { csrfRejection, isSameOriginRequest } from "./csrf.server";
+import { csrfRejection, isOneClickUnsubscribe, isSameOriginRequest } from "./csrf.server";
 import { applyCachePolicy, applySecurityHeaders } from "./headers.server";
 import { applyRefreshedCookies } from "./session-cookies.server";
 
 /**
  * Root server middleware (E20-N1, `future.v8_middleware`). Runs for every document, `.data` and
- * resource-route request: rejects cross-origin unsafe requests with 403, then stamps the
+ * resource-route request: rejects cross-origin unsafe requests with 403 (except the reminder
+ * email's RFC 8058 one-click unsubscribe, `isOneClickUnsubscribe`), then stamps the
  * security headers on whatever response comes back (including the 403) and `Cache-Control:
  * no-store` (see `applyCachePolicy`). A session refreshed by a loader
  * or action has its `Set-Cookie` appended here once (E20-N2).
@@ -27,7 +28,7 @@ export const securityMiddleware: MiddlewareFunction<Response> = async (
   { request, context },
   next,
 ) => {
-  if (!isSameOriginRequest(request)) {
+  if (!isSameOriginRequest(request) && !isOneClickUnsubscribe(request)) {
     return applySecurityHeaders(csrfRejection());
   }
   const nonce = generateNonce();

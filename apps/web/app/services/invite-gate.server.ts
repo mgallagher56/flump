@@ -11,7 +11,8 @@ import { throwRouteError } from "./route-error.server";
 
 /**
  * Paths the gate never checks: signing in and out, invite links (an uninvited person must reach
- * them to join), the erased-account page, and resource routes that answer for themselves (the
+ * them to join), the erased-account page, the reminder email's unsubscribe page (turning emails
+ * off must always work, signed in or not), and resource routes that answer for themselves (the
  * `/api` proxy passes the backend's own 403 on).
  */
 const UNGATED = [
@@ -21,6 +22,7 @@ const UNGATED = [
   /^\/signup\/?$/i,
   /^\/invite(\/|$)/,
   /^\/account-deleted\/?$/,
+  /^\/email\/unsubscribe\/?$/,
   /^\/account\/export\/?$/,
   /^\/api(\/|$)/,
   /^\/healthz\/?$/,

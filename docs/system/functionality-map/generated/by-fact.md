@@ -445,6 +445,8 @@
 | `check-in-done`                   | `web.dashboard.check-in-row`                                      | web/dashboard                        | `/`                            |
 | `check-in-done`                   | `web.history.check-in-sheet`                                      | web/history                          | `/app/accounts/history`        |
 | `check-in-done`                   | `web.history.hero`                                                | web/history                          | `/app/accounts/history`        |
+| `check-in-reminder-consent`       | `web.email-unsubscribe.unsubscribe-notice`                        | web/email-unsubscribe                | `/email/unsubscribe`           |
+| `check-in-reminder-consent`       | `web.settings.check-in-reminder`                                  | web/settings                         | `/app/settings`                |
 | `custom-budget-categories`        | `mobile.mobile-budget.category-list`                              | mobile/mobile-budget                 | `/budget`                      |
 | `custom-budget-categories`        | `mobile.mobile-budget.editor`                                     | mobile/mobile-budget                 | `/budget`                      |
 | `custom-budget-categories`        | `mobile.mobile-budget.entry-form`                                 | mobile/mobile-budget                 | `/budget`                      |

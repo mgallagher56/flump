@@ -21,6 +21,14 @@ const ok = () =>
   Promise.resolve(new Response("<html></html>", { headers: { "Content-Type": "text/html" } }));
 const APP = "https://app.flump.test";
 
+/** A mail provider's RFC 8058 one-click POST: a form body and no Origin header. */
+const oneClick = (path: string) =>
+  new Request(`${APP}${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: "List-Unsubscribe=One-Click",
+  });
+
 const proxied = () =>
   Promise.resolve(new Response("{}", { headers: { "Cache-Control": "no-store" } }));
 
@@ -147,6 +155,14 @@ describe("securityMiddleware", () => {
   it("rejects a POST with neither Origin nor Sec-Fetch-Site", async () => {
     const res = await run(new Request(`${APP}/logout`, { method: "POST" }), ok);
     expect(res.status).toBe(403);
+  });
+
+  it("passes a mail provider's RFC 8058 one-click unsubscribe POST, with no Origin, to its page only", async () => {
+    const next = vi.fn(ok);
+    expect((await run(oneClick("/email/unsubscribe?token=abc"), next)).status).toBe(200);
+    expect(next).toHaveBeenCalledOnce();
+    expect((await run(oneClick("/logout?token=abc"), ok)).status).toBe(403);
+    expect((await run(oneClick("/email/unsubscribe"), ok)).status).toBe(403);
   });
 });
 

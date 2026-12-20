@@ -44,3 +44,29 @@ export function isSameOriginRequest(request: Request): boolean {
 export function csrfRejection(): Response {
   return new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });
 }
+
+/** The reminder email's unsubscribe page, the one path a cross-site POST may reach. */
+const ONE_CLICK_UNSUBSCRIBE_PATH = "/email/unsubscribe";
+
+/**
+ * An RFC 8058 one-click unsubscribe: the POST a mail provider's servers send to the URL in a
+ * reminder email's `List-Unsubscribe` header, with `List-Unsubscribe=One-Click` as a form body and
+ * no Origin, Sec-Fetch-Site, cookie or CSRF token. Let through the origin check only for that exact
+ * path, with a token in the query and a form body. Safe because the route's action can do one
+ * thing, turn reminder emails off for whoever holds the token, uses no session, and the token is a
+ * 32-byte secret only the email carries: a forged request needs the secret and can only stop
+ * emails. `.data` requests and every other path stay checked.
+ */
+export function isOneClickUnsubscribe(request: Request): boolean {
+  if (request.method.toUpperCase() !== "POST") {
+    return false;
+  }
+  const url = new URL(request.url);
+  if (url.pathname !== ONE_CLICK_UNSUBSCRIBE_PATH || !url.searchParams.get("token")) {
+    return false;
+  }
+  const type = request.headers.get("content-type")?.toLowerCase() ?? "";
+  return (
+    type.startsWith("application/x-www-form-urlencoded") || type.startsWith("multipart/form-data")
+  );
+}
