@@ -532,6 +532,24 @@ describe("NetWorthTrendBars", () => {
       expect(bar(container, "2026-10")?.getAttribute("opacity")).toBe("0.6");
     });
 
+    it("marks the selected month with its own dot, so it never looks like the latest at rest (H9)", () => {
+      const { container } = render(<NetWorthTrendBars trend={three()} />);
+      const dots = () => [...container.querySelectorAll("[data-selected-dot]")];
+      // At rest no month is selected: the latest bar is solid and nothing carries the dot.
+      expect(dots()).toHaveLength(0);
+      fireEvent.pointerOver(hit(container, "2026-09"), { pointerType: "mouse" });
+      expect(dots().map((d) => d.getAttribute("data-selected-dot"))).toEqual(["2026-09"]);
+      // The latest month stays as it is at rest, and carries no dot: the two now differ.
+      expect(container.querySelector('[data-selected-dot="2026-11"]')).toBeNull();
+      // The dot sits above its bar's top, clear of it.
+      const top = Number(bar(container, "2026-09")?.getAttribute("y"));
+      const dot = dots()[0];
+      expect(Number(dot?.getAttribute("cy")) + Number(dot?.getAttribute("r"))).toBeLessThan(top);
+      // Selecting the latest month marks it too, unlike its resting look.
+      fireEvent.pointerOver(hit(container, "2026-11"), { pointerType: "mouse" });
+      expect(dots().map((d) => d.getAttribute("data-selected-dot"))).toEqual(["2026-11"]);
+    });
+
     it("keeps a tapped bar's figure after the finger lifts, until a tap elsewhere", () => {
       const { container } = render(
         <div>

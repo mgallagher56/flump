@@ -22,6 +22,9 @@ const PLOT_HEIGHT = BASE - TOP;
 const BAR_WIDTH = 18;
 const BAR_RADIUS = 7;
 const GAP_DOT_RADIUS = 2.5;
+/** The selected month's marker: a dot this far above its bar's top, so it never touches the bar. */
+const SELECTED_DOT_RADIUS = 3;
+const SELECTED_DOT_GAP = 3.5;
 const ZERO_STROKE = 1.5;
 
 /**
@@ -290,6 +293,19 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
                   y={y}
                 />
               )}
+              {/* The selected month has its own mark, a dot above the bar in the figure's ink,
+                  so it never looks like the current month at rest in either theme (Marc, 20 Dec
+                  2026, H9). Colour alone could not do it: the two inks are close in dark mode. */}
+              {isActive ? (
+                <circle
+                  className={slots.selected}
+                  cx={round2(cx)}
+                  cy={round2((h === 0 ? zeroY : y) - SELECTED_DOT_GAP - SELECTED_DOT_RADIUS)}
+                  data-selected-dot={bar.month}
+                  fill="currentColor"
+                  r={SELECTED_DOT_RADIUS}
+                />
+              ) : null}
               {bar.month === focusedMonth ? (
                 <rect
                   className={slots.ring}
