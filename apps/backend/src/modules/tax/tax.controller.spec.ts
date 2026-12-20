@@ -126,6 +126,7 @@ describe("TaxController", () => {
       notes: null,
       receiptFilename: null,
       receiptMimeType: null,
+      receiptDriveFileId: null,
       accountId: null,
       hasReceipt: false,
     });
@@ -726,6 +727,7 @@ describe("TaxController receipt validation (E20-N14)", () => {
         body,
         "application/pdf",
         "a.pdf",
+        "1AbC-dEf_GhIjKlMnOpQrStUvWxYz0123",
         undefined,
         res as never,
       );
@@ -733,6 +735,7 @@ describe("TaxController receipt validation (E20-N14)", () => {
         body,
         contentType: "application/pdf",
         filenameHeader: "a.pdf",
+        driveFileIdHeader: "1AbC-dEf_GhIjKlMnOpQrStUvWxYz0123",
         expected: undefined,
       });
       expect(answer).toMatchObject({ hasReceipt: true, receiptFilename: "a.pdf" });

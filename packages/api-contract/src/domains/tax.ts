@@ -50,6 +50,19 @@ export const RECEIPT_ALLOWANCE_BYTES = 250 * MIB;
  */
 export const RECEIPT_FILENAME_HEADER = "X-Receipt-Filename";
 
+/**
+ * `PUT tax-records/:id/receipt` sends this header when the person picked the file from their
+ * Google Drive: the Drive file id, so the record can link back to the original. The upload is
+ * still the file's own bytes, checked like any other. Without it the receipt has no Drive link.
+ */
+export const RECEIPT_DRIVE_FILE_ID_HEADER = "X-Receipt-Drive-File-Id";
+
+/**
+ * A Google Drive file id: letters, digits, `-` and `_`. Drive ids are about 33 characters today;
+ * the range leaves room without letting a header carry anything else (a URL, a path, a script).
+ */
+export const DRIVE_FILE_ID_PATTERN = /^[\w-]{10,128}$/;
+
 /** Error codes of a refused receipt upload (with `unsupported_media_type` for a refused type). */
 export const RECEIPT_ERROR_CODES = {
   /** Over `receiptMaxBytes` for its type. */
@@ -282,6 +295,11 @@ export const TaxRecordDto = z.strictObject({
   notes: z.string().nullable(),
   receiptFilename: z.string().nullable(),
   receiptMimeType: z.enum(RECEIPT_MIME_TYPES).nullable(),
+  /**
+   * The Google Drive file the receipt was copied from, or null (uploaded from the device, or no
+   * receipt). Only a link back: the receipt itself is Flump's own copy. Null from an older backend.
+   */
+  receiptDriveFileId: z.string().regex(DRIVE_FILE_ID_PATTERN).nullable().default(null),
   /** The account the record describes, or null (slice 7). */
   accountId: Uuid.nullable(),
   hasReceipt: z.boolean(),

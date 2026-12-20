@@ -23080,6 +23080,18 @@
                       "notes": {
                         "type": ["string", "null"]
                       },
+                      "receiptDriveFileId": {
+                        "anyOf": [
+                          {
+                            "pattern": "^[\\w-]{10,128}$",
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null
+                      },
                       "receiptFilename": {
                         "type": ["string", "null"]
                       },
@@ -23123,6 +23135,7 @@
                       "notes",
                       "receiptFilename",
                       "receiptMimeType",
+                      "receiptDriveFileId",
                       "accountId",
                       "hasReceipt",
                       "createdAt",
@@ -23375,6 +23388,18 @@
                     "notes": {
                       "type": ["string", "null"]
                     },
+                    "receiptDriveFileId": {
+                      "anyOf": [
+                        {
+                          "pattern": "^[\\w-]{10,128}$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "receiptFilename": {
                       "type": ["string", "null"]
                     },
@@ -23418,6 +23443,7 @@
                     "notes",
                     "receiptFilename",
                     "receiptMimeType",
+                    "receiptDriveFileId",
                     "accountId",
                     "hasReceipt",
                     "createdAt",
@@ -23731,6 +23757,18 @@
                       "notes": {
                         "type": ["string", "null"]
                       },
+                      "receiptDriveFileId": {
+                        "anyOf": [
+                          {
+                            "pattern": "^[\\w-]{10,128}$",
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null
+                      },
                       "receiptFilename": {
                         "type": ["string", "null"]
                       },
@@ -23774,6 +23812,7 @@
                       "notes",
                       "receiptFilename",
                       "receiptMimeType",
+                      "receiptDriveFileId",
                       "accountId",
                       "hasReceipt",
                       "createdAt",
@@ -24073,6 +24112,18 @@
                     "notes": {
                       "type": ["string", "null"]
                     },
+                    "receiptDriveFileId": {
+                      "anyOf": [
+                        {
+                          "pattern": "^[\\w-]{10,128}$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "receiptFilename": {
                       "type": ["string", "null"]
                     },
@@ -24116,6 +24167,7 @@
                     "notes",
                     "receiptFilename",
                     "receiptMimeType",
+                    "receiptDriveFileId",
                     "accountId",
                     "hasReceipt",
                     "createdAt",
@@ -24382,6 +24434,18 @@
                     "notes": {
                       "type": ["string", "null"]
                     },
+                    "receiptDriveFileId": {
+                      "anyOf": [
+                        {
+                          "pattern": "^[\\w-]{10,128}$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "receiptFilename": {
                       "type": ["string", "null"]
                     },
@@ -24425,6 +24489,7 @@
                     "notes",
                     "receiptFilename",
                     "receiptMimeType",
+                    "receiptDriveFileId",
                     "accountId",
                     "hasReceipt",
                     "createdAt",
@@ -24759,6 +24824,18 @@
                     "notes": {
                       "type": ["string", "null"]
                     },
+                    "receiptDriveFileId": {
+                      "anyOf": [
+                        {
+                          "pattern": "^[\\w-]{10,128}$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "receiptFilename": {
                       "type": ["string", "null"]
                     },
@@ -24802,6 +24879,7 @@
                     "notes",
                     "receiptFilename",
                     "receiptMimeType",
+                    "receiptDriveFileId",
                     "accountId",
                     "hasReceipt",
                     "createdAt",
@@ -30371,6 +30449,18 @@
                               "notes": {
                                 "type": ["string", "null"]
                               },
+                              "receiptDriveFileId": {
+                                "anyOf": [
+                                  {
+                                    "pattern": "^[\\w-]{10,128}$",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "default": null
+                              },
                               "receiptFilename": {
                                 "type": ["string", "null"]
                               },
@@ -30419,6 +30509,7 @@
                               "notes",
                               "receiptFilename",
                               "receiptMimeType",
+                              "receiptDriveFileId",
                               "accountId",
                               "hasReceipt",
                               "createdAt",

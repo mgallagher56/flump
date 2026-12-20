@@ -820,6 +820,11 @@ export const AccountExportTaxRecord = z.strictObject({
   receiptMimeType: NullableText,
   receiptData: NullableText,
   /**
+   * The Google Drive file the receipt was copied from, or null. Optional for exports from before
+   * it.
+   */
+  receiptDriveFileId: NullableText.optional(),
+  /**
    * The account the record describes (an id in this export's accounts), or null (slice 7).
    * Optional for exports from before it.
    */

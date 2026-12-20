@@ -411,6 +411,57 @@ describe("TaxService.uploadReceipt", () => {
     expect(h.row.receiptFilename).toBe("receipt.jpg");
   });
 
+  describe("Google Drive link", () => {
+    const DRIVE_ID = "1AbC-dEf_GhIjKlMnOpQrStUvWxYz0123";
+
+    it("saves the Drive file id sent with a file picked from Drive", async () => {
+      const h = harness();
+      await h.service.uploadReceipt("u1", RECORD_ID, {
+        ...upload(PDF, "application/pdf"),
+        driveFileIdHeader: DRIVE_ID,
+      });
+      expect(h.row.receiptDriveFileId).toBe(DRIVE_ID);
+      expect(h.row.receiptKey).toBe(h.reservedKey());
+    });
+
+    it("clears an earlier Drive link when a file from the device replaces the receipt", async () => {
+      const h = harness();
+      h.row.receiptDriveFileId = DRIVE_ID;
+      await h.service.uploadReceipt("u1", RECORD_ID, upload(PDF, "application/pdf"));
+      expect(h.row.receiptDriveFileId).toBeNull();
+    });
+
+    it("takes an id on the shortest and longest edge", async () => {
+      for (const id of ["a".repeat(10), "b".repeat(128)]) {
+        const h = harness();
+        await h.service.uploadReceipt("u1", RECORD_ID, {
+          ...upload(PDF, "application/pdf"),
+          driveFileIdHeader: id,
+        });
+        expect(h.row.receiptDriveFileId).toBe(id);
+      }
+    });
+
+    it.each([
+      ["too short", "a".repeat(9)],
+      ["too long", "b".repeat(129)],
+      ["a URL", "https://drive.google.com/file/d/1AbCdEfGhIj/view"],
+      ["a path", "../../receipts/abcdefghij"],
+      ["markup", '"><img src=x onerror=alert(1)>'],
+      ["a repeated header", [DRIVE_ID, DRIVE_ID]],
+    ])("refuses %s as a Drive id before any write", async (_, header) => {
+      const h = harness();
+      await expect(
+        h.service.uploadReceipt("u1", RECORD_ID, {
+          ...upload(PDF, "application/pdf"),
+          driveFileIdHeader: header,
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(h.store.objects.size).toBe(0);
+      expect(h.sql).toEqual([]);
+    });
+  });
+
   it("refuses a wrong type, an empty file, bytes of another type and a bad name before any write", async () => {
     const h = harness();
     await expect(
@@ -1051,6 +1102,7 @@ describe("TaxService refuses a receipt inside the JSON body", () => {
         receiptSize: 10,
         receiptFilename: "a.pdf",
         receiptMimeType: "application/pdf",
+        receiptDriveFileId: "1AbC-dEf_GhIjKlMnOpQrStUvWxYz0123",
       },
     ]);
     const service = new TaxService(records as never, noAccounts(), ...receiptStoreDeps());
@@ -1060,6 +1112,7 @@ describe("TaxService refuses a receipt inside the JSON body", () => {
       receiptSize: null,
       receiptFilename: null,
       receiptMimeType: null,
+      receiptDriveFileId: null,
       receiptData: null,
     });
   });

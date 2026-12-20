@@ -1,4 +1,5 @@
 import {
+  Check,
   Column,
   CreateDateColumn,
   Entity,
@@ -24,6 +25,12 @@ import { numericTransformer } from "./numeric.transformer";
 @Index("IDX_tax_records_user_receipt_attached_at", ["userId", "receiptAttachedAt"], {
   where: `"receipt_attached_at" IS NOT NULL`,
 })
+// A Drive link only on a row that holds a receipt file, and only a Drive id's own characters, since
+// the web app puts it into a drive.google.com link (TaxRecordReceiptDriveFileId1797800100000).
+@Check(
+  "CHK_tax_records_receipt_drive_file_id",
+  `"receipt_drive_file_id" IS NULL OR ("receipt_drive_file_id" ~ '^[A-Za-z0-9_-]{10,128}$' AND "receipt_key" IS NOT NULL)`,
+)
 @Entity("tax_records")
 export class TaxRecord {
   @PrimaryGeneratedColumn("uuid")
@@ -86,6 +93,14 @@ export class TaxRecord {
   /** The receipt file's size in bytes (before encryption), for the per-person allowance. */
   @Column({ name: "receipt_size", type: "integer", nullable: true, select: false })
   receiptSize: number | null;
+
+  /**
+   * The Google Drive file id the receipt was copied from, when the person picked it in Drive
+   * (`X-Receipt-Drive-File-Id` on the upload): only a link back to the original, which may later
+   * move or go. Set and cleared with the receipt, so it never outlives the file Flump keeps.
+   */
+  @Column({ name: "receipt_drive_file_id", type: "varchar", length: 128, nullable: true })
+  receiptDriveFileId: string | null;
 
   /** When the first receipt was attached to this record (UTC), for the per-tax-year limit. */
   @Column({ name: "receipt_attached_at", type: "timestamptz", nullable: true, select: false })
