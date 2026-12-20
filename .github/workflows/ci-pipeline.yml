@@ -190,7 +190,7 @@ jobs:
           turboToken: ${{ env.TURBO_TOKEN }}
 
       - name: ⚡ Run vitest with coverage floors
-        run: bunx turbo run test:coverage ${{ matrix.filter }}
+        run: bunx turbo run test:coverage --concurrency=2 ${{ matrix.filter }}
 
       - name: "Report Coverage"
         if: always() && matrix.name == 'web'

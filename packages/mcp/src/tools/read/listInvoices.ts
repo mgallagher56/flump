@@ -5,7 +5,7 @@ import { effectiveAnonymize } from "../../auth/scopes.js";
 import { defineFlumpTool } from "../../define-tool.js";
 import { shortId, shortIdKey } from "../../short-ids.js";
 import { MAX_INVOICE_ROWS } from "../../types.js";
-import { round2, sanitiseText, withinBudget } from "./common.js";
+import { round2, sanitiseText } from "./common.js";
 
 const STATUSES = ["draft", "issued", "paid", "void"] as const;
 
@@ -70,24 +70,34 @@ export const listInvoices = defineFlumpTool({
       ...(input.status !== undefined && { status: input.status }),
       limit: MAX_INVOICE_ROWS,
     });
-    const all = page.invoices.slice(0, MAX_INVOICE_ROWS).map((i) => ({
-      id: shortId(key, "inv", i.id),
-      version: etagFor(i.updatedAt),
-      invoiceNumber: sanitiseText(i.invoiceNumber),
-      status: i.status,
-      issueDate: String(i.issueDate).slice(0, 10),
-      dueDate: String(i.dueDate).slice(0, 10),
-      paidDate: i.paidDate === null ? null : String(i.paidDate).slice(0, 10),
-      lineCount: i.lineCount,
-      subtotalGbp: round2(Number(i.subtotal) || 0),
-      vatRatePct: i.vatRatePct,
-      vatAmountGbp: round2(Number(i.vatAmount) || 0),
-      totalGbp: round2(Number(i.total) || 0),
-      workLogIds: i.workLogEntryIds.map((id) => shortId(key, "wl", id)),
-      // Free text the user typed: never shown to an anonymised token.
-      ...(!anonymise && { clientName: sanitiseText(i.clientName) }),
-    }));
-    const rows = withinBudget(all, ROW_CHAR_BUDGET);
+    // Rows are built in order and building stops at the budget: each row costs one HMAC per work
+    // log entry (up to 200 a draft), and the rows past the budget are never returned.
+    const rows: Array<z.infer<typeof result>["rows"][number]> = [];
+    let used = 2; // The array's brackets.
+    for (const i of page.invoices.slice(0, MAX_INVOICE_ROWS)) {
+      const row = {
+        id: shortId(key, "inv", i.id),
+        version: etagFor(i.updatedAt),
+        invoiceNumber: sanitiseText(i.invoiceNumber),
+        status: i.status,
+        issueDate: String(i.issueDate).slice(0, 10),
+        dueDate: String(i.dueDate).slice(0, 10),
+        paidDate: i.paidDate === null ? null : String(i.paidDate).slice(0, 10),
+        lineCount: i.lineCount,
+        subtotalGbp: round2(Number(i.subtotal) || 0),
+        vatRatePct: i.vatRatePct,
+        vatAmountGbp: round2(Number(i.vatAmount) || 0),
+        totalGbp: round2(Number(i.total) || 0),
+        workLogIds: i.workLogEntryIds.map((id) => shortId(key, "wl", id)),
+        // Free text the user typed: never shown to an anonymised token.
+        ...(!anonymise && { clientName: sanitiseText(i.clientName) }),
+      };
+      used += JSON.stringify(row).length + (rows.length === 0 ? 0 : 1);
+      if (used > ROW_CHAR_BUDGET) {
+        break;
+      }
+      rows.push(row);
+    }
     return {
       result: {
         rows,
