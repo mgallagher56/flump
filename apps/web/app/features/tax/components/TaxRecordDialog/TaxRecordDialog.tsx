@@ -20,7 +20,7 @@ import {
   Select,
   TextInput,
 } from "@repo/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ChangeEvent, FC, FormEvent } from "react";
 import { prepareReceiptFile, RECEIPT_ACCEPT, RECEIPT_HINT } from "~/containers/tax/receipt-file";
 import { oneOf, optionValue } from "~/utils/optionValue";
@@ -114,6 +114,7 @@ const NAME_FIELD_ID = "tax-record-name";
 const RECEIPT_UPLOAD_ID = "tax-receipt-upload";
 const RECEIPT_REMOVE_ID = "tax-receipt-remove";
 const RECEIPT_ERROR_ID = "tax-receipt-error";
+const RECEIPT_DRIVE_ID = "tax-receipt-drive";
 
 type Errors = Partial<Record<"name" | "amount" | "date" | "receipt" | "category", string>>;
 
@@ -166,7 +167,8 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   const [choosingFromDrive, setChoosingFromDrive] = useState(false);
   // The Picker is on screen: the dialog steps aside, since a modal dialog keeps the focus and the
   // pointer to itself and the Picker is a window of Google's drawn outside it. The draft is kept
-  // here, so the dialog comes back as it was, with the chosen file.
+  // here, so the dialog comes back as it was, with the chosen file. It comes back when the copy
+  // starts, or with the outcome of a pick that copied nothing.
   const [pickerOpen, setPickerOpen] = useState(false);
   const busy = pending || preparingReceipt;
   // Set by "Add and start another": when the next blank record arrives, Name takes the focus.
@@ -175,6 +177,12 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   const receiptPick = useRef(0);
   // Where focus goes once the receipt part has redrawn: "Remove receipt" or "Upload a file".
   const receiptFocus = useRef<"remove" | "upload" | null>(null);
+  // Set when a Drive pick ends with no file (cancelled or failed): focus goes back to "Choose
+  // from Google Drive", where the receipt's error is read out with it.
+  const focusDriveNext = useRef(false);
+  // What had focus when the dialog opened, kept through the Picker's hide and show, so closing
+  // the dialog still returns focus there (the dialog's own record of it starts again on each show).
+  const opener = useRef<HTMLElement | null>(null);
 
   // Reset when the dialog is reopened for a different record.
   if (initial !== lastInitial) {
@@ -270,9 +278,9 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
     setChoosingFromDrive(true);
     const result = await chooseDriveReceipt(driveReceipts, {
       onPickerOpen: () => setPickerOpen(true),
-      onPickerClose: () => setPickerOpen(false),
       onCopying: () => {
         if (pick === receiptPick.current) {
+          setPickerOpen(false);
           setPreparingReceipt(true);
         }
       },
@@ -280,6 +288,8 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
     if (pick !== receiptPick.current) {
       return;
     }
+    // Shown again in the same render that enables "Choose from Google Drive", so it can take focus.
+    focusDriveNext.current = result.kind !== "picked";
     setPickerOpen(false);
     setChoosingFromDrive(false);
     if (result.kind === "cancelled") {
@@ -317,6 +327,29 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
       document.getElementById(target === "remove" ? RECEIPT_REMOVE_ID : RECEIPT_UPLOAD_ID)?.focus();
     }
   }, [draft.receiptFilename]);
+
+  // A Drive pick that ended with no file while the dialog stayed up (Google's sign-in window, or a
+  // failed copy): "Choose from Google Drive" is enabled again, so focus returns to it. When the
+  // dialog is shown again instead, `initialFocus` below does this as it opens.
+  useEffect(() => {
+    if (!focusDriveNext.current || pickerOpen || choosingFromDrive || preparingReceipt) {
+      return;
+    }
+    const button = document.getElementById(RECEIPT_DRIVE_ID);
+    if (button) {
+      focusDriveNext.current = false;
+      button.focus();
+    }
+  }, [pickerOpen, choosingFromDrive, preparingReceipt]);
+
+  // Read as the dialog opens, before it moves focus inside. The Picker's hide and show leaves
+  // `open` as it is, so it is not read again then; nor on close, when the dialog still needs it.
+  useLayoutEffect(() => {
+    if (open) {
+      const active = document.activeElement;
+      opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    }
+  }, [open]);
 
   /** The draft to save, or null (with the errors shown) when it is not complete. */
   const checked = (): TaxRecordDraft | null => {
@@ -380,6 +413,14 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
     <Dialog
       open={open && !pickerOpen}
       onOpenChange={onOpenChange}
+      initialFocus={() => {
+        if (!focusDriveNext.current) {
+          return null;
+        }
+        focusDriveNext.current = false;
+        return document.getElementById(RECEIPT_DRIVE_ID);
+      }}
+      returnFocusTo={() => opener.current}
       size="md"
       title={mode === "edit" ? RECORD_FORM.editTitle : RECORD_FORM.addTitle}
       description={RECORD_FORM.description}
@@ -597,6 +638,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
                   aria-describedby={receiptDescribedBy}
                   className={uploadLabel()}
                   disabled={preparingReceipt || choosingFromDrive}
+                  id={RECEIPT_DRIVE_ID}
                   type="button"
                   onClick={() => void onChooseFromDrive()}
                 >

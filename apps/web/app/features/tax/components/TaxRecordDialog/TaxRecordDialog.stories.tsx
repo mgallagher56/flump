@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { AppBottomBar } from "~/components/navigation/AppBottomBar/AppBottomBar";
+import { DRIVE_POPUP_CLOSED_ERROR } from "../../googleDrivePicker";
+import type { GooglePickerData, GoogleNamespace } from "../../googleDrivePicker";
 import { TaxRecordDialog } from "./TaxRecordDialog";
 import type { TaxRecordDraft } from "./TaxRecordDialog";
 
@@ -142,4 +144,126 @@ export const ChooseFromDriveDark: Story = {
   args: driveArgs,
   globals: { theme: "dark" },
   play: drivePlay,
+};
+
+/** A Drive file id of the shape Google gives, built at run time. */
+const SAMPLE_DRIVE_ID = ["1AbC", "dEfG", "hIjK", "lMnO", "pQrS", "tUvW", "xYz0", "12_-"].join("");
+
+/**
+ * Stands in for Google's scripts so a story never reaches Google: the sign-in window either
+ * closes before access is given, or gives a token and the Picker picks a PDF at once, whose copy
+ * never finishes. Returns the clean-up Storybook runs after the story.
+ */
+const fakeGoogle = (outcome: "copying" | "closed") => () => {
+  const realFetch = window.fetch;
+  const google: GoogleNamespace = {
+    accounts: {
+      oauth2: {
+        initTokenClient: (config) => ({
+          requestAccessToken: () => {
+            if (outcome === "closed") {
+              config.error_callback?.({ type: "popup_closed" });
+            } else {
+              config.callback({ access_token: "sample" });
+            }
+          },
+        }),
+        hasGrantedAllScopes: () => true,
+      },
+    },
+    picker: {
+      ViewId: { DOCS: "all" },
+      Action: { PICKED: "picked", CANCEL: "cancel" },
+      DocsView: class {
+        setMimeTypes() {
+          return this;
+        }
+      },
+      PickerBuilder: class {
+        callback: (data: GooglePickerData) => void = () => undefined;
+        addView() {
+          return this;
+        }
+        setOAuthToken() {
+          return this;
+        }
+        setDeveloperKey() {
+          return this;
+        }
+        setAppId() {
+          return this;
+        }
+        setCallback(cb: (data: GooglePickerData) => void) {
+          this.callback = cb;
+          return this;
+        }
+        build() {
+          const cb = this.callback;
+          const doc = { id: SAMPLE_DRIVE_ID, name: "boiler.pdf", mimeType: "application/pdf" };
+          return { setVisible: () => cb({ action: "picked", docs: [doc] }) };
+        }
+      },
+    },
+  };
+  window.google = google;
+  window.gapi = { load: () => undefined };
+  // The copy from Drive waits for ever, so the story holds on "Getting the file ready".
+  window.fetch = (input, init) =>
+    String(input).startsWith("https://www.googleapis.com/")
+      ? new Promise<Response>(() => {
+          // Never settles.
+        })
+      : realFetch(input, init);
+  return () => {
+    delete window.google;
+    delete window.gapi;
+    window.fetch = realFetch;
+  };
+};
+
+/** A file chosen in Drive is being copied in: the receipt controls wait and say so. */
+const driveBusyPlay: Story["play"] = async () => {
+  const scope = within(within(document.body).getByRole("dialog"));
+  await userEvent.click(scope.getByRole("button", { name: "Choose from Google Drive" }));
+  const back = within(await within(document.body).findByRole("dialog"));
+  await expect(await back.findByText("Getting the file ready.")).toBeVisible();
+  await expect(back.getByRole("button", { name: "Choose from Google Drive" })).toBeDisabled();
+  await expect(back.getByLabelText("Upload a file")).toBeDisabled();
+};
+
+export const ChooseFromDriveBusy: Story = {
+  args: driveArgs,
+  beforeEach: fakeGoogle("copying"),
+  globals: { theme: "light" },
+  play: driveBusyPlay,
+};
+
+export const ChooseFromDriveBusyDark: Story = {
+  args: driveArgs,
+  beforeEach: fakeGoogle("copying"),
+  globals: { theme: "dark" },
+  play: driveBusyPlay,
+};
+
+/** Google's window closed before access was given: the receipt's error says why. */
+const driveErrorPlay: Story["play"] = async () => {
+  const scope = within(within(document.body).getByRole("dialog"));
+  const button = scope.getByRole("button", { name: "Choose from Google Drive" });
+  await userEvent.click(button);
+  await expect((await scope.findByRole("alert")).textContent).toBe(DRIVE_POPUP_CLOSED_ERROR);
+  await waitFor(() => expect(button).toHaveFocus());
+};
+
+export const ChooseFromDriveError: Story = {
+  args: driveArgs,
+  beforeEach: fakeGoogle("closed"),
+  globals: { theme: "light" },
+  play: driveErrorPlay,
+};
+
+export const ChooseFromDriveErrorDark: Story = {
+  args: driveArgs,
+  beforeEach: fakeGoogle("closed"),
+  globals: { theme: "dark" },
+  play: driveErrorPlay,
 };

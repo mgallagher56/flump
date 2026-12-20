@@ -24,16 +24,24 @@ export const isDriveFileId = (value: string | null | undefined): value is string
   typeof value === "string" && DRIVE_FILE_ID_PATTERN.test(value);
 
 /**
+ * Whether the `driveReceipts` rollout flag is known to be on. Flags that could not be read (null)
+ * count as off, unlike pages: the backend has no gate of its own for a Drive file id, so this area
+ * ships dark until the flag is read as on. The web app's Self Assessment action refuses a posted
+ * Drive file id by the same test (`taxActions.server.ts`), so the server never forwards one while
+ * the flag is off.
+ */
+export const isDriveReceiptsOn = (features: RolloutFeatures): boolean =>
+  features?.includes("driveReceipts") === true;
+
+/**
  * The Drive config to offer "Choose from Google Drive" with, or null to leave it out. It shows only
- * while the `driveReceipts` rollout flag is known to be on. Flags that could not be read (null)
- * count as off here, unlike pages: nothing on the server refuses a Drive pick while the flag is off,
- * so an area that ships dark must not appear on a guess.
+ * while the `driveReceipts` rollout flag is known to be on (`isDriveReceiptsOn`).
  */
 export function driveReceiptsFor(
   features: RolloutFeatures,
   config: DriveReceiptsConfig | null | undefined,
 ): DriveReceiptsConfig | null {
-  if (!config || features === null || !features.includes("driveReceipts")) {
+  if (!config || !isDriveReceiptsOn(features)) {
     return null;
   }
   return config;

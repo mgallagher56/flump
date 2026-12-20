@@ -16,8 +16,29 @@ export const RECEIPT_HINT = RECEIPT.hint;
 export const RECEIPT_TYPE_ERROR = RECEIPT.typeError;
 export const RECEIPT_NAME_ERROR = RECEIPT.nameError;
 export const RECEIPT_PDF_SIZE_ERROR = RECEIPT.pdfSizeError;
+export const RECEIPT_IMAGE_SOURCE_SIZE_ERROR = RECEIPT.imageSourceSizeError;
 export const RECEIPT_IMAGE_READ_ERROR = RECEIPT.imageReadError;
 export const RECEIPT_IMAGE_SIZE_ERROR = RECEIPT.imageSizeError;
+
+/**
+ * The largest image a receipt is copied from before it is shrunk, for a file the browser has to
+ * read into memory first (a Google Drive pick). An image is shrunk to under
+ * `RECEIPT_MAX_IMAGE_BYTES` in the browser, so the backend's limit does not bound the original,
+ * and a file from the device is opened where it lies with no cap of its own. 40 MiB holds the
+ * largest JPEG a phone camera takes (a 200 MP photo is about 30 MB) and a full-page PNG scan,
+ * while keeping a mistaken pick, such as a huge PNG export, from filling the tab's memory.
+ */
+const RECEIPT_MAX_IMAGE_SOURCE_BYTES = 41_943_040;
+
+/**
+ * The most bytes of a receipt of this type the browser reads before preparing it, and the
+ * refusal over that: the backend's limit for a PDF, which is sent as it is, and
+ * `RECEIPT_MAX_IMAGE_SOURCE_BYTES` for an image, which is shrunk first.
+ */
+export const receiptSourceLimit = (type: string): { maxBytes: number; error: string } =>
+  type === "application/pdf"
+    ? { maxBytes: RECEIPT_MAX_PDF_BYTES, error: RECEIPT_PDF_SIZE_ERROR }
+    : { maxBytes: RECEIPT_MAX_IMAGE_SOURCE_BYTES, error: RECEIPT_IMAGE_SOURCE_SIZE_ERROR };
 
 /** An opened image, the right way up (its orientation tag applied). */
 export interface OpenedReceiptImage {

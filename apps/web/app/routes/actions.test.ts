@@ -12,6 +12,14 @@ vi.mock("~/utils/auth.server", () => ({
   requireAccessToken: ({ accessToken }: { accessToken?: string }) => accessToken,
 }));
 
+// The rollout flags as the server reads them (`services/root-features.server.ts`, tested there).
+const loadRootFeatures =
+  vi.fn<(accessToken: string, signal?: AbortSignal) => Promise<ReadonlyArray<string> | null>>();
+vi.mock("~/services/root-features.server", () => ({
+  loadRootFeatures: (accessToken: string, signal?: AbortSignal) =>
+    loadRootFeatures(accessToken, signal),
+}));
+
 import { RouterContextProvider } from "react-router";
 import { apiConfig } from "~/config.server";
 import {
@@ -502,6 +510,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
   getAuthSession.mockResolvedValue({ user: { id: "u1" }, accessToken: "tok" });
+  loadRootFeatures.mockResolvedValue(["selfAssessment", "driveReceipts"]);
 });
 
 describe.each(cases)("$route action, intent $intent", (c) => {
@@ -1104,6 +1113,41 @@ describe("tax action, a receipt copied from Google Drive", () => {
       error: "We could not read the Google Drive file. Nothing was saved. Try again.",
     });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("tax action, a Drive file id while the driveReceipts flag is off", () => {
+  it.each([
+    ["off", ["selfAssessment"]],
+    ["unread", null],
+  ])("refuses the id with the flag %s, before anything is saved", async (_case, features) => {
+    loadRootFeatures.mockResolvedValue(features);
+    for (const intent of ["create-transaction", "update-transaction"]) {
+      const fetchMock = backendMock();
+      globalThis.fetch = fetchMock;
+      const res = await taxAction(
+        postMultipart({ intent, id: "t1", name: "Boiler", receiptDriveFileId: DRIVE_ID }, PDF()),
+      );
+      expect(res.init?.status).toBe(400);
+      expect(res.data).toEqual({
+        success: false,
+        error: "We could not read the Google Drive file. Nothing was saved. Try again.",
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+    expect(loadRootFeatures).toHaveBeenCalledWith("tok", expect.any(AbortSignal));
+  });
+
+  it("reads no flags and saves a plain upload with the flag off", async () => {
+    loadRootFeatures.mockResolvedValue(["selfAssessment"]);
+    const fetchMock = backendMock();
+    globalThis.fetch = fetchMock;
+    const res = await taxAction(
+      postMultipart({ intent: "create-transaction", name: "Boiler" }, PDF()),
+    );
+    expect(res.data).toEqual({ success: true });
+    expect(callsOf(fetchMock).at(-1)?.method).toBe("PUT");
+    expect(loadRootFeatures).not.toHaveBeenCalled();
   });
 });
 

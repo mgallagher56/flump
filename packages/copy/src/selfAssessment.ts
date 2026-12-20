@@ -613,6 +613,7 @@ export const RECEIPT = {
   typeError: "Use a PNG, JPEG, WebP or PDF file.",
   nameError: "Use a file with a name of 255 characters or fewer.",
   pdfSizeError: "This PDF is larger than 4 MB. Use a smaller file.",
+  imageSourceSizeError: "This image is larger than 40 MB. Use a smaller file.",
   imageReadError: "We could not open this image. Try another file.",
   imageSizeError: "We could not make this image small enough. Try another file.",
   preparing: "Getting the file ready.",
