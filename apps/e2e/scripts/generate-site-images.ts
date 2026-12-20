@@ -11,6 +11,7 @@
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
+import { TAGLINE } from "@flump/copy/brand";
 import { chromium } from "@playwright/test";
 import { dark } from "../../../packages/tokens/src/native.generated";
 
@@ -33,7 +34,6 @@ const font = (name: string) =>
     "font/woff2",
   );
 
-const TAGLINE = "Finance without the fog";
 const BLURB = "A UK planner for your monthly picture, housing costs, debts and pension.";
 
 const shareImage = `
