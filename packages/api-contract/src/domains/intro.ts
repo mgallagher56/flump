@@ -227,7 +227,7 @@ export const PAGE_HELP_COPY: Readonly<Record<PageHelpKey, PageHelpCopy>> = {
     ],
   },
   pay: {
-    heading: "How Pay works",
+    heading: "How Income works",
     points: [
       "See your take-home pay after tax, National Insurance, pension and student loan",
       "Try an increase or decrease to see how your take-home pay would change",
