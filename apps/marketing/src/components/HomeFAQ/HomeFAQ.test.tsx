@@ -185,14 +185,13 @@ describe("HomeFAQ with no JavaScript", () => {
   });
 });
 
-describe("HomeFAQ pricing and AI answers", () => {
-  const answer = (faqs: ReturnType<typeof homeFaqs>, id: string) => {
-    const { container } = render(
-      <MemoryRouter>{faqs.find((faq) => faq.id === id)?.a}</MemoryRouter>,
-    );
-    return container.textContent;
-  };
+/** One answer's text, rendered on its own. */
+function answer(faqs: ReturnType<typeof homeFaqs>, id: string) {
+  const { container } = render(<MemoryRouter>{faqs.find((faq) => faq.id === id)?.a}</MemoryRouter>);
+  return container.textContent;
+}
 
+describe("HomeFAQ pricing and AI answers", () => {
   it("names no price and says how testers get Connect AI until Flump Plus is open", () => {
     const faqs = homeFaqs({ plusOpen: false, connectAiOpen: true });
     expect(answer(faqs, "pricing")).toBe(
