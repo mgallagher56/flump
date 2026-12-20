@@ -67,23 +67,17 @@ describe("retirement MCP tools read the saved plan", () => {
 
   it("with no plan saved (retirementPlan null) get_retirement_picture returns null figures and the missing list", async () => {
     h = await connectTestClient({ ...saver, retirementPlan: null }, { token: FULL });
-    for (const tool of ["get_retirement_picture"] as const) {
-      const e = await callResult(getRetirementPictureResult, h, tool, {});
-      expect(e.result.estimatedYearlyIncomeGbp, tool).toBeNull();
-      expect(e.result.incomeFromStatePensionAgeGbp, tool).toBeNull();
-      expect(e.result.retirementAge, tool).toBeNull();
-      expect(e.result.planToAge, tool).toBeNull();
-      expect(e.result.currentAge, tool).toBe(60);
-      expect(
-        e.missing.map((m) => m.field),
-        tool,
-      ).toEqual(expect.arrayContaining(["retirementAge", "planToAge"]));
-      expect(
-        e.missing.map((m) => m.field),
-        tool,
-      ).not.toContain("birthYear");
-      expect(collectToolOutputViolations(e), tool).toEqual([]);
-    }
+    const e = await callResult(getRetirementPictureResult, h, "get_retirement_picture", {});
+    expect(e.result.estimatedYearlyIncomeGbp).toBeNull();
+    expect(e.result.incomeFromStatePensionAgeGbp).toBeNull();
+    expect(e.result.retirementAge).toBeNull();
+    expect(e.result.planToAge).toBeNull();
+    expect(e.result.currentAge).toBe(60);
+    expect(e.missing.map((m) => m.field)).toEqual(
+      expect.arrayContaining(["retirementAge", "planToAge"]),
+    );
+    expect(e.missing.map((m) => m.field)).not.toContain("birthYear");
+    expect(collectToolOutputViolations(e)).toEqual([]);
   });
 
   it("get_retirement_picture uses the saved plan: income before and from State Pension age", async () => {

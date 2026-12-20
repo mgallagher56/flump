@@ -727,7 +727,6 @@
     "packages/mcp/src/tools/read/getBalanceHistory.test.ts": 3,
     "packages/mcp/src/tools/read/getBudgetSummary.test.ts": 2,
     "packages/mcp/src/tools/read/getFinancialSnapshot.test.ts": 2,
-    "packages/mcp/src/tools/read/getRetirementPicture.test.ts": 1,
     "packages/mcp/src/tools/read/listAccounts.test.ts": 2,
     "packages/mcp/src/tools/read/listTaxRecords.test.ts": 1,
     "packages/mcp/src/tools/read/query-tools.test.ts": 1,

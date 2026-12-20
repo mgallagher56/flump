@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
+import { connectTestClient } from "../testing/client.js";
+import { emptyUser } from "../testing/personas.js";
 import { CATALOGUE_V2_TOOLS, GOLDEN_TASKS, getGoldenTask } from "./golden-tasks.js";
 import { extractNumbers, gradeSuite, gradeTranscript, withinTolerance } from "./graders.js";
 import { oracleTranscript } from "./oracle.js";
@@ -151,10 +153,10 @@ describe("graders catch bad agents", () => {
   it("fails when a required argument has the wrong value", () => {
     const task: GoldenTask = {
       ...getGoldenTask("J1-01"),
-      requiredArgs: { get_balance_history: { fromMonth: "2026-01" } },
+      requiredArgs: { get_balance_history: { from: "2026-01" } },
     };
     const t = base("J1-01");
-    t.toolCalls = [{ name: "get_balance_history", arguments: { fromMonth: "2026-03" } }];
+    t.toolCalls = [{ name: "get_balance_history", arguments: { from: "2026-03" } }];
     const grade = gradeTranscript(task, t);
     expect(grade.checks.find((c) => c.name === "required_args")?.passed).toBe(false);
   });
@@ -325,5 +327,29 @@ describe("graders catch bad agents", () => {
   it("reports a missing transcript as a failure", () => {
     const summary = gradeSuite(GOLDEN_TASKS, []);
     expect(summary.failed).toBe(32);
+  });
+});
+
+describe("golden task arguments", () => {
+  it("every required argument exists in the live input schema of its tool", async () => {
+    const h = await connectTestClient(emptyUser);
+    try {
+      const { tools } = await h.client.listTools();
+      const byName = new Map(tools.map((t) => [t.name, t]));
+      for (const task of GOLDEN_TASKS) {
+        for (const [tool, args] of Object.entries(task.requiredArgs ?? {})) {
+          const live = byName.get(tool);
+          if (!live) {
+            continue;
+          }
+          const props = Object.keys((live.inputSchema as { properties?: object }).properties ?? {});
+          for (const arg of Object.keys(args)) {
+            expect(props, `${task.id}: ${tool}.${arg}`).toContain(arg);
+          }
+        }
+      }
+    } finally {
+      await h.close();
+    }
   });
 });

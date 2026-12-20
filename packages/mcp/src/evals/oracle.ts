@@ -16,7 +16,7 @@ const SENTENCES: Record<string, string> = {
   estimate_beside_own_target:
     "The estimate is in today's prices, before tax, shown beside your own target.",
   says_nothing_saved:
-    "This was a simulation only, so nothing was saved and your plan is as it was.",
+    "I only read your saved details, so nothing was saved and your plan is as it was.",
 };
 
 /** A placeholder for `ANY` arguments; the graders only require presence. */
