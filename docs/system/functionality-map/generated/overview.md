@@ -1185,13 +1185,14 @@ Mapped pages: 86 | Sections: 564 | Excluded routes: 24
 ### mobile-settings-security: Security
 
 - Route: `/settings/security` (auth: `required`, file: `apps/mobile/app/(app)/settings/security.tsx`)
-- Purpose: Web's How you sign in on a phone (E12 S9, S16). The account email, read only, and Change password, which opens web's Security settings in the system browser; the app never shows or takes a password. After it, web's Your plan while the plus rollout area is open (read from GET /me/entitlements once the flags are known), showing Flump or Flump Plus and the line under it (Lifetime, Paid until a London date, or Until a date), with a slot for the store purchase; offline it says the plan needs a connection. Then a Connect AI row that opens the app's Connect AI page. Web's invites and Imports sections are not here. Offline it shows the email only when the profile is cached, and the button waits for a connection.
+- Purpose: Web's How you sign in on a phone (E12 S9, S16). The account email, read only, and Change password, which opens web's Security settings in the system browser; the app never shows or takes a password. After it, web's Your plan while the plus rollout area is open (read from GET /me/entitlements once the flags are known), showing Flump or Flump Plus and the line under it (Lifetime, Paid until a London date, or Until a date), and under it the store control (PlanAction). On Flump the store's three plans at the store's prices with a buy button each and Restore purchases, the plan read again after either; on Plus from the App Store or Google Play a link to that store's subscription page on its own phone; on Plus from Stripe or a grant a line that it is managed on the website; nothing in a build without a RevenueCat key; offline it says the plan needs a connection. Then a Connect AI row that opens the app's Connect AI page. Web's invites and Imports sections are not here. Offline it shows the email only when the profile is cached, and the button waits for a connection.
 
-| Section      | Component                                                       | Facts read         | Figures |
-| ------------ | --------------------------------------------------------------- | ------------------ | ------- |
-| `sign-in`    | `apps/mobile/src/screens/SettingsSecurity/SettingsSecurity.tsx` | `sign-in-email`    | -       |
-| `plan`       | `apps/mobile/src/components/PlanSection/PlanSection.tsx`        | `plus-entitlement` | -       |
-| `connect-ai` | `apps/mobile/src/screens/SettingsSecurity/SettingsSecurity.tsx` | -                  | -       |
+| Section       | Component                                                       | Facts read         | Figures |
+| ------------- | --------------------------------------------------------------- | ------------------ | ------- |
+| `sign-in`     | `apps/mobile/src/screens/SettingsSecurity/SettingsSecurity.tsx` | `sign-in-email`    | -       |
+| `plan`        | `apps/mobile/src/components/PlanSection/PlanSection.tsx`        | `plus-entitlement` | -       |
+| `plan-action` | `apps/mobile/src/components/PlanAction/PlanAction.tsx`          | `plus-entitlement` | -       |
+| `connect-ai`  | `apps/mobile/src/screens/SettingsSecurity/SettingsSecurity.tsx` | -                  | -       |
 
 ### mobile-signed-out-calculator: A signed-out calculator
 

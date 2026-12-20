@@ -1,0 +1,289 @@
+import type { EntitlementsResponse } from "@flump/api-contract";
+import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { Linking } from "react-native";
+import { useEntitlements } from "../../data/entitlements";
+import { fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import type { FakeRoute } from "../../data/fakeApi";
+import { queryKeys } from "../../data/queryKeys";
+import type { PlusPurchases, PurchaseOutcome } from "../../features/plus/plusPurchases";
+import { usePlusPurchaseWith } from "../../features/plus/usePlusPurchase";
+import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { PlanAction, STORE_SUBSCRIPTIONS_URL } from "./PlanAction";
+import type { PlanActionProps, PlanPackage } from "./PlanAction";
+import {
+  annualPackage as annual,
+  monthlyPackage as monthly,
+  planActionStates as states,
+  storePackages,
+} from "./PlanAction.states";
+
+const FREE: EntitlementsResponse = { plus: false, until: null, source: null };
+const PLUS: EntitlementsResponse = {
+  plus: true,
+  until: "2027-12-20T10:00:00.000Z",
+  source: "app_store",
+};
+
+function fakePlus(overrides: Partial<PlusPurchases<PlanPackage>> = {}) {
+  return {
+    configure: jest.fn(() => true),
+    isAvailable: jest.fn(() => true),
+    currentUserId: jest.fn(() => "user_1"),
+    logIn: jest.fn(async () => {}),
+    logOut: jest.fn(async () => {}),
+    getPackages: jest.fn(async () => storePackages),
+    purchase: jest.fn(async (): Promise<PurchaseOutcome> => ({ kind: "purchased" })),
+    restorePurchases: jest.fn(async () => true),
+    ...overrides,
+  } satisfies PlusPurchases<PlanPackage>;
+}
+
+/** A store sheet left open by a test, closed when the test calls `finish`. */
+interface OpenStoreSheet {
+  finish?: (outcome: PurchaseOutcome) => void;
+}
+
+/** The app's wiring in small: the plan from the entitlements query, the store from the hook. */
+function Wired({ plus }: { plus: PlusPurchases<PlanPackage> }) {
+  const entitlements = useEntitlements();
+  const store = usePlusPurchaseWith(plus);
+  return entitlements.data ? (
+    <PlanAction entitlements={entitlements.data} store={store} os="ios" />
+  ) : null;
+}
+
+/** The first read says Flump; each read after it answers from `afterwards`. */
+async function showWired(plus: PlusPurchases<PlanPackage>, afterwards: FakeRoute = () => PLUS) {
+  let reads = 0;
+  const api = fakeApi({
+    "GET /me/entitlements": (...args) => (reads++ === 0 ? FREE : afterwards(...args)),
+  });
+  const queryClient = testQueryClient();
+  await render(withApi(<Wired plus={plus} />, api.client, queryClient).ui);
+  await screen.findByRole("button", { name: "Buy Flump Plus annual" });
+  return { queryClient, reads: () => reads };
+}
+
+async function show(props: PlanActionProps) {
+  await render(
+    <ThemeProvider scheme="light">
+      <PlanAction {...props} />
+    </ThemeProvider>,
+  );
+}
+
+describe("PlanAction", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+    // The preset's Linking.openURL is a shared mock: spyOn on it keeps its calls between tests.
+    jest.clearAllMocks();
+  });
+
+  describe("on Flump with the store set up", () => {
+    it("lists the three plans at the store's prices, in web's order, with a buy button each", async () => {
+      await show(states.free);
+      expect(screen.getByTestId("plan-action-monthly-price")).toHaveTextContent("£4.99 a month");
+      expect(screen.getByTestId("plan-action-annual-price")).toHaveTextContent("£44.99 a year");
+      expect(screen.getByTestId("plan-action-lifetime-price")).toHaveTextContent("£149.00 once");
+      const buttons = screen.getAllByRole("button");
+      expect(buttons).toHaveLength(4);
+      expect(buttons[0]).toHaveAccessibleName("Buy Flump Plus monthly");
+      expect(buttons[1]).toHaveAccessibleName("Buy Flump Plus annual");
+      expect(buttons[2]).toHaveAccessibleName("Buy Flump Plus lifetime");
+      expect(buttons[3]).toHaveAccessibleName("Restore purchases");
+    });
+
+    it("shows only the plans the store offers and never invents a price", async () => {
+      await show({ ...states.free, store: { ...states.free.store, packages: [annual] } });
+      expect(screen.getByTestId("plan-action-annual-price")).toHaveTextContent("£44.99 a year");
+      expect(screen.queryByTestId("plan-action-monthly")).toBeNull();
+      expect(screen.queryByTestId("plan-action-lifetime")).toBeNull();
+      expect(screen.getByRole("button", { name: "Restore purchases" })).toBeOnTheScreen();
+    });
+
+    it("says it is loading, with no plans, while the store is read", async () => {
+      await show(states.loading);
+      expect(screen.getByTestId("plan-action-loading")).toHaveTextContent("Loading plans…");
+      expect(screen.queryByRole("button", { name: /^Buy/ })).toBeNull();
+    });
+
+    it("says the plans did not load and Try again reads the store again", async () => {
+      const reload = jest.fn();
+      await show({ ...states.loadFailed, store: { ...states.loadFailed.store, reload } });
+      expect(screen.getByTestId("plan-action-load-failed")).toHaveTextContent(
+        "We could not load the plans from the store. Nothing has changed. Try again.",
+      );
+      await userEvent.setup().press(screen.getByRole("button", { name: "Try again" }));
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it("buys the plan pressed, reads the plan again and then offers the store's page", async () => {
+      const plus = fakePlus();
+      const { queryClient, reads } = await showWired(plus);
+      await userEvent.setup().press(screen.getByRole("button", { name: "Buy Flump Plus annual" }));
+      expect(plus.purchase).toHaveBeenCalledTimes(1);
+      expect(plus.purchase).toHaveBeenCalledWith(annual);
+      await screen.findByRole("link", { name: "Manage or cancel your plan in the App Store" });
+      expect(reads()).toBeGreaterThan(1);
+      expect(queryClient.getQueryData(queryKeys.entitlements())).toEqual(PLUS);
+      expect(screen.queryByRole("button", { name: /^Buy/ })).toBeNull();
+    });
+
+    it("says the payment was taken when the plan has not changed yet, and Check again reads it", async () => {
+      const plus = fakePlus();
+      const { reads } = await showWired(plus, () => FREE);
+      await userEvent.setup().press(screen.getByRole("button", { name: "Buy Flump Plus monthly" }));
+      expect(plus.purchase).toHaveBeenCalledWith(monthly);
+      expect(await screen.findByTestId("plan-action-notice")).toHaveTextContent(
+        "The store took your payment. Your plan can take a moment to change here.",
+      );
+      const before = reads();
+      expect(before).toBeGreaterThan(1);
+      await userEvent.setup().press(screen.getByRole("button", { name: "Check again" }));
+      await waitFor(() => expect(reads()).toBeGreaterThan(before));
+    });
+
+    it("says a pending payment is waiting on the store, without reading the plan again", async () => {
+      const plus = fakePlus({ purchase: jest.fn(async () => ({ kind: "pending" }) as const) });
+      const { reads } = await showWired(plus);
+      await userEvent.setup().press(screen.getByRole("button", { name: "Buy Flump Plus annual" }));
+      expect(await screen.findByTestId("plan-action-notice")).toHaveTextContent(
+        "The store is still working on your payment. Your plan changes here once it goes through.",
+      );
+      expect(screen.queryByTestId("plan-action-problem")).toBeNull();
+      expect(reads()).toBe(1);
+    });
+
+    it("shows nothing new when the person closes the store sheet", async () => {
+      const plus = fakePlus({ purchase: jest.fn(async () => ({ kind: "cancelled" }) as const) });
+      const { reads } = await showWired(plus);
+      await userEvent.setup().press(screen.getByRole("button", { name: "Buy Flump Plus annual" }));
+      expect(plus.purchase).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId("plan-action-problem")).toBeNull();
+      expect(screen.queryByTestId("plan-action-notice")).toBeNull();
+      expect(screen.getByRole("button", { name: "Buy Flump Plus annual" })).toBeOnTheScreen();
+      expect(reads()).toBe(1);
+    });
+
+    it("says a failed purchase did not go through", async () => {
+      const plus = fakePlus({ purchase: jest.fn(async () => ({ kind: "failed" }) as const) });
+      await showWired(plus);
+      await userEvent.setup().press(screen.getByRole("button", { name: "Buy Flump Plus annual" }));
+      expect(await screen.findByTestId("plan-action-problem")).toHaveTextContent(
+        "The store did not take the payment. Nothing has changed. Try again.",
+      );
+      expect(screen.queryByTestId("plan-action-notice")).toBeNull();
+    });
+
+    it("marks the pressed plan busy and holds the others while the store sheet is open", async () => {
+      const sheet: OpenStoreSheet = {};
+      const purchase = jest.fn(
+        () =>
+          new Promise<PurchaseOutcome>((resolve) => {
+            sheet.finish = resolve;
+          }),
+      );
+      await showWired(fakePlus({ purchase }));
+      await userEvent.setup().press(screen.getByRole("button", { name: "Buy Flump Plus annual" }));
+      expect(
+        screen.getByRole("button", { name: "Buy Flump Plus annual" }).props.accessibilityState,
+      ).toMatchObject({ busy: true });
+      expect(screen.getByRole("button", { name: "Buy Flump Plus monthly" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Restore purchases" })).toBeDisabled();
+      await act(async () => sheet.finish?.({ kind: "cancelled" }));
+      expect(screen.getByRole("button", { name: "Buy Flump Plus monthly" })).toBeEnabled();
+    });
+
+    it("restores, reads the plan again and then offers the store's page", async () => {
+      const plus = fakePlus();
+      const { reads } = await showWired(plus);
+      await userEvent.setup().press(screen.getByRole("button", { name: "Restore purchases" }));
+      expect(plus.restorePurchases).toHaveBeenCalledTimes(1);
+      await screen.findByRole("link", { name: "Manage or cancel your plan in the App Store" });
+      expect(reads()).toBeGreaterThan(1);
+    });
+
+    it("says the restore finished when the plan has not changed", async () => {
+      await showWired(fakePlus(), () => FREE);
+      await userEvent.setup().press(screen.getByRole("button", { name: "Restore purchases" }));
+      expect(await screen.findByTestId("plan-action-notice")).toHaveTextContent(
+        "The store restored your purchases. Any Flump Plus bought with this account shows here soon.",
+      );
+    });
+
+    it("says a failed restore did not go through, without reading the plan again", async () => {
+      const plus = fakePlus({ restorePurchases: jest.fn(async () => false) });
+      const { reads } = await showWired(plus);
+      await userEvent.setup().press(screen.getByRole("button", { name: "Restore purchases" }));
+      expect(await screen.findByTestId("plan-action-problem")).toHaveTextContent(
+        "We could not restore your purchases. Nothing has changed. Try again.",
+      );
+      expect(screen.queryByTestId("plan-action-notice")).toBeNull();
+      expect(reads()).toBe(1);
+    });
+  });
+
+  it("draws nothing in a build without a RevenueCat key, on Flump or on Plus", async () => {
+    await show(states.noStore);
+    expect(screen.queryByTestId("plan-action")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    await show({ ...states.appStore, store: states.noStore.store });
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  describe("on Flump Plus", () => {
+    it.each([
+      ["appStore", "Manage or cancel your plan in the App Store", STORE_SUBSCRIPTIONS_URL.ios],
+      ["googlePlay", "Manage or cancel your plan in Google Play", STORE_SUBSCRIPTIONS_URL.android],
+    ] as const)("from %s on its own phone opens the store's page", async (state, name, url) => {
+      const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+      await show(states[state]);
+      await userEvent.setup().press(screen.getByRole("link", { name }));
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(open).toHaveBeenCalledWith(url);
+      expect(screen.queryByRole("button")).toBeNull();
+    });
+
+    it.each([
+      [
+        "app_store",
+        "android",
+        "You bought Flump Plus through the App Store, so you manage it on an iPhone or iPad.",
+      ],
+      [
+        "play",
+        "ios",
+        "You bought Flump Plus through Google Play, so you manage it on an Android phone or tablet.",
+      ],
+    ] as const)("from %s on %s says where to manage it, with no link", async (source, os, line) => {
+      await show({ ...states.appStore, entitlements: { ...PLUS, source }, os });
+      expect(screen.getByTestId("plan-action-other-store")).toHaveTextContent(line);
+      expect(screen.queryByRole("link")).toBeNull();
+      expect(screen.queryByRole("button")).toBeNull();
+    });
+
+    it.each([
+      [
+        "stripe",
+        "You pay for Flump Plus on the website. To cancel or change plan, use Manage subscription in Settings there.",
+      ],
+      ["manual", "Your Flump Plus is managed on the website."],
+    ] as const)(
+      "from %s says it is managed on the website, with no buy button",
+      async (state, line) => {
+        await show(states[state]);
+        expect(screen.getByTestId("plan-action-web")).toHaveTextContent(line);
+        expect(screen.queryByRole("button")).toBeNull();
+        expect(screen.queryByRole("link")).toBeNull();
+      },
+    );
+  });
+
+  it.each(Object.entries(states).filter(([name]) => name !== "noStore"))(
+    "%s holds at 200%% text",
+    async (_name, props) => {
+      await expectHoldsAtDoubleText(<PlanAction {...props} />);
+    },
+  );
+});

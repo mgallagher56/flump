@@ -14,3 +14,8 @@ jest.mock("expo-crypto", () => ({
 if (typeof globalThis.crypto?.randomUUID === "function") {
   Object.defineProperty(globalThis.crypto, "randomUUID", { value: undefined, configurable: true });
 }
+
+// react-native-purchases (RevenueCat) ships ES modules Jest cannot load, and Settings' plan control
+// reaches it through every route test. No test talks to the real store: the plus tests pass a fake
+// `PlusPurchases`, and without a RevenueCat key the app's own instance never calls the SDK.
+jest.mock("react-native-purchases", () => ({ __esModule: true, default: {} }));

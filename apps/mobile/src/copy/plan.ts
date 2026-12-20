@@ -50,3 +50,47 @@ export function planStatusLine(entitlements: EntitlementsResponse): string | nul
   const date = longDate(getUkCalendarDate(new Date(entitlements.until)));
   return entitlements.source === "stripe" ? `Paid until ${date}` : `Until ${date}`;
 }
+
+/** How often each store plan is paid, as web's `plusPlans.ts` says it. */
+export type StorePlan = "monthly" | "annual" | "lifetime";
+
+/**
+ * The buy and manage controls under "Your plan" (the phone's own: web sells Plus through Stripe).
+ * Plan names and how often each is paid are web's. Prices are never written here: they come from
+ * the store, in the person's currency.
+ */
+export const PLAN_ACTION = {
+  plans: {
+    monthly: { label: "Monthly", period: "a month", buy: "Buy Flump Plus monthly" },
+    annual: { label: "Annual", period: "a year", buy: "Buy Flump Plus annual" },
+    lifetime: { label: "Lifetime", period: "once", buy: "Buy Flump Plus lifetime" },
+  },
+  restore: "Restore purchases",
+  loading: "Loading plans…",
+  retry: "Try again",
+  checkAgain: "Check again",
+  loadFailed: "We could not load the plans from the store. Nothing has changed. Try again.",
+  purchaseFailed: "The store did not take the payment. Nothing has changed. Try again.",
+  restoreFailed: "We could not restore your purchases. Nothing has changed. Try again.",
+  pending:
+    "The store is still working on your payment. Your plan changes here once it goes through.",
+  purchased: "The store took your payment. Your plan can take a moment to change here.",
+  restored:
+    "The store restored your purchases. Any Flump Plus bought with this account shows here soon.",
+  manageAppStore: "Manage or cancel your plan in the App Store",
+  manageGooglePlay: "Manage or cancel your plan in Google Play",
+  /** Plus bought in the other phone's store, which this phone cannot open. */
+  boughtInAppStore:
+    "You bought Flump Plus through the App Store, so you manage it on an iPhone or iPad.",
+  boughtInGooglePlay:
+    "You bought Flump Plus through Google Play, so you manage it on an Android phone or tablet.",
+  /** Plus paid through Stripe: web's "Manage subscription" button, named but not linked. */
+  stripe:
+    "You pay for Flump Plus on the website. To cancel or change plan, use Manage subscription in Settings there.",
+  /** A lifetime or owner grant: nothing for the phone to manage. */
+  manual: "Your Flump Plus is managed on the website.",
+} as const;
+
+/** "£4.99 a month", from the store's own price string. */
+export const storePriceLine = (price: string, plan: StorePlan): string =>
+  `${price} ${PLAN_ACTION.plans[plan].period}`;
