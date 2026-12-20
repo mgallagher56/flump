@@ -166,7 +166,10 @@ export const loader = async (args: LoaderFunctionArgs) => {
       }
       // Keep the shell up without a profile; log only the kind and endpoint, never the token.
       if (error instanceof BackendError) {
-        console.error("Root loader profile failed", { kind: error.kind, endpoint: error.endpoint });
+        console.error("Root loader profile failed", {
+          kind: error.kind,
+          endpoint: error.endpoint,
+        });
       } else {
         throw error;
       }
@@ -177,8 +180,11 @@ export const loader = async (args: LoaderFunctionArgs) => {
   // home page only. Asked of the backend only there and only while LEGAL_PAGES holds a version
   // dated in the future, so no other page load spends a read on it (every read counts against the
   // person's rate limit). Best effort: a failed read shows no notice.
-  let termsUpcoming: { terms: boolean; privacyNotice: boolean; effectiveFrom: string } | null =
-    null;
+  let termsUpcoming: {
+    terms: boolean;
+    privacyNotice: boolean;
+    effectiveFrom: string;
+  } | null = null;
   const onHome = new URL(args.request.url).pathname === "/";
   if (onHome && userProfile && accessToken && hasUpcomingAcceptanceChange(new Date())) {
     const status = await backendFetch("/user-profile/terms-acceptance", {
@@ -295,22 +301,33 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
           sticky parts sit below it). */}
       <div
         data-area={area}
-        className={css({
-          // Mirrors the TopBar min-height (spacing tokens 14 and 18); keep the two in step. Both
-          // switch at the shared nav breakpoint, where the bottom bar gives way to the top nav.
-          "--app-header-offset": { base: "3.5rem", _navInline: "4.5rem" },
-          "--app-bottom-bar-offset": {
-            base: hasBottomBarOffset ? "72px" : "0px",
-            _navInline: "0px",
-          },
-          // The phone quick actions button above the bar: 56px and its 12px gap (spacing token
-          // 3), which the footer also reserves so the button never covers the page's end. Drawn
-          // below md only, where the section spots are not.
-          "--app-quick-actions-offset": {
-            base: hasBottomBarOffset ? "68px" : "0px",
-            md: "0px",
-          },
-        })}
+        className={cx(
+          focused &&
+            css({
+              // A focused flow's wash is painted here, edge to edge: the page sits inside the
+              // padded <main> below, so a wash on the page itself stopped short of the top and left.
+              minHeight: "100dvh",
+              backgroundImage:
+                "radial-gradient(1200px 520px at 20% -120px, token(colors.surface.wash.soft), transparent 70%)",
+              backgroundRepeat: "no-repeat",
+            }),
+          css({
+            // Mirrors the TopBar min-height (spacing tokens 14 and 18); keep the two in step. Both
+            // switch at the shared nav breakpoint, where the bottom bar gives way to the top nav.
+            "--app-header-offset": { base: "3.5rem", _navInline: "4.5rem" },
+            "--app-bottom-bar-offset": {
+              base: hasBottomBarOffset ? "72px" : "0px",
+              _navInline: "0px",
+            },
+            // The phone quick actions button above the bar: 56px and its 12px gap (spacing token
+            // 3), which the footer also reserves so the button never covers the page's end. Drawn
+            // below md only, where the section spots are not.
+            "--app-quick-actions-offset": {
+              base: hasBottomBarOffset ? "68px" : "0px",
+              md: "0px",
+            },
+          }),
+        )}
       >
         <PageActionsProvider>
           <ToastProvider>

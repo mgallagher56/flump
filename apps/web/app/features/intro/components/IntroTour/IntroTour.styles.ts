@@ -41,9 +41,6 @@ export const introTourRecipe = sva({
       },
       paddingBottom: { base: "4", md: "10" },
       color: "text.primary",
-      backgroundImage:
-        "radial-gradient(1200px 520px at 20% -120px, token(colors.surface.wash.soft), transparent 70%)",
-      backgroundRepeat: "no-repeat",
     },
     bar: {
       display: "flex",
