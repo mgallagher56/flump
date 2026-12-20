@@ -1,5 +1,6 @@
 import type { FigureWorking } from "@flump/finance-engine";
-import { DELTA_PANEL_COPY, Money, StatusBadge } from "@repo/ui";
+import { Info } from "@flump/icons/web";
+import { DELTA_PANEL_COPY, Icon, Money, Popover, StatusBadge } from "@repo/ui";
 import type { FC } from "react";
 import { sourcePagePath } from "~/features/tax/source-pages";
 import {
@@ -9,7 +10,7 @@ import {
 } from "~/features/tax/tax-labels";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import { WidgetCard } from "../WidgetCard/WidgetCard";
-import { taxFigure } from "./TaxWidget.styles";
+import { taxBadgeButton, taxFigure, taxNoticeText } from "./TaxWidget.styles";
 
 export interface TaxWidgetProps {
   data: {
@@ -35,14 +36,14 @@ export interface TaxWidgetProps {
 /** The label on the tax figure. The "Unverified estimate" badge sits beside the figure (ruling 3). */
 export const TAX_DUE_LABEL = "Tax due this tax year";
 
-/** True when the card shows a tax figure, which needs the "Unverified estimate" notice. */
+/** True when the card shows a tax figure, an estimate under the page's projection notice. */
 export const taxCardShowsEstimate = (data: TaxWidgetProps["data"] | null | undefined): boolean =>
   typeof data?.estimatedTaxDue === "number" && Number.isFinite(data.estimatedTaxDue);
 
 /**
  * The Self Assessment section card: the estimated tax due on income not taxed through PAYE, with
- * the standard "Unverified estimate" badge beside the figure. The full sentence is in the page's
- * one notice, not here.
+ * the standard "Unverified estimate" badge beside the figure. The badge is a button that opens the
+ * full fixed sentence in a small popover, on this card (Marc, 20 Dec 2026, H3).
  */
 export const TaxWidget: FC<TaxWidgetProps> = ({ data }) => {
   const known = taxCardShowsEstimate(data);
@@ -58,15 +59,28 @@ export const TaxWidget: FC<TaxWidgetProps> = ({ data }) => {
             <span data-figure="tax.estimatedDue">
               <Money fractionDigits={0} size="lg" value={data.estimatedTaxDue} />
             </span>
-            <StatusBadge
-              data-figure-aside=""
-              data-testid="tax-unverified-badge"
-              id="tax-unverified-badge"
+            {/* The badge opens the full fixed sentence, so it is plain which figure it is about
+                (Marc, 20 Dec 2026, H3). The words are the fixed wording, unchanged. */}
+            <Popover
+              aria-label={DELTA_PANEL_COPY.unverifiedBadge}
+              id="tax-unverified-notice"
               size="sm"
-              variant="neutral"
+              trigger={
+                <button
+                  className={taxBadgeButton()}
+                  data-figure-aside=""
+                  data-testid="tax-unverified-badge"
+                  id="tax-unverified-badge"
+                  type="button"
+                >
+                  <StatusBadge icon={<Icon icon={Info} size="sm" />} size="sm" variant="neutral">
+                    {DELTA_PANEL_COPY.unverifiedBadge}
+                  </StatusBadge>
+                </button>
+              }
             >
-              {DELTA_PANEL_COPY.unverifiedBadge}
-            </StatusBadge>
+              <p className={taxNoticeText()}>{DELTA_PANEL_COPY.unverifiedBanner}</p>
+            </Popover>
           </span>
         ) : null
       }

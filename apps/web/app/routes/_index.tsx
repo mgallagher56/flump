@@ -6,6 +6,7 @@ import {
   getCurrentUKTaxYear,
   isFigureKnown,
   isRecordActiveInTaxYear,
+  netWorthChoicesAvailable,
   profileFactsFromProfile,
   recordedTotalsForTaxYear,
   selectCheckInPartDone,
@@ -333,6 +334,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
     debtData: picture.debtSummary,
     consumerDebtTotal: picture.consumerDebtTotal,
     consumerDebtWorking: picture.consumerDebtWorking,
+    // Which net worth choices apply, for the hero's edit button (H6): Settings' rule.
+    netWorthChoices: Array.isArray(accounts) ? netWorthChoicesAvailable(accounts) : null,
   };
 };
 
@@ -364,6 +367,7 @@ const Index = (): ReactElement => {
   // Typed from the loader, so the engine's working reaches Home as it was built (Law 16).
   const consumerDebtWorking = "consumerDebtWorking" in data ? data.consumerDebtWorking : null;
   const householdView = "householdView" in data ? data.householdView : null;
+  const netWorthChoices = "netWorthChoices" in data ? data.netWorthChoices : null;
 
   if (user) {
     const safeAccountsData = accountsData || {
@@ -412,6 +416,7 @@ const Index = (): ReactElement => {
         debtData={debtData ?? null}
         consumerDebtTotal={consumerDebtTotal ?? null}
         consumerDebtWorking={consumerDebtWorking ?? null}
+        netWorthChoices={netWorthChoices ?? null}
         forecastData={forecastData}
         mortgageData={mortgageData}
         pensionData={pensionData}

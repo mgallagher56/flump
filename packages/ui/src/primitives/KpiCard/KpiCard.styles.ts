@@ -89,7 +89,8 @@ export const kpiCorner = cva({
   base: {
     display: "flex",
     alignItems: "center",
-    gap: "1",
+    // 8px between the badge and the info button (the control gap check).
+    gap: "2",
     flex: "none",
     minHeight: "6",
     marginInlineStart: "auto",

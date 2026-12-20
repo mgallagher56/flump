@@ -8,7 +8,9 @@ export const widgetCard = cva({
     borderTopWidth: "4px",
     borderStyle: "solid",
     borderColor: "border",
-    p: { base: "16px", md: "20px" },
+    // Two cards side by side on a phone (H2, 20 December 2026): 12px in, so a 320px screen
+    // keeps room for the figure; 16px from sm and 20px from md as before.
+    p: { base: "3", sm: "16px", md: "20px" },
     display: "flex",
     flexDirection: "column",
     // No shared gap: each layer sets its own space, so the label sits with its figure (4px) and
@@ -115,6 +117,21 @@ export const widgetHeader = cva({
     gap: "12px",
     minWidth: 0,
     marginBottom: "20px",
+    // A narrow card (two columns on a phone): the tile and the info button share the top row and
+    // the name takes the row under them, so the name is never squeezed to a few letters. The
+    // reading order stays tile, name, info button.
+    "@container (max-width: 14rem)": {
+      display: "grid",
+      gridTemplateColumns: "auto minmax(0, 1fr)",
+      gridTemplateAreas: '"tile info" "title title"',
+      alignItems: "center",
+      rowGap: "2",
+      columnGap: "2",
+      marginBottom: "3",
+      "& > :nth-child(1)": { gridArea: "tile" },
+      "& > h3": { gridArea: "title" },
+      "& > :nth-child(3)": { gridArea: "info", justifySelf: "end" },
+    },
   },
 });
 

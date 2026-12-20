@@ -3,7 +3,7 @@ import { Card, PageSection, Switch } from "@repo/ui";
 import { useEffect, useState } from "react";
 import type { FC } from "react";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
-import { choiceList, choicesAnchor } from "./NetWorthChoices.styles";
+import { bareHelper, bareStack, choiceList, choicesAnchor } from "./NetWorthChoices.styles";
 
 /** The anchor the "Change what counts" links point at (/app/settings?tab=general#net-worth). */
 const NET_WORTH_CHOICES_ID = "net-worth";
@@ -41,6 +41,12 @@ export interface NetWorthChoicesProps {
   showPension?: boolean;
   /** Saves one change through the profile update. Rejects when the save fails. */
   onSave: (update: NetWorthChoicesUpdate) => Promise<void>;
+  /**
+   * `"section"` (default): Settings' titled section on a card. `"bare"`: the helper line, the
+   * switches and any error alone, for a dialog whose title already names them (Home's net worth
+   * edit button, owner 20 December 2026). One control, two frames.
+   */
+  frame?: "section" | "bare";
 }
 
 /** Each choice's profile field. */
@@ -64,6 +70,7 @@ export const NetWorthChoices: FC<NetWorthChoicesProps> = ({
   showStudentLoan = true,
   showPension = true,
   onSave,
+  frame = "section",
 }) => {
   const [values, setValues] = useState({ countProperty, countStudentLoan, countPension });
   const [saving, setSaving] = useState(false);
@@ -105,6 +112,66 @@ export const NetWorthChoices: FC<NetWorthChoicesProps> = ({
     return null;
   }
 
+  const switches = (
+    <div className={choiceList()}>
+      {showProperty ? (
+        <Switch
+          aria-describedby={HELPER_ID}
+          aria-disabled={saving || undefined}
+          checked={values.countProperty}
+          data-testid="net-worth-counts-property"
+          id="net-worth-counts-property"
+          label={PROPERTY_CHOICE_LABEL}
+          onChange={(e) => void change("countProperty", e.target.checked)}
+        />
+      ) : null}
+      {showStudentLoan ? (
+        <Switch
+          aria-describedby={HELPER_ID}
+          aria-disabled={saving || undefined}
+          checked={values.countStudentLoan}
+          data-testid="net-worth-counts-student-loan"
+          id="net-worth-counts-student-loan"
+          label={STUDENT_LOAN_CHOICE_LABEL}
+          onChange={(e) => void change("countStudentLoan", e.target.checked)}
+        />
+      ) : null}
+      {showPension ? (
+        <Switch
+          aria-describedby={HELPER_ID}
+          aria-disabled={saving || undefined}
+          checked={values.countPension}
+          data-testid="net-worth-counts-pension"
+          id="net-worth-counts-pension"
+          label={PENSION_CHOICE_LABEL}
+          onChange={(e) => void change("countPension", e.target.checked)}
+        />
+      ) : null}
+    </div>
+  );
+  const errorLine = error ? (
+    <p
+      className={statusText({ tone: "danger" })}
+      data-testid="net-worth-choices-error"
+      id="net-worth-choices-error"
+      role="alert"
+    >
+      {error}
+    </p>
+  ) : null;
+
+  if (frame === "bare") {
+    return (
+      <div className={bareStack()} data-testid="net-worth-choices" id="net-worth-choices">
+        <p className={bareHelper()} id={HELPER_ID}>
+          {NET_WORTH_CHOICES_HELPER}
+        </p>
+        {switches}
+        {errorLine}
+      </div>
+    );
+  }
+
   return (
     <PageSection
       className={choicesAnchor()}
@@ -117,51 +184,8 @@ export const NetWorthChoices: FC<NetWorthChoicesProps> = ({
       tone="neutral"
     >
       <Card grain="standard" className={sectionCard()}>
-        <div className={choiceList()}>
-          {showProperty ? (
-            <Switch
-              aria-describedby={HELPER_ID}
-              aria-disabled={saving || undefined}
-              checked={values.countProperty}
-              data-testid="net-worth-counts-property"
-              id="net-worth-counts-property"
-              label={PROPERTY_CHOICE_LABEL}
-              onChange={(e) => void change("countProperty", e.target.checked)}
-            />
-          ) : null}
-          {showStudentLoan ? (
-            <Switch
-              aria-describedby={HELPER_ID}
-              aria-disabled={saving || undefined}
-              checked={values.countStudentLoan}
-              data-testid="net-worth-counts-student-loan"
-              id="net-worth-counts-student-loan"
-              label={STUDENT_LOAN_CHOICE_LABEL}
-              onChange={(e) => void change("countStudentLoan", e.target.checked)}
-            />
-          ) : null}
-          {showPension ? (
-            <Switch
-              aria-describedby={HELPER_ID}
-              aria-disabled={saving || undefined}
-              checked={values.countPension}
-              data-testid="net-worth-counts-pension"
-              id="net-worth-counts-pension"
-              label={PENSION_CHOICE_LABEL}
-              onChange={(e) => void change("countPension", e.target.checked)}
-            />
-          ) : null}
-        </div>
-        {error ? (
-          <p
-            className={statusText({ tone: "danger" })}
-            data-testid="net-worth-choices-error"
-            id="net-worth-choices-error"
-            role="alert"
-          >
-            {error}
-          </p>
-        ) : null}
+        {switches}
+        {errorLine}
       </Card>
     </PageSection>
   );

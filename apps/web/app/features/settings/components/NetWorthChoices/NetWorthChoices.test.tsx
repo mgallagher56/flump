@@ -28,6 +28,17 @@ const pensionSwitch = () =>
   screen.getByRole("switch", { name: "Count your pensions in what you own" });
 
 describe("<NetWorthChoices />", () => {
+  test("bare frame: the helper and switches alone, no section or heading, saving the same way", async () => {
+    const { onSave } = setup({ frame: "bare" });
+    expect(screen.queryByRole("region")).toBeNull();
+    expect(screen.queryByRole("heading")).toBeNull();
+    const helper = screen.getByText(/Other debts, including loans secured on your home/);
+    expect(helper.id).toBe("net-worth-choices-helper");
+    expect(propertySwitch().getAttribute("aria-describedby")).toBe("net-worth-choices-helper");
+    fireEvent.click(pensionSwitch());
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ netWorthCountsPension: true }));
+  });
+
   test("a section anchored at #net-worth with its title, helper and the saved choices", () => {
     setup();
     const section = screen.getByRole("region", { name: "What counts in your net worth" });

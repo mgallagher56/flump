@@ -2,10 +2,10 @@
 import { FEATURE_KEYS, QUICK_ACTION_KEYS } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
-import { LOG_WORK_ROUTE } from "~/features/dashboard/components/WorkLogRow/WorkLogRow";
 import {
   isQuickActionAreaOn,
   isQuickActionAvailable,
+  LOG_WORK_ROUTE,
   QUICK_ACTION_ROUTES,
   quickActionsFor,
 } from "./quickActions";

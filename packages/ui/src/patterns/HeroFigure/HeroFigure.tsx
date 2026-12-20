@@ -74,6 +74,13 @@ interface HeroFigureBaseProps {
    * edit button). Every corner control sits above a whole-card link, so it works on its own.
    */
   cornerActions?: ReactNode;
+  /**
+   * A link that opens the figure's own page, laid over the whole card (Home's net worth opens its
+   * history). Pass a router link or an anchor with an accessible name; this package never imports
+   * a router. The corner controls and the aside stay above it and work on their own, and the card
+   * draws the link's focus ring. Not drawn when the value is unknown.
+   */
+  cardLink?: ReactNode;
   /** Formatting for a numeric `value`. */
   valueFormat?: Pick<MoneyProps, "compact" | "currency" | "fractionDigits" | "signDisplay">;
   /** Replaces "Not set" when the value is unknown. */
@@ -148,6 +155,7 @@ export const HeroFigure: FC<HeroFigureProps> = ({
   subline,
   aside,
   cornerActions,
+  cardLink,
   notSetLabel = "Not set",
   emptyPrompt,
   emptyAction,
@@ -247,6 +255,11 @@ export const HeroFigure: FC<HeroFigureProps> = ({
       role="group"
     >
       {labelRow}
+      {cardLink ? (
+        <span className={slots.cardLink} data-hero-card-link="">
+          {cardLink}
+        </span>
+      ) : null}
       {aside ? (
         <div className={slots.body}>
           {content}

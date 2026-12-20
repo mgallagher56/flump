@@ -9,3 +9,12 @@ export const choiceList = cva({
 export const choicesAnchor = cva({
   base: { scrollMarginTop: "96px" },
 });
+
+/** The bare frame (in a dialog): the helper line above the switches. */
+export const bareStack = cva({
+  base: { display: "flex", flexDirection: "column", gap: "4", minWidth: 0 },
+});
+
+export const bareHelper = cva({
+  base: { margin: 0, textStyle: "body.sm", color: "text.secondary" },
+});

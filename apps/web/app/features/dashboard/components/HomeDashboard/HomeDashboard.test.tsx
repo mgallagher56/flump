@@ -162,12 +162,30 @@ const userFacingText = (root: HTMLElement): string =>
     ),
   ].join(" ");
 
-/** The h1, the hero and the KPI strip: what fits in the first view. */
+/**
+ * The h1, the hero and the first row of section cards (two columns at every width since H2, 20
+ * December 2026): what fits in the first view. The strip now sits after the cards.
+ */
+/** A net worth working, so the hero draws its info button. */
+const NET_WORTH_WORKING = {
+  kind: "sum",
+  figureLabel: "net worth",
+  parts: [{ labelKey: "own", label: "what you own", sign: "+", amount: 50_000 }],
+  total: 50_000,
+} as const;
+
 const firstViewFigures = (container: HTMLElement): number => {
   const hero = screen.getByTestId("hero-figure");
-  const strip = hero.nextElementSibling as HTMLElement;
+  const firstRow = Array.from(container.querySelectorAll<HTMLElement>("[data-section-card]")).slice(
+    0,
+    2,
+  );
   const h1 = container.querySelector("h1") as HTMLElement;
-  return countFigures(h1) + countFigures(hero) + countFigures(strip);
+  return (
+    countFigures(h1) +
+    countFigures(hero) +
+    firstRow.reduce((sum, card) => sum + countFigures(card), 0)
+  );
 };
 
 /** Net worth as a figure, and as a label beside a figure. */
@@ -185,7 +203,7 @@ describe.each([
   it("keeps to the page rules: figure budget, one hero, one notice after the h1", () => {
     const { container } = renderDashboard(props);
     expectPageRules(container, { maxFigures: 12, maxNotSet: 3, projectionNotices: 1 });
-    // The hero plus its one delta and three supporting figures.
+    // The hero with its one delta and the first row of section cards.
     expect(firstViewFigures(container)).toBeLessThanOrEqual(5);
   });
 
@@ -213,10 +231,10 @@ describe.each([
 
   it("draws section cards, each with one link", () => {
     const { container } = renderDashboard(props);
-    const cards = container.querySelectorAll("[data-section-card]");
+    const cards = container.querySelectorAll<HTMLElement>("[data-section-card]");
     expect(cards.length).toBeGreaterThan(0);
     for (const card of Array.from(cards)) {
-      expect(within(card as HTMLElement).getAllByRole("link")).toHaveLength(1);
+      expect(within(card).getAllByRole("link")).toHaveLength(1);
     }
   });
 
@@ -300,63 +318,46 @@ describe("HomeDashboard", () => {
     expect(within(hero).getByText("Today: £50,000")).toBeDefined();
   });
 
-  it("links to Net worth history below the hero, after the check-in row, with or without a trend", () => {
+  it("opens Net worth history from the whole net worth card, with or without a trend (H5)", () => {
     const trend = selectNetWorthTrend([
       { month: "2026-10", netWorth: 49_680, allCarried: false },
       { month: "2026-11", netWorth: 50_000, allCarried: false },
     ]);
-    const { unmount } = renderDashboard({ ...noDebt, netWorthTrend: trend });
-    const link = screen.getByRole("link", { name: "Net worth history" });
+    const { unmount } = renderDashboard({
+      ...noDebt,
+      accountsData: { ...noDebt.accountsData, netWorthWorking: NET_WORTH_WORKING },
+      netWorthTrend: trend,
+    });
+    const hero = screen.getByTestId("hero-figure");
+    // A real link inside the card, laid over all of it, named for screen readers.
+    const link = within(hero).getByRole("link", { name: "Net worth history" });
     expect(link.getAttribute("href")).toBe("/app/accounts/history");
-    // Your accounts comes first on the same line: Home is its main way in (owner, 12 Dec 2026).
-    const accounts = screen.getByRole("link", { name: "Your accounts" });
-    expect(accounts.getAttribute("href")).toBe("/app/accounts");
-    expect(accounts.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    expect(
-      screen.getByTestId("monthly-check-in-card").compareDocumentPosition(accounts) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    // Not a Tab stop inside the hero: a keyboard user reaches the check-in row first.
-    expect(
-      within(screen.getByTestId("hero-figure")).queryByRole("link", { name: "Net worth history" }),
-    ).toBeNull();
-    expect(
-      screen.getByTestId("hero-figure").compareDocumentPosition(link) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(
-      screen.getByTestId("monthly-check-in-card").compareDocumentPosition(link) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(link.parentElement?.getAttribute("data-hero-card-link")).toBe("");
+    // The info button still works on its own, and the trend bars keep their own buttons.
+    fireEvent.click(within(hero).getByRole("button", { name: /How net worth is worked out/ }));
+    expect(screen.getByText("How this is worked out")).toBeDefined();
+    expect(within(hero).getByTestId("net-worth-trend")).toBeDefined();
+    // The Your accounts and Net worth history text links are gone (H2).
+    expect(screen.queryByRole("link", { name: "Your accounts" })).toBeNull();
+    expect(screen.getAllByRole("link", { name: "Net worth history" })).toHaveLength(1);
     unmount();
     renderDashboard({ ...noDebt, netWorthTrend: null });
-    expect(screen.getByRole("link", { name: "Net worth history" }).getAttribute("href")).toBe(
-      "/app/accounts/history",
-    );
+    expect(
+      within(screen.getByTestId("hero-figure"))
+        .getByRole("link", { name: "Net worth history" })
+        .getAttribute("href"),
+    ).toBe("/app/accounts/history");
   });
 
-  it("offers Log work after the check-in row with the invoicing switch on, and only then", () => {
+  it("has no Log work row: the quick action menu has it (H2)", () => {
     mockEnabledPages.current = [...ALL_ENABLED, "invoicing"];
-    const { unmount } = renderDashboard(noDebt);
-    const logWork = screen.getByRole("link", { name: "Log work" });
-    expect(logWork.getAttribute("href")).toBe("/app/invoicing#log-work");
-    expect(
-      screen.getByTestId("monthly-check-in-card").compareDocumentPosition(logWork) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    unmount();
-    // Self Assessment on and self-employed main work, switch off: not offered (owner, 16 Dec 2026).
-    mockEnabledPages.current = ALL_ENABLED;
-    mockEmploymentType.current = "self-employed";
     renderDashboard(noDebt);
     expect(screen.queryByRole("link", { name: "Log work" })).toBeNull();
-    mockEmploymentType.current = null;
+    expect(screen.queryByTestId("home-work-log-row")).toBeNull();
     mockEnabledPages.current = null;
   });
 
-  it("leaves out the accounts links whose areas are not open", () => {
+  it("opens no history from the card while Net worth history is not open", () => {
     render(
       <MemoryRouter>
         <RolloutFeaturesContext.Provider value={["pay", "budget", "accountsList"]}>
@@ -364,9 +365,8 @@ describe("HomeDashboard", () => {
         </RolloutFeaturesContext.Provider>
       </MemoryRouter>,
     );
-    expect(screen.getByRole("link", { name: "Your accounts" })).toBeDefined();
     expect(screen.queryByRole("link", { name: "Net worth history" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Log work" })).toBeNull();
+    expect(screen.getByTestId("hero-figure").querySelector("[data-hero-card-link]")).toBeNull();
   });
 
   it("has no history link when net worth is unknown", () => {
@@ -393,26 +393,91 @@ describe("HomeDashboard", () => {
     expect(screen.queryByTestId("net-worth-trend")).toBeNull();
   });
 
-  it("net worth choices: one quiet line under the hero, and no home label once property is left out", () => {
+  it("net worth choices: no line under the hero; the info pop-up says what is left out (H6)", async () => {
     renderDashboard({
       ...noDebt,
       accountsData: {
         ...noDebt.accountsData,
         homeEstimate: 310_000,
         leftOut: ["property", "mortgage"],
+        netWorthWorking: {
+          kind: "sum",
+          figureLabel: "net worth",
+          parts: [
+            { labelKey: "own", label: "what you own", sign: "+", amount: 60_000 },
+            { labelKey: "owe", label: "what you owe", sign: "-", amount: 10_000 },
+          ],
+          total: 50_000,
+          notes: ["Accounts you have chosen not to count (property or mortgage) are left out."],
+        },
       },
     });
     const hero = screen.getByTestId("hero-figure");
     expect(hero.textContent).toContain("Net worth");
     expect(hero.textContent).not.toContain("including your home estimate");
-    expect(screen.getByTestId("dashboard-net-worth-basis").textContent).toBe(
-      "Not counting your property or mortgage. Change what counts",
+    expect(screen.queryByText(/Not counting your/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Change what counts" })).toBeNull();
+    fireEvent.click(within(hero).getByRole("button", { name: /How net worth is worked out/ }));
+    expect(document.querySelector("[data-figure-working-body]")?.textContent).toContain(
+      "Accounts you have chosen not to count (property or mortgage) are left out.",
     );
   });
 
-  it("net worth choices: no line when nothing is left out", () => {
-    renderDashboard(noDebt);
-    expect(screen.queryByTestId("dashboard-net-worth-basis")).toBeNull();
+  it("says in the info pop-up when the home's value is not counted yet", () => {
+    renderDashboard({
+      ...noDebt,
+      accountsData: {
+        ...noDebt.accountsData,
+        leftOut: ["homeValueMissing"],
+        netWorthWorking: {
+          kind: "sum",
+          figureLabel: "net worth",
+          parts: [{ labelKey: "own", label: "what you own", sign: "+", amount: 50_000 }],
+          total: 50_000,
+        },
+      },
+    });
+    fireEvent.click(
+      within(screen.getByTestId("hero-figure")).getByRole("button", {
+        name: /How net worth is worked out/,
+      }),
+    );
+    expect(document.querySelector("[data-figure-working-body]")?.textContent).toContain(
+      "Your home's value is not counted until you add an estimate.",
+    );
+  });
+
+  it("edits what counts from a pencil on the net worth card, saved in place (H6)", async () => {
+    renderDashboard({
+      ...noDebt,
+      accountsData: { ...noDebt.accountsData, netWorthWorking: NET_WORTH_WORKING },
+      netWorthChoices: { property: false, studentLoan: false, pension: true },
+    });
+    const hero = screen.getByTestId("hero-figure");
+    const pencil = within(hero).getByRole("button", { name: "Change what counts" });
+    // In the card's corner, before the info button.
+    const corner = pencil.closest("[data-hero-corner]");
+    expect(corner?.lastElementChild?.contains(pencil)).toBe(false);
+    fireEvent.click(pencil);
+    const dialog = screen.getByRole("dialog", { name: "What counts in your net worth" });
+    // Only the choices that apply, as in Settings.
+    expect(
+      within(dialog)
+        .getAllByRole("switch")
+        .map((el) => el.id),
+    ).toEqual(["net-worth-counts-pension"]);
+    fireEvent.click(within(dialog).getByRole("switch"));
+    await waitFor(() =>
+      expect(mockUpdateProfile).toHaveBeenCalledWith({ netWorthCountsPension: true }),
+    );
+  });
+
+  it("offers no pencil when no net worth choice applies", () => {
+    renderDashboard({
+      ...noDebt,
+      netWorthChoices: { property: false, studentLoan: false, pension: false },
+    });
+    expect(screen.queryByRole("button", { name: "Change what counts" })).toBeNull();
   });
 
   it("shows the debt card instead of a band above the hero, with no judgement", () => {
@@ -437,21 +502,25 @@ describe("HomeDashboard", () => {
     renderDashboard(withDebt);
     expect(screen.queryByTestId("widget-card-accounts")).toBeNull();
     expect(screen.getByTestId("widget-card-debt")).toBeTruthy();
-    // The hero's figure and Your accounts link are its way in.
-    expect(screen.getByRole("link", { name: "Your accounts" })).toBeDefined();
   });
 
-  it("folds the unverified tax estimate into the one notice", () => {
+  it("opens the unverified tax sentence from the Self Assessment card's badge (H3)", () => {
     renderDashboard({
       ...noDebt,
       savingsData: { totalSavingsBalance: 0, accountsCount: 0 },
       checklistProps: { ...noDebt.checklistProps, hasSavings: false },
     });
-    expect(screen.getByTestId("widget-card-tax")).toBeTruthy();
+    const card = screen.getByTestId("widget-card-tax");
+    // The page's one notice stays, without the tax sentence in it.
     expect(document.querySelectorAll('[data-notice="projection"]')).toHaveLength(1);
-    expect(
-      (document.querySelector('[data-notice="projection"]') as HTMLElement).textContent,
-    ).toMatch(/^Unverified estimate\./);
+    const notice = document.querySelector('[data-notice="projection"]') as HTMLElement;
+    expect(notice.textContent).not.toContain("Unverified estimate");
+    expect(notice.textContent).toMatch(/^Guidance, not advice\./);
+    // The badge opens the fixed sentence, word for word, on the card.
+    fireEvent.click(within(card).getByRole("button", { name: "Unverified estimate" }));
+    expect(screen.getByTestId("tax-unverified-notice").textContent).toBe(
+      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them.",
+    );
   });
 
   it("after onboarding, with income but no spending, shows the income and asks for spending", () => {
@@ -476,18 +545,34 @@ describe("HomeDashboard", () => {
     expect(screen.queryByText("Add your budget to see what is left over each month")).toBeNull();
   });
 
-  it("puts the sections button in the Your sections heading row, icon only below md", () => {
-    renderDashboard(noDebt);
-    const button = screen.getByRole("button", { name: "Choose what shows here" });
-    const sectionHeader = document.getElementById("dashboard-sections-header");
-    expect(sectionHeader?.contains(button)).toBe(true);
-    expect(screen.getByRole("heading", { level: 1 }).closest("header")?.contains(button)).toBe(
-      false,
-    );
-    for (const cls of showHideButton().split(" ")) {
-      expect(button.classList).toContain(cls);
+  it("puts the net worth card first in the sections, the cards after it in two columns, then the strip (H2)", () => {
+    const { container } = renderDashboard(withDebt);
+    const sections = screen.getByTestId("dashboard-sections");
+    // No visible heading or description: the heading is for assistive technology only.
+    const heading = within(sections).getByRole("heading", { level: 2, name: "Your sections" });
+    expect(heading.className).toContain("pos_absolute");
+    expect(sections.textContent).not.toContain("A short summary of each area");
+    // The net worth card, then the grid of cards straight after it.
+    const hero = within(sections).getByTestId("hero-figure");
+    const grid = hero.nextElementSibling;
+    if (!(grid instanceof HTMLElement)) {
+      throw new Error("No grid after the net worth card");
     }
-    expect(showHideButton()).toMatch(/mdDown:w_touch/);
+    expect(grid.querySelector("[data-section-card]")).not.toBeNull();
+    expect(grid.className).toContain("grid-tc_repeat(2,_minmax(0,_1fr))");
+    // "Choose what shows here" sits at the end of the cards, with its words at every width.
+    const button = within(sections).getByRole("button", { name: "Choose what shows here" });
+    expect(grid.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(button.textContent).toBe("Choose what shows here");
+    expect(button.className).toContain(showHideButton());
+    // The left over and what you owe strip comes after the sections.
+    const strip = within(container).getByText("What you owe");
+    expect(sections.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(sections.contains(strip)).toBe(false);
   });
 
   it("keeps the add-your-budget prompt when the budget has no income either", () => {

@@ -192,6 +192,37 @@ describe("HeroFigure with an aside", () => {
     expect(group.children[1]?.className).not.toContain("min-width:_30rem");
   });
 
+  it("lays a card link over the whole card, under the corner controls and the aside", () => {
+    render(
+      <HeroFigure
+        aside={aside}
+        cardLink={<a href="/history">Net worth history</a>}
+        explain="How it is worked out."
+        label="Net worth"
+        value={1000}
+      />,
+    );
+    const link = screen.getByRole("link", { name: "Net worth history" });
+    expect(link.getAttribute("href")).toBe("/history");
+    expect(link.parentElement?.getAttribute("data-hero-card-link")).toBe("");
+    const raw = heroFigure.raw();
+    // The link's ::after covers the card; the corner and the aside sit above it.
+    expect(raw.cardLink?.["& > a"]?._after).toMatchObject({ position: "absolute", inset: "0" });
+    expect(raw.corner?.zIndex).toBe(1);
+    expect(raw.aside?.zIndex).toBe(1);
+    // The card draws the focus ring while the link has keyboard focus.
+    expect(raw.root?.["&:has([data-hero-card-link] a:focus-visible)"]).toMatchObject({
+      outlineStyle: "solid",
+    });
+    // The info button still works on its own.
+    expect(screen.getByRole("button", { name: /Net worth/ })).toBeDefined();
+  });
+
+  it("draws no card link when the value is unknown", () => {
+    render(<HeroFigure cardLink={<a href="/history">History</a>} label="Net worth" value={null} />);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
   it("puts the info button in the card's top right corner, label on the left (H7)", () => {
     render(
       <HeroFigure
