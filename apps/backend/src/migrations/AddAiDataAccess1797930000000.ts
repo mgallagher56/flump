@@ -69,8 +69,8 @@ async function replaceCheck(queryRunner: QueryRunner, expr: string): Promise<voi
   );
 }
 
-export class AddAiDataAccess1797920000000 implements MigrationInterface {
-  name = "AddAiDataAccess1797920000000";
+export class AddAiDataAccess1797930000000 implements MigrationInterface {
+  name = "AddAiDataAccess1797930000000";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);

@@ -33,9 +33,9 @@ import {
   DOWN_REFUSAL as SUBTYPE_DOWN_REFUSAL,
 } from "./AddAccountSubtypeCreditLimitAndPromo1795300000000";
 import {
-  AddAiDataAccess1797920000000,
+  AddAiDataAccess1797930000000,
   AI_DATA_ACCESS_DOWN_REFUSAL,
-} from "./AddAiDataAccess1797920000000";
+} from "./AddAiDataAccess1797930000000";
 import {
   AddBudgetEntryJointShare1795350000000,
   BUDGET_JOINT_DOWN_REFUSAL,
@@ -264,7 +264,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     return rows.map((r) => r.name);
   };
 
-  // One person's AI data access choice (AddAiDataAccess1797920000000).
+  // One person's AI data access choice (AddAiDataAccess1797930000000).
   const insertAiDataAccess = (dataSets: Array<string>, userId = "user_ai_1") =>
     ds.query(`INSERT INTO "ai_data_access" ("user_id", "data_sets") VALUES ($1, $2::text[])`, [
       userId,
@@ -5487,8 +5487,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
-  describe("AddAiDataAccess1797920000000 (AI data access, 20 Dec 2026)", () => {
-    const NAME = "AddAiDataAccess1797920000000";
+  describe("AddAiDataAccess1797930000000 (AI data access, 20 Dec 2026)", () => {
+    const NAME = "AddAiDataAccess1797930000000";
     const undoLaterMigrations = async (): Promise<void> => {
       while ((await applied()).at(-1) !== NAME) {
         await ds.undoLastMigration();
@@ -5535,7 +5535,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
     it("up is idempotent", async () => {
       await ds.runMigrations();
-      await expect(runUpInTransaction(new AddAiDataAccess1797920000000())).resolves.toBe(undefined);
+      await expect(runUpInTransaction(new AddAiDataAccess1797930000000())).resolves.toBe(undefined);
       await insertAction("ai_data_access.changed");
     });
   });
