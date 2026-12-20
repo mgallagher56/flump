@@ -16,6 +16,7 @@ const BOTH_SHARING: HouseholdRetirementViewData = {
         retirementAge: 65,
         alreadyRetired: false,
         includesStatePension: true,
+        incomeUnavailable: null,
         yearlyIncomeAfterTaxGbp: { lower: 18_500, middle: 22_000, higher: 26_400 },
         statePensionYearlyGbp: 11_973,
       },
@@ -24,6 +25,7 @@ const BOTH_SHARING: HouseholdRetirementViewData = {
         retirementAge: 67,
         alreadyRetired: false,
         includesStatePension: false,
+        incomeUnavailable: null,
         yearlyIncomeAfterTaxGbp: { lower: 16_200, middle: 19_500, higher: 23_100 },
         statePensionYearlyGbp: null,
       },
@@ -101,6 +103,7 @@ describe("<HouseholdRetirementView />", () => {
             retirementAge: 65,
             alreadyRetired: false,
             includesStatePension: false,
+            incomeUnavailable: null,
             yearlyIncomeAfterTaxGbp: { lower: 18_500, middle: 22_000, higher: 26_400 },
             statePensionYearlyGbp: 11_973,
           },
@@ -109,6 +112,7 @@ describe("<HouseholdRetirementView />", () => {
             retirementAge: 67,
             alreadyRetired: false,
             includesStatePension: true,
+            incomeUnavailable: null,
             yearlyIncomeAfterTaxGbp: { lower: 16_200, middle: 19_500, higher: 23_100 },
             statePensionYearlyGbp: 11_973,
           },
@@ -147,6 +151,7 @@ describe("<HouseholdRetirementView />", () => {
             retirementAge: null,
             alreadyRetired: true,
             includesStatePension: false,
+            incomeUnavailable: "planEnded",
             yearlyIncomeAfterTaxGbp: null,
             statePensionYearlyGbp: null,
           },
@@ -155,6 +160,7 @@ describe("<HouseholdRetirementView />", () => {
             retirementAge: 67,
             alreadyRetired: false,
             includesStatePension: false,
+            incomeUnavailable: "planEnded",
             yearlyIncomeAfterTaxGbp: null,
             statePensionYearlyGbp: null,
           },
@@ -177,6 +183,105 @@ describe("<HouseholdRetirementView />", () => {
       within(otherCard).getByText("Their plan has ended by the time both of you have retired."),
     ).toBeDefined();
     expect(within(otherCard).queryByText(/could not be worked out/i)).toBeNull();
+  });
+
+  it("shows tax-not-worked-out wording for either member when incomeUnavailable is taxNotWorkedOut", () => {
+    const taxUnavailable: HouseholdRetirementViewData = {
+      withName: "Sam",
+      retirement: {
+        members: [
+          {
+            addedBy: "you",
+            retirementAge: 65,
+            alreadyRetired: false,
+            includesStatePension: true,
+            incomeUnavailable: "taxNotWorkedOut",
+            yearlyIncomeAfterTaxGbp: null,
+            statePensionYearlyGbp: 11_973,
+          },
+          {
+            addedBy: "other",
+            retirementAge: 67,
+            alreadyRetired: false,
+            includesStatePension: false,
+            incomeUnavailable: "taxNotWorkedOut",
+            yearlyIncomeAfterTaxGbp: null,
+            statePensionYearlyGbp: null,
+          },
+        ],
+        combined: null,
+        target: null,
+      },
+    };
+    render(<HouseholdRetirementView data={taxUnavailable} onSaveTarget={vi.fn()} />);
+
+    const youCard = screen.getByTestId("household-retirement-member-you");
+    expect(
+      within(youCard).getByText(
+        "Your income after tax could not be worked out, for example because Scottish income tax rates are not covered yet.",
+      ),
+    ).toBeDefined();
+    expect(within(youCard).queryByText(/plan has ended/i)).toBeNull();
+
+    const otherCard = screen.getByTestId("household-retirement-member-other");
+    expect(
+      within(otherCard).getByText(
+        "Their income after tax could not be worked out, for example because Scottish income tax rates are not covered yet.",
+      ),
+    ).toBeDefined();
+    expect(within(otherCard).queryByText(/plan has ended/i)).toBeNull();
+  });
+
+  it("uses single-sharer wording for planEnded when only one member shares", () => {
+    const onlyYouEnded: HouseholdRetirementViewData = {
+      withName: "Sam",
+      retirement: {
+        members: [
+          {
+            addedBy: "you",
+            retirementAge: null,
+            alreadyRetired: true,
+            includesStatePension: false,
+            incomeUnavailable: "planEnded",
+            yearlyIncomeAfterTaxGbp: null,
+            statePensionYearlyGbp: null,
+          },
+        ],
+        combined: null,
+        target: null,
+      },
+    };
+    const { rerender } = render(
+      <HouseholdRetirementView data={onlyYouEnded} onSaveTarget={vi.fn()} />,
+    );
+
+    const youCard = screen.getByTestId("household-retirement-member-you");
+    expect(within(youCard).getByText("Your plan has ended by your retirement.")).toBeDefined();
+    expect(within(youCard).queryByText(/both of you/i)).toBeNull();
+
+    const onlyOtherEnded: HouseholdRetirementViewData = {
+      withName: "Sam",
+      retirement: {
+        members: [
+          {
+            addedBy: "other",
+            retirementAge: 67,
+            alreadyRetired: false,
+            includesStatePension: false,
+            incomeUnavailable: "planEnded",
+            yearlyIncomeAfterTaxGbp: null,
+            statePensionYearlyGbp: null,
+          },
+        ],
+        combined: null,
+        target: null,
+      },
+    };
+    rerender(<HouseholdRetirementView data={onlyOtherEnded} onSaveTarget={vi.fn()} />);
+
+    const otherCard = screen.getByTestId("household-retirement-member-other");
+    expect(within(otherCard).getByText("Their plan has ended by their retirement.")).toBeDefined();
+    expect(within(otherCard).queryByText(/both of you/i)).toBeNull();
   });
 
   it("sets scope='col' or scope='row' on every th in the combined table", () => {
@@ -216,6 +321,7 @@ describe("<HouseholdRetirementView />", () => {
             retirementAge: 65,
             alreadyRetired: false,
             includesStatePension: false,
+            incomeUnavailable: null,
             yearlyIncomeAfterTaxGbp: { lower: 18_500, middle: 22_000, higher: 26_400 },
             statePensionYearlyGbp: 11_973,
           },
@@ -229,7 +335,14 @@ describe("<HouseholdRetirementView />", () => {
     };
     render(<HouseholdRetirementView data={onlyYou} onSaveTarget={vi.fn()} />);
 
-    expect(screen.getByTestId("household-retirement-member-you")).toBeDefined();
+    const youCard = screen.getByTestId("household-retirement-member-you");
+    expect(youCard).toBeDefined();
+    expect(
+      within(youCard).getByText(
+        "Yearly income after tax from your retirement. Does not include your State Pension.",
+      ),
+    ).toBeDefined();
+    expect(within(youCard).queryByText(/both of you/i)).toBeNull();
     expect(screen.queryByTestId("household-retirement-member-other")).toBeNull();
     expect(screen.queryByText(/Sam/)).toBeNull();
     expect(screen.queryByTestId("household-retirement-later-note")).toBeNull();
@@ -237,6 +350,39 @@ describe("<HouseholdRetirementView />", () => {
       "Not set",
     );
     expect(screen.queryByRole("button", { name: "Clear target" })).toBeNull();
+  });
+
+  it("uses single-sharer basis wording when only the other member shares", () => {
+    const onlyOther: HouseholdRetirementViewData = {
+      withName: "Sam",
+      retirement: {
+        members: [
+          {
+            addedBy: "other",
+            retirementAge: 67,
+            alreadyRetired: false,
+            includesStatePension: true,
+            incomeUnavailable: null,
+            yearlyIncomeAfterTaxGbp: { lower: 16_200, middle: 19_500, higher: 23_100 },
+            statePensionYearlyGbp: 11_973,
+          },
+        ],
+        combined: {
+          fromLaterRetirement: false,
+          yearlyIncomeAfterTaxGbp: { lower: 16_200, middle: 19_500, higher: 23_100 },
+        },
+        target: null,
+      },
+    };
+    render(<HouseholdRetirementView data={onlyOther} onSaveTarget={vi.fn()} />);
+
+    const otherCard = screen.getByTestId("household-retirement-member-other");
+    expect(
+      within(otherCard).getByText(
+        "Yearly income after tax from their retirement. Includes their State Pension.",
+      ),
+    ).toBeDefined();
+    expect(within(otherCard).queryByText(/both of you/i)).toBeNull();
   });
 
   it("shows an empty state when neither member shares, while keeping the target form", () => {

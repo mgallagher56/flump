@@ -293,11 +293,13 @@ An AI review is not a legal opinion and does not stand in for any row of the sig
 **What the other member sees.** Only for a member who shares, and only figures worked out from that member's own saved rows. Exactly these leave for each sharing member:
 
 - their retirement age, only while it is still in the future; once it has come, only a flag that says they have retired, with no age;
-- their yearly income after their own income tax in the lower, middle and higher cases, as it stands once both members have retired;
+- their yearly income after their own income tax in the lower, middle and higher cases, as it stands once both members have retired, or, when there is none, whether that is because their income tax could not be worked out or their plan has ended by then;
 - their own State Pension a year, before tax, or that it is left out;
 - a flag that says whether that yearly income includes their State Pension.
 
-The combined block carries the two incomes added together per case and a flag that says the members retire in different years. It carries no age, date or count of years. No current age, birth year, inputs, accounts, budget lines or salary leave. Tax and State Pension stay per person. A member who does not share is left out with no placeholder, and a member who shares but has no estimate reads the same, so nothing says whether the other person has a plan (G3). The combined figure adds the after-tax incomes and starts at the later of the two retirements. It is an illustration, not advice.
+The combined block carries the two incomes added together per case and a flag that says the members retire in different years. It carries no age, date or count of years. No current age, birth year, inputs, accounts, budget lines or salary leave.
+
+**Age can be worked out.** A sharing member's retirement age is shared, and the other person may be able to work out roughly how old they are from it. A member can change their own retirement age and watch whether the combined figure starts at a later retirement; with the other member's retirement age, that gives roughly how old the other member is. This is not hidden. The switch says so before a person shares. Tax and State Pension stay per person. A member who does not share is left out with no placeholder, and a member who shares but has no estimate reads the same, so nothing says whether the other person has a plan (G3). The combined figure adds the after-tax incomes and starts at the later of the two retirements. It is an illustration, not advice.
 
 **Rights.** Each person's export notes their own sharing choice and the household target. The target is a figure both members can change, so it is treated like a joint item (section 5.1): it is in both exports, and leaving removes it for both. AI connections read none of it (G9).
 

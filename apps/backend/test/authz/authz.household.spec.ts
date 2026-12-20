@@ -1126,6 +1126,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         retirementAge: 67,
         alreadyRetired: false,
         yearlyIncomeAfterTaxGbp: A_INCOME,
+        incomeUnavailable: null,
         includesStatePension: true,
         statePensionYearlyGbp: 10_000,
       };
@@ -1160,11 +1161,13 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
           retirementAge: 67,
           alreadyRetired: false,
           yearlyIncomeAfterTaxGbp: B_INCOME,
+          incomeUnavailable: null,
           includesStatePension: true,
           statePensionYearlyGbp: 8000,
         },
       ]);
-      // No age in the combined block (A's 72 would give A's current age away).
+      // No age in the combined block. A's current age is not sent, though B could work out roughly
+      // how old A is by changing B's own retirement age and watching fromLaterRetirement.
       expect(both.body.combined).toEqual({
         fromLaterRetirement: true,
         yearlyIncomeAfterTaxGbp: { lower: 18_000, middle: 18_000, higher: 18_000 },
@@ -1182,6 +1185,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         retirementAge: null,
         alreadyRetired: true,
         yearlyIncomeAfterTaxGbp: { lower: 0, middle: 0, higher: 0 },
+        incomeUnavailable: null,
         includesStatePension: false,
         statePensionYearlyGbp: 8000,
       });

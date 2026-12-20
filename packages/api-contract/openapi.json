@@ -12142,6 +12142,17 @@
                           "includesStatePension": {
                             "type": "boolean"
                           },
+                          "incomeUnavailable": {
+                            "anyOf": [
+                              {
+                                "enum": ["planEnded", "taxNotWorkedOut"],
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "retirementAge": {
                             "anyOf": [
                               {
@@ -12198,6 +12209,7 @@
                           "retirementAge",
                           "alreadyRetired",
                           "yearlyIncomeAfterTaxGbp",
+                          "incomeUnavailable",
                           "includesStatePension",
                           "statePensionYearlyGbp"
                         ],

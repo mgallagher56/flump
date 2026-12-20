@@ -51,6 +51,7 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
         retirementAge: 67,
         alreadyRetired: false,
         yearlyIncomeAfterTaxGbp: you.yearlyIncomeAfterTaxGbp,
+        incomeUnavailable: null,
         includesStatePension: false,
         statePensionYearlyGbp: 11_973,
       },
@@ -59,6 +60,7 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
         retirementAge: 67,
         alreadyRetired: false,
         yearlyIncomeAfterTaxGbp: other.yearlyIncomeAfterTaxGbp,
+        incomeUnavailable: null,
         includesStatePension: false,
         statePensionYearlyGbp: 9000,
       },
@@ -118,6 +120,7 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
           retirementAge: 60,
           alreadyRetired: false,
           yearlyIncomeAfterTaxGbp: { lower: 30_000, middle: 34_000, higher: 38_000 },
+          incomeUnavailable: null,
           includesStatePension: true,
           statePensionYearlyGbp: null,
         },
@@ -126,6 +129,7 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
           retirementAge: 66,
           alreadyRetired: false,
           yearlyIncomeAfterTaxGbp: { lower: 15_000, middle: 18_000, higher: 21_000 },
+          incomeUnavailable: null,
           includesStatePension: false,
           statePensionYearlyGbp: null,
         },
@@ -159,11 +163,31 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
       expect(ended.combined).toBeNull();
       // Your card has no income in force then; theirs still shows 15,000 / 18,000 / 21,000.
       expect(ended.members[0]?.yearlyIncomeAfterTaxGbp).toBeNull();
+      expect(ended.members[0]?.incomeUnavailable).toBe("planEnded");
       expect(ended.members[0]?.includesStatePension).toBe(false);
       expect(ended.members[1]?.yearlyIncomeAfterTaxGbp?.lower).toBe(15_000);
-      expect(
-        combineHouseholdRetirement([{ ...early(67), planToAge: 72 }, later], null).combined,
-      ).not.toBeNull();
+      expect(ended.members[1]?.incomeUnavailable).toBeNull();
+      // A plan to 72 has one year left at 71: your State Pension phase, 30,000 / 34,000 / 38,000.
+      const notEnded = combineHouseholdRetirement([{ ...early(67), planToAge: 72 }, later], null);
+      expect(notEnded.combined?.yearlyIncomeAfterTaxGbp.lower).toBe(45_000);
+      expect(notEnded.members[0]).toMatchObject({
+        yearlyIncomeAfterTaxGbp: { lower: 30_000, middle: 34_000, higher: 38_000 },
+        incomeUnavailable: null,
+      });
+    });
+
+    it("says the tax could not be worked out, not that the plan ended, when both hold", () => {
+      // You are 71 when they retire, with a plan to 71 (ended) and no after-tax figure (refused).
+      // The tax reason is given: a refused figure is missing whatever the age.
+      const both = combineHouseholdRetirement(
+        [{ ...early(67), planToAge: 71, yearlyIncomeAfterTaxGbp: null }, later],
+        null,
+      );
+      expect(both.combined).toBeNull();
+      expect(both.members[0]).toMatchObject({
+        yearlyIncomeAfterTaxGbp: null,
+        incomeUnavailable: "taxNotWorkedOut",
+      });
     });
   });
 
@@ -205,6 +229,10 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
     expect(result.combined).toBeNull();
     expect(result.target).toEqual({ yearlyGbp: 40_000, differenceGbp: null });
     expect(result.members[1]?.yearlyIncomeAfterTaxGbp).toBeNull();
+    // By hand: both retire at 67 from 40, 27 years out, well inside the plan to 95, so the plan
+    // has not ended: the only reason is the tax.
+    expect(result.members[1]?.incomeUnavailable).toBe("taxNotWorkedOut");
+    expect(result.members[0]?.incomeUnavailable).toBeNull();
   });
 
   it("reads each phase only when its own figure and age are there", () => {
@@ -255,6 +283,7 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
         retirementAge: null,
         alreadyRetired: true,
         yearlyIncomeAfterTaxGbp: { lower: 25_000, middle: 29_000, higher: 33_000 },
+        incomeUnavailable: null,
         includesStatePension: true,
         statePensionYearlyGbp: null,
       });
@@ -320,6 +349,40 @@ describe("householdRetirementMemberFromPlan (E34 C6)", () => {
       },
       statePensionAge: 67,
       statePensionYearlyGbp: 11_973,
+    });
+  });
+
+  it("a Scottish taxpayer in 2027/28 (no Scottish rates) reads as tax not worked out", () => {
+    // By hand: worked out on 1 May 2027, in the 2027/28 tax year, which has no Scottish rates, so
+    // income tax is refused and there is no after-tax figure. 2027 - 1980 = 47 now, retiring at 62
+    // with a plan to 90: the plan has not ended at 62, so the only reason is the tax.
+    const { plan } = computeRetirementPlan(
+      retirementArgsFromRows(
+        {
+          userProfile: { birthYear: 1980, taxRegion: "SCOTLAND" },
+          accounts: [],
+          budgetEntries: [],
+          retirementPlan: {
+            retirementAge: 62,
+            planToAge: 90,
+            statePensionAge: 67,
+            statePensionAnnualForecastGbp: 11_973,
+          },
+        },
+        new Date("2027-05-01T12:00:00Z"),
+      ),
+    );
+    if (!plan) {
+      throw new Error("expected a plan");
+    }
+    const result = combineHouseholdRetirement(
+      [householdRetirementMemberFromPlan("other", plan)],
+      null,
+    );
+    expect(result.combined).toBeNull();
+    expect(result.members[0]).toMatchObject({
+      yearlyIncomeAfterTaxGbp: null,
+      incomeUnavailable: "taxNotWorkedOut",
     });
   });
 
