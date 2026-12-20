@@ -227,7 +227,7 @@ export const PAGE_HELP_COPY: Readonly<Record<PageHelpKey, PageHelpCopy>> = {
     ],
   },
   pay: {
-    heading: "How Income works",
+    heading: "How Pay works",
     points: [
       "See your take-home pay after tax, National Insurance, pension and student loan",
       "Try an increase or decrease to see how your take-home pay would change",
@@ -253,7 +253,7 @@ export const PAGE_HELP_COPY: Readonly<Record<PageHelpKey, PageHelpCopy>> = {
   savings: {
     heading: "How Savings works",
     points: [
-      "See your balances, what you save each month and the interest you'll earn",
+      "See your balances, what you save each month and the interest you could earn",
       "Set goals for things you're saving for",
       "See how your savings could grow, with interest included",
     ],
@@ -287,7 +287,7 @@ export const PAGE_HELP_COPY: Readonly<Record<PageHelpKey, PageHelpCopy>> = {
     points: [
       "See your home's value, your mortgage and the equity between them",
       "See when your fixed rate ends and when you could be mortgage free",
-      "Compare overpaying your mortgage with a Stocks and Shares ISA",
+      "Compare overpaying your mortgage with saving the money instead",
     ],
   },
   tax: {
