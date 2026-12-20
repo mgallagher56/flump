@@ -90,12 +90,17 @@ describe("E16 PR 12 page copy", () => {
     expect(visibleCopy(read(file)).replaceAll(/&[a-z]+;/g, "")).not.toMatch(/ & /);
   });
 
-  it.each(PR12_SOURCES)("%s says 'free' only as 'free during the beta' (ruling 4)", (file) => {
-    for (const m of visibleCopy(read(file)).matchAll(/\bfree\b[^.\n]*/gi)) {
-      // A question ("Is Flump free?") is allowed; its answer carries the condition.
-      expect(m[0]).toMatch(/^free during the beta|^free\?$/i);
-    }
-  });
+  it.each(PR12_SOURCES)(
+    "%s says 'free' only as 'free during the beta', or as the free plan once Flump Plus is open (ruling 4)",
+    (file) => {
+      for (const m of visibleCopy(read(file)).matchAll(/\bfree\b[^.\n]*/gi)) {
+        // A question ("Is Flump free?") is allowed; its answer carries the condition. Once Flump
+        // Plus is open to everyone, the free plan (owner, 11 December 2026: free with only the
+        // invoice and receipt limits) is "free to use", and its plan card says "Free".
+        expect(m[0]).toMatch(/^free during the beta|^free\?$|^free to use|^free$/i);
+      }
+    },
+  );
 
   it.each(PR12_SOURCES)("%s promises no bank feed or connection", (file) => {
     expect(visibleCopy(read(file))).not.toMatch(

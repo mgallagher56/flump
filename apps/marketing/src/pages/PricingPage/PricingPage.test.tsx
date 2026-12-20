@@ -1,4 +1,3 @@
-import { BUSINESS_DETAILS, formatPrice } from "@flump/business-details";
 import { expectPageRules } from "@repo/ui/testing";
 import { TOOL_CATALOGUE } from "@repo/ui/tools";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -6,8 +5,14 @@ import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { tiltLight } from "../../components/TiltLight/TiltLight.styles";
-import { PRICE_NOT_SET } from "../../utils/pricing";
-import { BETA_FEATURES, BETA_STATEMENT, PricingPage } from "./PricingPage";
+import {
+  BETA_FEATURES,
+  BETA_STATEMENT,
+  PLUS_STATEMENT,
+  PLUS_TERMS_NOTE,
+  PLUS_WHERE_NOTE,
+  PricingPage,
+} from "./PricingPage";
 import { planBand } from "./PricingPage.styles";
 
 /** The HTML element a query found, or a clear failure when it found none. */
@@ -18,24 +23,18 @@ function htmlElement(found: EventTarget | null | undefined): HTMLElement {
   return found;
 }
 
-const renderPage = () =>
+const renderPage = (props: { plusOpen?: boolean } = {}) =>
   render(
     <HelmetProvider>
       <MemoryRouter>
-        <PricingPage />
+        <PricingPage {...props} />
       </MemoryRouter>
     </HelmetProvider>,
   );
 
 afterEach(() => {
-  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
-
-const placeholderFigures = [
-  formatPrice(BUSINESS_DETAILS.price.value.monthly),
-  formatPrice(BUSINESS_DETAILS.price.value.annual),
-  "£4.99",
-];
 
 describe("PricingPage (D10 b)", () => {
   it("states one pricing position: free during the beta, nothing charged, price not set", () => {
@@ -50,33 +49,35 @@ describe("PricingPage (D10 b)", () => {
     }
   });
 
-  it("puts the beta plan first and the paid plan as one quiet card", () => {
+  it("shows one plan, free during the beta, until Flump Plus is open to everyone", () => {
     const { container } = renderPage();
     const plans = Array.from(container.querySelectorAll("[data-plan]"));
-    expect(plans.map((p) => p.getAttribute("data-plan"))).toEqual(["beta", "paid"]);
+    expect(plans.map((p) => p.getAttribute("data-plan"))).toEqual(["free"]);
     expect(
       within(htmlElement(plans[0])).getByRole("heading", { name: "Free during the beta" }),
     ).toBeDefined();
     expect(within(htmlElement(plans[0])).queryByText("Beta")).toBeNull();
-    expect(within(htmlElement(plans[1])).getByText(PRICE_NOT_SET)).toBeDefined();
-    expect(within(htmlElement(plans[1])).queryByRole("button")).toBeNull();
-    expect(within(htmlElement(plans[1])).queryByRole("link")).toBeNull();
+    expect(container.textContent).not.toMatch(/Flump Plus|Paid plan/);
   });
 
-  it("has no billing toggle and no example price anywhere", () => {
+  it("names no price and has no billing toggle until Flump Plus is open", () => {
     const { container } = renderPage();
     expect(screen.queryByRole("switch")).toBeNull();
     const text = container.textContent ?? "";
-    for (const figure of placeholderFigures) {
-      expect(text).not.toContain(figure);
-    }
+    expect(text).not.toContain("£");
     expect(text).not.toMatch(/per month|per year|billed annually|Example figure only/i);
+  });
+
+  it("reads whether Plus is open from the build's open areas when not told", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "plus"]);
+    const { container } = renderPage();
+    expect(container.querySelector('[data-plan="plus"]')).not.toBeNull();
   });
 
   it("offers the interactive preview as its one primary button, then the sign-in line, and no invite request", () => {
     renderPage();
     const main = screen.getByRole("main");
-    const plan = htmlElement(main.querySelector('[data-plan="beta"]'));
+    const plan = htmlElement(main.querySelector('[data-plan="free"]'));
     expect(
       within(plan)
         .getAllByRole("link")
@@ -96,7 +97,7 @@ describe("PricingPage (D10 b)", () => {
 
   it("lists the five areas by the app's names, claims only shipped features and promises no bank feed", () => {
     const { container } = renderPage();
-    const items = within(htmlElement(container.querySelector('[data-plan="beta"]'))).getAllByRole(
+    const items = within(htmlElement(container.querySelector('[data-plan="free"]'))).getAllByRole(
       "listitem",
     );
     expect(items.map((li) => li.textContent)).toEqual([...BETA_FEATURES]);
@@ -121,16 +122,70 @@ describe("PricingPage (D10 b)", () => {
     expect(description).toMatch(/free during the beta/);
   });
 
-  describe("launch state with the price not set", () => {
-    it("renders the beta plan only", () => {
-      vi.stubEnv("VITE_SHOW_PAID_PLAN", "false");
-      const { container } = renderPage();
-      expect(screen.queryByText("Paid plan")).toBeNull();
-      expect(container.querySelectorAll("[data-plan]")).toHaveLength(1);
-      expect(screen.getByRole("heading", { name: "Free during the beta" })).toBeDefined();
+  describe("once Flump Plus is open to everyone", () => {
+    it("puts the free plan, Flump, first and Flump Plus second", () => {
+      const { container } = renderPage({ plusOpen: true });
+      expect(screen.getByText(PLUS_STATEMENT)).toBeDefined();
+      const plans = Array.from(container.querySelectorAll("[data-plan]"));
+      expect(plans.map((p) => p.getAttribute("data-plan"))).toEqual(["free", "plus"]);
+      const free = htmlElement(plans[0]);
+      expect(within(free).getByRole("heading", { name: "Flump" })).toBeDefined();
+      expect(within(free).getByText("Free")).toBeDefined();
       expect(
-        within(screen.getByRole("main")).getByRole("link", { name: "Interactive preview" }),
+        within(free).getByText("Up to 3 invoices a month and 20 receipts a tax year"),
       ).toBeDefined();
+      expect(container.textContent).not.toMatch(/free during the beta/i);
+    });
+
+    it("lists Plus's three prices, its terms in brief and where to upgrade, with no buy button", () => {
+      const { container } = renderPage({ plusOpen: true });
+      const plus = htmlElement(container.querySelector('[data-plan="plus"]'));
+      expect(within(plus).getByRole("heading", { name: "Flump Plus" })).toBeDefined();
+      const rows = Array.from(plus.querySelectorAll("dl > div")).map((row) => [
+        row.querySelector("dt")?.textContent,
+        row.querySelector("dd")?.textContent,
+      ]);
+      expect(rows).toEqual([
+        ["Monthly", "£4.99 a month"],
+        ["Annual", "£44.99 a year"],
+        ["Lifetime", "£149 once"],
+      ]);
+      expect(within(plus).getByText(PLUS_TERMS_NOTE)).toBeDefined();
+      expect(within(plus).getByText(PLUS_WHERE_NOTE)).toBeDefined();
+      expect(within(plus).queryByRole("button")).toBeNull();
+      expect(within(plus).queryByRole("link")).toBeNull();
+      expect(screen.queryByRole("switch")).toBeNull();
+    });
+
+    it("names Connect AI only while its own area is open, and never a bank connection", () => {
+      vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "plus"]);
+      const closed = renderPage({ plusOpen: true });
+      const plusClosedAi = htmlElement(closed.container.querySelector('[data-plan="plus"]'));
+      expect(plusClosedAi.textContent).not.toMatch(/Connect AI/);
+      closed.unmount();
+
+      vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "plus", "connectAi"]);
+      const { container } = renderPage({ plusOpen: true });
+      const plus = htmlElement(container.querySelector('[data-plan="plus"]'));
+      expect(
+        within(plus)
+          .getAllByRole("listitem")
+          .map((li) => li.textContent),
+      ).toEqual([
+        "Everything in Flump",
+        "Connect AI: ask an AI assistant such as Claude Desktop about the figures you have saved",
+        "No limit on invoices or receipts",
+      ]);
+      expect(container.textContent).not.toMatch(/bank connection|bank feed|trial|No credit card/i);
+    });
+
+    it("says the prices in the meta description", async () => {
+      renderPage({ plusOpen: true });
+      await waitFor(() =>
+        expect(document.querySelector('meta[name="description"]')?.getAttribute("content")).toBe(
+          "Flump is free to use. Flump Plus costs £4.99 a month, £44.99 a year or £149 once.",
+        ),
+      );
     });
   });
 

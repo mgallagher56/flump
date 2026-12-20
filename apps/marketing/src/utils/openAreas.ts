@@ -37,5 +37,14 @@ export function isComingSoon(key: Feature["key"]): boolean {
   return open !== null && !AREA_FLAGS[key].some((flag) => open.includes(flag));
 }
 
+/**
+ * Whether Flump Plus is on for everyone, so the site may name it and its prices. Unlike the areas,
+ * an unread list (local builds, tests) counts as closed: the site never offers something for sale
+ * on a guess.
+ */
+export function isPlusOpen(): boolean {
+  return openAreas()?.includes("plus") ?? false;
+}
+
 /** The tag beside an area that is not open yet, in the app's own words. */
 export const COMING_SOON = "Coming soon";

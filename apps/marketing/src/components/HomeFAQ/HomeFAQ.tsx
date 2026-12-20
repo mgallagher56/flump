@@ -5,6 +5,8 @@ import type { FC, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { unstackMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
+import { isComingSoon, isPlusOpen } from "../../utils/openAreas";
+import { FREE_PLAN_LIMITS_PHRASE, plusPricesSentence } from "../../utils/pricing";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
 import {
   faqAnswer,
@@ -25,45 +27,64 @@ export interface HomeFaqEntry {
 
 /**
  * The home FAQ (E16 PR 12, E42 S5). Answers use the app's own area names. The pricing answer
- * matches the pricing page; the AI answer says how a tester gets the AI connection (D5). No answer
- * promises a feature that does not exist today.
+ * matches the pricing page, so it names Flump Plus and its prices only once Plus is open to
+ * everyone; the AI answer says how to get the AI connection (D5), which is part of Plus once Plus is
+ * open. No answer promises a feature that does not exist today.
  */
-export const HOME_FAQS: Array<HomeFaqEntry> = [
-  {
-    id: "bank",
-    q: "Do I have to connect my bank accounts?",
-    a: "No. You type in your own figures. Ballpark figures are enough to start in each area: accounts, budget, pay, savings and retirement, and debt and borrowing.",
-  },
-  {
-    id: "cover",
-    q: "Which UK rules does Flump use?",
-    a: "Flump is built for UK personal finance. It covers Income Tax bands, National Insurance, student loan plans 1, 2, 4, 5 and Postgraduate, pension contributions and salary sacrifice. It also shows the thresholds where take-home pay changes. It works the same whether you rent or pay a mortgage.",
-  },
-  {
-    id: "start",
-    q: "How do I get started?",
-    a: "Enter a few ballpark figures: your salary, rent or mortgage, bills, savings, pension and any debts. Flump shows your net worth, what is left over each month and your breathing room straight away. You can add detail whenever you want.",
-  },
-  {
-    id: "pricing",
-    q: "Is Flump free?",
-    a: "Flump is free during the beta. A paid plan may come later and its price is not set.",
-  },
-  {
-    id: "ai",
-    q: "Can I ask an AI assistant about my figures?",
-    a: (
-      <>
-        Yes. Connect AI lets an AI assistant such as Claude Desktop answer questions from the
-        figures you have saved. During testing it is switched on one account at a time, so ask us to
-        switch it on for yours.{" "}
-        <Link className={faqLink} to="/features/ai-connection">
-          About Connect AI
-        </Link>
-      </>
-    ),
-  },
-];
+export function homeFaqs({
+  plusOpen,
+  connectAiOpen,
+}: {
+  plusOpen: boolean;
+  connectAiOpen: boolean;
+}): Array<HomeFaqEntry> {
+  return [
+    {
+      id: "bank",
+      q: "Do I have to connect my bank accounts?",
+      a: "No. You type in your own figures. Ballpark figures are enough to start in each area: accounts, budget, pay, savings and retirement, and debt and borrowing.",
+    },
+    {
+      id: "cover",
+      q: "Which UK rules does Flump use?",
+      a: "Flump is built for UK personal finance. It covers Income Tax bands, National Insurance, student loan plans 1, 2, 4, 5 and Postgraduate, pension contributions and salary sacrifice. It also shows the thresholds where take-home pay changes. It works the same whether you rent or pay a mortgage.",
+    },
+    {
+      id: "start",
+      q: "How do I get started?",
+      a: "Enter a few ballpark figures: your salary, rent or mortgage, bills, savings, pension and any debts. Flump shows your net worth, what is left over each month and your breathing room straight away. You can add detail whenever you want.",
+    },
+    {
+      id: "pricing",
+      q: "Is Flump free?",
+      a: plusOpen
+        ? `Yes. Flump is free to use, with up to ${FREE_PLAN_LIMITS_PHRASE}. Flump Plus costs ${plusPricesSentence()} and has no limit on them.`
+        : "Flump is free during the beta. A paid plan may come later and its price is not set.",
+    },
+    {
+      id: "ai",
+      q: "Can I ask an AI assistant about my figures?",
+      a: (
+        <>
+          Yes. Connect AI lets an AI assistant such as Claude Desktop answer questions from the
+          figures you have saved.{" "}
+          {plusOpen && connectAiOpen
+            ? "It is part of Flump Plus."
+            : "During testing it is switched on one account at a time, so ask us to switch it on for yours."}{" "}
+          <Link className={faqLink} to="/features/ai-connection">
+            About Connect AI
+          </Link>
+        </>
+      ),
+    },
+  ];
+}
+
+/** The answers as this build shows them (`isPlusOpen`, read from the build's open areas). */
+export const HOME_FAQS: Array<HomeFaqEntry> = homeFaqs({
+  plusOpen: isPlusOpen(),
+  connectAiOpen: !isComingSoon("ai-connection"),
+});
 
 /**
  * Prototype 10's cascade (owner, 28 Nov 2026): the questions start as one stack on the first and

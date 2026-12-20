@@ -2,7 +2,7 @@ import { css } from "@repo/ui/styled-system/css";
 
 /*
  * The approved pricing prototype (`others.css`, `o1-plan` and `o1-paid`): the plan as a glass card,
- * the paid plan as one quiet line under it.
+ * Flump Plus as a second card once it is open to everyone.
  */
 
 export const mainContent = css({ flex: "1", _focus: { outline: "none" } });
@@ -58,32 +58,31 @@ export const featureIcon = css({
   color: "primary",
 });
 
-/** The possible paid plan: one quiet line, no card chrome to fill (D10 b). */
-export const paidLine = css({
-  mt: "5",
+/** The plan's name with its price beside it ("Flump", "Free"). */
+export const planHeading = css({
   display: "flex",
   flexWrap: "wrap",
   alignItems: "baseline",
-  rowGap: "1.5",
   columnGap: "3",
-  px: "1",
+  rowGap: "1",
 });
 
-export const paidName = css({
-  margin: 0,
-  fontWeight: "bold",
-  fontSize: "md",
+export const planPrice = css({ color: "text.secondary", fontSize: "md" });
+
+/** Flump Plus's three prices: name on the left, price on the right, one row each. */
+export const priceList = css({ margin: 0, display: "grid", gap: "2" });
+
+export const priceRow = css({
+  display: "flex",
+  justifyContent: "space-between",
+  gap: "4",
   color: "text.primary",
+  "& dd": { margin: 0 },
 });
 
-export const paidPrice = css({ color: "text.secondary", fontVariantNumeric: "tabular-nums" });
+export const priceFigure = css({ fontWeight: "bold", fontVariantNumeric: "tabular-nums" });
 
-export const paidNote = css({
-  flexBasis: "100%",
-  margin: 0,
-  color: "text.secondary",
-  fontSize: "sm",
-});
+export const planNote = css({ margin: 0, color: "text.secondary", fontSize: "sm" });
 
 /** The band's own column gap (`SectionBand`'s 2rem), kept around the moment's wrapper. */
 export const stack = css({ display: "flex", flexDirection: "column", gap: "8" });

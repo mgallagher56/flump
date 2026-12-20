@@ -14,26 +14,37 @@ import { StillHeroOrbs } from "../../components/StillHeroOrbs/StillHeroOrbs";
 import type { HeroOrbTones } from "../../components/StillHeroOrbs/StillHeroOrbs";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { PRICING } from "../../utils/pricing";
+import { isComingSoon, isPlusOpen } from "../../utils/openAreas";
+import {
+  FREE_PLAN_LIMITS_PHRASE,
+  PLUS_PRICE_OPTIONS,
+  plusPricesSentence,
+} from "../../utils/pricing";
 import {
   featureIcon,
   featureItem,
   featureList,
   mainContent,
-  paidLine,
-  paidName,
-  paidNote,
-  paidPrice,
   planActions,
   planBand,
   planCard,
+  planHeading,
   planName,
+  planNote,
+  planPrice,
+  priceFigure,
+  priceList,
+  priceRow,
   stack,
 } from "./PricingPage.styles";
 
+/** The plans' names, as the web app says them (apps/web plusCopy.ts). */
+const FREE_PLAN_NAME = "Flump";
+const PLUS_PLAN_NAME = "Flump Plus";
+
 /**
- * The intro. "Free during the beta" is said once, in the plan card (R2-10); the home FAQ says the
- * same in its own words.
+ * The intro before Flump Plus opens. "Free during the beta" is said once, in the plan card (R2-10);
+ * the home FAQ says the same in its own words.
  */
 export const BETA_STATEMENT = "One plan you can use today.";
 
@@ -47,48 +58,78 @@ export const BETA_FEATURES = [
 const PRICING_HERO_TONES: HeroOrbTones = ["sky", "violet", "teal", "rose"];
 
 /**
- * The plan arrives once, then its ticks in turn, then the paid line (the approved prototype's
- * `planMoment`): on time, never tied to scroll, and nothing counts (MK2). Cleared at rest (MK3).
+ * The plans arrive once, then their ticks in turn (the approved prototype's `planMoment`): on time,
+ * never tied to scroll, and nothing counts (MK2). Cleared at rest (MK3).
  */
 function planMoment({ gsap }: GsapKit, root: HTMLElement): undefined {
   const stagger = marketingMs("stagger") / 1000;
-  const card = root.querySelector("[data-plan='beta']");
-  if (!card) {
+  const cards = root.querySelectorAll("[data-plan]");
+  const first = cards[0];
+  if (!first) {
     return;
   }
   gsap
     .timeline({
-      scrollTrigger: { trigger: card, start: "top 88%", once: true },
+      scrollTrigger: { trigger: first, start: "top 88%", once: true },
       defaults: {
         ease: "calm",
         duration: marketingMs("entry") / 1000,
         clearProps: "transform,opacity",
       },
     })
-    .from(card, { y: 16, opacity: 0 }, 0)
-    .from(card.querySelectorAll("li"), { y: 8, opacity: 0, stagger }, stagger * 2)
-    .from(root.querySelectorAll("[data-plan='paid']"), { y: 8, opacity: 0 }, stagger * 4);
+    .from(cards, { y: 16, opacity: 0, stagger: stagger * 2 }, 0)
+    .from(root.querySelectorAll("[data-plan] li"), { y: 8, opacity: 0, stagger }, stagger * 2);
+}
+
+/** The intro once Flump Plus is open to everyone. */
+export const PLUS_STATEMENT = "Flump is free to use. Flump Plus adds more.";
+
+/** What Flump Plus adds. Connect AI is named only while its own area is open to everyone. */
+function plusFeatures(connectAiOpen: boolean): ReadonlyArray<string> {
+  return [
+    "Everything in Flump",
+    ...(connectAiOpen
+      ? ["Connect AI: ask an AI assistant such as Claude Desktop about the figures you have saved"]
+      : []),
+    "No limit on invoices or receipts",
+  ];
+}
+
+/** The terms in brief under the prices, in the words of the signed key terms on the Plus page. */
+export const PLUS_TERMS_NOTE =
+  "Monthly and annual renew until you cancel, and you can cancel online at any time. Lifetime is paid once and means for as long as Flump runs. You can change your mind within 14 days of your first payment and get a full refund.";
+
+/** Where Plus is bought. */
+export const PLUS_WHERE_NOTE = "You can upgrade in the Flump web app, in Settings under Your plan.";
+
+export interface PricingPageProps {
+  /** Whether Flump Plus is on for everyone; read from the build (`isPlusOpen`) when not given. */
+  plusOpen?: boolean;
 }
 
 /**
  * Pricing (E16 PR 12, D10 b; the approved pricing prototype, 27 Nov 2026, OTHER-PAGES-PLAN slice
- * P2): the compact hero with still orbs (scene level S0, no script), then the beta plan as a glass
- * card, first and prominent, and the possible paid plan as one quiet line with "Price not set". By
- * the rules for prices: no picture beside it, no tilt, no counting, nothing scroll-driven, and the
- * bubbles stay at the band's far edges (none under 64rem, where they would sit behind the card).
+ * P2): the compact hero with still orbs (scene level S0, no script), then the plans as glass cards.
+ * Until Flump Plus is open to everyone there is one plan, free during the beta, and no price is
+ * named. Once it is open (owner prices, 11 December 2026) the free plan, Flump, comes first and Flump
+ * Plus follows with its three prices. By the rules for prices: no picture beside them, no tilt, no
+ * counting, nothing scroll-driven, and the bubbles stay at the band's far edges (none under 64rem,
+ * where they would sit behind the cards).
  */
-export const PricingPage: FC = () => {
+export const PricingPage: FC<PricingPageProps> = ({ plusOpen = isPlusOpen() }) => {
   const ref = useRef<HTMLDivElement>(null);
   useGsapMoment(ref, planMoment);
-  // Build-time constant (vite.config.ts): false in a launch build with no price set, so the paid
-  // line is dropped from the bundle.
-  const paid = import.meta.env.VITE_SHOW_PAID_PLAN !== "false";
+  const connectAiOpen = !isComingSoon("ai-connection");
 
   return (
     <MarketingPageShell>
       <PageMeta
         title="Pricing | Flump"
-        description="Flump is free during the beta and nothing is charged. A paid plan may come later and its price is not set."
+        description={
+          plusOpen
+            ? `Flump is free to use. Flump Plus costs ${plusPricesSentence()}.`
+            : "Flump is free during the beta and nothing is charged."
+        }
       />
 
       <Header />
@@ -97,7 +138,7 @@ export const PricingPage: FC = () => {
         <HeroBand
           compact
           data-testid="pricing-hero"
-          lead={BETA_STATEMENT}
+          lead={plusOpen ? PLUS_STATEMENT : BETA_STATEMENT}
           orbs={<StillHeroOrbs tones={PRICING_HERO_TONES} />}
           title="Pricing"
           titleId="pricing-title"
@@ -105,25 +146,21 @@ export const PricingPage: FC = () => {
         <MarketingBand bubbles="c" className={planBand} id="plans" tone="card" width="narrow">
           <div className={stack} ref={ref}>
             <SoftCard
-              aria-labelledby="plan-beta"
+              aria-labelledby="plan-free"
               as="section"
               className={planCard}
-              data-plan="beta"
+              data-plan="free"
               radius="showcase"
             >
-              <h2 className={planName} id="plan-beta">
-                Free during the beta
-              </h2>
-              <ul className={featureList}>
-                {BETA_FEATURES.map((feature) => (
-                  <li className={featureItem} key={feature}>
-                    <span aria-hidden="true" className={featureIcon}>
-                      <Icon icon={Check} size="sm" />
-                    </span>
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className={planHeading}>
+                <h2 className={planName} id="plan-free">
+                  {plusOpen ? FREE_PLAN_NAME : "Free during the beta"}
+                </h2>
+                {plusOpen && <span className={planPrice}>Free</span>}
+              </div>
+              {renderFeatures(
+                plusOpen ? [...BETA_FEATURES, `Up to ${FREE_PLAN_LIMITS_PHRASE}`] : BETA_FEATURES,
+              )}
               <div className={planActions}>
                 <Button asChild size="lg" variant="primary">
                   <a href="/preview">Interactive preview</a>
@@ -132,14 +169,31 @@ export const PricingPage: FC = () => {
               </div>
             </SoftCard>
 
-            {paid && (
-              <section aria-labelledby="plan-paid" className={paidLine} data-plan="paid">
-                <h2 className={paidName} id="plan-paid">
-                  Paid plan
+            {plusOpen && (
+              <SoftCard
+                aria-labelledby="plan-plus"
+                as="section"
+                className={planCard}
+                data-plan="plus"
+                radius="showcase"
+              >
+                <h2 className={planName} id="plan-plus">
+                  {PLUS_PLAN_NAME}
                 </h2>
-                <span className={paidPrice}>{PRICING.display}</span>
-                <p className={paidNote}>A possible future plan. It cannot be bought today.</p>
-              </section>
+                {renderFeatures(plusFeatures(connectAiOpen))}
+                {PLUS_PRICE_OPTIONS.length > 0 && (
+                  <dl className={priceList}>
+                    {PLUS_PRICE_OPTIONS.map((option) => (
+                      <div className={priceRow} key={option.label}>
+                        <dt>{option.label}</dt>
+                        <dd className={priceFigure}>{option.price}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                <p className={planNote}>{PLUS_TERMS_NOTE}</p>
+                <p className={planNote}>{PLUS_WHERE_NOTE}</p>
+              </SoftCard>
             )}
           </div>
         </MarketingBand>
@@ -149,3 +203,19 @@ export const PricingPage: FC = () => {
     </MarketingPageShell>
   );
 };
+
+/** A plan's ticked list. */
+function renderFeatures(features: ReadonlyArray<string>) {
+  return (
+    <ul className={featureList}>
+      {features.map((feature) => (
+        <li className={featureItem} key={feature}>
+          <span aria-hidden="true" className={featureIcon}>
+            <Icon icon={Check} size="sm" />
+          </span>
+          <span>{feature}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}

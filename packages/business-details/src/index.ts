@@ -17,13 +17,18 @@ export interface BusinessField<T> {
   isPlaceholder: boolean;
 }
 
+/**
+ * Flump Plus prices in pounds, VAT included (owner, 11 December 2026). Stripe charges the same
+ * figures through the prices with lookup keys `flump_plus_monthly`, `flump_plus_annual` and
+ * `flump_plus_lifetime`: change both together, never one alone.
+ */
 export interface BusinessPrice {
-  /** Monthly price in pounds, billed monthly. */
+  /** Paid every month until cancelled. */
   monthly: number;
-  /** Annual price in pounds, billed annually. */
+  /** Paid every year until cancelled. */
   annual: number;
-  /** Shown beside the price. */
-  label: string;
+  /** Paid once; does not renew. */
+  lifetime: number;
 }
 
 export interface BusinessDetails {
@@ -48,10 +53,22 @@ export const BUSINESS_DETAILS: BusinessDetails = {
   supportEmail: { value: "support@flump.io", isPlaceholder: false },
   securityContact: { value: "security@flump.io", isPlaceholder: false },
   price: {
-    value: { monthly: 4.99, annual: 49, label: "Example figure only. No price is set." },
-    isPlaceholder: true,
+    value: { monthly: 4.99, annual: 44.99, lifetime: 149 },
+    isPlaceholder: false,
   },
 };
+
+/**
+ * The free plan's only limits (owner, 11 December 2026); Flump Plus has none. The backend enforces
+ * them (apps/backend/src/billing/plan.service.ts) and the web app and marketing site quote them, all
+ * from here.
+ */
+export const FREE_PLAN_LIMITS = {
+  /** Invoices someone on the free plan can issue each calendar month (UK time). */
+  invoicesPerMonth: 3,
+  /** Receipts someone on the free plan can attach each UK tax year. */
+  receiptsPerTaxYear: 20,
+} as const;
 
 /**
  * Flump's public addresses on its own domain, flump.io (bought 17 December 2026). Each app reads
@@ -295,7 +312,10 @@ export interface PlaceholderField {
 
 function stringsFor(key: keyof BusinessDetails, details: BusinessDetails): Array<string> {
   const { value } = details[key];
-  return [typeof value === "string" ? value : value.label];
+  // A stand-in price would reach a build as its figures ("£4.99").
+  return typeof value === "string"
+    ? [value]
+    : [value.monthly, value.annual, value.lifetime].map(formatPrice);
 }
 
 /** Fields still marked as placeholders. Empty means the config is launch-ready. */

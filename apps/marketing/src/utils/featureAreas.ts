@@ -209,6 +209,9 @@ export const AI_CONNECTION: Feature = {
 /** How a tester gets the AI connection: the tile wording the coordinator decided on 20 November 2026. */
 export const AI_CONNECTION_ACCESS = "Switched on for an account on request during testing.";
 
+/** The same note once Flump Plus is open to everyone, when Connect AI comes with Plus. */
+export const AI_CONNECTION_PLUS_ACCESS = "Part of Flump Plus.";
+
 /** The five areas, then the AI connection: the order of the Features menu and the features page. */
 export const FEATURES: ReadonlyArray<Feature> = [...MONEY_AREAS, AI_CONNECTION];
 
