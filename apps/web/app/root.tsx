@@ -166,10 +166,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       }
       // Keep the shell up without a profile; log only the kind and endpoint, never the token.
       if (error instanceof BackendError) {
-        console.error("Root loader profile failed", {
-          kind: error.kind,
-          endpoint: error.endpoint,
-        });
+        console.error("Root loader profile failed", { kind: error.kind, endpoint: error.endpoint });
       } else {
         throw error;
       }
@@ -180,11 +177,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
   // home page only. Asked of the backend only there and only while LEGAL_PAGES holds a version
   // dated in the future, so no other page load spends a read on it (every read counts against the
   // person's rate limit). Best effort: a failed read shows no notice.
-  let termsUpcoming: {
-    terms: boolean;
-    privacyNotice: boolean;
-    effectiveFrom: string;
-  } | null = null;
+  let termsUpcoming: { terms: boolean; privacyNotice: boolean; effectiveFrom: string } | null =
+    null;
   const onHome = new URL(args.request.url).pathname === "/";
   if (onHome && userProfile && accessToken && hasUpcomingAcceptanceChange(new Date())) {
     const status = await backendFetch("/user-profile/terms-acceptance", {
