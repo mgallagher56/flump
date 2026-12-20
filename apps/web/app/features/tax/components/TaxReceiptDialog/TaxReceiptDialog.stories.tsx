@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, fn, within } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 import { taxRecordsFixture } from "../../__fixtures__/taxRecords";
 import { TaxReceiptDialog } from "./TaxReceiptDialog";
 
@@ -17,7 +17,8 @@ type Story = StoryObj<typeof TaxReceiptDialog>;
 
 const play: Story["play"] = async () => {
   const scope = within(within(document.body).getByRole("dialog"));
-  await expect(scope.getByRole("link", { name: "Download PDF" })).toBeVisible();
+  // The dialog fades in, so wait for it to be shown before checking what is visible.
+  await waitFor(() => expect(scope.getByRole("link", { name: "Download PDF" })).toBeVisible());
   const drive = scope.getByRole("link", { name: "Open in Google Drive (opens in a new tab)" });
   await expect(drive.getAttribute("href")).toBe(
     "https://drive.google.com/file/d/sample-drive-file-id/view",
