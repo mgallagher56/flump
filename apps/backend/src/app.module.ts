@@ -21,6 +21,7 @@ import { FeedbackModule } from "./feedback/feedback.module";
 import { HealthController } from "./health/health.controller";
 import { RetentionModule } from "./jobs/retention.module";
 import { AgentModule } from "./modules/agent/agent.module";
+import { AiDataAccessModule } from "./modules/ai-data-access/ai-data-access.module";
 import { AskModule } from "./modules/ask/ask.module";
 import { BillingModule } from "./modules/billing/billing.module";
 import { budgetEntryHandler } from "./modules/budget/budget-entry-change.handler";
@@ -104,6 +105,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
     ImportsModule,
     AgentModule,
     AskModule,
+    AiDataAccessModule,
     PrivacyModule,
     BetaModule,
     BillingModule,

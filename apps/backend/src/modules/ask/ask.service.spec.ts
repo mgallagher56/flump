@@ -1,5 +1,5 @@
-import { AskResponse } from "@flump/api-contract";
-import type { AskQuestionId, AskSavedAnswer } from "@flump/api-contract";
+import { AI_DATA_SETS, AskResponse } from "@flump/api-contract";
+import type { AiDataSet, AskQuestionId, AskSavedAnswer } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import { figureKnown, figureUnknown } from "@flump/finance-engine";
 import type {
@@ -9,7 +9,12 @@ import type {
   FigureWorking,
 } from "@flump/finance-engine";
 import type { BudgetTotals } from "@flump/finance-engine/budget";
-import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from "@nestjs/common";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { caught } from "../../testing/caught";
 import { AskModelBusyError } from "./ask-model.client";
@@ -249,6 +254,8 @@ function fakeModel() {
 let model: ReturnType<typeof fakeModel>;
 let off: Set<FeatureKey>;
 let allowance: number;
+/** The AI data sets the person shares (AI data access); every one unless a test says otherwise. */
+let shared: Array<AiDataSet>;
 
 function service(overrides: { model?: AskModelClient | null; sources?: AskPackSources } = {}) {
   return new AskService(
@@ -257,6 +264,7 @@ function service(overrides: { model?: AskModelClient | null; sources?: AskPackSo
     { current: () => (overrides.model === undefined ? model : overrides.model) },
     { isEnabled: async (key: FeatureKey) => !off.has(key) },
     { allowance: async () => allowance },
+    { enabledSets: async () => [...shared] },
   );
 }
 
@@ -269,6 +277,7 @@ beforeEach(() => {
   model = fakeModel();
   off = new Set();
   allowance = 3;
+  shared = [...AI_DATA_SETS];
   vi.stubEnv("ASK_DAILY_SPEND_CAP_USD", "5");
 });
 
@@ -729,6 +738,37 @@ describe("AskService consent and status", () => {
     store.optedIn.add(USER);
     const status = await service().setConsent(USER, { enabled: false }, NOW);
     expect(status).toMatchObject({ enabled: false, optedIn: false });
+  });
+
+  it("turning answers on needs a data set shared with AI: 409 ai_data_access_required", async () => {
+    store.optedIn.clear();
+    shared = [];
+    const error = await caught(
+      service().setConsent(USER, { enabled: true }, NOW),
+      ConflictException,
+    );
+    expect(error.getResponse()).toMatchObject({ code: "ai_data_access_required" });
+    expect(store.optedIn.has(USER)).toBe(false);
+    // One set is enough to turn answers on; turning them off never needs one.
+    shared = ["budget"];
+    expect(await service().setConsent(USER, { enabled: true }, NOW)).toMatchObject({
+      optedIn: true,
+    });
+    shared = [];
+    expect(await service().setConsent(USER, { enabled: false }, NOW)).toMatchObject({
+      optedIn: false,
+    });
+  });
+
+  it("each question needs its own data set: both ideas questions read the budget set", async () => {
+    shared = AI_DATA_SETS.filter((set) => set !== "budget");
+    for (const questionId of ["budget-improve", "budget-keep-to"] as const) {
+      const error = await caught(ask(questionId), ConflictException);
+      expect(error.getResponse()).toMatchObject({ code: "ai_data_access_required" });
+    }
+    expect(model.answer).not.toHaveBeenCalled();
+    shared = ["budget"];
+    expect((await ask("budget-improve")).status).toBe("answer");
   });
 
   it("counts shown answers only in used", async () => {

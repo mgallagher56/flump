@@ -415,24 +415,30 @@ describe("toMcpInputWire: joint shares and the saved retirement plan", () => {
   });
 });
 
-const token = (scopes: Array<McpScope>) =>
-  toMcpInputToken({
-    userId: "user_real",
-    tokenId: TOKEN_ID,
-    scopes,
-    anonymizeInstitutions: false,
-    type: "pat",
-  });
+const token = (scopes: Array<McpScope>, anonymise: boolean) =>
+  toMcpInputToken(
+    {
+      userId: "user_real",
+      tokenId: TOKEN_ID,
+      scopes,
+      anonymizeInstitutions: false,
+      type: "pat",
+    },
+    anonymise,
+  );
 
 describe("toMcpInputToken", () => {
   it("describes the token and never names its owner", () => {
-    const token = toMcpInputToken({
-      userId: "user_real",
-      tokenId: TOKEN_ID,
-      scopes: ["mcp:read:anonymized"],
-      anonymizeInstitutions: true,
-      type: "pat",
-    });
+    const token = toMcpInputToken(
+      {
+        userId: "user_real",
+        tokenId: TOKEN_ID,
+        scopes: ["mcp:read:anonymized"],
+        anonymizeInstitutions: true,
+        type: "pat",
+      },
+      true,
+    );
     expect(token).toEqual({
       id: TOKEN_ID,
       scopes: ["mcp:read:anonymized"],
@@ -441,9 +447,10 @@ describe("toMcpInputToken", () => {
     expect(JSON.stringify(token)).not.toContain("user_real");
   });
 
-  it("reports a legacy row (flag off, no full-read scope) as anonymised", () => {
-    expect(token(["mcp:read:anonymized"]).anonymizeInstitutions).toBe(true);
-    expect(token(["mcp:read:full"]).anonymizeInstitutions).toBe(false);
+  it("reports the user's setting, never the token's stored flag or scopes", () => {
+    // The token row says names may show and holds the retired full-read scope: neither counts.
+    expect(token(["mcp:read:full"], true).anonymizeInstitutions).toBe(true);
+    expect(token(["mcp:read:anonymized"], false).anonymizeInstitutions).toBe(false);
   });
 });
 

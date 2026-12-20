@@ -169,6 +169,8 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "DELETE /mcp-tokens/:id": mcpTokens,
   "GET /mcp-tokens/context-pack": mcpTokens,
   "GET /mcp-tokens/:id/activity": mcpTokens,
+  "GET /ai-data-access": mcpTokens,
+  "PUT /ai-data-access": mcpTokens,
 
   // Invite links for the invite-only beta. Redeem is any signed-in caller (AllowUninvited); the
   // admin routes are BETA_ADMIN_USER_IDS only, the 404 of an unknown route for anyone else.

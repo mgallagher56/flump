@@ -6,7 +6,6 @@ import {
   DEFAULT_RETIREMENT_INFLATION_RATE,
 } from "@flump/finance-engine";
 import type { BuildContextPackInput, RetirementSavedPlanInput } from "@flump/finance-engine";
-import { effectiveAnonymize } from "@flump/mcp";
 import type { VerifiedToken } from "@flump/mcp";
 
 type WireInput = McpInputResponse["input"];
@@ -213,12 +212,17 @@ function toWirePlan(plan: RetirementSavedPlanInput | null): WirePlan | null {
   };
 }
 
-/** What the token may do, as the local MCP server needs it. Never the owner's user id. */
-export function toMcpInputToken(token: VerifiedToken): McpInputResponse["token"] {
+/**
+ * What the token may do, as the local MCP server needs it. Never the owner's user id.
+ * `anonymise` is the user's own setting (not showPersonalDetails), never the token's stored flag.
+ */
+export function toMcpInputToken(
+  token: VerifiedToken,
+  anonymise: boolean,
+): McpInputResponse["token"] {
   return {
     id: token.tokenId ?? null,
     scopes: [...token.scopes],
-    // The effective flag, so a legacy row (flag off, no full-read scope) reads as anonymised.
-    anonymizeInstitutions: effectiveAnonymize(token.anonymizeInstitutions, token.scopes),
+    anonymizeInstitutions: anonymise,
   };
 }

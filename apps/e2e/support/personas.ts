@@ -1138,6 +1138,37 @@ async function seedExtras(extras: PersonaExtras): Promise<void> {
       await call("/retirement-plan", "PUT", s.extras.retirementPlan);
     }
 
+    // Minting an AI connection needs at least one data set shared with AI (20 Dec 2026).
+    const sharing = (await call("/ai-data-access")).json;
+    const sharesNothing =
+      sharing === null ||
+      typeof sharing !== "object" ||
+      !("dataSets" in sharing) ||
+      !Array.isArray(sharing.dataSets) ||
+      sharing.dataSets.length === 0;
+    if (sharesNothing) {
+      await call("/ai-data-access", "PUT", {
+        dataSets: [
+          "accounts",
+          "budget",
+          "debt",
+          "selfAssessment",
+          "workLog",
+          "savingsGoals",
+          "retirement",
+          "profile",
+        ],
+        showPersonalDetails: false,
+        version:
+          sharing !== null &&
+          typeof sharing === "object" &&
+          "version" in sharing &&
+          typeof sharing.version === "number"
+            ? sharing.version
+            : 0,
+      });
+    }
+
     const tokens = rows((await call("/mcp-tokens")).json);
     if (!tokens.some((t) => t.name === s.extras.aiConnectionName)) {
       // The response carries the new secret; it is not kept or returned.

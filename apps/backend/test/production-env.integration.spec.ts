@@ -6,7 +6,7 @@ import { EnvValidationError } from "../src/config/env.schema";
 import { AuditEvent } from "../src/entities/audit-event.entity";
 import { BudgetEntry } from "../src/entities/budget-entry.entity";
 import { resolveDbTestMode } from "../src/testing/dbTestMode";
-import { bootAuthzHarness, USER_A, USER_B } from "./authz/support";
+import { bootAuthzHarness, shareWithAi, USER_A, USER_B } from "./authz/support";
 import type { AuthzHarness, HttpMethod } from "./authz/support";
 
 // Migrations run on boot; see test/authz/support.ts.
@@ -150,6 +150,7 @@ describe.skipIf(dbMode === "skip")("production-shaped environment (real Postgres
   });
 
   it("a token mint succeeds, and its shared bucket key is keyed, never the user id", async () => {
+    await shareWithAi(h.dataSource, [USER_A]);
     const res = await call("post", "/mcp-tokens", { name: "Agent", expiryDays: 30 });
     expect(res.status).toBe(201);
     expect(typeof res.body.rawToken).toBe("string");

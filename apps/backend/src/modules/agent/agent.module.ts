@@ -16,6 +16,7 @@ import { UserProfile } from "../../entities/user-profile.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { FeaturesModule } from "../../features/features.module";
 import { SecurityModule } from "../../security/security.module";
+import { AiDataAccessModule } from "../ai-data-access/ai-data-access.module";
 import { FinanceModule } from "../finance/finance.module";
 import { ImportsModule } from "../imports/imports.module";
 import { ProfileModule } from "../profile/profile.module";
@@ -46,6 +47,8 @@ import { McpService } from "./mcp.service";
       UserProfile,
       WorkLogEntry,
     ]),
+    // What each user lets AI read: gates token minting, the MCP tools and the context pack.
+    AiDataAccessModule,
     // Rollout flags: connectAi for tokens and the MCP tools each area owns, imports for staging.
     BillingCoreModule,
     FeaturesModule,

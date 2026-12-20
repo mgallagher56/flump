@@ -32,9 +32,14 @@ import { PlanService } from "../../billing/plan.service";
 import { askDailySpendCapMicroUsd } from "../../config/ask.config";
 import { featureDisabledException } from "../../features/feature-gate.interceptor";
 import { FeatureStatesService } from "../../features/feature-states.service";
+import {
+  aiDataAccessRequiredException,
+  AiDataAccessService,
+} from "../ai-data-access/ai-data-access.service";
 import { ASK_ANSWER_MODEL, ASK_QUESTION_MAX_COST_MICRO_USD, ASK_REVIEW_MODEL } from "./ask-cost";
 import { askErrorName, askModelAndReview } from "./ask-model-run";
 import type { AskBilled } from "./ask-model-run";
+import { ASK_QUESTION_DATA_SET } from "./ask-data-sets";
 import { ASK_MODEL_BUDGET_MS, ASK_MODEL_SOURCE } from "./ask-model.client";
 import type { AskModelSource } from "./ask-model.client";
 import {
@@ -156,6 +161,8 @@ export class AskService {
     @Inject(FeatureStatesService)
     private readonly features: Pick<FeatureStatesService, "isEnabled">,
     @Inject(PlanService) private readonly plans: Pick<PlanService, "allowance">,
+    @Inject(AiDataAccessService)
+    private readonly aiDataAccess: Pick<AiDataAccessService, "enabledSets">,
   ) {}
 
   async status(userId: string, now: Date = new Date()): Promise<AskStatusResponse> {
@@ -169,11 +176,17 @@ export class AskService {
     return { enabled, optedIn, used, limit, resetsOn: resetsOn(month) };
   }
 
-  /** Turning on needs the area on; turning off always works and deletes every saved answer. */
+  /**
+   * Turning on needs the area on and at least one data set shared with AI (409
+   * `ai_data_access_required` otherwise); turning off always works and deletes every saved answer.
+   */
   async setConsent(userId: string, body: unknown, now: Date = new Date()) {
     const { enabled } = parseOrThrow(AskConsentRequest, body);
     if (enabled && !(await this.isAskOn(userId))) {
       throw featureDisabledException();
+    }
+    if (enabled && (await this.aiDataAccess.enabledSets(userId)).length === 0) {
+      throw aiDataAccessRequiredException();
     }
     await this.store.setOptedIn(userId, enabled);
     return this.status(userId, now);
@@ -193,6 +206,12 @@ export class AskService {
     }
     if (!(await this.store.isOptedIn(userId))) {
       throw askConsentRequiredException();
+    }
+    // AI data access: the question's figures go to the model only while their set is shared.
+    if (
+      !(await this.aiDataAccess.enabledSets(userId)).includes(ASK_QUESTION_DATA_SET[questionId])
+    ) {
+      throw aiDataAccessRequiredException();
     }
 
     const pack = buildAskFigurePack(questionId, await this.sources.read(userId, now));

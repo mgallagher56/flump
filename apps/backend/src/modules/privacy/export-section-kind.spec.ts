@@ -18,6 +18,7 @@ describe("EXPORT_SECTION_KIND", () => {
       .map(([key]) => key)
       .sort();
     expect(bookkeeping).toEqual([
+      "aiDataAccess",
       "askUsage",
       "auditEvents",
       "bankOAuthStates",

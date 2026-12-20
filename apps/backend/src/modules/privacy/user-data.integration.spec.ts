@@ -20,6 +20,7 @@ import { AccountDetail } from "../../entities/account-detail.entity";
 import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
 import { AgentAuditEvent } from "../../entities/agent-audit-event.entity";
+import { AiDataAccess } from "../../entities/ai-data-access.entity";
 import { AskAnswer } from "../../entities/ask-answer.entity";
 import { AskUsage } from "../../entities/ask-usage.entity";
 import { AuditEvent } from "../../entities/audit-event.entity";
@@ -336,6 +337,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         costMicroUsd: 11_150,
         outcome: "shown",
         reason: null,
+      }),
+    );
+    await m.save(
+      m.create(AiDataAccess, {
+        userId,
+        dataSets: ["budget", "workLog"],
+        showPersonalDetails: true,
       }),
     );
     await m.save(
@@ -1148,7 +1156,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         t.key === "profile" ||
         t.key === "retirementPlan" ||
         t.key === "billingCustomer" ||
-        t.key === "checkInReminderConsent"
+        t.key === "checkInReminderConsent" ||
+        t.key === "aiDataAccess"
       ) {
         continue;
       }
@@ -1160,6 +1169,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       [USER_A],
     );
     expect(doc.billingCustomer?.stripeCustomerId).toBe(customerA.stripe_customer_id);
+    expect(doc.aiDataAccess).toMatchObject({
+      dataSets: ["budget", "workLog"],
+      showPersonalDetails: true,
+      version: 1,
+    });
     expect(doc.entitlementGrants[0]).toMatchObject({ source: "manual", plan: "lifetime" });
     // The reminder consent without its unsubscribe secret, and the month's send.
     expect(doc.checkInReminderConsent).toMatchObject({
@@ -1412,6 +1426,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       account_goals: 0,
       accounts: 0,
       agent_audit_events: 1,
+      // What AI may read goes back to nothing shared, as the AI tokens are revoked.
+      ai_data_access: 0,
       // Saved AI answers explain the figures a reset removes; the usage log is kept (13 months).
       ask_answers: 0,
       ask_usage: 1,

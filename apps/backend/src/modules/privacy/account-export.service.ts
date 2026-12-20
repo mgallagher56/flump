@@ -129,6 +129,7 @@ export const EXPORT_SECTION_KIND: Record<AccountExportKey, "data" | "bookkeeping
   legalNotices: "bookkeeping",
   checkInReminderConsent: "bookkeeping",
   checkInReminderSends: "bookkeeping",
+  aiDataAccess: "bookkeeping",
 };
 
 /**

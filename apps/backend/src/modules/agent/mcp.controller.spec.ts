@@ -1,7 +1,15 @@
-import { BadRequestException, ForbiddenException, ParseUUIDPipe } from "@nestjs/common";
+import type { AiDataSet } from "@flump/api-contract";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  ParseUUIDPipe,
+} from "@nestjs/common";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { AuthGuard } from "../../auth/auth.guard";
 import { McpKillSwitchGuard } from "../../auth/mcp-access";
+import { caught } from "../../testing/caught";
+import { aiDataAccessRequiredException } from "../ai-data-access/ai-data-access.service";
 import { McpPatGuard } from "./mcp-pat.guard";
 import type { McpTokenService } from "./mcp-token.service";
 import { McpController } from "./mcp.controller";
@@ -9,6 +17,13 @@ import type { McpService } from "./mcp.service";
 
 const guardsOf = (method: keyof McpController) =>
   Reflect.getMetadata("__guards__", McpController.prototype[method]) as Array<unknown>;
+
+/** AI data access for the transport tests, which never mint a token: nothing shared. */
+const NOTHING_SHARED = {
+  assertAnyShared: vi.fn(async (): Promise<Array<AiDataSet>> => {
+    throw aiDataAccessRequiredException();
+  }),
+};
 
 describe("McpController", () => {
   const mockMcpService = {
@@ -46,8 +61,35 @@ describe("McpController", () => {
   const mockAudit = {
     listForToken: vi.fn().mockResolvedValue({ items: [], nextCursor: "next-activity-cursor" }),
   };
-  const controller = new McpController(mockMcpService, mockTokenService, mockAudit as never);
+  let sharedSets: Array<AiDataSet> = ["budget"];
+  const mockAiDataAccess = {
+    assertAnyShared: vi.fn(async () => {
+      if (sharedSets.length === 0) {
+        throw aiDataAccessRequiredException();
+      }
+      return sharedSets;
+    }),
+  };
+  const controller = new McpController(
+    mockMcpService,
+    mockTokenService,
+    mockAudit as never,
+    mockAiDataAccess,
+  );
   const TOKEN_ID = "00000000-0000-4000-8000-000000000001";
+
+  it("refuses to make a token with 409 ai_data_access_required while nothing is shared", async () => {
+    sharedSets = [];
+    vi.mocked(mockTokenService.createPatToken).mockClear();
+    const error = await caught(
+      controller.createToken({ user: { id: "u_1" } }, { name: "Nothing shared" }),
+      ConflictException,
+    );
+    expect(error.getResponse()).toMatchObject({ code: "ai_data_access_required" });
+    expect(mockAiDataAccess.assertAnyShared).toHaveBeenLastCalledWith("u_1");
+    expect(mockTokenService.createPatToken).not.toHaveBeenCalled();
+    sharedSets = ["budget"];
+  });
 
   it("passes allowStaging through to the token service (default left to the service)", async () => {
     await controller.createToken({ user: { id: "u_1" } }, { name: "Stager", allowStaging: true });
@@ -189,7 +231,7 @@ describe("McpController", () => {
         order.push("transport");
       });
       const service = { getHttpHandler: () => ({ handleExpressRequest: handled }) };
-      const ctrl = new McpController(service as never, {} as never, {} as never);
+      const ctrl = new McpController(service as never, {} as never, {} as never, NOTHING_SHARED);
       await ctrl[method]({} as never, res as never);
       expect(order).toEqual(["Cache-Control: no-store", "transport"]);
     },
@@ -211,7 +253,7 @@ const build = () => {
     getInput: vi.fn().mockResolvedValue({ token: {}, input: {} }),
     recordInputRead: vi.fn().mockResolvedValue(undefined),
   };
-  const controller = new McpController(service as never, {} as never, {} as never);
+  const controller = new McpController(service as never, {} as never, {} as never, NOTHING_SHARED);
   return { controller, service, res: { setHeader: vi.fn() } };
 };
 

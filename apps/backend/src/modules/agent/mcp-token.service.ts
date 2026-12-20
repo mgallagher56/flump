@@ -187,11 +187,9 @@ export class McpTokenService implements McpTokenStoreAdapter {
     ) {
       throw new BadRequestException("anonymizeInstitutions must be a boolean.");
     }
-    if (options.anonymizeInstitutions === false) {
-      throw new BadRequestException(
-        "Tokens must anonymise institution names. Revealing them needs step-up verification, which is not available yet.",
-      );
-    }
+    // Accepted for older clients, and decides nothing: since AI data access (20 Dec 2026) the
+    // user's showPersonalDetails setting decides, per request, whether names are shown. Every
+    // token is stored anonymised; the retired step-up that would have read this never shipped.
     const anonymizeInstitutions = true;
 
     if (options.allowStaging !== undefined && typeof options.allowStaging !== "boolean") {

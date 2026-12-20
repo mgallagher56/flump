@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { AiDataAccess } from "../../src/entities/ai-data-access.entity";
 import { McpToken } from "../../src/entities/mcp-token.entity";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { ROUTE_MATRIX } from "./matrix";
@@ -9,6 +10,7 @@ import {
   MISSING_ID,
   probeBody,
   sansRequestId,
+  shareWithAi,
   truncateAll,
   USER_A,
   USER_B,
@@ -50,6 +52,7 @@ describe.skipIf(dbMode === "skip")("authz: mcp-tokens controller (real Postgres)
   let tokenA: { id: string; rawToken: string };
 
   const tokens = () => h.dataSource.getRepository(McpToken);
+  const access = () => h.dataSource.getRepository(AiDataAccess);
 
   beforeAll(async () => {
     h = await bootAuthzHarness();
@@ -67,6 +70,7 @@ describe.skipIf(dbMode === "skip")("authz: mcp-tokens controller (real Postgres)
   beforeEach(async () => {
     await truncateAll(h.dataSource);
     await h.resetRateLimits();
+    await shareWithAi(h.dataSource, [USER_A, USER_B]);
     const res = await h.call("post", "/mcp-tokens", h.tokens.a, {
       name: "A agent",
       expiryDays: 30,
@@ -85,7 +89,7 @@ describe.skipIf(dbMode === "skip")("authz: mcp-tokens controller (real Postgres)
   describe("authentication (every mcp-tokens route)", () => {
     const routes: Array<{
       key: string;
-      method: "get" | "post" | "delete";
+      method: "get" | "post" | "put" | "delete";
       path: () => string;
       body?: object;
     }> = [
@@ -107,6 +111,13 @@ describe.skipIf(dbMode === "skip")("authz: mcp-tokens controller (real Postgres)
         method: "get",
         path: () => `/mcp-tokens/${tokenA.id}/activity`,
       },
+      { key: "GET /ai-data-access", method: "get", path: () => "/ai-data-access" },
+      {
+        key: "PUT /ai-data-access",
+        method: "put",
+        path: () => "/ai-data-access",
+        body: { dataSets: [], showPersonalDetails: true, version: 1 },
+      },
     ];
 
     it.each(routes.map((r) => [r.key, r] as const))(
@@ -121,6 +132,9 @@ describe.skipIf(dbMode === "skip")("authz: mcp-tokens controller (real Postgres)
         }
         await expectTokenAUntouched();
         expect(await tokens().count()).toBe(1);
+        expect((await access().findOneByOrFail({ userId: USER_A })).showPersonalDetails).toBe(
+          false,
+        );
         ran(route.key, "authn");
       },
     );
@@ -260,6 +274,99 @@ describe.skipIf(dbMode === "skip")("authz: mcp-tokens controller (real Postgres)
     expect(bText).not.toContain("1204.5");
     expect(bText).not.toContain(created.body.id);
     ran("GET /mcp-tokens/context-pack");
+  });
+
+  it("GET /ai-data-access: each person reads only their own settings", async () => {
+    await access().delete({ userId: USER_B });
+    const a = await h.call("get", "/ai-data-access", h.tokens.a);
+    expect(a.status).toBe(200);
+    expect(a.body.dataSets).toHaveLength(8);
+    expect(a.body.showPersonalDetails).toBe(false);
+    expect(a.body.version).toBe(1);
+
+    // B has no row: nothing shared, never A's settings.
+    const b = await h.call("get", "/ai-data-access", h.tokens.b);
+    expect(b.status).toBe(200);
+    expect(b.body).toEqual({
+      dataSets: [],
+      showPersonalDetails: false,
+      version: 0,
+      updatedAt: null,
+    });
+    ran("GET /ai-data-access");
+  });
+
+  it("PUT /ai-data-access: B's save and probe body change only B's row, never A's", async () => {
+    expectProbeRejected(
+      await h.call("put", "/ai-data-access", h.tokens.b, {
+        ...probeBody(tokenA.id),
+        dataSets: [],
+        showPersonalDetails: true,
+        version: 1,
+      }),
+    );
+    const res = await h.call("put", "/ai-data-access", h.tokens.b, {
+      dataSets: ["budget"],
+      showPersonalDetails: true,
+      version: 1,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ dataSets: ["budget"], showPersonalDetails: true, version: 2 });
+
+    const rowA = await access().findOneByOrFail({ userId: USER_A });
+    expect(rowA.dataSets).toHaveLength(8);
+    expect(rowA.showPersonalDetails).toBe(false);
+    expect(rowA.version).toBe(1);
+
+    // A stale version is refused and changes nothing.
+    const stale = await h.call("put", "/ai-data-access", h.tokens.b, {
+      dataSets: [],
+      showPersonalDetails: false,
+      version: 1,
+    });
+    expect(stale.status).toBe(409);
+    expect((await access().findOneByOrFail({ userId: USER_B })).dataSets).toEqual(["budget"]);
+
+    // The ETag is the saved time; an If-Match that no longer matches is 412 and saves nothing.
+    const etag = `"${res.body.updatedAt}"`;
+    expect(res.headers.etag).toBe(etag);
+    expect((await h.call("get", "/ai-data-access", h.tokens.b)).headers.etag).toBe(etag);
+    const body = { dataSets: ["debt"], showPersonalDetails: false, version: 2 };
+    const old = await h
+      .call("put", "/ai-data-access", h.tokens.b, body)
+      .set("If-Match", '"2026-01-01T00:00:00.000Z"');
+    expect(old.status).toBe(412);
+    expect((await access().findOneByOrFail({ userId: USER_B })).dataSets).toEqual(["budget"]);
+    const current = await h.call("put", "/ai-data-access", h.tokens.b, body).set("If-Match", etag);
+    expect(current.status).toBe(200);
+    expect(current.body).toMatchObject({ dataSets: ["debt"], version: 3 });
+    ran("PUT /ai-data-access");
+  });
+
+  it("an MCP token is not accepted on the AI data access routes", async () => {
+    const before = await access().findOneByOrFail({ userId: USER_A });
+    for (const method of ["get", "put"] as const) {
+      const res = await h.call(
+        method,
+        "/ai-data-access",
+        tokenA.rawToken,
+        method === "put" ? { dataSets: [], showPersonalDetails: true, version: 1 } : undefined,
+      );
+      expect(res.status).toBe(401);
+    }
+    const after = await access().findOneByOrFail({ userId: USER_A });
+    expect(after).toEqual(before);
+  });
+
+  it("with nothing shared, minting a token and the context pack are refused", async () => {
+    await access().delete({ userId: USER_B });
+    const mint = await h.call("post", "/mcp-tokens", h.tokens.b, { name: "B", expiryDays: 30 });
+    expect(mint.status).toBe(409);
+    expect(mint.body.code).toBe("ai_data_access_required");
+    expect(await tokens().findBy({ userId: USER_B })).toHaveLength(0);
+    const pack = await h.call("get", "/mcp-tokens/context-pack", h.tokens.b);
+    expect(pack.status).toBe(409);
+    expect(pack.body.code).toBe("ai_data_access_required");
   });
 
   describe("MCP access gates do not widen access", () => {
