@@ -82,7 +82,6 @@
 | `account-balance`                 | `web.budget.runway-calculator`                                    | web/budget                           | `/app/budget`                  |
 | `account-balance`                 | `web.dashboard.hero`                                              | web/dashboard                        | `/`                            |
 | `account-balance`                 | `web.dashboard.household-view`                                    | web/dashboard                        | `/`                            |
-| `account-balance`                 | `web.dashboard.kpis`                                              | web/dashboard                        | `/`                            |
 | `account-balance`                 | `web.dashboard.sections-grid`                                     | web/dashboard                        | `/`                            |
 | `account-balance`                 | `web.debt.debt-dialog`                                            | web/debt                             | `/app/debt`                    |
 | `account-balance`                 | `web.debt.debts-list`                                             | web/debt                             | `/app/debt`                    |
@@ -399,7 +398,6 @@
 | `budget-entries`                  | `web.budget.overview`                                             | web/budget                           | `/app/budget`                  |
 | `budget-entries`                  | `web.budget.runway-calculator`                                    | web/budget                           | `/app/budget`                  |
 | `budget-entries`                  | `web.budget.setup-wizard`                                         | web/budget                           | `/app/budget`                  |
-| `budget-entries`                  | `web.dashboard.kpis`                                              | web/dashboard                        | `/`                            |
 | `budget-entries`                  | `web.dashboard.sections-grid`                                     | web/dashboard                        | `/`                            |
 | `budget-entries`                  | `web.debt.scenario-zone`                                          | web/debt                             | `/app/debt`                    |
 | `budget-entries`                  | `web.mortgage-estimates.hero-and-kpis`                            | web/mortgage-estimates               | `/app/mortgage-estimates`      |
@@ -667,7 +665,6 @@
 | `ownership-share`                 | `web.accounts.net-worth-summary`                                  | web/accounts                         | `/app/accounts`                |
 | `ownership-share`                 | `web.dashboard.hero`                                              | web/dashboard                        | `/`                            |
 | `ownership-share`                 | `web.dashboard.household-view`                                    | web/dashboard                        | `/`                            |
-| `ownership-share`                 | `web.dashboard.kpis`                                              | web/dashboard                        | `/`                            |
 | `ownership-share`                 | `web.debt.debt-dialog`                                            | web/debt                             | `/app/debt`                    |
 | `ownership-share`                 | `web.debt.debts-list`                                             | web/debt                             | `/app/debt`                    |
 | `ownership-share`                 | `web.debt.hero-and-kpis`                                          | web/debt                             | `/app/debt`                    |
@@ -714,8 +711,6 @@
 | `pension-rates`                   | `mobile.mobile-tax.calculation-sheet`                             | mobile/mobile-tax                    | `/tax`                         |
 | `pension-rates`                   | `mobile.mobile-tax.headline-or-empty`                             | mobile/mobile-tax                    | `/tax`                         |
 | `pension-rates`                   | `mobile.sign-in.kpis`                                             | mobile/sign-in                       | `/`                            |
-| `pension-rates`                   | `web.dashboard.kpis`                                              | web/dashboard                        | `/`                            |
-| `pension-rates`                   | `web.dashboard.sections-grid`                                     | web/dashboard                        | `/`                            |
 | `pension-rates`                   | `web.onboarding.step-review`                                      | web/onboarding                       | `/app/onboarding`              |
 | `pension-rates`                   | `web.pension.hero-and-kpis`                                       | web/pension                          | `/app/pension`                 |
 | `pension-rates`                   | `web.pension.pension-details`                                     | web/pension                          | `/app/pension`                 |
@@ -818,7 +813,6 @@
 | `salary`                          | `web.budget.link-notice`                                          | web/budget                           | `/app/budget`                  |
 | `salary`                          | `web.budget.overview`                                             | web/budget                           | `/app/budget`                  |
 | `salary`                          | `web.budget.setup-wizard`                                         | web/budget                           | `/app/budget`                  |
-| `salary`                          | `web.dashboard.kpis`                                              | web/dashboard                        | `/`                            |
 | `salary`                          | `web.mortgage-estimates.hero-and-kpis`                            | web/mortgage-estimates               | `/app/mortgage-estimates`      |
 | `salary`                          | `web.mortgage-estimates.scenario-zone`                            | web/mortgage-estimates               | `/app/mortgage-estimates`      |
 | `salary`                          | `web.onboarding.seed-banner`                                      | web/onboarding                       | `/app/onboarding`              |
@@ -852,7 +846,6 @@
 | `student-loan-plan`               | `mobile.mobile-pay.scenario-zone`                                 | mobile/mobile-pay                    | `/pay`                         |
 | `student-loan-plan`               | `mobile.mobile-pension.scenario-zone`                             | mobile/mobile-pension                | `/pension`                     |
 | `student-loan-plan`               | `mobile.sign-in.kpis`                                             | mobile/sign-in                       | `/`                            |
-| `student-loan-plan`               | `web.dashboard.kpis`                                              | web/dashboard                        | `/`                            |
 | `student-loan-plan`               | `web.onboarding.step-review`                                      | web/onboarding                       | `/app/onboarding`              |
 | `student-loan-plan`               | `web.pension.scenario-zone`                                       | web/pension                          | `/app/pension`                 |
 | `student-loan-plan`               | `web.profile.tax-basis`                                           | web/profile                          | `/app/profile`                 |
@@ -922,7 +915,6 @@
 | `tax-region`                      | `mobile.mobile-self-assessment-source.estimate-notice`            | mobile/mobile-self-assessment-source | `/self-assessment/:source`     |
 | `tax-region`                      | `mobile.mobile-tax.headline-or-empty`                             | mobile/mobile-tax                    | `/tax`                         |
 | `tax-region`                      | `mobile.sign-in.kpis`                                             | mobile/sign-in                       | `/`                            |
-| `tax-region`                      | `web.dashboard.kpis`                                              | web/dashboard                        | `/`                            |
 | `tax-region`                      | `web.onboarding.step-review`                                      | web/onboarding                       | `/app/onboarding`              |
 | `tax-region`                      | `web.pension.scenario-zone`                                       | web/pension                          | `/app/pension`                 |
 | `tax-region`                      | `web.pension.tax-trap-note`                                       | web/pension                          | `/app/pension`                 |
@@ -945,7 +937,6 @@
 | `typed-take-home`                 | `web.budget.link-notice`                                          | web/budget                           | `/app/budget`                  |
 | `typed-take-home`                 | `web.budget.overview`                                             | web/budget                           | `/app/budget`                  |
 | `typed-take-home`                 | `web.budget.setup-wizard`                                         | web/budget                           | `/app/budget`                  |
-| `typed-take-home`                 | `web.dashboard.kpis`                                              | web/dashboard                        | `/`                            |
 | `typed-take-home`                 | `web.mortgage-estimates.hero-and-kpis`                            | web/mortgage-estimates               | `/app/mortgage-estimates`      |
 | `typed-take-home`                 | `web.onboarding.step-review`                                      | web/onboarding                       | `/app/onboarding`              |
 | `typed-take-home`                 | `web.take-home.hero-and-kpis`                                     | web/take-home                        | `/app/take-home`               |
@@ -1011,7 +1002,6 @@
 | `home-equity`                       | `web.mortgage.details-summary`                                    | web/mortgage                    | `/app/mortgage`                |
 | `home-equity`                       | `web.onboarding.step-housing`                                     | web/onboarding                  | `/app/onboarding`              |
 | `home-strip`                        | `mobile.sign-in.kpis`                                             | mobile/sign-in                  | `/`                            |
-| `home-strip`                        | `web.dashboard.kpis`                                              | web/dashboard                   | `/`                            |
 | `household-joint-summary`           | `web.settings.household-joint-summary`                            | web/settings                    | `/app/settings`                |
 | `household-net-worth`               | `web.accounts.household-view`                                     | web/accounts                    | `/app/accounts`                |
 | `household-net-worth`               | `web.dashboard.household-view`                                    | web/dashboard                   | `/`                            |
@@ -1035,8 +1025,6 @@
 | `left-over`                         | `mobile.mobile-more-page.debt-scenario-zone`                      | mobile/mobile-more-page         | `/page/:key`                   |
 | `left-over`                         | `mobile.sign-in.kpis`                                             | mobile/sign-in                  | `/`                            |
 | `left-over`                         | `web.budget.overview`                                             | web/budget                      | `/app/budget`                  |
-| `left-over`                         | `web.dashboard.kpis`                                              | web/dashboard                   | `/`                            |
-| `left-over`                         | `web.dashboard.sections-grid`                                     | web/dashboard                   | `/`                            |
 | `left-over`                         | `web.debt.scenario-zone`                                          | web/debt                        | `/app/debt`                    |
 | `loan-to-value`                     | `mobile.mobile-more-page.mortgage-hero-and-kpis`                  | mobile/mobile-more-page         | `/page/:key`                   |
 | `loan-to-value`                     | `mobile.mobile-mortgage.hero-and-kpis`                            | mobile/mobile-mortgage          | `/mortgage`                    |
@@ -1103,7 +1091,6 @@
 | `pension-going-in`                  | `mobile.mobile-pension.hero-and-kpis`                             | mobile/mobile-pension           | `/pension`                     |
 | `pension-going-in`                  | `mobile.mobile-pension.rules`                                     | mobile/mobile-pension           | `/pension`                     |
 | `pension-going-in`                  | `mobile.mobile-pension.scenario-zone`                             | mobile/mobile-pension           | `/pension`                     |
-| `pension-going-in`                  | `web.dashboard.sections-grid`                                     | web/dashboard                   | `/`                            |
 | `pension-going-in`                  | `web.pension.hero-and-kpis`                                       | web/pension                     | `/app/pension`                 |
 | `pension-going-in`                  | `web.pension.pension-rules`                                       | web/pension                     | `/app/pension`                 |
 | `pension-going-in`                  | `web.pension.scenario-zone`                                       | web/pension                     | `/app/pension`                 |
@@ -1173,7 +1160,6 @@
 | `total-debts`                       | `mobile.mobile-more-page.debt-hero-and-kpis`                      | mobile/mobile-more-page         | `/page/:key`                   |
 | `total-debts`                       | `mobile.mobile-more-page.debt-scenario-zone`                      | mobile/mobile-more-page         | `/page/:key`                   |
 | `total-debts`                       | `web.accounts.accounts-lists`                                     | web/accounts                    | `/app/accounts`                |
-| `total-debts`                       | `web.dashboard.kpis`                                              | web/dashboard                   | `/`                            |
 | `total-debts`                       | `web.dashboard.sections-grid`                                     | web/dashboard                   | `/`                            |
 | `total-debts`                       | `web.debt.hero-and-kpis`                                          | web/debt                        | `/app/debt`                    |
 | `total-debts`                       | `web.debt.scenario-zone`                                          | web/debt                        | `/app/debt`                    |

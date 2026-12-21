@@ -205,9 +205,5 @@ test("a new user sets up, adds an account and a budget entry, and the dashboard 
     await expect(budget.getByText("Spending each month", { exact: true })).toBeVisible();
     // Spending each month: rent 900 + living 600 + food shop 400 = £1,900.
     await expect(budget.getByText(SPENDING.shown, { exact: true })).toBeVisible();
-    // The take-home estimate less the £1,900 of spending.
-    await expect(page.getByRole("main")).toContainText(
-      new RegExp(`Left over each month\\s*${pounds(takeHome - SPENDING.amount)}`),
-    );
   });
 });

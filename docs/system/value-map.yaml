@@ -3361,11 +3361,6 @@ figures:
       ]
     shown_on:
       - {
-          surface: dashboard,
-          path: apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx,
-          note: "the strip under the hero; the loader's budget flags come from the same module's rules (E12 S5b)",
-        }
-      - {
           surface: mobile-home,
           path: apps/mobile/src/features/home/useHomeData.ts,
           note: "the mobile Home strip (E12 S5b), from selectHomeStripFromRows over the same rows",
@@ -3384,7 +3379,9 @@ figures:
       groups by kind alone (the account stays in its own group, no note), so the sign is not
       revealed; amounts shown, the rule above applies unchanged. A short budget's card says
       "Short each month" over the shortfall as a positive amount, with the shortfall's working,
-      as Budget's hero (owner, 16 Dec 2026); no minus, on web and the phone.
+      as Budget's hero (owner, 16 Dec 2026); no minus, on the phone. Web's Home dropped the strip
+      (owner, 21 Dec 2026, point 7B); the phone keeps it until its own Home change (E12 parity
+      log).
   - id: budget-page
     name: The Budget page's overview facts, ranked categories, breathing room basis and illustration
     area: budget
@@ -4252,10 +4249,6 @@ figures:
     inputs: [salary, pension-rates, account-monthly-amount]
     shown_on:
       - { surface: pension, path: apps/web/app/containers/pension/PensionContainer.tsx }
-      - {
-          surface: dashboard,
-          path: apps/web/app/features/dashboard/components/PensionWidget/PensionWidget.tsx,
-        }
       - { surface: retirement, path: packages/finance-engine/src/retirement.ts }
       - {
           surface: mobile-pension,

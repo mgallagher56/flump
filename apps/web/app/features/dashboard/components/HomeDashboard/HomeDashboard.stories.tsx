@@ -1,4 +1,4 @@
-import { selectNetWorthTrend, selectPensionRateShare } from "@flump/finance-engine";
+import { selectNetWorthTrend } from "@flump/finance-engine";
 import type { FigureWorking } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -31,7 +31,6 @@ const populated: HomeDashboardProps = {
     budgetKnown: true,
     monthlyIncome: 4000,
     monthlyExpenses: 2500,
-    monthlySurplus: 1500,
     monthsOfCover: 6.2,
   },
   savingsData: { totalSavingsBalance: 20_000, accountsCount: 2 },
@@ -40,7 +39,6 @@ const populated: HomeDashboardProps = {
     potsCount: 1,
     employeePercent: 5,
     employerPercent: 3,
-    rateShare: selectPensionRateShare(5, 3),
   },
   mortgageData: { mortgageBalance: 150_000, hasMortgageAccount: true },
   taxData: { estimatedTaxDue: null, recordsCount: 0 },
@@ -114,11 +112,10 @@ export const WithDebt: Story = {
       debtFreeDate: "March 2029",
       debts: [],
     },
-    consumerDebtTotal: 8000,
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByText("What you owe")[0]).toBeDefined();
+    await expect(canvas.getAllByText("Cards and loans")[0]).toBeDefined();
     await expect(canvasElement.querySelector('[data-notice="projection"]')).not.toBeNull();
   },
 };
@@ -157,7 +154,7 @@ export const NearlyEmpty: Story = {
     checkIn: null,
     netWorthPrior: null,
     accountsData: { netWorth: 0, accountsCount: 0 },
-    budgetData: { budgetKnown: false, monthlyIncome: 0, monthlyExpenses: 0, monthlySurplus: null },
+    budgetData: { budgetKnown: false, monthlyIncome: 0, monthlyExpenses: 0 },
     savingsData: { totalSavingsBalance: 0, accountsCount: 0 },
     pensionData: {
       totalPensionBalance: 0,
@@ -172,63 +169,44 @@ export const NearlyEmpty: Story = {
   },
 };
 
-// Engine-shaped workings for the strip's left over and what you owe (W5 / G15).
-const surplusWorking: FigureWorking = {
+// An engine-shaped working for the Budget card's spending each month (W5 / G15).
+const outgoingsWorking: FigureWorking = {
   kind: "sum",
-  figureLabel: "left over each month",
+  figureLabel: "spending each month",
   parts: [
-    { labelKey: "in", label: "money in", sign: "+", amount: 4000 },
-    { labelKey: "out", label: "going out", sign: "-", amount: 2500 },
+    { labelKey: "essentials", label: "essential bills and debt", sign: "+", amount: 1800 },
+    { labelKey: "discretionary", label: "other spending", sign: "+", amount: 700 },
   ],
-  total: 1500,
-  resultLabel: "left over each month",
-};
-
-const consumerDebtWorking: FigureWorking = {
-  kind: "sum",
-  figureLabel: "what you owe",
-  parts: [
-    { labelKey: "card", label: "Credit card", sign: "+", amount: 900 },
-    { labelKey: "loan", label: "Car loan", sign: "+", amount: 3100 },
-  ],
-  total: 4000,
-  resultLabel: "you owe in total",
-  notes: ["Student loans and mortgages are left out."],
+  total: 2500,
+  resultLabel: "spending each month",
 };
 
 const withWorkingPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   const body = within(canvasElement.ownerDocument.body);
   const trigger = canvas.getAllByRole("button", {
-    name: "How left over each month is worked out",
+    name: "How spending each month is worked out",
   })[0];
   if (!trigger) {
     throw new Error("Working trigger missing");
   }
-  await expect(
-    canvas.getAllByRole("button", { name: "How what you owe is worked out" })[0],
-  ).toBeDefined();
   await userEvent.click(trigger);
   const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
-  await expect(dialog).toHaveTextContent("Money in £4,000");
-  await expect(dialog).toHaveTextContent("=equals Left over each month £1,500");
+  await expect(dialog).toHaveTextContent("£1,800");
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
 };
 
-/** The strip's left over and what you owe each open the engine's working. */
+/** The Budget card's spending each month opens the engine's working. */
 export const WithWorking: Story = {
   args: {
     budgetData: {
       budgetKnown: true,
       monthlyIncome: 4000,
       monthlyExpenses: 2500,
-      monthlySurplus: 1500,
       monthsOfCover: 6.2,
-      surplusWorking,
+      outgoingsWorking,
     },
-    consumerDebtTotal: 4000,
-    consumerDebtWorking,
   },
   globals: { theme: "light" },
   play: withWorkingPlay,

@@ -72,6 +72,16 @@ export async function leftOver(page: Page): Promise<number> {
   return sign * pounds(await figure.textContent());
 }
 
+/**
+ * Home's spending each month, from its Budget card (`data-figure="budget.outgoings"`). Home shows
+ * no left over since the owner took the left over and what you owe pair off it (21 Dec 2026), so
+ * the Dashboard side of a budget link is this figure.
+ */
+export async function homeSpending(page: Page): Promise<number> {
+  await page.goto("/app");
+  return pounds(await page.locator('[data-figure="budget.outgoings"]').first().textContent());
+}
+
 /** A KPI card by its label: the nearest element around the label that holds a £ figure. */
 export const kpiCard = (page: Page, label: string): Locator =>
   page.getByText(label, { exact: true }).first().locator("xpath=ancestor::*[contains(., '£')][1]");

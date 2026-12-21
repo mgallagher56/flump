@@ -1072,7 +1072,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
       "£250 your 5% contribution + £150 employer 3% contribution + £100 direct pot payments = £500 going in each month.",
     );
 
-    // Rate share (for Home's PensionWidget when potInStrip is true)
+    // Rate share (paid in as a share of pay)
     const rateShare = buildPensionRateShareWorking(5, 3);
     expect(formatFigureWorking(rateShare).text).toBe(
       "5% your contribution + 3% employer contribution = 8% of your pay.",

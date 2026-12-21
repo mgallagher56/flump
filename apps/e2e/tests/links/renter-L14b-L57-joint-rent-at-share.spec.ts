@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { linkSpecHeaders } from "../../support/client-address";
 import { applyPersona } from "../../support/personas";
-import { api, entryNamed, leftOver } from "./budget-links.helpers";
+import { api, entryNamed, homeSpending, leftOver } from "./budget-links.helpers";
 
 // Its own client address, so the per-address ceiling counts this file alone (client-address.ts).
 test.use({ storageState: AUTH_STATE, extraHTTPHeaders: linkSpecHeaders(import.meta.filename) });
@@ -18,6 +18,7 @@ test("L57 a joint rent at 50% counts at half on Budget and the Dashboard", async
   const row = await entryNamed(page, "Rent");
 
   try {
+    const homeBefore = await homeSpending(page);
     await api(page, `/budget-entries/${row.id}`, "PATCH", {
       linkKind: "housing",
       amount: 0,
@@ -31,8 +32,8 @@ test("L57 a joint rent at 50% counts at half on Budget and the Dashboard", async
     // Left over: the renter's £125 with £950 rent becomes £125 + 475 = £600 at half the rent.
     const budgetLeftOver = await leftOver(page);
     expect(budgetLeftOver).toBe(600);
-    await page.goto("/app");
-    expect(await leftOver(page)).toBe(600);
+    // Home's spending each month falls by the other half of the rent: 950 - 475 = £475.
+    expect(await homeSpending(page)).toBe(homeBefore - 475);
   } finally {
     await api(page, `/budget-entries/${row.id}`, "PATCH", {
       linkKind: null,

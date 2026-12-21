@@ -1,11 +1,6 @@
-import {
-  getUkTaxYearContext,
-  netWorthBasisFromProfile,
-  selectHomeStrip,
-} from "@flump/finance-engine";
+import { getUkTaxYearContext, netWorthBasisFromProfile } from "@flump/finance-engine";
 import type {
   FigureWorking,
-  HomeStripBudget,
   NetWorthChoicesAvailable,
   NetWorthLeftOut,
   NetWorthTrend,
@@ -57,7 +52,6 @@ import {
 import { BudgetWidget } from "../BudgetWidget/BudgetWidget";
 import { CheckInRow } from "../CheckInRow/CheckInRow";
 import { DashboardEmptyState } from "../DashboardEmptyState/DashboardEmptyState";
-import { DashboardKpiStrip, stripShowsDebt } from "../DashboardKpiStrip/DashboardKpiStrip";
 import { DebtWidget, debtCardShowsEstimate } from "../DebtWidget/DebtWidget";
 import { MortgageWidget } from "../MortgageWidget/MortgageWidget";
 import { NetWorthEditButton, netWorthEditOffered } from "../NetWorthEditButton/NetWorthEditButton";
@@ -98,14 +92,6 @@ export interface HomeDashboardProps {
   forecastData?: unknown;
   taxData: any;
   debtData?: DebtSummary | null;
-  /**
-   * Home's "What you owe": the picture's `consumerDebtTotal` (cards, loans, overdrafts and
-   * overdrawn current accounts, with or without a debt account; `fable-decider`, 27 November
-   * 2026). The Debt section card still reads `debtData`.
-   */
-  consumerDebtTotal?: number | null;
-  /** Engine-built working for consumer debt total in the strip (W5 / G15). */
-  consumerDebtWorking?: FigureWorking | null;
   /** Which net worth choices apply to these accounts (Settings' rule), for the hero's pencil (H6). */
   netWorthChoices?: NetWorthChoicesAvailable | null;
   /**
@@ -169,8 +155,8 @@ const heroValue = (netWorth: number) => {
 };
 
 /**
- * The dashboard (E16 PR 4, R2-4): h1, the net worth hero with at most one delta, a strip of two
- * supporting figures (number budget N1 4), the setup and check-in rows when they apply, then a card
+ * The dashboard (E16 PR 4, R2-4): h1, the net worth hero with at most one delta, the setup and
+ * check-in rows when they apply, then a card
  * for each ticked section with something to show (no four-card cap since the owner decision of
  * 17 Nov 2026), with one notice at their foot when a card shows an estimate. Every figure is a saved fact or
  * labelled as an estimate, and none repeats.
@@ -194,8 +180,6 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   mortgageData,
   taxData,
   debtData,
-  consumerDebtTotal = null,
-  consumerDebtWorking = null,
   netWorthChoices = null,
   persistVisibility = true,
   householdView = null,
@@ -229,32 +213,6 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
     typeof budgetData?.budgetKnown === "boolean"
       ? budgetData.budgetKnown
       : (budgetData?.monthlyIncome ?? 0) > 0 || (budgetData?.monthlyExpenses ?? 0) > 0;
-
-  // The strip's cards come from the engine's one rule (E12 S5b), which the mobile app shares: left
-  // over, short or income only, then what is owed or the pension pots. Data without the loader's
-  // flags (stories and tests) falls back to its totals.
-  const budgetIncome = finiteOrNull(budgetData?.monthlyIncome);
-  const stripBudget: HomeStripBudget = budgetKnown
-    ? {
-        status: "known",
-        income: budgetIncome,
-        surplus: finiteOrNull(budgetData?.monthlySurplus),
-        hasIncome:
-          typeof budgetData?.hasIncome === "boolean"
-            ? budgetData.hasIncome
-            : (budgetIncome ?? 0) > 0,
-        hasSpending:
-          typeof budgetData?.hasSpending === "boolean"
-            ? budgetData.hasSpending
-            : (budgetData?.monthlyExpenses ?? 0) > 0 || (budgetData?.budgetedSavings ?? 0) > 0,
-        leavesOut: budgetData?.budgetLeavesOut ?? null,
-        surplusWorking: workingOf(budgetData, "surplusWorking"),
-        shortfallWorking: workingOf(budgetData, "shortfallWorking"),
-        incomeWorking: workingOf(budgetData, "incomeWorking"),
-      }
-    : typeof budgetData?.budgetNotice === "string"
-      ? { status: "refused", notice: budgetData.budgetNotice }
-      : { status: "unknown" };
 
   const features = useRolloutFeatures();
   // Enabled pages according to UserProfile, in the fixed canonical order, less any whose area is
@@ -446,15 +404,6 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   const netWorth = hasAccounts ? finiteOrNull(accountsData?.netWorth) : null;
   const netWorthWorking = workingOf(accountsData, "netWorthWorking");
   const homeEstimate = hasAccounts ? finiteOrNull(accountsData?.homeEstimate) : null;
-  const strip = selectHomeStrip({
-    budget: stripBudget,
-    consumerDebt: finiteOrNull(consumerDebtTotal),
-    consumerDebtWorking: consumerDebtWorking ?? null,
-    pensionPot:
-      (pensionData?.potsCount ?? 0) > 0 ? finiteOrNull(pensionData?.totalPensionBalance) : null,
-    pensionPotWorking: workingOf(pensionData, "potsWorking"),
-  });
-  const totalOwed = strip.second.kind === "owed" ? strip.second.figure : null;
   const currentMonth = checkIn?.currentMonth ?? londonMonth();
   const delta = netWorthDelta(netWorth, netWorthPrior, currentMonth);
   // D3: when net worth counts the user's own home estimate, the hero label says so in every case,
@@ -605,13 +554,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
                     case "savings":
                       return <SavingsWidget data={savingsData} key="savings" />;
                     case "pension":
-                      return (
-                        <PensionWidget
-                          data={pensionData}
-                          key="pension"
-                          potInStrip={!stripShowsDebt(totalOwed)}
-                        />
-                      );
+                      return <PensionWidget data={pensionData} key="pension" />;
                     case "mortgage":
                       return <MortgageWidget data={mortgageData} key="mortgage" />;
                     case "tax":
@@ -638,24 +581,6 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
               </Button>
             </div>
           </section>
-
-          {/* Left over and what you owe, after the section cards (H2; the owner is asked whether
-              to keep it). A refused budget is not set here: the strip shows its prompt and the
-              Budget card says why. */}
-          <DashboardKpiStrip
-            firstWorking={"working" in strip.first ? (strip.first.working ?? null) : null}
-            incomeOnly={strip.first.kind === "incomeOnly" ? strip.first.figure : null}
-            leavesOut={"leavesOut" in strip.first ? strip.first.leavesOut : null}
-            monthlySurplus={
-              strip.first.kind === "leftOver" || strip.first.kind === "short"
-                ? strip.first.figure
-                : null
-            }
-            short={strip.first.kind === "short"}
-            pensionPot={strip.second.kind === "pension" ? strip.second.figure : null}
-            secondWorking={"working" in strip.second ? (strip.second.working ?? null) : null}
-            totalOwed={totalOwed}
-          />
 
           {/* The page's one projection notice, for the estimates above, at the foot of the page. */}
           {showNotice ? <ProjectionNotice /> : null}

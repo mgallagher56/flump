@@ -1,8 +1,5 @@
 import {
-  budgetHasSpending,
-  budgetLeavesOut,
   budgetRefusalNotice,
-  budgetSurplusOrNull,
   getCurrentUKTaxYear,
   isFigureKnown,
   isRecordActiveInTaxYear,
@@ -241,19 +238,9 @@ export const loader = async (args: LoaderFunctionArgs) => {
     budgetData: {
       budgetKnown: budget !== null,
       budgetNotice,
-      // What income and left over leave out (a refused student loan plan in the linked take-home).
-      budgetLeavesOut: budgetLeavesOut(picture.budget),
-      // Whether the budget holds income only (set up straight after onboarding): the dashboard then
-      // shows the income and asks for spending, never income minus nothing as "left over".
-      hasIncome: budget?.hasIncome ?? false,
-      // The engine's rule (E12 S5b): spending counts only from a real amount, so the zero-amount
-      // suggested rows and null entries are not spending.
-      hasSpending: budgetHasSpending(budget, Array.isArray(budgetEntries) ? budgetEntries : []),
       monthlyIncome,
       // Essentials plus discretionary; planned savings is its own line.
       monthlyExpenses: monthlyOutgoings,
-      // Without an income row a surplus would only be minus the spending: unknown, as in MCP.
-      monthlySurplus: budgetSurplusOrNull(budget),
       // Essential commitments months of cover divides (essentials plus deduplicated debt).
       monthlyEssentials: monthsOfCover?.monthlyEssentials ?? null,
       budgetedSavings,
@@ -269,11 +256,6 @@ export const loader = async (args: LoaderFunctionArgs) => {
       safeToSpendShortfall: safeToSpend?.monthlyShortfall ?? null,
       takeHomeMonthly: knownOrNull(picture.takeHome)?.monthly ?? null,
       monthsOfCover: monthsOfCover?.months ?? null,
-      // Home's card shows left over, or the shortfall with no minus (£200 under "Short each
-      // month"), each with the working that ends on it, as the mobile strip's (`home-strip.ts`).
-      surplusWorking: budget?.workings.surplus ?? null,
-      shortfallWorking: budget?.workings.shortfall ?? null,
-      incomeWorking: budget?.workings.income ?? null,
       outgoingsWorking: budget?.workings.outgoings ?? null,
     },
     savingsData: {
@@ -297,7 +279,6 @@ export const loader = async (args: LoaderFunctionArgs) => {
       isSalarySacrifice: userProfile?.isSalarySacrifice ?? null,
       monthlyContributionEst,
       potsWorking: picture.pensionPotsWorking,
-      rateShare: picture.pensionRateShare,
     },
     mortgageData: {
       mortgageBalance,
@@ -327,8 +308,6 @@ export const loader = async (args: LoaderFunctionArgs) => {
       working: knownOrNull(picture.estimatedTaxDue)?.working ?? null,
     },
     debtData: picture.debtSummary,
-    consumerDebtTotal: picture.consumerDebtTotal,
-    consumerDebtWorking: picture.consumerDebtWorking,
     // Which net worth choices apply, for the hero's edit button (H6): Settings' rule.
     netWorthChoices: Array.isArray(accounts) ? netWorthChoicesAvailable(accounts) : null,
   };
@@ -354,13 +333,10 @@ const Index = (): ReactElement => {
     forecastData,
     taxData,
     debtData,
-    consumerDebtTotal,
     checkIn,
     netWorthPrior,
     netWorthTrend,
   } = data as any;
-  // Typed from the loader, so the engine's working reaches Home as it was built (Law 16).
-  const consumerDebtWorking = "consumerDebtWorking" in data ? data.consumerDebtWorking : null;
   const householdView = "householdView" in data ? data.householdView : null;
   const netWorthChoices = "netWorthChoices" in data ? data.netWorthChoices : null;
 
@@ -379,7 +355,6 @@ const Index = (): ReactElement => {
       hasSpending: false,
       monthlyIncome: 0,
       monthlyExpenses: 0,
-      monthlySurplus: null,
       monthlyEssentials: null,
       budgetedSavings: 0,
       livingExpenses: 0,
@@ -409,8 +384,6 @@ const Index = (): ReactElement => {
           completedSteps,
         }}
         debtData={debtData ?? null}
-        consumerDebtTotal={consumerDebtTotal ?? null}
-        consumerDebtWorking={consumerDebtWorking ?? null}
         netWorthChoices={netWorthChoices ?? null}
         forecastData={forecastData}
         mortgageData={mortgageData}

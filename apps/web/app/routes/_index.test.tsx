@@ -1,7 +1,6 @@
 import {
   buildFinancialPicture,
   financialPictureInputFromRows,
-  formatFigureWorking,
   getCurrentUKTaxYear,
 } from "@flump/finance-engine";
 import type { ReactNode } from "react";
@@ -88,67 +87,6 @@ describe("_index route", () => {
     expect(data.user.email).toBe("real@example.com");
     expect(JSON.stringify(data)).not.toContain("demo@flump.app");
     expect(data).not.toHaveProperty("isDemo");
-  });
-
-  it("flags a budget that holds income but no spending yet (straight after onboarding)", async () => {
-    mockWorkspace({
-      user: { id: "u1", email: "real@example.com" },
-      accounts: [],
-      accountDetails: [],
-      budgetEntries: [
-        { id: "b1", name: "Take-home pay", category: "income", amount: 2085, isIncome: true },
-      ],
-      taxRecords: [],
-      userProfile: { onboardingCompleted: true },
-    } as any);
-    const request = new Request("http://localhost/");
-    const data = (await loader({ request, params: {}, context: {} } as any)) as any;
-    expect(data.budgetData.budgetKnown).toBe(true);
-    expect(data.budgetData.hasIncome).toBe(true);
-    expect(data.budgetData.hasSpending).toBe(false);
-    expect(data.budgetData.monthlyIncome).toBe(2085);
-  });
-
-  it("gives Home's short card the signed working, whose total is the card's figure", async () => {
-    // Money in £1,800, rent £2,000: the card under "Short each month" shows −£200, so its working
-    // must end on −£200 too, never the shortfall's positive £200 (the mobile strip does the same).
-    const data = await loadSignedIn({
-      budgetEntries: [
-        { id: "b1", name: "Take-home pay", category: "income", amount: 1800, isIncome: true },
-        { id: "b2", name: "Rent", category: "housing", amount: 2000, isEssential: true },
-      ],
-    });
-    expect(data.budgetData.monthlySurplus).toBe(-200);
-    expect(data.budgetData.surplusWorking.total).toBe(data.budgetData.monthlySurplus);
-    expect(formatFigureWorking(data.budgetData.surplusWorking).text).toContain(
-      "= \u2212£200 each month.",
-    );
-  });
-
-  it("does not count the zero-amount seeded default rows as spending", async () => {
-    mockWorkspace({
-      user: { id: "u1", email: "real@example.com" },
-      accounts: [],
-      accountDetails: [],
-      budgetEntries: [
-        { id: "b1", name: "Take-home pay", category: "income", amount: 2085, isIncome: true },
-        {
-          id: "b2",
-          name: "Rent",
-          category: "housing",
-          amount: 0,
-          isEssential: true,
-          isDefault: true,
-        },
-        { id: "b3", name: "Groceries", category: "food", amount: 0, isDefault: true },
-      ],
-      taxRecords: [],
-      userProfile: { onboardingCompleted: true },
-    } as any);
-    const request = new Request("http://localhost/");
-    const data = (await loader({ request, params: {}, context: {} } as any)) as any;
-    expect(data.budgetData.hasIncome).toBe(true);
-    expect(data.budgetData.hasSpending).toBe(false);
   });
 
   it("marks the budget step from saved rows or the finished wizard, never the stored default flag", async () => {
@@ -737,7 +675,7 @@ describe("_index route", () => {
     expect(result.headers.get("Location")).toBe("http://localhost:3001");
   });
 
-  it("includes engine-built pension rateShare and matching pension and mortgage balances from the picture", async () => {
+  it("includes matching pension and mortgage balances from the picture", async () => {
     const data = await loadSignedIn({
       userProfile: {
         onboardingCompleted: true,
@@ -767,8 +705,5 @@ describe("_index route", () => {
     expect(data.pensionData.potsWorking.total).toBe(data.pensionData.totalPensionBalance);
     expect(data.mortgageData.mortgageBalance).toBe(100_000);
     expect(data.mortgageData.working.total).toBe(data.mortgageData.mortgageBalance);
-    expect(data.pensionData.rateShare).not.toBeNull();
-    expect(data.pensionData.rateShare.total).toBe(8);
-    expect(data.pensionData.rateShare.working.figureLabel).toBe("paid in as a share of pay");
   });
 });
