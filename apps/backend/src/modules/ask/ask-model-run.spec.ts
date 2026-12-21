@@ -41,6 +41,8 @@ function readyPack(): Extract<AskFigurePack, { status: "ready" }> {
           income: NO_WORKING,
           goingOut: NO_WORKING,
           outgoings: NO_WORKING,
+          // No savings row above £0, so no Saved working.
+          saved: null,
         },
       }),
       budgetRows: [],
