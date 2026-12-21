@@ -3,6 +3,7 @@ import {
   calculateDebtSchedule,
   calculateWorkplacePensionContributions,
   DEFAULT_RETIREMENT_GROWTH_CASES,
+  DEFAULT_RETIREMENT_INFLATION_RATE,
   PortfolioSnapshot,
   projectRealPotBalance,
   SAMPLE_AS_OF,
@@ -268,7 +269,10 @@ export function sampleFiguresFor(fixture: Fixture, pensionEmployerPercent: numbe
             years: RETIREMENT_YEARS,
           });
     const estimate = projection ? Math.round(projection.endBalance / 1000) * 1000 : null;
-    return { pot, monthly, years: RETIREMENT_YEARS, estimate };
+    // The estimate's assumptions, stated beside it (copy guide 4.4 rule 4).
+    const growthPercent = Math.round(DEFAULT_RETIREMENT_GROWTH_CASES.middle * 100);
+    const inflationPercent = Math.round(DEFAULT_RETIREMENT_INFLATION_RATE * 100);
+    return { pot, monthly, years: RETIREMENT_YEARS, estimate, growthPercent, inflationPercent };
   })();
 
   return { home, homeSummary, accountCards, budget, payslip, savings, debt, pension };
