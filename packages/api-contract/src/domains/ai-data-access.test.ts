@@ -2,12 +2,15 @@ import { describe, expect, it } from "vite-plus/test";
 import { ERROR_CODES } from "../errors.js";
 import { routes, UNCONDITIONAL_UPDATE_ROUTES } from "../manifest.js";
 import {
+  AI_DATA_SET_AREA,
+  AI_DATA_SET_DESCRIPTION,
   AI_DATA_SET_NAME,
   AI_DATA_SETS,
   AI_DATA_SETS_WITH_CHANGES,
   AiDataAccessResponse,
   CHANGE_KIND_DATA_SET,
   isAiDataSet,
+  offeredAiDataSets,
   UpdateAiDataAccessRequest,
 } from "./ai-data-access.js";
 import { CHANGE_KINDS } from "./imports.js";
@@ -32,6 +35,27 @@ describe("AI data sets", () => {
 
   it("works out which sets take changes: every set but debt", () => {
     expect([...AI_DATA_SETS_WITH_CHANGES]).toEqual(AI_DATA_SETS.filter((s) => s !== "debt"));
+  });
+
+  it("describes every set once, in the settings order", () => {
+    expect(Object.keys(AI_DATA_SET_DESCRIPTION)).toEqual([...AI_DATA_SETS]);
+    expect(AI_DATA_SET_DESCRIPTION.workLog).toBe("Your work log, invoices and invoicing settings.");
+  });
+
+  it("puts accounts and the profile in no area, every other set in its own", () => {
+    expect(Object.keys(AI_DATA_SET_AREA)).toEqual([...AI_DATA_SETS]);
+    expect(AI_DATA_SET_AREA.accounts).toBeNull();
+    expect(AI_DATA_SET_AREA.profile).toBeNull();
+    expect(AI_DATA_SET_AREA.debt).toBe("debt");
+    expect(AI_DATA_SET_AREA.workLog).toBe("workLog");
+  });
+
+  it("offers a set only while its area is open, and always the sets with no area", () => {
+    expect(offeredAiDataSets(() => true)).toEqual([...AI_DATA_SETS]);
+    expect(offeredAiDataSets(() => false)).toEqual(["accounts", "profile"]);
+    expect(offeredAiDataSets((area) => area !== "budget")).toEqual(
+      AI_DATA_SETS.filter((s) => s !== "budget"),
+    );
   });
 
   it("isAiDataSet refuses anything not on the list", () => {
