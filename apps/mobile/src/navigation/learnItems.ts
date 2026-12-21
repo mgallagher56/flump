@@ -26,7 +26,6 @@ export const LEARN_ICON = {
   sprout: "sprout",
   "hand-coins": "hand-coins",
   "shield-check": "shield-check",
-  "building-2": "building-2",
   "chart-line": "chart-line",
   briefcase: "briefcase",
 } as const satisfies Record<LearnIconName, IconName>;
