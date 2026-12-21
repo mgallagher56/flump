@@ -49,6 +49,9 @@ export const DASHBOARD_SECTION_KEYS = [
   "accounts",
 ] as const;
 
+/** Breathing room's chosen ids: account ids and budget row ids, each at most once in practice. */
+export const MAX_BREATHING_ROOM_CHOICE_IDS = 200;
+const BreathingRoomIdList = z.array(z.string().min(1).max(128)).max(MAX_BREATHING_ROOM_CHOICE_IDS);
 const SectionOrder = PageKeyList.refine(
   (keys) =>
     new Set(keys).size === keys.length &&
@@ -254,6 +257,13 @@ export const UpdateProfileRequest = z.strictObject({
   netWorthCountsProperty: z.boolean().optional(),
   netWorthCountsStudentLoan: z.boolean().optional(),
   netWorthCountsPension: z.boolean().optional(),
+  /**
+   * Breathing room choices (owner, 20 Dec 2026): the accounts it does not draw on and the budget
+   * income lines that keep coming in. Ids, not UUIDs: a linked income line has a made-up id. null
+   * or [] clears the choice back to the default (every account drawn on, no income kept).
+   */
+  breathingRoomExcludedAccountIds: BreathingRoomIdList.nullish(),
+  breathingRoomKeptIncomeIds: BreathingRoomIdList.nullish(),
   /** Preference: show sole/joint ownership and share controls across accounts, debts and budget. */
   partnerMode: z.boolean().optional(),
   /** Phone bottom bar: the three middle tabs (null = the default three). */
@@ -343,6 +353,8 @@ const REFUSED_PROFILE_FIELDS = {
   netWorthCountsProperty: refused,
   netWorthCountsStudentLoan: refused,
   netWorthCountsPension: refused,
+  breathingRoomExcludedAccountIds: refused,
+  breathingRoomKeptIncomeIds: refused,
   // Unused: the mortgage account holds the repayment type the mortgage page reads and writes.
   mortgageType: refused,
   partnerMode: refused,
@@ -493,6 +505,12 @@ export const UserProfileDto = z.strictObject({
    * 2026). The reader's default is true: a backend from before the choice counted every pension.
    */
   netWorthCountsPension: z.boolean().default(true),
+  /**
+   * Breathing room choices: accounts it does not draw on, and income lines kept. The reader's
+   * default is []: a backend from before the choice drew on every account and kept no income.
+   */
+  breathingRoomExcludedAccountIds: z.array(z.string()).default([]),
+  breathingRoomKeptIncomeIds: z.array(z.string()).default([]),
   /** Preference: show sole/joint ownership and share controls across accounts, debts and budget. */
   partnerMode: z.boolean().default(false),
   /**
@@ -721,6 +739,9 @@ export const AccountExportProfile = z.strictObject({
   netWorthCountsStudentLoan: z.boolean(),
   /** True when missing: an export from before the choice counted every pension. */
   netWorthCountsPension: z.boolean().default(true),
+  /** null when never chosen, or in an export from before the choice. */
+  breathingRoomExcludedAccountIds: TextList.default(null),
+  breathingRoomKeptIncomeIds: TextList.default(null),
   partnerMode: z.boolean().default(false),
   createdAt: ExportTimestamp,
   updatedAt: ExportTimestamp,

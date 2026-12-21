@@ -39,6 +39,10 @@ const baseFigure = figureKnown<MonthsOfCover>({
   months: 1.5,
   liquidCash: 4200,
   monthlyEssentials: 2800,
+  keptIncome: 0,
+  monthlyFromSavings: 2800,
+  coveredByIncome: false,
+  choices: { excludedAccountIds: [], keptIncomeIds: [] },
   commitments,
   workings,
 });

@@ -54,6 +54,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Household yearly retirement target](#household-retirement-target)                                                                       | fact   | retirement  | Holds                                     |
 | [Partner mode toggle](#partner-mode)                                                                                                     | fact   | preferences | Holds                                     |
 | [Net worth choices (count the home, count the student loan, count pensions)](#net-worth-choices)                                         | fact   | preferences | Holds                                     |
+| [Breathing room choices (accounts left out, income kept)](#breathing-room-choices)                                                       | fact   | preferences | Holds                                     |
 | [Check-in day of the month](#check-in-day)                                                                                               | fact   | preferences | Holds                                     |
 | [Phone bottom bar middle tabs](#phone-tabs)                                                                                              | fact   | preferences | Holds                                     |
 | [Phone quick actions](#quick-actions)                                                                                                    | fact   | preferences | Holds                                     |
@@ -1827,6 +1828,29 @@ Read by:
 - Mobile app Accounts: `apps/mobile/src/features/accounts/accountsModel.ts`
 - Mobile app Net worth history: `apps/mobile/src/features/accounts/accountsModel.ts`
 
+### Breathing room choices (accounts left out, income kept)
+
+<a id="breathing-room-choices"></a>
+
+- Id: `breathing-room-choices` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `user_profiles.breathing_room_excluded_account_ids, breathing_room_kept_income_ids` in `apps/backend/src/entities/user-profile.entity.ts`
+- Note: Owner, 20 Dec 2026. Null or [] is the default, the figure as it always was: every current, savings and investment account drawn on and no income kept. Read through financialPictureInputFromRows and selectBudgetPageFromRows, so web, the backend, MCP and the phone all honour it. Only web's Budget page edits it; the phone reads it.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- Budget: `apps/web/app/features/budget/components/BreathingRoomChoicesDialog`
+
+Read by:
+
+- Engine picture (headline figures): `packages/finance-engine/src/breathing-room-choices.ts`
+- AI read tools: `packages/mcp/src/tools/read/getFinancialSnapshot.ts`
+- Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts`
+
 ### Check-in day of the month
 
 <a id="check-in-day"></a>
@@ -2358,7 +2382,7 @@ Shown on:
 - Id: `months-of-cover` (derived figure)
 - Verdict: Broken. Findings: BU-3, BU-7, AI-4. Links: L34, L55.
 - Computed by: `selectMonthsOfCover` in `packages/finance-engine/src/picture/selectors/months-of-cover.ts`
-- Built from: `budget-entries`, `account-balance`, `account-type`, `account-monthly-amount`, `ownership-share`
+- Built from: `budget-entries`, `account-balance`, `account-type`, `account-monthly-amount`, `ownership-share`, `breathing-room-choices`
 - Note: The money to draw on is current, savings and investment balances at the person's share, each at no less than 0 (countsTowardBreathingRoom; pensions only behind BREATHING_ROOM_COUNTS_PENSIONS); overdrawn accounts are debt and left out.
 
 Other code paths that compute it:

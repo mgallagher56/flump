@@ -13,6 +13,7 @@ import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { HOUSING_STATUSES, TAX_REGIONS, UserProfile } from "../../entities/user-profile.entity";
 import {
   birthYearOrNull,
+  breathingRoomIdsOrNull,
   checkInDayOrNull,
   moneyOrNull,
   oneOfOrNull,
@@ -138,6 +139,18 @@ export function applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequ
   }
   if (body.partnerMode !== undefined) {
     profile.partnerMode = body.partnerMode;
+  }
+  if (body.breathingRoomExcludedAccountIds !== undefined) {
+    profile.breathingRoomExcludedAccountIds = breathingRoomIdsOrNull(
+      body.breathingRoomExcludedAccountIds,
+      "breathingRoomExcludedAccountIds",
+    );
+  }
+  if (body.breathingRoomKeptIncomeIds !== undefined) {
+    profile.breathingRoomKeptIncomeIds = breathingRoomIdsOrNull(
+      body.breathingRoomKeptIncomeIds,
+      "breathingRoomKeptIncomeIds",
+    );
   }
   if (body.taxRegion !== undefined) {
     profile.taxRegion = oneOfOrNull(body.taxRegion, TAX_REGIONS, "taxRegion");

@@ -853,6 +853,10 @@ describe("the breathing room illustration", () => {
       months: 0,
       liquidCash: 0,
       monthlyEssentials: 1500,
+      keptIncome: 0,
+      monthlyFromSavings: 1500,
+      coveredByIncome: false,
+      choices: { excludedAccountIds: [], keptIncomeIds: [] },
       workings: UNREAD_MONTHS_OF_COVER_WORKINGS,
       commitments: {
         essentialsExcludingDebt: 1500,

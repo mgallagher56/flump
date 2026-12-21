@@ -4,6 +4,7 @@ export * from "./account-form.js";
 export * from "./account-type-change.js";
 export * from "./ai-context-pack.js";
 export * from "./anonymise.js";
+export * from "./breathing-room-choices.js";
 export * from "./breathing-room-wording.js";
 export * from "./budget-entry-names.js";
 export * from "./budget-entry-share.js";

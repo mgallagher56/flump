@@ -1189,6 +1189,58 @@ describe("BudgetContainer", () => {
         ),
       );
     });
+
+    it("the edit button saves an income kept and an Essential flag from one dialog (B14)", async () => {
+      vi.mocked(apiFetch).mockResolvedValueOnce(
+        row({
+          id: "b-3",
+          name: "Eating out",
+          category: "expenses",
+          amount: 300,
+          isEssential: true,
+        }),
+      );
+      mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
+      render(<BudgetContainer />);
+      // The pencil sits in the section's corner, so the section need not be opened first.
+      fireEvent.click(screen.getByRole("button", { name: "Change what Breathing room counts" }));
+      const dialog = within(screen.getByRole("dialog", { name: "What Breathing room counts" }));
+      fireEvent.click(dialog.getByRole("checkbox", { name: /Salary/ }));
+      await waitFor(() =>
+        expect(mockUpdateProfile).toHaveBeenCalledWith({ breathingRoomKeptIncomeIds: ["b-2"] }),
+      );
+      fireEvent.click(dialog.getByRole("switch", { name: /Eating out/ }));
+      await waitFor(() =>
+        expect(apiFetch).toHaveBeenCalledWith(
+          "/budget-entries/b-3",
+          expect.objectContaining({ method: "PATCH", body: { isEssential: true } }),
+        ),
+      );
+    });
+
+    it("works the figure out from the saved choices", () => {
+      // Monzo left out: nothing to draw on, so 0 months (the wording says "about" as it does today).
+      mockLoaderData = {
+        ...baseLoaderData,
+        budgetEntries: withBudget,
+        userProfile: { ...baseLoaderData.userProfile, breathingRoomExcludedAccountIds: ["acc-1"] },
+      };
+      const { unmount } = render(<BudgetContainer />);
+      expect(screen.getByTestId("breathing-room-summary").textContent).toBe(
+        "Breathing room: about 0 months.",
+      );
+      unmount();
+      // Salary £4,000 kept covers the £1,200 essential mortgage: nothing is drawn, no end date.
+      mockLoaderData = {
+        ...baseLoaderData,
+        budgetEntries: withBudget,
+        userProfile: { ...baseLoaderData.userProfile, breathingRoomKeptIncomeIds: ["b-2"] },
+      };
+      render(<BudgetContainer />);
+      expect(screen.getByTestId("breathing-room-summary").textContent).toBe(
+        "Breathing room: more than 10 years.",
+      );
+    });
   });
 
   it("shows the stale-rates banner when the calendar is past the latest supported tax year", () => {

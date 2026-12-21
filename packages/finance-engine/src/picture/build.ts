@@ -1,4 +1,5 @@
 import type { BudgetEntryItem } from "../ai-context-pack.js";
+import { breathingRoomChoicesFromProfile } from "../breathing-room-choices.js";
 import type { FigureWorking } from "../figure-working.js";
 import { FIGURE_WORKINGS_BUILT } from "../figure-workings-switch.js";
 import { buildMortgageBalanceWorking } from "../mortgage.js";
@@ -153,7 +154,7 @@ export function buildFinancialPicture(
     housingPayment,
     budget: figures.budget,
     safeToSpend,
-    monthsOfCover: selectMonthsOfCover(budget, snapshot),
+    monthsOfCover: selectMonthsOfCover(budget, snapshot, input.breathingRoomChoices),
     netWorth: selectNetWorth(snapshot, input.netWorthBasis),
     debt,
     housingCost: selectHousingCost(input.profile, takeHome, snapshot, input.accounts, input.budget),
@@ -217,6 +218,7 @@ export function financialPictureInputFromRows(rows: FinancialPictureRows): Finan
   return {
     profile: profileFactsFromProfile(rows.profile),
     netWorthBasis: netWorthBasisFromProfile(rows.profile),
+    breathingRoomChoices: breathingRoomChoicesFromProfile(rows.profile),
     accounts: Array.isArray(rows.accounts) ? [...rows.accounts] : [],
     details: Array.isArray(rows.accountDetails) ? [...rows.accountDetails] : [],
     budget: Array.isArray(rows.budgetEntries) ? rows.budgetEntries.map(budgetEntryFromRow) : [],

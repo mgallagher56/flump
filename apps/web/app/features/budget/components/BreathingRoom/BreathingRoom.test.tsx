@@ -10,6 +10,10 @@ const known = (months: number, liquidCash: number) =>
     months,
     liquidCash,
     monthlyEssentials: 2800,
+    keptIncome: 0,
+    monthlyFromSavings: 2800,
+    coveredByIncome: false,
+    choices: { excludedAccountIds: [], keptIncomeIds: [] },
     commitments: {} as MonthsOfCover["commitments"],
     workings: {
       months: {
@@ -57,6 +61,18 @@ describe("BreathingRoom", () => {
     ).toBeDefined();
     // Saved figures never sit inside a modelling zone.
     expect(section.closest('[data-testid="scenario-zone"]')).toBeNull();
+  });
+
+  it("puts the edit button in the section's corner, shown while the section is closed", () => {
+    render(
+      <BreathingRoom
+        action={<button type="button">Change what Breathing room counts</button>}
+        figure={known(1.5, 4200)}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Change what Breathing room counts" });
+    // Outside the closed content, so it is reachable without opening the section.
+    expect(button.closest('[aria-hidden="true"]')).toBeNull();
   });
 
   it("shows the engine's figure in one result card", () => {

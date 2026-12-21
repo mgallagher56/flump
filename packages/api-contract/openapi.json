@@ -27803,6 +27803,20 @@
                         }
                       ]
                     },
+                    "breathingRoomExcludedAccountIds": {
+                      "default": [],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "breathingRoomKeptIncomeIds": {
+                      "default": [],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
                     "checkInDay": {
                       "anyOf": [
                         {
@@ -28136,6 +28150,8 @@
                     "netWorthCountsProperty",
                     "netWorthCountsStudentLoan",
                     "netWorthCountsPension",
+                    "breathingRoomExcludedAccountIds",
+                    "breathingRoomKeptIncomeIds",
                     "partnerMode",
                     "phoneTabs",
                     "quickActions",
@@ -28262,6 +28278,38 @@
                         "maximum": 2100,
                         "minimum": 1900,
                         "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "breathingRoomExcludedAccountIds": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "maxItems": 200,
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "breathingRoomKeptIncomeIds": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "maxItems": 200,
+                        "type": "array"
                       },
                       {
                         "type": "null"
@@ -28640,6 +28688,20 @@
                         }
                       ]
                     },
+                    "breathingRoomExcludedAccountIds": {
+                      "default": [],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "breathingRoomKeptIncomeIds": {
+                      "default": [],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
                     "checkInDay": {
                       "anyOf": [
                         {
@@ -28973,6 +29035,8 @@
                     "netWorthCountsProperty",
                     "netWorthCountsStudentLoan",
                     "netWorthCountsPension",
+                    "breathingRoomExcludedAccountIds",
+                    "breathingRoomKeptIncomeIds",
                     "partnerMode",
                     "phoneTabs",
                     "quickActions",
@@ -29153,6 +29217,20 @@
                         }
                       ]
                     },
+                    "breathingRoomExcludedAccountIds": {
+                      "default": [],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "breathingRoomKeptIncomeIds": {
+                      "default": [],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
                     "checkInDay": {
                       "anyOf": [
                         {
@@ -29486,6 +29564,8 @@
                     "netWorthCountsProperty",
                     "netWorthCountsStudentLoan",
                     "netWorthCountsPension",
+                    "breathingRoomExcludedAccountIds",
+                    "breathingRoomKeptIncomeIds",
                     "partnerMode",
                     "phoneTabs",
                     "quickActions",
@@ -30409,6 +30489,20 @@
                             }
                           ]
                         },
+                        "breathingRoomExcludedAccountIds": {
+                          "default": [],
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "breathingRoomKeptIncomeIds": {
+                          "default": [],
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
                         "checkInDay": {
                           "anyOf": [
                             {
@@ -30742,6 +30836,8 @@
                         "netWorthCountsProperty",
                         "netWorthCountsStudentLoan",
                         "netWorthCountsPension",
+                        "breathingRoomExcludedAccountIds",
+                        "breathingRoomKeptIncomeIds",
                         "partnerMode",
                         "phoneTabs",
                         "quickActions",
@@ -32745,6 +32841,20 @@
                             }
                           ]
                         },
+                        "breathingRoomExcludedAccountIds": {
+                          "default": [],
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "breathingRoomKeptIncomeIds": {
+                          "default": [],
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
                         "checkInDay": {
                           "anyOf": [
                             {
@@ -33078,6 +33188,8 @@
                         "netWorthCountsProperty",
                         "netWorthCountsStudentLoan",
                         "netWorthCountsPension",
+                        "breathingRoomExcludedAccountIds",
+                        "breathingRoomKeptIncomeIds",
                         "partnerMode",
                         "phoneTabs",
                         "quickActions",

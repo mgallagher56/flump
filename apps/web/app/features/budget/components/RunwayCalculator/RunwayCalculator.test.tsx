@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { buildWorkspacePicture } from "~/utils/financialPicture";
 import { RunwayCalculator } from "./RunwayCalculator";
 
 const results = () => within(screen.getByTestId("runway-result"));
@@ -109,6 +110,10 @@ describe("RunwayCalculator", () => {
             months: 6.3,
             liquidCash: 10_000,
             monthlyEssentials: 1600,
+            keptIncome: 0,
+            monthlyFromSavings: 1600,
+            coveredByIncome: false,
+            choices: { excludedAccountIds: [], keptIncomeIds: [] },
             commitments: {
               essentialsExcludingDebt: 1500,
               accountMinimums: 100,
@@ -204,6 +209,58 @@ describe("RunwayCalculator", () => {
     expect(outcomeFigure()).toBe("8.5 months");
     expect(supporting("Essential spending a month")).toBe("£1,500");
     expect(screen.queryByRole("switch", { name: "Freelance Writing" })).toBeNull();
+  });
+
+  it("starts from Breathing room's saved choices: an account left out and an income kept", () => {
+    const entriesWithIncome = [
+      ...mockEntries,
+      {
+        id: "inc-1",
+        userId: "user-1",
+        name: "Lodger",
+        category: "income" as const,
+        amount: 300,
+        frequency: "monthly" as const,
+        isIncome: true,
+        isPrimaryIncome: false,
+        isEssential: true,
+        notes: null,
+        isDefault: false,
+        createdAt: "2026-01-01T00:00:00Z",
+        updatedAt: "2026-01-01T00:00:00Z",
+      },
+    ];
+    const baseline = buildWorkspacePicture({
+      userProfile: {
+        breathingRoomExcludedAccountIds: ["acc-3"],
+        breathingRoomKeptIncomeIds: ["inc-1"],
+      },
+      accounts: mockAccounts,
+      accountDetails: [],
+      budgetEntries: entriesWithIncome,
+    }).monthsOfCover;
+    render(
+      <RunwayCalculator
+        accountDetails={[]}
+        accounts={mockAccounts}
+        baseline={baseline}
+        entries={entriesWithIncome}
+      />,
+    );
+    // Without the ISA: £2,000 + £8,000 = £10,000. Drawn a month: £1,500 - £300 kept = £1,200.
+    const terms = results()
+      .getAllByRole("term")
+      .map((t) => t.textContent);
+    expect(terms).toEqual(["Money to draw on", "Drawn from savings a month"]);
+    const values = () =>
+      results()
+        .getAllByRole("definition")
+        .map((d) => d.textContent);
+    expect(values()).toEqual(["£10,000", "£1,200"]);
+    // A £200 reduction: £1,200 - £200 = £1,000 drawn; £10,000 / £1,000 = 10 months.
+    fireEvent.change(screen.getByLabelText("Spending reduction"), { target: { value: "200" } });
+    expect(values()).toEqual(["£10,000", "£1,000"]);
+    expect(outcomeFigure()).toBe("10 months");
   });
 
   it("labels the calculator as an estimate zone, with no badge", () => {

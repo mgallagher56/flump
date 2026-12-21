@@ -1446,6 +1446,8 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "netWorthCountsProperty",
         "netWorthCountsStudentLoan",
         "netWorthCountsPension",
+        "breathingRoomExcludedAccountIds",
+        "breathingRoomKeptIncomeIds",
         "partnerMode",
         "createdAt",
         "updatedAt",
@@ -1504,6 +1506,8 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         netWorthCountsProperty: "net-worth-choices",
         netWorthCountsStudentLoan: "net-worth-choices",
         netWorthCountsPension: "net-worth-choices",
+        breathingRoomExcludedAccountIds: "breathing-room-choices",
+        breathingRoomKeptIncomeIds: "breathing-room-choices",
         partnerMode: "partner-mode",
       },
       notFacts: {

@@ -22,6 +22,7 @@ import {
   breathingRoomPhrase,
   describeBreathingRoom,
   MONEY_TO_DRAW_ON_LABEL,
+  DRAWN_A_MONTH_LABEL,
   SPENDING_A_MONTH_LABEL,
 } from "~/utils/breathingRoom";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
@@ -195,7 +196,8 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
         { label: MONEY_TO_DRAW_ON_LABEL, value: <Money size="sm" value={pool} /> },
         {
           id: "runway-spending",
-          label: SPENDING_A_MONTH_LABEL,
+          // With income kept, what is paid each month is drawn from savings net of it.
+          label: saved && saved.keptIncome > 0 ? DRAWN_A_MONTH_LABEL : SPENDING_A_MONTH_LABEL,
           value: <Money size="sm" value={monthlyBurn} />,
         },
       ]}
@@ -226,7 +228,9 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
           {isScenarioModified
             ? `Your illustration: Breathing room, ${coverLabel}.`
             : saved
-              ? `Starting from your savings of ${formatGbp(saved.liquidCash)} and essentials of ${formatGbp(saved.monthlyEssentials)} a month.`
+              ? saved.keptIncome > 0
+                ? `Starting from your savings of ${formatGbp(saved.liquidCash)} and ${formatGbp(saved.monthlyFromSavings)} a month drawn from them.`
+                : `Starting from your savings of ${formatGbp(saved.liquidCash)} and essentials of ${formatGbp(saved.monthlyEssentials)} a month.`
               : "Starting from your budget. Breathing room shows once it has essential spending."}
         </span>
       }

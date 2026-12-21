@@ -679,6 +679,66 @@ describe("UserProfileService (Deep Module)", () => {
     });
   });
 
+  describe("Breathing room choices", () => {
+    it("saves each id once, null or [] clears to the default, and absent leaves them", async () => {
+      const row = { id: "profile-1", userId: "user-123" };
+      mockUserProfileRepo.findOne.mockResolvedValue(row);
+
+      const saved = await service.updateProfile("user-123", {
+        breathingRoomExcludedAccountIds: ["isa", "isa", "gia"],
+        breathingRoomKeptIncomeIds: ["linked:take_home"],
+      });
+      expect(at(mockUserProfileRepo.save.mock.calls, -1)[0]).toMatchObject({
+        breathingRoomExcludedAccountIds: ["isa", "gia"],
+        breathingRoomKeptIncomeIds: ["linked:take_home"],
+      });
+      expect(saved.breathingRoomExcludedAccountIds).toEqual(["isa", "gia"]);
+
+      const untouched = await service.updateProfile("user-123", { currency: "EUR" });
+      expect(untouched.breathingRoomKeptIncomeIds).toEqual(["linked:take_home"]);
+
+      const cleared = await service.updateProfile("user-123", {
+        breathingRoomExcludedAccountIds: [],
+        breathingRoomKeptIncomeIds: null,
+      });
+      expect(at(mockUserProfileRepo.save.mock.calls, -1)[0]).toMatchObject({
+        breathingRoomExcludedAccountIds: null,
+        breathingRoomKeptIncomeIds: null,
+      });
+      expect(cleared.breathingRoomExcludedAccountIds).toEqual([]);
+      expect(cleared.breathingRoomKeptIncomeIds).toEqual([]);
+    });
+
+    it("reads a profile that never chose as none: every account drawn on, no income kept", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+
+      const profile = await service.getProfile("user-123");
+      expect(profile.breathingRoomExcludedAccountIds).toEqual([]);
+      expect(profile.breathingRoomKeptIncomeIds).toEqual([]);
+    });
+
+    it("rejects an empty id, a non-string, a non-array or too many ids with a 400, saving nothing", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+      mockUserProfileRepo.save.mockClear();
+
+      const tooMany = JSON.stringify({
+        breathingRoomKeptIncomeIds: Array.from({ length: 201 }, (_, i) => `id-${i}`),
+      });
+      for (const body of [
+        '{"breathingRoomExcludedAccountIds":[""]}',
+        '{"breathingRoomExcludedAccountIds":[3]}',
+        '{"breathingRoomExcludedAccountIds":"isa"}',
+        `{"breathingRoomKeptIncomeIds":["${"x".repeat(129)}"]}`,
+        tooMany,
+      ]) {
+        await expect(service.updateProfile("user-123", JSON.parse(body))).rejects.toThrow(
+          /breathingRoom(ExcludedAccount|KeptIncome)Ids must be up to 200 ids of 1 to 128 characters, or null/,
+        );
+      }
+      expect(mockUserProfileRepo.save).not.toHaveBeenCalled();
+    });
+  });
+
   describe("quick actions", () => {
     it("saves up to four actions in the order sent, an empty pick, null clears, and absent leaves them", async () => {
       const row = { id: "profile-1", userId: "user-123" };

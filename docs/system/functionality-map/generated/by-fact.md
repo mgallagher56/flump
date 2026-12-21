@@ -78,6 +78,7 @@
 | `account-balance`                 | `web.accounts.household-view`                                     | web/accounts                         | `/app/accounts`                |
 | `account-balance`                 | `web.accounts.net-worth-summary`                                  | web/accounts                         | `/app/accounts`                |
 | `account-balance`                 | `web.budget.breathing-room`                                       | web/budget                           | `/app/budget`                  |
+| `account-balance`                 | `web.budget.breathing-room-choices`                               | web/budget                           | `/app/budget`                  |
 | `account-balance`                 | `web.budget.runway-calculator`                                    | web/budget                           | `/app/budget`                  |
 | `account-balance`                 | `web.dashboard.hero`                                              | web/dashboard                        | `/`                            |
 | `account-balance`                 | `web.dashboard.household-view`                                    | web/dashboard                        | `/`                            |
@@ -207,6 +208,7 @@
 | `account-name`                    | `web.accounts.accounts-lists`                                     | web/accounts                         | `/app/accounts`                |
 | `account-name`                    | `web.accounts.household-view`                                     | web/accounts                         | `/app/accounts`                |
 | `account-name`                    | `web.budget.account-link-notices`                                 | web/budget                           | `/app/budget`                  |
+| `account-name`                    | `web.budget.breathing-room-choices`                               | web/budget                           | `/app/budget`                  |
 | `account-name`                    | `web.dashboard.household-view`                                    | web/dashboard                        | `/`                            |
 | `account-name`                    | `web.debt.debt-dialog`                                            | web/debt                             | `/app/debt`                    |
 | `account-name`                    | `web.debt.debts-list`                                             | web/debt                             | `/app/debt`                    |
@@ -370,6 +372,9 @@
 | `birth-year`                      | `web.onboarding.step-review`                                      | web/onboarding                       | `/app/onboarding`              |
 | `birth-year`                      | `web.profile.age-and-pay`                                         | web/profile                          | `/app/profile`                 |
 | `birth-year`                      | `web.retirement.hero`                                             | web/retirement                       | `/app/retirement`              |
+| `breathing-room-choices`          | `web.budget.breathing-room`                                       | web/budget                           | `/app/budget`                  |
+| `breathing-room-choices`          | `web.budget.breathing-room-choices`                               | web/budget                           | `/app/budget`                  |
+| `breathing-room-choices`          | `web.budget.runway-calculator`                                    | web/budget                           | `/app/budget`                  |
 | `budget-entries`                  | `mobile.mobile-budget.breathing-room`                             | mobile/mobile-budget                 | `/budget`                      |
 | `budget-entries`                  | `mobile.mobile-budget.category-list`                              | mobile/mobile-budget                 | `/budget`                      |
 | `budget-entries`                  | `mobile.mobile-budget.editor`                                     | mobile/mobile-budget                 | `/budget`                      |
@@ -389,6 +394,7 @@
 | `budget-entries`                  | `mobile.sign-in.setup-checklist`                                  | mobile/sign-in                       | `/`                            |
 | `budget-entries`                  | `web.budget.account-link-notices`                                 | web/budget                           | `/app/budget`                  |
 | `budget-entries`                  | `web.budget.breathing-room`                                       | web/budget                           | `/app/budget`                  |
+| `budget-entries`                  | `web.budget.breathing-room-choices`                               | web/budget                           | `/app/budget`                  |
 | `budget-entries`                  | `web.budget.category-list`                                        | web/budget                           | `/app/budget`                  |
 | `budget-entries`                  | `web.budget.editor`                                               | web/budget                           | `/app/budget`                  |
 | `budget-entries`                  | `web.budget.link-notice`                                          | web/budget                           | `/app/budget`                  |
