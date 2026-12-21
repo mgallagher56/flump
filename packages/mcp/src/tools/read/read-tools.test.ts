@@ -740,6 +740,11 @@ describe("short ids", () => {
     const { shortIdKey } = await import("../../short-ids.js");
     expect(shortIdKey({ userId: "u1" })).toBe("user:u1");
     expect(shortIdKey({ userId: "u1", tokenId: "tok" })).toBe("tok");
+    // An OAuth connection is keyed on its connection, so two apps of one person differ.
+    expect(shortIdKey({ userId: "u1", connectionId: "c1" })).toBe("conn:c1");
+    expect(shortIdKey({ userId: "u1", connectionId: "c1" })).not.toBe(
+      shortIdKey({ userId: "u1", connectionId: "c2" }),
+    );
     expect(shortId(shortIdKey({ userId: "u1" }), "acc", "x")).not.toBe(
       shortId(shortIdKey({ userId: "u2" }), "acc", "x"),
     );

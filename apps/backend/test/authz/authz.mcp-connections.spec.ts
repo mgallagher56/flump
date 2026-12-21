@@ -1,5 +1,10 @@
 import "reflect-metadata";
-import { McpConnectionListResponse, OAuthProtectedResourceResponse } from "@flump/api-contract";
+import {
+  etagFor,
+  McpConnectionListResponse,
+  McpConnectionResponse,
+  OAuthProtectedResourceResponse,
+} from "@flump/api-contract";
 import type { JWTPayload } from "jose";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -26,8 +31,9 @@ vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
  * OAuth sign-in for AI apps (owner, 20 Dec 2026), real AppModule on real Postgres, with OAuth on
  * and the worst case for token confusion: AuthKit MCP tokens and web sessions share one issuer and
  * one key set. Covers the discovery routes, the 401 challenge, an OAuth token at /mcp making a
- * connection, the connections list and revoke (web and phone sessions only, IDOR-safe), and that
- * neither kind of token is accepted where the other belongs.
+ * connection that waits for approval, approval, the proposals switch (If-Match), the connections
+ * list and revoke (web and phone sessions only, IDOR-safe), and that neither kind of token is
+ * accepted where the other belongs.
  */
 const dbMode = resolveDbTestMode(process.env);
 const RESOURCE = "https://api.flump.test/mcp";
@@ -75,11 +81,28 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
     return req.send(initialize);
   };
 
-  /** A's connection, made by A's AI app calling /mcp once. */
+  /** A's connection, made by A's AI app calling /mcp once: refused, waiting for approval. */
   const connectA = async () => {
     const res = await mcp(`Bearer ${await oauthToken(USER_A)}`);
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(403);
+    expect(res.body).toMatchObject({
+      jsonrpc: "2.0",
+      id: 1,
+      error: {
+        code: -32_001,
+        message: "Open Flump, go to Connect AI and approve this connection.",
+        data: { code: "connection_not_approved" },
+      },
+    });
     return connections().findOneByOrFail({ userId: USER_A });
+  };
+
+  /** A's connection, approved by A in Flump. */
+  const connectApprovedA = async () => {
+    const row = await connectA();
+    const res = await h.call("post", `/mcp-connections/${row.id}/approve`, h.tokens.a, {});
+    expect(res.status).toBe(200);
+    return row;
   };
 
   beforeAll(async () => {
@@ -135,7 +158,7 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
         resource: RESOURCE,
         authorization_servers: [jwt.issuer],
         bearer_methods_supported: ["header"],
-        scopes_supported: ["offline_access", "flump:propose"],
+        scopes_supported: ["offline_access"],
       });
       ran(`GET ${path}`, "public");
     }
@@ -149,30 +172,68 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
     );
   });
 
-  it("an OAuth token at /mcp makes one connection for its user, with consent and audit", async () => {
+  it("an OAuth token at /mcp makes one waiting connection, which reads nothing until approved", async () => {
     const row = await connectA();
-    expect(row).toMatchObject({ clientId: CIMD, clientName: "claude.example", revokedAt: null });
-    // A second call of the same authorization reuses it.
-    expect((await mcp(`Bearer ${await oauthToken(USER_A)}`)).status).toBe(200);
+    expect(row).toMatchObject({
+      clientId: CIMD,
+      clientName: "claude.example",
+      approvedAt: null,
+      allowProposals: false,
+      revokedAt: null,
+    });
+    // Still waiting: refused again, no second row, no consent.
+    expect((await mcp(`Bearer ${await oauthToken(USER_A)}`)).status).toBe(403);
     expect(await connections().count()).toBe(1);
-    const consent = await h.dataSource
-      .getRepository(Consent)
-      .findOneByOrFail({ userId: USER_A, kind: "ai_access" });
-    expect(consent.targetId).toBe(row.id);
+    expect(await h.dataSource.getRepository(Consent).countBy({ userId: USER_A })).toBe(0);
     const audit = await h.dataSource
       .getRepository(AuditEvent)
       .findOneByOrFail({ userId: USER_A, action: "mcp_connection.connected" });
     expect(audit.targetId).toBe(row.id);
+
+    const approved = await h.call("post", `/mcp-connections/${row.id}/approve`, h.tokens.a, {});
+    expect(approved.status).toBe(200);
+    expect(parseBody(McpConnectionResponse, approved.body)).toMatchObject({
+      id: row.id,
+      status: "approved",
+      allowProposals: false,
+    });
+    expect((await mcp(`Bearer ${await oauthToken(USER_A)}`)).status).toBe(200);
+    const consent = await h.dataSource
+      .getRepository(Consent)
+      .findOneByOrFail({ userId: USER_A, kind: "ai_access" });
+    expect(consent.targetId).toBe(row.id);
     const listed = await h.call("get", "/mcp-connections", h.tokens.a);
-    expect(parseBody(McpConnectionListResponse, listed.body)[0]?.totalToolCalls).toBe(0);
+    expect(parseBody(McpConnectionListResponse, listed.body)[0]).toMatchObject({
+      status: "approved",
+      totalToolCalls: 0,
+    });
   });
 
-  it("refuses a first connection while the person shares nothing, recording nothing", async () => {
-    await h.dataSource.getRepository(AiDataAccess).delete({ userId: USER_B });
-    const res = await mcp(`Bearer ${await oauthToken(USER_B)}`);
-    expect(res.status).toBe(403);
+  it("refuses approval while the person shares nothing, leaving it waiting", async () => {
+    const row = await connectA();
+    await h.dataSource.getRepository(AiDataAccess).delete({ userId: USER_A });
+    const res = await h.call("post", `/mcp-connections/${row.id}/approve`, h.tokens.a, {});
+    expect(res.status).toBe(409);
     expect(res.body.code).toBe("ai_data_access_required");
-    expect(await connections().count()).toBe(0);
+    expect((await connections().findOneByOrFail({ id: row.id })).approvedAt).toBeNull();
+  });
+
+  it("a claimed flump:propose scope adds nothing: staging needs the switch in Flump", async () => {
+    await connectApprovedA();
+    const token = await oauthToken(USER_A, { scope: "openid offline_access flump:propose" });
+    const res = await request(h.app.getHttpServer())
+      .post("/mcp")
+      .set("Accept", "application/json, text/event-stream")
+      .set("Content-Type", "application/json")
+      .set("Authorization", `Bearer ${token}`)
+      .send({
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/call",
+        params: { name: "get_import_status", arguments: { batchId: MISSING_ID } },
+      });
+    expect(res.status).toBe(200);
+    expect(res.text).toContain("INSUFFICIENT_SCOPE");
   });
 
   it("refuses OAuth tokens for another audience, an AI agent identity, or that have expired", async () => {
@@ -209,14 +270,28 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
     }
     const row = await connectA();
     expect((await h.call("delete", `/mcp-connections/${row.id}`, token)).status).toBe(401);
-    expect((await connections().findOneByOrFail({ id: row.id })).revokedAt).toBeNull();
+    // Nor can an AI app approve itself or turn on its own proposals.
+    expect((await h.call("post", `/mcp-connections/${row.id}/approve`, token, {})).status).toBe(
+      401,
+    );
+    expect(
+      (await h.call("patch", `/mcp-connections/${row.id}`, token, { allowProposals: true })).status,
+    ).toBe(401);
+    expect(await connections().findOneByOrFail({ id: row.id })).toMatchObject({
+      revokedAt: null,
+      approvedAt: null,
+      allowProposals: false,
+    });
   });
 
-  it("an OAuth token is refused by the local server's raw input route", async () => {
+  it("an OAuth token is refused by the local server's raw input route, recording nothing", async () => {
     const res = await request(h.app.getHttpServer())
       .get("/mcp/input")
       .set("Authorization", `Bearer ${await oauthToken(USER_A)}`);
     expect(res.status).toBe(401);
+    // Refused before the token is resolved: no connection row, consent or audit event.
+    expect(await connections().count()).toBe(0);
+    expect(await h.dataSource.getRepository(AuditEvent).countBy({ userId: USER_A })).toBe(0);
   });
 
   describe("authentication (every mcp-connections route)", () => {
@@ -226,6 +301,18 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
         key: "DELETE /mcp-connections/:id",
         method: "delete" as const,
         path: () => `/mcp-connections/${MISSING_ID}`,
+      },
+      {
+        key: "POST /mcp-connections/:id/approve",
+        method: "post" as const,
+        path: () => `/mcp-connections/${MISSING_ID}/approve`,
+        body: {},
+      },
+      {
+        key: "PATCH /mcp-connections/:id",
+        method: "patch" as const,
+        path: () => `/mcp-connections/${MISSING_ID}`,
+        body: { allowProposals: true },
       },
     ];
 
@@ -238,7 +325,16 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
         });
         expect(mint.status).toBe(201);
         for (const token of [undefined, h.tokens.expired, h.tokens.dev, mint.body.rawToken]) {
-          expect((await h.call(route.method, route.path(), token)).status).toBe(401);
+          expect(
+            (
+              await h.call(
+                route.method,
+                route.path(),
+                token,
+                "body" in route ? route.body : undefined,
+              )
+            ).status,
+          ).toBe(401);
         }
         ran(route.key, "authn");
       },
@@ -258,8 +354,56 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
     ran("GET /mcp-connections");
   });
 
-  it("DELETE /mcp-connections/:id: B gets A's as 404, A revokes, then A's AI app is refused", async () => {
+  it("POST /mcp-connections/:id/approve: B gets A's as 404 and cannot approve it; A can", async () => {
     const row = await connectA();
+    const asB = await h.call("post", `/mcp-connections/${row.id}/approve`, h.tokens.b, {});
+    const missing = await h.call("post", `/mcp-connections/${MISSING_ID}/approve`, h.tokens.b, {});
+    expect(asB.status).toBe(404);
+    expect(missing.status).toBe(404);
+    expect(asB.body.code).toBe(missing.body.code);
+    expect((await connections().findOneByOrFail({ id: row.id })).approvedAt).toBeNull();
+    expect(await h.dataSource.getRepository(Consent).countBy({ userId: USER_B })).toBe(0);
+    expect((await mcp(`Bearer ${await oauthToken(USER_A)}`)).status).toBe(403);
+    const asA = await h.call("post", `/mcp-connections/${row.id}/approve`, h.tokens.a, {});
+    expect(asA.status).toBe(200);
+    expect(asA.headers.etag).toBe(etagFor(new Date(asA.body.updatedAt)));
+    ran("POST /mcp-connections/:id/approve");
+  });
+
+  it("PATCH /mcp-connections/:id: B gets A's as 404; A turns proposals on with If-Match, 412 when stale", async () => {
+    const row = await connectApprovedA();
+    const asB = await h.call("patch", `/mcp-connections/${row.id}`, h.tokens.b, {
+      allowProposals: true,
+    });
+    const missing = await h.call("patch", `/mcp-connections/${MISSING_ID}`, h.tokens.b, {
+      allowProposals: true,
+    });
+    expect(asB.status).toBe(404);
+    expect(missing.status).toBe(404);
+    expect(asB.body.code).toBe(missing.body.code);
+    expect((await connections().findOneByOrFail({ id: row.id })).allowProposals).toBe(false);
+
+    const listed = parseBody(
+      McpConnectionListResponse,
+      (await h.call("get", "/mcp-connections", h.tokens.a)).body,
+    );
+    const version = etagFor(new Date(listed[0]?.updatedAt ?? ""));
+    const on = await h
+      .call("patch", `/mcp-connections/${row.id}`, h.tokens.a, { allowProposals: true })
+      .set("If-Match", version);
+    expect(on.status).toBe(200);
+    expect(parseBody(McpConnectionResponse, on.body).allowProposals).toBe(true);
+    // The same old version again is stale.
+    const stale = await h
+      .call("patch", `/mcp-connections/${row.id}`, h.tokens.a, { allowProposals: false })
+      .set("If-Match", version);
+    expect(stale.status).toBe(412);
+    expect((await connections().findOneByOrFail({ id: row.id })).allowProposals).toBe(true);
+    ran("PATCH /mcp-connections/:id");
+  });
+
+  it("DELETE /mcp-connections/:id: B gets A's as 404, A revokes, then A's AI app is refused", async () => {
+    const row = await connectApprovedA();
     const asB = await h.call("delete", `/mcp-connections/${row.id}`, h.tokens.b);
     const missing = await h.call("delete", `/mcp-connections/${MISSING_ID}`, h.tokens.b);
     expect(asB.status).toBe(404);
@@ -275,6 +419,10 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
     const after = await mcp(`Bearer ${await oauthToken(USER_A)}`);
     expect(after.status).toBe(401);
     expect(after.headers["www-authenticate"]).toContain("resource_metadata=");
+    // A new sign-in from the app is a new connection that waits for approval again.
+    const again = await mcp(`Bearer ${await oauthToken(USER_A, { sid: "authorization_again" })}`);
+    expect(again.status).toBe(403);
+    expect(again.body.error.data.code).toBe("connection_not_approved");
     ran("DELETE /mcp-connections/:id");
   });
 });

@@ -354,6 +354,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         clientName: "claude.example",
         sessionKey: (label === "A" ? "5ea1" : "5eb2").repeat(16),
         scopes: ["openid", "offline_access"],
+        approvedAt: new Date("2026-12-21T09:00:00.000Z"),
+        allowProposals: true,
       }),
     );
     await m.save(
@@ -1206,6 +1208,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(doc.mcpOAuthConnections[0]).toMatchObject({
       clientName: "claude.example",
       scopes: ["openid", "offline_access"],
+      approvedAt: "2026-12-21T09:00:00.000Z",
+      allowProposals: true,
       revokedAt: null,
     });
     // The authorization key is never exported.

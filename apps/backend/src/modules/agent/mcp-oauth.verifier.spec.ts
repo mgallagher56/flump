@@ -1,12 +1,11 @@
 import { createHash } from "node:crypto";
-import { OAUTH_PROPOSE_SCOPE as ContractProposeScope } from "@flump/api-contract";
-import { AuthenticationError, OAUTH_PROPOSE_SCOPE } from "@flump/mcp";
+import { AuthenticationError } from "@flump/mcp";
 import { Logger } from "@nestjs/common";
 import { generateKeyPair, SignJWT } from "jose";
 import type { JWTPayload, JWTVerifyGetKey } from "jose";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { WorkOsJwtVerifier } from "../../auth/workos-jwt.verifier";
-import { McpOAuthJwtVerifier } from "./mcp-oauth.verifier";
+import { MCP_OAUTH_CLOCK_TOLERANCE_SECONDS, McpOAuthJwtVerifier } from "./mcp-oauth.verifier";
 
 const ISSUER = "https://flump-test.authkit.example";
 const RESOURCE = "https://api.flump.example/mcp";
@@ -84,7 +83,7 @@ describe("McpOAuthJwtVerifier", () => {
       userId: "user_01OAUTH",
       clientId: CIMD,
       sessionKey: createHash("sha256").update("authorization_01ABC").digest("hex"),
-      grantedScopes: ["openid", "offline_access"],
+      claimedScopes: ["openid", "offline_access"],
     });
   });
 
@@ -94,7 +93,7 @@ describe("McpOAuthJwtVerifier", () => {
     ).verify(
       await sign({ scope: undefined, scp: ["flump:propose", 7], client_id: undefined, azp: "c_1" }),
     );
-    expect(claims.grantedScopes).toEqual(["flump:propose"]);
+    expect(claims.claimedScopes).toEqual(["flump:propose"]);
     expect(claims.clientId).toBe("c_1");
   });
 
@@ -114,10 +113,21 @@ describe("McpOAuthJwtVerifier", () => {
     );
   });
 
-  it("refuses an expired token at the instant itself, as genuine", async () => {
-    expect(await refusal(await sign({ exp: now() - 1 }))).toEqual({
+  it("refuses a token expired for more than the 30 second clock tolerance, as genuine", async () => {
+    expect(MCP_OAUTH_CLOCK_TOLERANCE_SECONDS).toBe(30);
+    expect(await refusal(await sign({ exp: now() - 32 }))).toEqual({
       message: REFUSED,
       genuine: true,
+    });
+  });
+
+  it("accepts a token expired within the clock tolerance, and one valid from just ahead", async () => {
+    const v = await verifier();
+    await expect(v.verify(await sign({ exp: now() - 25 }))).resolves.toMatchObject({
+      userId: "user_01OAUTH",
+    });
+    await expect(v.verify(await sign({ nbf: now() + 25 }))).resolves.toMatchObject({
+      userId: "user_01OAUTH",
     });
   });
 
@@ -202,12 +212,5 @@ describe("token confusion between web sessions and MCP OAuth tokens", () => {
     await expect(
       (await webVerifier()).verify(await sign({ client_id: WEB_CLIENT, aud: [RESOURCE, "x"] })),
     ).rejects.toThrow("invalid token");
-  });
-});
-
-describe("the propose scope", () => {
-  it("is named the same in the contract and in the MCP package", () => {
-    expect(ContractProposeScope).toBe(OAUTH_PROPOSE_SCOPE);
-    expect(OAUTH_PROPOSE_SCOPE).toBe("flump:propose");
   });
 });

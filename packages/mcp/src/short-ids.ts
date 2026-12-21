@@ -19,9 +19,18 @@ export type ShortIdKind = "acc" | "debt" | "tax" | "wl" | "bud" | "inv" | "bal" 
 
 const ID_HEX_CHARS = 12;
 
-/** Stable per token. A token without an id (dev tokens) is keyed on the user id instead. */
-export function shortIdKey(token: Pick<VerifiedToken, "tokenId" | "userId">): string {
-  return token.tokenId ?? `user:${token.userId}`;
+/**
+ * Stable per token. An OAuth connection is keyed on its connection id, so two AI apps of one person
+ * see different ids, as two tokens do. A caller with neither (the dev identity, the local server)
+ * is keyed on the user id instead.
+ */
+export function shortIdKey(
+  token: Pick<VerifiedToken, "tokenId" | "userId"> & Partial<Pick<VerifiedToken, "connectionId">>,
+): string {
+  if (token.tokenId) {
+    return token.tokenId;
+  }
+  return token.connectionId ? `conn:${token.connectionId}` : `user:${token.userId}`;
 }
 
 export function shortId(key: string, kind: ShortIdKind, uuid: string): string {

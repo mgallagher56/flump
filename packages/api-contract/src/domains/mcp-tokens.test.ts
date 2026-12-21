@@ -3,8 +3,8 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   McpConnectionDto,
   McpTaxYear,
-  OAUTH_PROPOSE_SCOPE,
   OAuthProtectedResourceResponse,
+  UpdateMcpConnectionRequest,
 } from "./mcp-tokens.js";
 import { ACCOUNT_EXPORT_SECTIONS, AccountExportDocument } from "./profile.js";
 
@@ -19,12 +19,14 @@ describe("McpConnectionDto", () => {
     id: "0b6f4e1a-9c2d-4e3f-a1b2-c3d4e5f60712",
     clientId: "https://claude.example/oauth/client-metadata.json",
     clientName: "claude.example",
-    scopes: ["openid", "flump:propose"],
+    status: "pending",
+    allowProposals: false,
     lastUsedAt: null,
     totalToolCalls: 3,
     createdAt: "2026-12-20T10:00:00.000Z",
-    isRevoked: false,
+    approvedAt: null,
     revokedAt: null,
+    updatedAt: "2026-12-20T10:00:00.000Z",
   };
 
   it("accepts a connection row", () => {
@@ -35,6 +37,25 @@ describe("McpConnectionDto", () => {
     expect(McpConnectionDto.safeParse({ ...row, sessionKey: "a".repeat(64) }).success).toBe(false);
     expect(McpConnectionDto.safeParse({ ...row, totalToolCalls: -1 }).success).toBe(false);
   });
+
+  it("takes only the three statuses", () => {
+    for (const status of ["pending", "approved", "revoked"]) {
+      expect(McpConnectionDto.safeParse({ ...row, status }).success).toBe(true);
+    }
+    expect(McpConnectionDto.safeParse({ ...row, status: "live" }).success).toBe(false);
+  });
+});
+
+describe("UpdateMcpConnectionRequest", () => {
+  it("takes the proposals switch alone", () => {
+    expect(UpdateMcpConnectionRequest.parse({ allowProposals: true })).toEqual({
+      allowProposals: true,
+    });
+    expect(UpdateMcpConnectionRequest.safeParse({ allowProposals: "yes" }).success).toBe(false);
+    expect(
+      UpdateMcpConnectionRequest.safeParse({ allowProposals: true, status: "approved" }).success,
+    ).toBe(false);
+  });
 });
 
 describe("OAuthProtectedResourceResponse", () => {
@@ -43,7 +64,7 @@ describe("OAuthProtectedResourceResponse", () => {
       resource: "https://api.flump.example/mcp",
       authorization_servers: ["https://flump.authkit.example"],
       bearer_methods_supported: ["header"],
-      scopes_supported: ["offline_access", OAUTH_PROPOSE_SCOPE],
+      scopes_supported: ["offline_access"],
     };
     expect(OAuthProtectedResourceResponse.parse(body)).toEqual(body);
     expect(OAuthProtectedResourceResponse.safeParse({ ...body, extra: 1 }).success).toBe(false);

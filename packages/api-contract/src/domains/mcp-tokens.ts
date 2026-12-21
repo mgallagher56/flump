@@ -124,32 +124,49 @@ export type RevokeMcpTokenResponse = z.infer<typeof RevokeMcpTokenResponse>;
 
 // --- AI apps connected through Flump sign-in (OAuth, owner 20 Dec 2026) ---
 
-/**
- * The custom OAuth scope that lets a connected AI app propose changes for the person to review.
- * The source of truth is `OAUTH_PROPOSE_SCOPE` in `@flump/mcp`; this copy is for clients, and a
- * backend test asserts the two are equal.
- */
-export const OAUTH_PROPOSE_SCOPE = "flump:propose";
+/** Where an AI app connected through Flump sign-in stands. */
+export const McpConnectionStatus = z.enum(["pending", "approved", "revoked"]);
+export type McpConnectionStatus = z.infer<typeof McpConnectionStatus>;
 
 /**
- * One row of GET /mcp-connections: one AI app authorization. `clientName` is the host of the app's
- * client metadata URL (for example `claude.ai`), null when the app registered without one.
- * `scopes` are the OAuth scopes granted at first use: `flump:propose` means it may propose changes.
- * Never the authorization id or anything that could be used as a credential.
+ * One row of GET /mcp-connections: one AI app authorization. Every new one is `pending` until the
+ * person approves it in Flump (security review, 21 Dec 2026); it reads nothing before. `clientName`
+ * is the app's name from its client metadata document when its host is allow-listed, else the
+ * host of its client metadata URL (for example `claude.ai`), null when the app registered without
+ * one. `allowProposals` is the person's switch to let it propose changes, off by default.
+ * `updatedAt` is the version PATCH checks (`If-Match`). Never the authorization id or anything
+ * that could be used as a credential.
  */
 export const McpConnectionDto = z.strictObject({
   id: Uuid,
   clientId: z.string(),
   clientName: z.string().nullable(),
-  scopes: z.array(z.string()),
+  status: McpConnectionStatus,
+  allowProposals: z.boolean(),
   lastUsedAt: IsoDateTime.nullable(),
   totalToolCalls: z.number().int().min(0),
   /** When the connection was first used. */
   createdAt: IsoDateTime,
-  isRevoked: z.boolean(),
+  approvedAt: IsoDateTime.nullable(),
   revokedAt: IsoDateTime.nullable(),
+  updatedAt: IsoDateTime,
 });
 export type McpConnectionDto = z.infer<typeof McpConnectionDto>;
+
+/** POST /mcp-connections/:id/approve and PATCH /mcp-connections/:id: the connection as it is now. */
+export const McpConnectionResponse = McpConnectionDto;
+export type McpConnectionResponse = z.infer<typeof McpConnectionResponse>;
+
+/**
+ * POST /mcp-connections/:id/approve: no fields, the path names the connection. A strict empty
+ * object, so a client cannot slip a setting in with the approval (proposals stay off until PATCH).
+ */
+export const ApproveMcpConnectionRequest = z.strictObject({});
+export type ApproveMcpConnectionRequest = z.infer<typeof ApproveMcpConnectionRequest>;
+
+/** PATCH /mcp-connections/:id: let an approved connection propose changes, or stop it. */
+export const UpdateMcpConnectionRequest = z.strictObject({ allowProposals: z.boolean() });
+export type UpdateMcpConnectionRequest = z.infer<typeof UpdateMcpConnectionRequest>;
 
 /** GET /mcp-connections: one page, newest first; the next cursor is in `X-Next-Cursor`. */
 export const McpConnectionListResponse = z.array(McpConnectionDto);

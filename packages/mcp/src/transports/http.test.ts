@@ -6,7 +6,12 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { FailedAuthLimiter } from "../auth/failed-auth-limiter.js";
 import { McpRateLimiter } from "../auth/rate-limiter.js";
 import type { RateLimitResult } from "../auth/rate-limiter.js";
-import { AuthenticationError, hashPatToken, TokenVerifier } from "../auth/token-verifier.js";
+import {
+  AuthenticationError,
+  ConnectionNotApprovedError,
+  hashPatToken,
+  TokenVerifier,
+} from "../auth/token-verifier.js";
 import type { VerifiedToken } from "../auth/token-verifier.js";
 import { allDataSets } from "../data-access.js";
 import { createFakeImports, SEEDED_BATCH_ID } from "../testing/fake-imports.js";
@@ -1401,6 +1406,7 @@ const oauthReq = (authorization?: string) =>
 describe("HttpMcpHandler with OAuth", () => {
   const METADATA = "https://mcp.example.test/.well-known/oauth-protected-resource/mcp";
   const goodJwt = ["h", "p", "s"].map((p) => Buffer.from(p).toString("base64url")).join(".");
+  const pendingJwt = ["h", "w", "s"].map((p) => Buffer.from(p).toString("base64url")).join(".");
   const oauthHandler = (overrides: Partial<HttpTransportOptions> = {}) => {
     const recordRequest = vi.fn().mockResolvedValue(undefined);
     const checkLimit = vi.fn(async () => ({
@@ -1421,10 +1427,13 @@ describe("HttpMcpHandler with OAuth", () => {
         resource: "https://mcp.example.test/mcp",
         issuer: "https://auth.example.test",
         verifyAccessToken: async (token: string) => {
+          if (token === pendingJwt) {
+            throw new ConnectionNotApprovedError("Open Flump and approve this connection.");
+          }
           if (token !== goodJwt) {
             throw new AuthenticationError("expired", { genuine: token.startsWith("aGV4") });
           }
-          return { userId: "user-o", connectionId: "conn-9", grantedScopes: [] };
+          return { userId: "user-o", connectionId: "conn-9", allowProposals: false };
         },
         recordRequest,
       },
@@ -1480,5 +1489,72 @@ describe("HttpMcpHandler with OAuth", () => {
     const guess = oauthHandler();
     await guess.handler.authenticateExpress(req("Bearer Zm9v.cA.cw"));
     expect(guess.forgive).not.toHaveBeenCalled();
+  });
+
+  it("answers a connection waiting for approval with 403 and a JSON-RPC error, on both paths", async () => {
+    const { handler, forgive } = oauthHandler();
+    const outcome = await handler.authenticateExpress(req(`Bearer ${pendingJwt}`), {
+      jsonrpc: "2.0",
+      id: 7,
+      method: "initialize",
+    });
+    expect(outcome).toEqual({
+      ok: false,
+      status: 403,
+      body: {
+        jsonrpc: "2.0",
+        id: 7,
+        error: {
+          code: -32_001,
+          message: "Open Flump and approve this connection.",
+          data: { code: "connection_not_approved" },
+        },
+      },
+    });
+    // Not a guess: the failed attempt is given back, and no 401 sends the app to sign in again.
+    expect(forgive).toHaveBeenCalledWith("6.6.6.6");
+    const web = await handler.handleWebRequest(
+      new Request("http://localhost/mcp", {
+        method: "POST",
+        headers: { authorization: `Bearer ${pendingJwt}`, "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: "a1", method: "tools/list" }),
+      }),
+    );
+    expect(web.status).toBe(403);
+    expect(web.headers.get("www-authenticate")).toBeNull();
+    expect(await web.json()).toEqual({
+      jsonrpc: "2.0",
+      id: "a1",
+      error: {
+        code: -32_001,
+        message: "Open Flump and approve this connection.",
+        data: { code: "connection_not_approved" },
+      },
+    });
+  });
+
+  it("gives a null id when the body is a batch or unreadable", async () => {
+    const { handler } = oauthHandler();
+    const outcome = await handler.authenticateExpress(req(`Bearer ${pendingJwt}`), [
+      { jsonrpc: "2.0", id: 1, method: "tools/list" },
+    ]);
+    expect(outcome).toMatchObject({ status: 403, body: { id: null } });
+  });
+
+  it("refuses an OAuth token for a PAT-only caller without asking the adapter", async () => {
+    const verifyAccessToken = vi.fn();
+    const { handler, recordRequest } = oauthHandler({
+      oauth: {
+        resource: "https://mcp.example.test/mcp",
+        issuer: "https://auth.example.test",
+        verifyAccessToken,
+      },
+    });
+    const outcome = await handler.authenticateExpress(req(`Bearer ${goodJwt}`), undefined, {
+      patOnly: true,
+    });
+    expect(outcome).toMatchObject({ ok: false, status: 401 });
+    expect(verifyAccessToken).not.toHaveBeenCalled();
+    expect(recordRequest).not.toHaveBeenCalled();
   });
 });

@@ -57,6 +57,10 @@ import { AddProfileFacts1794355723000 } from "./AddProfileFacts1794355723000";
 import { AddRateLimitBuckets1794632012000 } from "./AddRateLimitBuckets1794632012000";
 import { AddUserIdIndexes1794358100000, USER_ID_INDEXES } from "./AddUserIdIndexes1794358100000";
 import { AddWellbeingAnswers1795740000000 } from "./AddWellbeingAnswers1795740000000";
+import {
+  ApproveMcpOAuthConnections1797950000000,
+  MCP_OAUTH_APPROVAL_DOWN_REFUSAL,
+} from "./ApproveMcpOAuthConnections1797950000000";
 import { AuditActionChangeSet1795800000000 } from "./AuditActionChangeSet1795800000000";
 import {
   AuditActionManualEntitlement1797500000000,
@@ -5630,6 +5634,75 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         undefined,
       );
       await insertAction("mcp_connection.connected");
+    });
+  });
+
+  describe("ApproveMcpOAuthConnections1797950000000 (approval in Flump, 21 Dec 2026)", () => {
+    const NAME = "ApproveMcpOAuthConnections1797950000000";
+    const insertConnection = (sessionKey: string) =>
+      ds.query(
+        `INSERT INTO "mcp_oauth_connections" ("user_id", "client_id", "session_key") VALUES ('user_approve_1', 'https://client.example/meta.json', $1)`,
+        [sessionKey],
+      );
+    const undoLaterMigrations = async (): Promise<void> => {
+      while ((await applied()).at(-1) !== NAME) {
+        await ds.undoLastMigration();
+      }
+    };
+
+    it("up leaves an existing connection waiting, proposals off, versioned from created_at", async () => {
+      await ds.runMigrations();
+      await undoLaterMigrations();
+      await ds.undoLastMigration();
+      await insertConnection("e".repeat(64));
+      await ds.runMigrations();
+      const [row] = await ds.query(
+        `SELECT "approved_at", "allow_proposals", "updated_at" = "created_at" AS "versioned" FROM "mcp_oauth_connections" WHERE "user_id" = 'user_approve_1'`,
+      );
+      expect(row).toEqual({ approved_at: null, allow_proposals: false, versioned: true });
+      await insertAction("mcp_connection.approved");
+      await insertAction("mcp_connection.proposals_changed");
+      await ds.query(`DELETE FROM "mcp_oauth_connections"`);
+    });
+
+    it("down with nothing approved drops the columns and restores the previous check", async () => {
+      await ds.runMigrations();
+      await insertConnection("f".repeat(64));
+      await undoLaterMigrations();
+      await ds.undoLastMigration();
+      const columns = await ds.query(
+        `SELECT column_name FROM information_schema.columns WHERE table_name = 'mcp_oauth_connections' AND column_name IN ('approved_at', 'allow_proposals', 'updated_at')`,
+      );
+      expect(columns).toEqual([]);
+      expect(await actionCheck()).not.toContain("mcp_connection.approved");
+      expect(await actionCheck()).toContain("mcp_connection.revoked");
+      await ds.runMigrations();
+      await ds.query(`DELETE FROM "mcp_oauth_connections"`);
+    });
+
+    it("down is refused while a connection is approved, and changes nothing", async () => {
+      await ds.runMigrations();
+      await insertConnection("0".repeat(64));
+      await ds.query(`UPDATE "mcp_oauth_connections" SET "approved_at" = now()`);
+      await undoLaterMigrations();
+      await expect(ds.undoLastMigration()).rejects.toThrow(MCP_OAUTH_APPROVAL_DOWN_REFUSAL);
+      expect(await applied()).toContain(NAME);
+      await ds.query(`DELETE FROM "mcp_oauth_connections"`);
+    });
+
+    it("down is refused while its audit rows exist", async () => {
+      await ds.runMigrations();
+      await insertAction("mcp_connection.proposals_changed");
+      await undoLaterMigrations();
+      await expect(ds.undoLastMigration()).rejects.toThrow(MCP_OAUTH_APPROVAL_DOWN_REFUSAL);
+      expect(await applied()).toContain(NAME);
+    });
+
+    it("up is idempotent", async () => {
+      await ds.runMigrations();
+      await expect(runUpInTransaction(new ApproveMcpOAuthConnections1797950000000())).resolves.toBe(
+        undefined,
+      );
     });
   });
 });

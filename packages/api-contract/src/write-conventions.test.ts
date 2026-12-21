@@ -166,6 +166,7 @@ describe("conditional updates (BE-09, audit M7, L15)", () => {
       "invoicing.updateInvoice",
       "invoicing.updateSettings",
       "invoicing.updateWorkLog",
+      "mcpConnections.update",
       "profile.update",
       "retirementPlan.upsert",
       "snapshots.upsert",

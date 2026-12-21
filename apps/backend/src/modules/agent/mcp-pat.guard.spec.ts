@@ -26,7 +26,8 @@ describe("McpPatGuard", () => {
     const req: { mcpToken?: unknown } = {};
     await expect(guard.canActivate(contextFor(req, {}))).resolves.toBe(true);
     expect(req.mcpToken).toBe(token);
-    expect(authenticateExpress).toHaveBeenCalledWith(req);
+    // PAT only: the handler refuses a JWT before the OAuth adapter can resolve it (no row, no audit).
+    expect(authenticateExpress).toHaveBeenCalledWith(req, undefined, { patOnly: true });
   });
 
   it.each([

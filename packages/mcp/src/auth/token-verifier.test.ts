@@ -3,6 +3,7 @@ import {
   AuthenticationError,
   AuthorizationError,
   hashPatToken,
+  PAT_ONLY_MESSAGE,
   TokenVerifier,
 } from "./token-verifier.js";
 import type { McpOAuthAdapter, McpTokenRecord, McpTokenStoreAdapter } from "./token-verifier.js";
@@ -52,7 +53,7 @@ const jwtLike = (label: string) =>
 
 /** An OAuth adapter that accepts exactly `jwtLike("good")`, as connection conn_1 of user_oauth. */
 function oauthWith(
-  grantedScopes: ReadonlyArray<string> = ["openid", "offline_access"],
+  allowProposals = false,
   overrides: Partial<McpOAuthAdapter> = {},
 ): McpOAuthAdapter {
   return {
@@ -62,7 +63,7 @@ function oauthWith(
       if (token !== jwtLike("good")) {
         throw new AuthenticationError("bad token");
       }
-      return { userId: "user_oauth", connectionId: "conn_1", grantedScopes };
+      return { userId: "user_oauth", connectionId: "conn_1", allowProposals };
     },
     ...overrides,
   };
@@ -259,7 +260,7 @@ describe("TokenVerifier details", () => {
       resource: "https://mcp.example.test/mcp",
       authorization_servers: ["https://auth.example.test"],
       bearer_methods_supported: ["header"],
-      scopes_supported: ["offline_access", "flump:propose"],
+      scopes_supported: ["offline_access"],
     });
   });
 
@@ -312,10 +313,33 @@ describe("TokenVerifier with OAuth", () => {
     });
   });
 
-  it("adds write:stage only when flump:propose was granted", async () => {
-    const verifier = new TokenVerifier({ oauth: oauthWith(["openid", "flump:propose"]) });
+  it("adds write:stage only when the person let the connection propose changes", async () => {
+    const verifier = new TokenVerifier({ oauth: oauthWith(true) });
     const verified = await verifier.verifyAuthorizationHeader(`Bearer ${jwtLike("good")}`);
     expect(verified.scopes).toEqual(["mcp:read:anonymized", "write:stage"]);
+  });
+
+  it("refuses a JWT on a route for personal access tokens without asking the adapter", async () => {
+    const verifyAccessToken = vi.fn();
+    const verifier = new TokenVerifier({ oauth: oauthWith(false, { verifyAccessToken }) });
+    const err = await rejectionAs(
+      verifier.verifyAuthorizationHeader(`Bearer ${jwtLike("good")}`, { patOnly: true }),
+      AuthenticationError,
+    );
+    expect(err.message).toBe(PAT_ONLY_MESSAGE);
+    expect(verifyAccessToken).not.toHaveBeenCalled();
+    // The same token is accepted where OAuth is allowed.
+    const open = new TokenVerifier({ oauth: oauthWith() });
+    await expect(
+      open.verifyAuthorizationHeader(`Bearer ${jwtLike("good")}`, { patOnly: false }),
+    ).resolves.toMatchObject({ type: "oauth" });
+  });
+
+  it("still accepts a personal access token on a route for personal access tokens", async () => {
+    const verifier = new TokenVerifier({ tokenStore: storeWith({}), oauth: oauthWith() });
+    await expect(
+      verifier.verifyAuthorizationHeader(`Bearer ${PAT}`, { patOnly: true }),
+    ).resolves.toMatchObject({ type: "pat", tokenId: "tok_1" });
   });
 
   it("passes the adapter's refusals through unchanged", async () => {
@@ -326,7 +350,7 @@ describe("TokenVerifier with OAuth", () => {
     );
     expect(err.message).toBe("bad token");
     const refusing = new TokenVerifier({
-      oauth: oauthWith([], {
+      oauth: oauthWith(false, {
         verifyAccessToken: async () => {
           throw new AuthorizationError("ai_data_access_required", "Share a data set first.");
         },
@@ -341,7 +365,7 @@ describe("TokenVerifier with OAuth", () => {
 
   it("never hands a PAT or a non-JWT string to the OAuth adapter", async () => {
     const verifyAccessToken = vi.fn();
-    const verifier = new TokenVerifier({ oauth: oauthWith([], { verifyAccessToken }) });
+    const verifier = new TokenVerifier({ oauth: oauthWith(false, { verifyAccessToken }) });
     for (const token of [PAT, "not-a-jwt", "a.b", "a.b.c.d"]) {
       await expect(verifier.verifyAuthorizationHeader(`Bearer ${token}`)).rejects.toBeInstanceOf(
         AuthenticationError,
@@ -352,7 +376,7 @@ describe("TokenVerifier with OAuth", () => {
 
   it("refuses an unsigned (alg none, empty signature) token before the adapter", async () => {
     const verifyAccessToken = vi.fn();
-    const verifier = new TokenVerifier({ oauth: oauthWith([], { verifyAccessToken }) });
+    const verifier = new TokenVerifier({ oauth: oauthWith(false, { verifyAccessToken }) });
     const unsigned = `${jwtLike("good").split(".").slice(0, 2).join(".")}.`;
     await expect(verifier.verifyAuthorizationHeader(`Bearer ${unsigned}`)).rejects.toBeInstanceOf(
       AuthenticationError,
@@ -362,7 +386,7 @@ describe("TokenVerifier with OAuth", () => {
 
   it("records connection usage through the adapter, and is a no-op without OAuth", async () => {
     const recordRequest = vi.fn().mockResolvedValue(undefined);
-    await new TokenVerifier({ oauth: oauthWith([], { recordRequest }) }).recordConnectionRequest(
+    await new TokenVerifier({ oauth: oauthWith(false, { recordRequest }) }).recordConnectionRequest(
       "conn_1",
       3,
     );

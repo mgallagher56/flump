@@ -103,7 +103,11 @@ import {
   WorkLogListQuery,
 } from "./domains/invoicing.js";
 import { SendLegalNoticesRequest, SendLegalNoticesResponse } from "./domains/legal-notices.js";
-import { CreateMcpTokenRequest } from "./domains/mcp-tokens.js";
+import {
+  ApproveMcpConnectionRequest,
+  CreateMcpTokenRequest,
+  UpdateMcpConnectionRequest,
+} from "./domains/mcp-tokens.js";
 import {
   AcceptTermsRequest,
   AccountExportSummaryResponse,
@@ -164,6 +168,7 @@ import {
   InvoiceResponse,
   InvoicingSettingsResponse,
   McpConnectionListResponse,
+  McpConnectionResponse,
   McpInputResponse,
   McpTokenActivityListResponse,
   McpTokenListResponse,
@@ -1309,7 +1314,8 @@ export const routes = {
     }),
   },
   /**
-   * AI apps connected through Flump sign-in (OAuth, owner 20 Dec 2026). Signed-in sessions only:
+   * AI apps connected through Flump sign-in (OAuth, owner 20 Dec 2026), each approved by the person
+   * before it can read anything (security review, 21 Dec 2026). Signed-in sessions only:
    * the AuthGuard takes WorkOS web and phone sessions alone, so neither an AI connection token nor
    * an OAuth access token can list or disconnect connections. No rollout flag, so a person can
    * always see and disconnect what is connected.
@@ -1335,6 +1341,34 @@ export const routes = {
       params: IdParams,
       group: "mcp-tokens",
       response: RevokeMcpConnectionResponse,
+    }),
+    /**
+     * Approves a connection waiting for approval (security review, 21 Dec 2026): until then it
+     * reads nothing. 409 while nothing is shared with AI, or once it is disconnected.
+     */
+    approve: defineRoute({
+      id: "mcpConnections.approve",
+      method: "POST",
+      path: "mcp-connections/:id/approve",
+      auth: "user",
+      ownership: "user",
+      params: IdParams,
+      body: ApproveMcpConnectionRequest,
+      group: "mcp-tokens",
+      response: McpConnectionResponse,
+    }),
+    /** Lets an approved connection propose changes for review, or stops it. Off by default. */
+    update: defineRoute({
+      id: "mcpConnections.update",
+      method: "PATCH",
+      path: "mcp-connections/:id",
+      auth: "user",
+      ownership: "user",
+      params: IdParams,
+      body: UpdateMcpConnectionRequest,
+      group: "mcp-tokens",
+      response: McpConnectionResponse,
+      etag: "conditional",
     }),
   },
   /**

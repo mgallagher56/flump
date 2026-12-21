@@ -1,20 +1,33 @@
 import {
+  ApproveMcpConnectionRequest,
+  issuesFromZodError,
+  UpdateMcpConnectionRequest,
+} from "@flump/api-contract";
+import type { ValidationIssue } from "@flump/api-contract";
+import {
+  BadRequestException,
+  Body,
   Controller,
   Delete,
   Get,
+  Headers,
   HttpCode,
   Inject,
   NotFoundException,
   Param,
   ParseUUIDPipe,
+  Patch,
+  Post,
   Query,
   Req,
   Res,
   UseGuards,
 } from "@nestjs/common";
 import type { Response } from "express";
+import type { z } from "zod";
 import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
+import { expectedVersion, setEtag } from "../../contract/etag";
 import { resolvePage, sendPage } from "../../contract/pagination";
 import { RateLimit } from "../../security/rate-limit.decorator";
 import { McpOAuthConnectionService } from "./mcp-oauth-connection.service";
@@ -29,7 +42,10 @@ export class McpConnectionsController {
   constructor(
     @Inject(McpService) private readonly mcpService: Pick<McpService, "getOAuthMetadata">,
     @Inject(McpOAuthConnectionService)
-    private readonly connections: Pick<McpOAuthConnectionService, "listPage" | "revoke">,
+    private readonly connections: Pick<
+      McpOAuthConnectionService,
+      "listPage" | "revoke" | "approve" | "setAllowProposals"
+    >,
   ) {}
 
   /**
@@ -83,7 +99,56 @@ export class McpConnectionsController {
     return sendPage(res, page);
   }
 
-  /** Disconnects one of the person's AI apps; another person's is the same 404 as a missing one. */
+  /**
+   * Approves a connection waiting for approval: only then can the AI app read the data sets shared
+   * under "What AI can use". Another person's connection is the same 404 as a missing one.
+   */
+  @Post("mcp-connections/:id/approve")
+  @HttpCode(200)
+  @RateLimit("write")
+  @UseGuards(AuthGuard)
+  async approve(
+    @Req() req: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() body?: unknown,
+    @Res({ passthrough: true }) res?: Response,
+  ) {
+    parseBody(ApproveMcpConnectionRequest, body ?? {});
+    const connection = await this.connections.approve(req.user.id, id);
+    setEtag(res, connection.updatedAt);
+    return connection;
+  }
+
+  /**
+   * Lets an approved connection propose changes for the person to review, or stops it. `If-Match`
+   * with the version last read: 412 when it changed since.
+   */
+  @Patch("mcp-connections/:id")
+  @HttpCode(200)
+  @RateLimit("write")
+  @UseGuards(AuthGuard)
+  async update(
+    @Req() req: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() body: unknown,
+    @Headers("if-match") ifMatch?: string,
+    @Res({ passthrough: true }) res?: Response,
+  ) {
+    const { allowProposals } = parseBody(UpdateMcpConnectionRequest, body);
+    const connection = await this.connections.setAllowProposals(
+      req.user.id,
+      id,
+      allowProposals,
+      expectedVersion(ifMatch),
+    );
+    setEtag(res, connection.updatedAt);
+    return connection;
+  }
+
+  /**
+   * Disconnects one of the person's AI apps (every sign-in of that app); another person's is the
+   * same 404 as a missing one.
+   */
   @Delete("mcp-connections/:id")
   @HttpCode(200)
   @RateLimit("destructive")
@@ -91,4 +156,21 @@ export class McpConnectionsController {
   async revoke(@Req() req: AuthenticatedRequest, @Param("id", new ParseUUIDPipe()) id: string) {
     return this.connections.revoke(req.user.id, id);
   }
+}
+
+/** The body as the schema reads it, else 400 `validation_failed` with the issues. */
+function parseBody<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
+  const result = schema.safeParse(body);
+  if (result.success) {
+    return result.data;
+  }
+  const issues: Array<ValidationIssue> = issuesFromZodError(result.error).map((issue) => ({
+    ...issue,
+    path: `body.${issue.path}`,
+  }));
+  throw new BadRequestException({
+    code: "validation_failed",
+    message: "Request failed validation",
+    issues,
+  });
 }

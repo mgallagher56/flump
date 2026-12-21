@@ -1,7 +1,12 @@
 import "reflect-metadata";
 import type { AiDataSet } from "@flump/api-contract";
-import { AuthenticationError, AuthorizationError } from "@flump/mcp";
-import { Logger, NotFoundException } from "@nestjs/common";
+import { AuthenticationError, AuthorizationError, ConnectionNotApprovedError } from "@flump/mcp";
+import {
+  ConflictException,
+  Logger,
+  NotFoundException,
+  PreconditionFailedException,
+} from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { cliDataSourceOptions } from "../../data-source.options";
@@ -17,13 +22,19 @@ import { discoverMigrations } from "../../testing/discoverMigrations";
 import { fakeAuthGate } from "../../testing/fake-auth-gate";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { must } from "../../testing/must";
-import { McpOAuthConnectionService } from "./mcp-oauth-connection.service";
+import { aiDataAccessRequiredException } from "../ai-data-access/ai-data-access.service";
+import type { CimdFetch } from "./cimd-client-name";
+import {
+  connectionStatus,
+  McpOAuthConnectionService,
+  NOT_APPROVED_MESSAGE,
+} from "./mcp-oauth-connection.service";
 import type { McpOAuthClaims } from "./mcp-oauth.verifier";
 
-// AI apps connected through Flump sign-in against real Postgres: the connection made on first use
-// with its consent and audit row, one row per authorization, revocation that holds while AuthKit
-// still issues tokens, the shared-nothing refusal, the gates a token gets, the IDOR-safe list and
-// revoke, and usage counting. Same throwaway-database rules as migrations.integration.spec.ts (this
+// AI apps connected through Flump sign-in against real Postgres: a new connection recorded waiting
+// for approval, approval with its consent, the proposals switch with If-Match, revocation of every
+// sign-in of an app that holds while AuthKit still issues tokens, the caps and the client host
+// allow-list, the gates a token gets, the IDOR-safe list, approve, change and revoke, and usage. Same throwaway-database rules as migrations.integration.spec.ts (this
 // suite DROPs the public schema):
 //   TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/flump_test \
 //     bunx vitest run src/modules/agent/mcp-oauth-connection.service.integration.spec.ts
@@ -38,13 +49,21 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     let n = 0;
     const budgetOnly: Array<AiDataSet> = ["budget"];
     const shared = { dataSets: [...budgetOnly], showPersonalDetails: false };
-    const aiDataAccess = { forMcp: vi.fn(async () => shared) };
+    const aiDataAccess = {
+      assertAnyShared: vi.fn(async () => {
+        if (shared.dataSets.length === 0) {
+          throw aiDataAccessRequiredException();
+        }
+        return shared.dataSets;
+      }),
+    };
     let gate = fakeAuthGate();
 
     const service = (
       overrides: {
         features?: Pick<FeatureStatesService, "isEnabled">;
         plan?: ReturnType<typeof allowAllPlanService>;
+        cimdFetch?: CimdFetch;
       } = {},
     ) =>
       new McpOAuthConnectionService(
@@ -53,13 +72,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         overrides.features ?? ALL_AREAS_ON,
         overrides.plan ?? allowAllPlanService(),
         aiDataAccess,
+        overrides.cimdFetch,
       );
 
     const claims = (over: Partial<McpOAuthClaims> = {}): McpOAuthClaims => ({
       userId: person,
       clientId: CIMD,
       sessionKey: "a".repeat(64),
-      grantedScopes: ["openid", "offline_access"],
+      claimedScopes: ["openid", "offline_access"],
       ...over,
     });
 
@@ -90,146 +110,322 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       n += 1;
       person = `user_oauth_${n}`;
       gate = fakeAuthGate();
-      aiDataAccess.forMcp.mockClear();
+      aiDataAccess.assertAnyShared.mockClear();
       shared.dataSets = [...budgetOnly];
     });
 
-    const rows = () => ds.getRepository(McpOAuthConnection).find({ where: { userId: person } });
+    const rows = () =>
+      ds
+        .getRepository(McpOAuthConnection)
+        .find({ where: { userId: person }, order: { createdAt: "ASC" } });
     const audits = () =>
       ds.getRepository(AuditEvent).find({ where: { userId: person }, order: { createdAt: "ASC" } });
     const consents = () => ds.getRepository(Consent).find({ where: { userId: person } });
 
-    it("makes the connection on first use, with one ai_access consent and one audit row", async () => {
-      const access = await service().resolve(
-        claims({ grantedScopes: ["openid", "flump:propose"] }),
+    /** The first call of a new authorization: refused as waiting, its row's id returned. */
+    const connect = async (c: McpOAuthClaims = claims()): Promise<string> => {
+      const error = await caught(service().resolve(c), ConnectionNotApprovedError);
+      expect(error.message).toBe(NOT_APPROVED_MESSAGE);
+      const row = must(
+        (await rows()).find((r) => r.clientId === c.clientId && r.sessionKey === c.sessionKey),
+        "row",
       );
+      return row.id;
+    };
+    /** A connection the person has approved. */
+    const connectApproved = async (c: McpOAuthClaims = claims()): Promise<string> => {
+      const id = await connect(c);
+      await service().approve(person, id);
+      return id;
+    };
+
+    it("records a new connection as waiting, refusing it, with no consent yet", async () => {
+      const id = await connect(claims({ claimedScopes: ["openid", "flump:propose"] }));
       const [row] = await rows();
-      expect(access).toEqual({
-        userId: person,
-        connectionId: must(row, "row").id,
-        grantedScopes: ["openid", "flump:propose"],
-      });
       expect(row).toMatchObject({
+        id,
         clientId: CIMD,
         clientName: "claude.example",
         scopes: ["openid", "flump:propose"],
-        totalToolCalls: 0,
+        approvedAt: null,
+        allowProposals: false,
         revokedAt: null,
       });
       expect((await audits()).map((a) => [a.action, a.targetId])).toEqual([
-        ["mcp_connection.connected", must(row, "row").id],
+        ["mcp_connection.connected", id],
       ]);
-      expect((await consents()).map((c) => [c.kind, c.targetId, c.withdrawnAt])).toEqual([
-        ["ai_access", must(row, "row").id, null],
-      ]);
-    });
-
-    it("reuses the connection for later tokens of the same authorization", async () => {
-      const first = await service().resolve(claims());
-      const second = await service().resolve(claims({ grantedScopes: ["openid"] }));
-      expect(second.connectionId).toBe(first.connectionId);
-      // The later token's own scopes decide, not the ones stored at first use.
-      expect(second.grantedScopes).toEqual(["openid"]);
-      expect(await rows()).toHaveLength(1);
-      expect(await audits()).toHaveLength(1);
-      // The data access gate is for a new connection only.
-      expect(aiDataAccess.forMcp).toHaveBeenCalledTimes(1);
-    });
-
-    it("keeps two first calls at once to one row and one consent", async () => {
-      const [a, b] = await Promise.all([service().resolve(claims()), service().resolve(claims())]);
-      expect(a.connectionId).toBe(b.connectionId);
-      expect(await rows()).toHaveLength(1);
-      expect(await consents()).toHaveLength(1);
-    });
-
-    it("makes a new connection for a new authorization of the same app", async () => {
-      const first = await service().resolve(claims());
-      const other = await service().resolve(claims({ sessionKey: "b".repeat(64) }));
-      expect(other.connectionId).not.toBe(first.connectionId);
-      expect(await rows()).toHaveLength(2);
-    });
-
-    it("refuses a new connection while nothing is shared, recording nothing", async () => {
-      shared.dataSets = [];
-      const error = await caught(service().resolve(claims()), AuthorizationError);
-      expect(error.code).toBe("ai_data_access_required");
-      expect(await rows()).toEqual([]);
-      expect(await audits()).toEqual([]);
       expect(await consents()).toEqual([]);
+      // Still waiting on the next call: refused again, no second row.
+      await caught(service().resolve(claims()), ConnectionNotApprovedError);
+      expect(await rows()).toHaveLength(1);
     });
 
-    it("keeps an existing connection working after the person shares nothing", async () => {
-      const first = await service().resolve(claims());
-      shared.dataSets = [];
-      await expect(service().resolve(claims())).resolves.toMatchObject({
-        connectionId: first.connectionId,
-      });
-    });
-
-    it("refuses a revoked connection while AuthKit still issues its tokens, as genuine", async () => {
-      const { connectionId } = await service().resolve(claims());
-      await expect(service().revoke(person, connectionId)).resolves.toEqual({ success: true });
-      const error = await caught(service().resolve(claims()), AuthenticationError);
-      expect(error.genuine).toBe(true);
-      expect(error.message).toContain("disconnected in Flump");
-      const [row] = await rows();
-      expect(row?.revokedAt).toBeInstanceOf(Date);
+    it("lets an approved connection read, ignoring any scope the token claims", async () => {
+      const id = await connect();
+      const approved = await service().approve(person, id);
+      expect(approved).toMatchObject({ id, status: "approved", allowProposals: false });
+      expect(approved.approvedAt).toBeInstanceOf(Date);
       expect((await audits()).map((a) => a.action)).toEqual([
         "mcp_connection.connected",
-        "mcp_connection.revoked",
+        "mcp_connection.approved",
       ]);
-      expect((await consents())[0]?.withdrawnAt).toBeInstanceOf(Date);
+      expect((await consents()).map((c) => [c.kind, c.targetId, c.withdrawnAt])).toEqual([
+        ["ai_access", id, null],
+      ]);
+      // A claimed flump:propose (or anything else) adds nothing: proposals are off.
+      await expect(
+        service().resolve(claims({ claimedScopes: ["flump:propose", "write:stage"] })),
+      ).resolves.toEqual({ userId: person, connectionId: id, allowProposals: false });
     });
 
-    it("revokes once: a second revoke keeps the first time and records nothing", async () => {
-      const { connectionId } = await service().resolve(claims());
-      await service().revoke(person, connectionId);
-      const before = must((await rows())[0], "row").revokedAt;
-      await service().revoke(person, connectionId);
-      expect(must((await rows())[0], "row").revokedAt).toEqual(before);
+    it("approves once: a second approval keeps the first and records nothing", async () => {
+      const id = await connectApproved();
+      const before = must((await rows())[0], "row").approvedAt;
+      await service().approve(person, id);
+      expect(must((await rows())[0], "row").approvedAt).toEqual(before);
+      expect(await consents()).toHaveLength(1);
       expect(await audits()).toHaveLength(2);
     });
 
-    it("never lists or revokes another person's connection (the same 404 as a missing one)", async () => {
-      const { connectionId } = await service().resolve(claims());
+    it("refuses approval while nothing is shared, leaving the connection waiting", async () => {
+      const id = await connect();
+      shared.dataSets = [];
+      const error = await caught(service().approve(person, id), ConflictException);
+      expect(error.getResponse()).toMatchObject({ code: "ai_data_access_required" });
+      expect(must((await rows())[0], "row").approvedAt).toBeNull();
+      expect(await consents()).toEqual([]);
+    });
+
+    it("keeps an approved connection working after the person shares nothing", async () => {
+      const id = await connectApproved();
+      shared.dataSets = [];
+      await expect(service().resolve(claims())).resolves.toMatchObject({ connectionId: id });
+    });
+
+    it("lets proposals be turned on and off for an approved connection, audited once per change", async () => {
+      const id = await connectApproved();
+      const on = await service().setAllowProposals(person, id, true);
+      expect(on.allowProposals).toBe(true);
+      await expect(service().resolve(claims())).resolves.toMatchObject({ allowProposals: true });
+      // The same value again changes nothing and records nothing.
+      await service().setAllowProposals(person, id, true);
+      const off = await service().setAllowProposals(person, id, false, on.updatedAt);
+      expect(off.allowProposals).toBe(false);
+      expect(
+        (await audits())
+          .filter((a) => a.action === "mcp_connection.proposals_changed")
+          .map((a) => a.metadata),
+      ).toEqual([{ allowStaging: true }, { allowStaging: false }]);
+    });
+
+    it("refuses a proposals change made against an old version (412), changing nothing", async () => {
+      const id = await connectApproved();
+      const first = await service().setAllowProposals(person, id, true);
+      await service().setAllowProposals(person, id, false, first.updatedAt);
+      await caught(
+        service().setAllowProposals(person, id, true, first.updatedAt),
+        PreconditionFailedException,
+      );
+      expect(must((await rows())[0], "row").allowProposals).toBe(false);
+    });
+
+    it("refuses proposals for a waiting or disconnected connection (409)", async () => {
+      const id = await connect();
+      const waiting = await caught(
+        service().setAllowProposals(person, id, true),
+        ConflictException,
+      );
+      expect(waiting.getResponse()).toMatchObject({ code: "connection_not_approved" });
+      await service().revoke(person, id);
+      const gone = await caught(service().setAllowProposals(person, id, true), ConflictException);
+      expect(gone.getResponse()).toMatchObject({ code: "connection_revoked" });
+      expect(must((await rows())[0], "row").allowProposals).toBe(false);
+    });
+
+    it("usage does not move the version a proposals change is checked against", async () => {
+      const id = await connectApproved();
+      const before = must((await rows())[0], "row").updatedAt;
+      await service().recordRequest(id, 2);
+      expect(must((await rows())[0], "row").updatedAt).toEqual(before);
+    });
+
+    it("keeps two first calls at once to one waiting row", async () => {
+      const results = await Promise.allSettled([
+        service().resolve(claims()),
+        service().resolve(claims()),
+      ]);
+      for (const r of results) {
+        expect(r.status === "rejected" && r.reason instanceof ConnectionNotApprovedError).toBe(
+          true,
+        );
+      }
+      expect(await rows()).toHaveLength(1);
+      expect(await audits()).toHaveLength(1);
+    });
+
+    it("makes a new waiting connection for a new sign-in of an approved app", async () => {
+      const first = await connectApproved();
+      const other = await connect(claims({ sessionKey: "b".repeat(64) }));
+      expect(other).not.toBe(first);
+      expect((await rows()).map((r) => connectionStatus(r))).toEqual(["approved", "pending"]);
+    });
+
+    it("refuses a revoked connection while AuthKit still issues its tokens, as genuine", async () => {
+      const id = await connectApproved();
+      await expect(service().revoke(person, id)).resolves.toEqual({ success: true });
+      const error = await caught(service().resolve(claims()), AuthenticationError);
+      expect(error.genuine).toBe(true);
+      expect(error.message).toContain("disconnected in Flump");
+      expect(must((await rows())[0], "row").revokedAt).toBeInstanceOf(Date);
+      expect((await audits()).map((a) => a.action)).toEqual([
+        "mcp_connection.connected",
+        "mcp_connection.approved",
+        "mcp_connection.revoked",
+      ]);
+      expect((await consents())[0]?.withdrawnAt).toBeInstanceOf(Date);
+      // Approving a disconnected connection is refused.
+      const conflict = await caught(service().approve(person, id), ConflictException);
+      expect(conflict.getResponse()).toMatchObject({ code: "connection_revoked" });
+    });
+
+    it("revokes every sign-in of the app, and a later sign-in waits for approval again", async () => {
+      const a = await connectApproved();
+      const b = await connectApproved(claims({ sessionKey: "b".repeat(64) }));
+      const other = await connectApproved(
+        claims({ clientId: "https://chat.example/c.json", sessionKey: "c".repeat(64) }),
+      );
+      await service().revoke(person, a);
+      const byId = new Map((await rows()).map((r) => [r.id, connectionStatus(r)]));
+      expect([byId.get(a), byId.get(b), byId.get(other)]).toEqual([
+        "revoked",
+        "revoked",
+        "approved",
+      ]);
+      const open = (await consents()).filter((c) => c.withdrawnAt === null).map((c) => c.targetId);
+      expect(open).toEqual([other]);
+      // Never made live again: the next sign-in of the app is a new connection, waiting.
+      const next = await connect(claims({ sessionKey: "d".repeat(64) }));
+      expect(next).not.toBe(a);
+      await caught(service().resolve(claims({ sessionKey: "b".repeat(64) })), AuthenticationError);
+    });
+
+    it("revokes once: a second revoke keeps the first time and records nothing", async () => {
+      const id = await connectApproved();
+      await service().revoke(person, id);
+      const before = must((await rows())[0], "row").revokedAt;
+      await service().revoke(person, id);
+      expect(must((await rows())[0], "row").revokedAt).toEqual(before);
+      expect(await audits()).toHaveLength(3);
+    });
+
+    it("never lists, approves, changes or revokes another person's connection (404)", async () => {
+      const id = await connect();
       const owner = person;
       const list = await service().listPage("user_someone_else", { limit: 10 });
       expect(list.items).toEqual([]);
-      await caught(service().revoke("user_someone_else", connectionId), NotFoundException);
+      await caught(service().approve("user_someone_else", id), NotFoundException);
+      await caught(service().setAllowProposals("user_someone_else", id, true), NotFoundException);
+      await caught(service().revoke("user_someone_else", id), NotFoundException);
       await caught(
         service().revoke(owner, "00000000-0000-4000-8000-000000000000"),
         NotFoundException,
       );
-      expect(must((await rows())[0], "row").revokedAt).toBeNull();
+      expect(await rows()).toMatchObject([{ approvedAt: null, revokedAt: null }]);
+      expect(await consents()).toEqual([]);
     });
 
     it("lists the person's connections newest first, without the authorization key", async () => {
-      const first = await service().resolve(claims());
-      const second = await service().resolve(
+      const first = await connectApproved();
+      const second = await connect(
         claims({ clientId: "client_01DCR", sessionKey: "c".repeat(64) }),
       );
-      await service().revoke(person, first.connectionId);
+      await service().revoke(person, first);
       const page = await service().listPage(person, { limit: 10 });
       expect(page.nextCursor).toBeNull();
-      expect(page.items.map((i) => i.id)).toEqual([second.connectionId, first.connectionId]);
+      expect(page.items.map((i) => i.id)).toEqual([second, first]);
       expect(page.items[0]).toMatchObject({
         clientId: "client_01DCR",
         clientName: null,
-        isRevoked: false,
+        status: "pending",
+        allowProposals: false,
+        approvedAt: null,
         revokedAt: null,
       });
-      expect(page.items[1]).toMatchObject({ isRevoked: true });
+      expect(page.items[1]).toMatchObject({ status: "revoked" });
       expect(Object.keys(page.items[0] ?? {})).not.toContain("sessionKey");
     });
 
     it("counts tool calls and the time of last use", async () => {
-      const { connectionId } = await service().resolve(claims());
-      await service().recordRequest(connectionId, 2);
-      await service().recordRequest(connectionId, 3);
+      const id = await connectApproved();
+      await service().recordRequest(id, 2);
+      await service().recordRequest(id, 3);
       const [row] = await rows();
       expect(row?.totalToolCalls).toBe(5);
       expect(row?.lastUsedAt).toBeInstanceOf(Date);
+    });
+
+    it("caps live connections at 3 per app and 10 per person, counting none disconnected", async () => {
+      for (const key of ["1", "2", "3"]) {
+        await connect(claims({ sessionKey: key.repeat(64) }));
+      }
+      const perApp = await caught(
+        service().resolve(claims({ sessionKey: "4".repeat(64) })),
+        AuthorizationError,
+      );
+      expect(perApp.code).toBe("too_many_connections");
+      expect(await rows()).toHaveLength(3);
+      // A disconnected app no longer counts.
+      await service().revoke(person, must((await rows())[0], "row").id);
+      await connect(claims({ sessionKey: "4".repeat(64) }));
+      // Revoking one sign-in revoked all three of that app. Per person: 9 more apps reach 10.
+      expect((await rows()).filter((r) => !r.revokedAt)).toHaveLength(1);
+      for (let i = 0; i < 9; i += 1) {
+        await connect(claims({ clientId: `client_${i}`, sessionKey: `${i}`.repeat(64) }));
+      }
+      const perPerson = await caught(
+        service().resolve(claims({ clientId: "client_x", sessionKey: "x".repeat(64) })),
+        AuthorizationError,
+      );
+      expect(perPerson.code).toBe("too_many_connections");
+      expect((await rows()).filter((r) => !r.revokedAt)).toHaveLength(10);
+    });
+
+    it("refuses outright an app whose host is not on MCP_OAUTH_CLIENT_HOSTS, recording nothing", async () => {
+      const saved = process.env.MCP_OAUTH_CLIENT_HOSTS;
+      process.env.MCP_OAUTH_CLIENT_HOSTS = "chat.example";
+      try {
+        for (const clientId of [CIMD, "client_01DCR"]) {
+          const error = await caught(service().resolve(claims({ clientId })), AuthorizationError);
+          expect(error.code).toBe("client_not_allowed");
+        }
+        expect(await rows()).toEqual([]);
+        // On the list: recorded, waiting, named from its metadata document.
+        const cimdFetch = vi.fn(
+          async () =>
+            new Response(
+              JSON.stringify({ client_id: "https://chat.example/c.json", client_name: "Chat App" }),
+            ),
+        );
+        await caught(
+          service({ cimdFetch }).resolve(claims({ clientId: "https://chat.example/c.json" })),
+          ConnectionNotApprovedError,
+        );
+        expect(cimdFetch).toHaveBeenCalledTimes(1);
+        expect(await rows()).toMatchObject([{ clientName: "Chat App", approvedAt: null }]);
+      } finally {
+        if (saved === undefined) {
+          delete process.env.MCP_OAUTH_CLIENT_HOSTS;
+        } else {
+          process.env.MCP_OAUTH_CLIENT_HOSTS = saved;
+        }
+      }
+    });
+
+    it("never fetches a client's metadata document without an allow-list", async () => {
+      const cimdFetch = vi.fn();
+      await caught(service({ cimdFetch }).resolve(claims()), ConnectionNotApprovedError);
+      expect(cimdFetch).not.toHaveBeenCalled();
+      expect(must((await rows())[0], "row").clientName).toBe("claude.example");
     });
 
     it("refuses an erased account without making a connection", async () => {
@@ -239,7 +435,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(await rows()).toEqual([]);
     });
 
-    it("applies the token gates: beta membership, terms, Connect AI rollout and Flump Plus", async () => {
+    it("refuses someone not invited without making a connection", async () => {
       const saved = process.env.BETA_ALLOWED_USER_IDS;
       try {
         process.env.BETA_ALLOWED_USER_IDS = "user_someone_else";
@@ -247,10 +443,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect((await caught(service().resolve(claims()), AuthorizationError)).code).toBe(
           "not_invited",
         );
-        gate = fakeAuthGate({ members: [person], agreed: [] });
-        expect((await caught(service().resolve(claims()), AuthorizationError)).code).toBe(
-          "terms_not_accepted",
-        );
+        expect(await rows()).toEqual([]);
       } finally {
         if (saved === undefined) {
           delete process.env.BETA_ALLOWED_USER_IDS;
@@ -258,6 +451,28 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           process.env.BETA_ALLOWED_USER_IDS = saved;
         }
       }
+    });
+
+    it("tells a waiting or disconnected connection so before the terms and plan checks", async () => {
+      await connect();
+      const noPlus = allowAllPlanService({
+        isPlusEnforcedFor: async () => true,
+        getEntitlement: async () => ({ plus: false, until: null, source: null }),
+      });
+      gate = fakeAuthGate({ agreed: [] });
+      await caught(service({ plan: noPlus }).resolve(claims()), ConnectionNotApprovedError);
+      gate = fakeAuthGate();
+      await service().revoke(person, must((await rows())[0], "row").id);
+      gate = fakeAuthGate({ agreed: [] });
+      await caught(service({ plan: noPlus }).resolve(claims()), AuthenticationError);
+    });
+
+    it("applies the token gates to an approved connection: terms, Connect AI rollout and Flump Plus", async () => {
+      await connectApproved();
+      gate = fakeAuthGate({ agreed: [] });
+      expect((await caught(service().resolve(claims()), AuthorizationError)).code).toBe(
+        "terms_not_accepted",
+      );
       gate = fakeAuthGate();
       const off = { isEnabled: async () => false };
       expect(
@@ -270,7 +485,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(
         (await caught(service({ plan: noPlus }).resolve(claims()), AuthorizationError)).code,
       ).toBe("plus_required");
-      expect(await rows()).toEqual([]);
     });
 
     it("refuses everyone while the kill switch is on", async () => {

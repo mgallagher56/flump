@@ -57,6 +57,7 @@ export {
   ContextPackResponse,
   CreateMcpTokenResponse,
   McpConnectionListResponse,
+  McpConnectionResponse,
   McpInputResponse,
   McpTokenActivityListResponse,
   McpTokenListResponse,
