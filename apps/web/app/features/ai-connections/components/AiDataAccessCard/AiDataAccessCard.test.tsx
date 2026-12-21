@@ -45,9 +45,11 @@ describe("<AiDataAccessCard />", () => {
     const switches = within(group).getAllByRole<HTMLInputElement>("switch");
     expect(switches.map((s) => s.id)).toEqual(AI_DATA_SETS.map((set) => `ai-data-set-${set}`));
     expect(switches.every((s) => !s.checked)).toBe(true);
-    expect(screen.getByText("Debts and mortgages")).toBeDefined();
+    expect(screen.getByText("Debt details")).toBeDefined();
     expect(
-      screen.getByText("Your loans, credit cards and mortgages, with their balances and rates."),
+      screen.getByText(
+        "Interest rates, minimum payments and when debts could be paid off. Balances are part of Accounts and net worth.",
+      ),
     ).toBeDefined();
     expect(detailsSwitch().checked).toBe(false);
     expect(screen.getByTestId<HTMLButtonElement>("ai-data-access-save").disabled).toBe(true);

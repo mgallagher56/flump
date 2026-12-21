@@ -27,9 +27,11 @@ describe("AiDataAccessSection", () => {
   it("lists every set with its name and one line, all off by default, and nothing to save", async () => {
     await renderSection(aiDataAccessSectionStates.nothingShared);
     expect(screen.getByText("What AI can use")).toBeOnTheScreen();
-    expect(screen.getByText("Debts and mortgages")).toBeOnTheScreen();
+    expect(screen.getByText("Debt details")).toBeOnTheScreen();
     expect(
-      screen.getByText("Your loans, credit cards and mortgages, with their balances and rates."),
+      screen.getByText(
+        "Interest rates, minimum payments and when debts could be paid off. Balances are part of Accounts and net worth.",
+      ),
     ).toBeOnTheScreen();
     expect(screen.getAllByRole("switch")).toHaveLength(9);
     expect(isOn("Budget")).toBe(false);

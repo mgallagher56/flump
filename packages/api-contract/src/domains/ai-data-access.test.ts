@@ -20,7 +20,7 @@ import { ACCOUNT_EXPORT_SECTIONS, AccountExportDocument } from "./profile.js";
 describe("AI data sets", () => {
   it("names every set once, in the settings order", () => {
     expect(Object.keys(AI_DATA_SET_NAME)).toEqual([...AI_DATA_SETS]);
-    expect(AI_DATA_SET_NAME.debt).toBe("Debts and mortgages");
+    expect(AI_DATA_SET_NAME.debt).toBe("Debt details");
     expect(AI_DATA_SET_NAME.profile).toBe("Income and profile details");
   });
 
