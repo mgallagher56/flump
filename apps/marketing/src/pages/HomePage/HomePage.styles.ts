@@ -77,9 +77,10 @@ export const mainContent = cva({
     // production build in CI's Chromium (the Playwright image of apps/e2e/visual/visual.Dockerfile):
     // 1154.0px at 390, 684.6 to 698.0 from 768 to 1023, 698.0 to 722.9 from 1024 to 1439 (713.4 at
     // 1280), 723.0 at 1440. 20 Dec 2026: the trademark credit moved to the footer, 1052.0 at 390
-    // (the phone, not the words, sets the height from 768).
+    // (the phone, not the words, sets the height from 768). The home line (owner, 20 Dec 2026, "Less
+    // fog, wherever you go") wraps to one more line at 390: +25.6, 1078.
     "& > #mobile-app": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1052px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1078px" },
       "@media (min-width: 48rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 692px" },
       "@media (min-width: 64rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 713px" },
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 723px" },

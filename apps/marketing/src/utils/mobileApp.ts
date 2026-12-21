@@ -14,7 +14,13 @@ export const MOBILE_APP = {
   navLabel: "Mobile app",
   menuDescription: "Android and iOS, coming soon",
   h1: "Flump on your phone",
-  lead: "The Flump app for Android and iOS, with the same five areas and the same saved figures as the website.",
+  /**
+   * The line under the h1 (owner, 20 Dec 2026, "Less fog, wherever you go"), with the brand line
+   * near it (`tagline`) so the fog reads as Flump's own.
+   */
+  lead: "Less fog, wherever you go.",
+  /** The home band's sentence: the same line, naming the phones the app is for. */
+  homeLine: "Less fog, wherever you go, with the Flump app for Android and iOS.",
   /** The line under the badges until the app is in the stores. */
   availability: "Coming soon to both stores.",
   /** The credit both stores ask for wherever their badges show (Apple and Google guidelines). */
@@ -23,11 +29,7 @@ export const MOBILE_APP = {
   facts: [
     {
       id: "same-figures",
-      text: "Sign in with the same account. Figures you save on your phone show on the website, and the other way round.",
-    },
-    {
-      id: "five-areas",
-      text: "The same five areas as the website, from your accounts and budget to your income, savings, pension and debts.",
+      text: "Your accounts stay up to date on your phone and the website, so your figures are with you wherever you are.",
     },
     {
       id: "hide-amounts",
@@ -39,17 +41,17 @@ export const MOBILE_APP = {
     },
     {
       id: "offline",
-      text: "With no signal, your saved figures stay readable, with how old they are.",
+      text: "Offline, your figures stay readable, and everyday changes such as balances, check-ins and budget entries are kept and sent once you are back online.",
     },
     {
       id: "calculators",
-      text: "The eight UK calculators work without an account.",
+      text: "Use a range of UK finance calculators without signing up.",
     },
   ],
   meta: {
     title: "Flump mobile app for Android and iOS | Flump",
     description:
-      "The Flump app for Android and iOS, coming soon: the same five areas and saved figures as the website, with Hide amounts and App lock.",
+      "The Flump app for Android and iOS, coming soon: the same figures as the website, changes kept offline, Hide amounts and App lock.",
   },
 } as const;
 

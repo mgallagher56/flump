@@ -1,3 +1,4 @@
+import { SITE_TAGLINE } from "@flump/copy/brand";
 import { useRef } from "react";
 import type { FC } from "react";
 import { AppPhone } from "../../components/AppPhone/AppPhone";
@@ -6,6 +7,7 @@ import { GlassOrb } from "../../components/GlassOrb/GlassOrb";
 import type { OrbTone } from "../../components/GlassOrb/GlassOrb";
 import { Header } from "../../components/Header/Header";
 import { HeroBand } from "../../components/HeroBand/HeroBand";
+import { LitCtas } from "../../components/LitCtas/LitCtas";
 import { MarketingBand } from "../../components/MarketingBand/MarketingBand";
 import { MarketingPageShell } from "../../components/MarketingPageShell/MarketingPageShell";
 import { PageMeta } from "../../components/PageMeta/PageMeta";
@@ -16,6 +18,7 @@ import { StoreBadges } from "../../components/StoreBadges/StoreBadges";
 import { arriveMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { MOBILE_APP } from "../../utils/mobileApp";
+import { WAITLIST_LABEL, waitlistHref } from "../../utils/site";
 import {
   closeCard,
   closeText,
@@ -79,24 +82,27 @@ export const MobileAppPage: FC = () => (
     <Header />
 
     <main className={mainContent} id="main" tabIndex={-1}>
+      {/* The same hero as the area pages (owner, 20 Dec 2026): label, h1, lead, the one call to
+          action, then the store badges under it as on the home hero. Still orbs: no three.js here. */}
       <HeroBand
-        actions={<StoreBadges data-testid="mobile-app-hero-badges" />}
+        actions={<LitCtas href={waitlistHref()} label={WAITLIST_LABEL} />}
         data-testid="mobile-app-hero"
         label={MOBILE_APP.navLabel}
         lead={MOBILE_APP.lead}
+        note={SITE_TAGLINE}
         orbs={<StillHeroOrbs tones={MOBILE_HERO_TONES} />}
         title={MOBILE_APP.h1}
         titleId="mobile-app-title"
-      />
+      >
+        <StoreBadges align="start" data-testid="mobile-app-hero-badges" size="compact" />
+      </HeroBand>
       <Facts />
       <MarketingBand id="until-then" labelledBy="until-then-title" tone="canvas" width="narrow">
         <SoftCard band="canvas" className={closeCard} radius="showcase">
           <h2 className={closeTitle} id="until-then-title">
             Until the app is out
           </h2>
-          <p className={closeText}>
-            Flump works in your phone&apos;s web browser today, with the same five areas.
-          </p>
+          <p className={closeText}>Flump works in your phone&apos;s web browser in the meantime.</p>
         </SoftCard>
       </MarketingBand>
     </main>

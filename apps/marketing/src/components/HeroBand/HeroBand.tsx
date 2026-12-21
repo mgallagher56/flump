@@ -63,8 +63,8 @@ export const HeroBand: FC<HeroBandProps> = ({
         <p className={heroLead}>{lead}</p>
         {badge}
         {note && <p className={heroNote}>{note}</p>}
-        {children}
         {actions && <div className={heroCtas}>{actions}</div>}
+        {children}
       </div>
     </div>
   </section>

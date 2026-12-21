@@ -15,6 +15,8 @@ export interface StoreBadgesProps {
    * people should see the stores first): 40px badges, Apple's onscreen minimum, and no button.
    */
   size?: "full" | "compact";
+  /** A compact row centres on phones; `start` keeps it under left-aligned copy (a page hero). */
+  align?: "centre" | "start";
   "data-testid"?: string;
 }
 
@@ -39,9 +41,10 @@ const BADGE_ART: Record<AppStoreKey, { src: string; width: number; height: numbe
 export const StoreBadges: FC<StoreBadgesProps> = ({
   waitlist = true,
   size = "full",
+  align = "centre",
   "data-testid": testId,
 }) => (
-  <div className={root({ size })} data-testid={testId ?? "store-badges"}>
+  <div className={root({ size, align })} data-testid={testId ?? "store-badges"}>
     <div className={badgeRow}>
       <ul aria-label="App stores" className={badgeList}>
         {APP_STORES.map((store) => {
