@@ -186,7 +186,16 @@ const TabPanel: FC<InternalPanelProps> = ({
     if (!node) {
       return;
     }
-    const update = () => setInTabOrder(!hasFocusableContent(node));
+    // Most mutations leave the answer as it was: set state only when it changes, so a mutation
+    // that changes nothing schedules no render.
+    let current: boolean | undefined;
+    const update = () => {
+      const next = !hasFocusableContent(node);
+      if (next !== current) {
+        current = next;
+        setInTabOrder(next);
+      }
+    };
     update();
     if (typeof MutationObserver !== "function") {
       return;
