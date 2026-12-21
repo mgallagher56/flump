@@ -17,7 +17,7 @@
     "doctor:raw": "expo-doctor"
   },
   "dependencies": {
-    "@babel/runtime": "7.29.17",
+    "@babel/runtime": "7.29.19",
     "@flump/api-client": "workspace:*",
     "@flump/api-contract": "workspace:*",
     "@flump/business-details": "workspace:*",
@@ -57,18 +57,18 @@
     "react-native-svg": "15.16.0"
   },
   "devDependencies": {
-    "@babel/core": "7.29.17",
+    "@babel/core": "7.29.19",
     "@react-native/jest-preset": "0.88.2",
     "@repo/typescript-config": "workspace:*",
     "@testing-library/react-native": "14.1.1",
     "@types/jest": "30.0.0",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@types/react": "19.3.1",
     "babel-jest": "30.5.2",
     "expo-doctor": "1.21.8",
     "jest": "30.5.2",
     "jest-expo": "58.0.16",
-    "tsrs": "7.1.0-rc.2",
+    "tsrs": "7.1.0-rc.4",
     "typescript": "7.0.2"
   },
   "expo": {
