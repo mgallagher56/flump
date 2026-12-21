@@ -31,6 +31,7 @@ import {
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { OrbTone } from "../../components/GlassOrb/GlassOrb";
 import type { SceneHandle, SceneVerdict } from "../../components/SceneStage/SceneStage";
+import { gpuFinished } from "./gpuFinished";
 import {
   beadLook,
   bubbleRise,
@@ -38,7 +39,9 @@ import {
   followProgress,
   frameAction,
   frameDelta,
+  HOPELESS_FPS,
   isDarkCanvas,
+  MAX_PIXEL_RATIO,
   orbToneAt,
   rimRole,
   rollStep,
@@ -300,7 +303,7 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
     alpha: true,
     powerPreference: "high-performance",
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.outputColorSpace = SRGBColorSpace;
   const canvas = renderer.domElement;
@@ -671,6 +674,8 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
   let lastAlong = -1;
   let lean = 0;
   let firstFrame = true;
+  /** The graphics side is still making the first picture: no other is asked for until it is done. */
+  let waiting = false;
 
   /** One frame. `snap` puts everything on its goal at once: used while ambient motion is paused. */
   const draw = (dt: number, snap = false) => {
@@ -772,8 +777,31 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
     renderer.render(scene, camera);
     if (firstFrame) {
       firstFrame = false;
-      options.onFirstFrame();
+      void showWhenDrawn();
     }
+  };
+
+  /**
+   * The still stays, and no frame follows, until the graphics side has finished the first picture:
+   * on a slow device that is seconds of building the glass, and a frame asked for meanwhile froze
+   * the page as a visitor reached the first stop.
+   */
+  const showWhenDrawn = async () => {
+    waiting = true;
+    const finished = await gpuFinished(renderer.getContext(), () => disposed);
+    waiting = false;
+    if (!finished || disposed) {
+      return;
+    }
+    // Paused, off screen or hidden, no loop catches up with a scroll, resize or theme change since.
+    if (!shouldLoop({ onScreen, running, hidden: document.hidden })) {
+      draw(0, true);
+    }
+    options.onFirstFrame();
+    // The wait is no measure of the device.
+    last = 0;
+    frameCheck.reset();
+    schedule();
   };
 
   // ----- The loop: pauses in a hidden tab, off screen and while ambient motion is paused -----
@@ -787,7 +815,7 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
     last = now;
     t += dt;
     const verdict = frameCheck.tick(now);
-    const action = frameAction(verdict);
+    const action = frameAction(verdict, HOPELESS_FPS);
     if (action === "downgrade") {
       renderer.setPixelRatio(1);
       floorUniforms.uPixelRatio.value = 1;
@@ -799,7 +827,7 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
     schedule();
   };
   function schedule() {
-    if (raf || disposed) {
+    if (raf || disposed || waiting) {
       return;
     }
     if (!shouldLoop({ onScreen, running, hidden: document.hidden })) {
@@ -820,7 +848,7 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
 
   const resizeObserver = new ResizeObserver(() => {
     layout();
-    if (!running) {
+    if (!running && !waiting) {
       draw(0, true);
     }
     schedule();
@@ -845,7 +873,7 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
   // scrolls: one still frame per scroll, never a loop (MK14).
   let pausedFrame = 0;
   const onScroll = () => {
-    if (running || !onScreen || pausedFrame || disposed) {
+    if (running || waiting || !onScreen || pausedFrame || disposed) {
       return;
     }
     pausedFrame = requestAnimationFrame(() => {
@@ -874,7 +902,7 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
     },
     refreshColours() {
       refreshColours();
-      if (!raf) {
+      if (!raf && !waiting) {
         draw(0, true);
       }
     },

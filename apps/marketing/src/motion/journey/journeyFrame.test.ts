@@ -8,6 +8,7 @@ import {
   followLean,
   followProgress,
   frameAction,
+  HOPELESS_FPS,
   frameDelta,
   isDarkCanvas,
   orbToneAt,
@@ -232,6 +233,15 @@ describe("frameAction", () => {
     expect(frameAction({ kind: "downgrade", fps: 40 })).toBe("downgrade");
     expect(frameAction({ kind: "settled", fps: 60 })).toBe("report");
     expect(frameAction({ kind: "too-slow", fps: 20 })).toBe("report");
+  });
+
+  it("reports a rate no downgrade can bring to 28 fps, rather than measuring again", () => {
+    // 28 / 1.5² = 12.44
+    expect(frameAction({ kind: "downgrade", fps: 12.5 }, HOPELESS_FPS)).toBe("downgrade");
+    expect(frameAction({ kind: "downgrade", fps: 12.4 }, HOPELESS_FPS)).toBe("report");
+    expect(frameAction({ kind: "downgrade", fps: 0.5 }, HOPELESS_FPS)).toBe("report");
+    // A scene whose first window may hold its shader build always measures again.
+    expect(frameAction({ kind: "downgrade", fps: 0.5 })).toBe("downgrade");
   });
 });
 
