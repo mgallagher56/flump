@@ -1,4 +1,4 @@
-import { AI_STAGING_SENTENCE } from "./aiConnection";
+import { AI_USES } from "./aiConnection";
 
 /**
  * The marketing site's map of Flump (E42 S1): the five areas of the app, named and ordered as the
@@ -241,20 +241,17 @@ export const AI_CONNECTION: Feature = {
   // One name with the app (feature review, 9 Dec 2026): the page keeps its address.
   name: "Connect AI",
   path: "/features/ai-connection",
-  menuDescription: "Ask an AI assistant about your saved figures",
+  menuDescription: "Use your own AI assistant with your saved figures",
   h1: "Connect AI",
-  lead: "Ask an AI assistant about the figures you have saved in Flump.",
-  facts: [
-    "Connect an AI assistant such as Claude Desktop to Flump and ask questions in your own words.",
-    "Tax and debt figures are calculated by Flump, not by the AI model.",
-    AI_STAGING_SENTENCE,
-  ],
+  lead: "Use Claude, ChatGPT or another AI assistant with the figures you keep in Flump.",
+  // The three plain uses (owner, 21 December 2026), in the words of the page's cards.
+  facts: [AI_USES[0].text, AI_USES[1].text, AI_USES[2].text],
   depth: [],
   sample: "none",
   meta: {
     title: "Connect AI | Flump",
     description:
-      "Ask an AI assistant about the figures you have saved in Flump. Tax and debt figures are calculated by Flump, not by the AI model.",
+      "Use your own AI assistant with your Flump figures. Ask questions, set Flump up from your spreadsheet and keep your work records up to date.",
   },
 };
 

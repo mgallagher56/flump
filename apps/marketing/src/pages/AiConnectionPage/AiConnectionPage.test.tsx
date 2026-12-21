@@ -1,13 +1,10 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { AI_STAGING_SENTENCE } from "../../utils/aiConnection";
-import { AiConnectionPage, EXAMPLE_QUESTIONS } from "./AiConnectionPage";
-import { MCP_TOOLS } from "./mcpTools";
+import { AI_TRUST_POINTS, AI_USES } from "../../utils/aiConnection";
+import { AiConnectionPage } from "./AiConnectionPage";
 
 /** The HTML element a query found, or a clear failure when it found none. */
 function htmlElement(found: EventTarget | null | undefined): HTMLElement {
@@ -26,39 +23,15 @@ const renderPage = (path = "/features/ai-connection") =>
     </HelmetProvider>,
   );
 
-/** Tool names registered by `packages/mcp`, read from its source (the single source of truth). */
-const registeredToolNames = (): Array<string> => {
-  const toolsDir = resolve(__dirname, "../../../../../packages/mcp/src/tools");
-  const names: Array<string> = [];
-  for (const group of ["read", "write"]) {
-    for (const file of readdirSync(join(toolsDir, group))) {
-      if (!file.endsWith(".ts") || file.endsWith(".test.ts")) {
-        continue;
-      }
-      const source = readFileSync(join(toolsDir, group, file), "utf8");
-      if (!source.includes("defineFlumpTool")) {
-        continue;
-      }
-      for (const [, name] of source.matchAll(/^\s{2}name: "([a-z_]+)",$/gm)) {
-        if (name !== undefined) {
-          names.push(name);
-        }
-      }
-    }
-  }
-  return names.sort();
-};
-
-/** A listed tool's description, by its name. */
-const about = (name: string) => MCP_TOOLS.find((t) => t.name === name)?.description;
-
 describe("Marketing AI connection page (E42 S2b)", () => {
   it("is a feature page: name, h1, lead, how a tester gets it, and one call to action", () => {
     renderPage();
     const hero = screen.getByTestId("feature-hero");
     expect(screen.getByRole("heading", { level: 1, name: "Connect AI" })).toBeDefined();
     expect(
-      within(hero).getByText("Ask an AI assistant about the figures you have saved in Flump."),
+      within(hero).getByText(
+        "Use Claude, ChatGPT or another AI assistant with the figures you keep in Flump.",
+      ),
     ).toBeDefined();
     // The decided tile wording: true for a tester whose account is not switched on (D5).
     expect(
@@ -75,29 +48,70 @@ describe("Marketing AI connection page (E42 S2b)", () => {
     expectPageRules(hero, { projectionNotices: 0 });
   });
 
-  it("says what it does in three facts and shows three example questions", () => {
+  it("leads with the three plain uses, each with its title, what it does and an example", () => {
     renderPage();
+    const band = screen.getByRole("region", { name: "What you can do" });
+    const cards = within(band).getAllByRole("listitem");
+    expect(cards.map((li) => li.getAttribute("data-testid"))).toEqual([
+      "ai-use-ask",
+      "ai-use-spreadsheet",
+      "ai-use-records",
+    ]);
     expect(
-      screen.getByText(
-        "Connect an AI assistant such as Claude Desktop to Flump and ask questions in your own words.",
-      ),
-    ).toBeDefined();
-    expect(
-      screen.getByText("Tax and debt figures are calculated by Flump, not by the AI model."),
-    ).toBeDefined();
-    expect(screen.getByText(AI_STAGING_SENTENCE)).toBeDefined();
-    for (const q of EXAMPLE_QUESTIONS) {
-      expect(screen.getByText(q)).toBeDefined();
+      within(band)
+        .getAllByRole("heading", { level: 3 })
+        .map((h) => h.textContent),
+    ).toEqual([
+      "Ask about your figures",
+      "Set up from your spreadsheet",
+      "Keep your records up to date",
+    ]);
+    const spreadsheet = htmlElement(screen.getByTestId("ai-use-spreadsheet"));
+    expect(spreadsheet.textContent).toContain(
+      "Keep the figures from the spreadsheet you already use, without typing them in. Your AI assistant reads it and proposes everything, then you check and save it in Flump.",
+    );
+    const records = htmlElement(screen.getByTestId("ai-use-records"));
+    expect(records.textContent).toContain(
+      "Describe your work, hours and clients in your own words. Your AI assistant turns them into work log entries and draft invoices for you to check.",
+    );
+    for (const use of AI_USES) {
+      expect(within(band).getByText(`For example: "${use.example}"`)).toBeDefined();
     }
-    expect(EXAMPLE_QUESTIONS).toHaveLength(3);
-    // Question cards with a small orb each (the approved prototype), and no icon tile.
+    // A small orb on each card (the approved prototype), and no icon tile.
     expect(screen.getByRole("main").querySelectorAll("li [data-tile-tone]")).toHaveLength(0);
-    const questions = screen.getByRole("region", { name: "Questions you could ask" });
     expect(
-      [...questions.querySelectorAll("[data-glass-orb]")].map((orb) =>
+      [...band.querySelectorAll("[data-glass-orb]")].map((orb) =>
         orb.getAttribute("data-orb-tone"),
       ),
     ).toEqual(["rose", "sky", "violet"]);
+  });
+
+  it("says what a person controls, in the order the owner listed it", () => {
+    renderPage();
+    const band = screen.getByRole("region", { name: "You stay in control" });
+    expect(
+      within(band)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual([
+      "You choose what AI can use. Each area stays off until you share it.",
+      "Names and details stay hidden unless you turn them on.",
+      "Notes, receipts and client contact details are never sent.",
+      "Nothing is saved until you check it and save it in Flump.",
+      "Tax and debt figures are worked out by Flump, not by the AI model.",
+      "You can disconnect an AI app at any time.",
+    ]);
+    expect(AI_TRUST_POINTS).toHaveLength(6);
+  });
+
+  it("never suggests reading emails, Slack or messages, and says nothing of the in-app page questions", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Show technical details" }));
+    const text = document.body.textContent ?? "";
+    expect(text).not.toMatch(/e-?mail|slack|messages?\b|inbox|chats?\b|whatsapp|teams/i);
+    expect(text).not.toMatch(/ask about this page/i);
+    // No calculators, no "full read access" and no claim that names are always hidden.
+    expect(text).not.toMatch(/calculator|full read access|always hidden|names are always/i);
   });
 
   it("does not read as if every invited account can turn it on", () => {
@@ -120,12 +134,12 @@ describe("Marketing AI connection page (E42 S2b)", () => {
 
   it("alternates the band tones after the canvas hero, as its approved prototype", () => {
     renderPage();
-    // By hand from the approved prototype: what-you-see card, questions canvas, setup card,
-    // more-detail canvas, one-picture card, then the close on canvas.
+    // By hand: what-you-can-do card, your-control canvas, setup card, more-detail canvas,
+    // one-picture card, then the close on canvas.
     const bands = [...screen.getByRole("main").querySelectorAll(":scope > [data-tone-band]")];
     expect(bands.map((band) => [band.id, band.getAttribute("data-tone-band")])).toEqual([
-      ["what-you-see", "card"],
-      ["questions", "canvas"],
+      ["what-you-can-do", "card"],
+      ["your-control", "canvas"],
       ["setup", "card"],
       ["more-detail", "canvas"],
       ["one-picture", "card"],
@@ -138,10 +152,22 @@ describe("Marketing AI connection page (E42 S2b)", () => {
     const section = screen.getByRole("region", { name: "How to get it" });
     expect(section.id).toBe("setup");
     expect(screen.getByTestId("mcp-how-to-get-it").textContent).toBe(
-      "While Flump is being tested, Connect AI is switched on one account at a time. Ask us to switch it on for yours. Once it is on, create an access token in Settings and add Flump to your AI assistant.",
+      "While Flump is being tested, Connect AI is switched on one account at a time. Ask us to switch it on for yours.",
     );
     expect(within(section).getByRole("link", { name: "Ask us" }).getAttribute("href")).toBe(
       "/contact",
+    );
+  });
+
+  it("sets up in two short lines and offers the summary to people without an assistant that connects", () => {
+    renderPage();
+    const steps = within(screen.getByTestId("mcp-setup-steps")).getAllByRole("listitem");
+    expect(steps.map((li) => li.textContent)).toEqual([
+      "Claude and ChatGPT: add Flump as a connector, sign in with your Flump account, then approve it in Flump.",
+      "Other AI apps: create a token in Flump, under Settings, then Connect AI.",
+    ]);
+    expect(screen.getByTestId("mcp-summary-option").textContent).toBe(
+      "No AI app that can connect? Copy a summary of your figures in Flump and paste it into any AI assistant.",
     );
   });
 
@@ -153,56 +179,24 @@ describe("Marketing AI connection page (E42 S2b)", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(toggle);
     expect(screen.getByTestId("mcp-technical-details")).toBeDefined();
-    expect(screen.getByText(/Institution names are replaced with generic labels/)).toBeDefined();
-    expect(screen.getByText(/short for Model Context Protocol/)).toBeDefined();
-    expect(screen.getByText(/The steps to connect are in the Flump app/)).toBeDefined();
-    expect(document.body.textContent).toContain("Flump MCP tools have no payment feature");
-    // Staging tools propose deletes, so the page never says no tool deletes data.
-    expect(document.body.textContent).toContain(
-      "No Flump MCP tool saves, changes or deletes your data by itself. A staging tool can propose a change or a delete, and you confirm it in Flump.",
-    );
-    expect(document.body.textContent).not.toContain("No Flump MCP tool deletes data");
+    expect(screen.getByText(/the Model Context Protocol \(MCP\)/)).toBeDefined();
+    expect(
+      screen.getByText("Each connection can make 60 tool calls a minute and 300 an hour."),
+    ).toBeDefined();
+    expect(screen.getByText("Flump's AI tools have no payment feature.")).toBeDefined();
+    // No tool list and none of the old developer lines (owner, 21 December 2026).
+    const details = screen.getByTestId("mcp-technical-details");
+    expect(details.querySelectorAll("code")).toHaveLength(0);
+    expect(details.textContent).not.toMatch(/readOnlyHint|local preview|get_[a-z_]+|stage_/);
   });
 
-  it("names the year of birth among what get_profile_and_plan reads", () => {
-    const tool = MCP_TOOLS.find((t) => t.name === "get_profile_and_plan");
-    expect(tool?.description).toContain("year of birth");
-  });
-
-  it("names paid-off-by months and logged hours among what the tools read and propose", () => {
-    expect(about("get_debt_overview")).toContain("paid-off-by month");
-    expect(about("list_hours_log")).toContain("Pay page");
-    expect(about("stage_changes")).toContain("logged hours and paid-off-by months");
-    // The check-ins tool sends no free text.
-    expect(about("list_check_ins")).toContain("No notes are sent.");
-  });
-
-  it("lists exactly the tools packages/mcp registers, with the right count", () => {
-    const registered = registeredToolNames();
-    expect(registered.length).toBeGreaterThanOrEqual(10);
-    expect(MCP_TOOLS.map((t) => t.name).sort()).toEqual(registered);
-
-    renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Show technical details" }));
-    for (const tool of MCP_TOOLS) {
-      expect(screen.getByTestId(`mcp-tool-${tool.name}`)).toBeDefined();
-    }
-    const readTools = MCP_TOOLS.filter((t) => t.kind !== "stage").length;
-    const staging = MCP_TOOLS.filter((t) => t.kind === "stage").length;
-    expect(screen.getByText(`${readTools} tools that read`)).toBeDefined();
-    expect(screen.getByText(`${staging} staging tools, off by default`)).toBeDefined();
-  });
-
-  it("uses the shared staging sentence (#661 meaning) and makes no claim it cannot support", () => {
+  it("makes no claim it cannot support", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Show technical details" }));
     const text = screen.getByRole("main").textContent ?? "";
-    expect(text).toContain(AI_STAGING_SENTENCE);
     expect(text).not.toMatch(/should I|reclaim|escape|optimal|save tax|sample data/i);
     expect(text).not.toMatch(/never move money|strict|oauth-protected-resource|OAuth 2\.1/i);
-    expect(text).not.toMatch(
-      /PII-scrubbed|ChatGPT|zero hallucinations|No credit card|free read-only/i,
-    );
+    expect(text).not.toMatch(/PII-scrubbed|zero hallucinations|No credit card|free read-only/i);
     expect(text).not.toMatch(/deterministic|token-bucket|guardrail|runaway|amortisation/i);
     expect(screen.queryByText(/npx/)).toBeNull();
     expect(screen.queryByRole("tablist")).toBeNull();
@@ -261,9 +255,7 @@ describe("AiConnectionPage once Flump Plus is open", () => {
     renderPage();
     expect(screen.getByText("Part of Flump Plus.")).toBeDefined();
     const howTo = screen.getByTestId("mcp-how-to-get-it");
-    expect(howTo.textContent).toBe(
-      "Connect AI is part of Flump Plus. See pricing. With Plus, create an access token in Settings and add Flump to your AI assistant.",
-    );
+    expect(howTo.textContent).toBe("Connect AI is part of Flump Plus. See pricing.");
     expect(within(howTo).getByRole("link", { name: "See pricing" }).getAttribute("href")).toBe(
       "/pricing",
     );

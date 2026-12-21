@@ -17,7 +17,7 @@ import { TicketClose } from "../../components/TicketClose/TicketClose";
 import { TiltLight } from "../../components/TiltLight/TiltLight";
 import { arriveMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { AI_STAGING_SENTENCE } from "../../utils/aiConnection";
+import { AI_TRUST_POINTS, AI_USES } from "../../utils/aiConnection";
 import { AI_HERO_TONES } from "../../utils/areaOrbTones";
 import {
   AI_CONNECTION,
@@ -26,65 +26,80 @@ import {
 } from "../../utils/featureAreas";
 import { isComingSoon, isPlusOpen } from "../../utils/openAreas";
 import {
-  body,
   card,
+  cardBody,
+  cardExample,
   cardOrb,
+  cardText,
+  cardTitle,
   cards,
   heroBadge,
   inlineLink,
   mainContent,
   noLeftBubble,
   prose,
-  section,
+  setupList,
   setupSection,
   split,
   splitPicture,
   techBody,
   techDisclosure,
-  techHeading,
   techList,
-  toolDescription,
-  toolItem,
-  toolList,
-  toolName,
+  trustList,
 } from "./AiConnectionPage.styles";
-import { MCP_TOOLS } from "./mcpTools";
 
-/** Three questions a household might ask, each answered by one of the tools below. */
-export const EXAMPLE_QUESTIONS = [
-  "How much do I spend each month on essentials, and what is left over?",
-  "When does the fixed rate on my mortgage end?",
-  "Which Income Tax band does my salary reach this tax year?",
-] as const;
+const usesArrive = arriveMoment("[data-arrive-item]", 16);
+const trustArrive = arriveMoment("[data-arrive-item]", 12);
 
-const READ_ONLY = MCP_TOOLS.filter((tool) => tool.kind !== "stage");
-const STAGING = MCP_TOOLS.filter((tool) => tool.kind === "stage");
-
-const count = new Intl.NumberFormat("en-GB");
-
-const cardsArrive = arriveMoment("[data-arrive-item]", 16);
-const questionsArrive = arriveMoment("[data-arrive-item]", 12);
-
-/** "What you see": the three facts as cards beside one picture, the home tile's question card. */
-const WhatYouSee: FC = () => {
-  const ref = useRef<HTMLDivElement>(null);
-  useGsapMoment(ref, cardsArrive);
+/**
+ * "What you can do": the three plain uses (owner, 21 December 2026), each a card with a small orb, a
+ * short title, what it does and an example of what a person might ask. Never names emails, Slack or
+ * other messages as a source (copy guide 5.16).
+ */
+const Uses: FC = () => {
+  const ref = useRef<HTMLUListElement>(null);
+  useGsapMoment(ref, usesArrive);
   return (
     <MarketingBand
       bubbles="a"
       className={noLeftBubble}
-      id="what-you-see"
-      title="What you see"
+      id="what-you-can-do"
+      title="What you can do"
       tone="card"
     >
+      <ul className={cards()} ref={ref}>
+        {AI_USES.map((use, i) => (
+          <TiltLight as="li" data-arrive-item="" data-testid={`ai-use-${use.id}`} key={use.id}>
+            <SoftCard className={card} radius="panel">
+              <GlassOrb
+                className={cardOrb}
+                tone={AI_HERO_TONES[i % AI_HERO_TONES.length] as OrbTone}
+              />
+              <div className={cardBody}>
+                <h3 className={cardTitle}>{use.title}</h3>
+                <p className={cardText}>{use.text}</p>
+                <p className={cardExample}>{`For example: "${use.example}"`}</p>
+              </div>
+            </SoftCard>
+          </TiltLight>
+        ))}
+      </ul>
+    </MarketingBand>
+  );
+};
+
+/** "You stay in control": what a person decides, beside one picture (the home tile's question card). */
+const Trust: FC = () => {
+  const ref = useRef<HTMLDivElement>(null);
+  useGsapMoment(ref, trustArrive);
+  return (
+    <MarketingBand id="your-control" title="You stay in control" tone="canvas">
       <div className={split} ref={ref}>
-        <ul className={cards({ stack: true })}>
-          {AI_CONNECTION.facts.map((fact) => (
-            <TiltLight as="li" data-arrive-item="" key={fact}>
-              <SoftCard className={card} radius="panel">
-                <p>{fact}</p>
-              </SoftCard>
-            </TiltLight>
+        <ul className={trustList} data-testid="ai-trust-points">
+          {AI_TRUST_POINTS.map((point) => (
+            <li data-arrive-item="" key={point}>
+              {point}
+            </li>
           ))}
         </ul>
         <div className={splitPicture} data-arrive-item="">
@@ -95,41 +110,20 @@ const WhatYouSee: FC = () => {
   );
 };
 
-/** The example questions as cards, each with a small orb (no orb near code or setup: MK15). */
-const Questions: FC = () => {
-  const ref = useRef<HTMLUListElement>(null);
-  useGsapMoment(ref, questionsArrive);
-  return (
-    <MarketingBand id="questions" title="Questions you could ask" tone="canvas">
-      <ul className={cards()} ref={ref}>
-        {EXAMPLE_QUESTIONS.map((question, i) => (
-          <TiltLight as="li" data-arrive-item="" key={question}>
-            <SoftCard band="canvas" className={card} radius="panel">
-              <GlassOrb
-                className={cardOrb}
-                tone={AI_HERO_TONES[i % AI_HERO_TONES.length] as OrbTone}
-              />
-              <p>{question}</p>
-            </SoftCard>
-          </TiltLight>
-        ))}
-      </ul>
-    </MarketingBand>
-  );
-};
-
 /**
- * The AI connection page (E42 S2b; the approved AI connection prototype, 27 Nov 2026,
- * OTHER-PAGES-PLAN slice P1): the hero with the live orbs (scene level S1) and the Preview label;
- * "What you see" beside one picture; the example questions as cards; "How to get it" and the
- * technical details as plain, still text with nothing moving near the setup steps or the code
- * (MK15); the five areas; the close. At `/features/ai-connection` (`/mcp` answers 301 here).
- * Access stays with the accounts the owner switches on, so the hero says how a tester gets it in
- * the decided words and no line reads as if every account has it.
+ * The AI connection page (E42 S2b; rewritten for people, not developers, by the owner's decisions of
+ * 21 December 2026): the hero with the live orbs (scene level S1) and the Preview label; "What you
+ * can do" with the three uses; "You stay in control"; "How to get it" in two short lines and the
+ * summary for people without an assistant that connects; a collapsed "Technical details" drawer
+ * with no tool list; the five areas; the close. Nothing moves near the setup steps or the technical
+ * details (MK15). At `/features/ai-connection` (`/mcp` answers 301 here). Access stays with the
+ * accounts the owner switches on, so the hero says how a tester gets it in the decided words and no
+ * line reads as if every account has it.
  *
- * Decided by the coordinator on 20 November 2026 (plan section 7.1): "How to get it" is version 1,
- * with "Ask us" linking to the Contact page, and the small "Preview" label stays while access is
- * limited to named accounts. The web app's Settings link lands on "How to get it" (`#setup`).
+ * Decided by the coordinator on 20 November 2026 (plan section 7.1): "How to get it" says how access
+ * works now, with "Ask us" linking to the Contact page, and the small "Preview" label stays while
+ * access is limited to named accounts. The web app's Settings link lands on "How to get it"
+ * (`#setup`). The in-app "Ask about this page" feature is not described here (owner, 21 December).
  */
 export const AiConnectionPage: FC = () => {
   // Connect AI is sold as part of Flump Plus only once both are open to everyone.
@@ -169,8 +163,8 @@ export const AiConnectionPage: FC = () => {
           titleId="ai-connection-title"
           tones={AI_HERO_TONES}
         />
-        <WhatYouSee />
-        <Questions />
+        <Uses />
+        <Trust />
         {/* Version 1 (coordinator, 20 November 2026): promises nothing about who is switched on. Once
             Flump Plus is open to everyone, Connect AI is part of it. */}
         <MarketingBand className={setupSection()} id="setup" title="How to get it" tone="card">
@@ -181,7 +175,7 @@ export const AiConnectionPage: FC = () => {
                 <Link className={inlineLink()} to="/pricing">
                   See pricing
                 </Link>
-                . With Plus, create an access token in Settings and add Flump to your AI assistant.
+                .
               </p>
             ) : (
               <p data-testid="mcp-how-to-get-it">
@@ -189,80 +183,43 @@ export const AiConnectionPage: FC = () => {
                 <Link className={inlineLink()} to="/contact">
                   Ask us
                 </Link>{" "}
-                to switch it on for yours. Once it is on, create an access token in Settings and add
-                Flump to your AI assistant.
+                to switch it on for yours.
               </p>
             )}
+            <ul className={setupList} data-testid="mcp-setup-steps">
+              <li>
+                Claude and ChatGPT: add Flump as a connector, sign in with your Flump account, then
+                approve it in Flump.
+              </li>
+              <li>Other AI apps: create a token in Flump, under Settings, then Connect AI.</li>
+            </ul>
+            <p data-testid="mcp-summary-option">
+              No AI app that can connect? Copy a summary of your figures in Flump and paste it into
+              any AI assistant.
+            </p>
           </div>
         </MarketingBand>
         <MarketingBand id="more-detail" title="More detail when you want it" tone="canvas">
           <div className={techDisclosure()}>
             <CollapsibleDrawer title="Show technical details" variant="quiet">
               <div className={techBody()} data-testid="mcp-technical-details">
-                <div className={section()}>
-                  <h3 className={techHeading()}>How it works</h3>
-                  <ul className={techList()}>
-                    <li>
-                      Connect AI uses Flump MCP, short for Model Context Protocol. It works with AI
-                      assistants that support MCP, such as Claude Desktop or Cursor.
-                    </li>
-                    <li>
-                      The steps to connect are in the Flump app, under Settings, then Security.
-                    </li>
-                    <li>
-                      Tools run the same calculation code as the Flump app, so the same inputs
-                      always give the same tax, debt and net worth figures.
-                    </li>
-                    <li>
-                      The tools that read your data carry <code>readOnlyHint: true</code>. No Flump
-                      MCP tool saves, changes or deletes your data by itself. A staging tool can
-                      propose a change or a delete, and you confirm it in Flump. Flump MCP tools
-                      have no payment feature.
-                    </li>
-                    <li>Institution names are replaced with generic labels by default.</li>
-                    <li>
-                      Each token is limited to 60 tool calls a minute and 300 an hour, and records
-                      its total tool calls.
-                    </li>
-                  </ul>
-                </div>
-
-                <div className={section()}>
-                  <h3 className={techHeading()}>
-                    {count.format(READ_ONLY.length)} tools that read
-                  </h3>
-                  <ul className={toolList()}>
-                    {READ_ONLY.map((tool) => (
-                      <li
-                        className={toolItem()}
-                        data-testid={`mcp-tool-${tool.name}`}
-                        key={tool.name}
-                      >
-                        <code className={toolName()}>{tool.name}</code>
-                        <p className={toolDescription()}>{tool.description}</p>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className={section()}>
-                  <h3 className={techHeading()}>
-                    {count.format(STAGING.length)} staging tools, off by default
-                  </h3>
-                  <p className={body()}>{AI_STAGING_SENTENCE}</p>
-                  <ul className={toolList()}>
-                    {STAGING.map((tool) => (
-                      <li
-                        className={toolItem()}
-                        data-testid={`mcp-tool-${tool.name}`}
-                        key={tool.name}
-                      >
-                        <code className={toolName()}>{tool.name}</code>
-                        <p className={toolDescription()}>{tool.description}</p>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <ul className={techList()}>
+                  <li>
+                    Connect AI uses the Model Context Protocol (MCP), an open standard that AI apps
+                    use to connect to other services.
+                  </li>
+                  <li>
+                    Claude and ChatGPT connect when you sign in with your Flump account. Other apps
+                    that support MCP connect with a token you create in Flump.
+                  </li>
+                  <li>
+                    {
+                      "Your AI app reads your figures through Flump's tools, which use the same calculation code as the Flump app."
+                    }
+                  </li>
+                  <li>Each connection can make 60 tool calls a minute and 300 an hour.</li>
+                  <li>{"Flump's AI tools have no payment feature."}</li>
+                </ul>
               </div>
             </CollapsibleDrawer>
           </div>
