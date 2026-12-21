@@ -65,3 +65,6 @@ docs/brand/BRAND-BOOK.pdf
 
 # generated copy map (bun run copy-map)
 copy-map/
+
+# bun run eval:ask JSON reports (docs/runbooks/ask-eval.md): local only
+.ask-eval/
