@@ -323,6 +323,9 @@ describe("root App landmarks", () => {
     const main = document.getElementById("main-content");
     expect(main?.tagName).toBe("MAIN");
     expect(main?.getAttribute("tabindex")).toBe("-1");
+    // The shell owns the one gap above the footer, so a page without PageBody (which adds no
+    // bottom padding inside this main) never sits flush against the footer line.
+    expect(main?.className).toContain("pb_page.section");
   });
 
   it("renders AppFooter for signed-in users", async () => {

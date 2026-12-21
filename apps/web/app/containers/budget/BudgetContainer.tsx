@@ -233,8 +233,8 @@ const BudgetContainer: FC = () => {
   // The rows the page lists: saved rows with the linked take-home and housing rows in place, so a
   // row and the figures it adds to agree (owner items 7 and 33b).
   const pageEntries = useMemo(() => pageBudgetEntries(entries, picture), [entries, picture]);
-  // What each entry's share is a share of: the total "Where your money goes" adds up.
-  const goingOut = useMemo(() => budgetGoingOutTotal(pageEntries), [pageEntries]);
+  // What each share of going out is a share of: the figure the "Going out" card shows.
+  const goingOut = budgetGoingOutTotal(picture.budget);
   const linkedEntries = useMemo(() => pageEntries.filter((e) => e.linked), [pageEntries]);
   // What Breathing room counts, as saved on the profile (B14): the engine hands back the choices
   // it worked the figure out with. With no figure yet (no essential spending) there is nothing
@@ -744,6 +744,7 @@ const BudgetContainer: FC = () => {
             <BudgetCategoryList
               categories={allCategories}
               entries={pageEntries}
+              goingOut={goingOut}
               hrefFor={(cat) =>
                 // A mortgage holder's housing row opens the mortgage page, where its details live.
                 cat === "housing" && housingStatus === "mortgage"

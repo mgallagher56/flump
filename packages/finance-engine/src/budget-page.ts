@@ -8,7 +8,11 @@ import type { BudgetRowLike } from "./picture/budget-rows.js";
 import { isFigureKnown } from "./picture/figure.js";
 import type { Figure } from "./picture/figure.js";
 import { profileFactsFromProfile } from "./picture/input.js";
-import { budgetRowMonthly, DEBT_CATEGORY } from "./picture/selectors/budget-totals.js";
+import {
+  budgetGoingOut,
+  budgetRowMonthly,
+  DEBT_CATEGORY,
+} from "./picture/selectors/budget-totals.js";
 import type { BudgetTotals } from "./picture/selectors/budget-totals.js";
 import {
   accountFitsBudgetLink,
@@ -157,15 +161,12 @@ function categoryTotals(
 }
 
 /**
- * Going out each month as "Where your money goes" adds it up: every spending category's total.
- * Null when a linked line is not set, since the total is then unknown (never a guess).
+ * Going out each month, as the "Going out" card shows it (`budgetGoingOut`), or null while the
+ * budget is unknown (no rows, or a linked line not set: never a guess). Every share of going out
+ * is a share of this figure, so the percentages and the card always agree.
  */
-export function budgetGoingOutTotal(entries: ReadonlyArray<BudgetPageEntry>): number | null {
-  const totals = categoryTotals([], entries);
-  if (totals.some((row) => row.notSet)) {
-    return null;
-  }
-  return totals.reduce((sum, row) => sum + row.total, 0);
+export function budgetGoingOutTotal(budget: Figure<BudgetTotals>): number | null {
+  return isFigureKnown(budget) ? budgetGoingOut(budget.value) : null;
 }
 
 /** A category's or entry's share of going out, as the page shows it beside its amount. */
@@ -380,7 +381,7 @@ export function selectBudgetOverview(picture: {
     isFigureKnown(picture.budget) && picture.budget.assumptions?.length
       ? picture.budget.assumptions.join(" ")
       : null;
-  const goingOut = budget ? budget.essentials + budget.discretionary + budget.savings : null;
+  const goingOut = budgetGoingOutTotal(picture.budget);
   const safeToSpend = isFigureKnown(picture.safeToSpend) ? picture.safeToSpend.value : null;
   const salaryMissing =
     !isFigureKnown(picture.safeToSpend) &&

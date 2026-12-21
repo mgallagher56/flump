@@ -30,9 +30,8 @@ import {
   fixedRow,
 } from "./BreathingRoomChoicesDialog.styles";
 
-/** The pencil's name and the dialog's title. */
-export const BREATHING_ROOM_EDIT_LABEL = "Change what Breathing room counts";
-export const BREATHING_ROOM_CHOICES_TITLE = "What Breathing room counts";
+/** The pencil's name and the dialog's title: one phrase, so the button names what it opens. */
+export const BREATHING_ROOM_EDIT_LABEL = "Edit breathing room";
 const BREATHING_ROOM_CHOICES_INTRO =
   "Breathing room is the money in the accounts ticked here over your essential spending, less any income you keep. Changes are saved straight away.";
 export const BREATHING_ROOM_CHOICES_ERROR =
@@ -132,8 +131,14 @@ export const BreathingRoomChoicesDialog: FC<BreathingRoomChoicesDialogProps> = (
     }
   };
 
+  // Only ids this dialog lists are saved back: an account closed or an income line deleted since
+  // drops out on the next save, so the stored lists never fill with ids that name nothing.
+  const listedAccounts = new Set(drawOn.map(({ account }) => account.id));
+  const listedIncome = new Set(income.map(({ entry }) => entry.id));
+
   const toggleAccount = (id: string, drawnOn: boolean) => {
-    const next = drawnOn ? excluded.filter((x) => x !== id) : [...excluded, id];
+    const others = excluded.filter((x) => x !== id && listedAccounts.has(x));
+    const next = drawnOn ? others : [...others, id];
     void run(
       () => setShown({ ...current, excludedAccountIds: next }),
       () => setShown(current),
@@ -142,7 +147,8 @@ export const BreathingRoomChoicesDialog: FC<BreathingRoomChoicesDialogProps> = (
   };
 
   const toggleIncome = (id: string, keep: boolean) => {
-    const next = keep ? [...kept, id] : kept.filter((x) => x !== id);
+    const others = kept.filter((x) => x !== id && listedIncome.has(x));
+    const next = keep ? [...others, id] : others;
     void run(
       () => setShown({ ...current, keptIncomeIds: next }),
       () => setShown(current),
@@ -180,7 +186,7 @@ export const BreathingRoomChoicesDialog: FC<BreathingRoomChoicesDialogProps> = (
         open={open}
         returnFocusTo={() => document.getElementById("breathing-room-edit")}
         size="md"
-        title={BREATHING_ROOM_CHOICES_TITLE}
+        title={BREATHING_ROOM_EDIT_LABEL}
       >
         <div className={choicesBody()} data-testid="breathing-room-choices">
           <p className={choicesHelper()} id="breathing-room-choices-intro">

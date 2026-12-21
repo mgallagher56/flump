@@ -66,11 +66,11 @@ describe("BreathingRoom", () => {
   it("puts the edit button in the section's corner, shown while the section is closed", () => {
     render(
       <BreathingRoom
-        action={<button type="button">Change what Breathing room counts</button>}
+        action={<button type="button">Edit breathing room</button>}
         figure={known(1.5, 4200)}
       />,
     );
-    const button = screen.getByRole("button", { name: "Change what Breathing room counts" });
+    const button = screen.getByRole("button", { name: "Edit breathing room" });
     // Outside the closed content, so it is reachable without opening the section.
     expect(button.closest('[aria-hidden="true"]')).toBeNull();
   });

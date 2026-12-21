@@ -260,26 +260,42 @@ describe("budgetCategoryEntries", () => {
 });
 
 describe("budgetGoingOutTotal", () => {
-  it("adds every spending category, at the entry's monthly figure, leaving income out", () => {
+  it("adds every spending row at its monthly figure, leaving income out", () => {
     // 600 + 52 x 30 / 12 (= 130) + 270 = 1,000; the 2,000 income is not going out.
-    expect(
-      budgetGoingOutTotal([
-        row({ category: "housing", amount: 600 }),
-        row({ category: "bills", amount: 30, frequency: "weekly" }),
-        row({ category: "savings", amount: 270 }),
-        row({ category: "income", amount: 2000, isIncome: true }),
-      ]),
-    ).toBe(1000);
+    const result = page([
+      { id: "home", category: "housing", name: "Rent", amount: 600, isEssential: true },
+      { id: "phone", category: "bills", name: "Phone", amount: 30, frequency: "weekly" },
+      { id: "isa", category: "savings", name: "ISA", amount: 270 },
+      { id: "pay", category: "income", name: "Pay", amount: 2000, isIncome: true },
+    ]);
+    expect(budgetGoingOutTotal(result.budget)).toBe(1000);
   });
 
-  it("is unknown while a linked line is not set, and 0 with no spending", () => {
-    expect(
-      budgetGoingOutTotal([
-        row({ category: "housing", amount: 0, notSet: true }),
-        row({ category: "bills", amount: 30 }),
-      ]),
-    ).toBeNull();
-    expect(budgetGoingOutTotal([row({ category: "income", amount: 10, isIncome: true })])).toBe(0);
+  it("is unknown with no rows or while a linked line is not set, and 0 with no spending", () => {
+    expect(budgetGoingOutTotal(page([]).budget)).toBeNull();
+    // A linked take-home line with no salary saved is not set.
+    expect(budgetGoingOutTotal(page([LINKED_PAY, DINING]).budget)).toBeNull();
+    expect(budgetGoingOutTotal(page([SALARY]).budget)).toBe(0);
+  });
+});
+
+describe("the shares and the Going out card read one total", () => {
+  it("divides by the figure the card shows, for bills, spending, savings and debt payments", () => {
+    const result = page([
+      SALARY,
+      { id: "energy", category: "bills", name: "Energy", amount: 850.5, isEssential: true },
+      { id: "food", category: "expenses", name: "Food", amount: 120, frequency: "weekly" },
+      { id: "refund", category: "expenses", name: "Refund", amount: -20 },
+      { id: "isa", category: "savings", name: "ISA", amount: 300 },
+      { id: "loan", category: "debt", name: "Loan", amount: 150, isEssential: true },
+    ]);
+    // Essentials: energy 850.50 + loan 150 = 1,000.50. Other spending: food 120 x 52 / 12 = 520,
+    // less the 20 refund = 500. Savings 300. Going out: 1,000.50 + 500 + 300 = 1,800.50.
+    expect(result.overview.goingOut).toBe(1800.5);
+    expect(budgetGoingOutTotal(result.budget)).toBe(1800.5);
+    // The ISA's share: 300 / 1,800.50 = 16.66%, so 17%. The loan's: 150 / 1,800.50 = 8.33%, so 8%.
+    expect(goingOutShare(300, budgetGoingOutTotal(result.budget))?.label).toBe("17%");
+    expect(goingOutShare(150, budgetGoingOutTotal(result.budget))?.label).toBe("8%");
   });
 });
 

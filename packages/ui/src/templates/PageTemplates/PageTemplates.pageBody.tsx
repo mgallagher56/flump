@@ -35,7 +35,9 @@ export type PageBodyProps = HTMLAttributes<HTMLDivElement>;
  * - `data-page-shell="web"` (the apps/web root `main`, whose wrapper pads 12/24px at the sides and
  *   which pads 16/24px on top): `PageBody` adds 4px at 375 and 16px from `lg` at the sides, and
  *   4px at 375 and 8px from `lg` on top; from `md` to `lg` a -4px top margin takes the shell's
- *   24px down to P13's 20px. Pages that do not use `PageBody` are unaffected by the attribute.
+ *   24px down to P13's 20px. That main pads the section gap at the bottom for every page, with
+ *   or without `PageBody`, so `PageBody` adds no bottom padding there. Pages that do not use
+ *   `PageBody` are otherwise unaffected by the attribute.
  * Outside a shell (a signed-out page, a story) `PageBody` supplies everything itself. If a shell's
  * padding changes, update the matching rule in `pageBody`; when it is removed, drop the attribute
  * and `PageBody` becomes the only source of gutters.

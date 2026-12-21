@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import type { BudgetEntry } from "~/types/budget";
 import {
   BREATHING_ROOM_CHOICES_ERROR,
-  BREATHING_ROOM_CHOICES_TITLE,
   BREATHING_ROOM_EDIT_LABEL,
   BreathingRoomChoicesDialog,
 } from "./BreathingRoomChoicesDialog";
@@ -60,7 +59,7 @@ const setup = (props: Partial<BreathingRoomChoicesDialogProps> = {}) => {
   const trigger = screen.getByRole("button", { name: BREATHING_ROOM_EDIT_LABEL });
   expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
   fireEvent.click(trigger);
-  const dialog = screen.getByRole("dialog", { name: BREATHING_ROOM_CHOICES_TITLE });
+  const dialog = screen.getByRole("dialog", { name: BREATHING_ROOM_EDIT_LABEL });
   return { dialog, onSaveChoices, saveEssential };
 };
 
@@ -110,6 +109,24 @@ describe("<BreathingRoomChoicesDialog />", () => {
       expect(onSaveChoices).toHaveBeenLastCalledWith({ breathingRoomKeptIncomeIds: ["lodger"] }),
     );
     expect(box("breathing-room-income-lodger").checked).toBe(true);
+  });
+
+  it("saves only ids of accounts and income lines it lists, dropping ones since deleted", async () => {
+    // "closed" and "old-pay" no longer exist: saving one change sends neither back, so the stored
+    // lists never grow with ids that name nothing.
+    const { onSaveChoices } = setup({
+      choices: { excludedAccountIds: ["closed", "isa"], keptIncomeIds: ["old-pay"] },
+    });
+    fireEvent.click(box("breathing-room-account-cur"));
+    await waitFor(() =>
+      expect(onSaveChoices).toHaveBeenLastCalledWith({
+        breathingRoomExcludedAccountIds: ["isa", "cur"],
+      }),
+    );
+    fireEvent.click(box("breathing-room-income-lodger"));
+    await waitFor(() =>
+      expect(onSaveChoices).toHaveBeenLastCalledWith({ breathingRoomKeptIncomeIds: ["lodger"] }),
+    );
   });
 
   it("puts a choice back and says so when the save fails", async () => {

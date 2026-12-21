@@ -24,6 +24,9 @@ const meta: Meta<typeof BudgetCategoryList> = {
   args: {
     categories: ["housing", "bills", "expenses", "savings", "income", "transport", "pets"],
     entries: sampleBudgetEntries(),
+    // The sample's spending rows: 1,150 + 168 + 130 + 32 + 18 + 380 + 140 + 90 + 250 + 160 + 28
+    // + 120 + 75 = 2,741.
+    goingOut: 2741,
     openCategory: null,
     renderEntries: (cat: string) => <p>Entries for {cat}</p>,
     onAddCategory: fn(),
@@ -76,7 +79,12 @@ export const WithHousingLink: Story = {
 };
 
 export const FewCategories: Story = {
-  args: { entries: sampleBudgetEntries().slice(0, 4), categories: ["housing", "income"] },
+  // Mortgage 1,150 + council tax 168 + energy 130 = 1,448.
+  args: {
+    entries: sampleBudgetEntries().slice(0, 4),
+    categories: ["housing", "income"],
+    goingOut: 1448,
+  },
 };
 
 /** "Edit budget" on the section's heading row, the page's one edit action (owner item 30). */

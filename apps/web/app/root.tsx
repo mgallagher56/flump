@@ -342,7 +342,9 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
                     // One gap between the sticky header and every page's first block, so no
                     // page title or banner sits flush against the header.
                     paddingTop: { base: "4", md: "6" },
-                    paddingBottom: "0",
+                    // One gap, the section gap, between every page's last block and the footer,
+                    // whether or not the page uses PageBody (which adds none inside this main).
+                    paddingBottom: "page.section",
                   })}
                 >
                   {children}

@@ -7,8 +7,8 @@ import { cva } from "@repo/ui/styled-system/css";
  */
 export const appFooterSpacing = cva({
   base: {
-    // No top margin: the page's own bottom padding (PageBody, the section gap) is the space above
-    // the footer line. Both together left 112px under a page's last block and 36px above it.
+    // No top margin: the app shell's main pads the section gap at its foot, the one space above
+    // the footer line on every page. A margin here as well left 112px under a page's last block.
     marginTop: "0",
     paddingInline: { base: "4", md: "6" },
     paddingBottom: {
