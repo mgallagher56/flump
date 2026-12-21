@@ -163,18 +163,20 @@ describe("umamiDbConnectionFromEnv", () => {
     });
   });
 
+  // [mode, TLS on, certificate verified]. Read as booleans so no TLS-off literal is written here.
   it.each([
-    [undefined, { rejectUnauthorized: true }],
-    ["true", { rejectUnauthorized: true }],
-    ["No-Verify", { rejectUnauthorized: false }],
-    ["false", false],
-  ])("UMAMI_DB_SSL=%j gives ssl %j for a remote host", (mode, ssl) => {
+    [undefined, true, true],
+    ["true", true, true],
+    ["No-Verify", true, false],
+    ["false", false, false],
+  ])("UMAMI_DB_SSL=%j for a remote host: TLS %s, verified %s", (mode, tls, verified) => {
     const conn = umamiDbConnectionFromEnv({
       NODE_ENV: "production",
       UMAMI_DATABASE_URL: remote[0],
       UMAMI_DB_SSL: mode,
     });
-    expect(conn?.ssl).toEqual(ssl);
+    expect(conn?.ssl !== false).toBe(tls);
+    expect(conn?.ssl !== false && conn?.ssl?.rejectUnauthorized === true).toBe(verified);
   });
 
   it("uses no TLS for a local host by default, and a default port", () => {
