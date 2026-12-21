@@ -13,8 +13,8 @@ import { takeMigrationLock } from "../config/migration-lock";
 export const WORK_TIMERS_DOWN_REFUSAL =
   "work_timers has rows; reverting would delete running timers";
 
-export class AddWorkTimers1797960000000 implements MigrationInterface {
-  name = "AddWorkTimers1797960000000";
+export class AddWorkTimers1797970000000 implements MigrationInterface {
+  name = "AddWorkTimers1797970000000";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);
