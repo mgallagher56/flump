@@ -119,11 +119,14 @@ describe("useMcpConnections", () => {
   it("refreshes and says so when the app changed somewhere else (412)", async () => {
     apiFetch.mockResolvedValue([row({ status: "approved" })]);
     const { result } = renderHook(() => useMcpConnections());
-    await waitFor(() => expect(listCalls()).toBe(1));
+    await waitFor(() => expect(result.current.apps).toHaveLength(1));
+    expect(listCalls()).toBe(1);
     apiFetch.mockRejectedValueOnce(refused(412, "precondition_failed"));
-    await expect(result.current.setAllowProposals("c1", true)).rejects.toThrow(
-      CONNECTED_APPS_COPY.changedElsewhere,
-    );
+    await act(async () => {
+      await expect(result.current.setAllowProposals("c1", true)).rejects.toThrow(
+        CONNECTED_APPS_COPY.changedElsewhere,
+      );
+    });
     await waitFor(() => expect(listCalls()).toBe(2));
   });
 

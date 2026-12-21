@@ -1,5 +1,5 @@
 import type { AskResponse, AskStatusResponse, FeatureKey } from "@flump/api-contract";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -73,7 +73,12 @@ function setOnline(value: boolean) {
   window.dispatchEvent(new Event(value ? "online" : "offline"));
 }
 
-afterEach(() => setOnline(true));
+// Unmount first: the section listens for the connection, so coming back online while it is
+// mounted would update it after the test.
+afterEach(() => {
+  cleanup();
+  setOnline(true);
+});
 
 /** The backend's 409 when a data set the call needs is not shared in "What AI can use". */
 function notShared(path: string): BackendError {
@@ -202,7 +207,7 @@ describe("<AskSection />", () => {
       pending.resolve({ status: "fallback", questionId: "budget-improve", reason: "error" }),
     );
     // Free again once the first has finished.
-    fireEvent.click(question());
+    await act(async () => fireEvent.click(question()));
     expect(client.ask).toHaveBeenCalledTimes(2);
   });
 

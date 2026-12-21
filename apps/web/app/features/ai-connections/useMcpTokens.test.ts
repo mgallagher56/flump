@@ -71,17 +71,20 @@ describe("useMcpTokens", () => {
   it("turns failures into safe messages", async () => {
     apiFetch.mockResolvedValueOnce([]);
     const { result } = renderHook(() => useMcpTokens());
-    apiFetch.mockRejectedValueOnce(new BackendError("not-found", "/mcp-tokens", 404));
-    await expect(result.current.create("a", 90, false)).rejects.toThrow(TOKENS_UNAVAILABLE);
-    apiFetch.mockRejectedValueOnce(new BackendError("client", "/mcp-tokens", 429));
-    await expect(result.current.create("a", 90, false)).rejects.toThrow(RATE_LIMITED);
-    // A 5xx leaves the outcome unknown, so the list is read again (covered below).
-    apiFetch
-      .mockRejectedValueOnce(new BackendError("server", "/mcp-tokens", 500))
-      .mockResolvedValueOnce([]);
-    await expect(result.current.create("a", 90, false)).rejects.toThrow(CREATE_FAILED);
-    apiFetch.mockRejectedValueOnce(new BackendError("server", "/mcp-tokens/x", 500));
-    await expect(result.current.revoke("x")).rejects.toThrow(REVOKE_FAILED);
+    await waitFor(() => expect(result.current.tokens).toEqual([]));
+    await act(async () => {
+      apiFetch.mockRejectedValueOnce(new BackendError("not-found", "/mcp-tokens", 404));
+      await expect(result.current.create("a", 90, false)).rejects.toThrow(TOKENS_UNAVAILABLE);
+      apiFetch.mockRejectedValueOnce(new BackendError("client", "/mcp-tokens", 429));
+      await expect(result.current.create("a", 90, false)).rejects.toThrow(RATE_LIMITED);
+      // A 5xx leaves the outcome unknown, so the list is read again (covered below).
+      apiFetch
+        .mockRejectedValueOnce(new BackendError("server", "/mcp-tokens", 500))
+        .mockResolvedValueOnce([]);
+      await expect(result.current.create("a", 90, false)).rejects.toThrow(CREATE_FAILED);
+      apiFetch.mockRejectedValueOnce(new BackendError("server", "/mcp-tokens/x", 500));
+      await expect(result.current.revoke("x")).rejects.toThrow(REVOKE_FAILED);
+    });
   });
 
   it("a create or export refused while nothing is shared says so, and reads nothing again", async () => {
@@ -121,14 +124,17 @@ describe("useMcpTokens", () => {
   it("keeps the API failure as the cause of the safe message", async () => {
     apiFetch.mockResolvedValueOnce([]);
     const { result } = renderHook(() => useMcpTokens());
-    const createFailure = new BackendError("client", "/mcp-tokens", 429);
-    apiFetch.mockRejectedValueOnce(createFailure);
-    await expect(result.current.create("a", 90, false)).rejects.toMatchObject({
-      cause: createFailure,
+    await waitFor(() => expect(result.current.tokens).toEqual([]));
+    await act(async () => {
+      const createFailure = new BackendError("client", "/mcp-tokens", 429);
+      apiFetch.mockRejectedValueOnce(createFailure);
+      await expect(result.current.create("a", 90, false)).rejects.toMatchObject({
+        cause: createFailure,
+      });
+      const revokeFailure = new BackendError("server", "/mcp-tokens/x", 500);
+      apiFetch.mockRejectedValueOnce(revokeFailure);
+      await expect(result.current.revoke("x")).rejects.toMatchObject({ cause: revokeFailure });
     });
-    const revokeFailure = new BackendError("server", "/mcp-tokens/x", 500);
-    apiFetch.mockRejectedValueOnce(revokeFailure);
-    await expect(result.current.revoke("x")).rejects.toMatchObject({ cause: revokeFailure });
   });
 
   describe("a create whose outcome is unknown", () => {
@@ -236,13 +242,14 @@ describe("useMcpTokens", () => {
   it("revokes and fetches the context pack", async () => {
     apiFetch.mockResolvedValueOnce([]).mockResolvedValueOnce(undefined).mockResolvedValueOnce({});
     const { result } = renderHook(() => useMcpTokens());
-    await result.current.revoke("t 1");
+    await waitFor(() => expect(result.current.tokens).toEqual([]));
+    await act(() => result.current.revoke("t 1"));
     expect(apiFetch).toHaveBeenCalledWith("/mcp-tokens/t%201", {
       method: "DELETE",
       schema: RevokeMcpTokenResponse,
       allowEmpty: true,
     });
-    await result.current.contextPack(false);
+    await act(() => result.current.contextPack(false));
     expect(apiFetch).toHaveBeenLastCalledWith("/mcp-tokens/context-pack?anonymize=false", {
       schema: ContextPackResponse,
     });

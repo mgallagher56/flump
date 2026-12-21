@@ -1,5 +1,5 @@
 import { MOTION_ATTRIBUTE } from "@repo/ui";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PauseMotionButton } from "./PauseMotionButton";
 import { pauseMotionGlobalCss } from "./PauseMotionButton.styles";
@@ -20,6 +20,9 @@ const stubSystem = (reduce: boolean) =>
 beforeEach(() => stubSystem(false));
 
 afterEach(() => {
+  // Unmount first: the button watches the page's motion attribute, so clearing it while mounted
+  // would update the button after the test.
+  cleanup();
   vi.unstubAllGlobals();
   root.removeAttribute(MOTION_ATTRIBUTE);
   localStorage.clear();

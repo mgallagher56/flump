@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { McpConnectedApp } from "~/features/ai-connections/components/McpConnectedAppsCard/McpConnectedAppsCard";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
@@ -84,12 +84,13 @@ describe("<ConnectAiTab />", () => {
     expect(screen.getByTestId("offline-context-pack-card")).toBeDefined();
   });
 
-  it("connects the card to the token API", () => {
+  it("connects the card to the token API", async () => {
     mcp.tokens = [];
     render(<ConnectAiTab />);
     expect(screen.queryByTestId("token-creation-unavailable")).toBeNull();
     fireEvent.click(screen.getByTestId("generate-token-trigger"));
-    fireEvent.click(screen.getByTestId("confirm-generate-token"));
+    // The card awaits the create, then settles: let it finish.
+    await act(async () => fireEvent.click(screen.getByTestId("confirm-generate-token")));
     expect(mcp.create).toHaveBeenCalledWith("Claude Desktop", 90, false);
   });
 

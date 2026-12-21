@@ -1,6 +1,6 @@
 import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
 import { countFigures, expectPageRules } from "@repo/ui/testing";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -1269,11 +1269,11 @@ describe("BudgetContainer", () => {
   });
 });
 
-const toIncomeStep = () => {
-  // Welcome, then the start choice, then income.
+const toIncomeStep = async () => {
+  // Welcome, then the start choice, then income; the new step finishes its own updates.
   fireEvent.click(screen.getByTestId("add-suggested-defaults-btn"));
   fireEvent.click(screen.getByRole("button", { name: /Next/ }));
-  fireEvent.click(screen.getByRole("button", { name: "Start blank" }));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start blank" })));
 };
 
 const addCategory = (name: string) => {
@@ -2016,19 +2016,19 @@ describe("BudgetContainer behaviour around saved data", () => {
       await waitFor(() => expect(screen.queryByText(/Step \d of/)).toBeNull());
     });
 
-    it("the income step shows the take-home from the salary, with nothing after its last sentence", () => {
+    it("the income step shows the take-home from the salary, with nothing after its last sentence", async () => {
       mockLoaderData = { ...baseLoaderData, userProfile: salaryProfile };
       render(<BudgetContainer />);
-      toIncomeStep();
+      await toIncomeStep();
       const callout = screen.getByTestId("wizard-linked-take-home");
       expect(callout.textContent).toMatch(/Your take-home pay of £[\d,]+/);
       expect(callout.textContent?.trim()).toMatch(/\.$/);
     });
 
-    it("the income step has no take-home figure without a salary", () => {
+    it("the income step has no take-home figure without a salary", async () => {
       mockLoaderData = { ...baseLoaderData, userProfile: { customBudgetCategories: [] } };
       render(<BudgetContainer />);
-      toIncomeStep();
+      await toIncomeStep();
       expect(screen.queryByTestId("wizard-linked-take-home")).toBeNull();
     });
 
@@ -2047,7 +2047,7 @@ describe("BudgetContainer behaviour around saved data", () => {
         accountDetails: [],
       };
       render(<BudgetContainer />);
-      toIncomeStep();
+      await toIncomeStep();
       // Income, housing, bills and expenses come before savings.
       for (let i = 0; i < 4; i += 1) {
         await waitFor(() => expect(screen.getByRole("button", { name: /Next/ })).toBeDefined());
@@ -2061,7 +2061,7 @@ describe("BudgetContainer behaviour around saved data", () => {
       try {
         mockLoaderData = { ...baseLoaderData, userProfile: salaryProfile };
         render(<BudgetContainer />);
-        toIncomeStep();
+        await toIncomeStep();
         fireEvent.click(await screen.findByRole("button", { name: "Add income entry" }));
         fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Salary" } });
         const amount = screen.getByLabelText("Amount a month");
