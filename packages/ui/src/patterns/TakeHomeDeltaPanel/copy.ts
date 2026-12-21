@@ -122,13 +122,14 @@ export const EXPLORER_COPY = {
  * Shown on a signed-in pay rise what-if only, while Child Benefit is on and the answer is known.
  */
 export const HOUSEHOLD_CHILD_BENEFIT_COPY = {
-  you: "Based on both saved incomes, the Child Benefit charge falls on you.",
+  you: "Based on both saved incomes, any Child Benefit charge falls on you.",
   other:
     "Based on both saved incomes, the Child Benefit charge falls on the other member, so it is not included.",
   equal: "Your saved incomes are equal, so the charge falls on whoever claims Child Benefit.",
   iClaim: "I claim it",
   savedSalaries: "Uses saved salaries, not the change you are trying here.",
-  partnersOnly: "This applies if you are partners living together.",
+  partnersOnly:
+    "This applies if you are married or civil partners and not separated, or living together as a couple.",
 } as const;
 
 export const liveTakeHomeMessage = (takeHome: string): string =>
