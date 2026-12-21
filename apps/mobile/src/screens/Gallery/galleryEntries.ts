@@ -151,6 +151,8 @@ import { ListRow } from "../../components/ListRow/ListRow";
 import { listRowStates } from "../../components/ListRow/ListRow.states";
 import { MarkPaidForm } from "../../components/MarkPaidForm/MarkPaidForm";
 import { markPaidFormStates } from "../../components/MarkPaidForm/MarkPaidForm.states";
+import { McpConnectedApps } from "../../components/McpConnectedApps/McpConnectedApps";
+import { mcpConnectedAppsStates } from "../../components/McpConnectedApps/McpConnectedApps.states";
 import { McpSetupSteps } from "../../components/McpSetupSteps/McpSetupSteps";
 import { mcpSetupStepsStates } from "../../components/McpSetupSteps/McpSetupSteps.states";
 import { McpTokenBanner } from "../../components/McpTokenBanner/McpTokenBanner";
@@ -790,6 +792,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("McpTokenBanner", McpTokenBanner, mcpTokenBannerStates),
   entry("McpTokenForm", McpTokenForm, mcpTokenFormStates),
   entry("SendFeedbackForm", SendFeedbackForm, sendFeedbackFormStates),
+  entry("McpConnectedApps", McpConnectedApps, mcpConnectedAppsStates),
   entry("McpTokenList", McpTokenList, mcpTokenListStates),
   entry("McpSetupSteps", McpSetupSteps, mcpSetupStepsStates),
   entry("ProgressRing", ProgressRing, progressRingStates),

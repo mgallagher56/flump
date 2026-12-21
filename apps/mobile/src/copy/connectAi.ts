@@ -3,6 +3,7 @@
  * `SecurityTab.tsx` so both platforms say the same. Web's `connectAiCopyParity.test.tsx` pins
  * every shared line to web's own.
  */
+import { formatImportDate } from "@flump/finance-engine/imports";
 import { formatDate } from "@flump/format";
 
 const countFormat = new Intl.NumberFormat("en-GB");
@@ -122,9 +123,10 @@ export const HOW_TO_CONNECT = {
   title: "How to connect",
   openLabel: "Hide how to connect",
   steps: [
-    "Create a token above and copy it. It is shown only once.",
-    "In your AI assistant, add Flump as a custom connector (an MCP server) at the address below.",
-    "Paste the token when the assistant asks for one.",
+    "Claude or ChatGPT: add Flump as a connector at the address below and sign in.",
+    "Then approve the app under Connected apps. It reads nothing until you do.",
+    "Other AI apps: create a token above and copy it. It is shown only once.",
+    "Add Flump as a custom connector (an MCP server) at the address below, and paste the token when asked.",
     "Ask about the figures you have saved. You can disconnect it here at any time.",
   ] as const,
   copyAddress: "Copy",
@@ -132,6 +134,47 @@ export const HOW_TO_CONNECT = {
   addressCopiedToast: "Address copied",
   guideLink: "AI connections on the Flump website",
 } as const;
+
+/**
+ * Connected apps (21 Dec 2026): AI apps connected by signing in with Flump, each approved here
+ * first. Web's `CONNECTED_APPS_COPY` in `McpConnectedAppsCard.tsx`, word for word.
+ */
+export const CONNECTED_APPS = {
+  title: "Connected apps",
+  description:
+    "AI apps you connected by signing in with Flump. Each one reads nothing until you approve it here.",
+  listLabel: "Connected apps",
+  empty: "No apps connected yet.",
+  unnamed: "Unnamed AI app",
+  pending: "Waiting for approval",
+  approved: "Approved",
+  revoked: "Disconnected",
+  firstConnected: "First connected",
+  lastUsed: "Last used",
+  notUsedYet: "Not used yet",
+  approve: "Approve",
+  disconnect: "Disconnect",
+  proposalsLabel: "Let this app propose changes for you to review",
+  approveConfirm: "Approve",
+  approveMessage:
+    'It can then read the data sets you share under "What AI can use". You can disconnect it here at any time.',
+  approvedToast: "App approved",
+  disconnectMessage:
+    "It loses access straight away. If it connects again, it waits for your approval here.",
+  disconnectedToast: "App disconnected",
+  needsData: "Turn on at least one item in What AI can use before you approve an app.",
+  approveFailed: "The app could not be approved. Try again in a moment.",
+  disconnectFailed: "The app could not be disconnected. Try again in a moment.",
+  updateFailed: "The change could not be saved. Try again in a moment.",
+  changedElsewhere: "This app was changed somewhere else. The list has been refreshed.",
+} as const;
+
+/** The confirm titles, as web's `approveTitle` and `disconnectTitle`. */
+export const connectedAppApproveTitle = (name: string) => `Approve ${name}?`;
+export const connectedAppDisconnectTitle = (name: string) => `Disconnect ${name}?`;
+
+/** The London calendar day of a moment, "21 Dec 2026", as web's Connected apps shows it. */
+export const formatConnectedAppTime = (iso: string) => formatImportDate(iso);
 
 export const IMPORTS_SECTION = {
   title: "Imports",

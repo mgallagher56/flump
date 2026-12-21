@@ -8,7 +8,8 @@ import { createScreenCaptureGuard } from "../../auth/screenCaptureGuard";
 import { SessionProvider } from "../../auth/SessionProvider";
 import { ApiProvider } from "../../data/ApiProvider";
 import type { CacheStore } from "../../data/cacheStore";
-import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import { fail, fakeApi, fakePage, testQueryClient, withApi } from "../../data/fakeApi";
+import type { McpConnection } from "../../data/mcpConnections";
 import type { CreatedMcpToken, McpTokenItem } from "../../data/mcpTokens";
 import { createOfflineCache } from "../../data/offlineCache";
 import type { ClipboardWriter } from "../../device/clipboard";
@@ -99,7 +100,11 @@ const samplePack = (isAnonymized: boolean) => ({
     monthlySavingsContributions: 0,
     weightedSavingsRate: null,
     monthlyHistory: [],
-    netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
+    netWorthBasis: {
+      countProperty: true,
+      countStudentLoan: false,
+      countPension: true,
+    },
     netWorthLeavesOut: [],
     accounts: [],
   },
@@ -332,7 +337,9 @@ describe("ConnectAi", () => {
     await user.press(screen.getByTestId("mcp-token-expiry"));
     await user.press(screen.getByText("1 year"));
     await user.press(
-      screen.getByRole("switch", { name: "Let this connection propose changes for you to review" }),
+      screen.getByRole("switch", {
+        name: "Let this connection propose changes for you to review",
+      }),
     );
     await user.press(screen.getByTestId("confirm-generate-token"));
 
@@ -384,7 +391,9 @@ describe("ConnectAi", () => {
     // Pressing Copy writes the token to the clipboard and shows the toast.
     await user.press(screen.getByTestId("new-token-banner-copy"));
     expect(clipboard.copy).toHaveBeenCalledTimes(1);
-    expect(clipboard.copy).toHaveBeenCalledWith(SAMPLE_RAW_TOKEN, { sensitive: true });
+    expect(clipboard.copy).toHaveBeenCalledWith(SAMPLE_RAW_TOKEN, {
+      sensitive: true,
+    });
     expect(screen.getByText("Token copied")).toBeOnTheScreen();
 
     // 5a. Leaving the screen (navigation blur) drops the one-time token from memory.
@@ -519,18 +528,30 @@ describe("ConnectAi", () => {
     const user = userEvent.setup();
     await user.press(screen.getByTestId("copy-context-pack-btn"));
     await waitFor(() =>
-      expect(clipboard.copy).toHaveBeenCalledWith("# Anonymised summary", { sensitive: true }),
+      expect(clipboard.copy).toHaveBeenCalledWith("# Anonymised summary", {
+        sensitive: true,
+      }),
     );
     expect(screen.getByText("Summary copied")).toBeOnTheScreen();
 
-    await user.press(screen.getByRole("switch", { name: "Hide names and details in the summary" }));
+    await user.press(
+      screen.getByRole("switch", {
+        name: "Hide names and details in the summary",
+      }),
+    );
     await user.press(screen.getByTestId("copy-context-pack-btn"));
     await waitFor(() =>
-      expect(clipboard.copy).toHaveBeenCalledWith("# Named summary", { sensitive: true }),
+      expect(clipboard.copy).toHaveBeenCalledWith("# Named summary", {
+        sensitive: true,
+      }),
     );
 
     failExport = true;
-    await user.press(screen.getByRole("switch", { name: "Hide names and details in the summary" }));
+    await user.press(
+      screen.getByRole("switch", {
+        name: "Hide names and details in the summary",
+      }),
+    );
     await user.press(screen.getByTestId("copy-context-pack-btn"));
     await waitFor(() =>
       expect(screen.getByTestId("mcp-token-error")).toHaveTextContent(
@@ -542,7 +563,12 @@ describe("ConnectAi", () => {
   it("puts What AI can use first, and holds back Create token and the summary until a set is shared", async () => {
     const api = fakeApi({
       "GET /mcp-tokens": () => [],
-      "GET /ai-data-access": () => ({ ...SHARING, dataSets: [], version: 0, updatedAt: null }),
+      "GET /ai-data-access": () => ({
+        ...SHARING,
+        dataSets: [],
+        version: 0,
+        updatedAt: null,
+      }),
       "PUT /ai-data-access": () => SHARING,
     });
     const { ui } = renderScreen(api);
@@ -652,7 +678,9 @@ describe("ConnectAi", () => {
   });
 
   it("shows the skeleton, never an empty list, when it comes back online", async () => {
-    const api = fakeApi({ "GET /mcp-tokens": () => new Promise<never>(() => {}) });
+    const api = fakeApi({
+      "GET /mcp-tokens": () => new Promise<never>(() => {}),
+    });
     const queryClient = testQueryClient();
     const offline = renderScreen(api, { offline: true, queryClient });
     const view = await render(offline.ui);
@@ -698,7 +726,9 @@ describe("ConnectAi", () => {
 
     for (const long of [screen.getByText(SAMPLE_PREFIX), screen.getByTestId("mcp-server-url")]) {
       expect(long.props.numberOfLines).toBeUndefined();
-      expect(textStyle(long.props.style)).toMatchObject({ alignSelf: "stretch" });
+      expect(textStyle(long.props.style)).toMatchObject({
+        alignSelf: "stretch",
+      });
     }
     // No box anywhere is set to a width (or minimum width) a 320 point screen cannot hold.
     const tooWide: Array<string> = [];
@@ -844,7 +874,10 @@ describe("screen capture guard for one-time token (S18 ruling 5)", () => {
   });
 
   it("holds oneTimeToken before any passive effect of the commit that shows the token", async () => {
-    const guard = createScreenCaptureGuard({ prevent: async () => {}, allow: async () => {} });
+    const guard = createScreenCaptureGuard({
+      prevent: async () => {},
+      allow: async () => {},
+    });
     const passiveRunsAtHold: Array<number> = [];
     const hold = guard.hold.bind(guard);
     guard.hold = (reason) => {
@@ -911,5 +944,113 @@ describe("screen capture guard for one-time token (S18 ruling 5)", () => {
     expect(screen.getByTestId("new-token-banner-value")).toHaveTextContent(SAMPLE_RAW_TOKEN);
     expect(guard.held()).toEqual(new Set(["oneTimeToken"]));
     expect(allow).not.toHaveBeenCalled();
+  });
+});
+
+describe("ConnectAi connected apps", () => {
+  beforeEach(() => jest.useRealTimers());
+  afterEach(() => jest.restoreAllMocks());
+
+  const APP_ID = "00000000-0000-4000-8000-000000000821";
+  const app = (over: Partial<McpConnection> = {}): McpConnection => ({
+    id: APP_ID,
+    clientId: "https://claude.example/client.json",
+    clientName: "Claude",
+    status: "pending",
+    allowProposals: false,
+    lastUsedAt: null,
+    totalToolCalls: 0,
+    createdAt: "2026-12-21T09:00:00.000Z",
+    approvedAt: null,
+    revokedAt: null,
+    updatedAt: "2026-12-21T09:00:00.000Z",
+    ...over,
+  });
+
+  it("lists an app waiting for approval and approves it after confirmation", async () => {
+    let approved = false;
+    const api = fakeApi({
+      "GET /mcp-tokens": () => [],
+      "GET /ai-data-access": () => SHARING,
+      "GET /mcp-connections": () =>
+        fakePage(
+          [
+            approved
+              ? app({
+                  status: "approved",
+                  approvedAt: "2026-12-21T10:00:00.000Z",
+                })
+              : app(),
+          ],
+          null,
+        ),
+      [`POST /mcp-connections/${APP_ID}/approve`]: () => {
+        approved = true;
+        return app({
+          status: "approved",
+          approvedAt: "2026-12-21T10:00:00.000Z",
+        });
+      },
+    });
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation((_t, _m, buttons) => {
+      buttons?.find((b) => b.style !== "cancel")?.onPress?.();
+    });
+    const { ui } = renderScreen(api);
+    await render(ui);
+
+    await waitFor(() => expect(screen.getByTestId(`connected-app-${APP_ID}`)).toBeOnTheScreen());
+    expect(screen.getByText("Waiting for approval")).toBeOnTheScreen();
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId(`approve-app-${APP_ID}`));
+    expect(alertSpy).toHaveBeenCalledWith(
+      "Approve Claude?",
+      expect.stringContaining("What AI can use"),
+      expect.anything(),
+      expect.anything(),
+    );
+    await waitFor(() => expect(screen.getByText("Approved")).toBeOnTheScreen());
+    expect(
+      api.calls.some((c) => c.method === "POST" && c.path === `/mcp-connections/${APP_ID}/approve`),
+    ).toBe(true);
+  });
+
+  it("holds back Approve until something is shared under What AI can use", async () => {
+    const api = fakeApi({
+      "GET /mcp-tokens": () => [],
+      "GET /ai-data-access": () => ({
+        ...SHARING,
+        dataSets: [],
+        version: 0,
+        updatedAt: null,
+      }),
+      "GET /mcp-connections": () => fakePage([app()], null),
+    });
+    const { ui } = renderScreen(api);
+    await render(ui);
+
+    await waitFor(() => expect(screen.getByTestId("connected-apps-needs-data")).toBeOnTheScreen());
+    expect(screen.getByTestId(`approve-app-${APP_ID}`)).toBeDisabled();
+  });
+
+  it("offers Imports when an approved app may propose changes", async () => {
+    const api = fakeApi({
+      "GET /mcp-tokens": () => [],
+      "GET /ai-data-access": () => SHARING,
+      "GET /mcp-connections": () =>
+        fakePage(
+          [
+            app({
+              status: "approved",
+              approvedAt: "2026-12-21T10:00:00.000Z",
+              allowProposals: true,
+            }),
+          ],
+          null,
+        ),
+    });
+    const { ui } = renderScreen(api);
+    await render(ui);
+
+    await waitFor(() => expect(screen.getByTestId("connect-ai-imports")).toBeOnTheScreen());
   });
 });

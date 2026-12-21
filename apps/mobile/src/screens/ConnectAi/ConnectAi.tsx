@@ -9,6 +9,7 @@ import { Card } from "../../components/Card/Card";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
+import { McpConnectedApps } from "../../components/McpConnectedApps/McpConnectedApps";
 import { McpSetupSteps } from "../../components/McpSetupSteps/McpSetupSteps";
 import { McpTokenBanner } from "../../components/McpTokenBanner/McpTokenBanner";
 import { McpTokenForm } from "../../components/McpTokenForm/McpTokenForm";
@@ -44,6 +45,7 @@ import { createDeviceClipboard } from "../../device/clipboard";
 import type { ClipboardWriter } from "../../device/clipboard";
 import { useAiDataAccess } from "../../features/ai-connections/useAiDataAccess";
 import { useConnectAi } from "../../features/ai-connections/useConnectAi";
+import { useMcpConnections } from "../../features/ai-connections/useMcpConnections";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Offline } from "../Offline/Offline";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
@@ -73,7 +75,8 @@ interface ToastState {
 
 /**
  * Connect AI screen (E12 S16, plan 9.10j): manages MCP connection tokens (list, create shown once,
- * revoke via `ConfirmDialog`), setup steps, Imports link when staging is enabled, and copying a
+ * revoke via `ConfirmDialog`), apps connected by signing in (approve, disconnect, proposals switch;
+ * 21 Dec 2026), setup steps, Imports link when staging is enabled, and copying a
  * summary for any AI assistant. Never wrapped in `OfflineReading` and never cached offline.
  * Holds `"oneTimeToken"` in the shared screen capture guard while a newly created raw token is on
  * screen (E12 S18 ruling 5).
@@ -95,6 +98,7 @@ export function ConnectAi({
   const screenCaptureGuard = useScreenCaptureGuard();
   const data = useConnectAi({ online: !offline, subscribeBlur });
   const dataAccess = useAiDataAccess({ online: !offline });
+  const connectedApps = useMcpConnections({ online: !offline });
   const flags = useFeaturesRead({ enabled: !offline });
   const scroll = useRef<ScrollViewInstance>(null);
   const dataAccessY = useRef(0);
@@ -204,7 +208,10 @@ export function ConnectAi({
   const showPersonalDetails = access?.showPersonalDetails ?? false;
   const scrollToDataAccess = () =>
     scroll.current?.scrollTo({ y: dataAccessY.current, animated: true });
-  const canStage = tokens.some((tok) => tok.scopes.includes(WRITE_STAGE_SCOPE));
+  // An approved app allowed to propose changes stages imports as a token with staging does.
+  const canStage =
+    tokens.some((tok) => tok.scopes.includes(WRITE_STAGE_SCOPE)) ||
+    (connectedApps.apps ?? []).some((app) => app.status === "approved" && app.allowProposals);
 
   const handleCopyToken = async (token: string) => {
     const ok = await writer.copy(token, { sensitive: true });
@@ -273,7 +280,7 @@ export function ConnectAi({
       keyboardAware
       onRefresh={async () => {
         dataAccess.reload();
-        await data.refresh();
+        await Promise.all([data.refresh(), connectedApps.refresh()]);
       }}
       scrollRef={scroll}
       overlay={
@@ -300,6 +307,17 @@ export function ConnectAi({
         onLayout={(event) => {
           dataAccessY.current = event.nativeEvent.layout.y;
         }}
+      />
+
+      <McpConnectedApps
+        apps={connectedApps.apps}
+        onApprove={connectedApps.approve}
+        onDisconnect={connectedApps.disconnect}
+        onSetAllowProposals={connectedApps.setAllowProposals}
+        error={connectedApps.error}
+        needsData={needsData}
+        onGoToDataAccess={scrollToDataAccess}
+        onNotify={notify}
       />
 
       <View style={styles.section} testID="ai-connections-card">

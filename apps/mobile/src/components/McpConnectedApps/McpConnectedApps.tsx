@@ -1,0 +1,226 @@
+import { useMemo, useState } from "react";
+import { View } from "react-native";
+import {
+  CONNECTED_APPS,
+  connectedAppApproveTitle,
+  connectedAppDisconnectTitle,
+  formatConnectedAppTime,
+  GO_TO_DATA_ACCESS,
+} from "../../copy/connectAi";
+import type { McpConnection } from "../../data/mcpConnections";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { Card } from "../Card/Card";
+import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
+import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { SectionHeader } from "../SectionHeader/SectionHeader";
+import { StatusBadge } from "../StatusBadge/StatusBadge";
+import { Switch } from "../Switch/Switch";
+import { Text } from "../Text/Text";
+import { createStyles } from "./McpConnectedApps.styles";
+
+/** What the section shows of a connection. */
+export type McpConnectedApp = Pick<
+  McpConnection,
+  "id" | "clientId" | "clientName" | "status" | "allowProposals" | "createdAt" | "lastUsedAt"
+>;
+
+export interface McpConnectedAppsProps {
+  /** Null while the first load is in flight. */
+  apps: ReadonlyArray<McpConnectedApp> | null;
+  /** Each resolves true when done; false leaves the message in `error`. */
+  onApprove: (id: string) => Promise<boolean>;
+  onDisconnect: (id: string) => Promise<boolean>;
+  onSetAllowProposals: (id: string, allowProposals: boolean) => Promise<boolean>;
+  /** A safe message from the last failed action, or null. */
+  error: string | null;
+  /** True holds back Approve with a line pointing at What AI can use. */
+  needsData: boolean;
+  onGoToDataAccess: () => void;
+  /** Called with a toast line after an action succeeds. */
+  onNotify: (message: string) => void;
+  testID?: string;
+}
+
+const appName = (app: Pick<McpConnectedApp, "clientName">) =>
+  app.clientName ?? CONNECTED_APPS.unnamed;
+
+const STATUS_LABEL = {
+  pending: CONNECTED_APPS.pending,
+  approved: CONNECTED_APPS.approved,
+  revoked: CONNECTED_APPS.revoked,
+} as const;
+
+/**
+ * Connected apps (Connect AI, 21 Dec 2026), as web's `McpConnectedAppsCard`: the AI apps connected
+ * by signing in with Flump. A waiting app is approved only after a confirm that names it and says
+ * what it can read; an approved one has the proposals switch, off by default; Disconnect asks first.
+ */
+export function McpConnectedApps({
+  apps,
+  onApprove,
+  onDisconnect,
+  onSetAllowProposals,
+  error,
+  needsData,
+  onGoToDataAccess,
+  onNotify,
+  testID = "connected-apps-card",
+}: McpConnectedAppsProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const [approveTarget, setApproveTarget] = useState<McpConnectedApp | null>(null);
+  const [disconnectTarget, setDisconnectTarget] = useState<McpConnectedApp | null>(null);
+  const [savingId, setSavingId] = useState<string | null>(null);
+
+  const run = async (
+    action: () => Promise<boolean>,
+    toast: string | null,
+    id: string | null = null,
+  ) => {
+    setSavingId(id);
+    const ok = await action();
+    setSavingId(null);
+    if (ok && toast) {
+      onNotify(toast);
+    }
+  };
+
+  return (
+    <View style={styles.section} testID={testID}>
+      <SectionHeader
+        title={CONNECTED_APPS.title}
+        description={CONNECTED_APPS.description}
+        tile={{ name: "shield-check", tone: "neutral" }}
+        testID="connected-apps-header"
+      />
+      <Card>
+        {error ? <InlineAlert message={error} testID="connected-apps-error" /> : null}
+
+        {needsData && apps?.some((a) => a.status === "pending") ? (
+          <View style={styles.notice} testID="connected-apps-needs-data">
+            <Text color="secondary">{CONNECTED_APPS.needsData}</Text>
+            <View style={styles.action}>
+              <Button
+                label={GO_TO_DATA_ACCESS}
+                variant="outline"
+                size="sm"
+                testID="connected-apps-go-to-data-access"
+                onPress={onGoToDataAccess}
+              />
+            </View>
+          </View>
+        ) : null}
+
+        {apps === null ? null : apps.length === 0 ? (
+          <Text color="secondary" testID="connected-apps-empty">
+            {CONNECTED_APPS.empty}
+          </Text>
+        ) : (
+          <View
+            accessibilityRole="list"
+            accessibilityLabel={CONNECTED_APPS.listLabel}
+            style={styles.list}
+            testID="connected-apps-list"
+          >
+            {apps.map((app) => {
+              const name = appName(app);
+              return (
+                <View key={app.id} style={styles.row} testID={`connected-app-${app.id}`}>
+                  <View style={styles.header}>
+                    <Text textStyle="label.md" style={styles.name}>
+                      {name}
+                    </Text>
+                    <StatusBadge
+                      label={STATUS_LABEL[app.status]}
+                      tone={app.status === "pending" ? "info" : "neutral"}
+                    />
+                  </View>
+                  <Text tabular textStyle="body.sm" color="muted">
+                    {`${CONNECTED_APPS.firstConnected} ${formatConnectedAppTime(app.createdAt)}`}
+                  </Text>
+                  <Text tabular textStyle="body.sm" color="muted">
+                    {app.lastUsedAt
+                      ? `${CONNECTED_APPS.lastUsed} ${formatConnectedAppTime(app.lastUsedAt)}`
+                      : CONNECTED_APPS.notUsedYet}
+                  </Text>
+                  {app.status === "approved" ? (
+                    <Switch
+                      label={CONNECTED_APPS.proposalsLabel}
+                      value={app.allowProposals}
+                      busy={savingId === app.id}
+                      disabled={savingId === app.id}
+                      testID={`connected-app-proposals-${app.id}`}
+                      onValueChange={(next) =>
+                        void run(() => onSetAllowProposals(app.id, next), null, app.id)
+                      }
+                    />
+                  ) : null}
+                  {app.status === "revoked" ? null : (
+                    <View style={styles.actions}>
+                      {app.status === "pending" ? (
+                        <Button
+                          label={CONNECTED_APPS.approve}
+                          accessibilityLabel={`${CONNECTED_APPS.approve} ${name}`}
+                          variant="primary"
+                          size="sm"
+                          disabled={needsData}
+                          testID={`approve-app-${app.id}`}
+                          onPress={() => setApproveTarget(app)}
+                        />
+                      ) : null}
+                      <Button
+                        label={CONNECTED_APPS.disconnect}
+                        accessibilityLabel={`${CONNECTED_APPS.disconnect} ${name}`}
+                        variant="dangerSubtle"
+                        size="sm"
+                        testID={`disconnect-app-${app.id}`}
+                        onPress={() => setDisconnectTarget(app)}
+                      />
+                    </View>
+                  )}
+                </View>
+              );
+            })}
+          </View>
+        )}
+      </Card>
+
+      <ConfirmDialog
+        visible={approveTarget !== null}
+        title={connectedAppApproveTitle(
+          approveTarget ? appName(approveTarget) : CONNECTED_APPS.unnamed,
+        )}
+        message={CONNECTED_APPS.approveMessage}
+        confirmLabel={CONNECTED_APPS.approveConfirm}
+        tone="default"
+        onConfirm={() => {
+          const target = approveTarget;
+          setApproveTarget(null);
+          if (target) {
+            void run(() => onApprove(target.id), CONNECTED_APPS.approvedToast);
+          }
+        }}
+        onCancel={() => setApproveTarget(null)}
+      />
+
+      <ConfirmDialog
+        visible={disconnectTarget !== null}
+        title={connectedAppDisconnectTitle(
+          disconnectTarget ? appName(disconnectTarget) : CONNECTED_APPS.unnamed,
+        )}
+        message={CONNECTED_APPS.disconnectMessage}
+        confirmLabel={CONNECTED_APPS.disconnect}
+        tone="destructive"
+        onConfirm={() => {
+          const target = disconnectTarget;
+          setDisconnectTarget(null);
+          if (target) {
+            void run(() => onDisconnect(target.id), CONNECTED_APPS.disconnectedToast);
+          }
+        }}
+        onCancel={() => setDisconnectTarget(null)}
+      />
+    </View>
+  );
+}
