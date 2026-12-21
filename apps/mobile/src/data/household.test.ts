@@ -1,7 +1,12 @@
 import { fail, fakeApi } from "./fakeApi";
 import { fetchHouseholdMembership } from "./household";
 
-const member = { sharesJointSummary: false, withName: "Sam", sharesRetirementEstimate: true };
+const member = {
+  sharesJointSummary: false,
+  withName: "Sam",
+  sharesRetirementEstimate: true,
+  sharesIncomeComparison: false,
+};
 
 describe("fetchHouseholdMembership (E34 C7): fails closed", () => {
   it("gives the person's own membership", async () => {
@@ -11,7 +16,7 @@ describe("fetchHouseholdMembership (E34 C7): fails closed", () => {
     expect(await fetchHouseholdMembership(api.client)).toEqual(member);
   });
 
-  it("an older backend with no sharing field reads as not sharing", async () => {
+  it("an older backend with no sharing fields reads as not sharing", async () => {
     const api = fakeApi({
       "GET /household": () => ({
         household: { sharesJointSummary: true, withName: null },
@@ -22,6 +27,7 @@ describe("fetchHouseholdMembership (E34 C7): fails closed", () => {
       sharesJointSummary: true,
       withName: null,
       sharesRetirementEstimate: false,
+      sharesIncomeComparison: false,
     });
   });
 
