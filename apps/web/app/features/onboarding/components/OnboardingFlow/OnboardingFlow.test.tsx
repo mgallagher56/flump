@@ -58,6 +58,21 @@ describe("<OnboardingFlow />", () => {
     expect(progressItems()[0]?.getAttribute("data-state")).toBe("complete");
   });
 
+  it("counts each step reached by its key only, once per step", () => {
+    const track = vi.fn();
+    Object.assign(window, { umami: { track } });
+    try {
+      render(<OnboardingFlow />);
+      fireEvent.click(screen.getByRole("button", { name: /^next/i }));
+      expect(track.mock.calls).toEqual([
+        ["setup-step", { step: "income" }],
+        ["setup-step", { step: "housing" }],
+      ]);
+    } finally {
+      Reflect.deleteProperty(window, "umami");
+    }
+  });
+
   it("jumps to a step from the stepper itself", () => {
     render(<OnboardingFlow />);
     const list = screen.getByRole("list", { name: /setup progress/i });

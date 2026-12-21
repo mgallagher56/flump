@@ -102,7 +102,9 @@ describe("useCheckIn", () => {
     expect(result.current.nextOpen(0)).toBe(2);
   });
 
-  it("shows the summary once the last open step is saved", async () => {
+  it("shows the summary once the last open step is saved, and counts the check-in as done", async () => {
+    const track = vi.fn();
+    Object.assign(window, { umami: { track } });
     const { result } = setup({
       details: [
         ...CHECK_IN_DETAILS,
@@ -119,6 +121,8 @@ describe("useCheckIn", () => {
       await result.current.confirm(m, { kind: "keepCalculated" });
     });
     await waitFor(() => expect(result.current.finished).toBe(true));
+    expect(track.mock.calls).toEqual([["check-in-done"]]);
+    Reflect.deleteProperty(window, "umami");
   });
 
   it("opens on the summary only when the month is checked in, not on rows alone (slice 4, CH-3)", () => {
@@ -130,8 +134,13 @@ describe("useCheckIn", () => {
     }));
     // Every account has a row this month, but no check-in was finished: the steps open.
     expect(setup({ details: [...CHECK_IN_DETAILS, ...all] }).result.current.finished).toBe(false);
+    const track = vi.fn();
+    Object.assign(window, { umami: { track } });
     const { result } = setup({ details: [...CHECK_IN_DETAILS, ...all], checkedIn: true });
     expect(result.current.finished).toBe(true);
+    // Opening a month already checked in is not a new check-in.
+    expect(track).not.toHaveBeenCalled();
+    Reflect.deleteProperty(window, "umami");
     act(() => result.current.reopen());
     expect(result.current.finished).toBe(false);
   });

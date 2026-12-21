@@ -22,6 +22,7 @@ import { Link } from "react-router";
 import { PLUS_PAGE_PATH } from "~/features/plus/plusCopy";
 import { usePlusOn } from "~/features/plus/usePlusOn";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
+import { trackAppEvent } from "~/services/analytics";
 import { BackendError, isAreaClosed } from "~/services/backend-error";
 import { isFeatureOn } from "~/utils/rollout";
 import type { RolloutFeatures } from "~/utils/rollout";
@@ -224,8 +225,16 @@ export const AskSection: FC<AskSectionProps> = ({ page, client = askClient }) =>
     await ask(questionId);
   };
 
+  // Counting visits: once each time the questions are shown in the page help.
+  const shown = hasQuestions && status?.enabled === true;
+  useEffect(() => {
+    if (shown) {
+      trackAppEvent({ name: "ask-open" });
+    }
+  }, [shown]);
+
   // Hidden until the backend says it is open, offline included: nothing shows that cannot be used.
-  if (!hasQuestions || !status?.enabled) {
+  if (!shown) {
     return null;
   }
 

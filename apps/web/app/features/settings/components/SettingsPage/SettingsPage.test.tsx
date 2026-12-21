@@ -175,6 +175,20 @@ describe("<SettingsPage />", () => {
     expect(screen.getByTestId("reset-financial-data-trigger")).toBeDefined();
   });
 
+  it("counts opening the Connect AI tab, and not the other tabs", () => {
+    const track = vi.fn();
+    Object.assign(window, { umami: { track } });
+    try {
+      render(<SettingsPage initialProfile={profile} />);
+      pressTab("Security");
+      expect(track).not.toHaveBeenCalled();
+      pressTab("Connect AI");
+      expect(track.mock.calls).toEqual([["connect-ai-open"]]);
+    } finally {
+      Reflect.deleteProperty(window, "umami");
+    }
+  });
+
   it("links back to Profile beside the heading, in the app's router", async () => {
     const router = renderInRouter();
     const link = screen.getByRole("link", { name: "Your profile" });

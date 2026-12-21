@@ -61,6 +61,18 @@ describe("money guides routes", () => {
     expect(screen.getByText(LEARN_NOTICE)).toBeDefined();
   });
 
+  it("counts opening a guide by its slug only", () => {
+    const track = vi.fn();
+    Object.assign(window, { umami: { track } });
+    try {
+      vi.mocked(useLoaderData).mockReturnValue(load("understanding-debt"));
+      render(<LearnGuidePage />);
+      expect(track.mock.calls).toEqual([["learn-open", { guide: "understanding-debt" }]]);
+    } finally {
+      Reflect.deleteProperty(window, "umami");
+    }
+  });
+
   it("titles the index and each guide for search and the browser tab", () => {
     expect(LEARN_INDEX_META).toContainEqual({ title: "Money guides | Flump" });
     const guide = getLearnGuide("understanding-debt");

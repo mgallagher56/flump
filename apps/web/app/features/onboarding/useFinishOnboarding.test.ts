@@ -75,8 +75,13 @@ describe("useFinishOnboarding", () => {
 
   it("reports nothing confirmed when the profile save fails", async () => {
     updateProfile.mockRejectedValue(new Error("offline"));
+    const track = vi.fn();
+    Object.assign(window, { umami: { track } });
     const { result } = setup();
     await act(() => result.current.finish());
+    // Not counted as setup done.
+    expect(track).not.toHaveBeenCalled();
+    Reflect.deleteProperty(window, "umami");
     expect(result.current.error).toBe(FINISH_ERROR);
     expect(result.current.profileSaved).toBe(false);
     expect(result.current.saveState).toBe("unconfirmed");
@@ -96,11 +101,15 @@ describe("useFinishOnboarding", () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it("navigates home once everything is saved", async () => {
+  it("navigates home once everything is saved, and counts setup as done", async () => {
     updateProfile.mockResolvedValue(undefined);
     apiFetch.mockResolvedValue([]);
+    const track = vi.fn();
+    Object.assign(window, { umami: { track } });
     const { result } = setup();
     await act(() => result.current.finish());
+    expect(track.mock.calls).toEqual([["setup-done"]]);
+    Reflect.deleteProperty(window, "umami");
     expect(result.current.error).toBeNull();
     expect(updateProfile).toHaveBeenLastCalledWith(
       { onboardingCompleted: true },

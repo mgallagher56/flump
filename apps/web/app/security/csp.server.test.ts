@@ -67,6 +67,20 @@ describe("buildCsp", () => {
     expect(withSentry).not.toContain("*");
   });
 
+  it("adds exactly the configured script origins, before the nonce, and nothing else", () => {
+    const withUmami = buildCsp({
+      nonce: "n",
+      formActionOrigins: [],
+      connectOrigins: ["https://stats.flump.io"],
+      scriptOrigins: ["https://stats.flump.io"],
+    });
+    expect(directive(withUmami, "script-src")).toBe(
+      "script-src 'self' https://stats.flump.io 'nonce-n'",
+    );
+    expect(directive(withUmami, "connect-src")).toBe("connect-src 'self' https://stats.flump.io");
+    expect(withUmami.split("https://stats.flump.io")).toHaveLength(3);
+  });
+
   it("lists exact form-action origins with no wildcard", () => {
     expect(directive(policy, "form-action")).toBe(
       `form-action 'self' https://api.workos.com ${MARKETING}`,

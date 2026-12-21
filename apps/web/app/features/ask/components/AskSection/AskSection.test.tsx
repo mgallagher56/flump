@@ -98,6 +98,23 @@ describe("<AskSection />", () => {
     );
   });
 
+  it("counts the questions being shown once, and not while they stay hidden", async () => {
+    const track = vi.fn();
+    Object.assign(window, { umami: { track } });
+    try {
+      const closed = fakeClient({ status: vi.fn(async () => ({ ...STATUS, enabled: false })) });
+      const { unmount } = renderSection(closed);
+      await waitFor(() => expect(closed.status).toHaveBeenCalledTimes(1));
+      expect(track).not.toHaveBeenCalled();
+      unmount();
+      renderSection(fakeClient());
+      await screen.findByRole("region", { name: "Ask about this page" });
+      expect(track.mock.calls).toEqual([["ask-open"]]);
+    } finally {
+      Reflect.deleteProperty(window, "umami");
+    }
+  });
+
   it("stays hidden while the backend says AI questions are closed, or the status cannot be read", async () => {
     const closed = fakeClient({ status: vi.fn(async () => ({ ...STATUS, enabled: false })) });
     const { unmount } = renderSection(closed);

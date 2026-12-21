@@ -1,7 +1,7 @@
 import type { CheckInRemindersResponse, EntitlementsResponse } from "@flump/api-contract";
 import type { NetWorthChoicesAvailable } from "@flump/finance-engine";
 import { ButtonLink, PageBody, PageHeader, Tabs } from "@repo/ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FC, MouseEvent } from "react";
 import { useLocation } from "react-router";
 import { PROFILE_ROUTE } from "~/components/navigation/navConfig";
@@ -16,6 +16,7 @@ import type { SettingsTab } from "~/features/settings/settings-tabs";
 import { useNavigateOrLoad } from "~/hooks/useNavigateOrLoad";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
+import { trackAppEvent } from "~/services/analytics";
 import { optionValue } from "~/utils/optionValue";
 import { headerAndTabs } from "./SettingsPage.styles";
 
@@ -110,6 +111,13 @@ export const SettingsPage: FC<SettingsPageProps> = ({
     setShownFor(urlKey);
     setActiveTab(urlTab);
   }
+
+  // Counting visits: each time the Connect AI tab is opened.
+  useEffect(() => {
+    if (activeTab === "connect-ai") {
+      trackAppEvent({ name: "connect-ai-open" });
+    }
+  }, [activeTab]);
 
   return (
     <PageBody id="settings-page" data-testid="settings-page">

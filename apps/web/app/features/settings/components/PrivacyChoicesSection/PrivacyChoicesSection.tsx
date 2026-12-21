@@ -6,11 +6,13 @@ import type { FC } from "react";
 import { compactCard, compactSection, sectionCard } from "~/features/settings/settings.styles";
 import { legalHref, useMarketingOrigin } from "~/utils/legalLinks";
 import { AiAnswersSetting } from "../AiAnswersSetting/AiAnswersSetting";
+import { VisitCountSetting } from "../VisitCountSetting/VisitCountSetting";
 import { choicesCard, legalLink, legalList } from "./PrivacyChoicesSection.styles";
 
 /**
  * Privacy and browser storage (E19): the switch that turns off the app's optional browser storage
- * (the cookie statement's way to object), and links to the four legal pages on the marketing site
+ * (the cookie statement's way to object), the switch that stops counting visits (privacy notice
+ * 0.11), and links to the four legal pages on the marketing site
  * at every width, since the one-line footer has room for two of them from 1024px only.
  */
 export interface PrivacyChoicesSectionProps {
@@ -32,6 +34,7 @@ export const PrivacyChoicesSection: FC<PrivacyChoicesSectionProps> = ({ compact 
     >
       <Card grain="standard" className={cx(sectionCard(), choicesCard(), compact && compactCard())}>
         <StoragePreference id="app-storage-preference" />
+        <VisitCountSetting />
         <AiAnswersSetting />
         <ul aria-label="Legal pages" className={legalList()}>
           {LEGAL_PAGE_LINKS.map((page) => (

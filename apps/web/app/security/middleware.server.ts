@@ -6,6 +6,7 @@ import {
   generateNonce,
   nonceContext,
   sentryConnectOrigin,
+  umamiOrigin,
 } from "./csp.server";
 import { csrfRejection, isOneClickUnsubscribe, isSameOriginRequest } from "./csrf.server";
 import { applyCachePolicy, applySecurityHeaders } from "./headers.server";
@@ -39,10 +40,14 @@ export const securityMiddleware: MiddlewareFunction<Response> = async (
   if (!/\btext\/html\b/i.test(response.headers.get("Content-Type") ?? "")) {
     return response;
   }
+  const umami = umamiOrigin(process.env);
   return applyFullCsp(response, {
     nonce,
     formActionOrigins: formActionOrigins(process.env, getMarketingUrl(request.url)),
-    connectOrigins: [sentryConnectOrigin(process.env)].filter((o): o is string => o !== null),
+    connectOrigins: [sentryConnectOrigin(process.env), umami].filter(
+      (o): o is string => o !== null,
+    ),
+    scriptOrigins: umami ? [umami] : [],
     upgradeInsecureRequests: process.env.NODE_ENV === "production",
   });
 };

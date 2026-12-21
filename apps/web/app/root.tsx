@@ -74,6 +74,7 @@ import {
   termsAcceptanceRedirect,
   termsGateMiddleware,
 } from "./services/terms-gate.server";
+import { appUmamiScript } from "./services/umami.server";
 import { ThemeContext } from "./ThemeContext";
 import { getAuthSession } from "./utils/auth.server";
 import type { RolloutFeatures } from "./utils/rollout";
@@ -221,6 +222,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
     // The browser's only public config channel (E20-N8): the three non-secret Sentry keys that
     // entry.client.tsx reads from `window.ENV`. Never add a token, API URL or other secret here.
     ENV: sentryPublicEnv(process.env),
+    // Counting visits (services/umami.server.ts): the tracker tag's attributes, or null when off.
+    umamiScript: appUmamiScript(args.request.url),
   };
 };
 
@@ -363,8 +366,16 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
 }
 
 export default function App() {
-  const { user, ENV, isMobileClient, notInvited, termsUpcoming, shareImage, features } =
-    useLoaderData<typeof loader>();
+  const {
+    user,
+    ENV,
+    isMobileClient,
+    notInvited,
+    termsUpcoming,
+    shareImage,
+    features,
+    umamiScript,
+  } = useLoaderData<typeof loader>();
   const location = useLocation();
   const nonce = useNonce();
   const { theme, preference, setPreference, toggleTheme } = useThemePreference();
@@ -405,6 +416,8 @@ export default function App() {
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         {/* The Pause motion choice, applied before paint so no orb starts moving (G6, R5). */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MOTION_INIT_SCRIPT }} />
+        {/* Counting visits, only when configured: Flump's own Umami, deferred (privacy 0.11). */}
+        {umamiScript ? <script defer nonce={nonce} {...Object.fromEntries(umamiScript)} /> : null}
       </head>
       <body
         className={css({
