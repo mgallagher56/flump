@@ -105,8 +105,8 @@ export const ASK_IDEAS_FORBIDDEN: ReadonlyArray<RegExp> = [
   // "A weekly fuel allowance" is an ordinary idea, so the Fuel Allowance is refused by its own name
   // in capitals, and in any case where someone claims it, gets it or is paid it.
   /\bFuel Allowance\b/,
-  /\b(get|gets|getting|claim|claims|claiming|receiv(e|es|ing)|(apply|applying|qualify|eligible) for|entitled to)( \w+)? fuel allowance\b/i,
-  /\bfuel allowance( \w+)? (paid|from the (state|government))\b/i,
+  /\b(get|gets|getting|claim|claims|claiming|receiv(e|es|ed|ing)|(apply|applying|qualify|eligible) for|entitled to)( \w+){0,3} fuel allowance\b/i,
+  /\bfuel allowance\b[^.!?]*\b(paid|state|government)\b/i,
   /\b(illness|jobseeker['\u2019]?s) benefits?\b/i,
   /\bworking family payments?\b/i,
   /\brent supplements?\b/i,
