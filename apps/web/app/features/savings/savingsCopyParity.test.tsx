@@ -35,7 +35,7 @@ import {
  * The mobile Savings screen says what web's Savings page says (E12 S12, plan 9.10e). The app keeps
  * its words in `apps/mobile/src/copy/savings.ts`; this test, run by web's suite so a web-only change
  * fails at once, pins them to web's own constants, functions and inline words. The mobile file sits
- * outside this project, so it is loaded by path (as `debtCopyParity.test.tsx`). Where a web link
+ * outside this project, so it is loaded by path (as `budgetCopyParity.test.tsx`). Where a web link
  * opens a page the app does not have, the app's words are web's with "on the website". The
  * mobile-only words are the list's sentence (the row is the edit control, as the Debt list's) and
  * the typed amount's "ballpark figure" hint, since the app has typed amounts in place of sliders.
