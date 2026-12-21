@@ -64,6 +64,13 @@ const ALLOWED_PHRASES: Array<{ phrase: RegExp; reason: string }> = [
   { phrase: /\bChild Benefit\b/g, reason: "statutory name" },
   { phrase: /\bState Pension\b/g, reason: "statutory name" },
   { phrase: /\bMarriage Allowance\b/g, reason: "statutory name" },
+  {
+    phrase:
+      /\b(Personal Independence Payment|Adult Disability Payment|Carer's Allowance|Carer Support Payment)\b/g,
+    reason: "statutory name",
+  },
+  { phrase: /\bMaking Tax Digital\b/g, reason: "HMRC scheme name" },
+  { phrase: /\b(Report Fraud|Police Scotland)\b/g, reason: "proper noun" },
   { phrase: /\bStudent Loans?\b/g, reason: "product name in the copy guide" },
   { phrase: /\bPostgraduate Loan\b/g, reason: "plan name" },
   {

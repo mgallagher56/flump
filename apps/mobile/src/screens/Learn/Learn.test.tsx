@@ -14,21 +14,26 @@ async function show(onOpenGuide = jest.fn()) {
 }
 
 describe("Learn", () => {
-  it("has web's line, then the seven guides in web's order as equal rows", async () => {
+  it("has web's line, then the twelve guides in web's order as equal rows", async () => {
     await show();
     expect(
       screen.getByText(
-        "How everyday money, debt, mortgages, savings and pensions work in the UK, in plain words.",
+        "How everyday money, renting, debt, mortgages, savings, investing, pensions and self-employment work in the UK, in plain words.",
       ),
     ).toBeOnTheScreen();
     expect(screen.getAllByRole("link").map((l) => stringProp(l, "testID"))).toEqual([
       "learn-list-money-habits",
       "learn-list-reading-your-payslip",
+      "learn-list-help-with-living-costs",
       "learn-list-costs-that-build-up",
+      "learn-list-spotting-scams",
       "learn-list-understanding-debt",
+      "learn-list-renting-a-home",
       "learn-list-understanding-mortgages",
       "learn-list-understanding-savings",
+      "learn-list-understanding-investing",
       "learn-list-understanding-pensions",
+      "learn-list-working-for-yourself",
     ]);
     expect(
       screen.getByRole("link", {
