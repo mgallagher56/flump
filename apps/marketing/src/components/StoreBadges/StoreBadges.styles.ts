@@ -3,8 +3,14 @@ import { css, cva } from "@repo/ui/styled-system/css";
 export const root = cva({
   base: { display: "grid", gap: "3" },
   variants: {
-    size: { full: {}, compact: { gap: "2", justifyItems: { base: "center", lg: "start" } } },
+    size: { full: {}, compact: { gap: "2" } },
+    /** `centre`: centred on phones, as in the home bands and the menu; `start`: under left-aligned copy. */
+    align: {
+      centre: { justifyItems: { base: "center", lg: "start" } },
+      start: { justifyItems: "start" },
+    },
   },
+  compoundVariants: [{ size: "full", align: "centre", css: { justifyItems: "stretch" } }],
 });
 
 /** The badges, then the waitlist button; wrapping under each other on a phone. */

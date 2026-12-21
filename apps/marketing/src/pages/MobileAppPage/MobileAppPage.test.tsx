@@ -17,21 +17,27 @@ const renderPage = () =>
   );
 
 describe("MobileAppPage (feature review, 9 Dec 2026)", () => {
-  it("is headed 'Flump on your phone' and says the app is for Android and iOS", async () => {
+  it("is headed 'Flump on your phone', with the fog line and the brand line beside it", async () => {
     renderPage();
     const hero = screen.getByTestId("mobile-app-hero");
     expect(
       within(hero).getByRole("heading", { level: 1, name: "Flump on your phone" }),
     ).toBeDefined();
-    expect(hero.textContent).toContain("Android and iOS");
+    // Owner, 20 Dec 2026: "Less fog, wherever you go", with "Flump: finance without the fog" near it.
+    expect(within(hero).getByText("Less fog, wherever you go.")).toBeDefined();
+    expect(within(hero).getByText("Flump: finance without the fog")).toBeDefined();
     await waitFor(() =>
       expect(document.title).toBe("Flump mobile app for Android and iOS | Flump"),
     );
   });
 
-  it("shows the store badges and Join the waitlist in the hero, and no store link", () => {
+  it("leads with Join the waitlist like the area pages, the store badges under it, and no store link", () => {
     renderPage();
+    const hero = screen.getByTestId("mobile-app-hero");
     const badges = screen.getByTestId("mobile-app-hero-badges");
+    const cta = within(hero).getByRole("link", { name: "Join the waitlist" });
+    // The call to action comes before the badges, as on the home hero.
+    expect(cta.compareDocumentPosition(badges) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const stores = within(badges).getByRole("list", { name: "App stores" });
     expect(
       within(stores)
@@ -46,14 +52,18 @@ describe("MobileAppPage (feature review, 9 Dec 2026)", () => {
     expect(hrefs.join(" ")).not.toMatch(/apple\.com|play\.google/);
   });
 
-  it("lists what the app does today, six facts, beside the app's Home screen in a phone", () => {
+  it("lists what the app does today, five facts, beside the app's Home screen in a phone", () => {
     const { container } = renderPage();
     const facts = screen.getByRole("list", { name: "What the app does" });
     expect(
       within(facts)
         .getAllByRole("listitem")
         .map((li) => li.getAttribute("data-fact")),
-    ).toEqual(["same-figures", "five-areas", "hide-amounts", "app-lock", "offline", "calculators"]);
+    ).toEqual(["same-figures", "hide-amounts", "app-lock", "offline", "calculators"]);
+    // Owner, 20 Dec 2026: kept up to date on both, offline changes sent later, calculators without signing up.
+    expect(facts.textContent).toContain("stay up to date on your phone and the website");
+    expect(facts.textContent).toContain("sent once you are back online");
+    expect(facts.textContent).not.toMatch(/five areas/);
     expect(facts.textContent).toContain("Hide amounts");
     expect(facts.textContent).toContain("App lock");
     expect(container.querySelector("[data-app-phone] [data-phone-frame] img")).not.toBeNull();

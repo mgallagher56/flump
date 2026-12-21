@@ -47,7 +47,7 @@ export const HomeMobileApp: FC = () => {
                 {MOBILE_APP.h1}
               </h2>
               <p className={mobileBody} data-arrive-item="">
-                {MOBILE_APP.lead}
+                {MOBILE_APP.homeLine}
               </p>
               <div data-arrive-item="">
                 <StoreBadges />
