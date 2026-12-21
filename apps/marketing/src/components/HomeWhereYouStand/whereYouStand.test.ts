@@ -1,7 +1,16 @@
 // @vitest-environment node
 import { breathingRoomValue, buildFinancialPicture, monthsOfCoverFor } from "@flump/finance-engine";
-import { describe, expect, it } from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { EXAMPLE_TOTALS, pictureInputFor, whereYouStand } from "./whereYouStand";
+
+// Take-home pay is for the tax year by the clock: pin it inside 2026/27.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-15T12:00:00Z"));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 const EMPTY = { salary: null, goesOut: null, cash: null, home: null, owed: null };
 

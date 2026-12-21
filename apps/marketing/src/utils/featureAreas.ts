@@ -249,7 +249,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     depth: [
       "Calculators for 0% deals, overdrafts, car finance and student loans",
       "Choose a month to have each debt paid off by",
-      "Your mortgage payment when its fixed rate ends",
+      "An estimate of your mortgage payment when its fixed rate ends",
     ],
     sample: "debt-borrowing",
     meta: {
