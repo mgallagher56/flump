@@ -35,7 +35,7 @@ export class HouseholdMember {
 
   /**
    * Whether this person lets the household compare their income for the Child Benefit charge (E34
-   * C6, AddHouseholdIncomeComparison1797980000000). Off by default (G2); goes with this row on
+   * C6, AddHouseholdIncomeComparison1797990000000). Off by default (G2); goes with this row on
    * leaving. Only which income is higher is ever told, never an amount.
    */
   @Column({ name: "shares_income_comparison", type: "boolean", default: false })

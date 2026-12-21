@@ -16,8 +16,8 @@ import { takeMigrationLock } from "../config/migration-lock";
 const COLUMN = "shares_income_comparison";
 const DOWN_REFUSAL = "household income comparison is switched on; reverting would remove it";
 
-export class AddHouseholdIncomeComparison1797980000000 implements MigrationInterface {
-  name = "AddHouseholdIncomeComparison1797980000000";
+export class AddHouseholdIncomeComparison1797990000000 implements MigrationInterface {
+  name = "AddHouseholdIncomeComparison1797990000000";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);
