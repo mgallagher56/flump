@@ -95,10 +95,10 @@ describe("<WhatIShareSection />", () => {
     expect(onIncomeComparisonChange).toHaveBeenCalledWith(false);
   });
 
-  it("says plainly that the other member could narrow the income down, and that no amounts show", () => {
+  it("says the answer is checked at most once every 30 days, what the other member could still learn, and that no amounts show", () => {
     renderSection(false);
     expect(screen.getByText(/narrow yours down/).textContent).toBe(
-      "Flump tells each of you only who has the higher income. The other member can tell whether your income is higher or lower than theirs, and could narrow yours down by changing their own saved salary. No amounts are shown.",
+      "Flump tells each of you only who has the higher income, checked at most once every 30 days. The other member can tell whether your income is higher or lower than theirs. Over many months, they could narrow yours down by changing their own saved salary. No amounts are shown.",
     );
   });
 

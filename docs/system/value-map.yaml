@@ -4669,8 +4669,13 @@ figures:
           path: apps/web/app/routes/tools.$slug.tsx,
           note: "The pay rise calculator, signed in only (loadHouseholdHigherIncome); never read signed out",
         }
+      - {
+          surface: export,
+          path: apps/backend/src/modules/privacy/account-export.service.ts,
+          note: "the household's last answer, from the person's own side and with its date, a note in each member's own export",
+        }
     verdict: not-checked
-    note: "E34 C6: each member's adjusted net income from their own saved profile only (incomeScenarioFromFacts, then the take-home core), never Budget; only you, other or equal is sent, never an amount. Read only when both members switched it on (householdIncomeComparisonSources, apps/backend/src/modules/household/household-visibility.ts); the switch holds no fact about the person's money (user-data-registry.ts, noUserFacts). coupleHicbcLiableIsViewer (uk-hicbc.ts) turns it and the session-only claimant into whether the charge is the viewer's. Not shown to AI connections."
+    note: "E34 C6: each member's adjusted net income from their own saved profile only (incomeScenarioFromFacts, then the take-home core), never Budget; only you, other or equal is sent, never an amount. The last answer is kept on the household row (households.income_comparison_higher_slot, the higher member's slot or null for equal, and income_comparison_worked_out_at) and worked out again at most once every 30 days (owner, 21 December 2026; DPIA 12B); switching off and on keeps it, and it goes with the household on leaving or erasure. Read only when both members switched it on (householdIncomeComparisonSources, apps/backend/src/modules/household/household-visibility.ts); the switch holds no fact about the person's money (user-data-registry.ts, noUserFacts). coupleHicbcLiableIsViewer (uk-hicbc.ts) turns it and the session-only claimant into whether the charge is the viewer's. Not shown to AI connections."
 
   - id: net-worth-trend
     name: Net worth trend bars (recent months)

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
-import { compareHouseholdAdjustedNetIncome } from "./household-income-comparison.js";
+import {
+  compareHouseholdAdjustedNetIncome,
+  householdIncomeComparisonTaxYear,
+} from "./household-income-comparison.js";
 import type { ProfileFacts } from "./picture/input.js";
 import {
   calculateChildBenefitAnnual,
@@ -80,6 +83,15 @@ describe("compareHouseholdAdjustedNetIncome (E34 C6)", () => {
       compareHouseholdAdjustedNetIncome(facts({ annualSalary: null }), salary(2), { now: NOW })
         .taxYear,
     ).toBe("2026/27");
+  });
+});
+
+describe("householdIncomeComparisonTaxYear (E34 C6)", () => {
+  it("names the tax year an answer was worked out in, turning on 6 April", () => {
+    // The UK tax year runs 6 April to 5 April: 5 April 2026 is the last day of 2025/26.
+    expect(householdIncomeComparisonTaxYear(new Date("2026-04-05T12:00:00Z"))).toBe("2025/26");
+    expect(householdIncomeComparisonTaxYear(new Date("2026-04-06T12:00:00Z"))).toBe("2026/27");
+    expect(householdIncomeComparisonTaxYear(NOW)).toBe("2026/27");
   });
 });
 

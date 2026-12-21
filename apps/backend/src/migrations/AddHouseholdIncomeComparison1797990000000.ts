@@ -11,9 +11,19 @@ import { takeMigrationLock } from "../config/migration-lock";
  *   (G2). It goes with the member row, so leaving or erasure (which delete the household and, by
  *   cascade, both member rows) removes it, and a later household starts with nothing shared (G8,
  *   H7).
- * A constant default makes the add metadata-only (no table rewrite).
+ * - `households.income_comparison_higher_slot smallint NULL` and
+ *   `households.income_comparison_worked_out_at timestamptz NULL`: the last answer to whose income
+ *   is higher, kept so it is worked out again at most once every 30 days (owner, 21 December 2026;
+ *   DPIA 12B). The slot (1 or 2) of the member with the higher income, NULL for equal; the time it
+ *   was worked out, NULL when it never has been. A slot, not a user id, so the household row still
+ *   holds no user id. It goes with the household on leaving or erasure, and switching the
+ *   comparison off and on again keeps it.
+ * A constant default and nullable columns make the adds metadata-only (no table rewrite).
  */
 const COLUMN = "shares_income_comparison";
+const HIGHER_SLOT = "income_comparison_higher_slot";
+const WORKED_OUT_AT = "income_comparison_worked_out_at";
+const CHECK = "CHK_households_income_comparison";
 const DOWN_REFUSAL = "household income comparison is switched on; reverting would remove it";
 
 export class AddHouseholdIncomeComparison1797990000000 implements MigrationInterface {
@@ -24,6 +34,17 @@ export class AddHouseholdIncomeComparison1797990000000 implements MigrationInter
     await queryRunner.query("SET LOCAL lock_timeout = '10s'");
     await queryRunner.query(
       `ALTER TABLE "household_members" ADD COLUMN IF NOT EXISTS "${COLUMN}" boolean NOT NULL DEFAULT false`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "households" ADD COLUMN IF NOT EXISTS "${HIGHER_SLOT}" smallint NULL`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "households" ADD COLUMN IF NOT EXISTS "${WORKED_OUT_AT}" timestamptz NULL`,
+    );
+    // A slot is 1 or 2, and only an answer that was worked out names one.
+    await queryRunner.query(`ALTER TABLE "households" DROP CONSTRAINT IF EXISTS "${CHECK}"`);
+    await queryRunner.query(
+      `ALTER TABLE "households" ADD CONSTRAINT "${CHECK}" CHECK ("${HIGHER_SLOT}" IS NULL OR ("${HIGHER_SLOT}" IN (1, 2) AND "${WORKED_OUT_AT}" IS NOT NULL))`,
     );
   }
 
@@ -56,6 +77,10 @@ export class AddHouseholdIncomeComparison1797990000000 implements MigrationInter
         throw new Error(DOWN_REFUSAL);
       }
     }
+    // The stored answer is only a copy that can be worked out again, so it goes without a check.
+    await queryRunner.query(`ALTER TABLE "households" DROP CONSTRAINT IF EXISTS "${CHECK}"`);
+    await queryRunner.query(`ALTER TABLE "households" DROP COLUMN IF EXISTS "${WORKED_OUT_AT}"`);
+    await queryRunner.query(`ALTER TABLE "households" DROP COLUMN IF EXISTS "${HIGHER_SLOT}"`);
     await queryRunner.query(`ALTER TABLE "household_members" DROP COLUMN IF EXISTS "${COLUMN}"`);
   }
 }

@@ -309,6 +309,14 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
     h.call("post", "/household/income-comparison-sharing", token, { shares });
   const childBenefitCharge = (token: string) =>
     h.call("get", "/household/child-benefit-charge", token);
+  /** Each household's stored comparison answer: the higher member's slot and when. */
+  const storedAnswer = async () => {
+    const rows: Array<{ slot: number | null; at: Date | null }> = await h.dataSource.query(
+      `SELECT income_comparison_higher_slot AS slot, income_comparison_worked_out_at AS at
+       FROM households ORDER BY created_at`,
+    );
+    return rows;
+  };
   const comparisonState = async () => {
     const rows: Array<{ user_id: string; shares_income_comparison: boolean }> =
       await h.dataSource.query(
@@ -1326,7 +1334,17 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       await shareComparison(h.tokens.a, true);
       expect((await childBenefitCharge(h.tokens.a)).text).toBe(nullBody);
       expect((await childBenefitCharge(h.tokens.b)).text).toBe(nullBody);
+      // Both on, but B has no usable saved salary: the same null body again, and nothing stored.
+      await h.dataSource.query(`UPDATE user_profiles SET annual_salary = NULL WHERE user_id = $1`, [
+        USER_B,
+      ]);
       await shareComparison(h.tokens.b, true);
+      expect((await childBenefitCharge(h.tokens.a)).text).toBe(nullBody);
+      expect(await storedAnswer()).toEqual([{ slot: null, at: null }]);
+      await h.dataSource.query(
+        `UPDATE user_profiles SET annual_salary = 70000 WHERE user_id = $1`,
+        [USER_B],
+      );
       // By hand: no pensions, so adjusted net income is the salary; 80,000 > 70,000.
       const a = await childBenefitCharge(h.tokens.a);
       const b = await childBenefitCharge(h.tokens.b);
@@ -1337,11 +1355,6 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         expect(res.text).not.toContain("80000");
         expect(res.text).not.toContain("70000");
       }
-      // A member with no usable saved salary: the same null body again.
-      await h.dataSource.query(`UPDATE user_profiles SET annual_salary = NULL WHERE user_id = $1`, [
-        USER_B,
-      ]);
-      expect((await childBenefitCharge(h.tokens.a)).text).toBe(nullBody);
       const outsider = await thirdPerson();
       const res = await childBenefitCharge(outsider.token);
       expect(res.status).toBe(404);
@@ -1368,6 +1381,60 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       expect(res.status).toBe(404);
       expect(res.body.code).toBe("household_not_found");
       ran("POST /household/income-comparison-sharing");
+    });
+
+    it("the answer is worked out at most once every 30 days, and switching off and on keeps it (DPIA 12B)", async () => {
+      await seedSalary(USER_A, 80_000);
+      await seedSalary(USER_B, 70_000);
+      await joinAandB();
+      await shareComparison(h.tokens.a, true);
+      await shareComparison(h.tokens.b, true);
+      expect((await childBenefitCharge(h.tokens.a)).body.higherIncome).toBe("you");
+      // A's own slot is 1 (the inviter), stored with the time it was worked out.
+      const [first] = await storedAnswer();
+      expect(first?.slot).toBe(1);
+      expect(first?.at).toBeInstanceOf(Date);
+      // A drops their saved salary below B's (60,000 < 70,000): within 30 days nothing changes,
+      // the salary removed from B changes nothing, and neither does switching off and on.
+      await h.dataSource.query(
+        `UPDATE user_profiles SET annual_salary = 60000 WHERE user_id = $1`,
+        [USER_A],
+      );
+      expect((await childBenefitCharge(h.tokens.a)).body.higherIncome).toBe("you");
+      expect((await childBenefitCharge(h.tokens.b)).body.higherIncome).toBe("other");
+      await shareComparison(h.tokens.a, false);
+      expect((await childBenefitCharge(h.tokens.a)).body.higherIncome).toBeNull();
+      await shareComparison(h.tokens.a, true);
+      expect((await childBenefitCharge(h.tokens.a)).body.higherIncome).toBe("you");
+      expect(await storedAnswer()).toEqual([first]);
+      // Thirty days on, it is worked out again from the saved salaries and stored.
+      await h.dataSource.query(
+        `UPDATE households SET income_comparison_worked_out_at = income_comparison_worked_out_at - interval '30 days'`,
+      );
+      expect((await childBenefitCharge(h.tokens.a)).body.higherIncome).toBe("other");
+      expect((await childBenefitCharge(h.tokens.b)).body.higherIncome).toBe("you");
+      const [second] = await storedAnswer();
+      expect(second?.slot).toBe(2);
+      expect(second?.at?.getTime()).toBeGreaterThan(first?.at?.getTime() ?? Infinity);
+    });
+
+    it("leaving clears the stored answer: a new household works it out afresh (G5, G8)", async () => {
+      await seedSalary(USER_A, 80_000);
+      await seedSalary(USER_B, 70_000);
+      await joinAandB();
+      await shareComparison(h.tokens.a, true);
+      await shareComparison(h.tokens.b, true);
+      expect((await childBenefitCharge(h.tokens.a)).body.higherIncome).toBe("you");
+      expect((await h.call("post", "/household/leave", h.tokens.b, {})).status).toBe(200);
+      expect(await storedAnswer()).toEqual([]);
+      await h.dataSource.query(
+        `UPDATE user_profiles SET annual_salary = 60000 WHERE user_id = $1`,
+        [USER_A],
+      );
+      await joinAandB();
+      await shareComparison(h.tokens.a, true);
+      await shareComparison(h.tokens.b, true);
+      expect((await childBenefitCharge(h.tokens.a)).body.higherIncome).toBe("other");
     });
 
     it("leaving removes the comparison switch; a new household starts with it off (G5, G8)", async () => {

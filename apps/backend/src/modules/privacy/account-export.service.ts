@@ -468,7 +468,10 @@ const HouseholdMemberRow = z.object({
   shares_joint_summary: z.boolean(),
   shares_retirement_estimate: z.boolean(),
   shares_income_comparison: z.boolean(),
+  slot: z.number(),
   retirement_target_yearly_gbp: z.string().nullable(),
+  income_comparison_higher_slot: z.number().nullable(),
+  income_comparison_worked_out_at: z.date().nullable(),
 });
 const POUNDS = new Intl.NumberFormat("en-GB", {
   style: "currency",
@@ -575,9 +578,11 @@ function exportRow(table: UserDataTable, row: ExportRow): ExportRow {
 /**
  * The household tables (E34 C3, C4 and C6, USER_LINKED_TABLES) as notes: whether the person is in a
  * household, since when, their own sharing choices (the joint summary, their retirement estimate,
- * the income comparison for the Child Benefit charge, and the ids of their own accounts they share), the household's retirement target (the household's
- * own figure, set by either member, with no word of who set it) and when their open invitation link
- * stops working. Never the other person's
+ * the income comparison for the Child Benefit charge, and the ids of their own accounts they
+ * share), the household's retirement target (the household's own figure, set by either member, with
+ * no word of who set it), the household's last answer to whose income is higher, from the person's
+ * own side and with its date (an answer they could read when it was worked out), and when their
+ * open invitation link stops working. Never the other person's
  * id, name or items: only rows whose user_id is the person's own are read. Nothing is written for a
  * person with no row. Only the columns the registry lists for export are read.
  */
@@ -588,7 +593,8 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
     HouseholdMemberRow,
     await manager.query(
       `SELECT m."joined_at", m."shares_joint_summary", m."shares_retirement_estimate",
-              m."shares_income_comparison", h."retirement_target_yearly_gbp"
+              m."shares_income_comparison", m."slot", h."retirement_target_yearly_gbp",
+              h."income_comparison_higher_slot", h."income_comparison_worked_out_at"
        FROM "household_members" m
        JOIN "households" h ON h."id" = m."household_id"
        WHERE m."user_id" = $1`,
@@ -607,6 +613,17 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
         ? "Household Child Benefit charge: you let your household compare your income with the other member's."
         : "Household Child Benefit charge: you do not let your household compare your income.",
     );
+    if (m.income_comparison_worked_out_at !== null) {
+      const on = day(m.income_comparison_worked_out_at);
+      const higher = m.income_comparison_higher_slot;
+      notes.push(
+        higher === null
+          ? `Household Child Benefit charge answer: on ${on} Flump worked out that your incomes were equal.`
+          : higher === m.slot
+            ? `Household Child Benefit charge answer: on ${on} Flump worked out that your income was the higher one.`
+            : `Household Child Benefit charge answer: on ${on} Flump worked out that the other member's income was the higher one.`,
+      );
+    }
     if (m.retirement_target_yearly_gbp !== null) {
       notes.push(
         `Household retirement target: your household's yearly retirement income target is ${POUNDS.format(Number(m.retirement_target_yearly_gbp))}.`,

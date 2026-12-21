@@ -432,9 +432,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     // E34 C3: in a household with a partner of their own (never the other seeded user), sharing
     // their joint accounts, and holding an open invitation link.
     const partner = partnerOf(label);
-    // E34 C6: sharing their retirement estimate, with a household target of 41,250.50.
+    // E34 C6: sharing their retirement estimate, with a household target of 41,250.50, and the
+    // household's last Child Benefit answer: the partner's income (slot 2) was the higher one.
     const [household] = await m.query(
-      `INSERT INTO households (retirement_target_yearly_gbp) VALUES (41250.50) RETURNING id`,
+      `INSERT INTO households
+         (retirement_target_yearly_gbp, income_comparison_higher_slot, income_comparison_worked_out_at)
+       VALUES (41250.50, 2, '2026-11-03T10:00:00Z') RETURNING id`,
     );
     await m.query(
       `INSERT INTO household_members
@@ -1253,6 +1256,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     );
     expect(doc.notes).toContain(
       "Household Child Benefit charge: you let your household compare your income with the other member's.",
+    );
+    // From the person's own side (slot 1), with its date; never the partner's id or an income.
+    expect(doc.notes).toContain(
+      "Household Child Benefit charge answer: on 2026-11-03 Flump worked out that the other member's income was the higher one.",
     );
     expect(doc.notes).toContain(
       "Household retirement target: your household's yearly retirement income target is £41,250.50.",

@@ -193,6 +193,7 @@ flowchart LR
   f_student_loan_plan ==> g_household_income_comparison
   g_household_income_comparison -.-> s_household_child_benefit
   g_household_income_comparison -.-> s_public_tools
+  g_household_income_comparison -.-> s_export
   g_pay_page{{"Pay page (take-home breakdown and pay rise what-if)"}}
   f_salary ==> g_pay_page
   f_typed_take_home ==> g_pay_page

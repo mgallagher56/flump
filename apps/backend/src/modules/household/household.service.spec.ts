@@ -7,6 +7,7 @@ import { profileFactsFromProfile } from "@flump/finance-engine";
 import { computeRetirementPlan, retirementArgsFromRows } from "@flump/finance-engine/retirement";
 import type { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { z } from "zod";
 import { describeException } from "../../contract/api-exception.filter";
 import type { AccountDeletionService } from "../privacy/account-deletion.service";
 import { loadIncomeComparisonFacts } from "./household-income-comparison-rows";
@@ -754,25 +755,91 @@ const salaryFacts = (annualSalary: number | null) =>
     studentLoanPlans: [],
   });
 
-/** The sources query answers with both members and their switches; everything else with none. */
-const members =
-  (mine: boolean | null, theirs: boolean | null): Handler =>
-  (sql) => {
+/** The stored-answer write's parameters: a slot (or null for equal) and a time, never null. */
+const StoredWrite = z.object({ slot: z.number().nullable(), at: z.date() });
+
+/** The household row's stored answer: the higher member's slot and when it was worked out. */
+interface StoredAnswer {
+  slot: number | null;
+  at: Date | null;
+}
+
+/**
+ * A household as the database holds it: each member's switch (null for no such member) and the
+ * stored answer. The viewer is slot 1 and the other member slot 2. The stored-answer read, its
+ * write and the switch write change `state`; the sources query answers with both members.
+ */
+const householdState = (mine: boolean | null, theirs: boolean | null, stored?: StoredAnswer) => ({
+  mine,
+  theirs,
+  stored: stored ?? { slot: null, at: null },
+});
+type HouseholdState = ReturnType<typeof householdState>;
+
+const householdOf =
+  (state: HouseholdState): Handler =>
+  (sql, params) => {
+    if (sql.includes("FOR NO KEY UPDATE OF h")) {
+      return state.mine === null
+        ? []
+        : [
+            {
+              id: HOUSEHOLD,
+              income_comparison_higher_slot: state.stored.slot,
+              income_comparison_worked_out_at: state.stored.at,
+            },
+          ];
+    }
+    if (sql.includes(`UPDATE "households"`)) {
+      expect(params[0]).toBe(HOUSEHOLD);
+      state.stored = StoredWrite.parse({ slot: params[1], at: params[2] });
+      return [];
+    }
+    if (sql.includes(`UPDATE "household_members" SET "shares_income_comparison"`)) {
+      const shares = z.boolean().parse(params[1]);
+      if (params[0] === VIEWER) {
+        state.mine = shares;
+      } else {
+        state.theirs = shares;
+      }
+      return [{ shares_income_comparison: shares }];
+    }
     if (!sql.includes(`"shares_income_comparison"`) || sql.includes("UPDATE")) {
       return [];
     }
     return [
-      ...(mine === null
+      ...(state.mine === null
         ? []
-        : [{ household_id: HOUSEHOLD, user_id: VIEWER, shares_income_comparison: mine }]),
-      ...(theirs === null
+        : [
+            {
+              household_id: HOUSEHOLD,
+              user_id: VIEWER,
+              slot: 1,
+              shares_income_comparison: state.mine,
+            },
+          ]),
+      ...(state.theirs === null
         ? []
-        : [{ household_id: HOUSEHOLD, user_id: OTHER, shares_income_comparison: theirs }]),
+        : [
+            {
+              household_id: HOUSEHOLD,
+              user_id: OTHER,
+              slot: 2,
+              shares_income_comparison: state.theirs,
+            },
+          ]),
     ];
   };
 
+/** A household with these switches and nothing stored yet. */
+const members = (mine: boolean | null, theirs: boolean | null): Handler =>
+  householdOf(householdState(mine, theirs));
+
 /** 21 December 2026, inside the 2026/27 tax year. */
 const CB_NOW = new Date("2026-12-21T12:00:00Z");
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** `days` (and `ms`) after CB_NOW. */
+const later = (days: number, ms = 0) => new Date(CB_NOW.getTime() + days * DAY_MS + ms);
 
 /** The Child Benefit answer's body as sent, for comparing bodies byte for byte. */
 const chargeBody = async (handler: Handler) =>
@@ -936,6 +1003,121 @@ describe("HouseholdService the Child Benefit charge for two (E34 C6)", () => {
         await chargeBody(members(true, null)),
       ];
       expect(new Set(bodies)).toEqual(new Set(['{"higherIncome":null,"taxYear":"2026/27"}']));
+    });
+  });
+
+  describe("childBenefitCharge, worked out at most once every 30 days (DPIA 12B)", () => {
+    it("stores each answer as the higher member's slot, null for equal, with the time", async () => {
+      for (const [mine, theirs, slot] of [
+        [80_000, 70_000, 1],
+        [70_000, 80_000, 2],
+        [70_000, 70_000, null],
+      ] as const) {
+        salaries(mine, theirs);
+        const state = householdState(true, true);
+        await serviceWith(householdOf(state)).service.childBenefitCharge(VIEWER, CB_NOW);
+        expect(state.stored).toEqual({ slot, at: CB_NOW });
+      }
+    });
+
+    it("holds the household row before the member rows, as leaving does", async () => {
+      salaries(80_000, 70_000);
+      const { service, query } = serviceWith(members(true, true));
+      await service.childBenefitCharge(VIEWER, CB_NOW);
+      const sqls = sqlOf(query);
+      expect(sqls[0]).toContain("FOR NO KEY UPDATE OF h");
+      expect(query.mock.calls[0]?.[1]).toEqual([VIEWER]);
+      expect(sqls[1]).toContain("FOR SHARE OF m");
+    });
+
+    it("within 30 days a changed salary does not change the answer; from 30 days it does", async () => {
+      const state = householdState(true, true);
+      const { service } = serviceWith(householdOf(state));
+      salaries(80_000, 70_000);
+      expect((await service.childBenefitCharge(VIEWER, CB_NOW)).higherIncome).toBe("you");
+      // The viewer drops their saved salary below the other's: 60,000 < 70,000.
+      salaries(60_000, 70_000);
+      vi.mocked(loadIncomeComparisonFacts).mockClear();
+      // 30 days less one millisecond: still the stored answer, and no profile is read.
+      expect(await service.childBenefitCharge(VIEWER, later(30, -1))).toEqual({
+        higherIncome: "you",
+        taxYear: "2026/27",
+      });
+      expect(loadIncomeComparisonFacts).not.toHaveBeenCalled();
+      expect(state.stored).toEqual({ slot: 1, at: CB_NOW });
+      // 30 days to the millisecond: worked out again from the saved salaries, and stored.
+      expect((await service.childBenefitCharge(VIEWER, later(30))).higherIncome).toBe("other");
+      expect(state.stored).toEqual({ slot: 2, at: later(30) });
+    });
+
+    it("gives the stored answer from each member's side", async () => {
+      salaries(80_000, 70_000);
+      // Slot 2 (the other member) is higher, stored a day ago.
+      const state = householdState(true, true, { slot: 2, at: later(-1) });
+      const { service } = serviceWith(householdOf(state));
+      expect((await service.childBenefitCharge(VIEWER, CB_NOW)).higherIncome).toBe("other");
+      state.stored = { slot: 1, at: later(-1) };
+      expect((await service.childBenefitCharge(VIEWER, CB_NOW)).higherIncome).toBe("you");
+      state.stored = { slot: null, at: later(-1) };
+      expect((await service.childBenefitCharge(VIEWER, CB_NOW)).higherIncome).toBe("equal");
+      expect(loadIncomeComparisonFacts).not.toHaveBeenCalled();
+    });
+
+    it("a stored answer keeps the tax year it was worked out in", async () => {
+      salaries(80_000, 70_000);
+      // Worked out on 1 April 2026 (2025/26), read on 20 April 2026 (2026/27), 19 days later.
+      const at = new Date("2026-04-01T12:00:00Z");
+      const state = householdState(true, true, { slot: 1, at });
+      const { service } = serviceWith(householdOf(state));
+      expect(await service.childBenefitCharge(VIEWER, new Date("2026-04-20T12:00:00Z"))).toEqual({
+        higherIncome: "you",
+        taxYear: "2025/26",
+      });
+    });
+
+    it("switching off and on again keeps the stored answer", async () => {
+      const state = householdState(true, true);
+      const { service } = serviceWith(householdOf(state));
+      salaries(80_000, 70_000);
+      await service.childBenefitCharge(VIEWER, CB_NOW);
+      salaries(60_000, 70_000);
+      for (const who of [VIEWER, OTHER]) {
+        await service.updateIncomeComparisonSharing(who, false);
+        expect(await service.childBenefitCharge(VIEWER, later(1))).toEqual({
+          higherIncome: null,
+          taxYear: "2026/27",
+        });
+        await service.updateIncomeComparisonSharing(who, true);
+        expect((await service.childBenefitCharge(VIEWER, later(2))).higherIncome).toBe("you");
+      }
+      expect(state.stored).toEqual({ slot: 1, at: CB_NOW });
+    });
+
+    it("a null answer (a missing salary) stores nothing, fresh or after an old answer", async () => {
+      for (const stored of [
+        { slot: null, at: null },
+        { slot: 2, at: later(-31) },
+      ]) {
+        salaries(null, 70_000);
+        const state = householdState(true, true, stored);
+        const { service, query } = serviceWith(householdOf(state));
+        expect(await service.childBenefitCharge(VIEWER, CB_NOW)).toEqual({
+          higherIncome: null,
+          taxYear: "2026/27",
+        });
+        expect(state.stored).toEqual(stored);
+        expect(sqlOf(query).some((sql) => sql.includes(`UPDATE "households"`))).toBe(false);
+      }
+    });
+
+    it("with either switch off: null even with a fresh stored answer, and nothing written", async () => {
+      const state = householdState(true, false, { slot: 1, at: later(-1) });
+      const { service, query } = serviceWith(householdOf(state));
+      expect(await service.childBenefitCharge(VIEWER, CB_NOW)).toEqual({
+        higherIncome: null,
+        taxYear: "2026/27",
+      });
+      expect(sqlOf(query).some((sql) => /^\s*UPDATE/.test(sql))).toBe(false);
     });
   });
 });
