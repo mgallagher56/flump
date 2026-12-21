@@ -38,8 +38,11 @@ export function isCountryCode(value: unknown): value is CountryCode {
  * The areas closed to anyone whose country does not use UK rules, whatever their rollout state.
  * - Built on UK rules for good: selfAssessment, pension, retirement, mortgageEstimates,
  *   calculators, and bankSync (its providers are UK ones).
- * - Closed until their own step of the plan lands: plus (prices and VAT for each country, step 8)
- *   and ask (advice wording for each country, step 6). Take them out of this list then.
+ * - Closed until its own step of the plan lands: ask (advice wording for each country, step 6).
+ *   Take it out of this list then.
+ * `plus` is never listed: a closed `plus` area means the free limits are not enforced
+ * (PlanService), so closing it would lift the paywall rather than close Flump Plus. Prices and VAT
+ * for a country (step 8) must exist before that country opens.
  * Money guides have no rollout area; they are signed-out pages for the UK.
  */
 export const UK_ONLY_FEATURES: ReadonlyArray<FeatureKey> = [
@@ -49,7 +52,6 @@ export const UK_ONLY_FEATURES: ReadonlyArray<FeatureKey> = [
   "retirement",
   "selfAssessment",
   "bankSync",
-  "plus",
   "ask",
 ];
 
