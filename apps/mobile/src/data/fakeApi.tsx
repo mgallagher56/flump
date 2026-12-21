@@ -12,6 +12,8 @@ import {
   CreateFeedbackRequest,
   CreateInvoiceRequest,
   CreateMcpTokenRequest,
+  ApproveMcpConnectionRequest,
+  UpdateMcpConnectionRequest,
   UpdateAiDataAccessRequest,
   CreateMortgageWithPropertyRequest,
   DeleteHomePairRequest,
@@ -53,7 +55,11 @@ interface FakeCall {
   /** Present only when the call named its own `Idempotency-Key` (S8's account adds). */
   idempotencyKey?: string;
   /** Present only when the call sent raw bytes (a receipt upload): their type and headers. */
-  upload?: { contentType: string; headers?: Record<string, string>; bytes: unknown };
+  upload?: {
+    contentType: string;
+    headers?: Record<string, string>;
+    bytes: unknown;
+  };
 }
 
 /** A route answers with a body, or throws (use `fail`). Keyed "GET /accounts". */
@@ -105,6 +111,8 @@ const REQUEST_SCHEMAS: Readonly<Record<string, { safeParse(u: unknown): { succes
   "POST /invoices/:id/restore-draft": RestoreInvoiceToDraftRequest,
   "POST /invoices/:id/sync-to-tax": SyncInvoiceToTaxRequest,
   "POST /mcp-tokens": CreateMcpTokenRequest,
+  "POST /mcp-connections/:id/approve": ApproveMcpConnectionRequest,
+  "PATCH /mcp-connections/:id": UpdateMcpConnectionRequest,
   "PUT /ai-data-access": UpdateAiDataAccessRequest,
   "POST /feedback": CreateFeedbackRequest,
   "POST /accounts/:id/goals": AccountGoalRequest,
@@ -161,7 +169,11 @@ export function fakeApi(routes: Record<string, FakeRoute>) {
         allowEmpty?: boolean;
         ifMatch?: string;
         idempotencyKey?: string | false;
-        upload?: { contentType: string; headers?: Record<string, string>; bytes: unknown };
+        upload?: {
+          contentType: string;
+          headers?: Record<string, string>;
+          bytes: unknown;
+        };
       },
     ) => {
       const method = options.method ?? "GET";
@@ -170,7 +182,9 @@ export function fakeApi(routes: Record<string, FakeRoute>) {
         path,
         body: options.body,
         ...(options.ifMatch && { ifMatch: options.ifMatch }),
-        ...(options.idempotencyKey && { idempotencyKey: options.idempotencyKey }),
+        ...(options.idempotencyKey && {
+          idempotencyKey: options.idempotencyKey,
+        }),
         ...(options.upload && { upload: options.upload }),
       });
       const schema = REQUEST_SCHEMAS[routeShape(method, path)];
@@ -204,7 +218,10 @@ export function fakeApi(routes: Record<string, FakeRoute>) {
   const requestPage = jest.fn(
     async <T,>(
       path: string,
-      options: { schema: { parse(u: unknown): T }; query?: { cursor?: string } },
+      options: {
+        schema: { parse(u: unknown): T };
+        query?: { cursor?: string };
+      },
     ): Promise<{ data: T; nextCursor: string | null }> => {
       calls.push({ method: "GET", path, body: options.query });
       const route = routes[`GET ${path}`];
@@ -214,13 +231,20 @@ export function fakeApi(routes: Record<string, FakeRoute>) {
       const answer = await route(options.query);
       const page = isFakePage(answer) ? answer : { data: answer, nextCursor: null };
       try {
-        return { data: options.schema.parse(page.data), nextCursor: page.nextCursor };
+        return {
+          data: options.schema.parse(page.data),
+          nextCursor: page.nextCursor,
+        };
       } catch {
         fail("bad-response", 200);
       }
     },
   );
-  const client = { request, requestPage, getClientPolicy: jest.fn() } as unknown as ApiClient;
+  const client = {
+    request,
+    requestPage,
+    getClientPolicy: jest.fn(),
+  } as unknown as ApiClient;
   return { client, calls, request, requestPage };
 }
 
