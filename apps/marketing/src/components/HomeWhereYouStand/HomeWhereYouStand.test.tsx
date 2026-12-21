@@ -41,8 +41,10 @@ function playFor(ms: number) {
 
 beforeEach(() => {
   vi.useFakeTimers({
-    toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"],
+    toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "Date"],
   });
+  // Take-home pay is for the tax year by the clock: pin it inside 2026/27.
+  vi.setSystemTime(new Date("2026-11-15T12:00:00Z"));
 });
 
 afterEach(() => {
