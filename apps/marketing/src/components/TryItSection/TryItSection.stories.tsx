@@ -23,8 +23,8 @@ type Story = StoryObj<typeof TryItSection>;
 /** Debt payoff shows first; the toggle swaps in the mortgage calculator, one at a time. */
 const assertDebt: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
-  const debtTab = canvas.getByRole("tab", { name: "Debt payoff" });
-  await expect(debtTab).toHaveAttribute("aria-selected", "true");
+  const debtTab = canvas.getByRole("radio", { name: "Debt payoff" });
+  await expect(debtTab).toBeChecked();
   await expect(canvas.getByRole("heading", { name: "Two ways to pay off debts" })).toBeVisible();
   await expect(canvas.getAllByRole("listitem")).toHaveLength(2);
   await expect(canvas.queryByText(/^In the app,/)).not.toBeInTheDocument();
@@ -32,7 +32,7 @@ const assertDebt: Story["play"] = async ({ canvasElement }) => {
   await userEvent.click(toggle);
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
 
-  await userEvent.click(canvas.getByRole("tab", { name: "ISA or overpay mortgage" }));
+  await userEvent.click(canvas.getByRole("radio", { name: "ISA or overpay mortgage" }));
   await expect(
     canvas.getByRole("heading", { name: "Stocks and Shares ISA or overpay mortgage" }),
   ).toBeVisible();
