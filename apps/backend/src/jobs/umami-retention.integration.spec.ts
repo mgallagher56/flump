@@ -1,5 +1,7 @@
 import type { QueryRunner } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
+import { z } from "zod";
+import { parseRows } from "../common/parse-rows";
 import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
 import { must } from "../testing/must";
@@ -26,28 +28,31 @@ const AT_CUTOFF = "2024-11-21T03:15:00Z";
 const PAST_CUTOFF = "2024-11-21T03:14:59Z";
 const RECENT = "2026-12-20T10:00:00Z";
 
+const IdRow = z.object({ id: z.string() });
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+/** One connection to the test database through the job's own data source. */
+async function connectTo() {
+  const url = must(process.env.TEST_DATABASE_URL, "TEST_DATABASE_URL");
+  const ds = umamiDataSource(
+    must(
+      umamiDbConnectionFromEnv({
+        NODE_ENV: "test",
+        UMAMI_DATABASE_URL: url,
+        UMAMI_DB_SSL: "false",
+      }),
+      "connection",
+    ),
+  );
+  await ds.initialize();
+  const runner = ds.createQueryRunner();
+  await runner.connect();
+  return { ds, runner };
+}
 
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "Umami retention (real Postgres)",
   () => {
-    const connectTo = async () => {
-      const url = must(process.env.TEST_DATABASE_URL, "TEST_DATABASE_URL");
-      const ds = umamiDataSource(
-        must(
-          umamiDbConnectionFromEnv({
-            NODE_ENV: "test",
-            UMAMI_DATABASE_URL: url,
-            UMAMI_DB_SSL: "false",
-          }),
-          "connection",
-        ),
-      );
-      await ds.initialize();
-      const runner = ds.createQueryRunner();
-      await runner.connect();
-      return { ds, runner };
-    };
     let conn: Awaited<ReturnType<typeof connectTo>>;
     let db: QueryRunner;
 
@@ -130,10 +135,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     const ids = async (table: string, column: string) =>
-      (
-        (await db.query(`SELECT ${column} AS id FROM "${table}" ORDER BY 1`)) as Array<{
-          id: string;
-        }>
+      parseRows(
+        "test.ids",
+        IdRow,
+        await db.query(`SELECT ${column}::text AS id FROM "${table}" ORDER BY 1`),
       ).map((r) => r.id);
 
     it("deletes rows older than 25 months, keeps the rest, and keeps a visitor record while its rows remain", async () => {

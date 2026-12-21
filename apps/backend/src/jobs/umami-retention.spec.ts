@@ -15,7 +15,7 @@ function fakeDb(tables: Array<string>, options: { locked?: boolean; n?: number }
   const queries: Array<string> = [];
   const db = {
     queries,
-    query: vi.fn(async (sql: string): Promise<unknown> => {
+    query: vi.fn(async (sql: string): Promise<Array<object>> => {
       queries.push(sql);
       if (sql.includes("pg_try_advisory_lock")) {
         return [{ locked: options.locked ?? true }];
