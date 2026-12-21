@@ -1,3 +1,4 @@
+import { SUMMARY } from "@flump/copy/savings";
 import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -102,7 +103,6 @@ vi.mock("recharts", async () => {
 });
 
 import { withFullStop } from "@flump/finance-engine";
-import { INTEREST_LABEL } from "~/features/savings/components/SavingsSummaryCards/SavingsSummaryCards";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import SavingsContainer from "./SavingsContainer";
 
@@ -233,9 +233,9 @@ describe("SavingsContainer", () => {
     expect(screen.getByText("Saved each month").closest("[data-density]")?.textContent).toContain(
       "£100",
     );
-    expect(screen.getByText(INTEREST_LABEL).closest("[data-density]")?.textContent).toContain(
-      "£277",
-    );
+    expect(
+      screen.getByText(SUMMARY.interestEarned).closest("[data-density]")?.textContent,
+    ).toContain("£277");
   });
 
   it("shows only the header and one empty state with no accounts", () => {

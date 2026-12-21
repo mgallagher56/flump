@@ -1,9 +1,12 @@
 import {
-  formatSavingsDuration as formatDuration,
-  formatSavingsYears as formatYears,
-  selectSavingsForecast,
-  TODAYS_MONEY_INFLATION,
-} from "@flump/finance-engine";
+  estimatedBalanceIn,
+  FORECAST,
+  forecastChartSummary,
+  forecastOutcomeText as projectionOutcomeText,
+  goalSentence,
+  inYears,
+} from "@flump/copy/savings";
+import { selectSavingsForecast } from "@flump/finance-engine";
 import type { SavingsForecastValues as EngineForecastValues } from "@flump/finance-engine";
 import { moneyFormat } from "@flump/format";
 import {
@@ -75,9 +78,6 @@ export type SavingsForecastValues = {
 const TODAYS_MONEY_INFO_ID = "forecast-todays-money-info";
 const GOAL_INFO_ID = "forecast-goal-info";
 
-export const FORECAST_PROMPT =
-  "Add a monthly amount or an interest rate to see how your savings could grow.";
-
 export interface SavingsForecastProps {
   values: SavingsForecastValues;
   onChange: <K extends keyof SavingsForecastValues>(
@@ -119,11 +119,7 @@ export function forecastOutcomeText(
   values: SavingsForecastValues,
   startingBalance: number,
 ): string {
-  const result = runForecast(values, startingBalance).projection;
-  if (result.flat) {
-    return FORECAST_PROMPT;
-  }
-  return `${formatEstimate(result.final)} in ${formatYears(values.years)}`;
+  return projectionOutcomeText(runForecast(values, startingBalance).projection, values.years);
 }
 
 /** The year-by-year balances, in year order until a header sorts them. A schedule: no filter. */
@@ -138,7 +134,7 @@ const BalanceByYearTable: FC<{ rows: ReadonlyArray<{ label: string; balance: num
     },
   });
   return (
-    <Table caption="Estimated savings balance by year">
+    <Table caption={FORECAST.tableCaption}>
       <THead>
         <tr>
           <Th {...getSortProps("year")}>Year</Th>
@@ -187,24 +183,17 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
   );
   const yAxis = useMemo(() => nearDataAxis(chartData.map((d) => d.balance)), [chartData]);
   const last = chartData.at(-1);
-  const endLabel = `In ${formatYears(values.years)}`;
+  const endLabel = inYears(values.years);
 
   const goalResult = forecast.goal;
-  const goalText =
-    goalResult === null
-      ? null
-      : goalResult.status === "reached"
-        ? "Your starting amount is already above your goal."
-        : goalResult.status === "months"
-          ? `Estimated time to reach your goal: ${formatDuration(goalResult.months)}`
-          : `This estimate does not reach your goal within ${formatYears(forecast.goalSearchYears)}.`;
+  const goalText = goalSentence(goalResult, forecast.goalSearchYears);
 
   const controls = (
     <div className={forecastControls()}>
       <SliderField
         format="currency"
         bands={SAVINGS_MONTHLY_BANDS}
-        label="Monthly amount"
+        label={FORECAST.monthly}
         max={SAVINGS_MONTHLY_MAX}
         min={0}
         value={values.monthly}
@@ -215,7 +204,7 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
         format="percent"
         // Whole rates read "4%", others keep one decimal place: "4.5%".
         fractionDigits={values.rate !== null && Number.isInteger(values.rate) ? 0 : 1}
-        label="Rate (AER)"
+        label={FORECAST.rate}
         max={10}
         min={0}
         step={0.1}
@@ -224,15 +213,15 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
         onClear={() => onChange("rate", null)}
       />
       <SliderField
-        label="Years ahead"
+        label={FORECAST.years}
         max={40}
         min={1}
         step={1}
-        unitSuffix=" years"
+        unitSuffix={` ${FORECAST.yearsSuffix}`}
         value={values.years}
         onChange={(value) => onChange("years", value)}
       />
-      <CollapsibleDrawer title="Goal and inflation options" variant="quiet">
+      <CollapsibleDrawer title={FORECAST.options} variant="quiet">
         <div className={moreOptions()}>
           <div className={checkboxRow}>
             <Checkbox
@@ -240,18 +229,18 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
               checked={values.todaysMoney}
               data-testid="forecast-todays-money"
               id="forecast-todays-money"
-              label="Show in today's money"
+              label={FORECAST.todaysMoney}
               onChange={(e) => onChange("todaysMoney", e.target.checked)}
             />
-            <InfoTip descriptionId={TODAYS_MONEY_INFO_ID} term="Today's money">
-              {`Allows for ${TODAYS_MONEY_INFLATION}% a year inflation, as the retirement plan does.`}
+            <InfoTip descriptionId={TODAYS_MONEY_INFO_ID} term={FORECAST.todaysMoneyTerm}>
+              {FORECAST.todaysMoneyInfo}
             </InfoTip>
           </div>
           <FormField
-            label="Your own goal"
+            label={FORECAST.goal}
             labelAddon={
-              <InfoTip descriptionId={GOAL_INFO_ID} term="Your own goal">
-                See how long it could take to reach an amount.
+              <InfoTip descriptionId={GOAL_INFO_ID} term={FORECAST.goal}>
+                {FORECAST.goalInfo}
               </InfoTip>
             }
           >
@@ -278,7 +267,7 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
           explain={FORECAST_OUTCOME_EXPLAIN}
           figure={formatEstimate(result.final)}
           id="savings-forecast-outcome"
-          label={`Estimated balance in ${formatYears(values.years)}`}
+          label={estimatedBalanceIn(values.years)}
           note={
             goalText ? (
               <span data-testid="savings-forecast-goal" id="savings-forecast-goal">
@@ -298,27 +287,23 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
               id="savings-forecast-split"
             >
               <div className={outcomeSupportItem()}>
-                <dt>You pay in</dt>
+                <dt>{FORECAST.paidIn}</dt>
                 <dd>{money(result.paidIn)}</dd>
               </div>
               <div className={outcomeSupportItem()}>
-                <dt>Interest</dt>
+                <dt>{FORECAST.interest}</dt>
                 <dd>{formatEstimate(result.interest)}</dd>
               </div>
             </dl>
             <BalanceByYearTable rows={chartData} />
           </>
         }
-        notEnoughDataText={FORECAST_PROMPT}
+        notEnoughDataText={FORECAST.prompt}
         pointCount={result.flat ? 0 : chartData.length}
-        summary={
-          result.flat
-            ? "In this estimate your balance stays the same."
-            : `Estimated balance each year${values.todaysMoney ? " in today's money" : ""}, with interest added monthly.`
-        }
+        summary={result.flat ? FORECAST.flatSummary : forecastChartSummary(values.todaysMoney)}
         // The outcome above names what the chart shows, so the title is for screen readers.
         hideTitle
-        title="Estimated savings balance"
+        title={FORECAST.chartTitle}
       >
         <div className={chartWrap()}>
           <ResponsiveContainer height="100%" width="100%">

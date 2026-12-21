@@ -1,13 +1,16 @@
 import {
-  estimateRecordedReturn,
-  INVESTMENT_RISK_NOTICE,
-  MAX_PLAUSIBLE_MONTHLY_RETURN,
-  MIN_RECORDED_RETURN_MONTHS,
-} from "@flump/finance-engine";
-import type { RecordedBalance, RecordedReturnResult } from "@flump/finance-engine";
+  assumedReturnLine,
+  assumesPaidIn,
+  formatReturn,
+  overallLabel,
+  RETURNS,
+  unreliableSentence,
+  yearLabel,
+} from "@flump/copy/savings";
+import { estimateRecordedReturn, INVESTMENT_RISK_NOTICE } from "@flump/finance-engine";
+import type { RecordedBalance } from "@flump/finance-engine";
 import { useMemo } from "react";
 import type { FC } from "react";
-import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import {
   recordedReturnAssumption,
   recordedReturnFigure,
@@ -30,65 +33,12 @@ interface RecordedReturnProps {
    * below the recorded block, outside it, never in a row beside the recorded figures.
    */
   assumedAnnualReturn?: number | null;
-  /** Heading text; defaults to `RECORDED_RETURN_HEADING`. */
+  /** Heading text; defaults to `RETURNS.heading`. */
   heading?: string;
   /** Unique per page: used for the heading id. */
   id: string;
   headingLevel?: "h2" | "h3" | "h4";
 }
-
-export const RECORDED_RETURN_HEADING = "Estimated return from your recorded balances";
-
-const percentOneDp = new Intl.NumberFormat("en-GB", {
-  style: "percent",
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
-/** A fraction as a percentage to 1 decimal place: 0.0412 -> "4.1%", -0.05 -> "-5.0%". */
-export const formatReturn = (fraction: number): string => {
-  const rounded = Math.round(fraction * 1000) / 1000;
-  // No "-0.0%" for a tiny fall that rounds to nothing.
-  return percentOneDp.format(rounded === 0 ? 0 : rounded);
-};
-
-/** The user's typed rate, shown as typed to at most 2 decimal places: 5 -> "5%". */
-const formatTypedRate = (percent: number): string =>
-  `${new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }).format(percent)}%`;
-
-/** "2025", or "2024 (5 months)" for a year with fewer than 12 months measured. */
-export const yearLabel = (year: number, months: number): string =>
-  months >= 12 ? String(year) : `${year} (${months} ${months === 1 ? "month" : "months"})`;
-
-const monthYear = new Intl.DateTimeFormat("en-GB", {
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-/** "March 2026" for year 2026, month 3. */
-const monthYearLabel = (m: { year: number; month: number }): string =>
-  monthYear.format(new Date(Date.UTC(m.year, m.month - 1, 1)));
-
-const UNRELIABLE_LEAD = "Not enough reliable history.";
-
-/** Why the recorded balances give no figure, in plain words: a fact and what to check. */
-const unreliableReason = (
-  result: Extract<RecordedReturnResult, { status: "unreliable" }>,
-  formatMoney: (n: number) => string,
-): string => {
-  if (result.reason === "contribution-not-reflected") {
-    return `The balances recorded do not show the ${formatMoney(result.monthlyContribution)} paid in each month. Check the monthly contribution on this account.`;
-  }
-  const bound = Math.round(MAX_PLAUSIBLE_MONTHLY_RETURN * 100);
-  const span = result.month
-    ? ` between ${monthYearLabel(result.month.from)} and ${monthYearLabel(result.month.to)}`
-    : "";
-  return `The balance changes by more than ${bound}% in one month${span}. Check the balances recorded for those months.`;
-};
-
-export const overallLabel = (months: number, annualised: boolean): string =>
-  annualised ? "Overall, a year on average" : `Overall, over ${months} months`;
 
 /**
  * The return an investment account made, estimated from its recorded monthly balances (owner item
@@ -103,11 +53,10 @@ const RecordedReturn: FC<RecordedReturnProps> = ({
   balances,
   monthlyContribution,
   assumedAnnualReturn,
-  heading = RECORDED_RETURN_HEADING,
+  heading = RETURNS.heading,
   id,
   headingLevel = "h3",
 }) => {
-  const { formatCurrency } = useFormatCurrency();
   const result = useMemo(
     () => estimateRecordedReturn({ balances, monthlyContribution }),
     [balances, monthlyContribution],
@@ -116,8 +65,6 @@ const RecordedReturn: FC<RecordedReturnProps> = ({
   const headingId = `${id}-heading`;
   const hasAssumption =
     typeof assumedAnnualReturn === "number" && Number.isFinite(assumedAnnualReturn);
-
-  const formatMoney = (n: number) => formatCurrency(n, { maximumFractionDigits: 0 });
 
   return (
     <div className={recordedReturnWrap()}>
@@ -131,13 +78,9 @@ const RecordedReturn: FC<RecordedReturnProps> = ({
           {heading}
         </Heading>
         {result.status === "not-enough-history" ? (
-          <p className={recordedReturnNote()}>
-            {`Not enough history yet: this needs at least ${MIN_RECORDED_RETURN_MONTHS} months of balances in a row.`}
-          </p>
+          <p className={recordedReturnNote()}>{RETURNS.notEnough}</p>
         ) : result.status === "unreliable" ? (
-          <p className={recordedReturnNote()}>
-            {`${UNRELIABLE_LEAD} ${unreliableReason(result, formatMoney)}`}
-          </p>
+          <p className={recordedReturnNote()}>{unreliableSentence(result)}</p>
         ) : (
           <>
             <dl className={recordedReturnList()}>
@@ -154,19 +97,13 @@ const RecordedReturn: FC<RecordedReturnProps> = ({
                 <dd className={recordedReturnFigure()}>{formatReturn(result.overall.return)}</dd>
               </div>
             </dl>
-            <p className={recordedReturnNote()}>
-              {result.monthlyContribution > 0
-                ? `Assumes ${formatMoney(result.monthlyContribution)} paid in each month, your monthly contribution.`
-                : "Assumes nothing paid in, as no monthly contribution is set."}
-            </p>
+            <p className={recordedReturnNote()}>{assumesPaidIn(result.monthlyContribution)}</p>
             <p className={recordedReturnNote()}>{INVESTMENT_RISK_NOTICE}</p>
           </>
         )}
       </section>
       {hasAssumption ? (
-        <p className={recordedReturnAssumption()}>
-          {`The estimated annual return you set for this account is ${formatTypedRate(assumedAnnualReturn)}.`}
-        </p>
+        <p className={recordedReturnAssumption()}>{assumedReturnLine(assumedAnnualReturn)}</p>
       ) : null}
     </div>
   );

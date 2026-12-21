@@ -1,4 +1,5 @@
-import { ACCOUNT_SUBTYPE_LABEL, savingsRowBalance } from "@flump/finance-engine";
+import { editAccount, LIST, savingsTypeLabel } from "@flump/copy/savings";
+import { savingsRowBalance } from "@flump/finance-engine";
 import { Pencil, PiggyBank } from "@flump/icons/web";
 import {
   Button,
@@ -46,10 +47,6 @@ export interface SavingsAccountsListProps {
 /** Law 3: a table over eight rows keeps the rest behind a drawer. */
 const VISIBLE_ROWS = 8;
 
-const typeLabel = (acc: Account) =>
-  (acc.accountSubtype && ACCOUNT_SUBTYPE_LABEL[acc.accountSubtype]) ||
-  (acc.type === "Investment" ? "Investment" : "Savings");
-
 /**
  * "Your accounts": one figure per row, the balance (plan P1.4; a single account's row shows it
  * too, phone audit P65), and one "Edit" button, the same as pension pots. The type line
@@ -72,7 +69,7 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
     : undefined;
 
   // The type line only tells rows apart when the list mixes savings and investments.
-  const showTypes = new Set(accounts.map(typeLabel)).size > 1;
+  const showTypes = new Set(accounts.map(savingsTypeLabel)).size > 1;
 
   // A list, not a table: at 320 to 375 the name wraps onto more lines while the balance and Edit
   // stay right-aligned on the row, so nothing clips or scrolls sideways.
@@ -82,7 +79,7 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
         <li className={row()} data-list-row="" key={acc.id}>
           <span className={accountMeta()}>
             <RowNameLink to={`/app/accounts/${acc.id}`}>{acc.name}</RowNameLink>
-            {showTypes && <span className={accountType()}>{typeLabel(acc)}</span>}
+            {showTypes && <span className={accountType()}>{savingsTypeLabel(acc)}</span>}
           </span>
           <span className={rowEnd()}>
             {/* Every row shows its one figure, a single account too, so no row is a bare name (P65). */}
@@ -92,7 +89,7 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
             </span>
             <span className={actionsCell()}>
               <Button
-                aria-label={`Edit ${acc.name}`}
+                aria-label={editAccount(acc.name)}
                 size="sm"
                 variant="ghost"
                 onClick={() => setEditingAccount(acc)}
@@ -118,15 +115,15 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
       pageActions={pageActions}
       icon={PiggyBank}
       id="savings-accounts"
-      title="Your accounts"
+      title={LIST.title}
     >
       <Card grain="standard" material="glass" padding="none">
         {renderRows(visible)}
         {rest.length > 0 && (
           <div className={drawerWrap()}>
             <CollapsibleDrawer
-              closedLabel="Show all"
-              openLabel="Show fewer"
+              closedLabel={LIST.showAll}
+              openLabel={LIST.showFewer}
               title={`${rest.length} more ${rest.length === 1 ? "account" : "accounts"}`}
               variant="quiet"
             >

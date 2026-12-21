@@ -1,9 +1,8 @@
 /**
- * The Savings screen's words (E12 S12, plan 9.10e), copied from web's Savings page so both apps say
- * the same: `SavingsContainer`, `SavingsSummaryCards`, `SavingsAccountsList`, `InvestmentReturns`
- * with `RecordedReturn`, `SavingsForecast` and `DepositTimeline`. Web's `savingsCopyParity.test.tsx`
- * pins each one to web's own. Where a web link opens a page the app does not have, the words say
- * "on the website" after web's own.
+ * The Savings page's words, read by web's Savings page (`SavingsContainer`, `SavingsSummaryCards`,
+ * `SavingsAccountsList`, `SavingsForecast`, `DepositTimeline`), web's `RecordedReturn` and the
+ * phone's Savings screen, so one edit here changes both. Words only one app shows say so on their
+ * line.
  *
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks or em dashes. Facts only:
  * nothing grades the figures or the person (advice policy R1). Typed inputs are "ballpark figures";
@@ -28,27 +27,30 @@ import {
 } from "@flump/finance-engine/savings";
 import { formatCurrency, formatMonthYear } from "@flump/format";
 
-/** Whole pounds, as web's `formatCurrency`: "£1,960". */
+/** Whole pounds: "£1,960". */
 const pounds = (value: number) => formatCurrency(value);
 
 /**
- * "~£206,000": a rounded long-range estimate (Rule B9), through the engine's `formatEstimate` as
- * web's, so a negative one reads "−~£2,310" on both.
+ * "~£206,000": a rounded long-range estimate (Rule B9), through the engine's `formatEstimate`, so a
+ * negative one reads "−~£2,310".
  */
 export const formatEstimate = (value: number) => formatEstimateWith(value, pounds);
 
-/** Web's `PageHeader` on the Savings page. */
+/** The page header. */
 export const SAVINGS = {
   title: "Your savings",
+  /** Phone. */
   description: "Your balances, what you save each month and where it could get to.",
+  /** Web, which also shows the history. */
+  descriptionWithHistory: "Your balances, history, what you save each month and how it could grow.",
   addAccount: "Add account",
-  /** Read out while the figures load. Mobile only. */
+  /** Read out while the figures load. Phone. */
   loading: "Loading your savings",
-  /** When the page's reads fail. Mobile only. */
+  /** When the page's reads fail. Phone. */
   loadErrorHeading: "We could not show your savings",
 } as const;
 
-/** Web's empty state. */
+/** The empty state. */
 export const SAVINGS_EMPTY = {
   title: "No savings accounts yet",
   description:
@@ -56,14 +58,20 @@ export const SAVINGS_EMPTY = {
   addAccount: "Add an account",
 } as const;
 
-/** Web's `SavingsSummaryCards`: the hero, the strip of up to three and its one prompt. */
+/** The summary: the hero, the strip of up to three and its one prompt. */
 export const SUMMARY = {
   total: "Total savings",
   monthly: "Saved each month",
+  /** Phone. */
   monthlyOne: "Into your account",
+  /** Phone. */
   monthlyMany: "Across your accounts",
+  /** Phone. */
   interest: "Interest over the next 12 months",
+  /** Web. */
+  interestEarned: "Interest earned over the next year",
   isa: "Paid into ISAs this tax year",
+  /** Phone. */
   isaCaption: "From what you save each month, since 6 April",
   isaNone: "None",
   promptTitle: "Add what you save each month and your interest rates to see more here",
@@ -74,17 +82,14 @@ export const SUMMARY = {
 export const acrossAccounts = (count: number) =>
   `Across ${count === 1 ? "1 savings or investment account" : `${count} savings and investment accounts`}`;
 
-/** The caption under "Saved each month". */
+/** Phone: the caption under "Saved each month". */
 export const monthlyCaption = (accountCount: number) =>
   accountCount === 1 ? SUMMARY.monthlyOne : SUMMARY.monthlyMany;
 
-/** Web's `SavingsAccountsList`. */
+/** "Your accounts". */
 export const LIST = {
   title: "Your accounts",
-  /**
-   * Mobile's row is the edit control, with no Edit button, so the sentence names the account in
-   * place of web's "Select edit on an account" (as the Debt list, deviation C4).
-   */
+  /** Phone: the row is the edit control, with no Edit button (as the Debt list, deviation C4). */
   description: "Select an account to see or change its details.",
   savings: "Savings",
   investment: "Investment",
@@ -92,10 +97,10 @@ export const LIST = {
   showFewer: "Show fewer",
 } as const;
 
-/** Web's edit button name, "Edit Cash ISA": the row is that control here. */
+/** "Edit Cash ISA": the name of the edit control. */
 export const editAccount = (name: string) => `Edit ${name}`;
 
-/** A row's kind: its subtype's label, else "Investment" or "Savings" (web's `typeLabel`). */
+/** A row's kind: its subtype's label, else "Investment" or "Savings". */
 export function savingsTypeLabel(account: {
   type?: string | null;
   accountSubtype?: string | null;
@@ -106,7 +111,7 @@ export function savingsTypeLabel(account: {
   return subtype || (account.type === "Investment" ? LIST.investment : LIST.savings);
 }
 
-/** Web's `RecordedReturn` and `InvestmentReturns`. */
+/** The estimated return from recorded balances. */
 export const RETURNS = {
   heading: "Estimated return from your recorded balances",
   notEnough: `Not enough history yet: this needs at least ${MIN_RECORDED_RETURN_MONTHS} months of balances in a row.`,
@@ -114,7 +119,7 @@ export const RETURNS = {
   assumesNothing: "Assumes nothing paid in, as no monthly contribution is set.",
 } as const;
 
-/** Web's closed summary (`investmentReturnsSummary`): how many accounts it covers. */
+/** Phone: the closed section's summary, how many accounts it covers. */
 export const investmentReturnsSummary = (count: number): string =>
   `${count} investment ${count === 1 ? "account" : "accounts"}`;
 
@@ -167,10 +172,10 @@ export const assumedReturnLine = (percent: number) =>
     maximumFractionDigits: 2,
   }).format(percent)}%.`;
 
-/** Web's `ScenarioZone` on the Savings page and its two tools. */
+/** The what-if zone and its two tools. */
 export const ZONE = {
   title: "Estimate a change",
-  /** Web's zone `intro`: the invitation under the heading, open or closed. */
+  /** The invitation under the heading, open or closed. */
   intro: "See how your savings could grow and how long a goal could take.",
   show: "Show estimate: grow your savings",
   tools: "Ways to model your savings",
@@ -183,11 +188,11 @@ export const ZONE = {
 export const zoneSummary = (announcement: string, total: number, monthly: number | null) =>
   savingsZoneSummary(announcement, total, monthly, pounds);
 
-/** Web's `SavingsForecast`. */
+/** "How it could grow". */
 export const FORECAST = {
   prompt: "Add a monthly amount or an interest rate to see how your savings could grow.",
   monthly: "Monthly amount",
-  /** Mobile only: a typed amount in place of web's slider, so the field says a guess will do. */
+  /** Phone: a typed amount in place of web's slider, so the field says a guess will do. */
   monthlyHint: "A ballpark figure is fine.",
   rate: "Rate (AER)",
   years: "Years ahead",
@@ -237,10 +242,13 @@ export function goalSentence(goal: GoalResult | null, searchYears: number): stri
   return `This estimate does not reach your goal within ${formatSavingsYears(searchYears)}.`;
 }
 
-/** Web's `DepositTimeline`. */
+/** "Time to a target". */
 export const DEPOSIT = {
   empty: "Enter a target amount to see an estimate.",
+  /** Phone, which counts no interest yet. */
   outcomeLabel: "Time to your target, not counting interest",
+  /** Web. */
+  outcomeLabelWithInterest: "Time to your target",
   reached: "Your starting amount already meets this target.",
   notReachable: "With no monthly saving, this target is not reached in this estimate.",
   target: "Target amount",
@@ -260,7 +268,7 @@ export function depositOutcomeText(outcome: DepositOutcome): string {
     return DEPOSIT.notReachable;
   }
   if (outcome.kind === "not-within") {
-    // Web's words for a target past the engine's 50-year search (20 December 2026).
+    // A target past the engine's 50-year search (20 December 2026).
     return `This estimate does not reach your target within ${formatSavingsYears(outcome.years)}.`;
   }
   return `Estimated time to reach target: ${formatSavingsDuration(outcome.months)}`;
@@ -269,6 +277,6 @@ export function depositOutcomeText(outcome: DepositOutcome): string {
 /** The result's sentence: "Still to save: £2,400.". */
 export const stillToSave = (amount: number) => `Still to save: ${pounds(amount)}.`;
 
-/** "Sep 2027", web's three-letter month (copy guide 4.3). */
+/** Phone: "Sep 2027", a three-letter month (copy guide 4.3). */
 export const reachedByLabel = (month: { year: number; month: number }) =>
   formatMonthYear(`${month.year}-${String(month.month).padStart(2, "0")}-01`);

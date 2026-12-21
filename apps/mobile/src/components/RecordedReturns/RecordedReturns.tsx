@@ -1,7 +1,3 @@
-import { INVESTMENT_RISK_NOTICE } from "@flump/finance-engine/disclaimers";
-import type { RecordedReturnRow } from "@flump/finance-engine/savings";
-import { useMemo } from "react";
-import { View } from "react-native";
 import {
   assumedReturnLine,
   assumesPaidIn,
@@ -11,7 +7,11 @@ import {
   RETURNS,
   unreliableSentence,
   yearLabel,
-} from "../../copy/savings";
+} from "@flump/copy/savings";
+import { INVESTMENT_RISK_NOTICE } from "@flump/finance-engine/disclaimers";
+import type { RecordedReturnRow } from "@flump/finance-engine/savings";
+import { useMemo } from "react";
+import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Card } from "../Card/Card";
 import { CollapsibleSection } from "../CollapsibleSection/CollapsibleSection";
