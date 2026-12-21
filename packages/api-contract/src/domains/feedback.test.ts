@@ -181,7 +181,13 @@ describe("the export's feedbackReports section", () => {
         .filter((k) => !["schemaVersion", "exportedAt", "userId", "notes"].includes(k))
         .map((k) => [
           k,
-          ["profile", "retirementPlan", "billingCustomer", "checkInReminderConsent", "aiDataAccess"].includes(k)
+          [
+            "profile",
+            "retirementPlan",
+            "billingCustomer",
+            "checkInReminderConsent",
+            "aiDataAccess",
+          ].includes(k)
             ? null
             : [],
         ]),
