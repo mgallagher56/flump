@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
 import { Button } from "../../primitives/Button/Button";
+import { isTransparentColour } from "../../testing";
 import { HeroFigure } from "./HeroFigure";
 
 const meta: Meta<typeof HeroFigure> = {
@@ -201,7 +202,7 @@ export const WithExplain: Story = {
       throw new Error("Info glyph missing");
     }
     await expect(getComputedStyle(glyph).boxShadow).toBe("none");
-    await expect(getComputedStyle(glyph).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    await expect(isTransparentColour(getComputedStyle(glyph).backgroundColor)).toBe(false);
     await userEvent.tab();
     await expect(trigger).toHaveFocus();
     await expect(getComputedStyle(trigger).outlineStyle).not.toBe("none");
