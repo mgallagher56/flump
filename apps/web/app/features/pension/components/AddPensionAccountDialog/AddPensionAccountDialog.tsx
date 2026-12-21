@@ -1,3 +1,4 @@
+import { PAST_POT_MONTHLY } from "@flump/copy/pension";
 import { accountFieldSet, POT_STATUS_OPTIONS } from "@flump/finance-engine";
 import { Trash2 } from "@flump/icons/web";
 import {
@@ -197,7 +198,7 @@ const PotForm: FC<PotFormProps> = ({ accountToEdit, onClose, onDeleteRequest }) 
         hint={
           isCurrent
             ? "Paid into this pot on top of your workplace contributions from salary. Leave blank if there is none."
-            : "Past pots take no regular payments. Their value can still change with investment returns."
+            : PAST_POT_MONTHLY
         }
         label={fieldSet.monthlyContribution?.label ?? "Extra paid in each month (optional)"}
       >

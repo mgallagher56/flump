@@ -2,6 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { DETAILS as PENSION_DETAILS, DETAILS_FORM } from "@flump/copy/pension";
 import type { PayDayFigures as PayDayFiguresValue, PayFrequency } from "@flump/finance-engine";
 import { payFrequencyOrMonthly } from "@flump/finance-engine";
 import { DELTA_PANEL_COPY } from "@repo/ui";
@@ -328,21 +329,21 @@ describe("the mobile Pay tab says what web's Take-home pay page says", () => {
     expect(profileTab).toContain("{STUDENT_LOAN_OPTIONS.map((option) => (");
     expectOptions(profileOptions, m.STUDENT_LOAN_OPTIONS);
     expect(m.formatPlans(["PLAN_1", "POSTGRAD"])).toBe("Plan 1 and Postgraduate loan");
-    expect(pensionDetails).toContain(`<dt>${p.method}</dt>`);
-    expect(pensionDetails).toContain(`: "${p.methodSacrifice}"`);
-    expect(pensionDetails).toContain(`: "${p.methodNoSacrifice}"`);
+    expect(p.method).toBe(PENSION_DETAILS.method);
+    expect(p.methodSacrifice).toBe(PENSION_DETAILS.methodSacrifice);
+    expect(p.methodNoSacrifice).toBe(PENSION_DETAILS.methodNone);
     // Mobile only: web's hint sits on its salary sacrifice checkbox; the app's sits under the
     // "Method" group above every answer, so it names salary sacrifice.
-    expect(pensionDetails).toContain(
-      'hint="Taken from your pay before Income Tax and National Insurance."',
+    expect(DETAILS_FORM.sacrificeHint).toBe(
+      "Taken from your pay before Income Tax and National Insurance.",
     );
     expect(p.methodHint).toBe(
       "Salary sacrifice is taken from your pay before Income Tax and National Insurance.",
     );
     expect(pensionDetails).toContain(`NOT_SET`);
     expect(p.notSet).toBe("Not set");
-    expect(pensionDetails).toContain(p.save);
-    expect(pensionDetails).toContain(`${p.cancel}\n`);
+    expect(DETAILS_FORM.save).toContain(p.save);
+    expect(p.cancel).toBe(DETAILS_FORM.cancel);
     // The rate's check is the account forms' own words, already pinned to web.
     expect(accountRate).toContain(`rate: "${p.pensionProblem}"`);
   });

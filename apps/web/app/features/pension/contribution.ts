@@ -6,9 +6,6 @@
  */
 import { currencySymbol, currencyWords } from "@flump/format";
 
-/** Shown wherever a pension answer has not been given (owner decision 3). Never 0 or 5%. */
-export const NOT_SET = "Not set";
-
 /**
  * How a contribution is entered or shown. The profile stores the percentage only; pounds a month
  * are worked out from it and the saved salary by the finance engine

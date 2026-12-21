@@ -1,3 +1,4 @@
+import { TAKE_HOME } from "@flump/copy/pension";
 import {
   incomeScenarioFromFacts,
   selectContributionChange,
@@ -7,7 +8,7 @@ import type { ProfileFacts } from "@flump/finance-engine";
 import { formatMoney } from "@repo/ui";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { PENSION_TAKE_HOME_COPY, PensionTakeHomeEffect } from "./PensionTakeHomeEffect";
+import { PensionTakeHomeEffect } from "./PensionTakeHomeEffect";
 
 vi.mock("react-router", () => ({
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
@@ -39,28 +40,28 @@ describe("<PensionTakeHomeEffect />", () => {
     expect(outcome?.textContent).toBe(
       `${formatMoney(expected.deltaTakeHome / 12, { fractionDigits: 0, signDisplay: "always" }).text} a month`,
     );
-    expect(screen.getByText(PENSION_TAKE_HOME_COPY.reachesPension)).toBeDefined();
+    expect(screen.getByText(TAKE_HOME.reachesPension)).toBeDefined();
     // The method sits behind the "i" beside the label (owner item 23), not as a paragraph.
-    expect(screen.queryByText(PENSION_TAKE_HOME_COPY.methodSalarySacrifice)).toBeNull();
+    expect(screen.queryByText(TAKE_HOME.methodSalarySacrifice)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "About How the change is paid" }));
-    expect(screen.getByText(PENSION_TAKE_HOME_COPY.methodSalarySacrifice)).toBeDefined();
+    expect(screen.getByText(TAKE_HOME.methodSalarySacrifice)).toBeDefined();
   });
 
   it("uses net pay when the saved contribution is not salary sacrifice", () => {
     renderEffect({ ...FACTS, isSalarySacrifice: false }, 2400);
     fireEvent.click(screen.getByRole("button", { name: "About How the change is paid" }));
-    expect(screen.getByText(PENSION_TAKE_HOME_COPY.methodNetPay)).toBeDefined();
+    expect(screen.getByText(TAKE_HOME.methodNetPay)).toBeDefined();
   });
 
   it("reads No change in the outcome slot when the contribution matches the saved figure", () => {
     renderEffect(FACTS, 0);
-    expect(screen.getByText(PENSION_TAKE_HOME_COPY.outcomeLabel)).toBeDefined();
+    expect(screen.getByText(TAKE_HOME.outcomeLabel)).toBeDefined();
     expect(document.querySelector('[data-figure="takeHome.delta"]')?.textContent).toBe("No change");
     // Words at body size, not a hero-size figure, until an input moves.
     const noChange = document.querySelector('[data-figure="takeHome.delta"]');
     expect(noChange?.className).toContain("textStyle_body.md");
     expect(noChange?.className).not.toContain("textStyle_numeric.kpi");
-    expect(screen.getByText(PENSION_TAKE_HOME_COPY.noChange)).toBeDefined();
+    expect(screen.getByText(TAKE_HOME.noChange)).toBeDefined();
   });
 
   it("points to Profile when a needed fact is missing, with no figure", () => {

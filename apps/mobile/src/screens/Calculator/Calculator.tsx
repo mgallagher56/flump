@@ -1,3 +1,4 @@
+import { asAtTaxYear } from "@flump/copy/pension";
 import {
   DEBT_METHODS_EXAMPLE_DEBTS,
   DEBT_METHODS_EXAMPLE_EXTRA,
@@ -114,7 +115,6 @@ import {
 } from "../../copy/calculators";
 import type { TaxAssumptionCode } from "../../copy/calculators";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
-import { asAtTaxYear } from "../../copy/pension";
 import { useScrollingTitle } from "../../navigation/scrollingTitle";
 import { findTool } from "../../navigation/toolItems";
 import type { ToolSlug } from "../../navigation/toolItems";

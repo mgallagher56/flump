@@ -1,6 +1,6 @@
+import { DETAILS, editPot } from "@flump/copy/pension";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { DETAILS, editPot } from "../../copy/pension";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { AccountRow } from "../AccountRow/AccountRow";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";

@@ -1,3 +1,4 @@
+import { PENSION, RETIREMENT, TRAP } from "@flump/copy/pension";
 import {
   pensionDetailsSaveBody,
   selectPensionPage,
@@ -152,7 +153,7 @@ const PensionContainer: FC = () => {
   const pageActions: Array<PageAction> = [
     {
       id: "pension-add-pot",
-      label: "Add pension pot",
+      label: PENSION.addPot,
       icon: Plus,
       onSelect: openAddPot,
       quickAction: "addPensionPot",
@@ -169,18 +170,18 @@ const PensionContainer: FC = () => {
         <PageHeader
           titleAside={<PageHelp page="pension" />}
           illustration="empty-pension"
-          title="Your pension"
+          title={PENSION.title}
         />
         <EmptyState
           action={
             <Button type="button" onClick={openAddPot}>
               <Icon icon={Plus} size="sm" />
-              Add pension pot
+              {PENSION.addPot}
             </Button>
           }
-          description="Add a pension pot to see its value and what goes in each month."
+          description={PENSION.emptyDescription}
           headingLevel="h2"
-          title="No pension pots yet"
+          title={PENSION.emptyTitle}
         />
         {dialog}
       </PageBody>
@@ -194,8 +195,8 @@ const PensionContainer: FC = () => {
         pageActions={pageActions}
         // The page icon, empty or filled in; the empty state has none, so one is in view.
         illustration="empty-pension"
-        subtitle="Your pots and what goes in each month."
-        title="Your pension"
+        subtitle={PENSION.description}
+        title={PENSION.title}
       />
 
       <PensionSummary
@@ -213,9 +214,9 @@ const PensionContainer: FC = () => {
         data-testid="pension-retirement-link"
         id="pension-retirement-link"
       >
-        Your retirement plan shows what your pots could give you each year.{" "}
+        {RETIREMENT.sentence}{" "}
         <Link className={retirementLink} to={RETIREMENT_PATH}>
-          Open your retirement plan
+          {RETIREMENT.link}
         </Link>
       </p>
 
@@ -265,10 +266,10 @@ const PensionContainer: FC = () => {
             {!knownRegion && (
               <>
                 {" "}
-                <InfoTip id="pension-trap-region-info" term="Tax region">
+                <InfoTip id="pension-trap-region-info" term={TRAP.regionTerm}>
                   {REGION_ASSUMPTION_LABEL}{" "}
                   <Link to={REGION_SETTINGS_PATH} className={regionLinkStyle}>
-                    Set your region
+                    {TRAP.setRegion}
                   </Link>
                 </InfoTip>
               </>
@@ -288,7 +289,7 @@ const PensionContainer: FC = () => {
                   handleModelTaxTrapContribution(taxTrap.analysis.contributionRequiredToEscapeGbp)
                 }
               >
-                Model this contribution
+                {TRAP.model}
               </Button>
             </p>
           )}

@@ -1,3 +1,4 @@
+import { inPots, PENSION, SUMMARY } from "@flump/copy/pension";
 import type { FigureWorking } from "@flump/finance-engine";
 import { FigureWorkingGroup, HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
 import type { FC, ReactNode } from "react";
@@ -57,12 +58,12 @@ export const PensionSummary: FC<PensionSummaryProps> = ({
       <HeroFigure
         emptyAction={
           <button className={promptLink} type="button" onClick={onAddPot}>
-            Add pension pot
+            {PENSION.addPot}
           </button>
         }
-        emptyPrompt="Add a pension pot to see its value."
-        label="Total in your pots"
-        subline={`In ${potsCount} ${potsCount === 1 ? "pension pot" : "pension pots"}`}
+        emptyPrompt={SUMMARY.heroEmptyPrompt}
+        label={SUMMARY.total}
+        subline={inPots(potsCount)}
         value={hasPots ? totalValue : null}
         valueFormat={{ fractionDigits: 0 }}
         working={workings?.totalValue}
@@ -72,30 +73,30 @@ export const PensionSummary: FC<PensionSummaryProps> = ({
         emptyPrompt={
           ratesNotSet
             ? {
-                title: "Add your contribution rates to see what goes in each month",
-                action: promptTo("Add your rates", PENSION_DETAILS_PATH),
+                title: SUMMARY.ratesPrompt,
+                action: promptTo(SUMMARY.addRates, PENSION_DETAILS_PATH),
               }
             : {
-                title: "Add your salary to see what goes in each month",
-                action: promptTo("Update your details", PROFILE_PATH),
+                title: SUMMARY.salaryPrompt,
+                action: promptTo(SUMMARY.updateDetails, PROFILE_PATH),
               }
         }
         items={[
           <KpiCard
             emptyAction={
               ratesNotSet
-                ? promptTo("Add your rates", PENSION_DETAILS_PATH)
+                ? promptTo(SUMMARY.addRates, PENSION_DETAILS_PATH)
                 : promptTo("Add your salary", PROFILE_PATH)
             }
             id="pension-monthly-going-in"
             key="monthly"
-            label="Going in each month"
+            label={SUMMARY.goingIn}
             subtext={
               monthlyTotal === null
                 ? undefined
                 : includesPotPayments
-                  ? "You, your employer and payments into your pots"
-                  : "You and your employer"
+                  ? SUMMARY.captionWithPots
+                  : SUMMARY.caption
             }
             value={monthlyTotal}
             valueFormat={{ fractionDigits: 0 }}

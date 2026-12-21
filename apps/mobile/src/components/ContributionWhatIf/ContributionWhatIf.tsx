@@ -1,10 +1,3 @@
-import type {
-  ContributionChange,
-  ContributionChangeRowKey,
-  UkTaxYearContext,
-} from "@flump/finance-engine/pension";
-import { useMemo } from "react";
-import { View } from "react-native";
 import {
   asAtTaxYear,
   CHANGE_ROWS,
@@ -13,7 +6,14 @@ import {
   signedMonthly,
   TAKE_HOME,
   ZONE,
-} from "../../copy/pension";
+} from "@flump/copy/pension";
+import type {
+  ContributionChange,
+  ContributionChangeRowKey,
+  UkTaxYearContext,
+} from "@flump/finance-engine/pension";
+import { useMemo } from "react";
+import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";

@@ -1,3 +1,4 @@
+import { ZONE } from "@flump/copy/pension";
 import {
   contributionChangeYearly,
   contributionInputMax,
@@ -23,7 +24,6 @@ import { PensionTakeHomeEffect } from "../PensionTakeHomeEffect/PensionTakeHomeE
 import { noSalaryLink, noSalaryNote } from "./PensionContributionScenario.styles";
 
 export const PENSION_SCENARIO_ZONE_ID = "pension-scenario-zone";
-export const PENSION_ZONE_TITLE = "Estimate a change";
 
 /** The zone's one what-if input, in memory only (`useScenarioState`), seeded from saved data. */
 type PensionContributionScenarioValues = {
@@ -55,11 +55,6 @@ export interface PensionContributionScenarioProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
-
-export const PENSION_ZONE_SHOW_LABEL = "Show estimate: change your contribution";
-/** The zone's invitation under its heading, shown with or without a salary. */
-export const PENSION_ZONE_INTRO =
-  "See how a different contribution would change your take-home pay.";
 
 // Formats the pounds in the slider's helper text. The zone summary (from the engine) sits in
 // ScenarioZone's summary line, which sets tabular-nums. SliderField's helper text does not set
@@ -104,16 +99,16 @@ export const PensionContributionScenario: FC<PensionContributionScenarioProps> =
     return (
       <ScenarioZone
         id={PENSION_SCENARIO_ZONE_ID}
-        intro={PENSION_ZONE_INTRO}
+        intro={ZONE.intro}
         notice={notice}
-        title={PENSION_ZONE_TITLE}
+        title={ZONE.title}
       >
         <p className={noSalaryNote()}>
-          Add your salary in{" "}
+          {ZONE.noSalaryBefore}{" "}
           <Link className={noSalaryLink()} to="/app/profile#settings-age-and-pay">
-            Profile
+            {ZONE.noSalaryLink}
           </Link>{" "}
-          to see the effect of a change on your take-home pay.
+          {ZONE.noSalaryAfter}
         </p>
       </ScenarioZone>
     );
@@ -126,15 +121,15 @@ export const PensionContributionScenario: FC<PensionContributionScenarioProps> =
       isModified={scenario.isModified}
       notice={notice}
       open={open}
-      intro={PENSION_ZONE_INTRO}
-      showLabel={PENSION_ZONE_SHOW_LABEL}
+      intro={ZONE.intro}
+      showLabel={ZONE.show}
       summary={pensionZoneSummary(
         salary,
         savedEmployeePercent,
         values.contributionPercent,
         scenario.isModified,
       )}
-      title={PENSION_ZONE_TITLE}
+      title={ZONE.title}
       onOpenChange={onOpenChange}
       onReset={scenario.reset}
     >
@@ -150,7 +145,7 @@ export const PensionContributionScenario: FC<PensionContributionScenarioProps> =
               scenario.isEdited("contributionPercent"),
               wholePounds().format,
             )}
-            label="Your contribution"
+            label={ZONE.input}
             max={contributionInputMax(savedEmployeePercent)}
             min={0}
             step={0.5}

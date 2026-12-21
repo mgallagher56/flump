@@ -1,3 +1,4 @@
+import { TAKE_HOME } from "@flump/copy/pension";
 import { getUkTaxYearContext } from "@flump/finance-engine";
 import type {
   ContributionChange,
@@ -32,25 +33,6 @@ import {
   quietValue,
 } from "./PensionTakeHomeEffect.styles";
 
-export const PENSION_TAKE_HOME_COPY = {
-  outcomeLabel: "Change in take-home pay",
-  perMonth: "a month",
-  reachesPension: "Extra into your pension",
-  reliefLabel: "Covered by tax and National Insurance relief",
-  tableTitle: "Where the change in take-home pay comes from",
-  partColumn: "Part",
-  changeColumn: "Change a year",
-  noChangeValue: "No change",
-  noChange: "Move your contribution to see the estimated effect on take-home pay.",
-  missing: "Add your employment type, salary and pension details in",
-  missingLink: "Profile",
-  missingTail: "to see the estimated effect on take-home pay.",
-  methodSalarySacrifice: "Assumes the change is paid by salary sacrifice, like your contribution.",
-  methodNetPay:
-    "Assumes the change is taken from your pay before Income Tax, like your contribution.",
-  methodAssumed: "Assumes the change is paid by salary sacrifice.",
-} as const;
-
 /** The engine's take-home effect of a contribution change (E12 S12). */
 type PensionTakeHomeEffectData = ContributionChange;
 
@@ -80,14 +62,14 @@ const ComponentTable: FC<{
     },
   });
   return (
-    <Table caption={PENSION_TAKE_HOME_COPY.tableTitle}>
+    <Table caption={TAKE_HOME.tableTitle}>
       <THead>
         <Tr>
           <Th scope="col" text {...getSortProps("part")}>
-            {PENSION_TAKE_HOME_COPY.partColumn}
+            {TAKE_HOME.partColumn}
           </Th>
           <Th numeric scope="col" {...getSortProps("change")}>
-            {PENSION_TAKE_HOME_COPY.changeColumn}
+            {TAKE_HOME.changeColumn}
           </Th>
         </Tr>
       </THead>
@@ -95,7 +77,7 @@ const ComponentTable: FC<{
         {sortedRows.map(({ key, label }) => (
           <Tr key={key}>
             <Th scope="row">{label}</Th>
-            <Td label={PENSION_TAKE_HOME_COPY.changeColumn} numeric>
+            <Td label={TAKE_HOME.changeColumn} numeric>
               {money(components[key])}
             </Td>
           </Tr>
@@ -121,11 +103,11 @@ export const PensionTakeHomeEffect: FC<PensionTakeHomeEffectProps> = ({ effect }
         data-testid="pension-take-home-effect"
         id="pension-take-home-effect"
       >
-        {PENSION_TAKE_HOME_COPY.missing}{" "}
+        {TAKE_HOME.missingBefore}{" "}
         <Link className={effectLink()} to="/app/profile#settings-age-and-pay">
-          {PENSION_TAKE_HOME_COPY.missingLink}
+          {TAKE_HOME.missingLink}
         </Link>{" "}
-        {PENSION_TAKE_HOME_COPY.missingTail}
+        {TAKE_HOME.missingAfter}
       </p>
     );
   }
@@ -154,13 +136,13 @@ export const PensionTakeHomeEffect: FC<PensionTakeHomeEffectProps> = ({ effect }
         <ResultBlock
           emptyPrompt={
             <span className={quietValue()} data-figure="takeHome.delta">
-              {PENSION_TAKE_HOME_COPY.noChangeValue}
+              {TAKE_HOME.noChangeValue}
             </span>
           }
           figure={null}
           id="pension-take-home-result"
-          label={PENSION_TAKE_HOME_COPY.outcomeLabel}
-          note={PENSION_TAKE_HOME_COPY.noChange}
+          label={TAKE_HOME.outcomeLabel}
+          note={TAKE_HOME.noChange}
         />
       </div>
     );
@@ -172,10 +154,10 @@ export const PensionTakeHomeEffect: FC<PensionTakeHomeEffectProps> = ({ effect }
   const rows = COMPONENT_ROWS.filter(({ key }) => figures.rowKeys.includes(key));
   const methodNote =
     figures.method === "assumed"
-      ? PENSION_TAKE_HOME_COPY.methodAssumed
+      ? TAKE_HOME.methodAssumed
       : figures.method === "net-pay"
-        ? PENSION_TAKE_HOME_COPY.methodNetPay
-        : PENSION_TAKE_HOME_COPY.methodSalarySacrifice;
+        ? TAKE_HOME.methodNetPay
+        : TAKE_HOME.methodSalarySacrifice;
 
   return (
     <div
@@ -194,35 +176,34 @@ export const PensionTakeHomeEffect: FC<PensionTakeHomeEffectProps> = ({ effect }
       <ResultBlock
         figure={
           <span data-figure="takeHome.delta">
-            {signed(takeHomeMonthly)}{" "}
-            <span className={outcomeSuffix()}>{PENSION_TAKE_HOME_COPY.perMonth}</span>
+            {signed(takeHomeMonthly)} <span className={outcomeSuffix()}>{TAKE_HOME.perMonth}</span>
           </span>
         }
         id="pension-take-home-result"
-        label={PENSION_TAKE_HOME_COPY.outcomeLabel}
+        label={TAKE_HOME.outcomeLabel}
         labelAddon={
           <>
             <StatusBadge size="sm" variant="neutral">
               {asAtTaxYear(before.ratesYear)}
             </StatusBadge>
             {/* How the change is paid sits behind the "i" (owner item 23), not as a paragraph. */}
-            <InfoTip id="pension-take-home-method" term="How the change is paid">
+            <InfoTip id="pension-take-home-method" term={TAKE_HOME.methodTerm}>
               {methodNote}
             </InfoTip>
           </>
         }
         note={[
-          `${PENSION_TAKE_HOME_COPY.reliefLabel}: ${money(reliefMonthly)} ${PENSION_TAKE_HOME_COPY.perMonth}.`,
+          `${TAKE_HOME.reliefLabel}: ${money(reliefMonthly)} ${TAKE_HOME.perMonth}.`,
           // What the change leaves out (a plan with no published threshold) is said beside it.
           ...effect.notes,
         ].join(" ")}
         row={{
-          label: PENSION_TAKE_HOME_COPY.reachesPension,
-          value: `${signed(pensionMonthly)} ${PENSION_TAKE_HOME_COPY.perMonth}`,
+          label: TAKE_HOME.reachesPension,
+          value: `${signed(pensionMonthly)} ${TAKE_HOME.perMonth}`,
         }}
       />
       {rows.length > 0 ? (
-        <CollapsibleDrawer title="Show details" variant="quiet">
+        <CollapsibleDrawer title={TAKE_HOME.showDetails} variant="quiet">
           <ComponentTable components={result.components} rows={rows} />
         </CollapsibleDrawer>
       ) : null}

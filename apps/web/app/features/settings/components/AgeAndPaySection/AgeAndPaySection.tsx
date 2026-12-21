@@ -1,3 +1,4 @@
+import { NOT_SET } from "@flump/copy/pension";
 import {
   amountPerPayDay,
   contributionMonthlyFromPercent,
@@ -36,7 +37,6 @@ import {
   contributionUnitItems,
   CONTRIBUTION_UNIT_LABEL,
   noSalaryForMonthly,
-  NOT_SET,
 } from "~/features/pension/contribution";
 import type { ContributionUnit } from "~/features/pension/contribution";
 import { fieldGrid, sectionCard, statusText } from "~/features/settings/settings.styles";
