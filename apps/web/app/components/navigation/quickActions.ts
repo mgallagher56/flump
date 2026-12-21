@@ -15,10 +15,10 @@ import type { AppPageKey } from "~/utils/pageConfig";
 import { isFeatureOn, PAGE_FEATURE } from "~/utils/rollout";
 import type { RolloutFeatures } from "~/utils/rollout";
 import { isSelfEmployedWorkVisible } from "./navConfig";
+import type { NavRouteFacts } from "./navConfig";
 
 /** Where "Log work" goes: the invoicing page, opened at its add form with the description focused. */
 export const LOG_WORK_ROUTE = "/app/invoicing#log-work";
-import type { NavRouteFacts } from "./navConfig";
 
 /**
  * The query parameter a page reads on load to open its add flow, then drops (`useAddParam`), as
