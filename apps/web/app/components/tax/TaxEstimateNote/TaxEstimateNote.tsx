@@ -1,3 +1,4 @@
+import { taxEstimateNote as estimateNoteText } from "@flump/copy/pay";
 import type { FC } from "react";
 import { taxEstimateNote } from "./TaxEstimateNote.styles";
 
@@ -25,7 +26,7 @@ export const TaxEstimateNote: FC<TaxEstimateNoteProps> = ({
     className={`${taxEstimateNote({ tone })} ${className ?? ""}`.trim()}
     data-testid="tax-estimate-note"
   >
-    Estimate for {taxYear}, based on the figures you entered
+    {estimateNoteText(taxYear)}
     {assumption ? `. ${assumption}` : ""}
   </p>
 );

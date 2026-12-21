@@ -110,6 +110,7 @@ describe("the Savings page's words", () => {
   it("puts the forecast into words", () => {
     expect(formatEstimate(35_600)).toBe("~£35,600");
     expect(formatEstimate(206_349)).toBe("~£206,000");
+    expect(formatEstimate(-2310)).toBe("−~£2,310");
     expect(estimatedBalanceIn(5)).toBe("Estimated balance in 5 years");
     expect(inYears(1)).toBe("In 1 year");
     expect(forecastChartSummary(true)).toBe(
