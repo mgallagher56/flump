@@ -17,7 +17,7 @@ describe("TaxReceiptViewer", () => {
     await show(taxReceiptViewerStates.image);
     expect(screen.getByRole("header")).toHaveTextContent("Receipt for Printer ink");
     const image = screen.getByTestId("tax-receipt-viewer-image");
-    expect(image.props.source).toEqual({ uri: "file:///cache/receipts/receipt-1.jpg" });
+    expect(image.props.source).toEqual({ uri: "file:///cache/receipts/receipt-1.jpeg" });
     expect(image.props.accessibilityLabel).toBe("Receipt for Printer ink");
     expect(screen.getByText("ink-receipt.jpg")).toBeOnTheScreen();
   });
