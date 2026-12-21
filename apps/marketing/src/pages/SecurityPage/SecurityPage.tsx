@@ -23,6 +23,7 @@ import {
   factList,
   factOrb,
   mainContent,
+  protectionList,
   reportingCard,
   split,
   splitPicture,
@@ -40,14 +41,10 @@ interface SecurityFact {
 /** Facts that are true today, each said once (E16 PR 12). No promise of a future feature. */
 const SECURITY_FACTS: Array<SecurityFact> = [
   {
+    // Bank login and payments in one (owner feedback, 20 Dec 2026).
     id: "own-figures",
     tone: "sky",
-    text: "You type in your own figures. Flump does not currently connect to your bank, so no bank login is needed.",
-  },
-  {
-    id: "no-payments",
-    tone: "teal",
-    text: "Flump has no feature to make payments or move money.",
+    text: "You type in your own figures. Flump does not currently connect to your bank, so no bank login is needed, and it has no feature to make payments or move money.",
   },
   {
     id: "ai",
@@ -78,7 +75,77 @@ const SECURITY_FACTS: Array<SecurityFact> = [
   },
 ];
 
+/**
+ * How the data is kept safe (owner feedback, 20 Dec 2026: the database, what an AI assistant is
+ * given, WorkOS sign-in and the other measures). Each is built and on today, checked against the
+ * code on 21 Dec 2026: WorkOS AuthKit sign-in (apps/backend/src/auth/workos-jwt.verifier.ts), the
+ * database connection's encryption (apps/backend/src/config/db.config.ts) and receipt images
+ * sealed with AES-256-GCM (docs/security/crypto-inventory.md), the AI connection's anonymiser
+ * (packages/finance-engine/src/anonymise.ts, packages/mcp/src/auth/scopes.ts), the phone's sealed
+ * cache, app lock and Hide amounts (apps/mobile), rate limits, CSRF and security headers, and
+ * Sentry with personal data removed. Nothing here names a setting held outside the code.
+ */
+const PROTECTION_FACTS: Array<SecurityFact> = [
+  {
+    id: "sign-in",
+    tone: "teal",
+    text: "Sign-in is handled by WorkOS, a specialist sign-in service, so Flump never sees or stores your password.",
+  },
+  {
+    id: "stored-data",
+    tone: "sky",
+    text: "Your figures travel encrypted between our servers and our database, and receipt images are encrypted before they are stored.",
+  },
+  {
+    id: "ai-labels",
+    tone: "violet",
+    text: "Before an AI assistant reads your figures, Flump removes bank names and account numbers, and gives accounts simple labels unless you choose to share their names. Your name and email are never sent.",
+  },
+  {
+    id: "phone",
+    tone: "rose",
+    text: "On your phone, saved figures are encrypted, and you can lock the app and hide amounts.",
+  },
+  {
+    id: "web",
+    tone: "teal",
+    text: "Flump limits repeated attempts at sensitive actions and uses strict browser security settings against common web attacks.",
+  },
+  {
+    id: "no-trackers",
+    tone: "sky",
+    text: "Flump uses no advertising or tracking tools, and removes personal details from error reports.",
+  },
+];
+
 const factsArrive = arriveMoment("[data-arrive-item]", 14);
+
+/** The ways the data is kept safe, as glass cards under their own heading. */
+const Protection: FC = () => {
+  const ref = useRef<HTMLUListElement>(null);
+  useGsapMoment(ref, factsArrive);
+  return (
+    <MarketingBand id="protection" title="How your data is kept safe" tone="canvas">
+      <ul aria-label="How your data is kept safe" className={protectionList} ref={ref}>
+        {PROTECTION_FACTS.map((fact) => (
+          <SoftCard
+            as="li"
+            band="canvas"
+            className={factCard}
+            data-arrive-item=""
+            data-fact={fact.id}
+            id={fact.id}
+            key={fact.id}
+            radius="panel"
+          >
+            <GlassOrb className={factOrb} tone={fact.tone} />
+            <p>{fact.text}</p>
+          </SoftCard>
+        ))}
+      </ul>
+    </MarketingBand>
+  );
+};
 
 /** The facts as glass cards, each marked by a small orb, beside the security document picture. */
 const Facts: FC = () => {
@@ -121,7 +188,7 @@ export const SecurityPage: FC = () => (
   <MarketingPageShell>
     <PageMeta
       title="Security and privacy | Flump"
-      description="What Flump does with your money and your figures today: no bank login, no payments, and how to report a security issue."
+      description="What Flump does with your money and your figures today: no bank login, no payments, how your data is kept safe, and how to report a security issue."
     />
 
     <Header />
@@ -136,8 +203,9 @@ export const SecurityPage: FC = () => (
         titleId="security-title"
       />
       <Facts />
-      <MarketingBand id="reporting" tone="canvas">
-        <SoftCard band="canvas" className={reportingCard} radius="showcase">
+      <Protection />
+      <MarketingBand id="reporting" tone="card">
+        <SoftCard className={reportingCard} radius="showcase">
           <DisclosurePolicySection />
         </SoftCard>
       </MarketingBand>

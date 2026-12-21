@@ -17,11 +17,15 @@ export const split = css({
   },
 });
 
-/** Beside the facts from 60rem; stacked below them on narrower screens, at the picture's smallest. */
+/**
+ * Beside the facts from 60rem; above them on narrower screens (owner feedback, 20 Dec 2026), at the
+ * picture's smallest.
+ */
 export const splitPicture = css({
   justifySelf: "center",
+  order: -1,
   width: "min(100%, 280px)",
-  "@media (min-width: 60rem)": { width: "min(100%, 22rem)" },
+  "@media (min-width: 60rem)": { order: 0, width: "min(100%, 22rem)" },
 });
 
 export const factList = css({
@@ -31,6 +35,16 @@ export const factList = css({
   display: "grid",
   gap: "3",
   gridTemplateColumns: "minmax(0, 1fr)",
+});
+
+/** The protection facts: one column on phones, two from 48rem. */
+export const protectionList = css({
+  listStyle: "none",
+  margin: 0,
+  padding: 0,
+  display: "grid",
+  gap: "3",
+  gridTemplateColumns: { base: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" },
 });
 
 export const factCard = css({
