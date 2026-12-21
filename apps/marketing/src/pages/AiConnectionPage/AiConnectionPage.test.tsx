@@ -49,6 +49,9 @@ const registeredToolNames = (): Array<string> => {
   return names.sort();
 };
 
+/** A listed tool's description, by its name. */
+const about = (name: string) => MCP_TOOLS.find((t) => t.name === name)?.description;
+
 describe("Marketing AI connection page (E42 S2b)", () => {
   it("is a feature page: name, h1, lead, how a tester gets it, and one call to action", () => {
     renderPage();
@@ -164,6 +167,14 @@ describe("Marketing AI connection page (E42 S2b)", () => {
   it("names the year of birth among what get_profile_and_plan reads", () => {
     const tool = MCP_TOOLS.find((t) => t.name === "get_profile_and_plan");
     expect(tool?.description).toContain("year of birth");
+  });
+
+  it("names paid-off-by months and logged hours among what the tools read and propose", () => {
+    expect(about("get_debt_overview")).toContain("paid-off-by month");
+    expect(about("list_hours_log")).toContain("Pay page");
+    expect(about("stage_changes")).toContain("logged hours and paid-off-by months");
+    // The check-ins tool sends no free text.
+    expect(about("list_check_ins")).toContain("No notes are sent.");
   });
 
   it("lists exactly the tools packages/mcp registers, with the right count", () => {

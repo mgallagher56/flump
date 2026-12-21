@@ -468,4 +468,29 @@ describe("retirement plan and profile change copy", () => {
     );
     expect(changesDescription(1, ["profile_finance"])).toContain("your details");
   });
+  it("names logged hours and paid-off-by months as the Pay and Debt pages do", () => {
+    expect(kindLabel("pay_hours_entry")).toBe("Hours you worked");
+    expect(kindLabel("debt_payoff_goal")).toBe("Paid-off-by months");
+    expect(reviewFieldLabel("pay_hours_entry", "periodStart")).toBe("First day");
+    expect(reviewFieldLabel("pay_hours_entry", "periodEnd")).toBe("Last day");
+    expect(reviewFieldLabel("pay_hours_entry", "hours")).toBe("Hours worked");
+    expect(reviewFieldLabel("debt_payoff_goal", "targetDate")).toBe("Paid off by");
+    // A savings goal's date keeps its own label.
+    expect(reviewFieldLabel("savings_goal", "targetDate")).toBe("Target date");
+    expect(changeReason({ status: "conflict", code: "locked", kind: "pay_hours_entry" })).toBe(
+      "These dates overlap hours already in your hours log.",
+    );
+    expect(
+      changeReason({ status: "conflict", code: "locked", kind: "debt_payoff_goal" }),
+    ).toContain("already has a paid-off-by month");
+    expect(
+      changeReason({ status: "conflict", code: "retyped_in_set", kind: "debt_payoff_goal" }),
+    ).toBe(
+      "Another change in this list makes this account a type that takes no paid-off-by month.",
+    );
+    expect(duplicateNote("pay_hours_entry")).toContain("same dates");
+    expect(duplicateNote("debt_payoff_goal")).toContain("same paid-off-by month");
+    expect(changesDescription(2, ["pay_hours_entry"])).toContain("your hours log");
+    expect(changesDescription(1, ["debt_payoff_goal"])).toContain("your debts");
+  });
 });

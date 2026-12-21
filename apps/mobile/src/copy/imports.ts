@@ -204,6 +204,8 @@ const KIND_LABEL = new Map([
   ["savings_goal", "Savings goals"],
   ["retirement_plan", "Retirement plan"],
   ["profile_finance", "Your details"],
+  ["pay_hours_entry", "Hours you worked"],
+  ["debt_payoff_goal", "Paid-off-by months"],
 ]);
 export const kindLabel = (kind: string) => KIND_LABEL.get(kind) ?? "Other records";
 
@@ -216,6 +218,8 @@ const KIND_NOUN = new Map([
   ["account", { one: "account", other: "accounts" }],
   ["balance", { one: "month-end balance", other: "month-end balances" }],
   ["savings_goal", { one: "savings goal", other: "savings goals" }],
+  ["pay_hours_entry", { one: "logged hours entry", other: "logged hours entries" }],
+  ["debt_payoff_goal", { one: "paid-off-by month", other: "paid-off-by months" }],
 ]);
 const RECORD_NOUN = { one: "record", other: "records" };
 
@@ -326,12 +330,17 @@ const FIELD_LABEL = new Map([
   ["hasMortgage", "Has a mortgage"],
   ["propertyOwnershipShare", "Your share of the property (%)"],
   ["monthlyOtherOutgoings", "Other monthly spending (bills, food, travel, subscriptions)"],
+  // Logged hours, as the Pay screen's hours log says.
+  ["periodStart", "First day"],
+  ["periodEnd", "Last day"],
+  ["hours", "Hours worked"],
 ]);
 
 /** A field whose label depends on the kind of record. */
 const KIND_FIELD_LABEL = new Map([
   ["account", new Map([["type", "Account type"]])],
   ["profile_finance", new Map([["hourlyRate", "Hourly rate before tax"]])],
+  ["debt_payoff_goal", new Map([["targetDate", "Paid off by"]])],
 ]);
 
 const fieldLabel = (name: string) => FIELD_LABEL.get(name) ?? name;
@@ -485,6 +494,8 @@ const DUPLICATE_MATCH = new Map([
   ["budget_entry", "An entry with the same name in the same category is already in your budget."],
   ["invoice", "A draft invoice for the same client with the same issue date is already in Flump."],
   ["savings_goal", "A goal with the same target amount and date is already on this account."],
+  ["pay_hours_entry", "Hours for the same dates are already in your hours log."],
+  ["debt_payoff_goal", "This debt already has the same paid-off-by month."],
 ]);
 
 /** The note on an add that matches a record the user already has, by what each kind compares. */
@@ -541,6 +552,15 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
   }
   if (row.code === "locked" && row.kind === "savings_goal") {
     return "This account, or Flump overall, already has as many savings goals as it can hold.";
+  }
+  if (row.code === "locked" && row.kind === "pay_hours_entry") {
+    return "These dates overlap hours already in your hours log.";
+  }
+  if (row.code === "locked" && row.kind === "debt_payoff_goal") {
+    return "This debt already has a paid-off-by month, or Flump already has as many goals as it can hold.";
+  }
+  if (row.code === "retyped_in_set" && row.kind === "debt_payoff_goal") {
+    return "Another change in this list makes this account a type that takes no paid-off-by month.";
   }
   if (row.code === "bank_connected" && row.kind === "balance") {
     return "This account is connected to your bank, so its balances cannot be deleted here.";
@@ -607,6 +627,8 @@ const KIND_PLACE = new Map([
   ["savings_goal", "your savings goals"],
   ["retirement_plan", "your retirement plan"],
   ["profile_finance", "your details"],
+  ["pay_hours_entry", "your hours log"],
+  ["debt_payoff_goal", "your debts"],
 ]);
 
 export function changesDescription(n: number, kinds: ReadonlyArray<string>): string {

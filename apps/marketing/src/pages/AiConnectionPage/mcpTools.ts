@@ -43,6 +43,12 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
       "The month-end balances you have recorded for your accounts over a range of months, and how each was recorded.",
   },
   {
+    name: "list_check_ins",
+    kind: "read",
+    description:
+      "Your monthly check-ins: the month each covered, whether you finished it, and how many accounts have a balance for that month. No notes are sent.",
+  },
+  {
     name: "list_savings_goals",
     kind: "read",
     description:
@@ -64,7 +70,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
     name: "get_debt_overview",
     kind: "read",
     description:
-      "Your debts with balance, APR and minimum payment, plus overdraft, mortgage and student loan totals. An APR you have not recorded is reported as unknown, not guessed.",
+      "Your debts with balance, APR and minimum payment, plus overdraft, mortgage and student loan totals. It also reads any paid-off-by month you set and the monthly payment the Debt page says it takes. An APR you have not recorded is reported as unknown, not guessed.",
   },
   {
     name: "list_tax_records",
@@ -103,6 +109,12 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
       "The financial details saved in your profile, such as your year of birth, salary, other and rental income, pension contributions and tax region. It also reads your student loan plan, housing costs, whether you have a mortgage and your retirement plan details, including the accounts it leaves out. Your name, email and other settings are never sent.",
   },
   {
+    name: "list_hours_log",
+    kind: "read",
+    description:
+      "The hours you logged for hourly pay on the Pay page, with the dates and hours of each week or month, and your logged hours a week.",
+  },
+  {
     name: "stage_import",
     kind: "stage",
     description:
@@ -112,7 +124,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
     name: "stage_changes",
     kind: "stage",
     description:
-      "Proposes adding, changing or deleting your work log entries, Self Assessment records, budget entries, draft invoices, month-end balances and savings goals, changes to your accounts, invoicing settings, retirement plan and the financial details in your profile, and deleting accounts, for you to review. It saves nothing: you tick the changes and save them in Flump, and you confirm any delete yourself. It cannot change your name, email or picture, rename an account, delete a bank-connected account, or issue, send, mark paid or void an invoice.",
+      "Proposes adding, changing or deleting your work log entries, Self Assessment records, budget entries, draft invoices, month-end balances, savings goals, logged hours and paid-off-by months, changes to your accounts, invoicing settings, retirement plan and the financial details in your profile, and deleting accounts, for you to review. It saves nothing: you tick the changes and save them in Flump, and you confirm any delete yourself. It cannot change your name, email or picture, rename an account, delete a bank-connected account, or issue, send, mark paid or void an invoice.",
   },
   {
     name: "get_import_status",
