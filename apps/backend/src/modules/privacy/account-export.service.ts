@@ -581,7 +581,8 @@ function exportRow(table: UserDataTable, row: ExportRow): ExportRow {
  * the income comparison for the Child Benefit charge, and the ids of their own accounts they
  * share), the household's retirement target (the household's own figure, set by either member, with
  * no word of who set it), the household's last answer to whose income is higher, from the person's
- * own side and with its date (an answer they could read when it was worked out), and when their
+ * own side but with no date: the date it was worked out is often the day the other member opened
+ * the pay rise page, so it would show the other person's activity (G4). And when their
  * open invitation link stops working. Never the other person's
  * id, name or items: only rows whose user_id is the person's own are read. Nothing is written for a
  * person with no row. Only the columns the registry lists for export are read.
@@ -613,15 +614,15 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
         ? "Household Child Benefit charge: you let your household compare your income with the other member's."
         : "Household Child Benefit charge: you do not let your household compare your income.",
     );
+    // Whether an answer is stored, never when: the date would show the other member's activity (G4).
     if (m.income_comparison_worked_out_at !== null) {
-      const on = day(m.income_comparison_worked_out_at);
       const higher = m.income_comparison_higher_slot;
       notes.push(
         higher === null
-          ? `Household Child Benefit charge answer: on ${on} Flump worked out that your incomes were equal.`
+          ? "Household Child Benefit charge answer: Flump's last answer was that your incomes were equal."
           : higher === m.slot
-            ? `Household Child Benefit charge answer: on ${on} Flump worked out that your income was the higher one.`
-            : `Household Child Benefit charge answer: on ${on} Flump worked out that the other member's income was the higher one.`,
+            ? "Household Child Benefit charge answer: Flump's last answer was that your income was the higher one."
+            : "Household Child Benefit charge answer: Flump's last answer was that the other member's income was the higher one.",
       );
     }
     if (m.retirement_target_yearly_gbp !== null) {

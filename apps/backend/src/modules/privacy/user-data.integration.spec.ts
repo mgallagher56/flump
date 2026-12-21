@@ -1257,10 +1257,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(doc.notes).toContain(
       "Household Child Benefit charge: you let your household compare your income with the other member's.",
     );
-    // From the person's own side (slot 1), with its date; never the partner's id or an income.
+    // From the person's own side (slot 1), with no date (when it was worked out can be the other
+    // member's activity, G4); never the partner's id or an income.
     expect(doc.notes).toContain(
-      "Household Child Benefit charge answer: on 2026-11-03 Flump worked out that the other member's income was the higher one.",
+      "Household Child Benefit charge answer: Flump's last answer was that the other member's income was the higher one.",
     );
+    expect(text).not.toContain("2026-11-03");
     expect(doc.notes).toContain(
       "Household retirement target: your household's yearly retirement income target is £41,250.50.",
     );
