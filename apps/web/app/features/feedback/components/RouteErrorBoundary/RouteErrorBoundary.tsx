@@ -1,14 +1,26 @@
 import { FEATURE_KEYS, FEATURE_NAME } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import { PageBody } from "@repo/ui";
+import { lazy, Suspense } from "react";
 import type { ReactElement } from "react";
 import { isRouteErrorResponse, useLocation, useRevalidator, useRouteError } from "react-router";
-import { NotInvitedDataActions } from "~/features/settings/components/NotInvitedDataActions/NotInvitedDataActions";
 import { forgetRootUserOnAuthError, useRootUser } from "../../../../hooks/useRootUser";
 import { BACKEND_ERROR_KINDS } from "../../../../services/backend-error";
 import { RouteErrorState } from "../RouteErrorState/RouteErrorState";
 import type { RouteErrorStateProps } from "../RouteErrorState/RouteErrorState";
 import { boundaryRoot } from "./RouteErrorBoundary.styles";
+
+/**
+ * The not-invited page's data actions (download, delete account), loaded only when that page
+ * shows. The boundary is in every route's first-load script through the root, and these sections
+ * (their dialog, the export download, the delete flow) are drawn for almost no one, so they stay
+ * out of it (web weight, 21 Dec 2026).
+ */
+const NotInvitedDataActions = lazy(async () => ({
+  default: (
+    await import("~/features/settings/components/NotInvitedDataActions/NotInvitedDataActions")
+  ).NotInvitedDataActions,
+}));
 
 const ACCOUNT_DETAIL = /^\/app\/accounts\/[^/]+/;
 
@@ -165,7 +177,9 @@ export function RouteErrorBoundary({
       />
       {/* A removed member can still download or delete their data (UK GDPR access and erasure). */}
       {kind === "not-invited" ? (
-        <NotInvitedDataActions offerDownload={offerDownloadFrom(error)} />
+        <Suspense fallback={null}>
+          <NotInvitedDataActions offerDownload={offerDownloadFrom(error)} />
+        </Suspense>
       ) : null}
     </PageBody>
   );

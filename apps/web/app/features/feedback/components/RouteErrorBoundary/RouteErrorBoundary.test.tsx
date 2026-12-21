@@ -251,7 +251,8 @@ describe("RouteErrorBoundary", () => {
     expect(
       await screen.findByRole("heading", { name: "This account has not been invited yet" }),
     ).toBeDefined();
-    expect(screen.getByRole("heading", { name: "Download your data" })).toBeDefined();
+    // The data actions load after the boundary (kept out of every page's first-load script).
+    expect(await screen.findByRole("heading", { name: "Download your data" })).toBeDefined();
     expect(screen.getByRole("heading", { name: "Delete your account" })).toBeDefined();
   });
 
