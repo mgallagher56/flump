@@ -518,6 +518,69 @@ describe("the workings", () => {
     expect(lines.reduce((sum, l) => sum + pounds(l.amount), 0)).toBe(7932);
   });
 
+  it("says when the tax lines, each to the pound, miss the year's tax by rounding", () => {
+    // Web's every-source case, worked by hand (2026/27 England): salary £60,000, profit £40,800,
+    // rent £13,800 with £6,540 mortgage interest, savings £960, dividends £600. Total £116,160,
+    // Personal Allowance £12,570 - (£16,160 / 2) = £4,490.
+    // Non-savings £114,600 - £4,490 = £110,110: £7,540 + £72,410 at 40% (£28,964) = £36,504.
+    // Savings £960 less the £500 allowance, £460 at 40% = £184. Dividends £600 less £500,
+    // £100 at 35.75% = £35.75. Section 24 credit 20% of £6,540 = £1,308.
+    // Class 4: 6% of £28,230 is £1,693.80; the reg 100 maximum (Case 3, Class 1 £3,016 above
+    // £2,262) is £28,230 at 2% = £564.60.
+    // The year's tax £36,504 + £184 + £35.75 - £1,308 + £564.60 = £35,980.35, £35,980.
+    // The lines as shown: £11,432 + £16,480 + £312 + £565 + £8,280 - £1,308 + £184 + £36 = £35,981.
+    const w = selfAssessmentWorkings(
+      result({
+        effectivePayeSalary: 60_000,
+        payeTaxDue: 11_432,
+        seTaxDue: 16_480,
+        allowanceTaperTaxDue: 312,
+        seClass4NIDue: 564.6,
+        rentalPropertyTaxDueBeforeCredit: 8280,
+        rentalPropertyTaxCredit: 1308,
+        savingsTaxDue: 184,
+        dividendTaxDue: 35.75,
+        totalTaxDue: 35_980.35,
+        netAdditionalTaxToPay: 24_548.35,
+      }),
+      60_000,
+      116_160,
+    );
+    expect(w.rows.find((row) => row.key === "taxForYear")?.amount).toBe(35_980);
+    expect(w.rounding).toEqual({ linesTotal: 35_981, shown: 35_980 });
+  });
+
+  it("says nothing of rounding when the lines add up, or miss by more than rounding can", () => {
+    // £3,486 + £4,000 + £445.80 (£446) = £7,932, the year's tax as shown: no gap.
+    expect(
+      selfAssessmentWorkings(
+        result({
+          effectivePayeSalary: 30_000,
+          payeTaxDue: 3486,
+          seTaxDue: 4000,
+          seClass4NIDue: 445.8,
+          totalTaxDue: 7931.8,
+          netAdditionalTaxToPay: 4445.8,
+        }),
+        30_000,
+        50_000,
+      ).rounding,
+    ).toBeNull();
+    // No PAYE salary: the lines lead to the bill. £100.40 + £200.40 = £300 shown, £300.80 is £301.
+    expect(
+      selfAssessmentWorkings(
+        result({ seTaxDue: 100.4, seClass4NIDue: 200.4, netAdditionalTaxToPay: 300.8 }),
+        null,
+        0,
+      ).rounding,
+    ).toEqual({ linesTotal: 300, shown: 301 });
+    // £100 of lines against a £500 bill is not rounding: no note blames rounding for it.
+    expect(
+      selfAssessmentWorkings(result({ seTaxDue: 100, netAdditionalTaxToPay: 500 }), null, 0)
+        .rounding,
+    ).toBeNull();
+  });
+
   it("has no PAYE lines without a PAYE salary: the tax lines are the bill", () => {
     const w = selfAssessmentWorkings(result({ netAdditionalTaxToPay: 2712 }), null, 0);
     const keys = w.rows.map((r) => r.key);

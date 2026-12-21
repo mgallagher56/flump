@@ -2586,7 +2586,7 @@ Shown on:
 
 Other code paths that compute it:
 
-- `selfAssessmentWorkings` [wrapper] in `packages/finance-engine/src/self-assessment-page.ts` (payeTaxDue to the pound, as Income Tax on salary and Tax taken through PAYE (estimate), with the year's tax as the bill plus it)
+- `selfAssessmentWorkings` [wrapper] in `packages/finance-engine/src/self-assessment-page.ts` (payeTaxDue to the pound, as Income Tax on salary and Tax taken through PAYE (estimate), with the year's tax as the bill plus it; `rounding` says when the tax lines, each to the pound, miss that figure)
 
 Shown on:
 

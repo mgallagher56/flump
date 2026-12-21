@@ -172,7 +172,7 @@ export const WORKING_LABEL: Record<SelfAssessmentWorkingKey, string> = {
   section24Credit: "Tax credit for mortgage interest (Section 24)",
   savingsTax: "Tax on savings interest above the Personal Savings Allowance",
   dividendTax: "Dividend tax",
-  taxForYear: "Income Tax and National Insurance for the year",
+  taxForYear: "Income Tax and Class 4 National Insurance for the year",
   payeTaken: "Tax taken through PAYE (estimate)",
   bill: "Estimated tax bill",
 };
@@ -180,6 +180,10 @@ export const WORKING_LABEL: Record<SelfAssessmentWorkingKey, string> = {
 /** Web's `ALLOWANCE_IGNORES_BROUGHT_FORWARD`. */
 export const ALLOWANCE_IGNORES_BROUGHT_FORWARD =
   "This estimate uses the £1,000 property allowance, so finance costs brought forward are not used this year.";
+
+/** Web's `roundingSentence`: why the tax lines, each to the pound, miss the figure they lead to. */
+export const roundingLine = (linesTotal: number, shown: number) =>
+  `Each amount is rounded to the nearest pound, so the tax lines add up to ${pounds(linesTotal)} rather than ${pounds(shown)}.`;
 
 /** Web's repayment line in the workings. */
 export const repaymentLine = (repayment: number) =>

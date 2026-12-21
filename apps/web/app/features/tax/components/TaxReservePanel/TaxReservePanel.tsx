@@ -37,7 +37,7 @@ const WORKING_LABEL: Record<SelfAssessmentWorkingKey, string> = {
   section24Credit: "Tax credit for mortgage interest (Section 24)",
   savingsTax: "Tax on savings interest above the Personal Savings Allowance",
   dividendTax: "Dividend tax",
-  taxForYear: "Income Tax and National Insurance for the year",
+  taxForYear: "Income Tax and Class 4 National Insurance for the year",
   payeTaken: "Tax taken through PAYE (estimate)",
   bill: "Estimated tax bill",
 };
@@ -84,6 +84,14 @@ const pounds = new Intl.NumberFormat("en-GB", {
   currency: "GBP",
   maximumFractionDigits: 0,
 });
+
+/**
+ * Each line is shown to the pound, so the tax lines can add up to a pound or two more or less than
+ * the figure they lead to; the engine says when, and this says why (as Budget's workings state their
+ * rounding).
+ */
+const roundingSentence = (rounding: { linesTotal: number; shown: number }): string =>
+  `Each amount is rounded to the nearest pound, so the tax lines add up to ${pounds.format(rounding.linesTotal)} rather than ${pounds.format(rounding.shown)}.`;
 
 /** The Personal Allowance taper line (copy audit ruling 6); the engine says which applies. */
 const taperSentence = (note: TaperNote | null): string | null =>
@@ -168,6 +176,9 @@ export const TaxReservePanel: FC<TaxReservePanelProps> = ({
                   />
                 ))}
               </dl>
+              {workings.rounding !== null ? (
+                <p className={taperLine()}>{roundingSentence(workings.rounding)}</p>
+              ) : null}
               {/* A line in the workings, not a banner: the bill above stays at £0. */}
               {workings.repayment !== null ? (
                 <p className={taperLine()}>

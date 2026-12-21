@@ -9,6 +9,7 @@ import {
   carriedForwardLine,
   rentalShareLine,
   repaymentLine,
+  roundingLine,
   savedSalaryLine,
   taperSentence,
   WORKING_LABEL,
@@ -41,7 +42,7 @@ export interface TaxWorkingsProps {
  * "How the estimate is worked out", as web's `TaxReservePanel`, read-only: the saved salary the
  * estimate reads with a way to change it in the Pay tab's pay details (decision 4: web's unsaved
  * salary field is not carried), then the engine's workings line by line in whole pounds and web's
- * notes under them (the repayment, Class 4, each rental share, the property allowance, mortgage
+ * notes under them (the rounding, the repayment, Class 4, each rental share, the property allowance, mortgage
  * interest carried forward and the Personal Allowance taper). Every amount is the engine's. The
  * Self Assessment page shows it in a sheet, one card under the other, as web's dialog.
  */
@@ -58,6 +59,12 @@ export function TaxWorkings({
   const taper = taperSentence(workings?.taper ?? null);
   const notes: Array<{ key: string; text: string }> = [];
   if (workings) {
+    if (workings.rounding !== null) {
+      notes.push({
+        key: "rounding",
+        text: roundingLine(workings.rounding.linesTotal, workings.rounding.shown),
+      });
+    }
     if (workings.repayment !== null) {
       notes.push({ key: "repayment", text: repaymentLine(workings.repayment) });
     }
