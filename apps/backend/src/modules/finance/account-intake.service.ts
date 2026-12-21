@@ -22,6 +22,7 @@ import {
   assertLinkTarget,
   deleteAccountIn,
   deleteOwnedAccount,
+  accountCurrency,
   newAccountFields,
   toAccountResponse,
   updateAccountWith,
@@ -308,8 +309,8 @@ export class AccountIntakeService implements IAccountIntake {
   }
 
   async createAccount(userId: string, body: CreateAccountDto): Promise<Account> {
-    // The field checks, sign rule (BE-05, audit H6) and defaults, shared with the import commit.
-    const fields = newAccountFields(body);
+    // Before the transaction, which would hold one pool connection while it waited for another.
+    let connectionId: string | undefined;
     if (body.connectionId) {
       const connection = await this.bankConnectionRepository.findOne({
         where: { id: body.connectionId, userId },
@@ -317,10 +318,15 @@ export class AccountIntakeService implements IAccountIntake {
       if (!connection) {
         throw new NotFoundException("Bank connection not found");
       }
-      fields.connectionId = connection.id;
+      connectionId = connection.id;
     }
-    const account: Account = this.accountRepository.create({ ...fields, userId });
     return this.runInTransaction(async (accounts, details) => {
+      // The field checks, sign rule (BE-05, audit H6) and defaults, shared with the import commit.
+      const fields = newAccountFields(body, await accountCurrency(accounts, userId));
+      if (connectionId) {
+        fields.connectionId = connectionId;
+      }
+      const account: Account = accounts.create({ ...fields, userId });
       await assertLinkTarget(accounts, userId, account.linkedAccountId);
       const saved = await accounts.save(account);
       await this.writeFirstHistoryRow(details, userId, saved);
@@ -346,25 +352,29 @@ export class AccountIntakeService implements IAccountIntake {
     if (!propertyBody || typeof propertyBody !== "object") {
       throw new BadRequestException("property is required");
     }
-    const mortgageFields = newAccountFields({ ...mortgageBody, type: "Mortgage" });
-    // Linking is what this call does, so a link or bank ids in the body are never taken.
-    delete mortgageFields.linkedAccountId;
-    delete mortgageFields.externalAccountId;
-    const value = validateBalance(propertyBody.balance);
-    if (value === undefined || !(value > 0)) {
-      throw new BadRequestException("property.balance must be a number above 0");
-    }
-    const rental = mortgageFields.accountSubtype === "btl_mortgage";
-    const followsMortgage = propertyBody.ownership === undefined;
-    const propertyFields = newAccountFields({
-      name: propertyBody.name || (rental ? BUY_TO_LET_PROPERTY_LABEL : HOME_ESTIMATE_LABEL),
-      type: "Property",
-      accountSubtype: rental ? "rental" : "home",
-      balance: value,
-      ownership: followsMortgage ? mortgageFields.ownership : propertyBody.ownership,
-      sharePercent: followsMortgage ? mortgageFields.sharePercent : propertyBody.sharePercent,
-    });
     return this.runInTransaction(async (accounts, details) => {
+      const currency = await accountCurrency(accounts, userId);
+      const mortgageFields = newAccountFields({ ...mortgageBody, type: "Mortgage" }, currency);
+      // Linking is what this call does, so a link or bank ids in the body are never taken.
+      delete mortgageFields.linkedAccountId;
+      delete mortgageFields.externalAccountId;
+      const value = validateBalance(propertyBody.balance);
+      if (value === undefined || !(value > 0)) {
+        throw new BadRequestException("property.balance must be a number above 0");
+      }
+      const rental = mortgageFields.accountSubtype === "btl_mortgage";
+      const followsMortgage = propertyBody.ownership === undefined;
+      const propertyFields = newAccountFields(
+        {
+          name: propertyBody.name || (rental ? BUY_TO_LET_PROPERTY_LABEL : HOME_ESTIMATE_LABEL),
+          type: "Property",
+          accountSubtype: rental ? "rental" : "home",
+          balance: value,
+          ownership: followsMortgage ? mortgageFields.ownership : propertyBody.ownership,
+          sharePercent: followsMortgage ? mortgageFields.sharePercent : propertyBody.sharePercent,
+        },
+        currency,
+      );
       const property = await accounts.save(accounts.create({ ...propertyFields, userId }));
       const mortgage = await accounts.save(
         accounts.create({ ...mortgageFields, linkedAccountId: property.id, userId }),
@@ -464,6 +474,8 @@ export class AccountIntakeService implements IAccountIntake {
       throw new BadRequestException("otherMortgages needs the saved property they are on");
     }
     return this.runInTransaction(async (accounts, details) => {
+      // The profile before any account, as a profile write locks them; a new row is in its currency.
+      const currency = await accountCurrency(accounts, userId);
       // Every saved row is checked first, so a refused side writes nothing on the other.
       for (const { side, type } of sides) {
         if (side?.accountId) {
@@ -488,10 +500,10 @@ export class AccountIntakeService implements IAccountIntake {
         }
       }
       const property = body.property
-        ? await this.saveHomeSide(accounts, details, userId, "Property", body.property)
+        ? await this.saveHomeSide(accounts, details, userId, currency, "Property", body.property)
         : null;
       const mortgage = body.mortgage
-        ? await this.saveHomeSide(accounts, details, userId, "Mortgage", body.mortgage)
+        ? await this.saveHomeSide(accounts, details, userId, currency, "Mortgage", body.mortgage)
         : null;
       let linked = mortgage;
       if (property && mortgage && mortgage.linkedAccountId !== property.id) {
@@ -507,7 +519,9 @@ export class AccountIntakeService implements IAccountIntake {
       }
       const otherMortgages: Array<Account> = [];
       for (const other of others) {
-        otherMortgages.push(await this.saveHomeSide(accounts, details, userId, "Mortgage", other));
+        otherMortgages.push(
+          await this.saveHomeSide(accounts, details, userId, currency, "Mortgage", other),
+        );
       }
       return { property, mortgage: linked, otherMortgages };
     });
@@ -518,6 +532,7 @@ export class AccountIntakeService implements IAccountIntake {
     accounts: Repository<Account>,
     details: Repository<AccountDetail>,
     userId: string,
+    currency: string,
     type: "Property" | "Mortgage",
     side: HomePairSideDto,
   ): Promise<Account> {
@@ -562,12 +577,10 @@ export class AccountIntakeService implements IAccountIntake {
     if (typeof fields.name !== "string" || fields.name.trim() === "") {
       throw new BadRequestException("a new row needs a name");
     }
-    const created = newAccountFields({
-      ...fields,
-      name: fields.name,
-      balance: fields.balance ?? 0,
-      type,
-    });
+    const created = newAccountFields(
+      { ...fields, name: fields.name, balance: fields.balance ?? 0, type },
+      currency,
+    );
     const row = await accounts.save(accounts.create({ ...created, userId }));
     await this.writeFirstHistoryRow(details, userId, row);
     return toAccountResponse(row);

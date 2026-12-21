@@ -42,6 +42,7 @@ import type {
   HomePairAccount,
   SavedAccountForForm,
 } from "@flump/finance-engine";
+import { zeroAmount } from "@flump/format";
 import { Pencil } from "@flump/icons/web";
 import {
   Button,
@@ -933,7 +934,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                   {fieldSet.creditFields ? (
                     <>
                       <FormField
-                        hint="Your card or overdraft limit, even if the balance is £0."
+                        hint={`Your card or overdraft limit, even if the balance is ${zeroAmount()}.`}
                         label="Credit limit (optional)"
                       >
                         {(field) => (

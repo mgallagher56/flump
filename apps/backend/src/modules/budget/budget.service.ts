@@ -28,8 +28,8 @@ const BUDGET_ORDER: KeysetOrder = {
   direction: "ASC",
 };
 
-/** What the service uses of the profile repository: the custom categories it reads and writes. */
-type BudgetProfileRepo = Pick<Repository<UserProfile>, "create" | "findOne" | "save">;
+/** What the service uses of the profile repository: a transaction for the custom categories. */
+type BudgetProfileRepo = Pick<Repository<UserProfile>, "manager">;
 
 /** Budget entries and custom categories (BE-13, audit M19): the logic the controller used to hold. */
 @Injectable()
@@ -70,30 +70,31 @@ export class BudgetService {
       );
     }
 
-    let profile = await this.userProfileRepository.findOne({ where: { userId } });
-    if (!profile) {
-      profile = this.userProfileRepository.create({ userId });
-    }
-
-    const currentCategories = Array.isArray(profile.customBudgetCategories)
-      ? [...profile.customBudgetCategories]
-      : [];
-
     const normalized = catName.toLowerCase();
-    if (!currentCategories.includes(normalized)) {
+    // Read under the row's lock: a save writes the whole row back, so an unlocked read would undo
+    // a change of country (or any other edit) that landed in between.
+    return this.userProfileRepository.manager.transaction(async (em) => {
+      const profiles = em.getRepository(UserProfile);
+      const profile =
+        (await profiles.findOne({ where: { userId }, lock: { mode: "for_no_key_update" } })) ??
+        profiles.create({ userId });
+      const categories = Array.isArray(profile.customBudgetCategories)
+        ? profile.customBudgetCategories
+        : [];
+      if (categories.includes(normalized)) {
+        return { success: true, categories };
+      }
       // Audit L2: the list lives on the profile row, so it is capped. Re-adding an existing
       // category stays a no-op success even at the cap.
-      if (currentCategories.length >= MAX_CUSTOM_BUDGET_CATEGORIES) {
+      if (categories.length >= MAX_CUSTOM_BUDGET_CATEGORIES) {
         throw new BadRequestException(
           `At most ${MAX_CUSTOM_BUDGET_CATEGORIES} custom budget categories are allowed`,
         );
       }
-      currentCategories.push(normalized);
-      profile.customBudgetCategories = currentCategories;
-      await this.userProfileRepository.save(profile);
-    }
-
-    return { success: true, categories: profile.customBudgetCategories ?? [] };
+      profile.customBudgetCategories = [...categories, normalized];
+      await profiles.save(profile);
+      return { success: true, categories: profile.customBudgetCategories };
+    });
   }
 
   async createEntry(userId: string, body: CreateBudgetEntryRequest): Promise<BudgetEntry> {

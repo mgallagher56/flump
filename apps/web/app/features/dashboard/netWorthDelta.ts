@@ -1,5 +1,6 @@
 import { selectNetWorthChange } from "@flump/finance-engine";
 import type { RecordedMonthPoint } from "@flump/finance-engine";
+import { moneyFormat } from "@flump/format";
 import type { KpiDelta } from "@repo/ui";
 
 /** A recorded month's net worth, as the loader passes it to the dashboard. No other figures. */
@@ -41,12 +42,7 @@ export const sinceLabel = (month: string, currentMonth: string): string => {
   }).format(new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)));
 };
 
-const pounds = (value: number): string =>
-  new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
-    maximumFractionDigits: 0,
-  }).format(value);
+const pounds = (value: number): string => moneyFormat(0).format(value);
 
 /**
  * The hero's one delta (E16 P6): today's net worth against the latest recorded month before this

@@ -6,6 +6,7 @@ import {
   resolveNetWorthScope,
   selectNetWorthSeries,
 } from "@flump/finance-engine";
+import { moneyFormat } from "@flump/format";
 import { z } from "zod";
 import { dataSetOn, notSharedMissing } from "../../data-access.js";
 import { defineFlumpTool } from "../../define-tool.js";
@@ -158,7 +159,7 @@ export const getFinancialSnapshot = defineFlumpTool({
       assumptions.push({
         field: "monthlyEssentialSpendGbp",
         source: "default",
-        reason: `No minimum payment is saved for ${estimatedCount} of the debts, so the essentials use an estimate for them: the greater of £25 or 2.5% of the balance.`,
+        reason: `No minimum payment is saved for ${estimatedCount} of the debts, so the essentials use an estimate for them: the greater of ${moneyFormat(0).format(25)} or 2.5% of the balance.`,
       });
       missing.push({
         field: "debts.minimumPayment",

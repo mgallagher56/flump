@@ -94,6 +94,8 @@ export interface HttpTransportOptions extends TokenVerifierOptions {
    * stay hidden. A rejection fails the request like any other server error.
    */
   dataAccessFor?: (verified: VerifiedToken) => Promise<McpDataAccess>;
+  /** The currency every amount of the user is in, looked up once per request. Absent: pounds. */
+  currencyFor?: (verified: VerifiedToken) => Promise<string>;
   /**
    * The protected resource metadata URL, named in the 401 challenge. Set only while OAuth is on.
    */
@@ -265,11 +267,19 @@ export class HttpMcpHandler {
 
   /** One server per request, carrying this request's caller into the audit sink. */
   private async serverFor(verified: VerifiedToken, userAgent: unknown) {
-    const { audit, imports, fingerprintArgs, isToolAvailable, toolFilterFor, dataAccessFor } =
-      this.options;
-    const [looked, dataAccess] = await Promise.all([
+    const {
+      audit,
+      imports,
+      fingerprintArgs,
+      isToolAvailable,
+      toolFilterFor,
+      dataAccessFor,
+      currencyFor,
+    } = this.options;
+    const [looked, dataAccess, currency] = await Promise.all([
       toolFilterFor ? toolFilterFor(verified) : undefined,
       dataAccessFor ? dataAccessFor(verified) : NO_DATA_ACCESS,
+      currencyFor?.(verified),
     ]);
     const sync = isToolAvailable
       ? (toolName: string) => isToolAvailable(toolName, verified)
@@ -284,6 +294,7 @@ export class HttpMcpHandler {
       token: verified,
       dataProvider: this.dataProvider,
       dataAccess,
+      ...(currency && { currency }),
       ...(imports && { imports }),
       ...(audit && { audit: (event: McpAuditEvent) => audit(caller, event) }),
       ...(fingerprintArgs && { fingerprintArgs }),

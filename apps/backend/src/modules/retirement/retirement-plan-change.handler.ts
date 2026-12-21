@@ -8,6 +8,7 @@ import {
 } from "@flump/api-contract";
 import type { RetirementGrowthRates, RetirementTargetDto } from "@flump/api-contract";
 import { isHousingBudgetLine, isPlanListedAccountType } from "@flump/finance-engine";
+import { moneyFormat } from "@flump/format";
 import { In } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
@@ -304,12 +305,7 @@ const stoppingLineIds = (value: JsonValue | undefined): Array<string> => {
     : [];
 };
 
-const POUNDS = new Intl.NumberFormat("en-GB", {
-  style: "currency",
-  currency: "GBP",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+const POUNDS = () => moneyFormat(2);
 
 /**
  * The lines a budget line target counts at an amount of their own, one per line in name order,
@@ -320,7 +316,7 @@ const ownAmountLines = (value: JsonValue | undefined, names: JsonValue | undefin
   const lines = [...ownAmounts(value)].map(([id, amount]) => {
     const name = byId[id];
     const shown = typeof name === "string" && name.trim() !== "" ? name.trim() : MISSING_LINE;
-    return `${shown}: ${POUNDS.format(amount)} a month`;
+    return `${shown}: ${POUNDS().format(amount)} a month`;
   });
   return lines.length === 0 ? null : lines.sort((a, b) => a.localeCompare(b, "en-GB")).join("\n");
 };

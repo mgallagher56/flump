@@ -279,7 +279,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
               ? `estimated change in take-home pay: ${formatCurrency(-monthly)} a month less`
               : monthly > 0
                 ? `estimated change in take-home pay: ${formatCurrency(monthly)} a month more`
-                : "estimated change in take-home pay: £0 a month"
+                : `estimated change in take-home pay: ${formatCurrency(0)} a month`
             : undefined
         }
         collapsible

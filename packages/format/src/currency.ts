@@ -4,9 +4,12 @@
  * Output matches what the web shows today through `Money` / `Num` in `@repo/ui` (pinned by
  * packages/ui/src/format.parity.test.ts): whole pounds by default, the ASCII hyphen-minus as the
  * visible sign (screen readers get "minus" from the spoken form), compact k / m / bn / tn, and an
- * invalid currency code falls back to GBP. E12 section 12.4 supersedes T1.13's true minus and
+ * invalid currency code falls back to GBP. With no code given, amounts are in the person's own currency
+ * (`displayCurrency`), which is GBP until it is set. E12 section 12.4 supersedes T1.13's true minus and
  * two-decimal default, which would have differed from the web.
  */
+
+import { DEFAULT_CURRENCY, displayCurrency } from "./displayCurrency.js";
 
 const LOCALE = "en-GB";
 const MINUS = "-";
@@ -63,15 +66,19 @@ function plainNumber(abs: number, minFraction: number, maxFraction: number): str
   ).format(abs);
 }
 
-function currencyFormat(currency: string, digits: number): Intl.NumberFormat {
+function currencyFormat(
+  currency: string,
+  minDigits: number,
+  maxDigits = minDigits,
+): Intl.NumberFormat {
   return cached(
-    `c:${currency}:${digits}`,
+    `c:${currency}:${minDigits}:${maxDigits}`,
     () =>
       new Intl.NumberFormat(LOCALE, {
         style: "currency",
         currency,
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits,
+        minimumFractionDigits: minDigits,
+        maximumFractionDigits: maxDigits,
       }),
   );
 }
@@ -82,8 +89,23 @@ function safeCurrency(code: string): string {
     currencyFormat(code, 0);
     return code;
   } catch {
-    return "GBP";
+    return DEFAULT_CURRENCY;
   }
+}
+
+/** What Intl prints before the digits, with any spacing: "£", "€", "US$". */
+export function currencySymbol(currencyCode = displayCurrency()): string {
+  return currencyFormat(safeCurrency(currencyCode), 0)
+    .format(0)
+    .replaceAll(/[\d.,]/g, "");
+}
+
+/**
+ * The Intl formatter for an amount in the person's currency, for code that rounds and signs its own
+ * figures: always `minDigits` decimals, up to `maxDigits`. Ask for it each time; never keep it, or it keeps the currency too.
+ */
+export function moneyFormat(minDigits: number, maxDigits = minDigits): Intl.NumberFormat {
+  return currencyFormat(displayCurrency(), minDigits, maxDigits);
 }
 
 /** Round to the display precision; anything that rounds to zero is unsigned ("-£0" never shows). */
@@ -124,22 +146,19 @@ function compactParts(abs: number) {
  */
 export function formatCurrency(
   value: number | null | undefined,
-  currencyCode = "GBP",
+  currencyCode = displayCurrency(),
   options: FormatCurrencyOptions = {},
 ): string {
   const { placeholder = DEFAULT_PLACEHOLDER, compact = false, fractionDigits = 0 } = options;
   if (!isFiniteNumber(value)) {
     return placeholder;
   }
-  const currency = safeCurrency(currencyCode || "GBP");
+  const currency = safeCurrency(currencyCode || displayCurrency());
 
   if (compact) {
     const { scaled, suffix } = compactParts(Math.abs(value));
     const sign = value < 0 && scaled !== 0 ? MINUS : "";
-    // The symbol (and any spacing) is whatever Intl prints before the digits.
-    const prefix = currencyFormat(currency, 0)
-      .format(0)
-      .replaceAll(/[\d.,]/g, "");
+    const prefix = currencySymbol(currency);
     return `${sign}${prefix}${plainNumber(scaled, 0, 1)}${suffix}`;
   }
 
@@ -150,7 +169,7 @@ export function formatCurrency(
 /** Short form for tight spaces such as chart labels: £97.8k, £1.2m. */
 export function formatCompactCurrency(
   value: number | null | undefined,
-  currencyCode = "GBP",
+  currencyCode = displayCurrency(),
   options: FormatOptions = {},
 ): string {
   return formatCurrency(value, currencyCode, { ...options, compact: true });
@@ -182,7 +201,7 @@ const SPOKEN: Record<string, { major: [string, string]; minor: [string, string] 
 /** Screen-reader friendly amount: "1,234 pounds and 50 pence". */
 export function speakCurrency(
   value: number | null | undefined,
-  currency = "GBP",
+  currency = displayCurrency(),
   options: FormatOptions = {},
 ): string {
   const { placeholder = "not set" } = options;
@@ -190,7 +209,7 @@ export function speakCurrency(
     return placeholder;
   }
 
-  const code = (currency || "GBP").toUpperCase();
+  const code = (currency || displayCurrency()).toUpperCase();
   const names = SPOKEN[code];
   // Always 2 minor units (even for 0-/3-decimal currencies such as JPY/KWD): only
   // GBP/USD/EUR have spoken names, and unknown codes just read "<amount> CODE".
@@ -212,4 +231,21 @@ export function speakCurrency(
     return `${sign}${minorText}`;
   }
   return `${sign}${majorText} and ${minorText}`;
+}
+
+/** Zero for use inside a sentence ("Enter £0 or more."), in the person's currency. */
+export const zeroAmount = (): string => formatCurrency(0);
+
+/** The currency in words, for a label that names the unit: "pounds", "euros", or the bare code. */
+export function currencyWords(currencyCode = displayCurrency()): string {
+  return SPOKEN[currencyCode]?.major[1] ?? currencyCode;
+}
+
+/**
+ * Sample words drawn with a figure in them ("£5,000" on an example card), in the person's currency.
+ * For fixed example data only, where "£" marks the place of the symbol: a real amount goes through
+ * `formatCurrency`.
+ */
+export function exampleInCurrency(text: string): string {
+  return text.replaceAll("£", currencySymbol());
 }

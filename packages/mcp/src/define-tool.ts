@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { withDisplayCurrency } from "@flump/format/server";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
@@ -249,7 +250,11 @@ export function defineFlumpTool<I extends z.ZodRawShape, R extends z.ZodType>(
         // schema stays registered so tools/list advertises it; that list is not scope-filtered, so
         // validating before the scope check reveals nothing new. `run` re-validates for direct
         // invocation and semantic checks.
-        ((args: unknown) => run(args)) as never,
+        // Every figure the tool writes, and the envelope's `currency`, are in the user's own.
+        (async (args: unknown) => {
+          const { currency } = await getContext();
+          return withDisplayCurrency(currency, () => run(args));
+        }) as never,
       );
 
       const originalUpdate = registered.update.bind(registered);

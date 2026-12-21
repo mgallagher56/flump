@@ -1,31 +1,23 @@
-/**
- * Flump is UK-only (E16 D6-B): every amount is GBP, formatted for en-GB, whatever the stored
- * profile currency column says.
- */
-const CURRENCY = "GBP";
+import { currencySymbol, displayCurrency } from "@flump/format";
+
 const LOCALE = "en-GB";
 
+/** Amounts in the person's own currency (their profile's, set in root.tsx), written the en-GB way. */
 export function useFormatCurrency() {
-  const formatCurrency = (val: number, options?: Intl.NumberFormatOptions) =>
+  const currency = displayCurrency();
+  const format = (val: number, digits: number, options?: Intl.NumberFormatOptions) =>
     Intl.NumberFormat(LOCALE, {
       style: "currency",
-      currency: CURRENCY,
-      maximumFractionDigits: 0,
-      ...options,
-    }).format(val);
-
-  const formatCurrencyDecimal = (val: number, options?: Intl.NumberFormatOptions) =>
-    Intl.NumberFormat(LOCALE, {
-      style: "currency",
-      currency: CURRENCY,
-      maximumFractionDigits: 2,
+      currency,
+      maximumFractionDigits: digits,
       ...options,
     }).format(val);
 
   return {
-    formatCurrency,
-    formatCurrencyDecimal,
-    currency: CURRENCY,
-    symbol: "£",
+    formatCurrency: (val: number, options?: Intl.NumberFormatOptions) => format(val, 0, options),
+    formatCurrencyDecimal: (val: number, options?: Intl.NumberFormatOptions) =>
+      format(val, 2, options),
+    currency,
+    symbol: currencySymbol(),
   };
 }

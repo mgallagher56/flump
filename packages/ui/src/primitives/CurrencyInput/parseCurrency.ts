@@ -1,9 +1,13 @@
+import { currencySymbol } from "@flump/format";
 import { formatNumber } from "../Money/Money";
 
 const GROUPED = /^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?$/;
 const DECIMAL_ONLY = /^-?\.\d+$/;
-/** Per-field allowed characters: a money field takes £ only, a percentage field % only. */
-export const MONEY_CHARS = /^[\d,.\s£-]*$/;
+/**
+ * Per-field allowed characters: a money field takes the person's own currency symbol only (another
+ * one would be read as the wrong currency), a percentage field % only.
+ */
+export const moneyChars = (): RegExp => new RegExp(`^[\\d,.\\s${currencySymbol()}-]*$`);
 export const PERCENT_CHARS = /^[\d,.\s%-]*$/;
 
 /**
@@ -11,7 +15,7 @@ export const PERCENT_CHARS = /^[\d,.\s%-]*$/;
  * " 12 " all parse. Empty, whitespace and anything that is not a well-formed number (including
  * "abc" and "1.2.3") give `null`, never 0.
  */
-export const parseEnGbNumber = (raw: string, symbols = "£%"): number | null => {
+export const parseEnGbNumber = (raw: string, symbols = `${currencySymbol()}%`): number | null => {
   const cleaned = raw.replaceAll(new RegExp(`[${symbols}\\s]`, "g"), "");
   if (cleaned === "") {
     return null;
@@ -27,7 +31,8 @@ export const parseEnGbNumber = (raw: string, symbols = "£%"): number | null => 
 };
 
 /** Parses a money field. Same rules as {@link parseEnGbNumber}. */
-export const parseCurrencyInput = (raw: string): number | null => parseEnGbNumber(raw, "£");
+export const parseCurrencyInput = (raw: string): number | null =>
+  parseEnGbNumber(raw, currencySymbol());
 
 /** Rounds to whole pence and removes negative zero, so "-0" and "-0.001" become 0. */
 export const roundToPennies = (value: number): number => {

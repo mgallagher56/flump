@@ -389,8 +389,8 @@ export const changeByAccountCaption = (previousMonth: string, month: string): st
 /** Web's `formatSignedChange`: "+£1,200", "−£300" (a true minus sign) or "£0". */
 export function formatSignedChange(change: number): string {
   const text = pounds(change);
-  if (text === "£0") {
-    return "£0";
+  if (text === pounds(0)) {
+    return text;
   }
   return text.startsWith("-") ? `−${text.slice(1)}` : `+${text}`;
 }
@@ -398,7 +398,7 @@ export function formatSignedChange(change: number): string {
 /** Web's `spokenChange`: "up £1,200", "down £300" or "no change". */
 export function spokenChange(change: number): string {
   const text = pounds(change);
-  if (text === "£0") {
+  if (text === pounds(0)) {
     return "no change";
   }
   return `${text.startsWith("-") ? "down" : "up"} ${size(change)}`;

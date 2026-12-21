@@ -1,3 +1,4 @@
+import { setDisplayCurrency } from "@flump/format";
 import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
 import { viewStyle } from "../../testing/styles";
@@ -123,6 +124,23 @@ describe("PayChangeTool", () => {
     expect(onChangeChange).not.toHaveBeenCalled();
     await fireEvent.changeText(screen.getByLabelText(LABEL), "-a");
     expect(screen.getByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeOnTheScreen();
+  });
+
+  it("a lone minus beside the euro sign is a start, not an unreadable amount", async () => {
+    setDisplayCurrency("EUR");
+    try {
+      await draw(payChangeToolStates.blank);
+      for (const start of ["-€", "€-"]) {
+        await fireEvent.changeText(screen.getByLabelText(LABEL), start);
+        expect(screen.queryByText(/^Enter an amount in/)).toBeNull();
+      }
+      await fireEvent.changeText(screen.getByLabelText(LABEL), "€-a");
+      expect(
+        screen.getByText("Enter an amount in euros, such as 250 or 250.50."),
+      ).toBeOnTheScreen();
+    } finally {
+      setDisplayCurrency(null);
+    }
   });
 
   it("unreadable words keep the last readable figure and show the field error; blank stays blank", async () => {

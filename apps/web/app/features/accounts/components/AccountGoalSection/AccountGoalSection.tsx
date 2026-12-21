@@ -1,4 +1,5 @@
 import type { AccountGoalDto } from "@flump/api-contract";
+import { moneyFormat } from "@flump/format";
 import { Button, InlineAlert } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
@@ -27,12 +28,7 @@ export interface AccountGoalSectionProps {
   onOpen?: () => void;
 }
 
-const wholeGbp = new Intl.NumberFormat("en-GB", {
-  style: "currency",
-  currency: "GBP",
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 0,
-});
+const wholeGbp = () => moneyFormat(0);
 
 const monthYearFormatter = new Intl.DateTimeFormat("en-GB", {
   month: "long",
@@ -61,7 +57,7 @@ function formatMonthOnly(month: number, year: number): string {
 function formatGoalSummaryLine(goal: AccountGoalDto, isLiability: boolean): string {
   const datePart = goal.targetDate ? ` by ${formatGoalMonthYear(goal.targetDate)}` : "";
   if (goal.targetAmount !== null) {
-    const amount = wholeGbp.format(Math.round(goal.targetAmount));
+    const amount = wholeGbp().format(Math.round(goal.targetAmount));
     return isLiability
       ? `Goal: ${amount} owed${datePart}.`
       : `Goal: ${amount} in this account${datePart}.`;
@@ -86,9 +82,9 @@ function formatGoalProgressLine(
   }
   const since = formatMonthOnly(earliestRecord.month, earliestRecord.year);
   if (isLiability && delta < 0) {
-    return `${wholeGbp.format(Math.abs(delta))} paid off since ${since}.`;
+    return `${wholeGbp().format(Math.abs(delta))} paid off since ${since}.`;
   }
-  const absFormatted = wholeGbp.format(Math.abs(delta));
+  const absFormatted = wholeGbp().format(Math.abs(delta));
   const signed = delta > 0 ? `+${absFormatted}` : `−${absFormatted}`;
   return `Balance changed by ${signed} since ${since}.`;
 }
@@ -105,7 +101,7 @@ function isGoalReached(
 }
 
 function formatGoalReachedLine(goal: AccountGoalDto, currentBalance: number): string {
-  const balance = wholeGbp.format(Math.round(currentBalance));
+  const balance = wholeGbp().format(Math.round(currentBalance));
   if (goal.targetDate) {
     return `Balance ${balance}. You set this goal for ${formatGoalMonthYear(goal.targetDate)}.`;
   }

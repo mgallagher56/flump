@@ -1,3 +1,4 @@
+import { currencyWords } from "@flump/format";
 import { Button, CurrencyInput, InlineAlert, StatusBadge, VisuallyHidden } from "@repo/ui";
 import type { FC, KeyboardEvent } from "react";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
@@ -174,7 +175,7 @@ export const CheckInStep: FC<CheckInStepProps> = ({
           <label className={fieldLabel()} htmlFor={checkInFieldId(id)}>
             {fieldLabelText}
             {/* Read as "New balance in pounds, Current account": the unit, then the account. */}
-            <VisuallyHidden>{` in pounds, ${step.name}`}</VisuallyHidden>
+            <VisuallyHidden>{` in ${currencyWords()}, ${step.name}`}</VisuallyHidden>
           </label>
           <CurrencyInput
             data-testid={checkInFieldId(id)}

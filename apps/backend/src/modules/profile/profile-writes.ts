@@ -13,9 +13,11 @@ import {
   salaryFromHourlyAnswers,
 } from "@flump/finance-engine";
 import { BadRequestException } from "@nestjs/common";
+import { IsNull } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { openCountries } from "../../config/countries.config";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
+import { Account } from "../../entities/account.entity";
 import { HOUSING_STATUSES, TAX_REGIONS, UserProfile } from "../../entities/user-profile.entity";
 import {
   birthYearOrNull,
@@ -278,20 +280,26 @@ export interface ProfileWrite {
  * Applies `body` to the user's profile at `expected` only. The version claim comes first, before
  * the row is read: it moves updated_at and locks the row, so a stale ETag (or no profile row yet)
  * is a 412 and writes nothing, and a row read before it would save its old version back. A 400
- * from a field's rule after the claim rolls back with the caller's transaction.
+ * from a field's rule after the claim rolls back with the caller's transaction. With no `expected`
+ * (a caller that sent no version) the row, which must exist, is locked and updated as it stands.
  */
 export async function updateProfileIn(
   em: EntityManager,
   userId: string,
   body: UpdateProfileRequest,
-  expected: Date,
+  expected?: Date,
 ): Promise<ProfileWrite> {
   const repository = em.getRepository(UserProfile);
-  const claim = await claimVersion(repository, { user_id: userId }, expected);
-  if (claim !== "updated") {
-    throw preconditionFailed();
+  if (expected) {
+    const claim = await claimVersion(repository, { user_id: userId }, expected);
+    if (claim !== "updated") {
+      throw preconditionFailed();
+    }
   }
-  const row = await repository.findOne({ where: { userId } });
+  const row = await repository.findOne({
+    where: { userId },
+    lock: { mode: "for_no_key_update" },
+  });
   if (!row) {
     throw preconditionFailed();
   }
@@ -299,7 +307,32 @@ export async function updateProfileIn(
   const before = Object.assign(new UserProfile(), row);
   const wasOnboarded = applyProfileUpdate(row, body);
   const saved = await repository.save(row);
+  if (saved.currency !== before.currency) {
+    await moveAccountsToCurrency(em, userId, before.currency, saved.currency);
+  }
   return { profile: row, saved, before, wasOnboarded };
+}
+
+/**
+ * One currency per person: the accounts they keep themselves move with them, the amounts as typed,
+ * never converted. A connected account keeps the currency its bank reports. The rows are locked in
+ * id order first, as a check-in locks them (balance-rule.ts), so the two never wait on each other.
+ */
+async function moveAccountsToCurrency(
+  em: EntityManager,
+  userId: string,
+  from: string,
+  to: string,
+): Promise<void> {
+  const accounts = em.getRepository(Account);
+  const where = { userId, currency: from, connectionId: IsNull() };
+  await accounts.find({
+    where,
+    select: { id: true },
+    order: { id: "ASC" },
+    lock: { mode: "for_no_key_update" },
+  });
+  await accounts.update(where, { currency: to });
 }
 
 /**

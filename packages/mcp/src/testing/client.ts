@@ -52,6 +52,8 @@ export async function connectTestClient(
      * test that needs names turns them on itself.
      */
     dataAccess?: McpDataAccess;
+    /** The user's currency. Default: none given, so pounds. */
+    currency?: string;
   } = {},
 ): Promise<TestHarness> {
   const provider = createFakeProvider(data, options);
@@ -61,6 +63,7 @@ export async function connectTestClient(
     token: options.token ?? TEST_TOKEN,
     dataProvider: provider,
     dataAccess: options.dataAccess ?? allDataSets(false),
+    ...(options.currency && { currency: options.currency }),
     ...(!options.noImports && { imports }),
     audit: (e) => void auditEvents.push(e),
     ...(options.isToolAvailable && { isToolAvailable: options.isToolAvailable }),

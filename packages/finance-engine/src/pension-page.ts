@@ -1,3 +1,4 @@
+import { moneyFormat } from "@flump/format";
 /**
  * The Pension page's sums and rules (E12 S12, moved from web's Pension page unchanged): the pots,
  * the saved salary, rates and method, what goes in each month, the "UK pension rules" lines, the
@@ -37,25 +38,11 @@ import {
 // ---------------------------------------------------------------------------------------------
 // Formatting, en-GB, made on first use (a module-level `new` is a side effect bundlers keep)
 
-let wholePoundsFormatter: Intl.NumberFormat | undefined;
-let pencePoundsFormatter: Intl.NumberFormat | undefined;
 let percentFormatter: Intl.NumberFormat | undefined;
 let percentOneFormatter: Intl.NumberFormat | undefined;
 
-const wholePoundsFormat = () =>
-  (wholePoundsFormatter ??= new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }));
-const pencePoundsFormat = () =>
-  (pencePoundsFormatter ??= new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }));
+const wholePoundsFormat = () => moneyFormat(0);
+const pencePoundsFormat = () => moneyFormat(2);
 const percentFormat = () =>
   (percentFormatter ??= new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }));
 const percentOneFormat = () =>

@@ -133,6 +133,12 @@ const textOf = (result: ToolCallResult) =>
     .content.map((block) => (block.type === "text" ? block.text : ""))
     .join("\n");
 
+const currencyOf = async (body: unknown) => {
+  const { client } = await connectClient(body);
+  const answer = await client.callTool({ name: "list_accounts", arguments: {} });
+  return textOf(answer);
+};
+
 const names = async (body: unknown) => {
   const { client } = await connectClient(body);
   return (await client.listTools()).tools.map((tool) => tool.name);
@@ -215,6 +221,19 @@ describe("runStdio", () => {
       }),
     );
     expect(connect).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers in the currency the backend sends, and in pounds for a backend that sends none", async () => {
+    expect(await currencyOf({ ...okInput, currency: "EUR" })).toContain('"currency":"EUR"');
+    expect(await currencyOf(okInput)).toContain('"currency":"GBP"');
+  });
+
+  it("follows a change of country while it runs", async () => {
+    const { client, fetchImpl, clock } = await connectClient(okInput);
+    fetchImpl.mockImplementation(async () => json({ ...okInput, currency: "EUR" }));
+    clock.now += 60_000;
+    const answer = await client.callTool({ name: "list_accounts", arguments: {} });
+    expect(textOf(answer)).toContain('"currency":"EUR"');
   });
 
   it("rejects on timeout, passes an abort signal and never connects", async () => {

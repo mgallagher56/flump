@@ -1,3 +1,4 @@
+import { moneyFormat } from "@flump/format";
 import { formatMonth } from "./snapshotModel";
 import type { MonthKey } from "./snapshotModel";
 
@@ -7,19 +8,13 @@ import type { MonthKey } from "./snapshotModel";
  * that grades a balance (copy style guide 7b).
  */
 
-const gbp = (fractionDigits: number) =>
-  new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: fractionDigits,
-  });
+const gbp = (fractionDigits: number) => moneyFormat(0, fractionDigits);
 
 /** "+£1,200", "−£300" (a true minus sign) or "£0". */
 export function formatSignedChange(change: number): string {
   const rounded = Math.round(change);
   if (rounded === 0) {
-    return "£0";
+    return gbp(0).format(0);
   }
   const body = gbp(0).format(Math.abs(rounded));
   return rounded > 0 ? `+${body}` : `−${body}`;
@@ -139,12 +134,7 @@ export function keptText(count: number): string {
 /** "£3,360", or "£3,412.50" when the figure has pence (a true minus when negative). */
 export function checkInMoney(value: number): string {
   const pence = Math.round(Math.abs(value) * 100) % 100 !== 0;
-  const body = new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
-    minimumFractionDigits: pence ? 2 : 0,
-    maximumFractionDigits: pence ? 2 : 0,
-  }).format(Math.abs(value));
+  const body = moneyFormat(pence ? 2 : 0).format(Math.abs(value));
   return value < 0 ? `−${body}` : body;
 }
 

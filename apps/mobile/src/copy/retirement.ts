@@ -4,6 +4,7 @@ import {
   UNTIL_AGE_PREFIX,
   untilAgeText,
 } from "@flump/finance-engine/retirement";
+import { currencyWords, formatCurrency } from "@flump/format";
 
 /**
  * The Retirement screen's words (E12 S21, plan 9.10f), copied from web's Retirement plan page so
@@ -69,7 +70,7 @@ export const ageInputError = (min: number, max: number) => `Enter an age from ${
 
 /** Mobile only: a typed monthly amount the what-if cannot take, in whole pounds. */
 export const extraMonthlyInputError = (max: string) =>
-  `Enter a whole number of pounds from £0 to ${max}.`;
+  `Enter a whole number of ${currencyWords()} from ${formatCurrency(0)} to ${max}.`;
 
 /** Web's "Counted towards retirement" section. */
 export const COUNTED = {
@@ -123,7 +124,9 @@ export const PLAN_DETAILS = {
   planToAgePrefix: UNTIL_AGE_PREFIX,
   target: "Your yearly target: spending after tax (today's prices)",
   typedTarget: "Typed figure",
-  typedTargetAriaLabel: "Yearly target, spending after tax, in pounds",
+  get typedTargetAriaLabel() {
+    return `Yearly target, spending after tax, in ${currencyWords()}`;
+  },
   budgetTarget: "From budget lines",
   noBudgetLines: "No spending lines other than housing saved yet.",
   continues: "Continues",

@@ -1,3 +1,4 @@
+import { currencySymbol } from "@flump/format";
 import { formatBreathingRoomFigure } from "./breathing-room-wording.js";
 import { filterConsumerDebts, normalizeDebtItem } from "./debt-payoff.js";
 import type {
@@ -61,12 +62,12 @@ export function calculateFinancialHealthScore(input: HealthScoreInput): HealthSc
       weight: 0.4,
       comment:
         highInterestDebt > 0
-          ? `£${Math.round(highInterestDebt).toLocaleString("en-GB")} of card, loan and overdraft debt.`
+          ? `${currencySymbol()}${Math.round(highInterestDebt).toLocaleString("en-GB")} of card, loan and overdraft debt.`
           : "No card, loan or overdraft debt.",
     });
     if (highInterestDebt > 0) {
       observations.push(
-        `£${Math.round(highInterestDebt).toLocaleString("en-GB")} of card, loan and overdraft debt is recorded.`,
+        `${currencySymbol()}${Math.round(highInterestDebt).toLocaleString("en-GB")} of card, loan and overdraft debt is recorded.`,
       );
     }
 
@@ -90,12 +91,12 @@ export function calculateFinancialHealthScore(input: HealthScoreInput): HealthSc
       weight: 0.35,
       comment:
         surplus >= 0
-          ? `£${Math.round(surplus).toLocaleString("en-GB")} a month left over after essential spending and minimum debt payments.`
-          : `Short by £${Math.abs(Math.round(surplus)).toLocaleString("en-GB")} a month after essential spending and minimum debt payments.`,
+          ? `${currencySymbol()}${Math.round(surplus).toLocaleString("en-GB")} a month left over after essential spending and minimum debt payments.`
+          : `Short by ${currencySymbol()}${Math.abs(Math.round(surplus)).toLocaleString("en-GB")} a month after essential spending and minimum debt payments.`,
     });
     if (surplus < 0) {
       observations.push(
-        `Essential spending and minimum debt payments are £${Math.abs(Math.round(surplus)).toLocaleString("en-GB")} a month more than income.`,
+        `Essential spending and minimum debt payments are ${currencySymbol()}${Math.abs(Math.round(surplus)).toLocaleString("en-GB")} a month more than income.`,
       );
     }
 
@@ -105,10 +106,12 @@ export function calculateFinancialHealthScore(input: HealthScoreInput): HealthSc
       name: "Cash savings",
       score: starterScore,
       weight: 0.25,
-      comment: `Cash savings are £${Math.round(emergencyFund).toLocaleString("en-GB")}.`,
+      comment: `Cash savings are ${currencySymbol()}${Math.round(emergencyFund).toLocaleString("en-GB")}.`,
     });
     if (emergencyFund < 1000) {
-      observations.push(`Cash savings are £${Math.round(emergencyFund).toLocaleString("en-GB")}.`);
+      observations.push(
+        `Cash savings are ${currencySymbol()}${Math.round(emergencyFund).toLocaleString("en-GB")}.`,
+      );
     }
   } else if (stage === "STAGE_2_BUFFER_BUILD") {
     // 1. Emergency Runway (Weight 0.50) - Target 3-6 months
@@ -165,7 +168,7 @@ export function calculateFinancialHealthScore(input: HealthScoreInput): HealthSc
       comment:
         totalDebt === 0
           ? "No card, loan or overdraft debt."
-          : `£${Math.round(totalDebt).toLocaleString("en-GB")} of card, loan and overdraft debt.`,
+          : `${currencySymbol()}${Math.round(totalDebt).toLocaleString("en-GB")} of card, loan and overdraft debt.`,
     });
   } else {
     // STAGE_3_WEALTH_OPTIMIZE
@@ -180,11 +183,11 @@ export function calculateFinancialHealthScore(input: HealthScoreInput): HealthSc
       name: "ISA and pension allowances used",
       score: allowanceScore,
       weight: 0.4,
-      comment: `ISA allowance used: £${Math.round(isaUsed).toLocaleString("en-GB")} of £20,000. Pension annual allowance used: £${Math.round(pensionUsed).toLocaleString("en-GB")} of £60,000.`,
+      comment: `ISA allowance used: ${currencySymbol()}${Math.round(isaUsed).toLocaleString("en-GB")} of £20,000. Pension annual allowance used: ${currencySymbol()}${Math.round(pensionUsed).toLocaleString("en-GB")} of £60,000.`,
     });
     if (isaRatio < 0.5) {
       observations.push(
-        `£${Math.round(Math.max(0, 20_000 - isaUsed)).toLocaleString("en-GB")} of this tax year's ISA allowance is unused (resets 6 April).`,
+        `${currencySymbol()}${Math.round(Math.max(0, 20_000 - isaUsed)).toLocaleString("en-GB")} of this tax year's ISA allowance is unused (resets 6 April).`,
       );
     }
 
@@ -198,7 +201,7 @@ export function calculateFinancialHealthScore(input: HealthScoreInput): HealthSc
     if (adjIncome > taperStart && adjIncome <= taperEnd) {
       taxTrapScore = 40;
       observations.push(
-        `Adjusted net income is £${Math.round(adjIncome).toLocaleString("en-GB")}, in the £100,000 to £125,140 band where the Personal Allowance reduces.`,
+        `Adjusted net income is ${currencySymbol()}${Math.round(adjIncome).toLocaleString("en-GB")}, in the £100,000 to £125,140 band where the Personal Allowance reduces.`,
       );
     } else if (adjIncome > taperEnd) {
       taxTrapScore = 70;

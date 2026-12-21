@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { PLAN_TO_AGE_LABEL, UNTIL_AGE_PREFIX } from "@flump/finance-engine/retirement";
 import { describe, expect, it } from "vite-plus/test";
+import { fillCurrencySlots } from "~/testUtils/currencySlots";
 
 /**
  * The mobile Retirement screen says what web's Retirement page says (E12 S21, plan 9.10f). The
@@ -43,7 +44,7 @@ async function load(): Promise<MobileRetirement> {
 
 /** A web source file with its whitespace collapsed, so a string split over lines still matches. */
 const source = (path: string) =>
-  readFileSync(new URL(path, import.meta.url), "utf8").replaceAll(/\s+/g, " ");
+  fillCurrencySlots(readFileSync(new URL(path, import.meta.url), "utf8")).replaceAll(/\s+/g, " ");
 const planner = source("./components/RetirementPlanner/RetirementPlanner.tsx");
 const unused = source("./components/UnusedPensionSavings/UnusedPensionSavings.tsx");
 const selfEmployed = source("./components/SelfEmployedPensions/SelfEmployedPensions.tsx");

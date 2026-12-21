@@ -1,3 +1,5 @@
+import { currencySymbol } from "@flump/format";
+
 export type FormatAxisCurrencyOptions = {
   /** Maximum decimal places on the compact figure. Default 1 ("£1.2m"). */
   maxFractionDigits?: number;
@@ -11,7 +13,7 @@ const UNITS = [
 ] as const;
 
 /**
- * Compact en-GB GBP for chart axes: "£1.2m", "£800k", "-£3.4k", "£0", "£1.5bn".
+ * Compact en-GB money for chart axes, in the person's currency: "£1.2m", "£800k", "-£3.4k", "£0", "£1.5bn".
  * Returns "" for NaN or +/-Infinity so an axis tick renders nothing rather than a wrong figure.
  * Callers that show a standalone value should render "Not set" instead (see the data-viz docs).
  */
@@ -54,5 +56,5 @@ export function formatAxisCurrency(value: number, opts: FormatAxisCurrencyOption
 
   const number = (r.scaled / r.factor).toLocaleString("en-GB", { maximumFractionDigits: r.digits });
   const sign = value < 0 && r.scaled !== 0 ? "-" : "";
-  return `${sign}£${number}${r.unit.suffix}`;
+  return `${sign}${currencySymbol()}${number}${r.unit.suffix}`;
 }

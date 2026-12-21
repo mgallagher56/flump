@@ -6,8 +6,8 @@ import { emptyUser, mixedAccountsWithHistory } from "../../testing/personas.js";
 import { getDebtOverviewResult } from "./getDebtOverview.js";
 import { listAccountsResult } from "./listAccounts.js";
 
-async function overview(data: InMemoryDataSet) {
-  const h = await connectTestClient(data);
+async function overview(data: InMemoryDataSet, currency?: string) {
+  const h = await connectTestClient(data, { ...(currency && { currency }) });
   try {
     const e = await callResult(getDebtOverviewResult, h, "get_debt_overview");
     const accounts = await callResult(listAccountsResult, h, "list_accounts");
@@ -55,6 +55,16 @@ describe("get_debt_overview", () => {
     expect(notes.some((n) => /estimates/.test(n))).toBe(true);
     expect(e.result.debtFreeDateOnMinimums).toBeNull();
     expect(notes.some((n) => /debtFreeDateOnMinimums is null/.test(n))).toBe(true);
+  });
+
+  it("answers in the person's own currency, in its words and its envelope", async () => {
+    const { e, accounts } = await overview(mixedAccountsWithHistory, "EUR");
+    expect(accounts.length).toBeGreaterThan(0);
+    expect(e.currency).toBe("EUR");
+    expect(e.result.notes.join(" ")).toContain("the greater of €25");
+    expect(JSON.stringify(e)).not.toContain("£");
+    // The next person's answer is in theirs.
+    expect((await overview(mixedAccountsWithHistory)).e.currency).toBe("GBP");
   });
 
   it("has only the student loan note when every APR and minimum is recorded and the date is known", async () => {

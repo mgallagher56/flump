@@ -70,7 +70,7 @@ const baseBatch = (overrides: Partial<ImportBatch>): ImportBatch =>
   }) as unknown as ImportBatch;
 
 /** A manager whose `save` gives each new account an id, and whose `query` answers by SQL. */
-const managerWith = (answer: (sql: string) => unknown) => {
+const managerWith = (answer: (sql: string) => unknown, currency = "GBP") => {
   const saved: Array<unknown> = [];
   const m = {
     create: (_entity: unknown, plain: object) => ({ ...plain }),
@@ -85,6 +85,8 @@ const managerWith = (answer: (sql: string) => unknown) => {
     query: vi.fn(async (sql: string) => answer(sql)),
     count: vi.fn(async () => 0),
     find: vi.fn(async (): Promise<Array<unknown>> => []),
+    // The commit reads the person's currency from their profile.
+    getRepository: () => ({ findOne: async () => ({ currency }) }),
   };
   const ds = {
     transaction: (work: (em: EntityManager) => unknown) => work(m as unknown as EntityManager),
@@ -220,6 +222,18 @@ describe("ImportsService", () => {
         currency: "GBP",
       });
       expect(newAccountFields.spy).toHaveBeenCalledTimes(2);
+    });
+
+    it("stores a new account in the person's own currency", async () => {
+      batchRef.current = stagedWithGhost();
+      const { ds, saved } = managerWith(() => [], "EUR");
+      await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).commit(
+        OWNER_ID,
+        BATCH_ID,
+        {},
+        NOW,
+      );
+      expect(saved[0]).toMatchObject({ name: "Imported saver", currency: "EUR" });
     });
   });
 

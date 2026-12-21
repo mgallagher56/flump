@@ -1,3 +1,4 @@
+import { exampleInCurrency } from "@flump/format";
 import {
   DOCUMENT_GRID_WIDTH,
   documentDefinitions,
@@ -51,6 +52,7 @@ interface Paint {
 const DASH = documentEffects.dash.join(" ");
 
 function drawText(shape: Extract<DocumentShape, { kind: "text" }>, key: string, paint: Paint) {
+  const lines = shape.lines.map(exampleInCurrency);
   const lineHeight = shape.lineHeight ?? Math.round(shape.size * 1.25);
   const fill = roleColour(paint.theme, documentRoleTokens.ink[shape.ink]);
   return (
@@ -66,8 +68,8 @@ function drawText(shape: Extract<DocumentShape, { kind: "text" }>, key: string, 
       fontFeatureSettings={shape.numeric ? "'tnum'" : undefined}
     >
       {shape.lines.length === 1
-        ? shape.lines[0]
-        : shape.lines.map((line, i) => (
+        ? lines[0]
+        : lines.map((line, i) => (
             // Lines are fixed sample text, so their index is a stable key.
             <TSpan key={i} x={shape.x} dy={i === 0 ? 0 : lineHeight}>
               {line}

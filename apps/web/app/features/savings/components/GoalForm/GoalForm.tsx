@@ -1,3 +1,4 @@
+import { zeroAmount } from "@flump/format";
 import {
   Button,
   CurrencyInput,
@@ -79,7 +80,7 @@ export const GoalForm: FC<GoalFormProps> = ({
       return;
     }
     if (targetAmount !== null && targetAmount < 0) {
-      fail("amount", "Enter an amount of £0 or more.");
+      fail("amount", `Enter an amount of ${zeroAmount()} or more.`);
       return;
     }
     if (askAccount && accountId === "") {

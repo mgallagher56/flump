@@ -14,7 +14,7 @@ export interface NumericTextOptions {
   max?: number;
   /** Characters the field accepts; anything else is rejected and reported through `onInvalid`. */
   allowed: RegExp;
-  /** The one symbol this field accepts and strips when parsing ("£" or "%"). */
+  /** The one symbol this field accepts and strips when parsing (the currency's or "%"). */
   symbol: string;
   /** Regroup thousands while typing ("1234" shows "1,234"), keeping the caret in place. */
   groupWhileTyping?: boolean;
@@ -30,7 +30,7 @@ export interface NumericTextOptions {
   belowMin?: "clamp" | "report";
 }
 
-const TYPED_NUMBER = /^(\s*[£]?\s*-?)([\d,]*)(\.\d*)?(\s*)$/;
+const TYPED_NUMBER = /^(\s*\p{Sc}?\s*-?)([\d,]*)(\.\d*)?(\s*)$/u;
 
 /**
  * Strips redundant leading zeros from the whole-number part ("0840" -> "840", "00" -> "0")

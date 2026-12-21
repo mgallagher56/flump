@@ -74,7 +74,7 @@
     }
   },
   "info": {
-    "description": "Generated from @flump/api-contract. Do not edit by hand.\n\nThe /v1 paths are the stable surface. The same routes without the /v1 prefix are deprecated\naliases kept until clients have moved, and answer with Deprecation and Link headers (see\ndocs/api/versioning.md). Within v1 only additive changes are made.\n\nMoney: Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.\n\nErrors: every non-2xx JSON response is an ErrorResponse with a stable `code` and the\n`requestId` that is also sent in the x-request-id header.\n\nPagination: list routes take `limit` and `cursor`; the body stays a JSON array and the next\npage's cursor is in the X-Next-Cursor response header (absent on the last page).",
+    "description": "Generated from @flump/api-contract. Do not edit by hand.\n\nThe /v1 paths are the stable surface. The same routes without the /v1 prefix are deprecated\naliases kept until clients have moved, and answer with Deprecation and Link headers (see\ndocs/api/versioning.md). Within v1 only additive changes are made.\n\nMoney: Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.\n\nErrors: every non-2xx JSON response is an ErrorResponse with a stable `code` and the\n`requestId` that is also sent in the x-request-id header.\n\nPagination: list routes take `limit` and `cursor`; the body stays a JSON array and the next\npage's cursor is in the X-Next-Cursor response header (absent on the last page).",
     "title": "Flump API",
     "version": "1.0.0"
   },
@@ -401,7 +401,7 @@
                         "type": "string"
                       },
                       "value": {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       "year": {
@@ -548,7 +548,7 @@
                           "targetAmount": {
                             "anyOf": [
                               {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               {
@@ -797,7 +797,7 @@
                   "targetAmount": {
                     "anyOf": [
                       {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       {
@@ -852,7 +852,7 @@
                         "targetAmount": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -1073,7 +1073,7 @@
                         ]
                       },
                       "balance": {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       "connectionId": {
@@ -1094,7 +1094,7 @@
                       "creditLimit": {
                         "anyOf": [
                           {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           },
                           {
@@ -1160,7 +1160,7 @@
                               "type": "string"
                             },
                             "value": {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             "year": {
@@ -1214,7 +1214,7 @@
                       "monthlyContribution": {
                         "anyOf": [
                           {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           },
                           {
@@ -1484,7 +1484,7 @@
                     ]
                   },
                   "balance": {
-                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                     "type": "number"
                   },
                   "connectionId": {
@@ -1502,7 +1502,7 @@
                   "creditLimit": {
                     "anyOf": [
                       {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       {
@@ -1565,7 +1565,7 @@
                   "monthlyContribution": {
                     "anyOf": [
                       {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       {
@@ -1690,7 +1690,7 @@
                       ]
                     },
                     "balance": {
-                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                       "type": "number"
                     },
                     "connectionId": {
@@ -1711,7 +1711,7 @@
                     "creditLimit": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -1752,7 +1752,7 @@
                     "monthlyContribution": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -2051,13 +2051,13 @@
                             ]
                           },
                           "balance": {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           },
                           "creditLimit": {
                             "anyOf": [
                               {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               {
@@ -2097,7 +2097,7 @@
                           "monthlyContribution": {
                             "anyOf": [
                               {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               {
@@ -2243,13 +2243,13 @@
                               ]
                             },
                             "balance": {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             "creditLimit": {
                               "anyOf": [
                                 {
-                                  "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                   "type": "number"
                                 },
                                 {
@@ -2289,7 +2289,7 @@
                             "monthlyContribution": {
                               "anyOf": [
                                 {
-                                  "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                   "type": "number"
                                 },
                                 {
@@ -2437,13 +2437,13 @@
                             ]
                           },
                           "balance": {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           },
                           "creditLimit": {
                             "anyOf": [
                               {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               {
@@ -2483,7 +2483,7 @@
                           "monthlyContribution": {
                             "anyOf": [
                               {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               {
@@ -2633,7 +2633,7 @@
                               ]
                             },
                             "balance": {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             "connectionId": {
@@ -2654,7 +2654,7 @@
                             "creditLimit": {
                               "anyOf": [
                                 {
-                                  "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                   "type": "number"
                                 },
                                 {
@@ -2695,7 +2695,7 @@
                             "monthlyContribution": {
                               "anyOf": [
                                 {
-                                  "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                   "type": "number"
                                 },
                                 {
@@ -2869,7 +2869,7 @@
                             ]
                           },
                           "balance": {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           },
                           "connectionId": {
@@ -2890,7 +2890,7 @@
                           "creditLimit": {
                             "anyOf": [
                               {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               {
@@ -2931,7 +2931,7 @@
                           "monthlyContribution": {
                             "anyOf": [
                               {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               {
@@ -3103,7 +3103,7 @@
                               ]
                             },
                             "balance": {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             "connectionId": {
@@ -3124,7 +3124,7 @@
                             "creditLimit": {
                               "anyOf": [
                                 {
-                                  "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                   "type": "number"
                                 },
                                 {
@@ -3165,7 +3165,7 @@
                             "monthlyContribution": {
                               "anyOf": [
                                 {
-                                  "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                   "type": "number"
                                 },
                                 {
@@ -3596,13 +3596,13 @@
                         ]
                       },
                       "balance": {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       "creditLimit": {
                         "anyOf": [
                           {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           },
                           {
@@ -3642,7 +3642,7 @@
                       "monthlyContribution": {
                         "anyOf": [
                           {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           },
                           {
@@ -3716,7 +3716,7 @@
                     "additionalProperties": false,
                     "properties": {
                       "balance": {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       "name": {
@@ -3791,7 +3791,7 @@
                           ]
                         },
                         "balance": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "connectionId": {
@@ -3812,7 +3812,7 @@
                         "creditLimit": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -3853,7 +3853,7 @@
                         "monthlyContribution": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -4021,7 +4021,7 @@
                           ]
                         },
                         "balance": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "connectionId": {
@@ -4042,7 +4042,7 @@
                         "creditLimit": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -4083,7 +4083,7 @@
                         "monthlyContribution": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -4496,7 +4496,7 @@
                       ]
                     },
                     "balance": {
-                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                       "type": "number"
                     },
                     "connectionId": {
@@ -4517,7 +4517,7 @@
                     "creditLimit": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -4583,7 +4583,7 @@
                             "type": "string"
                           },
                           "value": {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           },
                           "year": {
@@ -4637,7 +4637,7 @@
                     "monthlyContribution": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -4922,13 +4922,13 @@
                     ]
                   },
                   "balance": {
-                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                     "type": "number"
                   },
                   "creditLimit": {
                     "anyOf": [
                       {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       {
@@ -4991,7 +4991,7 @@
                   "monthlyContribution": {
                     "anyOf": [
                       {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       {
@@ -5144,7 +5144,7 @@
                       ]
                     },
                     "balance": {
-                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                       "type": "number"
                     },
                     "connectionId": {
@@ -5165,7 +5165,7 @@
                     "creditLimit": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -5206,7 +5206,7 @@
                     "monthlyContribution": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -5555,7 +5555,7 @@
                         "type": "string"
                       },
                       "value": {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       "year": {
@@ -5724,7 +5724,7 @@
                           "targetAmount": {
                             "anyOf": [
                               {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               {
@@ -5884,7 +5884,7 @@
                   "targetAmount": {
                     "anyOf": [
                       {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       {
@@ -5939,7 +5939,7 @@
                         "targetAmount": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -9871,7 +9871,7 @@
                     "additionalProperties": false,
                     "properties": {
                       "amount": {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       "category": {
@@ -10084,7 +10084,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "amount": {
-                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                     "type": "number"
                   },
                   "category": {
@@ -10179,7 +10179,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "amount": {
-                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                       "type": "number"
                     },
                     "category": {
@@ -10708,7 +10708,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "amount": {
-                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                     "type": "number"
                   },
                   "category": {
@@ -10802,7 +10802,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "amount": {
-                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                       "type": "number"
                     },
                     "category": {
@@ -13250,7 +13250,7 @@
                             "type": "string"
                           },
                           "wholeBalance": {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           }
                         },
@@ -13471,15 +13471,15 @@
                               "additionalProperties": false,
                               "properties": {
                                 "higher": {
-                                  "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                   "type": "number"
                                 },
                                 "lower": {
-                                  "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                   "type": "number"
                                 },
                                 "middle": {
-                                  "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                   "type": "number"
                                 }
                               },
@@ -13536,7 +13536,7 @@
                           "statePensionYearlyGbp": {
                             "anyOf": [
                               {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               {
@@ -13551,15 +13551,15 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "higher": {
-                                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                     "type": "number"
                                   },
                                   "lower": {
-                                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                     "type": "number"
                                   },
                                   "middle": {
-                                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                     "type": "number"
                                   }
                                 },
@@ -13596,15 +13596,15 @@
                                   "additionalProperties": false,
                                   "properties": {
                                     "higher": {
-                                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                       "type": "number"
                                     },
                                     "lower": {
-                                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                       "type": "number"
                                     },
                                     "middle": {
-                                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                       "type": "number"
                                     }
                                   },
@@ -13618,7 +13618,7 @@
                               "default": null
                             },
                             "yearlyGbp": {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             }
                           },
@@ -13837,7 +13837,7 @@
                   "yearlyGbp": {
                     "anyOf": [
                       {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       {
@@ -13863,7 +13863,7 @@
                     "yearlyGbp": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -14303,7 +14303,7 @@
                                   "type": "integer"
                                 },
                                 "value": {
-                                  "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                   "type": "number"
                                 },
                                 "year": {
@@ -14320,7 +14320,7 @@
                           "myShare": {
                             "anyOf": [
                               {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               {
@@ -14354,7 +14354,7 @@
                             "type": "string"
                           },
                           "wholeBalance": {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           }
                         },
@@ -14377,15 +14377,15 @@
                       "additionalProperties": false,
                       "properties": {
                         "netWorth": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "totalAssets": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "totalLiabilities": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         }
                       },
@@ -14405,15 +14405,15 @@
                             "type": "string"
                           },
                           "netWorth": {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           },
                           "totalAssets": {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           },
                           "totalLiabilities": {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           }
                         },
@@ -14943,7 +14943,7 @@
                               "type": "number"
                             },
                             "monthlyContribution": {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             "termMonths": {
@@ -14999,7 +14999,7 @@
                           "type": "string"
                         },
                         "value": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         }
                       },
@@ -17351,7 +17351,7 @@
                               "additionalProperties": false,
                               "properties": {
                                 "amount": {
-                                  "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                   "type": "number"
                                 },
                                 "clientName": {
@@ -17367,11 +17367,11 @@
                                   "type": "string"
                                 },
                                 "hourlyRate": {
-                                  "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                   "type": "number"
                                 },
                                 "hoursWorked": {
-                                  "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                   "type": "number"
                                 },
                                 "id": {
@@ -17447,7 +17447,7 @@
                             "type": "string"
                           },
                           "subtotal": {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           },
                           "taxRecordId": {
@@ -17466,18 +17466,18 @@
                             "type": "string"
                           },
                           "total": {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           },
                           "totalHours": {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           },
                           "updatedAt": {
                             "type": "string"
                           },
                           "vatAmount": {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           },
                           "vatRatePct": {
@@ -17736,7 +17736,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "amount": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "clientName": {
@@ -17752,11 +17752,11 @@
                                 "type": "string"
                               },
                               "hourlyRate": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "hoursWorked": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "id": {
@@ -17832,7 +17832,7 @@
                           "type": "string"
                         },
                         "subtotal": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "taxRecordId": {
@@ -17851,18 +17851,18 @@
                           "type": "string"
                         },
                         "total": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "totalHours": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "updatedAt": {
                           "type": "string"
                         },
                         "vatAmount": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "vatRatePct": {
@@ -18175,7 +18175,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "amount": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "clientName": {
@@ -18191,11 +18191,11 @@
                                 "type": "string"
                               },
                               "hourlyRate": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "hoursWorked": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "id": {
@@ -18271,7 +18271,7 @@
                           "type": "string"
                         },
                         "subtotal": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "taxRecordId": {
@@ -18290,18 +18290,18 @@
                           "type": "string"
                         },
                         "total": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "totalHours": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "updatedAt": {
                           "type": "string"
                         },
                         "vatAmount": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "vatRatePct": {
@@ -18571,7 +18571,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "amount": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "clientName": {
@@ -18587,11 +18587,11 @@
                                 "type": "string"
                               },
                               "hourlyRate": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "hoursWorked": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "id": {
@@ -18667,7 +18667,7 @@
                           "type": "string"
                         },
                         "subtotal": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "taxRecordId": {
@@ -18686,18 +18686,18 @@
                           "type": "string"
                         },
                         "total": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "totalHours": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "updatedAt": {
                           "type": "string"
                         },
                         "vatAmount": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "vatRatePct": {
@@ -18920,7 +18920,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "amount": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "clientName": {
@@ -18936,11 +18936,11 @@
                                 "type": "string"
                               },
                               "hourlyRate": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "hoursWorked": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "id": {
@@ -19016,7 +19016,7 @@
                           "type": "string"
                         },
                         "subtotal": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "taxRecordId": {
@@ -19035,18 +19035,18 @@
                           "type": "string"
                         },
                         "total": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "totalHours": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "updatedAt": {
                           "type": "string"
                         },
                         "vatAmount": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "vatRatePct": {
@@ -19259,7 +19259,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "amount": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "clientName": {
@@ -19275,11 +19275,11 @@
                                 "type": "string"
                               },
                               "hourlyRate": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "hoursWorked": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "id": {
@@ -19355,7 +19355,7 @@
                           "type": "string"
                         },
                         "subtotal": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "taxRecordId": {
@@ -19374,18 +19374,18 @@
                           "type": "string"
                         },
                         "total": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "totalHours": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "updatedAt": {
                           "type": "string"
                         },
                         "vatAmount": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "vatRatePct": {
@@ -19590,7 +19590,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "amount": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "clientName": {
@@ -19606,11 +19606,11 @@
                                 "type": "string"
                               },
                               "hourlyRate": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "hoursWorked": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "id": {
@@ -19686,7 +19686,7 @@
                           "type": "string"
                         },
                         "subtotal": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "taxRecordId": {
@@ -19705,18 +19705,18 @@
                           "type": "string"
                         },
                         "total": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "totalHours": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "updatedAt": {
                           "type": "string"
                         },
                         "vatAmount": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "vatRatePct": {
@@ -19930,7 +19930,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "amount": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "clientName": {
@@ -19946,11 +19946,11 @@
                                 "type": "string"
                               },
                               "hourlyRate": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "hoursWorked": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "id": {
@@ -20026,7 +20026,7 @@
                           "type": "string"
                         },
                         "subtotal": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "taxRecordId": {
@@ -20045,18 +20045,18 @@
                           "type": "string"
                         },
                         "total": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "totalHours": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "updatedAt": {
                           "type": "string"
                         },
                         "vatAmount": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "vatRatePct": {
@@ -20279,7 +20279,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "amount": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "clientName": {
@@ -20295,11 +20295,11 @@
                                 "type": "string"
                               },
                               "hourlyRate": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "hoursWorked": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "id": {
@@ -20375,7 +20375,7 @@
                           "type": "string"
                         },
                         "subtotal": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "taxRecordId": {
@@ -20394,18 +20394,18 @@
                           "type": "string"
                         },
                         "total": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "totalHours": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "updatedAt": {
                           "type": "string"
                         },
                         "vatAmount": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "vatRatePct": {
@@ -20581,7 +20581,7 @@
                         "defaultHourlyRate": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -20769,7 +20769,7 @@
                   "defaultHourlyRate": {
                     "anyOf": [
                       {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       {
@@ -20836,7 +20836,7 @@
                         "defaultHourlyRate": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -22219,7 +22219,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "amount": {
-                                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                     "type": "number"
                                   },
                                   "category": {
@@ -22616,7 +22616,7 @@
                                           "type": "integer"
                                         },
                                         "value": {
-                                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                           "type": "number"
                                         },
                                         "year": {
@@ -22647,7 +22647,7 @@
                                     "type": "boolean"
                                   },
                                   "latestBalance": {
-                                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                     "type": "number"
                                   },
                                   "latestMonth": {
@@ -22661,7 +22661,7 @@
                                     "type": "integer"
                                   },
                                   "monthlyContribution": {
-                                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                     "type": "number"
                                   },
                                   "monthlyContributionKnown": {
@@ -22671,15 +22671,15 @@
                                     "type": "string"
                                   },
                                   "netWorthBalance": {
-                                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                     "type": "number"
                                   },
                                   "nominalBalance": {
-                                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                     "type": "number"
                                   },
                                   "overdrawnAmount": {
-                                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                     "type": "number"
                                   },
                                   "rawType": {
@@ -23245,6 +23245,11 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "currency": {
+                      "default": "GBP",
+                      "pattern": "^[A-Z]{3}$",
+                      "type": "string"
+                    },
                     "input": {
                       "additionalProperties": false,
                       "properties": {
@@ -23265,7 +23270,7 @@
                                 "type": "string"
                               },
                               "value": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "year": {
@@ -23284,7 +23289,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "balance": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "currency": {
@@ -23306,7 +23311,7 @@
                               "monthlyContribution": {
                                 "anyOf": [
                                   {
-                                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                     "type": "number"
                                   },
                                   {
@@ -23377,11 +23382,11 @@
                               "type": "number"
                             },
                             "annualBonusOrSideIncome": {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             "annualGrossSalary": {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             "employerPensionMatchPct": {
@@ -23422,19 +23427,19 @@
                               "type": "boolean"
                             },
                             "monthlyHousingCost": {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             "monthlyOtherOutgoings": {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             "monthlyTakeHomeOverride": {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             "mortgageBalance": {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             "notSet": {
@@ -23456,7 +23461,7 @@
                               "type": "number"
                             },
                             "propertyValue": {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             "studentLoanPlan": {
@@ -23477,15 +23482,15 @@
                               "type": "string"
                             },
                             "totalCashSavings": {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             "totalPensionPot": {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             "totalUnsecuredDebt": {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             "ukRegion": {
@@ -23526,7 +23531,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "amount": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "category": {
@@ -23621,7 +23626,7 @@
                             "annualSalary": {
                               "anyOf": [
                                 {
-                                  "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                   "type": "number"
                                 },
                                 {
@@ -23662,7 +23667,7 @@
                             "monthlyHousingCost": {
                               "anyOf": [
                                 {
-                                  "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                   "type": "number"
                                 },
                                 {
@@ -23673,7 +23678,7 @@
                             "monthlyTakeHome": {
                               "anyOf": [
                                 {
-                                  "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                   "type": "number"
                                 },
                                 {
@@ -23809,7 +23814,7 @@
                                               "type": "string"
                                             },
                                             "monthlyRentGbp": {
-                                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                               "type": "number"
                                             },
                                             "realRentGrowthRate": {
@@ -23829,7 +23834,7 @@
                                               "type": "string"
                                             },
                                             "monthlyAmountGbp": {
-                                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                               "type": "number"
                                             }
                                           },
@@ -23844,7 +23849,7 @@
                                               "type": "string"
                                             },
                                             "monthlyPaymentGbp": {
-                                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                               "type": "number"
                                             },
                                             "remainingYearsInRetirement": {
@@ -23912,7 +23917,7 @@
                                 "statePensionAnnualForecastGbp": {
                                   "anyOf": [
                                     {
-                                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                       "type": "number"
                                     },
                                     {
@@ -23944,7 +23949,7 @@
                                               "type": "string"
                                             },
                                             "yearlyAmount": {
-                                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                               "type": "number"
                                             }
                                           },
@@ -23985,7 +23990,7 @@
                                                             "type": "string"
                                                           },
                                                           "monthlyAmount": {
-                                                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                                             "type": "number"
                                                           }
                                                         },
@@ -24039,7 +24044,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "amount": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "category": {
@@ -24173,7 +24178,7 @@
                       "type": "object"
                     }
                   },
-                  "required": ["token", "input"],
+                  "required": ["token", "currency", "input"],
                   "type": "object"
                 }
               }
@@ -24549,7 +24554,7 @@
                                       "type": "string"
                                     },
                                     "monthlyRentGbp": {
-                                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                       "type": "number"
                                     },
                                     "realRentGrowthRate": {
@@ -24569,7 +24574,7 @@
                                       "type": "string"
                                     },
                                     "monthlyAmountGbp": {
-                                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                       "type": "number"
                                     }
                                   },
@@ -24584,7 +24589,7 @@
                                       "type": "string"
                                     },
                                     "monthlyPaymentGbp": {
-                                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                       "type": "number"
                                     },
                                     "remainingYearsInRetirement": {
@@ -24664,7 +24669,7 @@
                         "statePensionAnnualForecastGbp": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -24696,7 +24701,7 @@
                                       "type": "string"
                                     },
                                     "yearlyAmount": {
-                                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                       "type": "number"
                                     }
                                   },
@@ -24737,7 +24742,7 @@
                                                     "type": "string"
                                                   },
                                                   "monthlyAmount": {
-                                                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                                     "type": "number"
                                                   }
                                                 },
@@ -24962,7 +24967,7 @@
                                 "type": "string"
                               },
                               "monthlyRentGbp": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "realRentGrowthRate": {
@@ -24982,7 +24987,7 @@
                                 "type": "string"
                               },
                               "monthlyAmountGbp": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               }
                             },
@@ -24997,7 +25002,7 @@
                                 "type": "string"
                               },
                               "monthlyPaymentGbp": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "remainingYearsInRetirement": {
@@ -25065,7 +25070,7 @@
                   "statePensionAnnualForecastGbp": {
                     "anyOf": [
                       {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       {
@@ -25097,7 +25102,7 @@
                                 "type": "string"
                               },
                               "yearlyAmount": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               }
                             },
@@ -25138,7 +25143,7 @@
                                               "type": "string"
                                             },
                                             "monthlyAmount": {
-                                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                               "type": "number"
                                             }
                                           },
@@ -25252,7 +25257,7 @@
                                       "type": "string"
                                     },
                                     "monthlyRentGbp": {
-                                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                       "type": "number"
                                     },
                                     "realRentGrowthRate": {
@@ -25272,7 +25277,7 @@
                                       "type": "string"
                                     },
                                     "monthlyAmountGbp": {
-                                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                       "type": "number"
                                     }
                                   },
@@ -25287,7 +25292,7 @@
                                       "type": "string"
                                     },
                                     "monthlyPaymentGbp": {
-                                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                       "type": "number"
                                     },
                                     "remainingYearsInRetirement": {
@@ -25367,7 +25372,7 @@
                         "statePensionAnnualForecastGbp": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -25399,7 +25404,7 @@
                                       "type": "string"
                                     },
                                     "yearlyAmount": {
-                                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                       "type": "number"
                                     }
                                   },
@@ -25440,7 +25445,7 @@
                                                     "type": "string"
                                                   },
                                                   "monthlyAmount": {
-                                                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                                     "type": "number"
                                                   }
                                                 },
@@ -25827,7 +25832,7 @@
                           "type": "string"
                         },
                         "value": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         }
                       },
@@ -25876,7 +25881,7 @@
                             "type": "string"
                           },
                           "value": {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           }
                         },
@@ -26055,7 +26060,7 @@
                         ]
                       },
                       "amount": {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       "category": {
@@ -26268,7 +26273,7 @@
                     ]
                   },
                   "amount": {
-                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                     "type": "number"
                   },
                   "category": {
@@ -26363,7 +26368,7 @@
                       ]
                     },
                     "amount": {
-                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                       "type": "number"
                     },
                     "category": {
@@ -26629,7 +26634,7 @@
                           ]
                         },
                         "amount": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "category": {
@@ -26732,7 +26737,7 @@
                         ]
                       },
                       "amount": {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       "category": {
@@ -27087,7 +27092,7 @@
                       ]
                     },
                     "amount": {
-                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                       "type": "number"
                     },
                     "category": {
@@ -27315,7 +27320,7 @@
                     ]
                   },
                   "amount": {
-                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                     "type": "number"
                   },
                   "category": {
@@ -27409,7 +27414,7 @@
                       ]
                     },
                     "amount": {
-                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                       "type": "number"
                     },
                     "category": {
@@ -27799,7 +27804,7 @@
                       ]
                     },
                     "amount": {
-                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                       "type": "number"
                     },
                     "category": {
@@ -28166,7 +28171,7 @@
                     "annualSalary": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -28277,7 +28282,7 @@
                     "hourlyRate": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -28325,7 +28330,7 @@
                     "monthlyHousingCost": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -28336,7 +28341,7 @@
                     "monthlyOtherOutgoings": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -28347,7 +28352,7 @@
                     "monthlyTakeHome": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -28426,7 +28431,7 @@
                     "rentalIncomeMonthly": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -28437,7 +28442,7 @@
                     "secondIncomeMonthly": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -28639,7 +28644,7 @@
                   "annualSalary": {
                     "anyOf": [
                       {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       {
@@ -28791,7 +28796,7 @@
                   "hourlyRate": {
                     "anyOf": [
                       {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       {
@@ -28838,7 +28843,7 @@
                   "monthlyHousingCost": {
                     "anyOf": [
                       {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       {
@@ -28849,7 +28854,7 @@
                   "monthlyOtherOutgoings": {
                     "anyOf": [
                       {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       {
@@ -28860,7 +28865,7 @@
                   "monthlyTakeHome": {
                     "anyOf": [
                       {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       {
@@ -28977,7 +28982,7 @@
                   "rentalIncomeMonthly": {
                     "anyOf": [
                       {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       {
@@ -28988,7 +28993,7 @@
                   "secondIncomeMonthly": {
                     "anyOf": [
                       {
-                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
                       {
@@ -29051,7 +29056,7 @@
                     "annualSalary": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -29162,7 +29167,7 @@
                     "hourlyRate": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -29210,7 +29215,7 @@
                     "monthlyHousingCost": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -29221,7 +29226,7 @@
                     "monthlyOtherOutgoings": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -29232,7 +29237,7 @@
                     "monthlyTakeHome": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -29311,7 +29316,7 @@
                     "rentalIncomeMonthly": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -29322,7 +29327,7 @@
                     "secondIncomeMonthly": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -29580,7 +29585,7 @@
                     "annualSalary": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -29691,7 +29696,7 @@
                     "hourlyRate": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -29739,7 +29744,7 @@
                     "monthlyHousingCost": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -29750,7 +29755,7 @@
                     "monthlyOtherOutgoings": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -29761,7 +29766,7 @@
                     "monthlyTakeHome": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -29840,7 +29845,7 @@
                     "rentalIncomeMonthly": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -29851,7 +29856,7 @@
                     "secondIncomeMonthly": {
                       "anyOf": [
                         {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         {
@@ -30852,7 +30857,7 @@
                         "annualSalary": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -30963,7 +30968,7 @@
                         "hourlyRate": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -31011,7 +31016,7 @@
                         "monthlyHousingCost": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -31022,7 +31027,7 @@
                         "monthlyOtherOutgoings": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -31033,7 +31038,7 @@
                         "monthlyTakeHome": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -31112,7 +31117,7 @@
                         "rentalIncomeMonthly": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -31123,7 +31128,7 @@
                         "secondIncomeMonthly": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -31935,7 +31940,7 @@
                         "additionalProperties": false,
                         "properties": {
                           "amount": {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           },
                           "clientName": {
@@ -31951,11 +31956,11 @@
                             "type": "string"
                           },
                           "hourlyRate": {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           },
                           "hoursWorked": {
-                            "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
                           },
                           "id": {
@@ -32134,7 +32139,7 @@
                     "type": "string"
                   },
                   "hourlyRate": {
-                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                     "type": "number"
                   },
                   "hoursWorked": {
@@ -32176,7 +32181,7 @@
                       "additionalProperties": false,
                       "properties": {
                         "amount": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "clientName": {
@@ -32192,11 +32197,11 @@
                           "type": "string"
                         },
                         "hourlyRate": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "hoursWorked": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "id": {
@@ -32521,7 +32526,7 @@
                     "type": "string"
                   },
                   "hourlyRate": {
-                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                     "type": "number"
                   },
                   "hoursWorked": {
@@ -32562,7 +32567,7 @@
                       "additionalProperties": false,
                       "properties": {
                         "amount": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "clientName": {
@@ -32578,11 +32583,11 @@
                           "type": "string"
                         },
                         "hourlyRate": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "hoursWorked": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "id": {
@@ -32779,7 +32784,7 @@
                               "type": "string"
                             },
                             "hourlyRate": {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             "id": {
@@ -32929,7 +32934,7 @@
                     "type": "string"
                   },
                   "hourlyRate": {
-                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                     "type": "number"
                   },
                   "startedAt": {
@@ -32974,7 +32979,7 @@
                               "type": "string"
                             },
                             "hourlyRate": {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             "id": {
@@ -33169,7 +33174,7 @@
                       "additionalProperties": false,
                       "properties": {
                         "amount": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "clientName": {
@@ -33185,11 +33190,11 @@
                           "type": "string"
                         },
                         "hourlyRate": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "hoursWorked": {
-                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
                         },
                         "id": {
@@ -33237,7 +33242,7 @@
                       "type": "object"
                     },
                     "hoursAdded": {
-                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                       "type": "number"
                     },
                     "savedAs": {
@@ -33501,7 +33506,7 @@
                                 ]
                               },
                               "balance": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "connectionId": {
@@ -33522,7 +33527,7 @@
                               "creditLimit": {
                                 "anyOf": [
                                   {
-                                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                     "type": "number"
                                   },
                                   {
@@ -33588,7 +33593,7 @@
                                       "type": "string"
                                     },
                                     "value": {
-                                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                       "type": "number"
                                     },
                                     "year": {
@@ -33642,7 +33647,7 @@
                               "monthlyContribution": {
                                 "anyOf": [
                                   {
-                                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                     "type": "number"
                                   },
                                   {
@@ -33804,7 +33809,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "amount": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "category": {
@@ -33935,7 +33940,7 @@
                         "annualSalary": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -34046,7 +34051,7 @@
                         "hourlyRate": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -34094,7 +34099,7 @@
                         "monthlyHousingCost": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -34105,7 +34110,7 @@
                         "monthlyOtherOutgoings": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -34116,7 +34121,7 @@
                         "monthlyTakeHome": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -34195,7 +34200,7 @@
                         "rentalIncomeMonthly": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -34206,7 +34211,7 @@
                         "secondIncomeMonthly": {
                           "anyOf": [
                             {
-                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             {
@@ -34336,7 +34341,7 @@
                                 ]
                               },
                               "amount": {
-                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "category": {

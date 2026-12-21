@@ -129,12 +129,14 @@ export const zoneAnnouncement = (monthly: number) =>
     ? `estimated change in take-home pay: ${pounds(-monthly)} a month less`
     : monthly > 0
       ? `estimated change in take-home pay: ${pounds(monthly)} a month more`
-      : "estimated change in take-home pay: £0 a month";
+      : `estimated change in take-home pay: ${pounds(0)} a month`;
 
 /** Web's `PayChangeTool`, with a typed amount in place of the slider. */
 export const PAY_CHANGE = {
   label: "Change in pay a year, before tax",
-  hint: "For less pay, use a minus, such as -£5,000.",
+  get hint() {
+    return `For less pay, use a minus, such as ${pounds(-5000)}.`;
+  },
   result: "Change in take-home pay",
   /** After the signed figure: "+£283 a month". */
   unit: "a month",

@@ -1,3 +1,4 @@
+import { moneyFormat } from "@flump/format";
 /**
  * Explained-figures working model (W5 / UX rule G15).
  *
@@ -108,33 +109,6 @@ export interface FormattedFigureWorking {
   notes: ReadonlyArray<string>;
 }
 
-let wholeGbpFormatter: Intl.NumberFormat | null = null;
-let penceGbpFormatter: Intl.NumberFormat | null = null;
-
-function wholeGbp(): Intl.NumberFormat {
-  if (!wholeGbpFormatter) {
-    wholeGbpFormatter = new Intl.NumberFormat("en-GB", {
-      style: "currency",
-      currency: "GBP",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    });
-  }
-  return wholeGbpFormatter;
-}
-
-function penceGbp(): Intl.NumberFormat {
-  if (!penceGbpFormatter) {
-    penceGbpFormatter = new Intl.NumberFormat("en-GB", {
-      style: "currency",
-      currency: "GBP",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-  }
-  return penceGbpFormatter;
-}
-
 const REAL_MINUS = "\u2212";
 const MULTIPLY = "\u00d7";
 
@@ -176,7 +150,7 @@ export function formatWorkingPounds(
   const signDisplay = opts.signDisplay ?? "auto";
   const dp = showPence ? 2 : 0;
   const normalised = roundDisplay(amount, dp);
-  const formatted = (showPence ? penceGbp() : wholeGbp()).format(Math.abs(normalised));
+  const formatted = (showPence ? moneyFormat(2) : moneyFormat(0)).format(Math.abs(normalised));
   if (normalised < 0) {
     return `${REAL_MINUS}${formatted}`;
   }

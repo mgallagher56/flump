@@ -4,6 +4,7 @@ import type { HouseholdRetirementMember } from "@flump/api-contract";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vite-plus/test";
+import { fillCurrencySlots } from "~/testUtils/currencySlots";
 import { HouseholdRetirementView } from "./components/HouseholdRetirementView/HouseholdRetirementView";
 import { SHARE_RETIREMENT_LABEL } from "./components/WhatIShareSection/WhatIShareSection";
 import type { HouseholdRetirementViewData } from "./household";
@@ -39,7 +40,10 @@ async function load(): Promise<MobileHousehold> {
 
 /** A web source file with its whitespace collapsed. */
 const source = (path: string) =>
-  readFileSync(resolve(import.meta.dirname, path), "utf8").replaceAll(/\s+/g, " ");
+  fillCurrencySlots(readFileSync(resolve(import.meta.dirname, path), "utf8")).replaceAll(
+    /\s+/g,
+    " ",
+  );
 
 const yourIncome = { lower: 18_500, middle: 22_000, higher: 26_400 };
 const you: HouseholdRetirementMember = {

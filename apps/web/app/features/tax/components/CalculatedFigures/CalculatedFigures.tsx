@@ -1,3 +1,4 @@
+import { moneyFormat } from "@flump/format";
 import { CalendarDays, Calculator, House, PiggyBank, Plus } from "@flump/icons/web";
 import { Button, Card, Icon, IconTile, PageSection, VisuallyHidden } from "@repo/ui";
 import type { FC } from "react";
@@ -38,12 +39,7 @@ export interface CalculatedFiguresProps {
   rateDatesOnly?: ReadonlyArray<RateDatesOnly>;
 }
 
-const money = new Intl.NumberFormat("en-GB", {
-  style: "currency",
-  currency: "GBP",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+const money = () => moneyFormat(2);
 const rate = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 
 /** What a mortgage's estimate rests on: its one rate, its dated rates, or both. */
@@ -143,7 +139,7 @@ export const CalculatedFigures: FC<CalculatedFiguresProps> = ({
                       <VisuallyHidden>: </VisuallyHidden>
                     </span>
                     <span className={figure()}>
-                      {money.format(offer.amount)}
+                      {money().format(offer.amount)}
                       {!mortgage && offer.sharePercent < 100 ? (
                         <span className={share()}> (your share)</span>
                       ) : null}

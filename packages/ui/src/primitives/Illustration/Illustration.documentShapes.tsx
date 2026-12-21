@@ -1,3 +1,4 @@
+import { exampleInCurrency } from "@flump/format";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { documentEffects, EXAMPLE_TAG, tornEdgePath } from "./Illustration.documents";
@@ -11,6 +12,7 @@ const accentOf = (shape: { orb?: DocumentPiece["orb"] }, palette: DocumentPalett
   palette === "orb" ? shape.orb : undefined;
 
 function renderText(shape: Extract<DocumentShape, { kind: "text" }>, key: string): ReactNode {
+  const lines = shape.lines.map(exampleInCurrency);
   const lineHeight = shape.lineHeight ?? Math.round(shape.size * 1.25);
   return (
     <text
@@ -26,9 +28,9 @@ function renderText(shape: Extract<DocumentShape, { kind: "text" }>, key: string
       x={shape.x}
       y={shape.y}
     >
-      {shape.lines.length === 1
-        ? shape.lines[0]
-        : shape.lines.map((line, i) => (
+      {lines.length === 1
+        ? lines[0]
+        : lines.map((line, i) => (
             // Lines are fixed sample text, so their index is a stable key.
             <tspan key={i} dy={i === 0 ? 0 : lineHeight} x={shape.x}>
               {line}

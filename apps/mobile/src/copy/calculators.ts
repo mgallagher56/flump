@@ -16,7 +16,7 @@
 import { formatCurrency } from "@flump/format";
 
 /** Web's `formatMoney(n).text`: whole pounds, "£1,200". */
-const money = (n: number) => formatCurrency(n, "GBP", { fractionDigits: 0 });
+const money = (n: number) => formatCurrency(n, undefined, { fractionDigits: 0 });
 
 /** The list's title and line: web's `TOOLS_INDEX_TITLE` and `TOOLS_INDEX_DESCRIPTION`. */
 export const CALCULATORS = {
@@ -453,7 +453,8 @@ export const PAY_RISE_FROM_PAY =
   "This starts from your saved pay details. Nothing you change here is saved.";
 
 /** Pounds, with pence only when the engine says to (`penceDigits`, `takeHomeDigits`). */
-const pounds = (n: number, digits: 0 | 2) => formatCurrency(n, "GBP", { fractionDigits: digits });
+const pounds = (n: number, digits: 0 | 2) =>
+  formatCurrency(n, undefined, { fractionDigits: digits });
 
 /** Web's `pensionPreviewSentence`, with the three figures in pence when any has some. */
 export const payRisePensionSentence = (

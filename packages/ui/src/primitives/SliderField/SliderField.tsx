@@ -118,7 +118,7 @@ const PLAIN_NUMBER = /^-?\d+(\.\d+)?$/;
 const GROUPED_NUMBER = /^-?\d{1,3}(,\d{3})+(\.\d+)?$/;
 
 export const parseSliderEntry = (text: string): number | null => {
-  const cleaned = text.replaceAll(/[£%\s]/g, "");
+  const cleaned = text.replaceAll(/[\p{Sc}%\s]/gu, "");
   if (!PLAIN_NUMBER.test(cleaned) && !GROUPED_NUMBER.test(cleaned)) {
     return null;
   }

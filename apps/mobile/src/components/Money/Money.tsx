@@ -21,9 +21,12 @@ export interface MoneyProps {
   testID?: string;
 }
 
-/** Pounds formatted to 0 or 2 decimal places: £1,205 or £12.34, "Not set" for null. */
+/**
+ * An amount in the person's own currency, to 0 or 2 decimal places: £1,205 or £12.34, "Not set" for
+ * null. (Named for pounds, the first currency; it follows `displayCurrency`.)
+ */
 export function formatPounds(value: number | null, fractionDigits: 0 | 2 = 0): string {
-  return formatCurrency(value, "GBP", { fractionDigits });
+  return formatCurrency(value, undefined, { fractionDigits });
 }
 
 /** Whole pounds as the app reads them: £1,205 for 1204.5, "Not set" for null. */

@@ -1,3 +1,4 @@
+import { moneyFormat } from "@flump/format";
 import { PiggyBank, TrendingUp } from "@flump/icons/web";
 import { Icon, ProgressBar } from "@repo/ui";
 import type { FC } from "react";
@@ -25,7 +26,7 @@ export interface AnnualAllowancePillProps {
   contributingAccounts?: Array<{ name: string; balance: number }>;
 }
 
-const formatGBP = (num: number) => `£${Math.max(0, Math.round(num)).toLocaleString("en-GB")}`;
+const formatGBP = (num: number) => moneyFormat(0).format(Math.max(0, Math.round(num)));
 
 export const AnnualAllowancePill: FC<AnnualAllowancePillProps> = ({
   type,

@@ -1,12 +1,16 @@
 import { ACCOUNT_EXPORT_SCHEMA_VERSION, ACCOUNT_EXPORT_SECTIONS } from "@flump/api-contract";
 import type { AccountExportKey } from "@flump/api-contract";
 import { decryptReceiptData, isEncryptedToken } from "@flump/banking/server";
+import { moneyFormat } from "@flump/format";
+import { withDisplayCurrency } from "@flump/format/server";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { EntityManager, FindOptionsOrder } from "typeorm";
 import { z } from "zod";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { parseRows } from "../../common/parse-rows";
+import { personCurrency } from "../../common/person-currency";
+import { UserProfile } from "../../entities/user-profile.entity";
 import { RECEIPT_OBJECT_STORE } from "../../receipts/receipt-object-store";
 import type { ReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { getReceiptObject } from "../../receipts/receipt-objects";
@@ -20,8 +24,8 @@ import type { UserDataTable } from "./user-data-registry";
 /** Plain-English notes written into every export. */
 const EXPORT_NOTES: ReadonlyArray<string> = [
   "This file holds every record Flump stores about you, one section per table.",
-  "Money is in pounds as a number; dates are YYYY-MM-DD; times are ISO 8601 in UTC.",
-  "Percentages are numbers where 5 means 5%. Pension contribution rates keep up to four decimal places, so a rate worked out from pounds a month is exact to the penny.",
+  "Money is a number in your own currency (the currency in your profile); dates are YYYY-MM-DD; times are ISO 8601 in UTC.",
+  "Percentages are numbers where 5 means 5%. Pension contribution rates keep up to four decimal places, so a rate worked out from an amount a month is exact to the penny.",
   "Left out on purpose: secrets (bank access and refresh tokens, AI connection token hashes), browser retry keys and keyed hashes that mean nothing outside Flump.",
   "Your login details, such as your email address, are held by our sign-in provider, WorkOS, and are not in this file.",
 ];
@@ -173,7 +177,10 @@ export class AccountExportService {
         notes: [
           ...EXPORT_NOTES,
           ...(await betaAccessNotes(manager, userId)),
-          ...(await householdNotes(manager, userId)),
+          ...(await withDisplayCurrency(
+            await personCurrency(manager.getRepository(UserProfile), userId),
+            () => householdNotes(manager, userId),
+          )),
         ],
       };
       // The envelope without its closing brace, then each section appended to it.
@@ -469,11 +476,7 @@ const HouseholdMemberRow = z.object({
   shares_retirement_estimate: z.boolean(),
   retirement_target_yearly_gbp: z.string().nullable(),
 });
-const POUNDS = new Intl.NumberFormat("en-GB", {
-  style: "currency",
-  currency: "GBP",
-  minimumFractionDigits: 2,
-});
+const POUNDS = () => moneyFormat(2);
 const HouseholdInvitationRow = z.object({ expires_at: z.date() });
 const HouseholdSharedAccountRow = z.object({ account_id: z.string() });
 
@@ -605,7 +608,7 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
     );
     if (m.retirement_target_yearly_gbp !== null) {
       notes.push(
-        `Household retirement target: your household's yearly retirement income target is ${POUNDS.format(Number(m.retirement_target_yearly_gbp))}.`,
+        `Household retirement target: your household's yearly retirement income target is ${POUNDS().format(Number(m.retirement_target_yearly_gbp))}.`,
       );
     }
   }

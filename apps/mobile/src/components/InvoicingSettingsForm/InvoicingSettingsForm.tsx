@@ -92,7 +92,10 @@ const FIELDS: ReadonlyArray<FieldSpec> = [
   {
     key: "defaultHourlyRateText",
     error: "defaultHourlyRate",
-    label: INVOICING_SETTINGS_FORM.defaultHourlyRateLabel,
+    // Read when drawn: it names the person's currency.
+    get label() {
+      return INVOICING_SETTINGS_FORM.defaultHourlyRateLabel;
+    },
     id: "default-rate",
     figure: "money",
   },

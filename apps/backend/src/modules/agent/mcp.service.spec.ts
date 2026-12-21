@@ -648,7 +648,10 @@ const packService = (raw: BuildContextPackInput, access: McpAiDataAccess) =>
   contextPackService(raw, access).service;
 
 /** The service over this raw input, for the context pack tests. */
-function contextPackService(raw: BuildContextPackInput, access: McpAiDataAccess) {
+function contextPackService(
+  raw: BuildContextPackInput & { currency?: string },
+  access: McpAiDataAccess,
+) {
   const agentData = { getUserFinancialData: vi.fn().mockResolvedValue(raw) };
   const service = new McpService(
     {} as never,
@@ -680,6 +683,15 @@ describe("McpService.getContextPack follows AI data access", () => {
     expect(agentData.getUserFinancialData).toHaveBeenCalledWith("u1", {
       anonymizeInstitutions: true,
     });
+  });
+
+  it("writes the pack in the person's own currency", async () => {
+    const euros = { ...raw, currency: "EUR" };
+    const out = await contextPackService(euros, ALL_SHARED).service.getContextPack("u1");
+    expect(out.pack.metadata.currency).toBe("EUR");
+    expect(out.markdown).toContain("€2,500");
+    const pounds = await make(ALL_SHARED).service.getContextPack("u1");
+    expect(pounds.pack.metadata.currency).toBe("GBP");
   });
 
   it("anonymize=false cannot reveal names while personal details are off", async () => {

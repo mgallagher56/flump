@@ -1,9 +1,10 @@
+import { currencySymbol } from "@flump/format";
 import type { FC } from "react";
 import { cx } from "../../../styled-system/css";
 import { TextInput } from "../TextInput/TextInput";
 import type { TextInputProps } from "../TextInput/TextInput";
 import { currencyInputRecipe } from "./CurrencyInput.styles";
-import { formatCurrencyInput, MONEY_CHARS, roundToPennies } from "./parseCurrency";
+import { formatCurrencyInput, moneyChars, roundToPennies } from "./parseCurrency";
 import { useNumericText } from "./useNumericText";
 
 export interface CurrencyInputProps extends Omit<
@@ -44,7 +45,7 @@ export const CurrencyInput: FC<CurrencyInputProps> = ({
   onBlur,
   min,
   max,
-  prefix = "£",
+  prefix = currencySymbol(),
   className,
   ...rest
 }) => {
@@ -56,8 +57,8 @@ export const CurrencyInput: FC<CurrencyInputProps> = ({
     round: roundToPennies,
     min,
     max,
-    allowed: MONEY_CHARS,
-    symbol: "£",
+    allowed: moneyChars(),
+    symbol: currencySymbol(),
     // Money reads in thousands as it is typed, the same as everywhere else it shows (R2-5).
     groupWhileTyping: true,
   });

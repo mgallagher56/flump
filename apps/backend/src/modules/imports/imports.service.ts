@@ -16,6 +16,7 @@ import { confirmationOf } from "../../changes/change-handler";
 import { CHANGE_HANDLERS, handlerFor } from "../../changes/change-registry";
 import type { ChangeHandlers } from "../../changes/change-registry";
 import { parseRows } from "../../common/parse-rows";
+import { lockPersonCurrency } from "../../common/person-currency";
 import { keysetPage } from "../../contract/pagination";
 import type { KeysetOrder, Page, PageRequest } from "../../contract/pagination";
 import { Account } from "../../entities/account.entity";
@@ -622,6 +623,8 @@ export class ImportsService {
 
     const result = await this.dataSource.transaction(async (m) => {
       await lockUser(m, userId);
+      // The profile before any account, as a profile write locks them.
+      const currency = await lockPersonCurrency(m, userId);
       const batch = await findOwned(m, userId, id, true);
       if (!batch) {
         throw new NotFoundException(NOT_FOUND);
@@ -666,17 +669,19 @@ export class ImportsService {
         // share and currency defaults. Saved below in one insert, as before.
         let fields: Partial<Account>;
         try {
-          fields = newAccountFields({
-            name: staged.name,
-            type: staged.type,
-            balance: latest ? latest.value : 0,
-            currency: "GBP",
-            isCurrent: true,
-            interestRate: staged.details?.interestRate ?? null,
-            monthlyContribution: staged.details?.monthlyContribution ?? null,
-            termMonths: staged.details?.termMonths ?? null,
-            fixedRateEndDate: staged.details?.fixedRateEndDate ?? null,
-          });
+          fields = newAccountFields(
+            {
+              name: staged.name,
+              type: staged.type,
+              balance: latest ? latest.value : 0,
+              isCurrent: true,
+              interestRate: staged.details?.interestRate ?? null,
+              monthlyContribution: staged.details?.monthlyContribution ?? null,
+              termMonths: staged.details?.termMonths ?? null,
+              fixedRateEndDate: staged.details?.fixedRateEndDate ?? null,
+            },
+            currency,
+          );
         } catch (error) {
           // Name the failing row (AI-9): the whole commit still rolls back, but the 400 says which
           // staged row broke which rule. Only the row's ref is shown: import responses carry no
@@ -815,6 +820,8 @@ export class ImportsService {
   async revert(userId: string, id: string, now: Date = new Date()): Promise<ImportBatchView> {
     return this.dataSource.transaction(async (m) => {
       await lockUser(m, userId);
+      // The profile before any account, as in commit: an undo can put accounts back.
+      await lockPersonCurrency(m, userId);
       const batch = await findOwned(m, userId, id, true);
       if (!batch) {
         throw new NotFoundException(NOT_FOUND);

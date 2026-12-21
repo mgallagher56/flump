@@ -11,12 +11,14 @@ import {
 import type { MortgageRepaymentType } from "@flump/api-contract";
 import { canAccountBeJoint, DEFAULT_JOINT_SHARE_PERCENT } from "@flump/finance-engine";
 import type { AccountOwnership } from "@flump/finance-engine";
+import { DEFAULT_CURRENCY } from "@flump/format";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import type { EntityManager, InsertResult, Repository } from "typeorm";
 import { z } from "zod";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { withChangeRefusal } from "../../changes/change-handler";
 import { parseRows } from "../../common/parse-rows";
+import { lockPersonCurrency } from "../../common/person-currency";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { AccountGoal } from "../../entities/account-goal.entity";
@@ -72,8 +74,6 @@ export interface CreateAccountDto {
 }
 
 export type UpdateAccountDto = Partial<CreateAccountDto>;
-
-const DEFAULT_ACCOUNT_CURRENCY = "GBP";
 
 const MIN_TERM_MONTHS = 1;
 const MAX_TERM_MONTHS = 600;
@@ -453,12 +453,36 @@ function pickAccountFields(
 }
 
 /**
+ * One currency per person and no conversion, so an account in another one is refused: its balance
+ * would be added to the rest as if it were in theirs.
+ */
+function assertOneCurrency(sent: string | null | undefined, allowed: ReadonlyArray<string>): void {
+  if (sent && !allowed.includes(sent)) {
+    throw new BadRequestException(`currency must be ${allowed.at(-1)}, the currency you use`);
+  }
+}
+
+/**
+ * The person's currency for an account write in `accounts`' transaction. Test doubles without a
+ * TypeORM manager have no profile to read, so they take the default.
+ */
+export async function accountCurrency(
+  accounts: Repository<Account>,
+  userId: string,
+): Promise<string> {
+  return typeof accounts.manager?.getRepository === "function"
+    ? lockPersonCurrency(accounts.manager, userId)
+    : DEFAULT_CURRENCY;
+}
+
+/**
  * The fields a new account is stored with, before its owner and any bank connection are added:
  * the form's field checks, the sign rule (BE-05, audit H6), the joint check, the ownership and
- * share defaults and the currency default. `createAccount` and the import commit (AI-9) both
+ * share defaults and the person's own `currency` (one per person). `createAccount` and the import commit (AI-9) both
  * build new accounts here, so the two create paths follow the same rules.
  */
-export function newAccountFields(body: CreateAccountDto): Partial<Account> {
+export function newAccountFields(body: CreateAccountDto, currency: string): Partial<Account> {
+  assertOneCurrency(body.currency, [currency]);
   const fields = pickAccountFields(body, true);
   assertTypeScopedFields(fields.type, fields);
   if (fields.balance !== undefined) {
@@ -480,8 +504,7 @@ export function newAccountFields(body: CreateAccountDto): Partial<Account> {
     ownership,
     sharePercent:
       ownership === "joint" ? (fields.sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT) : null,
-    // accounts.currency is NOT NULL and the DTO leaves it optional, so default it here.
-    currency: fields.currency || DEFAULT_ACCOUNT_CURRENCY,
+    currency,
   };
 }
 
@@ -528,6 +551,9 @@ export async function updateAccountWith(
   body: UpdateAccountDto,
   expectedVersion?: Date,
 ): Promise<Account> {
+  // Before the account is claimed or read: a profile write locks the profile, then its accounts,
+  // and an account read before a change of country would be saved back in the old currency.
+  const personal = await accountCurrency(accounts, userId);
   if (expectedVersion) {
     const claim = await claimVersion(accounts, { id, user_id: userId }, expectedVersion);
     if (claim === "missing") {
@@ -537,11 +563,17 @@ export async function updateAccountWith(
       throw preconditionFailed();
     }
   }
-  const account = await accounts.findOne({ where: { id, userId } });
+  // Locked, as the save writes the whole row back: a check-in or bank sync waits, not lost.
+  const account = await accounts.findOne({
+    where: { id, userId },
+    lock: { mode: "for_no_key_update" },
+  });
   if (!account) {
     throw new NotFoundException("Account not found");
   }
 
+  // A bank account kept in its own currency may be sent back as it is.
+  assertOneCurrency(body.currency, [account.currency, personal]);
   const previousType = account.type;
   const picked = pickAccountFields(body);
   const nextType = picked.type ?? account.type;
@@ -984,6 +1016,8 @@ export async function restoreAccountIn(
   restore: AccountRestore,
 ): Promise<"restored" | "kept"> {
   const a = restore.account;
+  // The currency the person uses now: they may have changed country since the delete.
+  const currency = await lockPersonCurrency(em, userId);
   if (await em.getRepository(Account).exists({ where: { id: a.id } })) {
     return "kept";
   }
@@ -1031,7 +1065,7 @@ export async function restoreAccountIn(
       a.termMonths,
       a.fixedRateEndDate,
       a.isCurrent,
-      a.currency,
+      currency,
       a.studentLoanPlan,
       a.ownership,
       a.sharePercent,

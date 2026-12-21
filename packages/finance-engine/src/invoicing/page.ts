@@ -1,3 +1,4 @@
+import { currencySymbol, moneyFormat } from "@flump/format";
 /**
  * Pure invoicing page model and form helpers (E12 S23 PR A).
  *
@@ -645,7 +646,9 @@ export const INVOICING_FIELD_MESSAGES = {
   descriptionMissing: "Enter a work description.",
   descriptionTooLong: "Keep the work description to 500 characters or fewer.",
   hours: "Enter hours worked as a number from 0 to 10,000, with up to two decimal places.",
-  rate: "Enter an hourly rate of 0 or more, below £10 billion, with up to two decimal places.",
+  get rate() {
+    return `Enter an hourly rate of 0 or more, below ${currencySymbol()}10 billion, with up to two decimal places.`;
+  },
   clientNameMissing: "Enter a client name.",
   clientNameTooLong: "Keep the client name to 200 characters or fewer.",
   clientEmail: "Enter an email address like name@example.co.uk, or leave it empty.",
@@ -653,8 +656,9 @@ export const INVOICING_FIELD_MESSAGES = {
   vatRate: "Enter a VAT rate between 0 and 100 with up to two decimal places, or leave it empty.",
   notesTooLong: "Keep the payment notes to 2,000 characters or fewer.",
   workNotesTooLong: "Keep the extra detail to 2,000 characters or fewer.",
-  defaultHourlyRate:
-    "Enter a default hourly rate of 0 or more, below £10 billion, with up to two decimal places, or leave it empty.",
+  get defaultHourlyRate() {
+    return `Enter a default hourly rate of 0 or more, below ${currencySymbol()}10 billion, with up to two decimal places, or leave it empty.`;
+  },
   businessNameTooLong: "Keep the business name to 200 characters or fewer.",
   businessAddressTooLong: "Keep the business address to 500 characters or fewer.",
   businessEmail: "Enter an email address like name@example.co.uk, or leave it empty.",
@@ -1202,14 +1206,7 @@ export interface InvoicePrintLineItem {
   amountFormatted: string;
 }
 
-let invoiceMoneyFormatter: Intl.NumberFormat | undefined;
-const invoiceMoneyFormat = () =>
-  (invoiceMoneyFormatter ??= new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }));
+const invoiceMoneyFormat = () => moneyFormat(2);
 
 /**
  * Money on a printed invoice, web's print sheet and the phone's PDF alike: always pounds and pence

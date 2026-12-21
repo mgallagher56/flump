@@ -7,13 +7,13 @@ export const hasAtMostTwoDecimals = (v: number): boolean => {
 };
 
 /**
- * How money travels on the wire (owner ruling D9, BE-09): a JSON number in pounds, never a string
- * and never pence. Published as the description of every money field in the OpenAPI document.
+ * How money travels on the wire (owner ruling D9, BE-09): a JSON number in whole units of the
+ * person's one currency, never a string and never pence. Published as the description of every money field in the OpenAPI document.
  */
 export const MONEY_WIRE_DESCRIPTION =
-  "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.";
+  "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.";
 
-/** Money: a finite JSON number in pounds with at most 2 decimal places (E21 decision D3-A, D9). */
+/** Money: a finite JSON number with at most 2 decimal places (E21 decision D3-A, D9). */
 export const Money = z
   .number()
   .finite()

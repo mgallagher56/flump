@@ -228,7 +228,10 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
                 </dt>
                 <dd className={comparisonValue}>
                   {formatCurrency(shown.lower)} (
-                  {shown.lowerSame ? "£0" : `\u2212${formatCurrency(shown.lowerChange)}`})
+                  {shown.lowerSame
+                    ? formatCurrency(0)
+                    : `\u2212${formatCurrency(shown.lowerChange)}`}
+                  )
                 </dd>
               </div>
             </dl>

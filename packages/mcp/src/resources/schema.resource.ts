@@ -26,7 +26,8 @@ const CATEGORY_MEANING: Record<(typeof ACCOUNT_CATEGORIES)[number], string> = {
  */
 export const SCHEMA_DOCUMENT = {
   schemaVersion: "1",
-  currency: "GBP. Every money figure is in pounds sterling, rounded to the penny.",
+  currency:
+    "Every money figure is in the user's one currency, which each answer names in its currency field, with at most 2 decimal places. Nothing is converted.",
   ids: "Accounts and tax records are named by short opaque ids (acc_..., tax_...) that are stable for one access token. Labels such as 'Saving #2' are generic unless the user has turned on personal details.",
   signConvention:
     "What is owned keeps its real sign (an overdrawn current account is negative). What is owed (debts, mortgages, student loans) is always the amount owed as a positive number, so a falling figure is a smaller debt. Net worth is what is owned minus what is owed, under the user's choices: property values with their mortgages count unless the user turned that off, and student loans and pensions count only if the user turned that on. Other debts, including loans secured on a home, always count. Tools that report net worth list what it leaves out in netWorthLeavesOut.",
@@ -63,7 +64,7 @@ export const SCHEMA_DOCUMENT = {
   hoursLog:
     "For hourly pay, the user logs the hours worked in a stretch of days (a week or a month, up to 31 days, already ended, no day logged twice). The logged hours a week are the average over the newest stretches covering about the last 13 weeks; with hourly pay the salary is the hourly rate times those hours times 52.",
   payoffGoals:
-    "A paid-off-by month is the month a credit card, loan or mortgage is to be cleared by, one per debt, never on a student loan. The monthly payment it takes clears the whole balance by then at the saved rate, rounded up to the pound.",
+    "A paid-off-by month is the month a credit card, loan or mortgage is to be cleared by, one per debt, never on a student loan. The monthly payment it takes clears the whole balance by then at the saved rate, rounded up to a whole amount.",
   tools: {
     get_financial_snapshot: "Current totals, or totals as at a past month (asOfMonth).",
     get_balance_history: "Balances over time by account, category or total.",

@@ -398,8 +398,8 @@ describe("the mobile Mortgage screen says what web's Mortgage page says", () => 
     expect(m.higherValue(1343, 93)).toBe("£1,343 (+£93)");
     expect(m.lowerValue(1162, 89, false)).toBe("£1,162 (−£89)");
     expect(m.lowerValue(1251, 0, true)).toBe("£1,251 (£0)");
-    expect(rateChange).toContain(
-      '{shown.lowerSame ? "£0" : `\\u2212${formatCurrency(shown.lowerChange)}`}',
+    expect(rateChange.replaceAll(/\s+/g, " ")).toContain(
+      "{shown.lowerSame ? formatCurrency(0) : `\\u2212${formatCurrency(shown.lowerChange)}`}",
     );
   });
 

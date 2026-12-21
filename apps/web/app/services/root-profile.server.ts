@@ -1,4 +1,5 @@
 import { UserProfileResponse } from "@flump/api-contract";
+import { setDisplayCurrency } from "@flump/format";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { backendFetch } from "./backend-client.server";
 
@@ -22,6 +23,10 @@ export function loadRootProfile(
     accessToken,
     signal,
     schema: UserProfileResponse,
+  }).then((profile) => {
+    // This request's amounts are in this person's currency from here on (display-currency.server).
+    setDisplayCurrency(profile.currency);
+    return profile;
   });
   // The shared promise may be awaited later or not at all; never leave its rejection unhandled.
   promise.catch(() => undefined);

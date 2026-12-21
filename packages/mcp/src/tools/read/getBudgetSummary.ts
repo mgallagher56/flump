@@ -8,6 +8,7 @@ import {
   selectBudgetTotals,
   takeHomeLeavesOut,
 } from "@flump/finance-engine";
+import { currencySymbol } from "@flump/format";
 import { z } from "zod";
 import { notSharedMissing } from "../../data-access.js";
 import { defineFlumpTool } from "../../define-tool.js";
@@ -182,7 +183,7 @@ export const getBudgetSummary = defineFlumpTool({
     }));
     const notInBudgetNotes = notInBudget.map(
       (f) =>
-        `The user's saved ${NOT_IN_BUDGET_NAME[f.figure]} of ${f.estimated ? "about " : ""}£${f.monthlyGbp.toLocaleString("en-GB", { maximumFractionDigits: 0 })} a month is not in this budget and is not counted in these totals. The budget has its own entries of that kind; the user can add the saved figure or choose an entry for it to replace on the budget page.`,
+        `The user's saved ${NOT_IN_BUDGET_NAME[f.figure]} of ${f.estimated ? "about " : ""}${currencySymbol()}${f.monthlyGbp.toLocaleString("en-GB", { maximumFractionDigits: 0 })} a month is not in this budget and is not counted in these totals. The budget has its own entries of that kind; the user can add the saved figure or choose an entry for it to replace on the budget page.`,
     );
 
     return {
