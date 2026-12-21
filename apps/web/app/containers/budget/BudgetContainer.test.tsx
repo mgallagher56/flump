@@ -8,6 +8,8 @@ const mockUpdateProfile = vi.fn().mockResolvedValue({});
 const mockRevalidate = vi.fn();
 const mockMarkChecklistStep = vi.fn().mockResolvedValue({});
 
+/** The country on the saved profile. */
+let mockCountry = "GB";
 let mockSearchParams = new URLSearchParams();
 const mockSetSearchParams = vi.fn();
 
@@ -38,7 +40,7 @@ vi.mock("react-router", () => ({
   ),
   useLoaderData: () => mockLoaderData,
   // The saved profile the country is read from (`useUkRules`).
-  useRouteLoaderData: (): unknown => mockLoaderData,
+  useRouteLoaderData: () => ({ userProfile: { country: mockCountry } }),
   useNavigate: () => vi.fn(),
   // Saved writes reload saved data (audit slice 8).
   useRevalidator: () => ({ revalidate: mockRevalidate, state: "idle" }),
@@ -189,6 +191,7 @@ describe("BudgetContainer", () => {
     localStorage.removeItem(SECTION_OPEN_STORAGE_KEY);
     vi.clearAllMocks();
     mockLoaderData = baseLoaderData;
+    mockCountry = "GB";
     mockSearchParams = new URLSearchParams();
     vi.stubGlobal("ENV", { VITE_API_URL: "https://api.example.test" });
     global.fetch = vi.fn<typeof fetch>().mockImplementation(
@@ -481,9 +484,9 @@ describe("BudgetContainer", () => {
     it("does not name or offer council tax to a person in Ireland", () => {
       mockLoaderData = {
         ...baseLoaderData,
-        userProfile: { ...baseLoaderData.userProfile, country: "IE" },
         budgetEntries: seeded,
       };
+      mockCountry = "IE";
       render(<BudgetContainer />);
       fireEvent.click(screen.getByTestId("add-common-items-btn"));
       const list = screen.getByRole("list", { name: "Common budget items" });
