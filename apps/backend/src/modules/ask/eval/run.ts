@@ -32,19 +32,25 @@ const ASK_EVAL_MAX_RUNS = 20;
  * in three answers fail learns nothing.
  */
 const ASK_EVAL_DEFAULT_THRESHOLD = 90;
+/**
+ * The share of asked answers, in percent, that must be counted (not `busy`) when `--min-counted`
+ * is not given, so a rate limited run cannot pass on a handful of answers.
+ */
+export const ASK_EVAL_DEFAULT_MIN_COUNTED = 80;
 /** Questions in flight at once. */
 const ASK_EVAL_CONCURRENCY = 4;
 
 export interface AskEvalOptions {
   runs: number;
   thresholdPercent: number;
+  minCountedPercent: number;
   confirmSpend: boolean;
   /** Where the JSON report goes, or null for the default path. */
   out: string | null;
 }
 
 const USAGE =
-  "Usage: bun run eval:ask -- --confirm-spend [--runs N] [--threshold PERCENT] [--out FILE]";
+  "Usage: bun run eval:ask -- --confirm-spend [--runs N] [--threshold PERCENT] [--min-counted PERCENT] [--out FILE]";
 
 function wholeNumber(raw: string | undefined): number | null {
   return raw !== undefined && /^\d+$/.test(raw) ? Number(raw) : null;
@@ -57,6 +63,7 @@ export function parseAskEvalArgs(
   const options: AskEvalOptions = {
     runs: ASK_EVAL_DEFAULT_RUNS,
     thresholdPercent: ASK_EVAL_DEFAULT_THRESHOLD,
+    minCountedPercent: ASK_EVAL_DEFAULT_MIN_COUNTED,
     confirmSpend: false,
     out: null,
   };
@@ -80,6 +87,12 @@ export function parseAskEvalArgs(
         return { ok: false, error: "--threshold takes a whole percent from 0 to 100" };
       }
       options.thresholdPercent = threshold;
+    } else if (flag === "--min-counted") {
+      const minCounted = wholeNumber(argv[++i]);
+      if (minCounted === null || minCounted > 100) {
+        return { ok: false, error: "--min-counted takes a whole percent from 0 to 100" };
+      }
+      options.minCountedPercent = minCounted;
     } else if (flag === "--out") {
       const out = argv[++i];
       if (out === undefined || out.startsWith("--")) {

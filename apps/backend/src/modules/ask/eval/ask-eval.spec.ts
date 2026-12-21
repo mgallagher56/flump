@@ -391,6 +391,18 @@ describe("summariseAskEval, worked by hand", () => {
   });
 });
 
+/** `shown` shown, then `busy` busy, on one question. */
+const withBusy = (
+  shown: number,
+  busy: number,
+  q: AskEvalAttempt["questionId"] = "budget-improve",
+) => [
+  ...attempts(shown, shown, q),
+  ...Array.from({ length: busy }, (_, i) =>
+    attempt({ questionId: q, run: shown + i + 1, outcome: "fallback", reason: "busy" }),
+  ),
+];
+
 describe("askEvalGate", () => {
   it("passes exactly on the threshold and fails just under it", () => {
     // 9 of 10 is 90%: on the edge, passes.
@@ -444,6 +456,35 @@ describe("askEvalGate", () => {
     ]);
   });
 
+  describe("counted share of asked answers", () => {
+    it("passes exactly on 80% counted and fails just under it", () => {
+      // 8 shown + 2 busy: 8 of 10 counted is 80%, on the edge; pass rate 8/8 = 100%.
+      expect(askEvalGate(withBusy(8, 2), 90)).toEqual({ ok: true, failures: [] });
+      // 7 shown + 2 busy: 7 of 9 counted is 7 of 9 is 77.8%, under 80%, fails.
+      expect(askEvalGate(withBusy(7, 2), 90)).toEqual({
+        ok: false,
+        failures: [
+          "overall counted 7/9 answers is below 80% (the rest were rate limited)",
+          "budget-improve counted 7/9 answers is below 80% (the rest were rate limited)",
+        ],
+      });
+    });
+
+    it("fails one question under the share even when the overall share passes", () => {
+      // budget-improve 10 shown (10/10); budget-keep-to 6 shown + 4 busy (6/10 = 60%).
+      // Overall counted 16 of 20 is 80%, on the edge, passes; the question alone fails.
+      const gate = askEvalGate([...withBusy(10, 0), ...withBusy(6, 4, "budget-keep-to")], 90);
+      expect(gate.failures).toEqual([
+        "budget-keep-to counted 6/10 answers is below 80% (the rest were rate limited)",
+      ]);
+    });
+
+    it("takes the share from the option", () => {
+      expect(askEvalGate(withBusy(7, 2), 90, 77).ok).toBe(true);
+      expect(askEvalGate(withBusy(7, 2), 90, 78).ok).toBe(false);
+    });
+  });
+
   it("fails when nothing was counted", () => {
     expect(
       askEvalGate([attempt({ outcome: "missing", expected: "missing", run: 0 })], 0).failures,
@@ -455,7 +496,13 @@ describe("parseAskEvalArgs", () => {
   it("defaults to 3 runs at 90%, without the spend flag", () => {
     expect(parseAskEvalArgs([])).toEqual({
       ok: true,
-      options: { runs: 3, thresholdPercent: 90, confirmSpend: false, out: null },
+      options: {
+        runs: 3,
+        thresholdPercent: 90,
+        minCountedPercent: 80,
+        confirmSpend: false,
+        out: null,
+      },
     });
   });
 
@@ -468,12 +515,20 @@ describe("parseAskEvalArgs", () => {
         "20",
         "--threshold",
         "0",
+        "--min-counted",
+        "50",
         "--out",
         "r.json",
       ]),
     ).toEqual({
       ok: true,
-      options: { runs: 20, thresholdPercent: 0, confirmSpend: true, out: "r.json" },
+      options: {
+        runs: 20,
+        thresholdPercent: 0,
+        minCountedPercent: 50,
+        confirmSpend: true,
+        out: "r.json",
+      },
     });
   });
 
@@ -482,6 +537,8 @@ describe("parseAskEvalArgs", () => {
     [["--runs", "21"]],
     [["--runs", "two"]],
     [["--threshold", "101"]],
+    [["--min-counted", "101"]],
+    [["--min-counted"]],
     [["--out"]],
     [["--spend"]],
   ])("refuses %j", (argv) => {
@@ -622,12 +679,14 @@ describe("renderAskEvalMarkdown", () => {
       models: { answer: "a", review: "r" },
       runs: 2,
       thresholdPercent: 90,
+      minCountedPercent: 80,
     });
     // 1 of 2 shown: 50%. Latency (1,500 + 2,500) / 2 = 2,000 mean, 2,500 max. Tokens in
     // (1,000 + 300) x 2 = 2,600, cached 3,400, out 400. Cost 8,660 millionths = US$0.0087.
     expect(md).toContain(
       "| p | budget-improve | 50% (1/2) | 0 | veto_advice x1 | 0 | 0 | 2,000 / 2,500 | 2,600 / 3,400 / 400 | US$0.0087 |",
     );
+    expect(md).toContain("Minimum counted share 80%.");
     expect(md).toContain("FAIL\n- overall pass rate 50% is below 90%");
   });
 });

@@ -66,7 +66,7 @@ export async function askEvalMain(argv: ReadonlyArray<string>, deps: AskEvalDeps
   }
 
   const attempts = await runAskEval({ client, cases, runs: options.runs, now: deps.now });
-  const gate = askEvalGate(attempts, options.thresholdPercent);
+  const gate = askEvalGate(attempts, options.thresholdPercent, options.minCountedPercent);
   const models = { answer: ASK_ANSWER_MODEL, review: ASK_REVIEW_MODEL };
   deps.print(
     renderAskEvalMarkdown({
@@ -76,6 +76,7 @@ export async function askEvalMain(argv: ReadonlyArray<string>, deps: AskEvalDeps
       models,
       runs: options.runs,
       thresholdPercent: options.thresholdPercent,
+      minCountedPercent: options.minCountedPercent,
     }),
   );
   const out = options.out ?? deps.defaultOut();
@@ -88,6 +89,7 @@ export async function askEvalMain(argv: ReadonlyArray<string>, deps: AskEvalDeps
         models,
         runs: options.runs,
         thresholdPercent: options.thresholdPercent,
+        minCountedPercent: options.minCountedPercent,
         gate,
         overall: summariseAskEval(attempts),
         cells: askEvalCells(attempts),
