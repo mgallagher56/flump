@@ -1,4 +1,10 @@
-import { MobileConfigError, readAuthConfig, readConfig, readSiteConfig } from "./config";
+import {
+  MobileConfigError,
+  readAuthConfig,
+  readConfig,
+  readSiteConfig,
+  readUmamiConfig,
+} from "./config";
 
 const dev = { releaseBuild: false };
 const release = { releaseBuild: true };
@@ -192,5 +198,33 @@ describe("readSiteConfig", () => {
     expect(
       codeOf(() => readSiteConfig({ EXPO_PUBLIC_MARKETING_URL: "http://localhost:4321" }, release)),
     ).toBe("insecure-api-url");
+  });
+});
+
+describe("readUmamiConfig (counting visits)", () => {
+  const ID = "3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b";
+
+  it("reads a valid https origin and website id", () => {
+    expect(
+      readUmamiConfig({
+        EXPO_PUBLIC_UMAMI_URL: "https://stats.example/",
+        EXPO_PUBLIC_UMAMI_APP_ID: ID,
+      }),
+    ).toEqual({ origin: "https://stats.example", websiteId: ID });
+  });
+
+  it.each([
+    [undefined, ID],
+    ["https://stats.example", undefined],
+    ["", ID],
+    ["https://stats.example", "not-a-uuid"],
+    ["http://stats.example", ID],
+    ["https://stats.example/umami", ID],
+    ["https://stats.example?x=1", ID],
+    ["stats.example", ID],
+  ])("is off (null) for %p and %p, so nothing is sent", (url, id) => {
+    expect(
+      readUmamiConfig({ EXPO_PUBLIC_UMAMI_URL: url, EXPO_PUBLIC_UMAMI_APP_ID: id }),
+    ).toBeNull();
   });
 });

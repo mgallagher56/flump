@@ -41,6 +41,7 @@ import { isFeatureOn, useFeaturesRead } from "../../data/features";
 import { WRITE_STAGE_SCOPE } from "../../data/mcpTokens";
 import type { McpTokenExpiryDays, McpTokenItem } from "../../data/mcpTokens";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { trackAppEvent } from "../../data/visitCounting";
 import { createDeviceClipboard } from "../../device/clipboard";
 import type { ClipboardWriter } from "../../device/clipboard";
 import { useAiDataAccess } from "../../features/ai-connections/useAiDataAccess";
@@ -132,6 +133,11 @@ export function ConnectAi({
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastCount = useRef(0);
   const timers = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+
+  // Counting visits: each time Connect AI is opened, as web's Connect AI tab.
+  useEffect(() => {
+    trackAppEvent({ name: "connect-ai-open" });
+  }, []);
 
   useEffect(() => {
     const activeTimers = timers.current;

@@ -21,6 +21,7 @@ import { deviceThemePreferenceStore } from "../src/device/themePreference";
 import { useUpdateRequired } from "../src/features/app-update/useUpdateRequired";
 import { usePlusIdentity } from "../src/features/plus/usePlusIdentity";
 import { useStackScreenOptions } from "../src/navigation/stackOptions";
+import { useCountScreenViews } from "../src/navigation/useCountScreenViews";
 import { UpdateRequired } from "../src/screens/UpdateRequired/UpdateRequired";
 import { MotionProvider } from "../src/theme/MotionProvider/MotionProvider";
 import { SectionOpenProvider } from "../src/theme/SectionOpenProvider/SectionOpenProvider";
@@ -60,6 +61,8 @@ function SplashRoot({ children }: { children: ReactNode }) {
 function ThemedStack() {
   const theme = useTheme();
   const screenOptions = useStackScreenOptions();
+  // Counting visits (privacy notice 0.11): one view per screen, off unless configured and allowed.
+  useCountScreenViews();
   return (
     <>
       <StatusBar style={theme.scheme === "dark" ? "light" : "dark"} />

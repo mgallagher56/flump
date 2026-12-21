@@ -25,6 +25,7 @@ import type {
 } from "@flump/finance-engine/check-in";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CHECK_IN, rowLine } from "../../copy/checkIn";
+import { trackAppEvent } from "../../data/visitCounting";
 import type { CheckInDataState, CheckInInputs } from "./useCheckInData";
 import type { SaveCheckIn } from "./useSaveCheckIn";
 
@@ -225,6 +226,7 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
       justAnswered.current = false;
       setFinished(true);
       setCompleted(true);
+      trackAppEvent({ name: "check-in-done" });
     }
   }, [answers, pending, editing, failed, steps]);
 
@@ -397,6 +399,7 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
         setSaved(true);
         setFinished(true);
         setCompleted(true);
+        trackAppEvent({ name: "check-in-done" });
       }
       return ok;
     },

@@ -1,12 +1,13 @@
 import { LEARN_CALCULATORS_HEADING, LEARN_LINKS_HEADING, learnGuideNotice } from "@repo/ui/learn";
 import type { LearnGuideEntry } from "@repo/ui/learn";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Linking, View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { DebtHelpLink } from "../../components/DebtHelpLink/DebtHelpLink";
 import { MoneyHelperGuidance } from "../../components/MoneyHelperGuidance/MoneyHelperGuidance";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
+import { trackAppEvent } from "../../data/visitCounting";
 import { findTool } from "../../navigation/toolItems";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./LearnGuide.styles";
@@ -32,6 +33,10 @@ export function LearnGuide({ guide, onOpenTool, showCalculators = true }: LearnG
   const styles = useMemo(() => createStyles(theme), [theme]);
   const tools = showCalculators ? guide.tools.flatMap((slug) => findTool(slug) ?? []) : [];
   const links = guide.links ?? [];
+  // Counting visits: which guide was opened (its fixed slug only), as web's guide page.
+  useEffect(() => {
+    trackAppEvent({ name: "learn-open", data: { guide: guide.slug } });
+  }, [guide.slug]);
   return (
     <Screen edges={["right", "bottom", "left"]} testID={`learn-guide-${guide.slug}`}>
       <View style={styles.page}>

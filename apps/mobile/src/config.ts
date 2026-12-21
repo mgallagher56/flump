@@ -3,6 +3,8 @@
  * `EXPO_PUBLIC_*` value into the bundle. S1a makes no network call; the API address is only parsed
  * and shown on the dev engine check screen, so a bad value is caught before any slice uses it.
  */
+import { parseUmamiConfig } from "@repo/ui/analytics";
+import type { UmamiConfig } from "@repo/ui/analytics";
 
 /** Hosts where plain HTTP is allowed in a development build. 10.0.2.2 is the Android emulator's name for the computer it runs on. */
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "10.0.2.2"]);
@@ -231,4 +233,27 @@ export function loadSignInConfig(): SignInConfig {
       options,
     ),
   };
+}
+
+export interface UmamiConfigSource {
+  readonly EXPO_PUBLIC_UMAMI_URL?: string;
+  readonly EXPO_PUBLIC_UMAMI_APP_ID?: string;
+}
+
+/**
+ * Counting visits with Flump's own Umami (privacy notice 0.11, `docs/runbooks/umami.md`): the
+ * service's https origin and the phone app's website id, or null when either is missing or
+ * invalid. Null means counting is off: nothing is sent. Optional in every build, and never a reason
+ * to call a build misconfigured. The same check as the web app and the marketing site.
+ */
+export function readUmamiConfig(source: UmamiConfigSource): UmamiConfig | null {
+  return parseUmamiConfig(source.EXPO_PUBLIC_UMAMI_URL, source.EXPO_PUBLIC_UMAMI_APP_ID);
+}
+
+/** The counting setting for this build, from the values Expo inlined at bundle time. */
+export function loadUmamiConfig(): UmamiConfig | null {
+  return readUmamiConfig({
+    EXPO_PUBLIC_UMAMI_URL: process.env.EXPO_PUBLIC_UMAMI_URL,
+    EXPO_PUBLIC_UMAMI_APP_ID: process.env.EXPO_PUBLIC_UMAMI_APP_ID,
+  });
 }
