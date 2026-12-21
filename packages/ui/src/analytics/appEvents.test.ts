@@ -1,7 +1,15 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
 import { APP_EVENT_NAMES, isFixedAppEvent, isIdSegment, maskPath } from "./appEvents";
-import type { AppEvent } from "./appEvents";
+
+/**
+ * As untyped code could call it: a method's parameter is checked both ways, so this takes any
+ * object, past the event types, as a caller without them would.
+ */
+interface LooseCheck {
+  check(event: object): boolean;
+}
+const loose: LooseCheck["check"] = ({ check: isFixedAppEvent } satisfies LooseCheck).check;
 
 const UUID = "3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b";
 
@@ -55,8 +63,6 @@ describe("isFixedAppEvent", () => {
   });
 
   it("refuses data outside the fixed lists and names outside the list", () => {
-    // As untyped code could call it: past the event types.
-    const loose = (event: object) => isFixedAppEvent(event as AppEvent);
     expect(loose({ name: "setup-step", data: { step: "salary" } })).toBe(false);
     expect(loose({ name: "learn-open", data: { guide: "My notes" } })).toBe(false);
     expect(loose({ name: "learn-open", data: { guide: "not-a-guide" } })).toBe(false);
