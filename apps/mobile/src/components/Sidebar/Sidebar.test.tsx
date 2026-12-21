@@ -596,4 +596,9 @@ describe("Sidebar", () => {
     expect(listFadeHeight(spacing)).toBe(48);
     expect(listFadeSolidFrom(spacing) * listFadeHeight(spacing)).toBeCloseTo(32);
   });
+
+  it("starts under a resized iPad window's own buttons, which covered the logo", async () => {
+    await sidebar(sidebarStates.defaultPages);
+    expect(screen.getByTestId("sidebar").props.cornerAdaptation).toBe("vertical");
+  });
 });

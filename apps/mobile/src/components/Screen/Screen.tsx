@@ -741,6 +741,8 @@ export function Screen({
     <SafeAreaView
       style={[styles.screen, statusBarTop ? { paddingTop: StatusBar.currentHeight ?? 0 } : null]}
       edges={pageEdges}
+      // A page with no header above it starts under a resized iPad window's own buttons.
+      cornerAdaptation={pageEdges.includes("top") ? "vertical" : undefined}
       testID={testID}
       onLayout={onPageLayout}
     >
