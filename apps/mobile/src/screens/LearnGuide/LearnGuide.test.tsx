@@ -1,8 +1,11 @@
 import { getLearnGuide } from "@repo/ui/learn";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { Linking } from "react-native";
+import { trackAppEvent } from "../../data/visitCounting";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { LearnGuide } from "./LearnGuide";
+
+jest.mock("../../data/visitCounting", () => ({ trackAppEvent: jest.fn() }));
 
 async function show(
   slug: Parameters<typeof getLearnGuide>[0],
@@ -21,6 +24,19 @@ async function show(
 }
 
 describe("LearnGuide", () => {
+  it("counts the guide opened, by its fixed slug only, once", async () => {
+    jest.mocked(trackAppEvent).mockClear();
+    await show("reading-your-payslip");
+    await screen.rerender(
+      <ThemeProvider scheme="light">
+        <LearnGuide guide={getLearnGuide("reading-your-payslip")} onOpenTool={jest.fn()} />
+      </ThemeProvider>,
+    );
+    expect(jest.mocked(trackAppEvent).mock.calls).toEqual([
+      [{ name: "learn-open", data: { guide: "reading-your-payslip" } }],
+    ]);
+  });
+
   it("shows the line, each section as a heading with its words, then the notice", async () => {
     await show("reading-your-payslip");
     expect(

@@ -260,6 +260,11 @@ const VISIT_COUNT_OFF: Readonly<Record<DeviceNoun, string>> = {
   iPad: "Off. Your visits on this iPad are not counted.",
   device: "Off. Your visits on this device are not counted.",
 };
+const VISIT_COUNT_UNKNOWN: Readonly<Record<DeviceNoun, string>> = {
+  phone: "Your choice cannot be read on this phone just now, so nothing is counted.",
+  iPad: "Your choice cannot be read on this iPad just now, so nothing is counted.",
+  device: "Your choice cannot be read on this device just now, so nothing is counted.",
+};
 
 /**
  * Counting visits on Settings, Data (privacy notice 0.11), as web's `VisitCountSetting` in its
@@ -275,6 +280,10 @@ export const VISIT_COUNT = {
   },
   get off() {
     return VISIT_COUNT_OFF[deviceNoun()];
+  },
+  /** While the stored choice cannot be read (a locked iPhone): not an objection, and not counted. */
+  get unknown() {
+    return VISIT_COUNT_UNKNOWN[deviceNoun()];
   },
   link: "How counting visits works",
 } as const;

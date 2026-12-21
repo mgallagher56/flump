@@ -90,8 +90,6 @@ describe("screenUrl", () => {
     [["(app)", "learn", "[slug]"], "/learn/:id"],
     [["(app)", "settings", "data"], "/settings/data"],
     [["(app)", "+not-found"], "/not-found"],
-    [["auth", "callback"], "/auth/callback"],
-    [["(signed-out)", "tools", "[slug]"], "/tools/:id"],
   ])("%p is %s: route names only, never a param", (segments, expected) => {
     expect(screenUrl(segments)).toBe(expected);
   });
@@ -100,8 +98,17 @@ describe("screenUrl", () => {
     expect(screenUrl(["imports", "42"])).toBe("/imports/:id");
   });
 
-  it("never counts a development screen", () => {
-    expect(screenUrl(["(dev)", "gallery"])).toBeNull();
+  it.each([
+    [["(dev)", "gallery"]],
+    [["(signed-out)", "tools", "[slug]"]],
+    [["(signed-out)", "tools"]],
+    [["auth", "callback"]],
+  ])("never counts %p: a development or signed-out route", (segments) => {
+    expect(screenUrl(segments)).toBeNull();
+  });
+
+  it("counts a signed-in route whose name only contains auth", () => {
+    expect(screenUrl(["(app)", "settings", "auth"])).toBe("/settings/auth");
   });
 });
 
@@ -179,6 +186,8 @@ describe("createVisitCounter", () => {
       event(event: object): void;
     }
     const loose: LooseCounter["event"] = (counter satisfies LooseCounter).event;
+    counter.screen("/budget");
+    fetch.mockClear();
     loose({ name: "setup-step", data: { step: "salary £42,000" } });
     loose({ name: "learn-open", data: { guide: "My notes" } });
     loose({ name: "ask-open", data: { question: "x" } });
@@ -204,6 +213,24 @@ describe("createVisitCounter", () => {
     });
     counter.screen("/budget");
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("sends no event before a screen is counted, nor on a screen never counted (signed out, gallery)", () => {
+    const { counter, fetch, sent } = counterWith();
+    counter.event({ name: "setup-done" });
+    counter.screen(null);
+    counter.event({ name: "ask-open" });
+    expect(fetch).not.toHaveBeenCalled();
+    counter.screen("/onboarding");
+    counter.event({ name: "setup-done" });
+    const [view, done] = sent();
+    expect(Object.keys(view?.body.payload ?? {})).not.toContain("name");
+    expect(done?.body.payload.name).toBe("setup-done");
+    expect(sent()).toHaveLength(2);
+    // Signing out (or opening the gallery) stops events again until the next counted screen.
+    counter.screen(null);
+    counter.event({ name: "ask-open" });
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it("sends nothing when the build is not configured", () => {

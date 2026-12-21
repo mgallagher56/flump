@@ -12,6 +12,7 @@ import { fail, fakeApi, fakePage, testQueryClient, withApi } from "../../data/fa
 import type { McpConnection } from "../../data/mcpConnections";
 import type { CreatedMcpToken, McpTokenItem } from "../../data/mcpTokens";
 import { createOfflineCache } from "../../data/offlineCache";
+import { trackAppEvent } from "../../data/visitCounting";
 import type { ClipboardWriter } from "../../device/clipboard";
 import { fakeApp } from "../../testing/fakeAppSession";
 import { hostElements } from "../../testing/hostTree";
@@ -20,6 +21,8 @@ import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { MotionProvider } from "../../theme/MotionProvider/MotionProvider";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ConnectAi } from "./ConnectAi";
+
+jest.mock("../../data/visitCounting", () => ({ trackAppEvent: jest.fn() }));
 
 /**
  * Counts the passive effects of the one-time token banner, which run before the screen's own
@@ -259,6 +262,15 @@ describe("ConnectAi", () => {
     jest.spyOn(Alert, "alert").mockImplementation(() => {});
   });
   afterEach(() => jest.restoreAllMocks());
+
+  it("counts Connect AI opened, once", async () => {
+    jest.mocked(trackAppEvent).mockClear();
+    const api = fakeApi({ "GET /mcp-tokens": () => [] });
+    const { ui } = renderScreen(api);
+    await render(ui);
+    await waitFor(() => expect(screen.getByTestId("ai-connection-facts")).toBeOnTheScreen());
+    expect(jest.mocked(trackAppEvent).mock.calls).toEqual([[{ name: "connect-ai-open" }]]);
+  });
 
   it("renders facts, empty token list hidden, closed How to connect drawer, server URL copy and guide link", async () => {
     const api = fakeApi({ "GET /mcp-tokens": () => [] });

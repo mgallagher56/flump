@@ -14,11 +14,17 @@ import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { QueuedEdit } from "../../data/outbox";
 import { OutboxProvider } from "../../data/OutboxProvider";
 import { queryKeys } from "../../data/queryKeys";
+import { trackAppEvent } from "../../data/visitCounting";
 import { household, MONTH, NOW, routes, SEEDS } from "../../features/check-in/checkInTestData";
 import { useChangesToCheck } from "../../features/offline/useChangesToCheck";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { onPlatform } from "../../testing/platformOs";
 import { CheckIn } from "./CheckIn";
+
+jest.mock("../../data/visitCounting", () => ({ trackAppEvent: jest.fn() }));
+
+/** The counting events the check-in sent, by name. */
+const counted = () => jest.mocked(trackAppEvent).mock.calls.map(([event]) => event.name);
 
 /** The website's setup page (a placeholder address). */
 
@@ -49,7 +55,10 @@ const puts = (api: ReturnType<typeof fakeApi>) =>
 // cache tells the screen about an answer on a 0 ms timer and the loading rule waits 200 ms: on real
 // timers a long walk-through spent seconds of wall-clock time on these and timed out on a busy CI
 // runner. On fake timers they run at once and in order, and nothing is left running afterwards.
-beforeEach(() => jest.useFakeTimers());
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.mocked(trackAppEvent).mockClear();
+});
 afterEach(() => jest.useRealTimers());
 
 // The first render in a file loads and transforms React Native's components, which on a cold CI
@@ -121,6 +130,8 @@ describe("CheckIn walk-through", () => {
     expect(bodies[3]?.values).toEqual([
       { accountId: h.idOf("Mortgage"), value: expect.any(Number), source: "calculated" },
     ]);
+    // Counting visits: the last card's save finishes the check-in, counted once.
+    expect(counted()).toEqual(["check-in-done"]);
   });
 
   it("shows web's check-in picture under the first card only, hidden from screen readers", async () => {
@@ -375,9 +386,12 @@ describe("CheckIn resumed or finished", () => {
     });
     const api = fakeApi(routes(h));
     await open(api);
+    expect(counted()).toEqual([]);
     await userEvent.setup().press(screen.getByRole("button", { name: "Finish check-in" }));
     expect(await screen.findByText("November is checked in.")).toBeOnTheScreen();
     expect(puts(api)).toEqual([{ values: [], complete: true }]);
+    // Counting visits: Finish is the other way to finish, counted once too.
+    expect(counted()).toEqual(["check-in-done"]);
   });
 
   it("Change a balance goes back to the cards and offers no second Finish", async () => {
