@@ -52,7 +52,8 @@ export interface SceneStageProps {
   /**
    * How near, in screens, the watched range must come before the scene loads: 1.5 by default. The
    * journey asks from further, so its glass shaders are built before the first stop rather than
-   * stalling the stop's arrival on a slow machine, whatever sits above it (9 Dec 2026).
+   * stalling the stop's arrival on a slow machine, whatever sits above it (9 Dec 2026). A `screen`
+   * stage below the fold asks from the first scroll on.
    */
   reach?: number;
   "data-testid"?: string;
@@ -65,7 +66,8 @@ export interface SceneStageProps {
  * The server render, a page without JavaScript and a reduced-motion page show the still layer.
  * The scene loads after first paint, by the caller's dynamic import, only when `useScenePower()`
  * says `live` (not under reduced motion, data saver, under 4 GB or 4 cores, without WebGL or
- * under 28 fps) and the range is within `reach` screens (a screen and a half unless set). It stops its frames the moment
+ * under 28 fps) and the range is within `reach` screens (a screen and a half unless set). A `screen`
+ * stage that starts below the fold also waits for the first scroll. It stops its frames the moment
  * reduced motion applies (the header's "Reduce motion" too), re-reads its colours on a theme
  * change, and if it gives up (context lost, too slow, download failed) the still stays for this
  * visit.
@@ -141,29 +143,53 @@ export const SceneStage: FC<SceneStageProps> = ({
     };
 
     let observer: IntersectionObserver | undefined;
-    if (typeof IntersectionObserver === "undefined") {
-      begin();
+    let onScroll: (() => void) | undefined;
+
+    const observe = () => {
+      if (cancelled) {
+        return;
+      }
+      if (typeof IntersectionObserver === "undefined") {
+        begin();
+      } else {
+        observer = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+              observer?.disconnect();
+              begin();
+            }
+          },
+          { rootMargin: `${reach * 100}% 0px ${reach * 100}% 0px` },
+        );
+        observer.observe(watched);
+      }
+    };
+
+    // A full-screen stage below the fold (the home journey) waits for the first scroll before it
+    // watches its range, so its long reach never makes three.js load and compile during page load.
+    const belowFold = fit === "screen" && watched.getBoundingClientRect().top > window.innerHeight;
+
+    if (belowFold) {
+      onScroll = () => {
+        onScroll = undefined;
+        observe();
+      };
+      window.addEventListener("scroll", onScroll, { once: true, passive: true });
     } else {
-      observer = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((entry) => entry.isIntersecting)) {
-            observer?.disconnect();
-            begin();
-          }
-        },
-        { rootMargin: `${reach * 100}% 0px ${reach * 100}% 0px` },
-      );
-      observer.observe(watched);
+      observe();
     }
 
     return () => {
       cancelled = true;
+      if (onScroll) {
+        window.removeEventListener("scroll", onScroll);
+      }
       observer?.disconnect();
       handle?.dispose();
       handleRef.current = null;
       setDrawn(false);
     };
-  }, [live, watchRef, reportFps, reach]);
+  }, [fit, live, watchRef, reportFps, reach]);
 
   useEffect(() => {
     handleRef.current?.setRunning(running);

@@ -137,6 +137,7 @@ export const stopsModeFrom = (search: string): StopsMode =>
  * How near, in screens, the journey must come before its scene and its stops' moments load: three,
  * not the site's usual one and a half (9 Dec 2026). Building the glass shaders and setting up the
  * first stop take seconds on a slow machine, and the hero and features above can push the journey
- * past a screen and a half, so that work would land on the first stop's arrival.
+ * past a screen and a half, so that work would land on the first stop's arrival. The scene also
+ * waits for the first scroll when the journey starts below the fold (SceneStage); the stops do not.
  */
 export const JOURNEY_REACH = 3;
