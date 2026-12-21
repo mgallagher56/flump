@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { StoreBadges } from "./StoreBadges";
+import { root } from "./StoreBadges.styles";
 
 vi.mock("../../utils/url", () => ({ getAppUrl: () => "https://app.example.test" }));
 
@@ -57,5 +58,17 @@ describe("StoreBadges", () => {
     expect(pictures).toHaveLength(2);
     expect(screen.queryAllByRole("link")).toHaveLength(1);
     expect(screen.getAllByText("Coming soon to both stores.")).toHaveLength(2);
+  });
+
+  it("centres on phones by default and keeps to the start under a hero's left-aligned copy", () => {
+    const centred = render(<StoreBadges data-testid="centred" size="compact" />);
+    const start = render(<StoreBadges align="start" data-testid="start" size="compact" />);
+    expect(screen.getByTestId("centred").className).toBe(
+      root({ size: "compact", align: "centre" }),
+    );
+    expect(screen.getByTestId("start").className).toBe(root({ size: "compact", align: "start" }));
+    expect(screen.getByTestId("start").className).not.toBe(screen.getByTestId("centred").className);
+    centred.unmount();
+    start.unmount();
   });
 });

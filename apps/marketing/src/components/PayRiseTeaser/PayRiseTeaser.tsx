@@ -1,17 +1,10 @@
-import {
-  Button,
-  Card,
-  DELTA_PANEL_COPY,
-  formatMoney,
-  InfoTip,
-  ProjectionNotice,
-  SliderField,
-} from "@repo/ui";
+import { Button, Card, formatMoney, ProjectionNotice, SliderField } from "@repo/ui";
 import { useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router-dom";
 import { signupCta } from "../../utils/site";
 import { MarketingSection } from "../MarketingSection/MarketingSection";
+import { UnverifiedLabel } from "../UnverifiedLabel/UnverifiedLabel";
 import { payRiseResult, seedSalaryForOnboarding, taxYearInWords } from "./payRise";
 import {
   breakdownList,
@@ -45,16 +38,6 @@ const PAY_RISE_SUBTITLE =
 const PAY_PAGE_PATH = "/features/pay";
 
 const gbp = (value: number) => formatMoney(value, { fractionDigits: 0 }).text;
-
-/**
- * The fixed "Unverified estimate" banner, laid out short (owner, 20 Dec 2026): the label shows and
- * the sentences after it sit one tap away in the info tip. Derived from the canonical banner, never
- * retyped, so the wording stays word for word.
- */
-const UNVERIFIED_LABEL = DELTA_PANEL_COPY.unverifiedBadge;
-const UNVERIFIED_DETAIL = DELTA_PANEL_COPY.unverifiedBanner
-  .slice(`${UNVERIFIED_LABEL}.`.length)
-  .trim();
 
 export interface PayRiseTeaserProps {
   /** `area` (the home page): a link to the Pay page. `none`: the Pay page itself, which needs none. */
@@ -153,10 +136,7 @@ export const PayRiseTeaser: FC<PayRiseTeaserProps> = ({ link = "area", embedded 
       <ProjectionNotice
         lead={
           <>
-            <span className={unverifiedLabel()}>
-              {UNVERIFIED_LABEL}
-              <InfoTip term={UNVERIFIED_LABEL}>{UNVERIFIED_DETAIL}</InfoTip>
-            </span>{" "}
+            <UnverifiedLabel className={unverifiedLabel()} />{" "}
             <span data-testid="pay-rise-assumptions">
               Uses {taxYearInWords(result.taxYear)} rates outside Scotland, with no pension or
               student loan.

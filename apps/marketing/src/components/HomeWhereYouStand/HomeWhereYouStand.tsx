@@ -3,10 +3,8 @@ import {
   Button,
   controlProps,
   CurrencyInput,
-  DELTA_PANEL_COPY,
   FormField,
   formatMoney,
-  InfoTip,
   ProjectionNotice,
   useGlide,
   VisuallyHidden,
@@ -14,6 +12,7 @@ import {
 import { useMemo, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { UnverifiedLabel } from "../UnverifiedLabel/UnverifiedLabel";
 import {
   demoActions,
   demoControls,
@@ -73,16 +72,6 @@ const HAVE_FIELDS: ReadonlyArray<{ key: Field; label: string; hint?: string }> =
   { key: "home", label: "Your home", hint: "What it is worth less the mortgage, if you own one" },
   { key: "owed", label: "What you owe", hint: "Loans and credit cards" },
 ];
-
-/**
- * The fixed "Unverified estimate" banner, laid out short as on the site's other short sample tools
- * (owner, 20 Dec 2026): the label shows and the sentences after it sit one tap away in the info
- * tip. Derived from the canonical banner, never retyped.
- */
-const UNVERIFIED_LABEL = DELTA_PANEL_COPY.unverifiedBadge;
-const UNVERIFIED_DETAIL = DELTA_PANEL_COPY.unverifiedBanner
-  .slice(`${UNVERIFIED_LABEL}.`.length)
-  .trim();
 
 /** "2026/27" as "2026 to 2027" (copy guide 4.3: tax years in words). */
 const yearInWords = (taxYear: string) => `${taxYear.slice(0, 4)} to 20${taxYear.slice(5, 7)}`;
@@ -206,10 +195,7 @@ export const HomeWhereYouStand: FC<HomeWhereYouStandProps> = ({ children }) => {
           <ProjectionNotice
             lead={
               <>
-                <span className={unverifiedLabel}>
-                  {UNVERIFIED_LABEL}
-                  <InfoTip term={UNVERIFIED_LABEL}>{UNVERIFIED_DETAIL}</InfoTip>
-                </span>{" "}
+                <UnverifiedLabel className={unverifiedLabel} />{" "}
                 <span data-testid="where-assumptions">
                   Take-home pay uses {yearInWords(result.taxYear)} rates outside Scotland, with no
                   pension or student loan.
