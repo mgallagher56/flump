@@ -50,7 +50,7 @@ const EXPECTED_REASON: Record<PaymentsOnAccountReason, string> = {
  * choice does not read as a way out of them. A fact, not advice (advice-boundary R2).
  */
 const ALL_AT_ONCE_WHEN_DUE =
-  "HMRC asks for payments on account when the bill is £1,000 or more and less than 80% of your tax for the year was taken at source.";
+  "HMRC asks for payments on account when the bill is £1,000 or more and 80% or less of your tax for the year was taken at source.";
 
 /** The engine's January amounts take it that nothing was paid on account towards this year. */
 const noPaymentsMadeLine = (taxYear: string) =>
