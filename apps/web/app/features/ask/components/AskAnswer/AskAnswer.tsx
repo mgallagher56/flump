@@ -1,7 +1,7 @@
+import { ASK_COPY, slotLabel } from "@flump/api-contract";
 import type { AskShownBlock, AskShownPiece } from "@flump/api-contract";
 import { Button, Money, Num } from "@repo/ui";
 import type { FC } from "react";
-import { ASK_COPY, slotLabel } from "../../askCopy";
 import { askAnswerRecipe } from "./AskAnswer.styles";
 
 type SlotPiece = Extract<AskShownPiece, { slot: string }>;

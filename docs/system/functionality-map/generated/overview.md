@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 86 | Sections: 560 | Excluded routes: 24
+Mapped pages: 86 | Sections: 562 | Excluded routes: 24
 
 ## web
 
@@ -802,11 +802,12 @@ Mapped pages: 86 | Sections: 560 | Excluded routes: 24
 ### mobile-budget: Your budget
 
 - Route: `/budget` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/budget.tsx`)
-- Purpose: The Budget tab (E12 S10, S15), as web's Budget page for the same rows. The line under the title, the rates banner, what is left over each month with safe to spend, money in and going out (each with its working), where the money goes, Breathing room with the switches that set which entries are essential, the what-if zone (nothing in it is saved or sent) and the debt help line. Edit budget opens the editor in place, where the person's own sole, unlinked entries are added, changed and deleted in a sheet; a mortgage holder's housing row opens the app's Mortgage page; Add common budget items (and ?setup=common from setup's Finish) opens the setup wizard, which adds the common entries the budget lacks with empty amounts and then opens the editor. Linked and joint entries, categories and housing, and Add your salary, still open the website. Restored offline it shows the saved figures with their age; the editor still adds and changes the person's own entries, kept sealed on the phone, marked "Not sent yet" and sent in order once Flump answers (11 December 2026); an entry added offline can be deleted, other deletes and the wizard need a connection. A change also made on another device is merged field by field, and only the same field changed both ways shows in "Changes to check" above the page, online too, with both values.
+- Purpose: The Budget tab (E12 S10, S15), as web's Budget page for the same rows. The line under the title, the rates banner, what is left over each month with safe to spend, money in and going out (each with its working), where the money goes, Breathing room with the switches that set which entries are essential, the what-if zone (nothing in it is saved or sent) and the debt help line. Edit budget opens the editor in place, where the person's own sole, unlinked entries are added, changed and deleted in a sheet; a mortgage holder's housing row opens the app's Mortgage page; Add common budget items (and ?setup=common from setup's Finish) opens the setup wizard, which adds the common entries the budget lacks with empty amounts and then opens the editor. Linked and joint entries, categories and housing, and Add your salary, still open the website. Restored offline it shows the saved figures with their age; the editor still adds and changes the person's own entries, kept sealed on the phone, marked "Not sent yet" and sent in order once Flump answers (11 December 2026); an entry added offline can be deleted, other deletes and the wizard need a connection. A change also made on another device is merged field by field, and only the same field changed both ways shows in "Changes to check" above the page, online too, with both values. Signed in, its page help sheet ends with "Ask about this page" (web's two preset AI ideas questions about the budget's own figures, the consent step, the answer with its fixed footer, the limit and the offline line) only while the ask rollout flag, Off by default, and the budget area are on.
 
 | Section           | Component                                                              | Facts read                                                                                                                                     | Figures                                   |
 | ----------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
 | `header`          | `apps/mobile/src/screens/Budget/Budget.tsx`                            | -                                                                                                                                              | -                                         |
+| `ask`             | `apps/mobile/src/components/AskSection/AskSection.tsx`                 | -                                                                                                                                              | -                                         |
 | `overview`        | `apps/mobile/src/screens/Budget/Budget.tsx`                            | `budget-entries`, `budget-entry-link-kind`, `budget-entry-link-account`, `salary`, `typed-take-home`, `housing-cost`, `account-monthly-amount` | `left-over`, `safe-to-spend`, `take-home` |
 | `category-list`   | `apps/mobile/src/components/BudgetCategoryList/BudgetCategoryList.tsx` | `budget-entries`, `custom-budget-categories`, `housing-status`, `housing-cost`, `budget-entry-link-kind`, `budget-entry-link-account`          | -                                         |
 | `setup-wizard`    | `apps/mobile/src/components/BudgetSetupWizard/BudgetSetupWizard.tsx`   | `budget-entries`, `housing-cost`                                                                                                               | -                                         |
@@ -1117,13 +1118,14 @@ Mapped pages: 86 | Sections: 560 | Excluded routes: 24
 ### mobile-settings-data: Data
 
 - Route: `/settings/data` (auth: `required`, file: `apps/mobile/app/(app)/settings/data.tsx`)
-- Purpose: Web's Data tab on a phone, less its browser storage switch (E12 S9, S15). Download your data hands the JSON export to the system share sheet and deletes the app's copy when the sheet closes; Delete your financial data and Delete your account each open their own page; the four legal pages open in the system browser. Restored offline the actions wait for a connection. The Not invited and Terms screens offer the same two actions.
+- Purpose: Web's Data tab on a phone, less its browser storage switch (E12 S9, S15). Download your data hands the JSON export to the system share sheet and deletes the app's copy when the sheet closes; Delete your financial data and Delete your account each open their own page; the AI answers switch (in-app AI questions on or off; off deletes saved answers) shows only while the ask rollout flag, Off by default, is on; the four legal pages open in the system browser. Restored offline the actions wait for a connection. The Not invited and Terms screens offer the same two actions.
 
-| Section  | Component                                                            | Facts read | Figures |
-| -------- | -------------------------------------------------------------------- | ---------- | ------- |
-| `export` | `apps/mobile/src/components/ExportDataSection/ExportDataSection.tsx` | -          | -       |
-| `delete` | `apps/mobile/src/screens/AccountDataActions/AccountDataActions.tsx`  | -          | -       |
-| `legal`  | `apps/mobile/src/screens/DataSettings/DataSettings.tsx`              | -          | -       |
+| Section      | Component                                                            | Facts read | Figures |
+| ------------ | -------------------------------------------------------------------- | ---------- | ------- |
+| `export`     | `apps/mobile/src/components/ExportDataSection/ExportDataSection.tsx` | -          | -       |
+| `delete`     | `apps/mobile/src/screens/AccountDataActions/AccountDataActions.tsx`  | -          | -       |
+| `ai-answers` | `apps/mobile/src/components/AiAnswersSetting/AiAnswersSetting.tsx`   | -          | -       |
+| `legal`      | `apps/mobile/src/screens/DataSettings/DataSettings.tsx`              | -          | -       |
 
 ### mobile-settings-delete-account: Delete your account
 

@@ -6,26 +6,67 @@ import {
   SECTION_SWITCH_COPY,
   TOUR_AREA_COPY,
 } from "@flump/api-contract";
+import type { FeatureKey } from "@flump/api-contract";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
+import type { ReactElement } from "react";
+import { ApiProvider } from "../../data/ApiProvider";
+import { fakeApi, testQueryClient } from "../../data/fakeApi";
+import { PageHelpAskContext } from "../../navigation/pageHelpAsk";
 import { callProp, stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { renderAppAskSection } from "../AskSection/AskSection";
 import { PageHelp } from "./PageHelp";
 import type { PageHelpProps } from "./PageHelp";
 import { pageHelpStates } from "./PageHelp.states";
 
 const HIDDEN = { includeHiddenElements: true } as const;
 
-async function openHelp(props: PageHelpProps) {
-  await render(
+const STATUS = { enabled: true, optedIn: true, used: 0, limit: 3, resetsOn: "2027-01-01" };
+
+/**
+ * Signed in: the app's data door on a fake `/v1` with these flags (AI questions open on the
+ * backend), and the section the signed-in layout gives the help. `signedIn: false` leaves the
+ * section out, as the signed-out calculators' header has none.
+ */
+function withFlags(ui: ReactElement, features: ReadonlyArray<FeatureKey> = [], signedIn = true) {
+  const api = fakeApi({
+    "GET /features": () => ({ features }),
+    "GET /ask/status": () => STATUS,
+  });
+  return {
+    api,
+    ui: (
+      <ApiProvider client={api.client} queryClient={testQueryClient()}>
+        <PageHelpAskContext.Provider value={signedIn ? renderAppAskSection : null}>
+          {ui}
+        </PageHelpAskContext.Provider>
+      </ApiProvider>
+    ),
+  };
+}
+
+async function openHelp(
+  props: PageHelpProps,
+  features: ReadonlyArray<FeatureKey> = [],
+  signedIn = true,
+) {
+  const { api, ui } = withFlags(
     <ThemeProvider scheme="light">
       <PageHelp {...props} />
     </ThemeProvider>,
+    features,
+    signedIn,
   );
+  await render(ui);
   const user = userEvent.setup();
   await user.press(screen.getByRole("button", { name: PAGE_HELP_BUTTON }));
-  return user;
+  // Lets the flags and the ask status reads settle.
+  await act(async () => {});
+  return { user, api };
 }
+
+const paths = (api: ReturnType<typeof fakeApi>) => api.calls.map((c) => `${c.method} ${c.path}`);
 
 describe("PageHelp", () => {
   it("is one button named How this page works, with its sheet closed", async () => {
@@ -61,8 +102,45 @@ describe("PageHelp", () => {
     expect(screen.queryByText(TOUR_AREA_COPY.accounts.area)).toBeNull();
   });
 
+  it("on Budget with the ask flag on, the help ends with Ask about this page", async () => {
+    const { api } = await openHelp(pageHelpStates.budget, ["ask", "budget"]);
+    expect(screen.getByTestId("ask-section")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "How can I improve my budget?" })).toBeOnTheScreen();
+    expect(paths(api)).toEqual(["GET /features", "GET /ask/status"]);
+  });
+
+  it("on Budget with the ask flag off, there is no Ask section and no ask status read", async () => {
+    const { api } = await openHelp(pageHelpStates.budget, ["budget"]);
+    expect(screen.queryByTestId("ask-section")).toBeNull();
+    expect(paths(api)).toEqual(["GET /features"]);
+  });
+
+  it("on a page other than Budget, there is no Ask section even with the flag on", async () => {
+    const { api } = await openHelp(pageHelpStates.tax, ["ask", "budget"]);
+    expect(screen.queryByTestId("ask-section")).toBeNull();
+    expect(paths(api)).toEqual([]);
+  });
+
+  it("without the signed-in section (signed out), Budget's help has no Ask section", async () => {
+    const { api } = await openHelp(pageHelpStates.budget, ["ask", "budget"], false);
+    expect(screen.queryByTestId("ask-section")).toBeNull();
+    expect(paths(api)).toEqual([]);
+  });
+
+  it("closed, the help reads nothing", async () => {
+    const { api, ui } = withFlags(
+      <ThemeProvider scheme="light">
+        <PageHelp page="budget" />
+      </ThemeProvider>,
+      ["ask", "budget"],
+    );
+    await render(ui);
+    await act(async () => {});
+    expect(paths(api)).toEqual([]);
+  });
+
   it("Close and the phone's back both close it, and it opens again", async () => {
-    const user = await openHelp(pageHelpStates.budget);
+    const { user } = await openHelp(pageHelpStates.budget);
     await user.press(screen.getByRole("button", { name: SECTION_INTRO_CLOSE }));
     expect(screen.queryByTestId("page-help-sheet", HIDDEN)).toBeNull();
     await user.press(screen.getByRole("button", { name: PAGE_HELP_BUTTON }));
@@ -72,7 +150,7 @@ describe("PageHelp", () => {
   });
 
   it.each(Object.entries(pageHelpStates))("%s's sheet holds at 200%% text", async (_n, props) => {
-    await expectHoldsAtDoubleText(<PageHelp {...props} />, {
+    await expectHoldsAtDoubleText(withFlags(<PageHelp {...props} />).ui, {
       ready: async () => {
         await userEvent.setup().press(screen.getByRole("button", { name: PAGE_HELP_BUTTON }));
       },

@@ -7,10 +7,16 @@ import { AccountMappingPanel } from "../../components/AccountMappingPanel/Accoun
 import { accountMappingPanelStates } from "../../components/AccountMappingPanel/AccountMappingPanel.states";
 import { AccountRow } from "../../components/AccountRow/AccountRow";
 import { accountRowStates } from "../../components/AccountRow/AccountRow.states";
+import { AiAnswersSetting } from "../../components/AiAnswersSetting/AiAnswersSetting";
+import { aiAnswersSettingStates } from "../../components/AiAnswersSetting/AiAnswersSetting.states";
 import { AppHeader } from "../../components/AppHeader/AppHeader";
 import { appHeaderStates } from "../../components/AppHeader/AppHeader.states";
 import { AppLockSetting } from "../../components/AppLockSetting/AppLockSetting";
 import { appLockSettingStates } from "../../components/AppLockSetting/AppLockSetting.states";
+import { AskAnswer } from "../../components/AskAnswer/AskAnswer";
+import { askAnswerStates } from "../../components/AskAnswer/AskAnswer.states";
+import { AskSection } from "../../components/AskSection/AskSection";
+import { askSectionStates } from "../../components/AskSection/AskSection.states";
 import { BreathingRoom } from "../../components/BreathingRoom/BreathingRoom";
 import { breathingRoomStates } from "../../components/BreathingRoom/BreathingRoom.states";
 import { BtlOverview } from "../../components/BtlOverview/BtlOverview";
@@ -687,6 +693,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("IntroTour", IntroTour, introTourStates),
   entry("SectionIntro", SectionIntro, sectionIntroStates),
   entry("PageHelp", PageHelp, pageHelpStates),
+  entry("AskSection", AskSection, askSectionStates),
+  entry("AskAnswer", AskAnswer, askAnswerStates),
   entry("AccountRow", AccountRow, accountRowStates),
   entry("AccountGroup", AccountGroup, accountGroupStates),
   entry("SectionHeader", SectionHeader, sectionHeaderStates),
@@ -708,6 +716,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PhraseConfirm", PhraseConfirm, phraseConfirmStates),
   entry("AppLockSetting", AppLockSetting, appLockSettingStates),
   entry("HideAmountsSetting", HideAmountsSetting, hideAmountsSettingStates),
+  entry("AiAnswersSetting", AiAnswersSetting, aiAnswersSettingStates),
   entry("CheckInEmailReminder", CheckInEmailReminder, checkInEmailReminderStates),
   entry("PhoneTabsSetting", PhoneTabsSetting, phoneTabsSettingStates),
   entry("PlanSection", PlanSection, planSectionStates),

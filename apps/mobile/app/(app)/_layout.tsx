@@ -1,10 +1,12 @@
 import { Stack } from "expo-router";
+import { renderAppAskSection } from "../../src/components/AskSection/AskSection";
 import { ACCOUNT_FORM } from "../../src/copy/accountForms";
 import { ACCOUNT, HISTORY } from "../../src/copy/accounts";
 import { HOME_TITLE } from "../../src/copy/brand";
 import { CHECK_IN } from "../../src/copy/checkIn";
 import { HEADER } from "../../src/copy/onboarding";
 import { useCheckInReminderSync } from "../../src/features/check-in/useCheckInReminderSync";
+import { PageHelpAskContext } from "../../src/navigation/pageHelpAsk";
 import { SidebarFrame } from "../../src/navigation/sidebarFrame";
 import { useSignedInStackOptions } from "../../src/navigation/signedInStackOptions";
 import { HideAmountsProvider } from "../../src/screens/HideAmountsProvider/HideAmountsProvider";
@@ -27,7 +29,7 @@ function CheckInReminderBridge() {
  * while someone is signed in, the tabs with the pages they open on top. Hide amounts' choice
  * (E12 S18) is read here, inside the gate, before the first signed-in frame; never at the root.
  * On a tablet-wide window the sidebar sits beside the stack (`SidebarFrame`, tablet plan piece 2),
- * so it stays while pages are pushed.
+ * so it stays while pages are pushed. Signed in, the page help can draw "Ask about this page".
  */
 export default function SignedInLayout() {
   const screenOptions = useSignedInStackOptions();
@@ -35,23 +37,25 @@ export default function SignedInLayout() {
     <SessionGate>
       <CheckInReminderBridge />
       <HideAmountsProvider>
-        <SidebarFrame>
-          <Stack screenOptions={screenOptions}>
-            {/* The title is what iOS's back button on the next screen reads. */}
-            <Stack.Screen name="(tabs)" options={{ headerShown: false, title: HOME_TITLE }} />
-            <Stack.Screen name="check-in" options={{ title: CHECK_IN.title }} />
-            <Stack.Screen name="onboarding" options={{ title: HEADER.title }} />
-            <Stack.Screen name="accounts/history" options={{ title: HISTORY.title }} />
-            {/* The page sets the account's name once it is known. */}
-            <Stack.Screen name="accounts/[id]" options={{ title: ACCOUNT.titleFallback }} />
-            <Stack.Screen name="accounts/new" options={{ title: ACCOUNT_FORM.addTitle }} />
-            <Stack.Screen name="accounts/[id]/edit" options={{ title: ACCOUNT_FORM.editTitle }} />
-            <Stack.Screen name="page/[key]" />
-            {/* The page sets the tool's name. */}
-            <Stack.Screen name="calculators/[slug]" />
-            <Stack.Screen name="+not-found" />
-          </Stack>
-        </SidebarFrame>
+        <PageHelpAskContext.Provider value={renderAppAskSection}>
+          <SidebarFrame>
+            <Stack screenOptions={screenOptions}>
+              {/* The title is what iOS's back button on the next screen reads. */}
+              <Stack.Screen name="(tabs)" options={{ headerShown: false, title: HOME_TITLE }} />
+              <Stack.Screen name="check-in" options={{ title: CHECK_IN.title }} />
+              <Stack.Screen name="onboarding" options={{ title: HEADER.title }} />
+              <Stack.Screen name="accounts/history" options={{ title: HISTORY.title }} />
+              {/* The page sets the account's name once it is known. */}
+              <Stack.Screen name="accounts/[id]" options={{ title: ACCOUNT.titleFallback }} />
+              <Stack.Screen name="accounts/new" options={{ title: ACCOUNT_FORM.addTitle }} />
+              <Stack.Screen name="accounts/[id]/edit" options={{ title: ACCOUNT_FORM.editTitle }} />
+              <Stack.Screen name="page/[key]" />
+              {/* The page sets the tool's name. */}
+              <Stack.Screen name="calculators/[slug]" />
+              <Stack.Screen name="+not-found" />
+            </Stack>
+          </SidebarFrame>
+        </PageHelpAskContext.Provider>
       </HideAmountsProvider>
     </SessionGate>
   );

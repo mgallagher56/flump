@@ -1,6 +1,7 @@
 import { LEGAL_PAGES } from "@flump/business-details";
 import { fireEvent, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
+import { Text } from "../../components/Text/Text";
 import { DATA_PAGE, WEB_DELETE, WEB_EXPORT, WEB_RESET } from "../../copy/accountData";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
 import { stringProp } from "../../testing/hostTree";
@@ -71,6 +72,22 @@ describe("DataSettings", () => {
     expect(screen.getByRole("button", { name: WEB_DELETE.trigger })).toBeDisabled();
     expect(screen.getByRole("button", { name: WEB_RESET.trigger })).toBeDisabled();
     expect(screen.getByRole("link", { name: LEGAL_PAGES[0]?.title ?? "" })).toBeEnabled();
+  });
+
+  it("draws the AI answers slot before the legal pages, as web's privacy choices", async () => {
+    await renderWithSession(
+      <DataSettings
+        marketingOrigin={ORIGIN}
+        onOpenDelete={() => {}}
+        onOpenReset={() => {}}
+        aiAnswers={<Text testID="ai-answers-slot">AI answers</Text>}
+      />,
+      fakeApp(),
+    );
+    const order = screen
+      .getAllByTestId(/^(ai-answers-slot|data-settings-legal)$/)
+      .map((node) => stringProp(node, "testID"));
+    expect(order).toEqual(["ai-answers-slot", "data-settings-legal"]);
   });
 
   it("holds at 200% text", async () => {

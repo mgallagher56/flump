@@ -1,6 +1,9 @@
 import type { EntitlementsResponse } from "@flump/api-contract";
 import { router } from "expo-router";
+import { AiAnswersSetting } from "../components/AiAnswersSetting/AiAnswersSetting";
 import { PlanAction } from "../components/PlanAction/PlanAction";
+import { useAskClient } from "../data/ask";
+import { useFeatures } from "../data/features";
 import { usePlusPurchase } from "../features/plus/usePlusPurchase";
 import { DataSettings } from "../screens/DataSettings/DataSettings";
 import { SettingsPreferences } from "../screens/SettingsPreferences/SettingsPreferences";
@@ -84,9 +87,14 @@ function StorePlanAction({ entitlements }: { entitlements: EntitlementsResponse 
 /** Data: download, delete your financial data, delete your account, each on a page of its own. */
 export function DataSettingsPage() {
   const shell = useShell();
+  const features = useFeatures({ enabled: !shell.offline });
+  const askClient = useAskClient();
   return (
     <DataSettings
       offline={shell.offline}
+      aiAnswers={
+        <AiAnswersSetting client={askClient} features={features} offline={shell.offline} />
+      }
       marketingOrigin={shell.marketingOrigin}
       onOpenDelete={() => router.push("/settings/delete-account")}
       onOpenReset={() => router.push("/settings/reset-data")}
