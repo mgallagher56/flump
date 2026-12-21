@@ -21,6 +21,21 @@ export const footerGrid = cva({
   },
 });
 
+/**
+ * A footer tile's text column: the label with its "Coming soon" tag stacked beneath it, so the tag
+ * never squeezes the label to a letter a line in a narrow tile.
+ */
+export const footerGridText = cva({
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: "1",
+    minWidth: 0,
+    flex: "1",
+  },
+});
+
 /** A footer tile's label: it may shrink and wrap inside its tile, never run past the border. */
 export const footerGridLabel = cva({
   base: { minWidth: 0, overflowWrap: "break-word" },
