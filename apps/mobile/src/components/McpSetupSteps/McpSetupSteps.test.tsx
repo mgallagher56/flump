@@ -8,7 +8,7 @@ import { mcpSetupStepsStates } from "./McpSetupSteps.states";
 describe("McpSetupSteps", () => {
   beforeEach(() => jest.useRealTimers());
 
-  it("starts closed, opens on press and shows the four steps, server URL copy and guide link", async () => {
+  it("starts closed, opens on press and shows the steps, server URL copy and guide link", async () => {
     const onCopyServerUrl = jest.fn();
     const onOpenGuide = jest.fn();
     await render(
@@ -29,8 +29,14 @@ describe("McpSetupSteps", () => {
     await user.press(toggle);
 
     expect(screen.getByTestId("set-up-panel")).toBeOnTheScreen();
+    // Sign-in first (Claude or ChatGPT), then a token for other AI apps.
     expect(
-      screen.getByText("Create a token above and copy it. It is shown only once."),
+      screen.getByText(
+        "Claude or ChatGPT: add Flump as a connector at the address below and sign in.",
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText("Other AI apps: create a token above and copy it. It is shown only once."),
     ).toBeOnTheScreen();
     expect(screen.getByTestId("mcp-server-url")).toHaveTextContent("https://api.example.test/mcp");
 
