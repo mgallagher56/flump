@@ -289,6 +289,26 @@ describe("securityMiddleware session refresh cookies (E20-N2)", () => {
       }
     });
 
+    it("adds the Umami origin to script-src and connect-src only when counting visits is set", async () => {
+      vi.stubEnv("SENTRY_DSN", "");
+      vi.stubEnv("UMAMI_URL", "https://stats.flump.io");
+      vi.stubEnv("UMAMI_APP_ID", "b59e9c65-ae32-47f1-8400-119fcf4861c4");
+      try {
+        const on = (await run(new Request(`${APP}/app`), html)).headers.get(
+          "content-security-policy",
+        );
+        expect(on).toMatch(/script-src 'self' https:\/\/stats\.flump\.io 'nonce-[^']+';/);
+        expect(on).toContain("connect-src 'self' https://stats.flump.io;");
+        vi.stubEnv("UMAMI_APP_ID", "not-a-uuid");
+        const off = (await run(new Request(`${APP}/app`), html)).headers.get(
+          "content-security-policy",
+        );
+        expect(off).not.toContain("stats.flump.io");
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
     it("skips non-document responses", async () => {
       const res = await run(new Request(`${APP}/app.data`), data);
       expect(res.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");

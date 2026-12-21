@@ -14,6 +14,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import type { UserProfile } from "~/hooks/useUserProfile";
+import { trackAppEvent } from "~/services/analytics";
 import { isFeatureOn } from "~/utils/rollout";
 import { deriveOnboardingSummary } from "../../deriveOnboardingSummary";
 import { valuesFromProfile } from "../../draft";
@@ -129,6 +130,12 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
   }, [step]);
 
   const stepId = steps[step - 1];
+  // Counting visits: which setup step was reached (the step's fixed key only, never an answer).
+  useEffect(() => {
+    if (stepId) {
+      trackAppEvent({ name: "setup-step", data: { step: stepId } });
+    }
+  }, [stepId]);
   if (!stepId) {
     throw new RangeError(`Unexpected onboarding step: ${step}`);
   }

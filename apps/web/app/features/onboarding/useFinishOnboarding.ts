@@ -11,6 +11,7 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { hasSeenIntro } from "~/features/intro/introRoutes";
 import { useUserProfile } from "~/hooks/useUserProfile";
+import { trackAppEvent } from "~/services/analytics";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { buildOnboardingSeedJobs } from "~/services/onboarding-seed";
 import { isDashboardWidgetKey } from "~/utils/pageConfig";
@@ -260,6 +261,7 @@ export function useFinishOnboarding(
 
       clearOnboardingSeed();
       notify(SAVED_MESSAGE);
+      trackAppEvent({ name: "setup-done" });
       // Anything but a known destination (a click event passed by mistake, say) goes home.
       void navigate(FINISH_PATHS[destination] ?? FINISH_PATHS.dashboard);
     } catch (error_) {

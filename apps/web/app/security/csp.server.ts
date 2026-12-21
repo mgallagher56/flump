@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { createContext } from "react-router";
+import { appUmamiConfig } from "~/services/umami.server";
 
 type Env = Record<string, string | undefined>;
 
@@ -94,8 +95,18 @@ export interface CspOptions {
   formActionOrigins: ReadonlyArray<string>;
   /** Extra exact origins for `connect-src` (the Sentry ingest origin, when configured). */
   connectOrigins?: ReadonlyArray<string>;
+  /** Extra exact origins for `script-src`, beside the nonce (the Umami origin, when configured). */
+  scriptOrigins?: ReadonlyArray<string>;
   /** Adds `upgrade-insecure-requests` (production only: local http would be upgraded too). */
   upgradeInsecureRequests?: boolean;
+}
+
+/**
+ * The Umami origin (`services/umami.server.ts`) when counting visits is on, else null: it joins
+ * `script-src` (its `/script.js`) and `connect-src` (its `/api/send`), and nothing else.
+ */
+export function umamiOrigin(env: Env): string | null {
+  return appUmamiConfig(env)?.origin ?? null;
 }
 
 /** The full policy. `script-src` carries the nonce and never `'unsafe-inline'`. */
@@ -103,11 +114,12 @@ export function buildCsp({
   nonce,
   formActionOrigins: formOrigins,
   connectOrigins = [],
+  scriptOrigins = [],
   upgradeInsecureRequests = false,
 }: CspOptions): string {
   const directives = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'`,
+    ["script-src 'self'", ...scriptOrigins, `'nonce-${nonce}'`].join(" "),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self'",

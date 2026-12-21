@@ -1,6 +1,7 @@
 import { OPTIONAL_STORAGE_KEY, STORAGE_PREFERENCE_LABEL } from "@repo/ui";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { VISIT_COUNT_SWITCH_LABEL } from "../VisitCountSetting/VisitCountSetting";
 import { PrivacyChoicesSection } from "./PrivacyChoicesSection";
 
 vi.mock("react-router", () => ({
@@ -34,5 +35,15 @@ describe("<PrivacyChoicesSection />", () => {
 
     expect(window.localStorage.getItem(OPTIONAL_STORAGE_KEY)).toBe("off");
     expect(window.sessionStorage.getItem("flump.setup-step-count")).toBeNull();
+  });
+
+  it("offers the switch that stops counting visits, on by default", () => {
+    render(<PrivacyChoicesSection />);
+    const control = screen.getByRole("switch", { name: VISIT_COUNT_SWITCH_LABEL });
+    expect(control).toHaveProperty("checked", true);
+    fireEvent.click(control);
+    expect(window.localStorage.getItem("umami.disabled")).toBe("1");
+    // Its own key: the optional storage switch is untouched.
+    expect(window.localStorage.getItem(OPTIONAL_STORAGE_KEY)).toBeNull();
   });
 });

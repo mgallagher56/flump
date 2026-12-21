@@ -7,6 +7,7 @@ import { HydratedRouter } from "react-router/dom";
 
 import i18n from "./i18n";
 import { NonceProvider, readNonceFromDom } from "./security/nonce";
+import { startVisitCounting } from "./services/analytics";
 import { scheduleHydration } from "./utils/scheduleHydration";
 
 type ClientEnv = { SENTRY_DSN?: string; SENTRY_ENVIRONMENT?: string; SENTRY_RELEASE?: string };
@@ -64,5 +65,9 @@ async function hydrate(): Promise<void> {
     );
   });
 }
+
+// Counting visits: the tracker's hook, before the page finishes loading, which is when the tracker
+// (a deferred script, only on the page when configured) first sends.
+startVisitCounting();
 
 scheduleHydration(window, () => void hydrate());

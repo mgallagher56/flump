@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { trackAppEvent } from "~/services/analytics";
 import {
   answerValue,
   buildCheckInSteps,
@@ -174,6 +175,7 @@ export function useCheckIn({
     if (allSaved) {
       justAnswered.current = false;
       setFinished(true);
+      trackAppEvent({ name: "check-in-done" });
     }
   }, [answers, pending, editing, steps]);
 
@@ -361,6 +363,7 @@ export function useCheckIn({
       if (ok) {
         dirty.current = true;
         setFinished(true);
+        trackAppEvent({ name: "check-in-done" });
       }
       return ok;
     },

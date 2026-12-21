@@ -5,11 +5,13 @@ import { LearnGuide } from "@repo/ui/learn/guide";
 import type { LearnGuideRenderLink } from "@repo/ui/learn/guide";
 import { ToolBreadcrumbs } from "@repo/ui/tools/breadcrumbs";
 import type { ToolBreadcrumbsRenderLink } from "@repo/ui/tools/breadcrumbs";
+import { useEffect } from "react";
 import type { FC } from "react";
 import { Link as RouterLink, redirect, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { SignedOutPage } from "~/features/signed-out/components/SignedOutPage/SignedOutPage";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
+import { trackAppEvent } from "~/services/analytics";
 import { isFeatureOn } from "~/utils/rollout";
 
 const renderLink: ToolBreadcrumbsRenderLink & LearnGuideRenderLink = (
@@ -46,6 +48,10 @@ export const loader = ({ params, url }: LoaderFunctionArgs) => {
 /** One money guide: back to all guides, h1 and one line, then the guide itself. */
 export const LearnGuidePage: FC = () => {
   const { guide } = useLoaderData<typeof loader>();
+  // Counting visits: which guide was opened (its fixed slug only).
+  useEffect(() => {
+    trackAppEvent({ name: "learn-open", data: { guide: guide.slug } });
+  }, [guide.slug]);
   // A calculator link would land on "Coming soon" while that area is not open to this person.
   const showCalculators = isFeatureOn(useRolloutFeatures(), "calculators");
   return (

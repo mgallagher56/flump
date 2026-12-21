@@ -328,6 +328,36 @@ describe("root App landmarks", () => {
     expect(main?.className).toContain("pb_page.section");
   });
 
+  it("puts the Umami tag in the head only when the loader gives one", async () => {
+    const attrs = [
+      ["src", "https://stats.flump.example/script.js"],
+      ["data-website-id", "b59e9c65-ae32-47f1-8400-119fcf4861c4"],
+      ["data-before-send", "flumpUmamiBeforeSend"],
+    ];
+    const Stub = createRoutesStub([
+      {
+        path: "/",
+        loader: () => ({ ...rootData(null)(), umamiScript: attrs }),
+        Component: App,
+        HydrateFallback: NullFallback,
+      },
+    ]);
+    render(<Stub initialEntries={["/"]} />, { container: document });
+    await screen.findByRole("link", { name: "Skip to content" });
+    const tag = document.head.querySelector('script[src="https://stats.flump.example/script.js"]');
+    expect(tag?.getAttribute("data-before-send")).toBe("flumpUmamiBeforeSend");
+    expect(tag?.hasAttribute("defer")).toBe(true);
+  });
+
+  it("puts no Umami tag in the head without one", async () => {
+    const Stub = createRoutesStub([
+      { path: "/", loader: rootData(null), Component: App, HydrateFallback: NullFallback },
+    ]);
+    render(<Stub initialEntries={["/"]} />, { container: document });
+    await screen.findByRole("link", { name: "Skip to content" });
+    expect(document.querySelector("script[data-website-id]")).toBeNull();
+  });
+
   it("renders AppFooter for signed-in users", async () => {
     const SignedInStub = createRoutesStub([
       {
@@ -402,6 +432,23 @@ describe("root loader", () => {
     globalThis.fetch = vi.fn().mockResolvedValue(jsonResponse(profileFixture));
     args = { ...args, request: new Request("https://app.flump.example/app/budget?x=1") };
     expect((await loader(args)).shareImage).toBe("https://app.flump.example/share-image.png");
+  });
+
+  it("gives the Umami tag for the request's host only when counting visits is configured", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(jsonResponse(profileFixture));
+    args = { ...args, request: new Request("https://app.flump.example/app/budget") };
+    vi.stubEnv("UMAMI_URL", "https://stats.flump.example");
+    vi.stubEnv("UMAMI_APP_ID", "b59e9c65-ae32-47f1-8400-119fcf4861c4");
+    try {
+      const on = new Map((await loader(args)).umamiScript);
+      expect(on.get("src")).toBe("https://stats.flump.example/script.js");
+      expect(on.get("data-domains")).toBe("app.flump.example");
+      vi.stubEnv("UMAMI_URL", "");
+      args = { ...args, context: new RouterContextProvider() };
+      expect((await loader(args)).umamiScript).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("on an invite link, marks the person not invited instead of throwing, with no user", async () => {
