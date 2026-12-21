@@ -30,6 +30,23 @@ describe("useSignedInStackOptions", () => {
   });
 });
 
+describe("useSignedInStackOptions Send feedback", () => {
+  it("its title scrolls with the form, so the message and Send fit above a landscape keyboard", async () => {
+    const { result } = await renderHook(() => useSignedInStackOptions(), { wrapper });
+    const titleScrolls = (name: string) =>
+      (
+        result.current.header({
+          options: { title: "A page" },
+          navigation: { goBack: () => {} },
+          route: { key: name, name },
+          back: {},
+        }) as ReactElement<{ titleAlwaysScrolls: boolean }>
+      ).props.titleAlwaysScrolls;
+    expect(titleScrolls("feedback")).toBe(true);
+    expect(titleScrolls("profile")).toBe(false);
+  });
+});
+
 describe("useStackScreenOptions status bar", () => {
   it.each([
     ["light", "dark"],

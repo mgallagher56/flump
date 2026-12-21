@@ -26,11 +26,16 @@ function routePath(name: string, params: { key?: unknown } | undefined): string 
 }
 
 /**
- * More pages whose title scrolls with the page at every text size: Mortgage estimates' title wraps
- * to two lines beside its orbs, and pinned it hid the tools' results above the keyboard (S22 device
- * check).
+ * Pages whose title scrolls with the page at every text size, by path: pinned, it takes room the
+ * page needs above the keyboard. Mortgage estimates' title wraps to two lines beside its orbs and
+ * hid the tools' results (S22 device check). On an iPad mini on its side, Send feedback's left 171
+ * points above the keyboard for a message box and Send button that need 212, so Send was half
+ * covered (iPad device pass, 21 December 2026).
  */
-const TITLE_ALWAYS_SCROLLS: ReadonlySet<string> = new Set(["mortgage-estimates"]);
+const TITLE_ALWAYS_SCROLLS: ReadonlySet<string> = new Set([
+  "/page/mortgage-estimates",
+  "/feedback",
+]);
 
 /**
  * The signed-in pages stacked over the tabs draw the tabs' own header, with Back, not the
@@ -58,7 +63,7 @@ export function useSignedInStackOptions() {
           orbArea={orbAreaFor(route.name, pageKey(route.params))}
           help={pageHelpFor(route.name, pageKey(route.params))}
           routeKey={route.key}
-          titleAlwaysScrolls={TITLE_ALWAYS_SCROLLS.has(pageKey(route.params) ?? "")}
+          titleAlwaysScrolls={TITLE_ALWAYS_SCROLLS.has(routePath(route.name, route.params))}
         />
       ),
     }),
