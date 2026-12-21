@@ -50,6 +50,13 @@ const tree = () => (
   </div>
 );
 
+/** Puts every element's top `top` pixels down the window. */
+const placeAt = (top: number) =>
+  vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockReturnValue(new DOMRect(0, top, 100, 100));
+const scroll = () => act(async () => void window.dispatchEvent(new Event("scroll")));
+
 const startContext = () => scene.start.mock.calls[0]?.[0] as SceneStartContext;
 
 beforeEach(() => {
@@ -136,6 +143,77 @@ describe("SceneStage", () => {
     );
     await act(async () => {});
     expect(margins).toEqual(["150% 0px 150% 0px", "300% 0px 300% 0px"]);
+  });
+
+  describe("a stage below the fold", () => {
+    /** Each observer made, with its margin and a way to report the range on screen. */
+    const observers: Array<{ margin: string | undefined; enter: () => void }> = [];
+
+    beforeEach(() => {
+      observers.length = 0;
+      power.current = live();
+      class ManualObserver extends OnScreenObserver {
+        private readonly margin: string | undefined;
+        constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+          super(callback);
+          this.margin = options?.rootMargin;
+        }
+        override observe(target: Element) {
+          observers.push({ margin: this.margin, enter: () => super.observe(target) });
+        }
+      }
+      vi.stubGlobal("IntersectionObserver", ManualObserver);
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("watches its range only from the first scroll, once, and starts when the range is near", async () => {
+      placeAt(window.innerHeight + 1);
+      render(tree());
+      await act(async () => {});
+      expect(observers).toHaveLength(0);
+
+      await scroll();
+      await scroll();
+      expect(observers.map((o) => o.margin)).toEqual(["150% 0px 150% 0px"]);
+      expect(scene.start).not.toHaveBeenCalled();
+
+      await act(async () => observers[0]?.enter());
+      expect(scene.start).toHaveBeenCalledTimes(1);
+    });
+
+    it("does nothing on a scroll after it has gone", async () => {
+      placeAt(window.innerHeight + 1);
+      const removed = vi.spyOn(window, "removeEventListener");
+      const { unmount } = render(tree());
+      await act(async () => {});
+      unmount();
+      expect(removed.mock.calls.filter(([type]) => type === "scroll")).toHaveLength(1);
+      await scroll();
+      expect(observers).toHaveLength(0);
+    });
+
+    it("watches at once when its top is exactly on the fold", async () => {
+      placeAt(window.innerHeight);
+      render(tree());
+      await act(async () => {});
+      expect(observers).toHaveLength(1);
+    });
+
+    it("watches at once when it fills a band, however far down", async () => {
+      placeAt(window.innerHeight + 200);
+      render(
+        <div ref={watchRef}>
+          <SceneStage fit="band" start={scene.start} watchRef={watchRef}>
+            <span />
+          </SceneStage>
+        </div>,
+      );
+      await act(async () => {});
+      expect(observers).toHaveLength(1);
+    });
   });
 
   it("starts the scene in the stage when live, and shows it once the first frame is drawn", async () => {

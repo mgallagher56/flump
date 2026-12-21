@@ -749,7 +749,7 @@ test.describe("marketing home: controls", () => {
     await page.waitForLoadState("networkidle");
     // GSAP, the hero's assembly and three.js stay undownloaded: the press came first. The loaders
     // check again after the wait (importAfterFirstPaint), so this holds whether or not the journey's
-    // scene had asked too (it does where #journey is within range, in a taller window).
+    // scene had asked too (it does without a scroll only where #journey starts above the fold).
     expect(
       scripts.filter((path) =>
         /gsapKit|hero(Assembly|Scroll|OrbScene)|journeyScene|three/.test(path),

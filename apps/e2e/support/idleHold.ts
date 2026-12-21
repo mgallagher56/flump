@@ -10,7 +10,8 @@ import type { BrowserContext, Page } from "@playwright/test";
 
 /**
  * The root margin of the observers that ask for a motion library (useGsapMoment, SceneStage). The
- * journey's scene and stops ask from three screens (JOURNEY_REACH), so `entered` does not see them.
+ * journey's scene and stops ask from three screens (JOURNEY_REACH), so `entered` does not see them,
+ * and the scene asks only from the first scroll when the journey starts below the fold.
  */
 const MOTION_RANGE = "150% 0px 150% 0px";
 
