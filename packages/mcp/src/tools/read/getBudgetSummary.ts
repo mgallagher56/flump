@@ -9,9 +9,11 @@ import {
   takeHomeLeavesOut,
 } from "@flump/finance-engine";
 import { z } from "zod";
+import { notSharedMissing } from "../../data-access.js";
 import { defineFlumpTool } from "../../define-tool.js";
 import {
   budgetCategoryLabeller,
+  budgetWithoutUnsharedTakeHome,
   budgetLeavesOutAssumptions,
   loadReadModel,
   MISSING_INCOME,
@@ -111,21 +113,25 @@ export const getBudgetSummary = defineFlumpTool({
   maxTokens: 1500,
   async handler(_input, ctx, { responseFormat }) {
     const m = await loadReadModel(ctx);
-    // The budget as the picture resolved it: linked lines in place, shadowed rows left out.
-    const entries = m.budgetEntries;
-    const rows = m.picture.budgetRows;
+    // The budget as the picture resolved it: linked lines in place, shadowed rows left out. The
+    // take-home line reads the salary, so it goes while "profile" is not shared (fail closed).
+    const shared = budgetWithoutUnsharedTakeHome(ctx, m.picture.budgetRows, m.budgetLinkOffers);
+    const { rows, takeHomeHidden } = shared;
+    const entries = m.budgetEntries.filter((e) => !takeHomeHidden || e.linked !== "take_home");
     // A linked line whose saved fact is not set makes the picture's totals unknown. Spending is
     // still known: it is the same selector over the lines that are set. Income and left over stay
     // unknown, never counted with a £0 line.
     const notSetMissing = missingLinkedLines(rows, m.picture.takeHome);
-    const totalsFigure = isFigureKnown(m.picture.budget)
-      ? m.picture.budget
-      : notSetMissing.length > 0
-        ? selectBudgetTotals(
-            rows.filter((row) => !row.notSet),
-            takeHomeLeavesOut(m.picture.takeHome),
-          )
-        : m.picture.budget;
+    const totalsFigure = takeHomeHidden
+      ? selectBudgetTotals(rows.filter((row) => !row.notSet))
+      : isFigureKnown(m.picture.budget)
+        ? m.picture.budget
+        : notSetMissing.length > 0
+          ? selectBudgetTotals(
+              rows.filter((row) => !row.notSet),
+              takeHomeLeavesOut(m.picture.takeHome),
+            )
+          : m.picture.budget;
     const totals = isFigureKnown(totalsFigure) ? totalsFigure.value : null;
     const missing: Array<Missing> = [];
     if (entries.length === 0) {
@@ -137,10 +143,12 @@ export const getBudgetSummary = defineFlumpTool({
     }
     // Income and left over are null without an income entry, or with a linked line not set.
     missing.push(...notSetMissing);
-    const incomeKnown = totals?.hasIncome === true && notSetMissing.length === 0;
+    const incomeKnown = !takeHomeHidden && totals?.hasIncome === true && notSetMissing.length === 0;
     const income = incomeKnown ? totals.income : null;
     const surplus = incomeKnown ? totals.surplus : null;
-    if (!totals?.hasIncome && notSetMissing.length === 0) {
+    if (takeHomeHidden) {
+      missing.push(notSharedMissing("profile", "monthlyIncomeGbp,monthlySurplusBeforeDebtGbp"));
+    } else if (!totals?.hasIncome && notSetMissing.length === 0) {
       missing.push(MISSING_INCOME);
     }
 
@@ -166,7 +174,7 @@ export const getBudgetSummary = defineFlumpTool({
           }))
         : undefined;
 
-    const notInBudget = m.budgetLinkOffers.map((offer) => ({
+    const notInBudget = shared.offers.map((offer) => ({
       figure:
         NOT_IN_BUDGET_FIGURE[offer.link === "take_home" ? "take_home" : (offer.kind ?? "rent")],
       monthlyGbp: round2(offer.monthly),
@@ -201,7 +209,8 @@ export const getBudgetSummary = defineFlumpTool({
       },
       provenance: { totals: "budget_entries" },
       missing,
-      assumptions: budgetLeavesOutAssumptions(totalsFigure),
+      // The assumptions say what the take-home line leaves out, so they go with it.
+      assumptions: takeHomeHidden ? [] : budgetLeavesOutAssumptions(totalsFigure),
       notice: MCP_NOTICE,
     };
   },

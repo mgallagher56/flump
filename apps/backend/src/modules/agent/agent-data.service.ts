@@ -819,12 +819,11 @@ export class AgentDataService implements McpUserDataProvider {
       netWorthBasis: netWorthBasisFromProfile(profile),
       accounts,
       accountDetails,
-      // The engine's one row mapper, as the web loaders use; notes stay for non-anonymised packs.
-      budgetEntries: budgetEntries.map((b, i) => ({
-        ...budgetEntryFromRow(b, i),
-        notes: b.notes,
-      })),
-      // Receipts (base64 blobs) are never sent to MCP clients (E20-N15/N16).
+      // The engine's one row mapper, as the web loaders use. Notes are never read into this
+      // input: every path from here goes to an AI (the MCP tools, GET /mcp/input and the context
+      // pack), and free-text notes never go to an AI, whatever the user's settings.
+      budgetEntries: budgetEntries.map((b, i) => budgetEntryFromRow(b, i)),
+      // Receipts (base64 blobs) and notes are never sent to MCP clients (E20-N15/N16).
       taxRecords: taxRecords.map((t) => ({
         id: t.id,
         type: t.type,
@@ -835,7 +834,7 @@ export class AgentDataService implements McpUserDataProvider {
         frequency: t.frequency,
         date: t.date,
         endDate: t.endDate,
-        notes: t.notes,
+        notes: null,
       })),
       // For the MCP retirement tools only. Figures, ages and account ids, no free text, so the
       // anonymiser keeps them as it keeps the baseline age (which is derived from the same year).

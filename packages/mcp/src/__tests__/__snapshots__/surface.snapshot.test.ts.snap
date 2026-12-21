@@ -3104,7 +3104,10 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
               "additionalProperties": false,
               "properties": {
                 "chargePctAtThisIncome": {
-                  "type": "number",
+                  "type": [
+                    "number",
+                    "null",
+                  ],
                 },
                 "fullChargeAtGbp": {
                   "type": "number",
@@ -3162,7 +3165,10 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                   "type": "number",
                 },
                 "payeSalaryGbp": {
-                  "type": "number",
+                  "type": [
+                    "number",
+                    "null",
+                  ],
                 },
                 "rentalProfitShareGbp": {
                   "type": "number",
@@ -3174,7 +3180,10 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                   "type": "number",
                 },
                 "totalGbp": {
-                  "type": "number",
+                  "type": [
+                    "number",
+                    "null",
+                  ],
                 },
               },
               "required": [
@@ -3251,18 +3260,31 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
               "additionalProperties": false,
               "properties": {
                 "effectiveGbp": {
-                  "type": "number",
+                  "type": [
+                    "number",
+                    "null",
+                  ],
                 },
                 "position": {
-                  "enum": [
-                    "below_taper",
-                    "in_taper",
-                    "above_taper",
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "below_taper",
+                        "in_taper",
+                        "above_taper",
+                      ],
+                      "type": "string",
+                    },
+                    {
+                      "type": "null",
+                    },
                   ],
-                  "type": "string",
                 },
                 "reducedByGbp": {
-                  "type": "number",
+                  "type": [
+                    "number",
+                    "null",
+                  ],
                 },
                 "standardGbp": {
                   "type": "number",
@@ -3285,11 +3307,18 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
               "type": "object",
             },
             "region": {
-              "enum": [
-                "ENGLAND_NI_WALES",
-                "SCOTLAND",
+              "anyOf": [
+                {
+                  "enum": [
+                    "ENGLAND_NI_WALES",
+                    "SCOTLAND",
+                  ],
+                  "type": "string",
+                },
+                {
+                  "type": "null",
+                },
               ],
-              "type": "string",
             },
             "regionAssumed": {
               "type": "boolean",
@@ -3298,7 +3327,10 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
               "additionalProperties": false,
               "properties": {
                 "financeCostsCarriedForwardGbp": {
-                  "type": "number",
+                  "type": [
+                    "number",
+                    "null",
+                  ],
                 },
                 "financeCostsShareGbp": {
                   "type": "number",

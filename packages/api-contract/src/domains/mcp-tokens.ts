@@ -125,11 +125,18 @@ export type RevokeMcpTokenResponse = z.infer<typeof RevokeMcpTokenResponse>;
 /**
  * A computed finance-engine result inside the context pack (health score, tax calculation, ...).
  * These are engine outputs typed in `@flump/finance-engine`, not stored rows: the contract pins
- * the pack's top two levels and leaves engine internals to the engine's own tests.
+ * the pack's top two levels and leaves engine internals to the engine's own tests. The record is
+ * open, so the contract itself does not stop a key: the pack builder
+ * (`buildFlumpAiContextPack`) removes notes, receipt and client contact keys at every depth
+ * before the pack leaves it.
  */
 const EngineResult = z.record(z.string(), z.unknown());
 
-/** A budget entry as the pack carries it. `notes` is dropped when anonymised. */
+/**
+ * A budget entry as the pack carries it. `notes` is never sent (privacy policy: free-text notes
+ * never go to an AI, whatever the settings). The key stays in the schema, typed as before, only so
+ * a reader still parses an older backend's response (API contract compatibility law).
+ */
 const ContextPackBudgetEntry = z.strictObject({
   id: z.string(),
   category: z.string(),
@@ -402,7 +409,11 @@ const McpInputAccountDetail = z.strictObject({
   source: z.string(),
 });
 
-/** One tax record. Never a receipt field; `name` is empty and `notes` null when anonymised. */
+/**
+ * One tax record. Never a receipt field, and `notes` is always null (notes never go to an AI,
+ * whatever the settings; typed as before for older backends). `name` is a neutral label when
+ * anonymised.
+ */
 const McpInputTaxRecord = z.strictObject({
   id: z.string().min(1),
   type: z.enum(["income", "expense"]),

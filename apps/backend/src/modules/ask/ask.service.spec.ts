@@ -771,6 +771,41 @@ describe("AskService consent and status", () => {
     expect((await ask("budget-improve")).status).toBe("answer");
   });
 
+  it("a budget ideas question needs the profile only when the budget has a take-home pay line", async () => {
+    const takeHomeLine = {
+      id: "linked:take-home",
+      category: "income",
+      name: "Take-home pay",
+      amount: 2134.56,
+      frequency: "monthly",
+      isIncome: true,
+      isEssential: true,
+      linked: "take_home" as const,
+    };
+    const withTakeHome: AskPackSources = {
+      ...SOURCES,
+      picture: { ...PICTURE, budgetRows: [takeHomeLine] },
+    };
+    shared = ["budget"];
+    for (const questionId of ["budget-improve", "budget-keep-to"] as const) {
+      const error = await caught(
+        service({ sources: withTakeHome }).ask(USER, { questionId }, NOW),
+        ConflictException,
+      );
+      expect(error.getResponse()).toMatchObject({ code: "ai_data_access_required" });
+    }
+    expect(model.answer).not.toHaveBeenCalled();
+    // With the profile shared too, the same budget goes ahead.
+    shared = ["budget", "profile"];
+    expect(
+      (await service({ sources: withTakeHome }).ask(USER, { questionId: "budget-improve" }, NOW))
+        .status,
+    ).toBe("answer");
+    // A budget with no take-home line needs the budget set alone.
+    shared = ["budget"];
+    expect((await ask("budget-keep-to")).status).toBe("answer");
+  });
+
   it("counts shown answers only in used", async () => {
     await ask();
     model.review.mockResolvedValue(haiku("veto", "advice"));

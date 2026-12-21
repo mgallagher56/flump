@@ -14,7 +14,8 @@ const PART_SETS: Readonly<Record<ContextPackMarkdownPart, ReadonlyArray<AiDataSe
   budget: ["budget"],
   salaryTax: ["profile"],
   isa: ["accounts"],
-  selfAssessment: ["selfAssessment"],
+  // The estimate adds the saved salary to the recorded income.
+  selfAssessment: ["selfAssessment", "profile"],
 };
 
 const isPart = (key: string): key is ContextPackMarkdownPart => key in PART_SETS;
@@ -35,11 +36,52 @@ export function notSharedSets(shared: ReadonlyArray<AiDataSet>): Array<AiDataSet
 }
 
 /**
+ * The baseline fields each set holds. Balances saved on accounts (cash, pensions, property,
+ * mortgages and other debts) are "Accounts and net worth"; everything else the baseline carries
+ * is a saved profile answer ("Income and profile details"). A key in neither list is dropped
+ * (fail closed), so a field the engine adds to the baseline reaches an AI only once listed here.
+ */
+const BASELINE_ACCOUNT_FIELDS: ReadonlyArray<string> = [
+  "propertyValue",
+  "mortgageBalance",
+  "totalCashSavings",
+  "totalPensionPot",
+  "totalUnsecuredDebt",
+];
+const BASELINE_PROFILE_FIELDS: ReadonlyArray<string> = [
+  "userId",
+  "age",
+  "taxYear",
+  "ukRegion",
+  "ukRegionAssumed",
+  "employmentStatus",
+  "annualGrossSalary",
+  "monthlyTakeHomeOverride",
+  "annualBonusOrSideIncome",
+  "housingStatus",
+  "monthlyHousingCost",
+  "monthlyOtherOutgoings",
+  "pensionContributionPct",
+  "employerPensionMatchPct",
+  "isSalarySacrifice",
+  "studentLoanPlan",
+  "propertyOwnershipSharePct",
+  "enabledModules",
+];
+
+/** True for a budget line or saved fact that reads the take-home pay worked out from the salary. */
+const readsTakeHome = (line: { linked?: unknown; linkKind?: unknown; link?: unknown }) =>
+  line.linked === "take_home" || line.linkKind === "take_home" || line.link === "take_home";
+
+/**
  * The pack with every part the person has not shared emptied: lists empty, figures that may be
  * null null, and figures the contract holds as numbers 0. The response's `notShared` says which
- * sets those are, and the Markdown says "Not shared" in their place, so a 0 is never read as a
- * real figure. Fail closed: the baseline (salary, housing and every total) goes unless the
- * accounts, debt and profile sets are all on.
+ * sets those are, and the Markdown (built from this same redacted pack) says "Not shared" in
+ * their place, so a 0 is never read as a real figure. Fail closed:
+ * - the baseline keeps a field only while the set holding it is on;
+ * - the salary, and everything worked out from it (take-home pay in the budget, safe to spend,
+ *   the salary tax, the student loan estimate and the Self Assessment estimate), goes unless
+ *   "profile" is on, as the MCP tools null them.
  */
 export function redactContextPack(
   pack: FlumpAiContextPack,
@@ -54,9 +96,16 @@ export function redactContextPack(
   if (!(on("accounts") && on("debt") && on("budget") && on("profile"))) {
     out.observations = [];
   }
-  if (!(on("accounts") && on("debt") && on("profile"))) {
-    out.baseline = {};
+  const baselineKeys: Array<string> = [];
+  if (on("profile")) {
+    baselineKeys.push(...BASELINE_PROFILE_FIELDS);
   }
+  if (on("accounts")) {
+    baselineKeys.push(...BASELINE_ACCOUNT_FIELDS);
+  }
+  out.baseline = Object.fromEntries(
+    Object.entries(out.baseline).filter(([key]) => baselineKeys.includes(key)),
+  );
   if (!on("accounts")) {
     out.portfolio = {
       ...out.portfolio,
@@ -78,11 +127,18 @@ export function redactContextPack(
       netWorthLeavesOut: [],
     };
     out.isaAllowance = { ...out.isaAllowance, usedGbp: null, remainingGbp: null };
+    // The salary tax carries the ISA allowance used, which is account data.
+    const allowances = out.taxSummary.ukTaxCalculation.allowances;
+    if (typeof allowances === "object" && allowances !== null) {
+      out.taxSummary.ukTaxCalculation = {
+        ...out.taxSummary.ukTaxCalculation,
+        allowances: { ...allowances, isaAllowanceUsedGbp: null, isaAllowanceRemainingGbp: null },
+      };
+    }
   }
   if (!on("debt")) {
-    const { studentLoanEvaluation: _left, ...debt } = out.debtSummary;
     out.debtSummary = {
-      ...debt,
+      ...out.debtSummary,
       consumerDebts: [],
       totalStartingDebtGbp: 0,
       monthlyMinimumsGbp: null,
@@ -93,6 +149,12 @@ export function redactContextPack(
       avalancheVsSnowballComparison: null,
       promoCliffAlerts: [],
     };
+  }
+  // The student loan estimate reads the salary (profile), the plan (profile) and the balance
+  // (accounts), and is shown with the debts.
+  if (!(on("debt") && on("profile") && on("accounts"))) {
+    const { studentLoanEvaluation: _left, ...debt } = out.debtSummary;
+    out.debtSummary = debt;
   }
   if (!on("budget")) {
     out.budgetSummary = {
@@ -107,13 +169,41 @@ export function redactContextPack(
       entriesNotSet: [],
       savedFactsNotInBudget: [],
     };
+  } else if (!on("profile")) {
+    // Safe to spend reads the take-home pay. Income and left over read it too when the budget
+    // has a take-home line, which is then left out with any take-home offer.
+    const bg = out.budgetSummary;
+    const takeHomeIn =
+      bg.entries.some(readsTakeHome) || (bg.entriesNotSet ?? []).some(readsTakeHome);
+    out.budgetSummary = {
+      ...bg,
+      safeToSpend: null,
+      ...(takeHomeIn && { monthlyIncome: null, monthlySurplus: null }),
+      entries: bg.entries.filter((line) => !readsTakeHome(line)),
+      entriesNotSet: (bg.entriesNotSet ?? []).filter((line) => !readsTakeHome(line)),
+      savedFactsNotInBudget: (bg.savedFactsNotInBudget ?? []).filter(
+        (fact) => !readsTakeHome(fact),
+      ),
+    };
   }
   if (!on("profile")) {
     out.taxSummary = { ...out.taxSummary, ukTaxCalculation: {} };
   }
-  if (!on("selfAssessment")) {
+  // The Self Assessment estimate reads the saved salary (the PAYE income it adds to).
+  if (!(on("selfAssessment") && on("profile"))) {
     const { selfAssessmentLedgerSummary: _left, ...tax } = out.taxSummary;
     out.taxSummary = tax;
   }
   return out;
+}
+
+/**
+ * True for a redacted pack, which keeps the engine pack's shape: it is the engine's own pack read
+ * through the contract and then only emptied, so the Markdown formatter can read it. Every part
+ * the formatter would read from an emptied field is left out by `contextPackPartsLeftOut`.
+ */
+export function keepsEnginePackShape(
+  pack: AiContextPackDto,
+): pack is AiContextPackDto & FlumpAiContextPack {
+  return pack.metadata.schemaVersion === "1.0.0";
 }

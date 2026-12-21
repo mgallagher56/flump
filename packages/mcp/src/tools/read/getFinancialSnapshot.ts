@@ -15,6 +15,7 @@ import type { McpServerContext } from "../../types.js";
 import {
   ASK_NO_ACCOUNTS,
   budgetLeavesOutAssumptions,
+  budgetWithoutUnsharedTakeHome,
   indexAccounts,
   loadReadModel,
   MISSING_INCOME,
@@ -107,11 +108,23 @@ export const getFinancialSnapshot = defineFlumpTool({
     }
 
     // Income and left over are null without an income entry, or with a linked line not set (the
-    // picture's totals are then unknown): no salary-based guess, never a £0 line counted.
-    missing.push(...missingLinkedLines(m.picture.budgetRows, m.picture.takeHome));
-    const income = budget?.hasIncome ? budget.income : null;
-    const surplus = budget?.hasIncome ? budget.surplus : null;
-    if (income === null) {
+    // picture's totals are then unknown): no salary-based guess, never a £0 line counted. They are
+    // null too while the budget's take-home line reads a salary the user has not shared.
+    const { rows: sharedRows, takeHomeHidden } = budgetWithoutUnsharedTakeHome(
+      ctx,
+      m.picture.budgetRows,
+      m.budgetLinkOffers,
+    );
+    missing.push(...missingLinkedLines(sharedRows, m.picture.takeHome));
+    const income = !takeHomeHidden && budget?.hasIncome ? budget.income : null;
+    const surplus = !takeHomeHidden && budget?.hasIncome ? budget.surplus : null;
+    if (takeHomeHidden) {
+      missing.push(
+        notSharedMissing("profile", "monthlyIncomeGbp,monthlySurplusAfterStoredMinimumsGbp"),
+      );
+      provenance.monthlyIncomeGbp = "not_shared";
+      provenance.monthlySurplusAfterStoredMinimumsGbp = "not_shared";
+    } else if (income === null) {
       if (notSet.size === 0) {
         missing.push(MISSING_INCOME);
       }
@@ -137,7 +150,8 @@ export const getFinancialSnapshot = defineFlumpTool({
       });
     }
     const assumptions: Array<{ field: string; source: "default" | "derived"; reason: string }> = [
-      ...budgetLeavesOutAssumptions(m.picture.budget),
+      // They say what the take-home line leaves out, so they go with it.
+      ...(takeHomeHidden ? [] : budgetLeavesOutAssumptions(m.picture.budget)),
     ];
     const estimatedCount = m.snapshot.toDebtItems().filter((d) => d.minimumPaymentEstimated).length;
     if (cover && estimatedCount > 0) {

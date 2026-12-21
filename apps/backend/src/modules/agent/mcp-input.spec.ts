@@ -232,11 +232,13 @@ describe("toMcpInputWire", () => {
       expect(parsed.success, JSON.stringify(parsed.error?.issues)).toBe(true);
     });
 
-    it("a full-read token still gets the real names", () => {
+    it("a token with personal details on gets the real names, and still no note", () => {
       const text = JSON.stringify(toMcpInputWire(sentinelRaw, false));
-      for (const sentinel of SENTINELS) {
+      for (const sentinel of SENTINELS.filter((s) => s !== "tenant Q Zebedee")) {
         expect(text, sentinel).toContain(sentinel);
       }
+      // A tax record's note is never sent, whatever the settings (privacy policy).
+      expect(text).not.toContain("tenant Q Zebedee");
     });
   });
 
@@ -261,11 +263,15 @@ describe("toMcpInputWire", () => {
     expect(toMcpInputWire(legacy, false).accounts[0]?.type).toBe("Jane's ISA 4471");
   });
 
-  it("a full-read token keeps names and notes", () => {
+  it("with personal details on keeps names, and sends no budget or tax note (H1)", () => {
     const wire = toMcpInputWire(raw, false);
     expect(wire.accounts[0]?.name).toBe("Monzo joint");
-    expect(wire.budgetEntries[0]?.notes).toBe("private note");
     expect(wire.baseline.userId).toBe("user_real");
+    // Names may show; notes never do: no notes key on a budget entry, null on a tax record.
+    expect(wire.budgetEntries.every((e) => !("notes" in e))).toBe(true);
+    expect(wire.taxRecords.every((t) => t.notes === null)).toBe(true);
+    expect(JSON.stringify(wire)).not.toContain("private note");
+    expect(JSON.stringify(wire)).not.toContain("tenant name");
   });
 });
 

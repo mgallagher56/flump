@@ -39,7 +39,7 @@ import {
 import { ASK_ANSWER_MODEL, ASK_QUESTION_MAX_COST_MICRO_USD, ASK_REVIEW_MODEL } from "./ask-cost";
 import { askErrorName, askModelAndReview } from "./ask-model-run";
 import type { AskBilled } from "./ask-model-run";
-import { ASK_QUESTION_DATA_SET } from "./ask-data-sets";
+import { ASK_QUESTION_DATA_SETS, budgetReadsTakeHome } from "./ask-data-sets";
 import { ASK_MODEL_BUDGET_MS, ASK_MODEL_SOURCE } from "./ask-model.client";
 import type { AskModelSource } from "./ask-model.client";
 import {
@@ -207,14 +207,23 @@ export class AskService {
     if (!(await this.store.isOptedIn(userId))) {
       throw askConsentRequiredException();
     }
-    // AI data access: the question's figures go to the model only while their set is shared.
-    if (
-      !(await this.aiDataAccess.enabledSets(userId)).includes(ASK_QUESTION_DATA_SET[questionId])
-    ) {
+    // AI data access: the question's figures go to the model only while every set they come
+    // from is shared (fail closed).
+    const shared = await this.aiDataAccess.enabledSets(userId);
+    if (!ASK_QUESTION_DATA_SETS[questionId].every((set) => shared.includes(set))) {
       throw aiDataAccessRequiredException();
     }
 
-    const pack = buildAskFigurePack(questionId, await this.sources.read(userId, now));
+    const sources = await this.sources.read(userId, now);
+    // The budget's take-home pay line reads the salary, which is "Income and profile details".
+    if (
+      ASK_QUESTION_DATA_SETS[questionId].includes("budget") &&
+      !shared.includes("profile") &&
+      budgetReadsTakeHome(sources.picture.budgetRows)
+    ) {
+      throw aiDataAccessRequiredException();
+    }
+    const pack = buildAskFigurePack(questionId, sources);
     if (pack.status === "missing") {
       return { status: "missing", questionId, missing: pack.missing, notice: pack.notice ?? null };
     }

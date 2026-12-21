@@ -29,8 +29,10 @@ const defined = <T extends object>(value: T): T =>
  * The engine input as `GET /mcp/input` sends it. Every field is named here: a column added to an
  * entity, or a key added to an engine type, reaches a token only when it is added to this mapper
  * and to the contract schema. An anonymised token gets the input after
- * `anonymiseContextPackInput`, so no account, entry or record name, no note and no user id leave
- * the backend for it, the same rule the remote MCP tools apply to their answers.
+ * `anonymiseContextPackInput`, so no account, entry or record name and no user id leave the
+ * backend for it, the same rule the remote MCP tools apply to their answers. No note leaves for
+ * any token: budget entries carry no `notes` key and tax records carry `notes: null`, with
+ * personal details on or off (privacy policy: notes are never sent to an AI).
  */
 export function toMcpInputWire(raw: BuildContextPackInput, anonymise: boolean): WireInput {
   const input = anonymise ? anonymiseContextPackInput(raw) : raw;
@@ -142,8 +144,6 @@ export function toMcpInputWire(raw: BuildContextPackInput, anonymise: boolean): 
       // accounts in this input (the database already guarantees it; this guards the mapping).
       ...(typeof e.linkAccountId === "string" &&
         owned.has(e.linkAccountId) && { linkAccountId: e.linkAccountId }),
-      // Present only for a token that may read names; the anonymised input has none.
-      ...(e.notes !== undefined && { notes: e.notes }),
     })),
     taxRecords: (input.taxRecords ?? []).map((t) => ({
       id: t.id,
@@ -159,7 +159,8 @@ export function toMcpInputWire(raw: BuildContextPackInput, anonymise: boolean): 
         t.frequency === "monthly" || t.frequency === "annual" ? t.frequency : ("one-off" as const),
       date: t.date,
       endDate: t.endDate ?? null,
-      notes: t.notes ?? null,
+      // Never the note, whatever the user's settings: free-text notes are never sent to an AI.
+      notes: null,
     })),
     // Left out when the caller did not read the plan; null when none is saved.
     ...(input.retirementPlan !== undefined && { retirementPlan: toWirePlan(input.retirementPlan) }),
