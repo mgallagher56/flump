@@ -537,10 +537,16 @@ describe("NetWorthTrendBars", () => {
       const dots = () => [...container.querySelectorAll("[data-selected-dot]")];
       // At rest no month is selected: the latest bar is solid and nothing carries the dot.
       expect(dots()).toHaveLength(0);
+      const restingLatestClass = bar(container, "2026-11")?.getAttribute("class");
       fireEvent.pointerOver(hit(container, "2026-09"), { pointerType: "mouse" });
       expect(dots().map((d) => d.getAttribute("data-selected-dot"))).toEqual(["2026-09"]);
-      // The latest month stays as it is at rest, and carries no dot: the two now differ.
+      // The highlight moves: the selected bar takes the latest's full ink, and the latest drops to
+      // the earlier months' 60%, so only one bar is highlighted and it carries no dot.
       expect(container.querySelector('[data-selected-dot="2026-11"]')).toBeNull();
+      expect(bar(container, "2026-09")?.getAttribute("opacity")).toBe("1");
+      expect(bar(container, "2026-11")?.getAttribute("opacity")).toBe("0.6");
+      expect(bar(container, "2026-09")?.getAttribute("class")).toBe(restingLatestClass);
+      expect(bar(container, "2026-11")?.getAttribute("class")).not.toBe(restingLatestClass);
       // The dot sits above its bar's top, clear of it.
       const top = Number(bar(container, "2026-09")?.getAttribute("y"));
       const dot = dots()[0];
