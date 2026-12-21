@@ -130,9 +130,15 @@ const WhatYouSee: FC<{ feature: MoneyArea }> = ({ feature }) => {
   );
 };
 
+/**
+ * The household the page's set pieces show (journeySamples builds them from the homeowner). The
+ * sample starts on it, so the page shows one example household; a switchable sample can change it.
+ */
+const SET_PIECE_HOUSEHOLD: SampleHouseholdKey = "homeowner";
+
 /** The interactive sample, still and with no decoration behind it (production's words). */
 const SampleBand: FC<{ sample: MoneyArea["sample"] }> = ({ sample }) => {
-  const [household, setHousehold] = useState<SampleHouseholdKey>("renter");
+  const [household, setHousehold] = useState<SampleHouseholdKey>(SET_PIECE_HOUSEHOLD);
   if (sample === "none") {
     return null;
   }

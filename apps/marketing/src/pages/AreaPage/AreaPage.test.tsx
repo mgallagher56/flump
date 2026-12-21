@@ -203,6 +203,22 @@ describe("AreaPage samples (D6)", () => {
   });
 });
 
+describe("AreaPage sample household", () => {
+  it("starts on the homeowner, the household the set pieces show, so one page has one example", () => {
+    const savings = MONEY_AREAS.find((area) => area.sample === "savings-pension");
+    if (!savings) {
+      throw new Error("No area shows the savings sample.");
+    }
+    renderArea(savings);
+    // The homeowner's workplace pension is 21,000 (the renter's is 31,000), as in the set piece.
+    const band = screen
+      .getByRole("heading", { name: "See it with sample figures" })
+      .closest("section");
+    expect(within(band ?? document.body).getByText("£21,000")).toBeDefined();
+    expect(within(band ?? document.body).queryByText("£31,000")).toBeNull();
+  });
+});
+
 describe("AreaPage What you see layout", () => {
   it("puts Pay's set piece above its three cards, and the other areas' beside them", () => {
     for (const area of MONEY_AREAS) {

@@ -307,7 +307,10 @@ const SavingsSample: FC<SampleProps> = ({ setPiece = false }) => (
             <dt>Estimated pot in {SAMPLE_PENSION.years} years</dt>
             <dd>
               {formatGbp(SAMPLE_PENSION.estimate)}
-              <span className={s.factNote}>Middle growth, in today&apos;s money</span>
+              <span className={s.factNote}>
+                In today&apos;s money. Assumes {SAMPLE_PENSION.growthPercent}% growth and{" "}
+                {SAMPLE_PENSION.inflationPercent}% inflation a year.
+              </span>
             </dd>
           </div>
         )}

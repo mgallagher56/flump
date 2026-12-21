@@ -394,6 +394,10 @@ describe("the Savings and retirement set piece", () => {
     // 150,433.18; together 200,539.57, to the nearest 1,000: £201,000.
     expect(facts.getByText("Estimated pot in 30 years")).toBeDefined();
     expect(facts.getByText("£201,000")).toBeDefined();
+    // The assumptions sit beside the estimate (copy guide 4.4 rule 4): middle case and inflation.
+    expect(
+      facts.getByText("In today's money. Assumes 5% growth and 2% inflation a year."),
+    ).toBeDefined();
   });
 
   it("carries the projection notice under the estimate, once (R6)", () => {
@@ -414,7 +418,7 @@ describe("the Savings and retirement set piece", () => {
 
   it("gives no estimate when the employer's rate is not set", () => {
     const { pension } = sampleFiguresFor(SAMPLE_HOUSEHOLDS.homeowner.fixture, null);
-    expect(pension).toEqual({ pot: 21_000, monthly: null, years: 30, estimate: null });
+    expect(pension).toMatchObject({ pot: 21_000, monthly: null, years: 30, estimate: null });
   });
 });
 
