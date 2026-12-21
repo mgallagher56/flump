@@ -19,6 +19,7 @@
     },
     "./rate-periods": {
       "types": "./dist/mortgage-rate-periods.d.ts",
+      "bun": "./src/mortgage-rate-periods.ts",
       "import": "./dist/mortgage-rate-periods.js",
       "default": "./src/mortgage-rate-periods.ts"
     },
