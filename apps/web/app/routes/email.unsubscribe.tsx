@@ -14,14 +14,14 @@ import { FOCUSED_SHELL_HANDLE } from "~/features/onboarding/focusedShell";
 // (security/csrf.server.ts). No app navigation: the person may not be signed in.
 export const handle = FOCUSED_SHELL_HANDLE;
 
-export const loader = ({ request }: LoaderFunctionArgs) => {
-  const token = unsubscribeToken(new URL(request.url), new FormData());
+export const loader = ({ url }: LoaderFunctionArgs) => {
+  const token = unsubscribeToken(url, new FormData());
   return data({ token }, { headers: { "Cache-Control": "no-store" } });
 };
 
-export const action = async ({ request }: ActionFunctionArgs) => {
+export const action = async ({ request, url }: ActionFunctionArgs) => {
   const form = await request.formData().catch(() => new FormData());
-  const token = unsubscribeToken(new URL(request.url), form);
+  const token = unsubscribeToken(url, form);
   const outcome: UnsubscribeOutcome =
     token === null ? "no-token" : await unsubscribeFromReminders(request, token);
   // 200 on success, as RFC 8058 asks; the backend says nothing about whether the token matched.

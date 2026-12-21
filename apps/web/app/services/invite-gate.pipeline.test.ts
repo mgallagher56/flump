@@ -29,7 +29,6 @@ async function pageLoad(path: string, cookie?: string) {
       // The server pipeline types middleware for any result; the app's returns a Response.
       middleware: [inviteGateMiddleware as never],
       loader: rootLoader,
-      hasErrorBoundary: true,
       children: [{ id: "accounts", path: "app/accounts", loader: childLoader }],
     },
   ]);

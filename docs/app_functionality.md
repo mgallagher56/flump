@@ -66,7 +66,7 @@ Flump is a personal finance and tax planning app for UK users: you type in your 
 
 ### 2.1 Monorepo Layout
 
-- `apps/web`: React Router 7 app styled with Panda CSS; the signed-in web app and the public calculators.
+- `apps/web`: React Router 8 app styled with Panda CSS; the signed-in web app and the public calculators.
 - `apps/backend`: NestJS REST API with TypeORM on PostgreSQL; WorkOS JWT verification; `/health` and `/health/ready`.
 - `apps/marketing`: public marketing site (Vite and React, server-rendered by Express).
 - `apps/mobile`: Expo Router mobile app.

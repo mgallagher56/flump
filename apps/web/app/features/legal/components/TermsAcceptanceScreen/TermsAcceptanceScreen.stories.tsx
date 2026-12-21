@@ -71,6 +71,8 @@ const maxContentWidth = (card: HTMLElement): number => {
  */
 const expectQuietDataRows = async (canvasElement: HTMLElement, sections: number) => {
   const stack = within(canvasElement).getByTestId("terms-data-actions");
+  // The sections load apart from the page (TermsDataActions): wait for them.
+  await within(stack).findByRole("heading", { name: "Delete your account" });
   const headers = stack.querySelectorAll<HTMLElement>('section > [id$="-header"]');
   const tiles = stack.querySelectorAll<HTMLElement>("[data-tile-tone]");
   const cards = stack.querySelectorAll<HTMLElement>("[data-card]");

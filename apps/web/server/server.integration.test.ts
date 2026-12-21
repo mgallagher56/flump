@@ -288,7 +288,7 @@ describe.skipIf(!buildReady)("web express server (built)", () => {
   });
 
   it("stamps a .data response", async () => {
-    const res = await send(`${base}/_root.data`);
+    const res = await send(`${base}/_.data`);
     assertSecurityHeaders(res);
     expect(res.headers.get("cache-control")).toMatch(/no-store|private/);
   });

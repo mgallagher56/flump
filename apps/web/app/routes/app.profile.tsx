@@ -44,7 +44,7 @@ const signInNames = (user: unknown): ProfilePageProps["user"] => {
  * the phone app's deep link, carries no tab and stays here.
  */
 export const loader = async (args: LoaderFunctionArgs) => {
-  const target = settingsRedirectForProfileUrl(new URL(args.request.url));
+  const target = settingsRedirectForProfileUrl(args.url);
   if (target) {
     throw redirect(target, 301);
   }

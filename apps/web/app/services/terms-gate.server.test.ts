@@ -30,7 +30,8 @@ const NOT_ACCEPTED = {
   requestId: "req-1",
 };
 
-function runGate(path: string, method = "GET") {
+/** `page` is React Router's `url`: the page a client navigation's `.data` read is for. */
+function runGate(path: string, method = "GET", page = path) {
   const loaderRan = vi.fn();
   const next = vi.fn(async () => {
     loaderRan();
@@ -39,7 +40,15 @@ function runGate(path: string, method = "GET") {
   const context = {};
   const result = (
     termsGateMiddleware as unknown as (args: unknown, next: unknown) => Promise<Response>
-  )({ request: new Request(`https://localhost${path}`, { method }), params: {}, context }, next);
+  )(
+    {
+      request: new Request(`https://localhost${path}`, { method }),
+      url: new URL(`https://localhost${page}`),
+      params: {},
+      context,
+    },
+    next,
+  );
   return { result, loaderRan, context };
 }
 
@@ -102,11 +111,20 @@ describe("termsGateMiddleware", () => {
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
-  it("leaves form posts and client navigations alone (the root loader handles those)", async () => {
+  it("leaves form posts alone", async () => {
     backendAnswers(403, NOT_ACCEPTED);
     await runGate("/app/profile", "POST").result;
-    await runGate("/app.data").result;
     expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("sends a client navigation's .data read to the acceptance page, coming back to its page", async () => {
+    backendAnswers(403, NOT_ACCEPTED);
+    const { result, loaderRan } = runGate("/app/budget.data?_routes=root", "GET", "/app/budget");
+    const thrown = await result.catch((error: unknown) => error);
+    expect(thrown instanceof Response ? thrown.headers.get("Location") : thrown).toBe(
+      `/terms-acceptance?next=${encodeURIComponent("/app/budget")}`,
+    );
+    expect(loaderRan).not.toHaveBeenCalled();
   });
 
   it("does nothing for a signed-out visitor", async () => {
@@ -143,10 +161,8 @@ describe("terms gate helpers", () => {
     expect(isTermsExemptPath("/terms-acceptance-other")).toBe(false);
   });
 
-  it("keeps the way back on this site, without the client navigation suffix", () => {
-    const res = termsAcceptanceRedirect(
-      new Request("https://localhost//evil.example/app.data?x=1"),
-    );
+  it("keeps the way back on this site", () => {
+    const res = termsAcceptanceRedirect(new URL("https://localhost//evil.example/app?x=1"));
     expect(res.headers.get("Location")).toBe(
       `/terms-acceptance?next=${encodeURIComponent("/evil.example/app?x=1")}`,
     );

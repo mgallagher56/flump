@@ -245,11 +245,13 @@ describe("Tools Routes", () => {
 
   it("slugMeta returns the catalogue meta title and description", () => {
     const tool = getToolEntry("uk-pay-rise-take-home-calculator");
-    expect(slugMeta({ data: { tool } } as any)).toEqual([
+    expect(slugMeta({ loaderData: { tool } } as any)).toEqual([
       { title: `${tool.metaTitle} | Flump` },
       { name: "description", content: tool.description },
     ]);
-    expect(slugMeta({ data: null } as any)).toEqual([{ title: "Calculator not found | Flump" }]);
+    expect(slugMeta({ loaderData: null } as any)).toEqual([
+      { title: "Calculator not found | Flump" },
+    ]);
   });
 
   it("404s an unknown slug with the plain not-found line", async () => {

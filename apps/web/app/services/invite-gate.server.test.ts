@@ -23,7 +23,8 @@ const backendAnswers = (status: number, body: unknown) => {
 
 /** Stands in for every loader below the root: it records that it ran and returns its data. */
 const OTHER_ROUTE_DATA = { accounts: [{ name: "Joint savings", balance: 1200 }] };
-function runGate(path: string, method = "GET", cookie?: string) {
+/** `page` is React Router's `url`: the page a client navigation's `.data` read is for. */
+function runGate(path: string, method = "GET", cookie?: string, page = path) {
   const loaderRan = vi.fn();
   const next = vi.fn(async () => {
     loaderRan();
@@ -36,7 +37,7 @@ function runGate(path: string, method = "GET", cookie?: string) {
   });
   const result = Promise.resolve(
     inviteGateMiddleware(
-      { request, url: new URL(request.url), pattern: "/*", params: {}, context },
+      { request, url: new URL(`https://localhost${page}`), pattern: "/*", params: {}, context },
       next,
     ),
   );
@@ -210,7 +211,6 @@ describe("inviteGateMiddleware", () => {
     ["/invite", "GET"],
     ["/invite/abc", "GET"],
     ["/api/user-profile", "GET"],
-    ["/app.data", "GET"],
     ["/app/accounts", "POST"],
   ])("never checks %s (%s)", async (path, method) => {
     backendAnswers(403, { error: "not_invited" });
@@ -218,6 +218,14 @@ describe("inviteGateMiddleware", () => {
     await result;
     expect(loaderRan).toHaveBeenCalledOnce();
     expect(isInviteOnly).not.toHaveBeenCalled();
+  });
+
+  it("checks a client navigation's .data read as its page", async () => {
+    backendAnswers(403, { error: "not_invited" });
+    const { result, loaderRan } = runGate("/app.data?_routes=root", "GET", undefined, "/app");
+    await result.catch(() => undefined);
+    expect(isInviteOnly).toHaveBeenCalledOnce();
+    expect(loaderRan).not.toHaveBeenCalled();
   });
 
   it.each([

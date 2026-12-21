@@ -39,7 +39,7 @@ const config: StorybookConfig = {
           "~": resolve(__dirname, "../app"),
           "react-router-real": resolve(
             __dirname,
-            "../node_modules/react-router/dist/development/index.mjs",
+            "../node_modules/react-router/dist/development/index.js",
           ),
           "react-router": resolve(__dirname, "./react-router-mock.tsx"),
           "react-router-dom": resolve(__dirname, "./react-router-mock.tsx"),

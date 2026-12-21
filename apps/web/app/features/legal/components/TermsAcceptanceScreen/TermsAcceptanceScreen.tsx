@@ -7,19 +7,11 @@ import {
   OrbImage,
   PageBody,
 } from "@repo/ui";
+import { lazy, Suspense } from "react";
 import type { FC, ReactNode } from "react";
 import { Form } from "react-router";
-import {
-  isUpcoming,
-  longDate,
-  TERMS_ACCEPTANCE_PATH,
-  termsAsk,
-  termsHeading,
-} from "~/features/legal/terms";
+import { isUpcoming, longDate, termsAsk, termsHeading } from "~/features/legal/terms";
 import type { TermsStatus } from "~/features/legal/terms";
-import { DataExportSection } from "~/features/settings/components/DataExportSection/DataExportSection";
-import { DeleteAccountSection } from "~/features/settings/components/DeleteAccountSection/DeleteAccountSection";
-import { useDeleteAccount } from "~/features/settings/hooks/useDeleteAccount";
 import {
   actions,
   copy,
@@ -75,25 +67,15 @@ const LegalLink: FC<{ href: string; children: ReactNode }> = ({ href, children }
   </a>
 );
 
-/** Download and delete, for a person who does not agree. Deletion comes back here after a re-sign-in. */
-const DataActions: FC<{
-  download?: () => Promise<void>;
-  offerDownload: boolean;
-  split: boolean;
-}> = ({ download, offerDownload, split }) => {
-  const { status, submit } = useDeleteAccount();
-  return (
-    <div className={dataStack({ split })} data-testid="terms-data-actions">
-      {offerDownload ? <DataExportSection download={download} /> : null}
-      <DeleteAccountSection
-        status={status}
-        onConfirm={submit}
-        reauthReturnPath={TERMS_ACCEPTANCE_PATH}
-        offerDownload={offerDownload}
-      />
-    </div>
-  );
-};
+/**
+ * Download and delete, for a person who does not agree, loaded apart from the page: the server
+ * draws them in the first HTML, and the browser fetches their script while the page hydrates.
+ * Keeps the delete flow and its dialog out of the page's first-load script (web weight, 21 Dec 2026).
+ */
+const TermsDataActions = lazy(async () => ({
+  default: (await import("~/features/legal/components/TermsDataActions/TermsDataActions"))
+    .TermsDataActions,
+}));
 
 /**
  * Terms acceptance: the first page after sign-up (and the invite), before onboarding, and again
@@ -221,7 +203,11 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
           </div>
         ) : null}
         {upcoming ? null : (
-          <DataActions download={download} offerDownload={offerDownload} split={split} />
+          <div className={dataStack({ split })} data-testid="terms-data-actions">
+            <Suspense fallback={null}>
+              <TermsDataActions download={download} offerDownload={offerDownload} />
+            </Suspense>
+          </div>
         )}
         {upcoming ? null : (
           // The page has no account menu, so the way out is here (root.tsx clears this browser's

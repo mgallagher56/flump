@@ -55,17 +55,16 @@ const ONE_CLICK_UNSUBSCRIBE_PATH = "/email/unsubscribe";
  * path, with a token in the query and a form body. Safe because the route's action can do one
  * thing, turn reminder emails off for whoever holds the token, uses no session, and the token is a
  * 32-byte secret only the email carries: a forged request needs the secret and can only stop
- * emails. Every other path stays checked. A `.data` POST to this route is let through too: React
- * Router strips the `.data` suffix before the root middleware runs (no `v8_passThroughRequests`),
- * so `/email/unsubscribe.data?token=...` arrives here as `/email/unsubscribe?token=...` and reaches
- * the same action, which is acceptable for the reasons above (`middleware.server.test.ts` proves
- * it through React Router's handler).
+ * emails. Every other path stays checked. A `.data` POST to this route is let through too: the
+ * root middleware passes React Router's `url` (the page's location, `.data` suffix removed), so
+ * `/email/unsubscribe.data?token=...` is checked as `/email/unsubscribe?token=...` and reaches the
+ * same action, which is acceptable for the reasons above (`middleware.server.test.ts` proves it
+ * through React Router's handler). `url` defaults to the raw request URL.
  */
-export function isOneClickUnsubscribe(request: Request): boolean {
+export function isOneClickUnsubscribe(request: Request, url = new URL(request.url)): boolean {
   if (request.method.toUpperCase() !== "POST") {
     return false;
   }
-  const url = new URL(request.url);
   if (url.pathname !== ONE_CLICK_UNSUBSCRIBE_PATH || !url.searchParams.get("token")) {
     return false;
   }

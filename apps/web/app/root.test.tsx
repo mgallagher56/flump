@@ -408,7 +408,7 @@ describe("root loader", () => {
     globalThis.fetch = vi
       .fn()
       .mockResolvedValue(new Response('{"error":"not_invited"}', { status: 403 }));
-    args = { ...args, request: new Request("http://localhost/invite") };
+    args = loaderArgs(new Request("http://localhost/invite"));
     const result = await loader(args);
     expect(result.notInvited).toBe(true);
     expect(result.user).toBeNull();

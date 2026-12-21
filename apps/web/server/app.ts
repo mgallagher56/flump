@@ -69,7 +69,7 @@ export function createApp({
     createRequestHandler({
       build,
       mode,
-      // `future.v8_middleware` requires a RouterContextProvider. The root middleware reads and
+      // Middleware needs a RouterContextProvider. The root middleware reads and
       // writes nothing through Express, so it starts empty.
       getLoadContext: () => new RouterContextProvider(),
     }),

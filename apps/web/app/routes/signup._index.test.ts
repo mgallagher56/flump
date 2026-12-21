@@ -11,8 +11,10 @@ vi.mock("~/services/beta-mode.server", () => ({ isInviteOnly: async () => beta.i
 
 import { loader } from "./signup._index";
 
-const call = (path: string) =>
-  loader({ request: new Request(`https://app.example${path}`), params: {}, context: {} } as never);
+const call = (path: string) => {
+  const request = new Request(`https://app.example${path}`);
+  return loader({ request, url: new URL(request.url), params: {}, context: {} } as never);
+};
 
 describe("signup route", () => {
   it("redirects the legacy /signUp casing to /signup with a 301", async () => {

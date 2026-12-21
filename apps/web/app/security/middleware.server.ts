@@ -12,7 +12,7 @@ import { applyCachePolicy, applySecurityHeaders } from "./headers.server";
 import { applyRefreshedCookies } from "./session-cookies.server";
 
 /**
- * Root server middleware (E20-N1, `future.v8_middleware`). Runs for every document, `.data` and
+ * Root server middleware (E20-N1). Runs for every document, `.data` and
  * resource-route request: rejects cross-origin unsafe requests with 403 (except the reminder
  * email's RFC 8058 one-click unsubscribe, `isOneClickUnsubscribe`), then stamps the
  * security headers on whatever response comes back (including the 403) and `Cache-Control:
@@ -25,10 +25,10 @@ import { applyRefreshedCookies } from "./session-cookies.server";
  * default (upgraded to `NON_DOCUMENT_CSP` by `server/securityHeaders.ts` where eligible).
  */
 export const securityMiddleware: MiddlewareFunction<Response> = async (
-  { request, context },
+  { request, url, context },
   next,
 ) => {
-  if (!isSameOriginRequest(request) && !isOneClickUnsubscribe(request)) {
+  if (!isSameOriginRequest(request) && !isOneClickUnsubscribe(request, url)) {
     return applySecurityHeaders(csrfRejection());
   }
   const nonce = generateNonce();

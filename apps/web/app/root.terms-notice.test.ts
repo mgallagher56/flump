@@ -41,6 +41,7 @@ const upcoming = {
 const load = (path: string) =>
   loader({
     request: new Request(`http://localhost${path}`),
+    url: new URL(`http://localhost${path}`),
     params: {},
     context: {},
   } as never) as Promise<{ termsUpcoming: unknown }>;

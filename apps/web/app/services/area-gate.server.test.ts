@@ -4,7 +4,6 @@ import { areaOfPath } from "./area-gate.server";
 describe("areaOfPath", () => {
   it.each([
     ["/app/budget", "budget"],
-    ["/app/budget.data", "budget"],
     ["/app/take-home", "pay"],
     ["/app/mortgage", "mortgage"],
     ["/app/mortgage-estimates", "mortgageEstimates"],
@@ -17,14 +16,12 @@ describe("areaOfPath", () => {
     ["/household/join/abc", "household"],
     ["/app/plus", "plus"],
     ["/app/plus/return", "plus"],
-    ["/app/plus/return.data", "plus"],
   ])("%s belongs to %s", (path, area) => {
     expect(areaOfPath(path)).toBe(area);
   });
 
   it.each([
     "/",
-    "/_root.data",
     "/app/settings",
     "/app/profile",
     "/app/onboarding",

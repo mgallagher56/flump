@@ -21,12 +21,13 @@ export function isTermsExemptPath(pathname: string): boolean {
   );
 }
 
-/** The acceptance page, coming back to this page (always a path on this site) afterwards. */
-export function termsAcceptanceRedirect(request: Request): Response {
-  const url = new URL(request.url);
-  // A client navigation's single-fetch markers (`.data`, `_routes`) are not part of the page.
-  url.searchParams.delete("_routes");
-  const here = `/${url.pathname.replace(/^\/+/, "").replace(/\.data$/, "")}${url.search}`;
+/**
+ * The acceptance page, coming back to this page (always a path on this site) afterwards. `url` is
+ * React Router's `url` argument: the page's location without a client navigation's `.data` suffix
+ * or `_routes` parameter.
+ */
+export function termsAcceptanceRedirect(url: URL): Response {
+  const here = `/${url.pathname.replace(/^\/+/, "")}${url.search}`;
   return redirect(`${TERMS_ACCEPTANCE_PATH}?next=${encodeURIComponent(here)}`, {
     headers: { "Cache-Control": "no-store" },
   });
@@ -37,12 +38,12 @@ export function termsAcceptanceRedirect(request: Request): Response {
  * runs (the invite gate's read, shared per request, so no extra call); when the backend answers
  * 403 `terms_not_accepted`, the request goes to the acceptance page and no other loader runs.
  * Runs after the invite gate, so an uninvited person sees "not invited" rather than the terms.
- * Client navigations (`.data`) are caught by the root loader, which reads the same profile.
+ * Client navigations (`.data` reads) are checked too, by their page's path (`url`); the root
+ * loader, which reads the same profile, also redirects.
  */
 export const termsGateMiddleware: MiddlewareFunction<Response> = async (args, next) => {
-  const { request, context } = args;
-  const { pathname } = new URL(request.url);
-  if (request.method !== "GET" || pathname.endsWith(".data") || isTermsExemptPath(pathname)) {
+  const { request, url, context } = args;
+  if (request.method !== "GET" || isTermsExemptPath(url.pathname)) {
     return next();
   }
   const session = await getAuthSession(args, {
@@ -55,7 +56,7 @@ export const termsGateMiddleware: MiddlewareFunction<Response> = async (args, ne
     await loadRootProfile(context, session.accessToken, request.signal);
   } catch (error) {
     if (isTermsNotAccepted(error)) {
-      throw termsAcceptanceRedirect(request);
+      throw termsAcceptanceRedirect(url);
     }
   }
   return next();

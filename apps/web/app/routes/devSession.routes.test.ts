@@ -20,7 +20,7 @@ import { loader as loginLoader } from "./login._index";
 import { action as logoutAction } from "./logout._index";
 
 const args = (url: string, method = "GET") =>
-  ({ request: new Request(url, { method }), params: {}, context: {} }) as any;
+  ({ request: new Request(url, { method }), url: new URL(url), params: {}, context: {} }) as any;
 
 afterEach(() => {
   vi.unstubAllEnvs();
