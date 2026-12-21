@@ -704,3 +704,11 @@ Asked on 16 December 2026 whether pages in rollout areas not open to a person ye
 - **Decision.** A page the person chose whose rollout area is closed (`GET /features`) stays in web's menus, phone bar list, More list, sidebar and footer tiles, tagged "Coming soon". Opening it shows "<Area> is coming soon" (area names from `FEATURE_NAME` in `packages/api-contract/src/domains/features.ts`) with one way back, never the page and never its reads. Web's area gate answers 404 with `comingSoon`; the phone's `AreaGate` covers `page/<key>` and the Accounts, Budget and Pay tabs. Pages the person switched off stay hidden as before.
 - **Fallback.** Hiding closed areas, as the first version did, if the tags do not work well with testers.
 - **Supersedes:** the plan's "a closed area's page is a page the app does not know" (404 or PageNotFound).
+
+## Mortgage rate start and end dates for let property interest (21 December 2026)
+
+The owner wrote on 20 December 2026 (web app feedback A13): "allow setting the mortgage rate start and end dates so this can be accurate for mortgage rate changes during the year". The owner was away, having given the project's sessions leave to decide ordinary design questions; these were decided by the session and signed by `fable-decider` (an independent Fable decider, not the owner) on 21 December 2026.
+
+- **Decision.** A buy-to-let mortgage keeps a list of rates between dates (`accounts.rate_periods`, both days included, no two sharing a day). Self Assessment's interest estimate gives each day the rate of the period covering it, else the mortgage's own rate; a month's interest is its one recorded balance times the average of its days' rates over 12. A month at one rate is exactly the old figure.
+- **Where it is set.** A Rate dates dialog from the mortgage's card under "Figures to check", on the Self Assessment page and the rental source page. A buy-to-let mortgage with no estimate card keeps a card with the button and the reason. Web only: the phone app has no calculated interest figures.
+- **Fallback.** None needed: with no dates set, every figure is as before.
