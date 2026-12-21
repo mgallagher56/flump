@@ -4,6 +4,7 @@ import type { Response } from "express";
 import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
 import { expectedVersion, setEtag } from "../../contract/etag";
+import { RateLimit } from "../../security/rate-limit.decorator";
 import { AiDataAccessService } from "./ai-data-access.service";
 
 /**
@@ -29,6 +30,9 @@ export class AiDataAccessController {
 
   @Put("ai-data-access")
   @HttpCode(200)
+  // Named, not left to the method default, so the limit stays if the defaults change: the same
+  // "write" class as the other settings saves (profile, Ask consent).
+  @RateLimit("write")
   async update(
     @Req() req: AuthenticatedRequest,
     @Body() body: unknown,
