@@ -251,7 +251,8 @@ export interface TdProps extends Omit<TdHTMLAttributes<HTMLTableCellElement>, "a
   label?: string;
   /**
    * A word cell (names, categories): plain figures instead of tabular ones, because Inter's tnum
-   * also widens the hyphen ("Self - employed"). Never on money, counts, dates or years.
+   * also widens the hyphen ("Self - employed"), and its words wrap when the table runs out of
+   * room (other cells keep to one line). Never on money, counts, dates or years.
    */
   text?: boolean;
 }

@@ -11,7 +11,7 @@ const RECORDS = [
 ] as const;
 
 /** A toolbar driving a small table through `useTableFilter`: search by name and filter by type. */
-const ToolbarWithTable = () => {
+const ToolbarWithTable = ({ layout }: { layout?: "wrap" | "grid" }) => {
   const { filteredRows, query, setQuery, filterValues, setFilter } = useTableFilter({
     rows: RECORDS,
     searchText: (r) => r.name,
@@ -20,6 +20,7 @@ const ToolbarWithTable = () => {
   return (
     <div>
       <TableToolbar
+        layout={layout}
         searchLabel="Search records"
         searchPlaceholder="Name"
         searchValue={query}
@@ -62,7 +63,7 @@ const meta: Meta<typeof TableToolbar> = {
   title: "2. Primitives/TableToolbar",
   component: TableToolbar,
   parameters: { layout: "padded" },
-  render: () => <ToolbarWithTable />,
+  render: (args) => <ToolbarWithTable layout={args.layout} />,
 };
 
 export default meta;
@@ -88,4 +89,20 @@ export const Default: Story = {
 export const Dark: Story = {
   globals: { theme: "dark" },
   play: searchAndFilterPlay,
+};
+
+/** Grid: equal columns, the search as wide as the filter beside it (one column on a phone). */
+export const Grid: Story = {
+  args: { layout: "grid" },
+  globals: { theme: "light" },
+  play: async (context) => {
+    const canvas = within(context.canvasElement);
+    const search = canvas.getByRole("searchbox", { name: "Search records" });
+    const type = canvas.getByRole("combobox", { name: "Type" });
+    // The two controls' boxes are the same width (the input sits inside its padded frame).
+    await expect(search.parentElement?.getBoundingClientRect().width).toBe(
+      type.getBoundingClientRect().width,
+    );
+    await searchAndFilterPlay?.(context);
+  },
 };

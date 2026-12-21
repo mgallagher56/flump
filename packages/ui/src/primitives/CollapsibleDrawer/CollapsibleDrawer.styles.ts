@@ -56,7 +56,12 @@ export const drawerSubtitle = cva({
 });
 
 export const drawerCount = cva({
-  base: { textStyle: "body.sm", color: "text.secondary", fontVariantNumeric: "tabular-nums" },
+  base: {
+    textStyle: "body.sm",
+    color: "text.secondary",
+    fontVariantNumeric: "tabular-nums",
+    whiteSpace: "nowrap",
+  },
 });
 
 // B14: a drawer trigger is a small outline pill with a chevron (32px high, border.strong, radius
@@ -89,6 +94,7 @@ export const drawerAction = cva({
 export const drawerChevron = cva({
   base: {
     display: "inline-flex",
+    flexShrink: 0,
     _motionSafe: { transition: "transform token(durations.base) token(easings.standard)" },
   },
   variants: {
@@ -122,6 +128,14 @@ export const drawerQuietContainer = cva({
 export const drawerQuietButton = cva({
   base: {
     ...pillLook,
+    // A long title ("Rental property records for 2026/27 3 records") wraps inside its container
+    // on a phone instead of running past it; one line keeps the 32px pill.
+    height: "auto",
+    minHeight: "control.sm",
+    maxWidth: "100%",
+    py: "1",
+    whiteSpace: "normal",
+    textAlign: "start",
     position: "relative",
     backgroundColor: "transparent",
     cursor: "pointer",

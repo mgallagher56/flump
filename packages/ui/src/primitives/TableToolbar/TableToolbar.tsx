@@ -16,6 +16,12 @@ export interface TableToolbarProps {
   searchPlaceholder?: string;
   /** Filter controls drawn after the search field (for example `Select`s in `FormField`s). */
   children?: ReactNode;
+  /**
+   * `wrap` (default): the search grows to 320px and the filters follow at their own width,
+   * wrapping when the row is full. `grid`: equal columns (one, two from `sm`, three from `lg`),
+   * the search as wide as each filter.
+   */
+  layout?: "wrap" | "grid";
   className?: string;
 }
 
@@ -26,11 +32,12 @@ export const TableToolbar: FC<TableToolbarProps> = ({
   searchLabel = "Search",
   searchPlaceholder,
   children,
+  layout = "wrap",
   className,
 }) => (
-  <div className={cx(tableToolbar(), className)} data-testid="table-toolbar">
+  <div className={cx(tableToolbar({ layout }), className)} data-testid="table-toolbar">
     {onSearchChange ? (
-      <div className={tableSearchField()}>
+      <div className={tableSearchField({ layout })}>
         <FormField label={searchLabel}>
           {(field) => (
             <TextInput

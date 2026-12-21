@@ -4,19 +4,6 @@ export const root = cva({
   base: { display: "flex", flexDirection: "column", gap: "4", minWidth: 0 },
 });
 
-export const filters = cva({
-  base: {
-    display: "grid",
-    gridTemplateColumns: {
-      base: "1fr",
-      sm: "repeat(2, minmax(0, 1fr))",
-      lg: "repeat(3, minmax(0, 1fr))",
-    },
-    gap: "3",
-    alignItems: "end",
-  },
-});
-
 export const summary = cva({
   base: {
     textStyle: "body.sm",
@@ -31,8 +18,20 @@ export const nameCell = cva({
   base: { display: "flex", alignItems: "center", gap: "3", minWidth: 0 },
 });
 
+/**
+ * On a phone the name column is what is left after the amount and the menu, about 75px of text
+ * at 390: long words hyphenate ("Mort-gage") and a word with no hyphen point (a pasted
+ * reference) breaks, rather than pushing the menu past the screen's edge.
+ */
 export const nameText = cva({
-  base: { display: "flex", flexDirection: "column", gap: "0.5", minWidth: 0 },
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "0.5",
+    minWidth: 0,
+    hyphens: "auto",
+    overflowWrap: "break-word",
+  },
 });
 
 /**
