@@ -239,7 +239,15 @@ describe("PrivacyPage", () => {
     expect(what).toContain(
       "Lawful basis: our legitimate interest in knowing which parts of Flump are used, so that we can improve them.",
     );
-    expect(what).toContain('switch off "Count my visits" in Settings');
+    expect(what).toContain(
+      "We count visits to our website, to the Flump app and to our phone app, to know which pages and parts of Flump are used, so that we can improve them.",
+    );
+    expect(what).toContain(
+      "Our phone app sends less. It sends the name of the screen you open, your phone's system and its main version number, whether it is a phone or a tablet, and your language. It sends no screen size and no site you came from. Your country, region and city are worked out in the same way. Our phone app counts nothing until you sign in.",
+    );
+    expect(what).toContain(
+      'You can stop your visits being counted at any time, for free. On our website, press "Don\'t count my visits" on the cookies page. In the Flump app, switch off "Count my visits" in Settings. Or turn on your browser\'s setting that asks sites not to track you, which covers our website and the Flump app. In our phone app, switch off "Count my visits" in Settings, under "Data". That choice is kept on your phone. If you delete the app and install it again, switch it off again.',
+    );
     // The no-tracker line stays true: Umami is Flump's own, not another company's tracker.
     expect(what).toContain("Flump uses no advertising or tracking tools");
     expect(sectionText("How long we keep it")).toContain("Counting visits: 25 months.");
@@ -276,7 +284,7 @@ describe("PrivacyPage", () => {
     });
     const [newest11, newest, previous, older] = within(changes).getAllByRole("listitem");
     expect(newest11?.textContent).toBe(
-      "Version 0.11, 21 December 2026: adds counting visits to our website and app with our own tool, which sets no cookie and keeps no internet address, and how to turn it off.",
+      "Version 0.11, 21 December 2026: adds counting visits to our website, the Flump app and our phone app with our own tool, which sets no cookie and keeps no internet address, and how to turn it off.",
     );
     // 0.10 applies with terms 0.4 on 5 January 2027 (owner, 21 December 2026); its version line is
     // the signed wording, which names the written date only. 0.9 applied the day it was written.

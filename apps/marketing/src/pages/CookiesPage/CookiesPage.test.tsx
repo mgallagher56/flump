@@ -192,7 +192,7 @@ describe("CookiesPage", () => {
     const summary = screen.getByRole("region", { name: "The short version" }).textContent ?? "";
     expect(summary).toContain("No other company's trackers are loaded");
     expect(summary).toContain(
-      "Flump counts visits to this site and the Flump app with its own tool, without cookies. You can turn this off.",
+      "Flump counts visits to this site, the Flump app and our phone app with its own tool, without cookies. You can turn this off.",
     );
     const section = screen.getByRole("region", { name: "Counting visits" });
     const text = section.textContent ?? "";
@@ -204,7 +204,18 @@ describe("CookiesPage", () => {
     expect(text).toContain(
       "the site you came from, if your browser says, kept only as that site's address without the page",
     );
-    expect(text).toContain("Do Not Track or Global Privacy Control");
+    expect(text).toContain(
+      "Flump counts visits to this site, to the Flump app and to our phone app, to learn which pages and parts of Flump are used.",
+    );
+    expect(text).toContain(
+      "Our phone app sends less: the name of the screen, your phone's system and its main version number, whether it is a phone or a tablet, and your language. It sends no screen size and no site you came from, and nothing until you sign in.",
+    );
+    expect(text).toContain(
+      "turn on Do Not Track or Global Privacy Control in your browser, which covers this site and the Flump app",
+    );
+    expect(text).toContain(
+      'in our phone app, switch off "Count my visits" in Settings, under "Data". That choice is kept on your phone. If you delete the app and install it again, switch it off again',
+    );
     const button = within(section).getByRole("button", { name: "Don't count my visits" });
     fireEvent.click(button);
     expect(window.localStorage.getItem("umami.disabled")).toBe("1");
@@ -213,8 +224,10 @@ describe("CookiesPage", () => {
     expect(stored?.purpose).toContain('"Don\'t count my visits"');
     expect(stored?.purpose).toContain('"Count my visits" in the Flump app');
     expect(
-      screen.getByText(/^Version 0\.5, 21 December 2026: adds counting visits to this site/),
-    ).toBeDefined();
+      screen.getByText(
+        "Version 0.5, 21 December 2026: adds counting visits to this site, the Flump app and our phone app with Flump's own tool, without cookies, and the item that remembers if you turned it off.",
+      ).tagName,
+    ).toBe("LI");
   });
 
   it("names both motion buttons on the motion row, in the Flump app too, with the change dated", () => {

@@ -149,8 +149,8 @@ export const CookiesPage: FC = () => (
         <li>Flump uses no advertising cookies and no tracking or analytics cookies.</li>
         <li>No other company&apos;s trackers are loaded on this site or in the Flump app.</li>
         <li>
-          Flump counts visits to this site and the Flump app with its own tool, without cookies. You
-          can turn this off.
+          Flump counts visits to this site, the Flump app and our phone app with its own tool,
+          without cookies. You can turn this off.
         </li>
         <li>
           Flump keeps a few items it needs to sign you in and remember your choices. The law does
@@ -191,8 +191,8 @@ export const CookiesPage: FC = () => (
 
     <LegalSection id="counting-visits" title="Counting visits">
       <p>
-        Flump counts visits to this site and to the Flump app, to learn which pages and parts of
-        Flump are used. It uses its own counting tool, Umami, and sets no cookie.
+        Flump counts visits to this site, to the Flump app and to our phone app, to learn which
+        pages and parts of Flump are used. It uses its own counting tool, Umami, and sets no cookie.
       </p>
       <p>Each time you open a page, the tool receives:</p>
       <ul>
@@ -218,6 +218,11 @@ export const CookiesPage: FC = () => (
         Flump app, codes in page addresses are removed before anything is sent.
       </p>
       <p>
+        Our phone app sends less: the name of the screen, your phone&apos;s system and its main
+        version number, whether it is a phone or a tablet, and your language. It sends no screen
+        size and no site you came from, and nothing until you sign in.
+      </p>
+      <p>
         The tool runs on Flump&apos;s own service, hosted by Railway in the Netherlands. The counts
         are shared with no one else and kept for 25 months.
       </p>
@@ -228,7 +233,15 @@ export const CookiesPage: FC = () => (
           in the Flump app, switch off &quot;Count my visits&quot; in Settings, under &quot;Data and
           export&quot;
         </li>
-        <li>turn on Do Not Track or Global Privacy Control in your browser, which covers both</li>
+        <li>
+          turn on Do Not Track or Global Privacy Control in your browser, which covers this site and
+          the Flump app
+        </li>
+        <li>
+          in our phone app, switch off &quot;Count my visits&quot; in Settings, under
+          &quot;Data&quot;. That choice is kept on your phone. If you delete the app and install it
+          again, switch it off again
+        </li>
       </ul>
       <VisitCountToggle />
     </LegalSection>
@@ -249,8 +262,9 @@ export const CookiesPage: FC = () => (
       <p>When Flump starts or stops using an item, this page and its version change with it.</p>
       <ul className={versionHistory()}>
         <li>
-          Version 0.5, 21 December 2026: adds counting visits to this site and the Flump app with
-          Flump&apos;s own tool, without cookies, and the item that remembers if you turned it off.
+          Version 0.5, 21 December 2026: adds counting visits to this site, the Flump app and our
+          phone app with Flump&apos;s own tool, without cookies, and the item that remembers if you
+          turned it off.
         </li>
         <li>
           Version 0.4, 9 December 2026: adds the optional item that remembers which page sections

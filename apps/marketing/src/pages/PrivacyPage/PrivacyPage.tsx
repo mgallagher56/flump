@@ -228,9 +228,9 @@ export const PrivacyPage: FC = () => (
 
       <h3>Counting visits</h3>
       <p>
-        We count visits to our website and to the Flump app, to know which pages and parts of Flump
-        are used, so that we can improve them. We use our own copy of a counting tool, Umami, which
-        sets no cookie. For each page you open, it records:
+        We count visits to our website, to the Flump app and to our phone app, to know which pages
+        and parts of Flump are used, so that we can improve them. We use our own copy of a counting
+        tool, Umami, which sets no cookie. For each page you open, it records:
       </p>
       <ul>
         <li>the page address, without anything after a question mark</li>
@@ -245,6 +245,12 @@ export const PrivacyPage: FC = () => (
         </li>
       </ul>
       <p>
+        Our phone app sends less. It sends the name of the screen you open, your phone&apos;s system
+        and its main version number, whether it is a phone or a tablet, and your language. It sends
+        no screen size and no site you came from. Your country, region and city are worked out in
+        the same way. Our phone app counts nothing until you sign in.
+      </p>
+      <p>
         Your internet address is not kept. A visitor code made from your internet address and
         browser changes every day, so the tool does not link your visits from one day to the next.
         It never records your figures, your name or your email address, and it is not linked to your
@@ -254,9 +260,11 @@ export const PrivacyPage: FC = () => (
       <p>
         You can stop your visits being counted at any time, for free. On our website, press
         &quot;Don&apos;t count my visits&quot; on the{" "}
-        <LegalLink to="/cookies">cookies page</LegalLink>. In the app, switch off &quot;Count my
-        visits&quot; in Settings. Or turn on your browser&apos;s setting that asks sites not to
-        track you.
+        <LegalLink to="/cookies">cookies page</LegalLink>. In the Flump app, switch off &quot;Count
+        my visits&quot; in Settings. Or turn on your browser&apos;s setting that asks sites not to
+        track you, which covers our website and the Flump app. In our phone app, switch off
+        &quot;Count my visits&quot; in Settings, under &quot;Data&quot;. That choice is kept on your
+        phone. If you delete the app and install it again, switch it off again.
       </p>
 
       <h3>What we do not hold</h3>
@@ -588,8 +596,9 @@ export const PrivacyPage: FC = () => (
       </p>
       <ul className={versionHistory()}>
         <li>
-          Version 0.11, 21 December 2026: adds counting visits to our website and app with our own
-          tool, which sets no cookie and keeps no internet address, and how to turn it off.
+          Version 0.11, 21 December 2026: adds counting visits to our website, the Flump app and our
+          phone app with our own tool, which sets no cookie and keeps no internet address, and how
+          to turn it off.
         </li>
         <li>
           Version 0.10, 21 December 2026: adds AI answers, what we send Anthropic to write them, and

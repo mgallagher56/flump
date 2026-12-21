@@ -159,7 +159,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
     // A and B were shown 0.7 or older; C was shown 0.11.
     expect(await service.run({ document: "privacy", dryRun: true })).toMatchObject({
       version: "0.11",
-      summary: expect.stringMatching(/^Adds counting visits to our website and app/),
+      summary: expect.stringMatching(
+        /^Adds counting visits to our website, the Flump app and our phone app/,
+      ),
       pending: 2,
     });
     expect(mailer.sent).toEqual([]);
