@@ -105,5 +105,5 @@ Signed tokens checked on every request; one user's rows are keyed by user id; ba
 6. Withdrawn on 28 Nov 2026: the questions after a check-in were removed from the app, so no assessment or reading of answers is needed.
 7. Confirm Stripe's contracting entity, data locations, DPA and transfer safeguard, and set a retention period for `billing_events` (no job removes it today).
 8. Confirm the lawful bases above and the controller and processor split for client details, with a solicitor before a public launch.
-9. Accept the RevenueCat DPA. Record the transfer safeguard in each of the Resend DPA (in force since sign-up, 21 December 2026) and the RevenueCat DPA. Decide how the RevenueCat customer is deleted on account erasure; nothing deletes it today.
+9. Accept the RevenueCat DPA. Record the transfer safeguard that each DPA uses: Resend's (in force since sign-up, 21 December 2026) and RevenueCat's. Decide how the RevenueCat customer is deleted on account erasure; nothing deletes it today.
 10. Anthropic's DPA accepted 22 November 2026; DPIA addendum signed 21 December 2026. Still open: confirm whether Anthropic keeps a flagged request longer than 30 days ([`dpia-ask.md`](./dpia-ask.md) section 5). Row 18 starts only once the `ask` key is `testers` or `on`.
