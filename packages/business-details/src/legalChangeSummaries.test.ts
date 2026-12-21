@@ -15,7 +15,7 @@ describe("legalChangeSummary", () => {
       "Adds AI answers, which are general ideas and not advice, and how many questions each plan includes.",
     );
     expect(legalChangeSummary("privacy", "0.10")).toBe(
-      "Adds AI answers, what we send Anthropic to write them, and how long we keep answers and the log of AI questions. Adds Anthropic.",
+      "Adds AI answers, what we send Anthropic to write them, and how long we keep answers and the log of AI questions. Adds Anthropic. Corrects where our servers and database are: the EU (the Netherlands), not the United States.",
     );
   });
 

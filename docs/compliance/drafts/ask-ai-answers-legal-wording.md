@@ -47,7 +47,13 @@ Checked in the code at `origin/main` `d7a278c64` on 21 December 2026.
 
 ### "Where your data is kept": first paragraph, replacing it
 
-> Our servers and database are in the United States, and all six providers above are United States companies. Anthropic writes AI answers in the United States. Stripe also handles data in the United States. So your data leaves the UK.
+> Our servers and database are in the EU, in the Netherlands. All six providers above are United States companies. Anthropic writes AI answers in the United States. Stripe also handles data in the United States. So your data leaves the UK.
+
+### "Where your data is kept": second paragraph, first sentence replaced (21 December 2026)
+
+> UK law recognises the EU as protecting personal data adequately, so data kept in the Netherlands needs no extra safeguard. Data that reaches a United States company does need one. For each provider it is one of two things.
+
+Hosting corrected 21 December 2026: Railway region `europe-west4-drams3a` (EU West, Amsterdam) for the web, backend and Postgres services and the Postgres volume, checked in Railway 21 December 2026. The earlier draft said the United States.
 
 ### "How long we keep it": new items
 
@@ -66,7 +72,7 @@ In the bold objection paragraph, "notes you send from the app and emails about t
 
 > Version 0.10, 21 December 2026: adds AI answers, what we send Anthropic to write them, and how long we keep answers and the log of AI questions. Adds Anthropic.
 
-`packages/business-details/src/legalChangeSummaries.ts`, `privacy`: "Adds AI answers, what we send Anthropic to write them, and how long we keep answers and the log of AI questions. Adds Anthropic."
+`packages/business-details/src/legalChangeSummaries.ts`, `privacy`: "Adds AI answers, what we send Anthropic to write them, and how long we keep answers and the log of AI questions. Adds Anthropic. Corrects where our servers and database are: the EU (the Netherlands), not the United States."
 
 ## Terms of use wording
 

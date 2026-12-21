@@ -346,15 +346,17 @@ export const PrivacyPage: FC = () => (
 
     <LegalSection id="where" title="Where your data is kept">
       <p>
-        Our servers and database are in the United States, and all six providers above are United
-        States companies. Anthropic writes AI answers in the United States. Stripe also handles data
-        in the United States. So your data leaves the UK.
+        Our servers and database are in the EU, in the Netherlands. All six providers above are
+        United States companies. Anthropic writes AI answers in the United States. Stripe also
+        handles data in the United States. So your data leaves the UK.
       </p>
       <p>
-        UK law asks for a safeguard when that happens. For each provider it is one of two things.
-        One is the UK-US data bridge, for providers certified under the UK extension to the Data
-        Privacy Framework. The other is the UK addendum to the standard contractual clauses, in our
-        contract with that provider. Email us to ask which applies to each provider.
+        UK law recognises the EU as protecting personal data adequately, so data kept in the
+        Netherlands needs no extra safeguard. Data that reaches a United States company does need
+        one. For each provider it is one of two things. One is the UK-US data bridge, for providers
+        certified under the UK extension to the Data Privacy Framework. The other is the UK addendum
+        to the standard contractual clauses, in our contract with that provider. Email us to ask
+        which applies to each provider.
       </p>
     </LegalSection>
 
