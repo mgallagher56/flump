@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { linkSpecHeaders } from "../../support/client-address";
 import { applyPersona } from "../../support/personas";
-import { accountNamed, api, entryNamed, leftOver } from "./budget-links.helpers";
+import { accountNamed, api, entryNamed, homeSpending, leftOver } from "./budget-links.helpers";
 
 // Its own client address, so the per-address ceiling counts this file alone (client-address.ts).
 test.use({ storageState: AUTH_STATE, extraHTTPHeaders: linkSpecHeaders(import.meta.filename) });
@@ -22,6 +22,7 @@ test("L13 a mortgage payment saved on the account reaches the linked housing lin
 
   try {
     await api(page, `/budget-entries/${row.id}`, "PATCH", { linkKind: "housing", amount: 0 });
+    const homeBefore = await homeSpending(page);
     await page.goto("/app/budget");
     await expect(page.getByTestId("budget-category-housing")).toContainText("£1,250");
     const before = await leftOver(page);
@@ -35,10 +36,8 @@ test("L13 a mortgage payment saved on the account reaches the linked housing lin
     const after = await leftOver(page);
     expect(after).toBe(before - 150);
 
-    // The Dashboard shows the same left over. A shortfall shows there with a minus sign or as
-    // short, so the amounts are compared.
-    await page.goto("/app");
-    expect(Math.abs(await leftOver(page))).toBe(Math.abs(after));
+    // Home's spending each month rises by the same 1,400 - 1,250 = £150.
+    expect(await homeSpending(page)).toBe(homeBefore + 150);
   } finally {
     await api(page, `/accounts/${mortgage.id}`, "PATCH", saved);
     await api(page, `/budget-entries/${row.id}`, "PATCH", { linkKind: null, amount: row.amount });

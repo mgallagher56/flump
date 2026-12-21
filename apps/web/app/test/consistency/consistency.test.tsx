@@ -329,8 +329,6 @@ describe.each(NAMES)("persona %s: one figure, every surface", (name) => {
       expect(data.budgetData.monthlyIncome).toBe(totals.income);
       expect(data.budgetData.monthlyExpenses).toBe(totals.outgoings);
       expect(data.budgetData.budgetedSavings).toBe(totals.savings);
-      // A surplus needs an income row; without one it is unknown, as in MCP.
-      expect(data.budgetData.monthlySurplus).toBe(totals.hasIncome ? totals.surplus : null);
     }
     expect(data.debtData?.totalDebt ?? 0).toBe(expected["debt.total"]);
   });

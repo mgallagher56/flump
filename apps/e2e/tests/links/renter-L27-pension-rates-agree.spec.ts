@@ -47,9 +47,8 @@ const SAVED: PensionProfile = {
 };
 
 /**
- * The Dashboard's loaded figures. For the renter the KPI strip shows the debt, so the pension
- * card shows the pots and not the rates (PensionWidget potInStrip=false); the rates the
- * Dashboard holds are read from its route data, the data its cards render from.
+ * The Dashboard's loaded figures. The pension card shows the pots and not the rates, so the
+ * rates the Dashboard holds are read from its route data.
  */
 const dashboardData = async (page: Page): Promise<DashboardData> => {
   await page.goto("/app");

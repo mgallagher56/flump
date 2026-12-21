@@ -1,4 +1,3 @@
-import { selectPensionRateShare } from "@flump/finance-engine";
 import type { FigureWorking } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -22,10 +21,7 @@ const meta: Meta<typeof PensionWidget> = {
     data: {
       totalPensionBalance: 30_000,
       potsCount: 2,
-      employeePercent: 5,
-      employerPercent: 3,
       potsWorking,
-      rateShare: selectPensionRateShare(5, 3),
     },
   },
 };
@@ -39,35 +35,29 @@ export const PotTotal: Story = {
   },
 };
 
-export const ContributionRate: Story = {
-  args: { potInStrip: true },
+export const NoPension: Story = {
+  args: { data: { totalPensionBalance: 0, potsCount: 0 } },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getAllByText("8%")[0]).toBeDefined();
+    const link = within(canvasElement).getByRole("link", { name: /Add a pension/ });
+    await expect(link).toHaveAttribute("href", "/app/pension?add=1");
   },
 };
 
 const workingPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   const body = within(canvasElement.ownerDocument.body);
-  const trigger = canvas.getAllByRole("button", {
-    name: "How paid in as a share of pay is worked out",
-  })[0];
-  await expect(trigger).toHaveAttribute("data-working-id", "widget-pension-rate-share-working");
+  const trigger = canvas.getAllByRole("button", { name: /pension pots/ })[0];
   if (!trigger) {
     throw new Error("Working trigger missing");
   }
   await userEvent.click(trigger);
   const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
-  await expect(dialog).toHaveTextContent(
-    // The text content includes the spoken "equals" beside the sign.
-    "Your contribution 5%+plus Employer contribution 3%=equals Paid in as a share of pay 8%",
-  );
+  await expect(dialog).toHaveTextContent("Workplace pension");
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
 };
 
 export const WithWorking: Story = {
-  args: { potInStrip: true },
   globals: { theme: "light" },
   play: workingPlay,
 };

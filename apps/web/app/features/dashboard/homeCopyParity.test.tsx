@@ -17,13 +17,6 @@ import {
   leftOutSentence,
 } from "~/features/accounts/components/NetWorthBasisLine/NetWorthBasisLine";
 import {
-  ADD_SPENDING_PROMPT,
-  INCOME_ONLY_LABEL,
-  LEFT_OVER_CAPTION,
-  OWED_CAPTION,
-  PENSION_CAPTION,
-} from "./components/DashboardKpiStrip/DashboardKpiStrip";
-import {
   HERO_EMPTY_PROMPT,
   HERO_EMPTY_PROMPT_ACCOUNTS_CLOSED,
   HERO_LABEL,
@@ -59,11 +52,7 @@ interface MobileHome {
   barLine(bar: NetWorthTrendBar): string;
 }
 interface MobileStrip {
-  STRIP: Record<string, string>;
   ratesNoticeSentence(rates: TaxRatesStatusBannerProps): string;
-}
-interface MobileShell {
-  BUDGET_WEB_ROUTE: string;
 }
 
 const load = async <T,>(path: string) =>
@@ -169,36 +158,10 @@ describe("the mobile Home hero says what web's Home says", () => {
   );
 });
 
-describe("the mobile Home strip says what web's dashboard strip says (E12 S5b)", () => {
-  const strip = readFileSync(
-    new URL("./components/DashboardKpiStrip/DashboardKpiStrip.tsx", import.meta.url),
-    "utf8",
-  );
-
-  it("the labels and captions", async () => {
-    const { STRIP } = await load<MobileStrip>("copy/home.ts");
-    expect(STRIP.leftOverCaption).toBe(LEFT_OVER_CAPTION);
-    expect(STRIP.owedCaption).toBe(OWED_CAPTION);
-    expect(STRIP.pensionCaption).toBe(PENSION_CAPTION);
-    expect(STRIP.incomeOnly).toBe(INCOME_ONLY_LABEL);
-    // The card labels are written inline in DashboardKpiStrip.
-    expect(strip).toContain(`label={short ? "${STRIP.short}" : "${STRIP.leftOver}"}`);
-    expect(strip).toContain(`label="${STRIP.owed}"`);
-    expect(strip).toContain(`label="${STRIP.pension}"`);
-  });
-
-  it("the prompt and the links, which open the website until S10 and say so", async () => {
-    const { STRIP } = await load<MobileStrip>("copy/home.ts");
-    expect(strip).toContain(`title: "${STRIP.prompt}"`);
-    expect(strip).toContain('addLink("/app/budget", "Add your budget")');
-    expect(STRIP.addBudget).toBe("Add your budget on the website");
-    expect(STRIP.addSpending).toBe(
-      ADD_SPENDING_PROMPT.replace("Add your spending", "Add your spending on the website"),
-    );
-    const shell = await load<MobileShell>("navigation/shell.ts");
-    expect(strip).toContain(`to="${shell.BUDGET_WEB_ROUTE}"`);
-  });
-
+// Web's Home no longer has the left over and what you owe strip (owner, 21 Dec 2026, point 7B), so
+// the phone strip's words have no web constant to match until the phone drops its strip too
+// (E12 parity log). The rates notice above the cards is still shared.
+describe("the mobile Home rates notice says what web's Home says (E12 S5b)", () => {
   it.each([
     { calendarYear: "2027/28", ratesYear: "2027/28", isFallback: false, kind: "provisional" },
     { calendarYear: "2028/29", ratesYear: "2027/28", isFallback: true },

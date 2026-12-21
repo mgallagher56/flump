@@ -515,7 +515,6 @@ Other code paths that compute it:
 Shown on:
 
 - Pension: `apps/web/app/containers/pension/PensionContainer.tsx`
-- Dashboard: `apps/web/app/features/dashboard/components/PensionWidget/PensionWidget.tsx`
 - Retirement plan: `packages/finance-engine/src/retirement.ts`
 - Mobile app Pension: `apps/mobile/src/features/pension/usePensionData.ts` (selectPensionMonthlyGoingIn through the pension page)
 
@@ -2300,7 +2299,7 @@ Read by:
 - Verdict: Holds. Findings: none. Links: none.
 - Computed by: `selectHomeStrip` in `packages/finance-engine/src/home-strip.ts`
 - Built from: `budget-entries`, `salary`, `typed-take-home`, `pension-rates`, `tax-region`, `student-loan-plan`, `account-balance`, `ownership-share`
-- Note: The rules web held outside the engine (spending only from a real amount, no left over without an income row, income only, owed before pension, one prompt when half or more cards are not set) moved into the engine in E12 S5b with no figure change. What you owe is selectConsumerDebtTotal (the picture's consumerDebtTotal on web): cards, loans and overdrawn Current accounts (saved Overdraft accounts became Current ones), null only at 0 or less, with or without a debt account (fable-decider, 27 November 2026). The debt summary keeps its own no-debt-account rule. A savings, investment, pension or property balance below zero is not counted here; the accounts list flags it (belowZeroToCheck). On mobile with Hide amounts on, the accounts list groups by kind alone (the account stays in its own group, no note), so the sign is not revealed; amounts shown, the rule above applies unchanged. A short budget's card says "Short each month" over the shortfall as a positive amount, with the shortfall's working, as Budget's hero (owner, 16 Dec 2026); no minus, on web and the phone.
+- Note: The rules web held outside the engine (spending only from a real amount, no left over without an income row, income only, owed before pension, one prompt when half or more cards are not set) moved into the engine in E12 S5b with no figure change. What you owe is selectConsumerDebtTotal (the picture's consumerDebtTotal on web): cards, loans and overdrawn Current accounts (saved Overdraft accounts became Current ones), null only at 0 or less, with or without a debt account (fable-decider, 27 November 2026). The debt summary keeps its own no-debt-account rule. A savings, investment, pension or property balance below zero is not counted here; the accounts list flags it (belowZeroToCheck). On mobile with Hide amounts on, the accounts list groups by kind alone (the account stays in its own group, no note), so the sign is not revealed; amounts shown, the rule above applies unchanged. A short budget's card says "Short each month" over the shortfall as a positive amount, with the shortfall's working, as Budget's hero (owner, 16 Dec 2026); no minus, on the phone. Web's Home dropped the strip (owner, 21 Dec 2026, point 7B); the phone keeps it until its own Home change (E12 parity log).
 
 Other code paths that compute it:
 
@@ -2308,7 +2307,6 @@ Other code paths that compute it:
 
 Shown on:
 
-- Dashboard: `apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx` (the strip under the hero; the loader's budget flags come from the same module's rules (E12 S5b))
 - Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts` (the mobile Home strip (E12 S5b), from selectHomeStripFromRows over the same rows)
 
 ### The Budget page's overview facts, ranked categories, breathing room basis and illustration

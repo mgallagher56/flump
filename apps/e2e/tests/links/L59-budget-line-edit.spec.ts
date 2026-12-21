@@ -4,13 +4,13 @@ import { AUTH_STATE } from "../../support/auth";
 import { linkSpecHeaders } from "../../support/client-address";
 import { waitForHydration } from "../../support/page";
 import { applyPersona } from "../../support/personas";
-import { api, entryNamed, leftOver, pounds } from "./budget-links.helpers";
+import { api, entryNamed, homeSpending, leftOver, pounds } from "./budget-links.helpers";
 
 // Its own client address, so the per-address ceiling counts this file alone (client-address.ts).
 test.use({ storageState: AUTH_STATE, extraHTTPHeaders: linkSpecHeaders(import.meta.filename) });
 
 // E11: a budget line edited in place on Budget (its amount and how often) moves the Budget totals
-// and the Dashboard's left over by the same amount. Named "L59" so it runs among the homeowner
+// and the Dashboard's spending each month by the same amount. Named "L59" so it runs among the homeowner
 // specs (playwright.config.ts): no persona switch, no reset.
 //
 // The homeowner persona's seeded budget (support/personas.ts, HOMEOWNER):
@@ -21,18 +21,21 @@ test.use({ storageState: AUTH_STATE, extraHTTPHeaders: linkSpecHeaders(import.me
 //              + Subscriptions 40 + Everything else 180         = 1,040
 //   savings:   100 + 200                                         =   300
 //   left over: 3,450 - 1,250 - 725 - 1,040 - 300                 =   135
+//   Home's spending each month: 1,250 + 725 + 1,040                = 3,015
 //
 // The edit: "Eating out" goes from £120 a month to £1,800 a year.
 //   £1,800 a year is 1,800 / 12 = £150 a month, so the line rises by 150 - 120 = £30.
 //   expenses:  1,040 + 30 = 1,070
 //   left over: 135 - 30   = 105
+//   Home's spending each month: 3,015 + 30 = 3,045
 const LINE = "Eating out";
-const SEEDED = { expenses: 1040, expensesShown: "£1,040", leftOver: 135 };
+const SEEDED = { expenses: 1040, expensesShown: "£1,040", leftOver: 135, homeSpending: 3015 };
 const EDITED = {
   amount: "1800",
   frequency: "annual",
   expensesShown: "£1,070",
   leftOver: 105,
+  homeSpending: 3045,
 };
 
 const expensesRow = (page: Page) => page.getByRole("button", { name: /^Expenses/ });
@@ -42,12 +45,11 @@ async function openBudget(page: Page): Promise<void> {
   await waitForHydration(page);
 }
 
-/** The Dashboard's left over, read from its "Left over each month" figure. */
-async function dashboardLeftOver(page: Page): Promise<number> {
-  await page.goto("/app");
+/** The Dashboard's spending each month, from its Budget card. */
+async function dashboardSpending(page: Page): Promise<number> {
+  const spending = await homeSpending(page);
   await waitForHydration(page);
-  await expect(page.getByRole("main")).toContainText("Left over each month");
-  return leftOver(page);
+  return spending;
 }
 
 test("L59 editing a budget line's amount and frequency moves Budget and the Dashboard", async ({
@@ -67,7 +69,7 @@ test("L59 editing a budget line's amount and frequency moves Budget and the Dash
       await openBudget(page);
       await expect(expensesRow(page)).toContainText(SEEDED.expensesShown);
       expect(await leftOver(page)).toBe(SEEDED.leftOver);
-      expect(await dashboardLeftOver(page)).toBe(SEEDED.leftOver);
+      expect(await dashboardSpending(page)).toBe(SEEDED.homeSpending);
     });
 
     await test.step("edit the line's amount and frequency in place", async () => {
@@ -92,11 +94,11 @@ test("L59 editing a budget line's amount and frequency moves Budget and the Dash
       );
     });
 
-    await test.step("Budget and the Dashboard show the new left over after a reload", async () => {
+    await test.step("Budget and the Dashboard show the new figures after a reload", async () => {
       await openBudget(page);
       await expect(expensesRow(page)).toContainText(EDITED.expensesShown);
       expect(await leftOver(page)).toBe(EDITED.leftOver);
-      expect(await dashboardLeftOver(page)).toBe(EDITED.leftOver);
+      expect(await dashboardSpending(page)).toBe(EDITED.homeSpending);
     });
 
     // The saved line as the API now holds it: £1,800 a year.
@@ -119,6 +121,6 @@ test("L59 editing a budget line's amount and frequency moves Budget and the Dash
     await expect(expensesRow(page)).toContainText(SEEDED.expensesShown);
     expect(pounds(await expensesRow(page).textContent())).toBe(SEEDED.expenses);
     expect(await leftOver(page)).toBe(SEEDED.leftOver);
-    expect(await dashboardLeftOver(page)).toBe(SEEDED.leftOver);
+    expect(await dashboardSpending(page)).toBe(SEEDED.homeSpending);
   });
 });

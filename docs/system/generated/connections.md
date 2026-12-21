@@ -181,7 +181,6 @@ flowchart LR
   f_account_monthly_amount(["Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)"])
   f_account_monthly_amount ==> g_pension_going_in
   g_pension_going_in -.-> s_pension
-  g_pension_going_in -.-> s_dashboard
   g_pension_going_in -.-> s_retirement
   g_pension_going_in -.-> s_mobile_pension
   g_pay_page{{"Pay page (take-home breakdown and pay rise what-if)"}}
@@ -930,7 +929,6 @@ flowchart LR
   f_account_balance ==> g_home_strip
   f_ownership_share(["Joint ownership and the user's share of an account"])
   f_ownership_share ==> g_home_strip
-  g_home_strip -.-> s_dashboard
   g_home_strip -.-> s_mobile_home
   g_budget_page{{"The Budget page's overview facts, ranked categories, breathing room basis and illustration"}}
   f_budget_entries ==> g_budget_page

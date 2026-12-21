@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { linkSpecHeaders } from "../../support/client-address";
 import { applyPersona } from "../../support/personas";
-import { api, entryNamed, pounds } from "./budget-links.helpers";
+import { api, entryNamed, homeSpending, pounds } from "./budget-links.helpers";
 
 // Its own client address, so the per-address ceiling counts this file alone (client-address.ts).
 test.use({ storageState: AUTH_STATE, extraHTTPHeaders: linkSpecHeaders(import.meta.filename) });
@@ -24,6 +24,7 @@ test("L14 a rent change reaches the linked housing line, Budget and Dashboard", 
 
   try {
     await api(page, `/budget-entries/${row.id}`, "PATCH", { linkKind: "housing", amount: 0 });
+    const homeBefore = await homeSpending(page);
     await page.goto("/app/budget");
     const before = pounds(
       await page.locator('[data-figure="budget.surplus"]').first().textContent(),
@@ -40,11 +41,8 @@ test("L14 a rent change reaches the linked housing line, Budget and Dashboard", 
     );
     expect(after).toBe(before - 75);
 
-    await page.goto("/app");
-    const dashboard = pounds(
-      await page.locator('[data-figure="budget.surplus"]').first().textContent(),
-    );
-    expect(dashboard).toBe(after);
+    // Home's spending each month rises by the same 1,025 - 950 = £75.
+    expect(await homeSpending(page)).toBe(homeBefore + 75);
   } finally {
     await api(page, "/user-profile", "PATCH", { monthlyHousingCost: 950 });
     await api(page, `/budget-entries/${row.id}`, "PATCH", { linkKind: null, amount: row.amount });

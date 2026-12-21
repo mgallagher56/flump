@@ -95,7 +95,6 @@ const noDebt: HomeDashboardProps = {
     budgetKnown: true,
     monthlyIncome: 4000,
     monthlyExpenses: 2500,
-    monthlySurplus: 1500,
     monthsOfCover: 6.2,
   },
   savingsData: { totalSavingsBalance: 20_000, accountsCount: 2 },
@@ -115,8 +114,6 @@ const withDebt: HomeDashboardProps = {
   ...noDebt,
   accountsData: { netWorth: -2000, homeEstimate: 0, accountsCount: 4 },
   debtData: debtSummary,
-  // The loader passes the picture's figure for the strip beside the summary (27 November 2026).
-  consumerDebtTotal: debtSummary.totalDebt,
 };
 
 /** Straight after onboarding: nothing added yet. */
@@ -131,7 +128,7 @@ const nearEmpty: HomeDashboardProps = {
   },
   checkIn: { currentMonth: "2026-11", lastCheckInMonth: null },
   accountsData: { netWorth: 0, accountsCount: 0 },
-  budgetData: { budgetKnown: false, monthlyIncome: 0, monthlyExpenses: 0, monthlySurplus: null },
+  budgetData: { budgetKnown: false, monthlyIncome: 0, monthlyExpenses: 0 },
   savingsData: { totalSavingsBalance: 0, accountsCount: 0 },
   pensionData: {
     totalPensionBalance: 0,
@@ -164,7 +161,7 @@ const userFacingText = (root: HTMLElement): string =>
 
 /**
  * The h1, the hero and the first row of section cards (two columns at every width since H2, 20
- * December 2026): what fits in the first view. The strip now sits after the cards.
+ * December 2026): what fits in the first view.
  */
 /** A net worth working, so the hero draws its info button. */
 const NET_WORTH_WORKING = {
@@ -485,7 +482,6 @@ describe("HomeDashboard", () => {
     expect(screen.getByTestId("widget-card-debt")).toBeTruthy();
     expect(screen.queryByText(/Unsecured debt/i)).toBeNull();
     expect(container.textContent).not.toMatch(/high APR/i);
-    expect(screen.getByText("What you owe")).toBeTruthy();
   });
 
   it("shows all enabled sections the user has figures for in the default order", () => {
@@ -523,30 +519,21 @@ describe("HomeDashboard", () => {
     );
   });
 
-  it("after onboarding, with income but no spending, shows the income and asks for spending", () => {
-    renderDashboard({
-      ...noDebt,
-      budgetData: {
-        budgetKnown: true,
-        hasIncome: true,
-        hasSpending: false,
-        monthlyIncome: 2085,
-        monthlyExpenses: 0,
-        // The loader's surplus is income minus nothing here; the dashboard must not show it.
-        monthlySurplus: 2085,
-      },
-    });
-    expect(screen.getByText("Income in your budget")).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: "Add your spending to see what is left over each month" }),
-    ).toBeTruthy();
+  it("draws no left over or what you owe strip (owner, 21 Dec 2026, point 7B)", () => {
+    const { container } = renderDashboard(withDebt);
     expect(screen.queryByText(/Left over each month/)).toBeNull();
-    expect(document.querySelector('[data-figure="budget.surplus"]')).toBeNull();
+    expect(screen.queryByText(/Short each month/)).toBeNull();
+    expect(screen.queryByText("What you owe")).toBeNull();
     expect(screen.queryByText("Add your budget to see what is left over each month")).toBeNull();
+    expect(container.querySelector('[data-figure="budget.surplus"]')).toBeNull();
+    expect(container.querySelector('[data-figure="debt.total"]')).toBeNull();
+    // The debt card still says what is owed, and the pension card keeps its pots.
+    expect(screen.getByTestId("widget-card-debt")).toBeTruthy();
+    expect(within(screen.getByTestId("widget-card-pension")).getByText("£30,000")).toBeTruthy();
   });
 
-  it("puts the net worth card first in the sections, the cards after it in two columns, then the strip (H2)", () => {
-    const { container } = renderDashboard(withDebt);
+  it("puts the net worth card first in the sections, the cards after it in two columns (H2)", () => {
+    renderDashboard(withDebt);
     const sections = screen.getByTestId("dashboard-sections");
     // No visible heading or description: the heading is for assistive technology only.
     const heading = within(sections).getByRole("heading", { level: 2, name: "Your sections" });
@@ -567,26 +554,6 @@ describe("HomeDashboard", () => {
     );
     expect(button.textContent).toBe("Choose what shows here");
     expect(button.className).toContain(showHideButton());
-    // The left over and what you owe strip comes after the sections.
-    const strip = within(container).getByText("What you owe");
-    expect(sections.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    expect(sections.contains(strip)).toBe(false);
-  });
-
-  it("keeps the add-your-budget prompt when the budget has no income either", () => {
-    renderDashboard({
-      ...noDebt,
-      budgetData: {
-        budgetKnown: false,
-        monthlyIncome: 0,
-        monthlyExpenses: 0,
-        monthlySurplus: null,
-      },
-    });
-    expect(screen.getByText("Add your budget to see what is left over each month")).toBeTruthy();
-    expect(screen.queryByText("Income in your budget")).toBeNull();
   });
 
   it("shows no notice when every card is a saved fact", () => {
@@ -682,11 +649,10 @@ describe("HomeDashboard", () => {
     );
   });
 
-  it("keeps a near-empty dashboard to one hero prompt, one strip prompt and one empty state", () => {
+  it("keeps a near-empty dashboard to one hero prompt and one empty state", () => {
     const { container } = renderDashboard(nearEmpty);
     expectPageRules(container, { maxFigures: 0, maxNotSet: 1, projectionNotices: 0 });
     expect(screen.getByText("Add an account to see your net worth.")).toBeTruthy();
-    expect(screen.getByText("Add your budget to see what is left over each month")).toBeTruthy();
     expect(screen.getByText("Nothing to show yet")).toBeTruthy();
     expect(container.querySelector('[data-tone="hero"]')).toBeNull();
     expect(userFacingText(container)).not.toMatch(FORBIDDEN);
@@ -923,34 +889,12 @@ describe("HomeDashboard", () => {
     }
   });
 
-  it("a short budget shows the shortfall with no minus and the shortfall's working", () => {
-    // As Budget's hero (Marc, 16 Dec 2026): the label says it is short, so no minus says it again.
-    const { container } = renderDashboard({
-      ...withDebt,
-      budgetData: {
-        ...withDebt.budgetData,
-        monthlyExpenses: 4400,
-        monthlySurplus: -400,
-        surplusWorking: w("left over each month", -400),
-        shortfallWorking: w("short each month", 400),
-      },
-    });
-    expect(screen.getByText("Short each month")).toBeDefined();
-    const figure = container.querySelector('[data-figure="budget.surplus"]');
-    expect(figure?.textContent).toBe("£400");
-    expect(figure?.getAttribute("data-figure-sign")).toBe("-1");
-    expect(
-      screen.getByRole("button", { name: "How short each month is worked out" }),
-    ).toBeDefined();
-  });
-
-  it("wires FigureWorking across hero, strip and section widgets", () => {
+  it("wires FigureWorking across the hero and section widgets", () => {
     renderDashboard({
       ...withDebt,
       accountsData: { ...withDebt.accountsData, netWorthWorking: w("net worth", -2000) },
       budgetData: {
         ...withDebt.budgetData,
-        surplusWorking: w("left over each month", 1500),
         outgoingsWorking: w("spending each month", 2500),
       },
       debtData: {
@@ -965,17 +909,12 @@ describe("HomeDashboard", () => {
           monthlyMinimumTotal: w("paying each month", 250),
         },
       },
-      consumerDebtWorking: w("what you owe", 8000),
       savingsData: { ...withDebt.savingsData, working: w("savings and investments", 20_000) },
       pensionData: { ...withDebt.pensionData, potsWorking: w("pension pots", 30_000) },
       mortgageData: { ...withDebt.mortgageData, working: w("mortgage balance", 150_000) },
       taxData: { ...withDebt.taxData, working: w("tax due this tax year", 2400) },
     });
     expect(screen.getByRole("button", { name: "How net worth is worked out" })).toBeDefined();
-    expect(
-      screen.getByRole("button", { name: "How left over each month is worked out" }),
-    ).toBeDefined();
-    expect(screen.getByRole("button", { name: "How what you owe is worked out" })).toBeDefined();
     expect(
       screen.getByRole("button", { name: "How spending each month is worked out" }),
     ).toBeDefined();
@@ -989,31 +928,6 @@ describe("HomeDashboard", () => {
     ).toBeDefined();
     expect(
       screen.getByRole("button", { name: "How tax due this tax year is worked out" }),
-    ).toBeDefined();
-
-    // Without debt, PensionWidget shows paid in, as a share of pay (from picture.pensionRateShare).
-    const noDebtView = renderDashboard({
-      ...noDebt,
-      pensionData: {
-        ...noDebt.pensionData,
-        potsWorking: w("pension pots", 30_000),
-        rateShare: {
-          employeePercent: 5,
-          employerPercent: 3,
-          total: 8,
-          working: {
-            kind: "formula",
-            figureLabel: "paid in as a share of pay",
-            sentence: "5% your contribution + 3% employer contribution = 8% of your pay.",
-            total: 8,
-          },
-        },
-      },
-    });
-    expect(
-      within(noDebtView.container).getByRole("button", {
-        name: "How paid in as a share of pay is worked out",
-      }),
     ).toBeDefined();
   });
 
