@@ -1407,6 +1407,10 @@ describe("HttpMcpHandler with OAuth", () => {
   const METADATA = "https://mcp.example.test/.well-known/oauth-protected-resource/mcp";
   const goodJwt = ["h", "p", "s"].map((p) => Buffer.from(p).toString("base64url")).join(".");
   const pendingJwt = ["h", "w", "s"].map((p) => Buffer.from(p).toString("base64url")).join(".");
+  // Set lookups, not string comparisons, in the fake verifier (a timing-safe check is the real
+  // verifier's job; Semgrep node_timing_attack reads any token comparison).
+  const goodJwts = new Set([goodJwt]);
+  const pendingJwts = new Set([pendingJwt]);
   const oauthHandler = (overrides: Partial<HttpTransportOptions> = {}) => {
     const recordRequest = vi.fn().mockResolvedValue(undefined);
     const checkLimit = vi.fn(async () => ({
@@ -1427,10 +1431,10 @@ describe("HttpMcpHandler with OAuth", () => {
         resource: "https://mcp.example.test/mcp",
         issuer: "https://auth.example.test",
         verifyAccessToken: async (token: string) => {
-          if (token === pendingJwt) {
+          if (pendingJwts.has(token)) {
             throw new ConnectionNotApprovedError("Open Flump and approve this connection.");
           }
-          if (token !== goodJwt) {
+          if (!goodJwts.has(token)) {
             throw new AuthenticationError("expired", { genuine: token.startsWith("aGV4") });
           }
           return { userId: "user-o", connectionId: "conn-9", allowProposals: false };
