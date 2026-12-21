@@ -72,8 +72,9 @@ describe("<TakeHomeContainer /> with saved figures", () => {
 
   it("meets the page rules: figure budget, one hero, one notice, at most one primary button", () => {
     const { container } = render(<TakeHomeContainer />);
-    // The scenario zone starts closed, so its one notice is behind the disclosure.
-    expectPageRules(container, { maxFigures: 9, maxNotSet: 0, projectionNotices: 0 });
+    // The page's one notice sits after the scenario zone, so it shows while the zone is closed:
+    // the hero's "Estimated" tag needs the full unverified sentence on the page (R6, 20 Dec).
+    expectPageRules(container, { maxFigures: 9, maxNotSet: 0, projectionNotices: 1 });
     openZone();
     expectPageRules(container, { maxFigures: 9, maxNotSet: 0, projectionNotices: 1 });
     // A strip of three, never one (RESCORE take-home).
@@ -141,8 +142,11 @@ describe("<TakeHomeContainer /> with saved figures", () => {
     expect(zone.textContent).toContain(
       "See how your take-home pay would change with an increase or decrease.",
     );
-    // The one notice sits in the zone and carries the "Unverified estimate" sentence.
-    const notice = within(zone).getByRole("note");
+    // The one notice sits after the zone, outside it, and carries the "Unverified estimate"
+    // sentence.
+    expect(within(zone).queryByRole("note")).toBeNull();
+    const notice = screen.getByRole("note");
+    expect(zone.contains(notice)).toBe(false);
     expect(notice.textContent).toMatch(/^Unverified estimate\./);
   });
 

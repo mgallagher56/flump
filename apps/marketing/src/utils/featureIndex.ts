@@ -395,9 +395,9 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         line: "See an estimate of what your investments returned",
         detail: [
           "Flump estimates what your investments returned from the balances you record each month.",
-          "It allows for what you pay in, and sits beside your savings.",
+          "It allows for what you pay in, and shows on each investment account's own page.",
         ],
-        app: { page: "savings", section: "investment-returns" },
+        app: { page: "account-detail", section: "balance-history" },
         more: areaLink("savings-and-pension", "more-detail"),
       },
       {
