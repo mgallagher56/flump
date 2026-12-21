@@ -439,7 +439,7 @@ Mapped pages: 86 | Sections: 562 | Excluded routes: 24
 ### settings: Settings
 
 - Route: `/app/settings` (auth: `required`, file: `apps/web/app/routes/app.settings.tsx`)
-- Purpose: How the app behaves for you, with a link back to Profile. Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves) and up to four quick actions for the phone plus button, manage the optional sections (Self Assessment), net worth choices (property less its mortgage, the student loan, and pensions, which are left out until turned on), monthly check-in day with an "Email me a reminder" switch (GET and PUT /v1/check-in-reminders, shown only while the server can send reminders), reduce motion, sign-in, the plan (Flump or Flump Plus, with Manage subscription for a Stripe plan and an admin-only "Give this account Plus" switch whose state comes from GET /v1/beta/admin/plus and which calls POST /v1/beta/admin/plus, only while the plus rollout flag is on), beta invites and the feedback inbox (admins only), legal change emails (admins only, POST /v1/beta/admin/legal-notices counts on a dry run, then emails one batch about the newest terms or privacy version after a confirm step showing the count), Connect AI tokens (each read only unless the person turns on "Let this connection propose changes for you to review", the write:stage scope) and the summary export, imports, data export, privacy and browser storage choices (with the AI answers switch, which turns in-app AI questions on or off and deletes saved answers when turned off, only while the ask rollout flag, Off by default, is on), financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person.
+- Purpose: How the app behaves for you, with a link back to Profile. Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves) and up to four quick actions for the phone plus button, manage the optional sections (Self Assessment), net worth choices (property less its mortgage, the student loan, and pensions, which are left out until turned on), monthly check-in day with an "Email me a reminder" switch (GET and PUT /v1/check-in-reminders, shown only while the server can send reminders), reduce motion, sign-in, the plan (Flump or Flump Plus, with Manage subscription for a Stripe plan and an admin-only "Give this account Plus" switch whose state comes from GET /v1/beta/admin/plus and which calls POST /v1/beta/admin/plus, only while the plus rollout flag is on), beta invites and the feedback inbox (admins only), legal change emails (admins only, POST /v1/beta/admin/legal-notices counts on a dry run, then emails one batch about the newest terms or privacy version after a confirm step showing the count), Connect AI tokens (each read only unless the person turns on "Let this connection propose changes for you to review", the write:stage scope) and the summary export, imports, data export, privacy and browser storage choices (with the "Count my visits anonymously" switch, which stops Flump's own Umami counting in this browser, and the AI answers switch, which turns in-app AI questions on or off and deletes saved answers when turned off, only while the ask rollout flag, Off by default, is on), financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person.
 
 | Section                   | Component                                                                                     | Facts read                                                           | Figures                   |
 | ------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------- |
@@ -578,20 +578,20 @@ Mapped pages: 86 | Sections: 562 | Excluded routes: 24
 ### cookies: Cookies and browser storage | Flump
 
 - Route: `/cookies` (auth: `public`, file: `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`)
-- Purpose: List every cookie and browser storage item Flump uses with its purpose and lifetime, and let the visitor switch off the optional ones.
+- Purpose: List every cookie and browser storage item Flump uses with its purpose and lifetime, let the visitor switch off the optional ones, and turn off counting visits with "Don't count my visits".
 
-| Section         | Component                                               | Facts read | Figures |
-| --------------- | ------------------------------------------------------- | ---------- | ------- |
-| `site-header`   | `apps/marketing/src/components/Header/Header.tsx`       | -          | -       |
-| `header`        | `apps/marketing/src/components/LegalPage/LegalPage.tsx` | -          | -       |
-| `summary`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`  | -          | -       |
-| `needed`        | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`  | -          | -       |
-| `optional`      | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`  | -          | -       |
-| `page-counts`   | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`  | -          | -       |
-| `clearing`      | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`  | -          | -       |
-| `changes`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`  | -          | -       |
-| `related-pages` | `apps/marketing/src/components/LegalPage/LegalPage.tsx` | -          | -       |
-| `site-footer`   | `apps/marketing/src/components/Footer/Footer.tsx`       | -          | -       |
+| Section           | Component                                               | Facts read | Figures |
+| ----------------- | ------------------------------------------------------- | ---------- | ------- |
+| `site-header`     | `apps/marketing/src/components/Header/Header.tsx`       | -          | -       |
+| `header`          | `apps/marketing/src/components/LegalPage/LegalPage.tsx` | -          | -       |
+| `summary`         | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`  | -          | -       |
+| `needed`          | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`  | -          | -       |
+| `optional`        | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`  | -          | -       |
+| `counting-visits` | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`  | -          | -       |
+| `clearing`        | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`  | -          | -       |
+| `changes`         | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`  | -          | -       |
+| `related-pages`   | `apps/marketing/src/components/LegalPage/LegalPage.tsx` | -          | -       |
+| `site-footer`     | `apps/marketing/src/components/Footer/Footer.tsx`       | -          | -       |
 
 ### feature-detail: The area's own title, such as Accounts and net worth | Flump
 

@@ -1,6 +1,6 @@
 # Legal pages: review record
 
-Status: version 0.1 of the terms and accessibility pages (25 November 2026), version 0.4 of the cookies page (9 December 2026, round 12), and the privacy notice at the version its latest round names.
+Status: version 0.1 of the terms and accessibility pages (25 November 2026), version 0.4 of the cookies page (9 December 2026, round 12; 0.5 awaits a decider, round 17), and the privacy notice at the version its latest round names.
 
 - **Written by:** Claude Fable (an AI model), from the code, the hosting settings and primary legal sources read that day.
 - **Approved by:** a separate Claude Fable reviewer that wrote none of the pages (owner decision, 25 November 2026: "use fable to write and approve the legal pages").
@@ -10,12 +10,12 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 
 ## The pages
 
-| Page                        | Route            | Source                                                             | Verdict                                                               |
-| --------------------------- | ---------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16) |
-| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14)      |
-| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look                                            |
-| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                           |
+| Page                        | Route            | Source                                                             | Verdict                                                                                                 |
+| --------------------------- | ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 awaits a decider (round 17) |
+| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14)                                        |
+| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look; 0.5 awaits a decider (round 17)                                             |
+| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                                                             |
 
 Names, paths and version lines live in `packages/business-details/src/index.ts` (`LEGAL_PAGES`). Change a page's wording and its version together, and add a row to "Review rounds".
 
@@ -126,6 +126,22 @@ Decider's notes: legitimate interest confirmed; no Article 9 condition needed fo
 Owner's changes, 11 December 2026, 11:15 PM: a fixed period replaces "until we delete them": notes are deleted 12 months after they are sent (retention purge), or sooner by the owner or with the account. The GitHub issue is built from the owner's own public summary, not the verbatim note: the retention line and the planned-work sentence in the notice were reworded to match ("for 12 months after you send them, or less if we delete them or you delete your account"; "We may write our own summary of a note in our list of planned work"). These answer the decider's "review period" step.
 
 An independent Fable decider, signed `fable-decider`, approved the owner's revisions of 11 December 2026 (12-month period; issues from the owner's own summary) with two changes, applied verbatim. Article 13(2)(a) met. Owner steps: write every summary in your own words; update the notice before a public board goes live. Not legal advice; Fable is not a solicitor.
+
+### Round 17: counting visits with self-hosted Umami (cookies 0.5, privacy notice 0.11)
+
+Owner decision, 21 December 2026, 12:16 PM: count visits with Umami, self-hosted on Flump's Railway project ("let's just host it in railway instead"). One Umami service with its own Postgres, in Amsterdam, separate from Flump's database, serves the script, the collector and the dashboard (`docs/runbooks/umami.md`). It is off unless `UMAMI_URL` and `UMAMI_SITE_ID` (website, at build time) or `UMAMI_URL` and `UMAMI_APP_ID` (web app) are set and valid. When on, each page view sends the page address without query or hash, the referrer, browser, OS, device type, screen size and language; Umami looks up country, region and city from the IP address and does not store the address. The web app replaces ids in the path with `:id`, sends no page title and keeps only the referrer's domain. Named actions carry fixed data only: `waitlist` `{ page }` on the website; `setup-step` `{ step }`, `setup-done`, `check-in-done`, `ask-open`, `connect-ai-open` and `learn-open` `{ guide }` in the app. Nothing is sent when Global Privacy Control or Do Not Track is on or `umami.disabled` is set. The old server-side page counter (`apps/marketing/server/analytics.ts`, `ANALYTICS_MODE`) was removed.
+
+PECR: Umami sets no cookie, but its script reads and sends from the device, so regulation 6 applies. Schedule A1 paragraph 5 (as substituted on 5 February 2026) exempts storage or access for statistical purposes, to improve a service the person uses or the website, when the controller does it itself or through a processor acting only for it, the person gets clear information, and there is a simple, free way to object. Here: Flump runs its own copy and Railway hosts it as a processor; no one else receives the data; the cookies page section "Counting visits" and the privacy notice explain it; and the "Don't count my visits" button on `/cookies`, the "Count my visits anonymously" switch in the app's Settings, and the browser's Do Not Track or Global Privacy Control setting each turn it off, free and without signing in. So no consent and no banner. `umami.disabled` is a record of the person's choice, strictly necessary under paragraph 4, as for `flump-motion`. The cookies page keeps "no advertising cookies and no tracking or analytics cookies" and "No other company's trackers": both stay true.
+
+UK GDPR: the visitor code is built from the IP address and browser with a salt that changes every day (`SALT_ROTATION=day`), so a person can be singled out within a day and the rows are personal data. Lawful basis: legitimate interests (Article 6(1)(f)), knowing which pages and parts of Flump are used, to improve them. The balance favours it: no cookie, no IP address kept, no account link, no figures, ids masked in the app, a one-day linking window, no sharing, and an easy objection. The notice names the purpose, the basis, the data, Railway as processor, 25 months and the right to object.
+
+Open point: Umami keeps event-level rows, not only totals. The daily salt limits linking to one day, but the 25-month period the pages state needs a monthly clean-up job (the SQL is in `docs/runbooks/umami.md`). It is not in place: setting it up on Railway is the owner's step, due before the first rows reach 25 months.
+
+Privacy notice 0.11 adds "Counting visits" under "What we hold and why", a retention line (25 months), counting visits in the right to object, and a version line. Cookies 0.5 adds a short-version bullet, replaces "Counting page views" with "Counting visits" with the button, lists `umami.disabled` in "Items Flump needs", and adds a version line. `ropa.md` row 19 and the `data-map.md` rows follow. Cookies 0.5 applies on 21 December 2026, the day it was written. Privacy 0.11 was written the same day as 0.10 and takes 0.10's date, 5 January 2027 (the registry needs each version on or after the one before): so 0.10 never applies on its own, and people who agree to 0.10 before then are asked to read 0.11 and continue on 5 January 2027. Neither notice should apply before the Umami variables are set; if counting starts later, nothing is wrong, as the notice says what may be counted.
+
+Drafted by an agent on 21 December 2026 from the code on branch `claude/project-thread-7a5orr`. Not legal advice; Fable is not a solicitor.
+
+Fable decider sign-off: pending
 
 ## Judgement calls the reviewer made
 

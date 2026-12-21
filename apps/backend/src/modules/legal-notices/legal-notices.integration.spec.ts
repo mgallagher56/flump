@@ -44,7 +44,7 @@ const user = (name: string) => ["user", "notice", name, run].join("_");
 const A = user("a");
 const B = user("b");
 const C = user("c");
-/** Before terms 0.4 and privacy 0.10, the newest, apply (5 January 2027). */
+/** Before terms 0.4 and privacy 0.11, the newest, apply (5 January 2027). */
 const NOW = new Date("2026-12-20T10:00:00Z");
 const TERMS = legalPage("terms").history[0];
 const PRIVACY = legalPage("privacy").history[0];
@@ -133,7 +133,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
 
   it("counts on a dry run: agreed people, minus those emailed or already on this version", async () => {
     // A agreed to terms 0.1 and was shown privacy 0.7; B the same, twice; C already agreed to
-    // terms 0.4 and was shown privacy 0.10 (the newest of each).
+    // terms 0.4 and was shown privacy 0.11 (the newest of each).
     await agree(A, "0.1", "0.7");
     await agree(B, "0.1", "0.7");
     await agree(B, "0.1", "0.6");
@@ -156,10 +156,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
       failed: 0,
       remaining: 2,
     });
-    // A and B were shown 0.7 or older; C was shown 0.10.
+    // A and B were shown 0.7 or older; C was shown 0.11.
     expect(await service.run({ document: "privacy", dryRun: true })).toMatchObject({
-      version: "0.10",
-      summary: expect.stringMatching(/^Adds AI answers, what we send Anthropic/),
+      version: "0.11",
+      summary: expect.stringMatching(/^Adds counting visits to our website and app/),
       pending: 2,
     });
     expect(mailer.sent).toEqual([]);
