@@ -339,6 +339,8 @@ import { ToolList } from "../../components/ToolList/ToolList";
 import { toolListStates } from "../../components/ToolList/ToolList.states";
 import { ToolOutcome } from "../../components/ToolOutcome/ToolOutcome";
 import { toolOutcomeStates } from "../../components/ToolOutcome/ToolOutcome.states";
+import { VisitCountSetting } from "../../components/VisitCountSetting/VisitCountSetting";
+import { visitCountSettingStates } from "../../components/VisitCountSetting/VisitCountSetting.states";
 import { WarningSheet } from "../../components/WarningSheet/WarningSheet";
 import type { WarningSheetProps } from "../../components/WarningSheet/WarningSheet";
 import { warningSheetStates } from "../../components/WarningSheet/WarningSheet.states";
@@ -725,6 +727,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("AppLockSetting", AppLockSetting, appLockSettingStates),
   entry("HideAmountsSetting", HideAmountsSetting, hideAmountsSettingStates),
   entry("AiAnswersSetting", AiAnswersSetting, aiAnswersSettingStates),
+  entry("VisitCountSetting", VisitCountSetting, visitCountSettingStates),
   entry("CheckInEmailReminder", CheckInEmailReminder, checkInEmailReminderStates),
   entry("HouseholdRetirement", HouseholdRetirement, householdRetirementStates),
   entry("PhoneTabsSetting", PhoneTabsSetting, phoneTabsSettingStates),
