@@ -23,7 +23,7 @@ const sentences = (text: string) =>
     .filter((s) => s.length > 20);
 
 describe("SecurityPage (E16 PR 12)", () => {
-  it("has an intro and one list of facts, and no cards repeating the intro", () => {
+  it("has an intro, the facts, then how the data is kept safe, and no cards repeating the intro", () => {
     renderPage();
     expect(screen.getByRole("heading", { level: 1, name: "Security and privacy" })).toBeDefined();
     const main = screen.getByRole("main");
@@ -32,7 +32,10 @@ describe("SecurityPage (E16 PR 12)", () => {
       within(main)
         .getAllByRole("heading", { level: 2 })
         .map((h) => h.textContent),
-    ).toEqual(["Reporting a security issue"]);
+    ).toEqual(["How your data is kept safe", "Reporting a security issue"]);
+    expect(within(main).getAllByRole("list", { name: "How your data is kept safe" })).toHaveLength(
+      1,
+    );
     expect(within(main).queryAllByRole("heading", { level: 3 })).toHaveLength(0);
     expectPageRules(main, { projectionNotices: 0 });
   });
@@ -50,8 +53,9 @@ describe("SecurityPage (E16 PR 12)", () => {
     expect(text).not.toMatch(/coming soon|bank feed|bank connection/i);
     // Bank connection code exists behind an owner allow-list (bank-connections.access.ts) but no
     // screen offers it, so the page says "currently" rather than promising it never will.
+    // Bank login and payments in one fact (owner feedback, 20 Dec 2026).
     expect(text).toContain(
-      "Flump does not currently connect to your bank, so no bank login is needed.",
+      "Flump does not currently connect to your bank, so no bank login is needed, and it has no feature to make payments or move money.",
     );
     expect(text).toContain(AI_STAGING_SENTENCE);
   });
@@ -64,12 +68,21 @@ describe("SecurityPage (E16 PR 12)", () => {
     );
   });
 
-  it("makes no encryption, data-selling or response-time claims, and states data download, deletion and email rules", () => {
+  it("claims only the protections built today, in plain words, and states data download, deletion and email rules", () => {
     renderPage();
     const bodyText = document.body.textContent ?? "";
+    // Owner feedback, 20 Dec 2026: say how the data is kept safe. Only what the code does today
+    // (see PROTECTION_FACTS): no algorithm or protocol names, no "bank-grade", no blanket claim
+    // that every record is encrypted, no hosting region, nothing held outside the code.
     expect(bodyText).not.toMatch(
-      /encrypt|AES|TLS|HSTS|CSV|delete all your|close your account|never sell|visible only|business day/i,
+      /AES|TLS|HSTS|bank-grade|military|all (your|of your) (data|records) (is|are) encrypted|UK servers|never sell|visible only|business day|CSV|delete all your|close your account/i,
     );
+    const protection = within(screen.getByRole("list", { name: "How your data is kept safe" }));
+    expect(
+      protection.getAllByRole("listitem").map((item) => item.getAttribute("data-fact")),
+    ).toEqual(["sign-in", "stored-data", "ai-labels", "phone", "web", "no-trackers"]);
+    expect(protection.getByText(/handled by WorkOS/)).toBeDefined();
+    expect(protection.getByText(/removes bank names and account numbers/)).toBeDefined();
     expect(bodyText).toContain(
       "You can download a copy of your saved figures from Settings at any time.",
     );
@@ -99,7 +112,7 @@ describe("SecurityPage (E16 PR 12)", () => {
     );
     expect(
       facts.map((li) => li.querySelectorAll("[data-glass-orb]")[0]?.getAttribute("data-orb-tone")),
-    ).toEqual(["sky", "teal", "violet", "sky", "teal", "rose"]);
+    ).toEqual(["sky", "violet", "sky", "teal", "rose"]);
     for (const li of facts) {
       expect(li.querySelectorAll("[data-glass-orb]")).toHaveLength(1);
     }
