@@ -1,5 +1,5 @@
 import { cva } from "../../../styled-system/css";
-import { modalEnterTiming, modalExitTiming, modalOverlayMotion } from "../Dialog/Dialog.styles";
+import { modalEnterTiming, modalExitTiming, modalOverlayMotion } from "../Dialog/modalMotion";
 
 export const sheetOverlayRecipe = cva({
   base: {
