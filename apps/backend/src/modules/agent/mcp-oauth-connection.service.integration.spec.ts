@@ -436,21 +436,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     it("refuses someone not invited without making a connection", async () => {
-      const NOT_THIS_PERSON = "user_someone_else";
-      const saved = process.env.BETA_ALLOWED_USER_IDS;
+      // Invite-only, and only someone else is on the list.
+      vi.stubEnv("BETA_ALLOWED_USER_IDS", "user_someone_else");
       try {
-        process.env.BETA_ALLOWED_USER_IDS = NOT_THIS_PERSON;
         gate = fakeAuthGate();
         expect((await caught(service().resolve(claims()), AuthorizationError)).code).toBe(
           "not_invited",
         );
         expect(await rows()).toEqual([]);
       } finally {
-        if (saved === undefined) {
-          delete process.env.BETA_ALLOWED_USER_IDS;
-        } else {
-          process.env.BETA_ALLOWED_USER_IDS = saved;
-        }
+        vi.unstubAllEnvs();
       }
     });
 
