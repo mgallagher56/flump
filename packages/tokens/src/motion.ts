@@ -122,11 +122,11 @@ export const motionKeyframes = {
   },
   sheetDown: {
     from: { transform: "translateY(0)" },
-    to: { transform: "translateY(8px)" },
+    to: { transform: "translateY(100%)" },
   },
   sheetOutRight: {
     from: { transform: "translateX(0)" },
-    to: { transform: "translateX(24px)" },
+    to: { transform: "translateX(100%)" },
   },
   // A gentle placeholder pulse for skeletons and the navigation bar: run it with `durations.loop`
   // and `animationDirection: alternate` (a 1.6s breath), never a sweep.
