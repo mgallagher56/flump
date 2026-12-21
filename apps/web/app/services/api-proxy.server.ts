@@ -73,6 +73,11 @@ export const API_ALLOW_LIST: ReadonlyArray<ProxyRule> = [
     pattern: "/mcp-tokens/context-pack",
     query: { anonymize: (value) => value === "true" || value === "false" },
   },
+  // Connected apps (settings): AI apps that signed in with Flump. List them, approve a waiting
+  // one, turn proposals on or off (PATCH with If-Match), and disconnect.
+  { methods: ["GET"], pattern: "/mcp-connections" },
+  { methods: ["PATCH", "DELETE"], pattern: `/mcp-connections/${UUID}` },
+  { methods: ["POST"], pattern: `/mcp-connections/${UUID}/approve` },
   // What AI can use (settings): read the choices, and save them with If-Match.
   { methods: ["GET", "PUT"], pattern: "/ai-data-access" },
   // Imports (E17): the review page's preview, commit and revert (the list and the batch load in
