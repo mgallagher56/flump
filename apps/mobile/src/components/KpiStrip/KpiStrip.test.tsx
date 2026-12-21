@@ -274,7 +274,7 @@ describe("KpiStrip", () => {
       true,
     );
     expect(
-      screen.getByLabelText("Going out each month, £1,960, Bills, spending and savings"),
+      screen.getByLabelText("Going out each month, £1,810, Bills and spending"),
     ).toBeOnTheScreen();
     expect(screen.queryByText("£0")).toBeNull();
     // Home's strip words never appear here.

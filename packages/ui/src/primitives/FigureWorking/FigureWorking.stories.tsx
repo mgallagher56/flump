@@ -20,12 +20,14 @@ const budgetLeftOverWorking: FigureWorkingModel = {
   figureLabel: "left over each month",
   parts: [
     { labelKey: "moneyIn", label: "money in", sign: "+", amount: 6560 },
-    { labelKey: "goingOut", label: "going out", sign: "-", amount: 6140 },
+    { labelKey: "goingOut", label: "going out", sign: "-", amount: 5640 },
+    { labelKey: "saved", label: "saved", sign: "-", amount: 500 },
   ],
+  // 6,560 - 5,640 - 500 = 420. Going out is spending only; savings are Saved (owner answer 3B).
   total: 420,
   resultLabel: "left over each month",
   notes: [
-    "Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+    "Money in is your income after tax. Going out is the bills and spending in your budget. Saved is the savings in your budget.",
   ],
 };
 

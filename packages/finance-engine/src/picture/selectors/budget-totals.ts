@@ -69,11 +69,12 @@ function round2(n: number): number {
 /**
  * Going out each month: spending only, bills and debt payments (essentials) and other spending.
  * Savings are their own figure, "Saved", and still count against left over (owner answer 3B,
- * 21 Dec 2026). The one sum of "Going out": the overview card, its working and every share of
- * going out read it.
+ * 21 Dec 2026). It is `outgoings`, summed from the rows and rounded once, so Budget's "Going out"
+ * card, its working and shares, Home's "Spending each month" and the AI pack's going_out are one
+ * figure and never a penny apart.
  */
-export function budgetGoingOut(totals: Pick<BudgetTotals, "essentials" | "discretionary">): number {
-  return round2(totals.essentials + totals.discretionary);
+export function budgetGoingOut(totals: Pick<BudgetTotals, "outgoings">): number {
+  return totals.outgoings;
 }
 
 /**
@@ -105,8 +106,12 @@ const NOT_SET_LINK_MISSING: Record<NonNullable<BudgetEntryItem["linked"]>, Missi
   debt: "linkedAccountMonthly",
 };
 
+/** Left over's note. Its last sentence names Saved, so it shows only while savings are above £0. */
 const BUDGET_SURPLUS_NOTE =
-  "Money in is your income after tax. Going out is the bills and spending in your budget. Saved is the savings in your budget.";
+  "Money in is your income after tax. Going out is the bills and spending in your budget.";
+const BUDGET_SURPLUS_SAVED_NOTE = "Saved is the savings in your budget.";
+/** Going out's note, shown only while savings are above £0: with none there is no Saved figure. */
+const GOING_OUT_SAVED_NOTE = "The savings in your budget are shown on their own, as Saved.";
 
 const withNote = (notes: ReadonlyArray<string>, note: string | null): Array<string> =>
   note ? [...notes, note] : [...notes];
@@ -235,10 +240,7 @@ function budgetWorkings({
   surplus,
   hasIncome,
 }: BudgetWorkingsInput): BudgetWorkings {
-  const goingOutTotal = budgetGoingOut({
-    essentials: roundedEssentials,
-    discretionary: roundedDiscretionary,
-  });
+  const goingOutTotal = budgetGoingOut({ outgoings });
   const incomeParts: Array<FigureWorkingPart> = [];
   let incomeHasJoint = false;
   let incomeConverted = false;
@@ -295,6 +297,10 @@ function budgetWorkings({
   }
 
   const isShort = hasIncome && surplus < 0;
+  const hasSaved = roundedSavings > 0;
+  const surplusNote = hasSaved
+    ? `${BUDGET_SURPLUS_NOTE} ${BUDGET_SURPLUS_SAVED_NOTE}`
+    : BUDGET_SURPLUS_NOTE;
   // Saved is its own line beside going out (owner answer 3B): left over is money in less going
   // out less saved, so it is the figure it always was.
   const savedOut: Array<FigureWorkingPart> =
@@ -310,9 +316,9 @@ function budgetWorkings({
         ];
   // Each part is rounded to the penny on its own, but left over and spending are rounded once
   // from the rows, so the parts can miss by a penny or two: that gap is its own stated part.
-  // Left over and short: money in (1 rounding), going out (essentials and other spending, each
-  // rounded: 2), saved (1) and the total (1) are 5 roundings, so at most 2p (withPenceRounding).
-  const SURPLUS_ROUNDINGS = 5;
+  // Left over and short: money in, going out (summed from the rows, rounded once), saved and the
+  // total are 4 roundings, so at most 2p (withPenceRounding).
+  const SURPLUS_ROUNDINGS = 4;
   const surplusSum = withPenceRounding(
     [
       { labelKey: "moneyIn", label: "money in", sign: "+", amount: roundedIncome },
@@ -331,7 +337,7 @@ function budgetWorkings({
         resultLabel: isShort ? "each month" : "left over each month",
         // A short budget's left over is below £0: "Left over each month −£80", never "Short −£80".
         resultName: "left over each month",
-        notes: withNote([BUDGET_SURPLUS_NOTE, ...assumptionNotes], surplusSum.note),
+        notes: withNote([surplusNote, ...assumptionNotes], surplusSum.note),
       }
     : null;
   const shortfallSum = withPenceRounding(
@@ -350,10 +356,11 @@ function budgetWorkings({
         parts: shortfallSum.parts,
         total: Math.abs(surplus),
         resultLabel: "short each month",
-        notes: withNote([BUDGET_SURPLUS_NOTE, ...assumptionNotes], shortfallSum.note),
+        notes: withNote([surplusNote, ...assumptionNotes], shortfallSum.note),
       }
     : null;
   const outgoingsSum = withPenceRounding(goingOutParts, outgoings);
+  const goingOutNotes = withNote(hasSaved ? [GOING_OUT_SAVED_NOTE] : [], outgoingsSum.note);
   const savedSum = withPenceRounding(savedParts, roundedSavings);
   const incomeSum = withPenceRounding(incomeParts, roundedIncome);
 
@@ -385,10 +392,11 @@ function budgetWorkings({
     goingOut: {
       kind: "sum",
       figureLabel: "going out each month",
-      parts: goingOutParts,
+      // The same parts and rounding as spending: going out is that one figure.
+      parts: outgoingsSum.parts,
       total: goingOutTotal,
       resultLabel: "going out each month",
-      notes: ["The savings in your budget are shown on their own, as Saved."],
+      notes: goingOutNotes.length > 0 ? goingOutNotes : undefined,
     },
     outgoings: {
       kind: "sum",

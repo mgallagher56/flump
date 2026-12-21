@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "./ai-context-pack.js";
+import { buildAskFigurePack } from "./ask/figure-pack.js";
 import {
   breathingRoomFixedReason,
   budgetCategoryEntries,
@@ -309,6 +310,59 @@ describe("the shares and the Going out card read one total", () => {
     // 10%. Shares are of spending only: the energy and loan were 47% and 8% of 1,800.50 before.
     expect(goingOutShare(850.5, budgetGoingOutTotal(result.budget))?.label).toBe("57%");
     expect(goingOutShare(150, budgetGoingOutTotal(result.budget))?.label).toBe("10%");
+  });
+});
+
+describe("selectBudgetOverview saved", () => {
+  it("is the signed savings total, so left over still adds up when savings are below £0", () => {
+    // Money in 3,000; going out: rent 1,000; savings: a 100 withdrawal entered as -100.
+    // Left over: 3,000 - 1,000 - (-100) = 2,100. Saved is -100, not 0, which surfaces never show.
+    const result = page([
+      SALARY,
+      RENT,
+      { id: "draw", category: "savings", name: "Drawdown", amount: -100 },
+    ]);
+    expect(result.overview.saved).toBe(-100);
+    expect(result.overview.goingOut).toBe(1000);
+    expect(result.overview.surplus).toBe(2100);
+  });
+});
+
+describe("going out is one figure everywhere", () => {
+  it("rounds once from the rows, so Budget, Home and the AI pack never differ by a penny", () => {
+    const result = page([
+      SALARY,
+      {
+        id: "gas",
+        category: "bills",
+        name: "Gas",
+        amount: 25.73,
+        frequency: "weekly",
+        isEssential: true,
+      },
+      { id: "food", category: "expenses", name: "Food", amount: 25.73, frequency: "weekly" },
+    ]);
+    // Each row: 25.73 x 52 / 12 = 1,337.96 / 12 = 111.49666..., so 111.50 rounded on its own.
+    // Rounding each and adding gives 111.50 + 111.50 = 223.00. The rows added first:
+    // 2 x 111.49666... = 222.99333..., so 222.99. Going out is 222.99 everywhere.
+    if (result.budget.status !== "known") {
+      throw new Error("expected a known budget");
+    }
+    expect(result.budget.value.essentials).toBe(111.5);
+    expect(result.budget.value.discretionary).toBe(111.5);
+    // Home's "Spending each month" reads `outgoings`.
+    expect(result.budget.value.outgoings).toBe(222.99);
+    // Budget's Going out card and the shares.
+    expect(result.overview.goingOut).toBe(222.99);
+    expect(budgetGoingOutTotal(result.budget)).toBe(222.99);
+    // The AI pack's going_out.
+    const pack = buildAskFigurePack("budget-improve", {
+      picture: { budget: result.budget, budgetRows: [] },
+    });
+    if (pack.status !== "ready") {
+      throw new Error("expected a ready pack");
+    }
+    expect(pack.slots.find((s) => s.id === "going_out")?.value).toBe(222.99);
   });
 });
 

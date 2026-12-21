@@ -398,13 +398,14 @@ describe("all FigureWorking builders beside real engine functions", () => {
       dinRow,
     ]);
     if (isFigureKnown(shortFig)) {
+      // No savings rows, so no Saved figure: the notes do not name it.
       const shortAbs = expectSumMatches(shortFig.value.workings.shortfall, 400);
       expect(shortAbs.text).toBe(
-        "£1,900 going out \u2212 £1,500 money in = £400 short each month. Money in is your income after tax. Going out is the bills and spending in your budget. Saved is the savings in your budget.",
+        "£1,900 going out \u2212 £1,500 money in = £400 short each month. Money in is your income after tax. Going out is the bills and spending in your budget.",
       );
       const shortSigned = expectSumMatches(shortFig.value.workings.surplus, -400);
       expect(shortSigned.text).toBe(
-        "£1,500 money in \u2212 £1,900 going out = \u2212£400 each month. Money in is your income after tax. Going out is the bills and spending in your budget. Saved is the savings in your budget.",
+        "£1,500 money in \u2212 £1,900 going out = \u2212£400 each month. Money in is your income after tax. Going out is the bills and spending in your budget.",
       );
     }
   });
@@ -1322,7 +1323,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
       expect(shortStrip.first.figure).toBe(1000);
       const shortStripFmt = expectSumMatches(shortStrip.first.working, 1000);
       expect(shortStripFmt.text).toBe(
-        "£2,000 going out \u2212 £1,000 money in = £1,000 short each month. Money in is your income after tax. Going out is the bills and spending in your budget. Saved is the savings in your budget.",
+        "£2,000 going out \u2212 £1,000 money in = £1,000 short each month. Money in is your income after tax. Going out is the bills and spending in your budget.",
       );
       expect(formatFigureWorking(defined(shortStrip.first.working)).buttonLabel).toBe(
         "How short each month is worked out",
@@ -1568,11 +1569,11 @@ describe("all FigureWorking builders beside real engine functions", () => {
     expect(figureWorkingMismatch(income)).toBeNull();
   });
 
-  it("left over can miss by 2p: money in and three rounded spending totals are 5 roundings", () => {
-    // Income 10.006 rounds up to 10.01; essentials, other spending and savings of 1.004 each round
-    // down to 1.00. Left over is rounded once from the rows: 10.006 - 3.012 = 6.994, so 6.99.
-    // Going out is the two spending totals, 2.00, and saved its own 1.00 (owner answer 3B).
-    // 10.01 - 2.00 - 1.00 = 7.01, which is 2p over 6.99: the working states 2p of rounding.
+  it("left over can miss by a penny: money in, going out, saved and the total are each rounded", () => {
+    // Income 10.006 rounds up to 10.01. Going out is the two spending rows added, then rounded
+    // once: 1.004 + 1.004 = 2.008, so 2.01 (owner answer 3B). Saved 1.004 rounds down to 1.00.
+    // Left over is rounded once from the rows: 10.006 - 3.012 = 6.994, so 6.99.
+    // 10.01 - 2.01 - 1.00 = 7.00, which is 1p over 6.99: the working states 1p of rounding.
     const bt = selectBudgetTotals([
       budgetRow("Pay", 10.006, { isIncome: true, category: "income" }),
       budgetRow("Rent", 1.004, { isEssential: true, category: "housing" }),
@@ -1584,7 +1585,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
     }
     expect(bt.value.surplus).toBe(6.99);
     expect(expectSumMatches(bt.value.workings.surplus, 6.99).text).toBe(
-      "£10.01 money in \u2212 £2.00 going out \u2212 £1.00 saved \u2212 £0.02 rounding = £6.99 left over each month. Money in is your income after tax. Going out is the bills and spending in your budget. Saved is the savings in your budget. Each amount is rounded to the penny, so £0.02 of rounding makes the parts add up.",
+      "£10.01 money in \u2212 £2.01 going out \u2212 £1.00 saved \u2212 £0.01 rounding = £6.99 left over each month. Money in is your income after tax. Going out is the bills and spending in your budget. Saved is the savings in your budget. Each amount is rounded to the penny, so £0.01 of rounding makes the parts add up.",
     );
   });
 
@@ -1642,13 +1643,17 @@ describe("all FigureWorking builders beside real engine functions", () => {
     }
     // Groceries 65 x 52 / 12 = 281.6667 and coffee 20 x 52 / 12 = 86.6667. Rounded one by one they
     // are 281.67 and 86.67, so essentials 1,231.67 and other spending 86.67 add to 1,318.34; the
-    // engine's spending figure is 1,318.33 (rounded once). Going out 1,318.34, saved 100 (owner
-    // answer 3B). Left over: 2,400 - 1,318.34 - 100 = 981.66 against the engine's 981.67. The
-    // working states the 1p.
+    // spending figure is 1,318.33 (rounded once from the rows: 950 + 281.6667 + 86.6667 =
+    // 1,318.3333). Going out is that same 1,318.33, saved 100 (owner answer 3B). Left over:
+    // 2,400 - 1,318.33 - 100 = 981.67, the engine's own figure, so no rounding part and the
+    // working shows whole pounds: 2,400 - 1,318 - 100 = 982.
     expect(bt.value.surplus).toBe(981.67);
     expect(bt.value.outgoings).toBe(1318.33);
     expect(expectSumMatches(bt.value.workings.surplus, 981.67).text).toBe(
-      "£2,400.00 money in \u2212 £1,318.34 going out \u2212 £100.00 saved + £0.01 rounding = £981.67 left over each month. Money in is your income after tax. Going out is the bills and spending in your budget. Saved is the savings in your budget. Each amount is rounded to the penny, so £0.01 of rounding makes the parts add up.",
+      "£2,400 money in \u2212 £1,318 going out \u2212 £100 saved = £982 left over each month. Money in is your income after tax. Going out is the bills and spending in your budget. Saved is the savings in your budget.",
+    );
+    expect(expectSumMatches(bt.value.workings.goingOut, 1318.33).text).toBe(
+      "£1,231.67 essential bills and debt + £86.67 other spending \u2212 £0.01 rounding = £1,318.33 going out each month. The savings in your budget are shown on their own, as Saved. Each amount is rounded to the penny, so £0.01 of rounding makes the parts add up.",
     );
     expect(expectSumMatches(bt.value.workings.outgoings, 1318.33).text).toBe(
       "£1,231.67 essential bills and debt + £86.67 other spending \u2212 £0.01 rounding = £1,318.33 spending each month. Planned savings in your budget are not counted here. Each amount is rounded to the penny, so £0.01 of rounding makes the parts add up.",

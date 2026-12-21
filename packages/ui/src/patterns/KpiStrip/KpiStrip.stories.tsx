@@ -71,8 +71,8 @@ const TwoUp = () => (
       <KpiCard
         key="out"
         label="Going out each month"
-        subtext="Bills, spending and savings"
-        value={1960}
+        subtext="Bills and spending"
+        value={1810}
         valueFormat={{ fractionDigits: 0 }}
       />,
     ]}

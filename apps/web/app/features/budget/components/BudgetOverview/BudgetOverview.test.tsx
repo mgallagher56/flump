@@ -235,4 +235,22 @@ describe("<BudgetOverview /> with a refused Plan 1 in 2027/28", () => {
     // 3,000 - 1,000 - 500
     expect(container.querySelector('[data-figure="budget.surplus"]')?.textContent).toBe("£1,500");
   });
+
+  it("shows no Saved card when savings are below £0", () => {
+    // A 100 withdrawal entered as a savings row of -100: Saved is shown only above £0.
+    const drawdown = [
+      ...entries.filter((e) => e.category !== "savings"),
+      entry({
+        id: "draw",
+        category: "savings",
+        name: "Drawdown",
+        amount: -100,
+        isEssential: false,
+      }),
+    ];
+    const { container } = customRender(<BudgetOverview entries={drawdown} />);
+    expect(screen.queryByText("Saved")).toBeNull();
+    // 3,000 - 1,000 - 500 - (-100)
+    expect(container.querySelector('[data-figure="budget.surplus"]')?.textContent).toBe("£1,600");
+  });
 });

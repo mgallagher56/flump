@@ -91,7 +91,7 @@ describe("read tools v2: mixed persona golden outputs", () => {
       studentLoanGbp: 0,
       accountCount: 4,
       debtCount: 2,
-      // Left over, as the Dashboard shows it: income 3,200 minus essentials (rent 1,100 plus
+      // Left over, as the Budget page shows it: income 3,200 minus essentials (rent 1,100 plus
       // insurance 240 / 12 = 20, so 1,120) minus eating out (50 x 52 / 12 = 216.67) = 1,863.33.
       // Saved minimums are not taken off again (BU-3).
       monthlyIncomeGbp: 3200,
