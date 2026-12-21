@@ -4,6 +4,7 @@ import {
   HouseholdInvitationToken,
   issuesFromZodError,
   StoredAccountType,
+  UpdateHouseholdIncomeComparisonSharingRequest,
   UpdateHouseholdRetirementSharingRequest,
   UpdateHouseholdRetirementTargetRequest,
   UpdateHouseholdSharedAccountRequest,
@@ -12,6 +13,7 @@ import {
 import type {
   AcceptHouseholdInvitationResponse,
   CreateHouseholdInvitationResponse,
+  HouseholdChildBenefitChargeResponse,
   HouseholdDoneResponse,
   HouseholdInvitationPreviewResponse,
   HouseholdJointSummaryItem,
@@ -20,6 +22,7 @@ import type {
   HouseholdRetirementResponse,
   HouseholdViewAccount,
   HouseholdViewResponse,
+  UpdateHouseholdIncomeComparisonSharingResponse,
   UpdateHouseholdRetirementSharingResponse,
   UpdateHouseholdRetirementTargetResponse,
   UpdateHouseholdSharedAccountResponse,
@@ -29,6 +32,7 @@ import {
   applyAccountShare,
   buildHouseholdPicture,
   combineHouseholdRetirement,
+  compareHouseholdAdjustedNetIncome,
   householdRetirementMemberFromPlan,
   profileFactsFromProfile,
   resolveAccountOwnership,
@@ -54,8 +58,10 @@ import { readName } from "../../security/name-cipher";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
 import { leaveHousehold } from "../privacy/household-leave";
 import { lockUserDataShared } from "../privacy/user-data-lock";
+import { loadIncomeComparisonFacts } from "./household-income-comparison-rows";
 import { computeMemberRetirement } from "./household-retirement-rows";
 import {
+  householdIncomeComparisonSources,
   householdRetirementSources,
   householdVisibleAccounts,
   jointSummarySourceUserIds,
@@ -136,7 +142,9 @@ const MemberRow = z.object({
   household_id: z.string(),
   shares_joint_summary: z.boolean(),
   shares_retirement_estimate: z.boolean(),
+  shares_income_comparison: z.boolean(),
 });
+const IncomeComparisonSharingRow = z.object({ shares_income_comparison: z.boolean() });
 const RetirementSharingRow = z.object({ shares_retirement_estimate: z.boolean() });
 const RetirementTargetRow = z.object({ retirement_target_yearly_gbp: z.string().nullable() });
 const ExpiresRow = z.object({ expires_at: z.date() });
@@ -279,7 +287,8 @@ export class HouseholdService {
       "household.get.member",
       MemberRow,
       await this.dataSource.query(
-        `SELECT "household_id", "shares_joint_summary", "shares_retirement_estimate"
+        `SELECT "household_id", "shares_joint_summary", "shares_retirement_estimate",
+                "shares_income_comparison"
          FROM "household_members" WHERE "user_id" = $1`,
         [userId],
       ),
@@ -311,6 +320,7 @@ export class HouseholdService {
         sharesJointSummary: member.shares_joint_summary === true,
         withName: names[0]?.name ?? null,
         sharesRetirementEstimate: member.shares_retirement_estimate === true,
+        sharesIncomeComparison: member.shares_income_comparison === true,
       };
     }
     const invitation = invitations[0];
@@ -853,5 +863,73 @@ export class HouseholdService {
       throw householdNotFound();
     }
     return { members: result.members, combined: result.combined, target: result.target };
+  }
+
+  /**
+   * Let the household compare the caller's income for the Child Benefit charge, or stop (E34 C6).
+   * Only the caller's own row is written (G2, G6); a `shares` that is not a boolean is a 400, never
+   * a stop. 404 `household_not_found` when the caller is in no household. Nothing is logged or told
+   * to the other member (G4).
+   */
+  async updateIncomeComparisonSharing(
+    userId: string,
+    sharesInput: unknown,
+  ): Promise<UpdateHouseholdIncomeComparisonSharingResponse> {
+    this.assertEnabled();
+    const shares = parseBodyField(
+      UpdateHouseholdIncomeComparisonSharingRequest.shape.shares,
+      sharesInput,
+      "shares",
+    );
+    const rows = await this.dataSource.transaction(async (m) => {
+      await lockUserDataShared(m, userId);
+      return parseRows(
+        "household.income-comparison-sharing",
+        IncomeComparisonSharingRow,
+        await m.query(
+          `UPDATE "household_members" SET "shares_income_comparison" = $2
+           WHERE "user_id" = $1 RETURNING "shares_income_comparison"`,
+          [userId, shares],
+        ),
+      );
+    });
+    const row = rows[0];
+    if (!row) {
+      throw householdNotFound();
+    }
+    return { sharesIncomeComparison: row.shares_income_comparison === true };
+  }
+
+  /**
+   * Whose income is higher, for the Child Benefit charge (E34 C6). Whose incomes may be read is
+   * decided by householdIncomeComparisonSources alone: both members must have switched the
+   * comparison on. Each income is that member's adjusted net income from their own saved profile
+   * (compareHouseholdAdjustedNetIncome), and only "you", "other" or "equal" is returned: never an
+   * amount, a percentage or an income. `higherIncome` is null, in a body the same whichever it is,
+   * when either switch is off or either member has no usable saved salary. One transaction: the
+   * sources hold both member rows while the profiles are read. 404 `household_not_found` when the
+   * caller is in no household.
+   */
+  async childBenefitCharge(
+    userId: string,
+    now: Date = new Date(),
+  ): Promise<HouseholdChildBenefitChargeResponse> {
+    this.assertEnabled();
+    const result = await this.dataSource.transaction(async (m) => {
+      const sources = await householdIncomeComparisonSources(m, userId);
+      if (!sources) {
+        return null;
+      }
+      if (!sources.pair) {
+        return compareHouseholdAdjustedNetIncome(NO_SHARED_PROFILE, NO_SHARED_PROFILE, { now });
+      }
+      const viewer = await loadIncomeComparisonFacts(m, sources.pair.viewerId);
+      const other = await loadIncomeComparisonFacts(m, sources.pair.otherId);
+      return compareHouseholdAdjustedNetIncome(viewer, other, { now });
+    });
+    if (!result) {
+      throw householdNotFound();
+    }
+    return { higherIncome: result.higherIncome, taxYear: result.taxYear };
   }
 }

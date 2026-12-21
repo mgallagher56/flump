@@ -22,6 +22,11 @@ export const SHARE_RETIREMENT_LABEL = "Share my retirement estimate";
 const SHARE_RETIREMENT_HINT =
   "Shows your retirement age while it is ahead, your estimated yearly income after tax and your State Pension. The other person may be able to work out roughly how old you are from your retirement age. Never your accounts or budget.";
 
+export const SHARE_INCOME_COMPARISON_LABEL = "Compare my income for the Child Benefit charge";
+
+const SHARE_INCOME_COMPARISON_HINT =
+  "Flump tells each of you only who has the higher income. The other member can tell whether your income is higher or lower than theirs, and could narrow yours down by changing their own saved salary. No amounts are shown.";
+
 const PENSION_SEPARATE_NOTE =
   "Pensions are always individual. Shared pensions appear side by side in the household view, never merged.";
 
@@ -30,6 +35,8 @@ export interface WhatIShareSectionProps {
   sharesJointSummary: boolean;
   /** The person's own choice for sharing their C6 retirement estimate. Off by default. */
   sharesRetirementEstimate?: boolean;
+  /** The person's own choice for the C6 income comparison (Child Benefit charge). Off by default. */
+  sharesIncomeComparison?: boolean;
   /** The person's own accounts with their C4 share switch state. Null when unreadable. */
   accounts?: ReadonlyArray<HouseholdShareableAccount> | null;
   pending: boolean;
@@ -37,29 +44,35 @@ export interface WhatIShareSectionProps {
   accountPending?: boolean;
   /** True while the retirement sharing switch is being saved. */
   retirementPending?: boolean;
+  /** True while the income comparison switch is being saved. */
+  incomeComparisonPending?: boolean;
   error: string | null;
   onChange: (sharesJointSummary: boolean) => void;
   onAccountShareChange?: (accountId: string, shared: boolean) => void;
   onRetirementShareChange?: (shares: boolean) => void;
+  onIncomeComparisonChange?: (shares: boolean) => void;
 }
 
 /**
  * What I share (E34 C3, C4 and C6): the person's own accounts (each with a share switch, off by
- * default, pensions included), the retirement estimate switch (off by default), and the
- * joint-summary switch. Only the owner can share (G2); stopping sharing takes effect at once with
+ * default, pensions included), the retirement estimate switch and the income comparison switch for
+ * the Child Benefit charge (both off by default), and the joint-summary switch. Only the owner can share (G2); stopping sharing takes effect at once with
  * no notice to the other person (G5).
  */
 export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
   sharesJointSummary,
   sharesRetirementEstimate = false,
+  sharesIncomeComparison = false,
   accounts,
   pending,
   accountPending = false,
   retirementPending = false,
+  incomeComparisonPending = false,
   error,
   onChange,
   onAccountShareChange,
   onRetirementShareChange,
+  onIncomeComparisonChange,
 }) => {
   const hasPension = accounts?.some((a) => a.type === "Pension") ?? false;
 
@@ -129,6 +142,17 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
             id="household-share-retirement-estimate"
             label={SHARE_RETIREMENT_LABEL}
             onChange={(event) => onRetirementShareChange?.(event.currentTarget.checked)}
+          />
+        </div>
+
+        <div className={shareDivider()}>
+          <Switch
+            checked={sharesIncomeComparison}
+            disabled={incomeComparisonPending || !onIncomeComparisonChange}
+            hint={SHARE_INCOME_COMPARISON_HINT}
+            id="household-share-income-comparison"
+            label={SHARE_INCOME_COMPARISON_LABEL}
+            onChange={(event) => onIncomeComparisonChange?.(event.currentTarget.checked)}
           />
         </div>
 

@@ -1,6 +1,10 @@
 import type { EntityManager } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { householdRetirementSources, householdVisibleAccounts } from "./household-visibility";
+import {
+  householdIncomeComparisonSources,
+  householdRetirementSources,
+  householdVisibleAccounts,
+} from "./household-visibility";
 
 const HOUSEHOLD = "11111111-1111-4111-8111-111111111111";
 const VIEWER = "user_viewer";
@@ -206,5 +210,59 @@ describe("householdRetirementSources (E34 C6)", () => {
       targetYearlyGbp: null,
       members: [],
     });
+  });
+});
+
+/** One member row of the income comparison sources query. */
+const member = (user_id: string, shares: boolean) => ({
+  household_id: HOUSEHOLD,
+  user_id,
+  shares_income_comparison: shares,
+});
+
+describe("householdIncomeComparisonSources (E34 C6)", () => {
+  it("null for a viewer in no household", async () => {
+    const { manager } = managerReturning([]);
+    expect(await householdIncomeComparisonSources(manager, VIEWER)).toBeNull();
+  });
+
+  it("the pair only when both members have switched the comparison on", async () => {
+    const { manager, query } = managerReturning([member(VIEWER, true), member(OTHER, true)]);
+    expect(await householdIncomeComparisonSources(manager, VIEWER)).toEqual({
+      householdId: HOUSEHOLD,
+      pair: { viewerId: VIEWER, otherId: OTHER },
+    });
+    // One statement: the viewer's own membership picks the household, and the rows are held.
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(query.mock.calls[0]?.[1]).toEqual([VIEWER]);
+    expect(query.mock.calls[0]?.[0]).toContain(`WHERE v."user_id" = $1`);
+    expect(query.mock.calls[0]?.[0]).toContain("FOR SHARE");
+  });
+
+  it("no pair when either switch is off, whichever it is", async () => {
+    for (const [mine, theirs] of [
+      [true, false],
+      [false, true],
+      [false, false],
+    ] as const) {
+      const { manager } = managerReturning([member(OTHER, theirs), member(VIEWER, mine)]);
+      expect(await householdIncomeComparisonSources(manager, VIEWER), `${mine} ${theirs}`).toEqual({
+        householdId: HOUSEHOLD,
+        pair: null,
+      });
+    }
+  });
+
+  it("no pair for a household of one, even with the switch on", async () => {
+    const { manager } = managerReturning([member(VIEWER, true)]);
+    expect(await householdIncomeComparisonSources(manager, VIEWER)).toEqual({
+      householdId: HOUSEHOLD,
+      pair: null,
+    });
+  });
+
+  it("null when the rows do not include the viewer", async () => {
+    const { manager } = managerReturning([member(OTHER, true)]);
+    expect(await householdIncomeComparisonSources(manager, VIEWER)).toBeNull();
   });
 });

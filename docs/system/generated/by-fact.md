@@ -124,6 +124,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Household net worth over shared accounts](#household-net-worth)                                                                         | figure | accounts    | Not checked                               |
 | [Household net worth over time over shared accounts](#household-net-worth-over-time)                                                     | figure | accounts    | Not checked                               |
 | [Household retirement income over shared estimates](#household-retirement-income)                                                        | figure | retirement  | Not checked                               |
+| [Whose saved income is higher in a household, for the Child Benefit charge](#household-income-comparison)                                | figure | pay         | Not checked                               |
 | [Net worth trend bars (recent months)](#net-worth-trend)                                                                                 | figure | accounts    | Not checked                               |
 | [Pay page (take-home breakdown and pay rise what-if)](#pay-page)                                                                         | figure | pay         | Not checked                               |
 | [Pension page (pots total, going in, contribution what-if, tax trap)](#pension-page)                                                     | figure | pay         | Not checked                               |
@@ -518,6 +519,24 @@ Shown on:
 - Pension: `apps/web/app/containers/pension/PensionContainer.tsx`
 - Retirement plan: `packages/finance-engine/src/retirement.ts`
 - Mobile app Pension: `apps/mobile/src/features/pension/usePensionData.ts` (selectPensionMonthlyGoingIn through the pension page)
+
+### Whose saved income is higher in a household, for the Child Benefit charge
+
+<a id="household-income-comparison"></a>
+
+- Id: `household-income-comparison` (derived figure)
+- Verdict: Not checked. Findings: none. Links: none.
+- Computed by: `compareHouseholdAdjustedNetIncome` in `packages/finance-engine/src/household-income-comparison.ts`
+- Built from: `salary`, `employment-type`, `pension-rates`, `tax-region`, `student-loan-plan`
+- Note: E34 C6: each member's adjusted net income from their own saved profile only (incomeScenarioFromFacts, then the take-home core), never Budget; only you, other or equal is sent, never an amount. Read only when both members switched it on (householdIncomeComparisonSources, apps/backend/src/modules/household/household-visibility.ts); the switch holds no fact about the person's money (user-data-registry.ts, noUserFacts). coupleHicbcLiableIsViewer (uk-hicbc.ts) turns it and the session-only claimant into whether the charge is the viewer's. Not shown to AI connections.
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
+- Backend household Child Benefit income comparison (GET /household/child-benefit-charge): `apps/backend/src/modules/household/household.service.ts` (GET /household/child-benefit-charge, one of three words or null (E34 C6, behind the household switch); no page reads it yet)
 
 ### Pay page (take-home breakdown and pay rise what-if)
 

@@ -321,6 +321,12 @@ surfaces:
       kind: service,
       path: apps/backend/src/modules/household/household.service.ts,
     }
+  - {
+      id: household-child-benefit,
+      name: Backend household Child Benefit income comparison (GET /household/child-benefit-charge),
+      kind: service,
+      path: apps/backend/src/modules/household/household.service.ts,
+    }
 
 links:
   # A. Accounts and balances
@@ -4641,6 +4647,25 @@ figures:
         }
     verdict: not-checked
     note: "E34 C6: each sharing member's own estimate is retirement-income worked out on their own saved rows (computeRetirementPlan, apps/backend/src/modules/household/household-retirement-rows.ts); the household figure adds their after-tax incomes per case, keeps State Pension per person, starts at the later retirement, and is compared with the household target. Whose estimate may be read is decided by householdRetirementSources (apps/backend/src/modules/household/household-visibility.ts); the sharing choice holds no fact about the person's money (user-data-registry.ts, noUserFacts). Not shown to AI connections."
+
+  - id: household-income-comparison
+    name: Whose saved income is higher in a household, for the Child Benefit charge
+    area: pay
+    computed_by:
+      {
+        function: compareHouseholdAdjustedNetIncome,
+        path: packages/finance-engine/src/household-income-comparison.ts,
+      }
+    other_paths: []
+    inputs: [salary, employment-type, pension-rates, tax-region, student-loan-plan]
+    shown_on:
+      - {
+          surface: household-child-benefit,
+          path: apps/backend/src/modules/household/household.service.ts,
+          note: "GET /household/child-benefit-charge, one of three words or null (E34 C6, behind the household switch); no page reads it yet",
+        }
+    verdict: not-checked
+    note: "E34 C6: each member's adjusted net income from their own saved profile only (incomeScenarioFromFacts, then the take-home core), never Budget; only you, other or equal is sent, never an amount. Read only when both members switched it on (householdIncomeComparisonSources, apps/backend/src/modules/household/household-visibility.ts); the switch holds no fact about the person's money (user-data-registry.ts, noUserFacts). coupleHicbcLiableIsViewer (uk-hicbc.ts) turns it and the session-only claimant into whether the charge is the viewer's. Not shown to AI connections."
 
   - id: net-worth-trend
     name: Net worth trend bars (recent months)

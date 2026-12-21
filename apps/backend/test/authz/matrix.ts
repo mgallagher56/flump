@@ -258,6 +258,10 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "POST /household/retirement-sharing": household,
   "POST /household/retirement-target": household,
   "GET /household/retirement": household,
+  // E34 C6: the caller's own income comparison switch, and which of the two incomes is higher
+  // (one of three words) when both members have switched it on.
+  "POST /household/income-comparison-sharing": household,
+  "GET /household/child-benefit-charge": household,
 
   // The picture's rows in one read (profile, accounts, budget, tax): the caller's own only.
   "GET /workspace": workspace,

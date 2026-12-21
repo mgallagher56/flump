@@ -80,3 +80,15 @@ export const explorerBadges = cva({
 export const explorerOutcomeCaption = cva({
   base: { textStyle: "body.sm", color: "text.secondary", margin: "0" },
 });
+
+/** The household's Child Benefit answer under the Child Benefit inputs (E34 C6, signed in only). */
+export const explorerHouseholdNote = cva({
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "2",
+    textStyle: "body.sm",
+    color: "text.secondary",
+    "& p": { margin: "0" },
+  },
+});

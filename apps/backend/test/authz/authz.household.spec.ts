@@ -117,6 +117,17 @@ const ROUTES: Array<RouteCase> = [
     body: { yearlyGbp: 40_000 },
   },
   { key: "GET /household/retirement", method: "get", path: "/household/retirement" },
+  {
+    key: "POST /household/income-comparison-sharing",
+    method: "post",
+    path: "/household/income-comparison-sharing",
+    body: { shares: true },
+  },
+  {
+    key: "GET /household/child-benefit-charge",
+    method: "get",
+    path: "/household/child-benefit-charge",
+  },
 ];
 
 /** Headers that differ per request (ids, timing) and so are not compared. */
@@ -280,6 +291,31 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       );
     return rows;
   };
+  /** A saved salary, employed in England with no pension: adjusted net income is the salary. */
+  const seedSalary = async (userId: string, annualSalary: number) => {
+    const profiles = h.dataSource.getRepository(UserProfile);
+    await profiles.save(
+      profiles.create({
+        userId,
+        annualSalary,
+        employmentType: "employed",
+        taxRegion: "ENGLAND",
+        pensionPercent: 0,
+        isSalarySacrifice: false,
+      }),
+    );
+  };
+  const shareComparison = (token: string, shares: unknown) =>
+    h.call("post", "/household/income-comparison-sharing", token, { shares });
+  const childBenefitCharge = (token: string) =>
+    h.call("get", "/household/child-benefit-charge", token);
+  const comparisonState = async () => {
+    const rows: Array<{ user_id: string; shares_income_comparison: boolean }> =
+      await h.dataSource.query(
+        `SELECT user_id, shares_income_comparison FROM household_members ORDER BY slot`,
+      );
+    return rows;
+  };
   const targets = async () => {
     const rows: Array<{ t: string | null }> = await h.dataSource.query(
       `SELECT retirement_target_yearly_gbp AS t FROM households ORDER BY id`,
@@ -345,6 +381,10 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         status: 404,
       });
       await expect(service.retirement(USER_A)).rejects.toMatchObject({ status: 404 });
+      await expect(service.updateIncomeComparisonSharing(USER_A, true)).rejects.toMatchObject({
+        status: 404,
+      });
+      await expect(service.childBenefitCharge(USER_A)).rejects.toMatchObject({ status: 404 });
       expect(await tables()).toEqual({ households: 0, members: 0, invitations: 1 });
     });
 
@@ -1272,6 +1312,74 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         combined: null,
         target: null,
       });
+    });
+
+    it("GET /household/child-benefit-charge: one of three words only when both have switched it on", async () => {
+      await seedSalary(USER_A, 80_000);
+      await seedSalary(USER_B, 70_000);
+      await joinAandB();
+      const nullBody = (await childBenefitCharge(h.tokens.a)).text;
+      expect(JSON.parse(nullBody)).toMatchObject({ higherIncome: null });
+      // One switch only: the same null body, byte for byte.
+      await shareComparison(h.tokens.a, true);
+      expect((await childBenefitCharge(h.tokens.a)).text).toBe(nullBody);
+      expect((await childBenefitCharge(h.tokens.b)).text).toBe(nullBody);
+      await shareComparison(h.tokens.b, true);
+      // By hand: no pensions, so adjusted net income is the salary; 80,000 > 70,000.
+      const a = await childBenefitCharge(h.tokens.a);
+      const b = await childBenefitCharge(h.tokens.b);
+      expect(a.body.higherIncome).toBe("you");
+      expect(b.body.higherIncome).toBe("other");
+      for (const res of [a, b]) {
+        expect(Object.keys(res.body).sort()).toEqual(["higherIncome", "taxYear"]);
+        expect(res.text).not.toContain("80000");
+        expect(res.text).not.toContain("70000");
+      }
+      // A member with no usable saved salary: the same null body again.
+      await h.dataSource.query(`UPDATE user_profiles SET annual_salary = NULL WHERE user_id = $1`, [
+        USER_B,
+      ]);
+      expect((await childBenefitCharge(h.tokens.a)).text).toBe(nullBody);
+      const outsider = await thirdPerson();
+      const res = await childBenefitCharge(outsider.token);
+      expect(res.status).toBe(404);
+      expect(res.body.code).toBe("household_not_found");
+      ran("GET /household/child-benefit-charge");
+    });
+
+    it("the comparison switch is the caller's own choice only: B cannot change A's (G2, G6)", async () => {
+      await joinAandB();
+      expect((await shareComparison(h.tokens.b, true)).body).toEqual({
+        sharesIncomeComparison: true,
+      });
+      expect(await comparisonState()).toEqual([
+        { user_id: USER_A, shares_income_comparison: false },
+        { user_id: USER_B, shares_income_comparison: true },
+      ]);
+      for (const shares of ["false", 0, null]) {
+        expect((await shareComparison(h.tokens.b, shares)).status, String(shares)).toBe(400);
+      }
+      expect((await getHousehold(h.tokens.b)).household.sharesIncomeComparison).toBe(true);
+      expect((await getHousehold(h.tokens.a)).household.sharesIncomeComparison).toBe(false);
+      const outsider = await thirdPerson();
+      const res = await shareComparison(outsider.token, true);
+      expect(res.status).toBe(404);
+      expect(res.body.code).toBe("household_not_found");
+      ran("POST /household/income-comparison-sharing");
+    });
+
+    it("leaving removes the comparison switch; a new household starts with it off (G5, G8)", async () => {
+      await joinAandB();
+      await shareComparison(h.tokens.a, true);
+      await shareComparison(h.tokens.b, true);
+      expect((await h.call("post", "/household/leave", h.tokens.a, {})).status).toBe(200);
+      expect(await comparisonState()).toEqual([]);
+      expect((await childBenefitCharge(h.tokens.b)).status).toBe(404);
+      await joinAandB();
+      expect(await comparisonState()).toEqual([
+        { user_id: USER_A, shares_income_comparison: false },
+        { user_id: USER_B, shares_income_comparison: false },
+      ]);
     });
 
     it("rate limits: five previews or accepts an hour per person and per address", async () => {

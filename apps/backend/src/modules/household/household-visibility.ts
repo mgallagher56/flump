@@ -268,3 +268,58 @@ export async function householdRetirementSources(
     })),
   };
 }
+
+/** Row shape of the income comparison sources query, as `pg` returns it. */
+const IncomeComparisonMemberRow = z.object({
+  household_id: z.string(),
+  user_id: z.string(),
+  shares_income_comparison: z.boolean(),
+});
+
+/**
+ * Whose saved incomes the Child Benefit comparison may read (E34 C6): the one place that decides
+ * it. Null when the viewer is in no household. Otherwise the household and, only when the
+ * household has two members and BOTH have switched the comparison on, the viewer's and the other
+ * member's ids; `pair` is null in every other case (one member, or either switch off), so the
+ * caller cannot tell which. Nobody outside the viewer's household (G2, G3).
+ *
+ * One statement reads the viewer's membership and every member row of that household, with both
+ * switches, and holds those rows (FOR SHARE) until the caller's transaction ends, so neither
+ * leaving nor switching the comparison off can commit while the incomes are being read.
+ */
+export async function householdIncomeComparisonSources(
+  manager: EntityManager,
+  viewerId: string,
+): Promise<{
+  householdId: string;
+  pair: { viewerId: string; otherId: string } | null;
+} | null> {
+  const rows = parseRows(
+    "household.income-comparison.sources",
+    IncomeComparisonMemberRow,
+    await manager.query(
+      `SELECT m."household_id", m."user_id", m."shares_income_comparison"
+       FROM "household_members" m
+       WHERE m."household_id" = (
+         SELECT v."household_id" FROM "household_members" v WHERE v."user_id" = $1
+       )
+       ORDER BY m."slot"
+       FOR SHARE OF m`,
+      [viewerId],
+    ),
+  );
+  const viewer = rows.find((r) => r.user_id === viewerId);
+  if (!viewer) {
+    return null;
+  }
+  const other = rows.find((r) => r.user_id !== viewerId);
+  const bothShare =
+    rows.length === 2 &&
+    other !== undefined &&
+    viewer.shares_income_comparison === true &&
+    other.shares_income_comparison === true;
+  return {
+    householdId: viewer.household_id,
+    pair: bothShare ? { viewerId, otherId: other.user_id } : null,
+  };
+}

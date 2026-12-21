@@ -29,6 +29,7 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
   const shareFetcher = useFetcher<HouseholdActionData>();
   const accountShareFetcher = useFetcher<HouseholdActionData>();
   const retirementShareFetcher = useFetcher<HouseholdActionData>();
+  const incomeComparisonFetcher = useFetcher<HouseholdActionData>();
   const leaveFetcher = useFetcher<HouseholdActionData>();
   const { household, invitation } = data.state;
 
@@ -56,9 +57,15 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
       typeof retirementSharingPending === "string"
         ? retirementSharingPending === "true"
         : household.sharesRetirementEstimate;
+    const incomeComparisonPending = incomeComparisonFetcher.formData?.get("shares");
+    const sharesIncomeComparison =
+      typeof incomeComparisonPending === "string"
+        ? incomeComparisonPending === "true"
+        : household.sharesIncomeComparison;
     const shareError =
       errorOf(accountShareFetcher.data, accountShareFetcher.state === "idle") ??
       errorOf(retirementShareFetcher.data, retirementShareFetcher.state === "idle") ??
+      errorOf(incomeComparisonFetcher.data, incomeComparisonFetcher.state === "idle") ??
       errorOf(shareFetcher.data, shareFetcher.state === "idle");
     return (
       <div
@@ -84,9 +91,11 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
           accountPending={accountShareFetcher.state !== "idle"}
           accounts={shareableAccounts}
           error={shareError}
+          incomeComparisonPending={incomeComparisonFetcher.state !== "idle"}
           pending={shareFetcher.state !== "idle"}
           retirementPending={retirementShareFetcher.state !== "idle"}
           sharesJointSummary={sharesJointSummary}
+          sharesIncomeComparison={sharesIncomeComparison}
           sharesRetirementEstimate={sharesRetirementEstimate}
           onAccountShareChange={(accountId, shared) =>
             void submit(accountShareFetcher, {
@@ -99,6 +108,12 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
             void submit(shareFetcher, {
               intent: HOUSEHOLD_INTENT.sharing,
               sharesJointSummary: String(next),
+            })
+          }
+          onIncomeComparisonChange={(shares) =>
+            void submit(incomeComparisonFetcher, {
+              intent: HOUSEHOLD_INTENT.incomeComparisonSharing,
+              shares: String(shares),
             })
           }
           onRetirementShareChange={(shares) =>

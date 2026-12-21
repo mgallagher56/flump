@@ -33,6 +33,7 @@ flowchart LR
   s_context_pack["AI context pack"]
   s_export["Data export and erasure"]
   s_reset["Reset financial data"]
+  s_household_child_benefit["Backend household Child Benefit income comparison (GET /household/child-benefit-charge)"]
   f_salary(["Salary (yearly pay before tax)"])
   s_onboarding --> f_salary
   s_profile --> f_salary
@@ -183,6 +184,13 @@ flowchart LR
   g_pension_going_in -.-> s_pension
   g_pension_going_in -.-> s_retirement
   g_pension_going_in -.-> s_mobile_pension
+  g_household_income_comparison{{"Whose saved income is higher in a household, for the Child Benefit charge"}}
+  f_salary ==> g_household_income_comparison
+  f_employment_type ==> g_household_income_comparison
+  f_pension_rates ==> g_household_income_comparison
+  f_tax_region ==> g_household_income_comparison
+  f_student_loan_plan ==> g_household_income_comparison
+  g_household_income_comparison -.-> s_household_child_benefit
   g_pay_page{{"Pay page (take-home breakdown and pay rise what-if)"}}
   f_salary ==> g_pay_page
   f_typed_take_home ==> g_pay_page

@@ -1,4 +1,5 @@
 import type {
+  UpdateHouseholdIncomeComparisonSharingRequest,
   UpdateHouseholdRetirementSharingRequest,
   UpdateHouseholdRetirementTargetRequest,
   UpdateHouseholdSharedAccountRequest,
@@ -30,6 +31,10 @@ const controllerWith = () => {
     })),
     updateRetirementTarget: vi.fn(async (_u: string, yearlyGbp: unknown) => ({ yearlyGbp })),
     retirement: vi.fn(async () => ({ members: [], combined: null, target: null })),
+    updateIncomeComparisonSharing: vi.fn(async (_u: string, shares: unknown) => ({
+      sharesIncomeComparison: shares,
+    })),
+    childBenefitCharge: vi.fn(async () => ({ higherIncome: null, taxYear: "2026/27" })),
   };
   const service: HouseholdService = Object.assign(Object.create(null), mocks);
   return {
@@ -147,5 +152,41 @@ describe("HouseholdController retirement for two (E34 C6)", () => {
     const { controller, service } = controllerWith();
     await controller.retirement(req);
     expect(service.retirement).toHaveBeenCalledWith("user_caller");
+  });
+});
+
+describe("HouseholdController the Child Benefit charge for two (E34 C6)", () => {
+  it("POST /household/income-comparison-sharing answers 200 for the caller, `shares` passed on as sent", async () => {
+    expect(route("updateIncomeComparisonSharing")).toEqual({
+      path: "income-comparison-sharing",
+      method: RequestMethod.POST,
+      code: 200,
+    });
+    const { controller, service } = controllerWith();
+    await expect(controller.updateIncomeComparisonSharing(req, { shares: true })).resolves.toEqual({
+      sharesIncomeComparison: true,
+    });
+    const body: UpdateHouseholdIncomeComparisonSharingRequest = Object.assign(Object.create(null), {
+      shares: "false",
+    });
+    await controller.updateIncomeComparisonSharing(req, body);
+    expect(service.updateIncomeComparisonSharing.mock.calls).toEqual([
+      ["user_caller", true],
+      ["user_caller", "false"],
+    ]);
+  });
+
+  it("GET /household/child-benefit-charge answers 200 for the signed-in caller", async () => {
+    expect(route("childBenefitCharge")).toEqual({
+      path: "child-benefit-charge",
+      method: RequestMethod.GET,
+      code: 200,
+    });
+    const { controller, service } = controllerWith();
+    await expect(controller.childBenefitCharge(req)).resolves.toEqual({
+      higherIncome: null,
+      taxYear: "2026/27",
+    });
+    expect(service.childBenefitCharge).toHaveBeenCalledWith("user_caller");
   });
 });

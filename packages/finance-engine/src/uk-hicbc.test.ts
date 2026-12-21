@@ -7,8 +7,9 @@ import {
   calculateHicbc,
   calculateHicbcPercent,
   childBenefitWeeksInTaxYear,
+  coupleHicbcLiableIsViewer,
 } from "./uk-hicbc.js";
-import type { CouplePerson } from "./uk-hicbc.js";
+import type { CouplePerson, HouseholdHigherIncome } from "./uk-hicbc.js";
 import { getUkTaxYearRules } from "./uk-tax-year.js";
 
 const rules = (y: UkTaxYear) => getUkTaxYearRules(y);
@@ -220,6 +221,70 @@ describe("hicbcCouple vectors (E34 C2, hand-derived)", () => {
       expect(result?.charge[v.input.person as CouplePerson]).toBe(v.expected);
     });
   }
+});
+
+/**
+ * The household comparison gives only which income is higher (E34 C6); `coupleHicbcLiableIsViewer`
+ * turns that and who claims into whether the charge falls on the viewer. It must name the same
+ * partner as `calculateCoupleHicbc` on every couple vector, taking each vector's `person` as the
+ * viewer. Whenever the vector's charge on `person` is above 0, `person` must be the liable one; and
+ * whenever the other partner's charge is above 0, `person` must not be.
+ */
+/** A vector input as a number, or NaN so the comparison fails loudly. */
+const numberInput = (value: number | string | undefined): number =>
+  typeof value === "number" ? value : Number.NaN;
+/** A vector input as a partner, or a failure. */
+const personInput = (value: number | string | undefined): CouplePerson => {
+  if (value === "a" || value === "b") {
+    return value;
+  }
+  throw new Error(`not a partner: ${String(value)}`);
+};
+
+describe("coupleHicbcLiableIsViewer agrees with calculateCoupleHicbc (E34 C6)", () => {
+  const vectors = selectUkWhatIfVectors({ kind: "hicbcCouple" });
+  it("has vectors", () => expect(vectors.length).toBeGreaterThan(0));
+  for (const v of vectors) {
+    it(v.id, () => {
+      const person = personInput(v.input.person);
+      const partner: CouplePerson = person === "a" ? "b" : "a";
+      const children = numberInput(v.input.children);
+      const income = {
+        a: numberInput(v.input.adjustedNetIncomeA),
+        b: numberInput(v.input.adjustedNetIncomeB),
+      };
+      const higher: HouseholdHigherIncome =
+        income[person] > income[partner]
+          ? "you"
+          : income[person] < income[partner]
+            ? "other"
+            : "equal";
+      const claimant = personInput(v.input.claimant);
+      const result = calculateCoupleHicbc(
+        { adjustedNetIncome: income, claimant, children },
+        rules(v.taxYear),
+      );
+      const liableIsViewer = coupleHicbcLiableIsViewer(higher, claimant === person);
+      // The charge the pure rule puts on the viewer, on the viewer's own income alone.
+      const viewerCharge = liableIsViewer ? charge(v.taxYear, income[person], children) : 0;
+      expect(viewerCharge).toBe(v.expected);
+      expect(viewerCharge).toBe(result?.charge[person]);
+    });
+  }
+});
+
+describe("coupleHicbcLiableIsViewer (E34 C6)", () => {
+  it("puts the charge on the higher income, whoever claims", () => {
+    expect(coupleHicbcLiableIsViewer("you", false)).toBe(true);
+    expect(coupleHicbcLiableIsViewer("you", true)).toBe(true);
+    expect(coupleHicbcLiableIsViewer("other", true)).toBe(false);
+    expect(coupleHicbcLiableIsViewer("other", false)).toBe(false);
+  });
+
+  it("puts the charge on the claimant when the incomes are equal", () => {
+    expect(coupleHicbcLiableIsViewer("equal", true)).toBe(true);
+    expect(coupleHicbcLiableIsViewer("equal", false)).toBe(false);
+  });
 });
 
 /**

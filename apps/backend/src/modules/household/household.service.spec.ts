@@ -1,13 +1,20 @@
-import { HouseholdRetirementResponse, HouseholdViewResponse } from "@flump/api-contract";
+import {
+  HouseholdChildBenefitChargeResponse,
+  HouseholdRetirementResponse,
+  HouseholdViewResponse,
+} from "@flump/api-contract";
+import { profileFactsFromProfile } from "@flump/finance-engine";
 import { computeRetirementPlan, retirementArgsFromRows } from "@flump/finance-engine/retirement";
 import type { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { describeException } from "../../contract/api-exception.filter";
 import type { AccountDeletionService } from "../privacy/account-deletion.service";
+import { loadIncomeComparisonFacts } from "./household-income-comparison-rows";
 import { computeMemberRetirement } from "./household-retirement-rows";
 import { HouseholdService } from "./household.service";
 
 vi.mock("./household-retirement-rows", () => ({ computeMemberRetirement: vi.fn() }));
+vi.mock("./household-income-comparison-rows", () => ({ loadIncomeComparisonFacts: vi.fn() }));
 
 const HOUSEHOLD = "11111111-1111-4111-8111-111111111111";
 const ACCOUNT = "22222222-2222-4222-8222-222222222222";
@@ -732,6 +739,203 @@ describe("HouseholdService retirement for two (E34 C6)", () => {
         ["you", 10_000],
         ["other", 8000.5],
       ]);
+    });
+  });
+});
+
+/** An employed member in England with no pension: adjusted net income is the salary. */
+const salaryFacts = (annualSalary: number | null) =>
+  profileFactsFromProfile({
+    annualSalary,
+    employmentType: "employed",
+    taxRegion: "ENGLAND",
+    pensionPercent: 0,
+    isSalarySacrifice: false,
+    studentLoanPlans: [],
+  });
+
+/** The sources query answers with both members and their switches; everything else with none. */
+const members =
+  (mine: boolean | null, theirs: boolean | null): Handler =>
+  (sql) => {
+    if (!sql.includes(`"shares_income_comparison"`) || sql.includes("UPDATE")) {
+      return [];
+    }
+    return [
+      ...(mine === null
+        ? []
+        : [{ household_id: HOUSEHOLD, user_id: VIEWER, shares_income_comparison: mine }]),
+      ...(theirs === null
+        ? []
+        : [{ household_id: HOUSEHOLD, user_id: OTHER, shares_income_comparison: theirs }]),
+    ];
+  };
+
+/** 21 December 2026, inside the 2026/27 tax year. */
+const CB_NOW = new Date("2026-12-21T12:00:00Z");
+
+/** The Child Benefit answer's body as sent, for comparing bodies byte for byte. */
+const chargeBody = async (handler: Handler) =>
+  JSON.stringify(await serviceWith(handler).service.childBenefitCharge(VIEWER, CB_NOW));
+
+/** Each member's saved salary, as their own profile gives it. */
+const salaries = (viewer: number | null, other: number | null) =>
+  vi
+    .mocked(loadIncomeComparisonFacts)
+    .mockImplementation(async (_m, userId) => salaryFacts(userId === VIEWER ? viewer : other));
+
+describe("HouseholdService the Child Benefit charge for two (E34 C6)", () => {
+  const saved = process.env.HOUSEHOLD_ENABLED;
+  beforeEach(() => {
+    process.env.HOUSEHOLD_ENABLED = "true";
+    vi.mocked(loadIncomeComparisonFacts).mockReset();
+  });
+  afterEach(() => {
+    if (saved === undefined) {
+      delete process.env.HOUSEHOLD_ENABLED;
+    } else {
+      process.env.HOUSEHOLD_ENABLED = saved;
+    }
+  });
+
+  describe("updateIncomeComparisonSharing", () => {
+    it("with the switch off, refuses before any query", async () => {
+      delete process.env.HOUSEHOLD_ENABLED;
+      const { service, query } = serviceWith(() => []);
+      const error = await caught(service.updateIncomeComparisonSharing(VIEWER, true));
+      expect(describeException(error)).toMatchObject({ status: 404, code: "not_found" });
+      expect(query).not.toHaveBeenCalled();
+    });
+
+    it("writes only the caller's own row, under the user-data lock", async () => {
+      const { service, query } = serviceWith((sql) =>
+        sql.includes("UPDATE") ? [{ shares_income_comparison: true }] : [],
+      );
+      await expect(service.updateIncomeComparisonSharing(VIEWER, true)).resolves.toEqual({
+        sharesIncomeComparison: true,
+      });
+      const sqls = sqlOf(query);
+      expect(sqls[0]).toContain("pg_advisory_xact_lock_shared");
+      expect(sqls[1]).toContain(`SET "shares_income_comparison" = $2`);
+      expect(sqls[1]).toContain(`WHERE "user_id" = $1`);
+      expect(query.mock.calls[1]?.[1]).toEqual([VIEWER, true]);
+    });
+
+    it("a `shares` that is not a boolean is a 400 before any query, never a stop", async () => {
+      for (const shares of ["false", undefined, null, 0]) {
+        const { service, query } = serviceWith(() => []);
+        const error = await caught(service.updateIncomeComparisonSharing(VIEWER, shares));
+        expect(describeException(error)).toMatchObject({ status: 400, code: "validation_failed" });
+        expect(query).not.toHaveBeenCalled();
+      }
+    });
+
+    it("in no household (or after leaving): 404 household_not_found", async () => {
+      const { service } = serviceWith(() => []);
+      const error = await caught(service.updateIncomeComparisonSharing(VIEWER, false));
+      expect(describeException(error)).toMatchObject({ status: 404, code: "household_not_found" });
+    });
+  });
+
+  describe("get", () => {
+    it("reports the caller's own comparison switch", async () => {
+      const { service } = serviceWith((sql) =>
+        sql.includes(`"shares_income_comparison"`) && sql.includes(`FROM "household_members"`)
+          ? [
+              {
+                household_id: HOUSEHOLD,
+                shares_joint_summary: false,
+                shares_retirement_estimate: false,
+                shares_income_comparison: true,
+              },
+            ]
+          : [],
+      );
+      const body = await service.get(VIEWER);
+      expect(body.household?.sharesIncomeComparison).toBe(true);
+    });
+  });
+
+  describe("childBenefitCharge", () => {
+    it("with the switch off, refuses before any query", async () => {
+      delete process.env.HOUSEHOLD_ENABLED;
+      const { service, query } = serviceWith(members(true, true));
+      const error = await caught(service.childBenefitCharge(VIEWER, CB_NOW));
+      expect(describeException(error)).toMatchObject({ status: 404, code: "not_found" });
+      expect(query).not.toHaveBeenCalled();
+    });
+
+    it("in no household: 404 household_not_found, and no one's profile is read", async () => {
+      const { service } = serviceWith(() => []);
+      const error = await caught(service.childBenefitCharge(VIEWER, CB_NOW));
+      expect(describeException(error)).toMatchObject({ status: 404, code: "household_not_found" });
+      expect(loadIncomeComparisonFacts).not.toHaveBeenCalled();
+    });
+
+    it("both switched on: one of three words from the saved salaries, and nothing else", async () => {
+      // No pensions: adjusted net income is the salary. 80,000 > 70,000.
+      for (const [mine, theirs, expected] of [
+        [80_000, 70_000, "you"],
+        [70_000, 80_000, "other"],
+        [70_000, 70_000, "equal"],
+      ] as const) {
+        salaries(mine, theirs);
+        const { service, dataSource } = serviceWith(members(true, true));
+        const body = await service.childBenefitCharge(VIEWER, CB_NOW);
+        expect(body).toEqual({ higherIncome: expected, taxYear: "2026/27" });
+        expect(HouseholdChildBenefitChargeResponse.parse(body)).toEqual(body);
+        // Each member's own profile, read in the transaction that holds both rows.
+        expect(vi.mocked(loadIncomeComparisonFacts).mock.calls).toEqual([
+          [dataSource.manager, VIEWER],
+          [dataSource.manager, OTHER],
+        ]);
+        vi.mocked(loadIncomeComparisonFacts).mockClear();
+      }
+    });
+
+    it("one switch only: null, and neither profile is read", async () => {
+      for (const [mine, theirs] of [
+        [true, false],
+        [false, true],
+        [false, false],
+      ] as const) {
+        salaries(80_000, 70_000);
+        const { service } = serviceWith(members(mine, theirs));
+        expect(await service.childBenefitCharge(VIEWER, CB_NOW)).toEqual({
+          higherIncome: null,
+          taxYear: "2026/27",
+        });
+        expect(loadIncomeComparisonFacts).not.toHaveBeenCalled();
+      }
+    });
+
+    it("a member with no usable saved salary: null", async () => {
+      for (const [mine, theirs] of [
+        [null, 70_000],
+        [80_000, null],
+        [0, 70_000],
+      ] as const) {
+        salaries(mine, theirs);
+        const { service } = serviceWith(members(true, true));
+        expect(await service.childBenefitCharge(VIEWER, CB_NOW)).toEqual({
+          higherIncome: null,
+          taxYear: "2026/27",
+        });
+      }
+    });
+
+    it("every null body is byte-identical, so it does not say which reason applies", async () => {
+      salaries(null, 70_000);
+      const noSalary = await chargeBody(members(true, true));
+      salaries(80_000, 70_000);
+      const bodies = [
+        noSalary,
+        await chargeBody(members(true, false)),
+        await chargeBody(members(false, true)),
+        // A household of one (the other member has left), with the caller's switch on.
+        await chargeBody(members(true, null)),
+      ];
+      expect(new Set(bodies)).toEqual(new Set(['{"higherIncome":null,"taxYear":"2026/27"}']));
     });
   });
 });

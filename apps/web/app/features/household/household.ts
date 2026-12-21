@@ -66,6 +66,7 @@ export const HOUSEHOLD_INTENT = {
   shareAccount: "household-share-account",
   retirementSharing: "household-retirement-sharing",
   retirementTarget: "household-retirement-target",
+  incomeComparisonSharing: "household-income-comparison-sharing",
   leave: "household-leave",
 } as const;
 export type HouseholdIntent = (typeof HOUSEHOLD_INTENT)[keyof typeof HOUSEHOLD_INTENT];
@@ -80,6 +81,7 @@ export type HouseholdActionData =
   | { intent: typeof HOUSEHOLD_INTENT.shareAccount; accountId: string; shared: boolean }
   | { intent: typeof HOUSEHOLD_INTENT.retirementSharing; sharesRetirementEstimate: boolean }
   | { intent: typeof HOUSEHOLD_INTENT.retirementTarget; yearlyGbp: number | null }
+  | { intent: typeof HOUSEHOLD_INTENT.incomeComparisonSharing; sharesIncomeComparison: boolean }
   | { success: false; error: string };
 
 /** One message for every unusable link (expired, used, cancelled, unknown, your own): 410. */

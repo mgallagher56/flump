@@ -64,6 +64,7 @@ import {
   AcceptHouseholdInvitationResponse,
   CreateHouseholdInvitationRequest,
   CreateHouseholdInvitationResponse,
+  HouseholdChildBenefitChargeResponse,
   HouseholdDoneResponse,
   HouseholdInvitationPreviewResponse,
   HouseholdInvitationTokenRequest,
@@ -72,6 +73,8 @@ import {
   HouseholdRetirementResponse,
   LeaveHouseholdRequest,
   HouseholdViewResponse,
+  UpdateHouseholdIncomeComparisonSharingRequest,
+  UpdateHouseholdIncomeComparisonSharingResponse,
   UpdateHouseholdRetirementSharingRequest,
   UpdateHouseholdRetirementSharingResponse,
   UpdateHouseholdRetirementTargetRequest,
@@ -1804,6 +1807,31 @@ export const routes = {
       feature: "household",
       group: "household",
       response: HouseholdRetirementResponse,
+    }),
+    /**
+     * Let the household compare the caller's income for the Child Benefit charge, or stop (E34
+     * C6). Changing what you share carries no flag, like the other sharing switches.
+     */
+    updateIncomeComparisonSharing: defineRoute({
+      id: "household.updateIncomeComparisonSharing",
+      method: "POST",
+      path: "household/income-comparison-sharing",
+      auth: "user",
+      ownership: "user",
+      body: UpdateHouseholdIncomeComparisonSharingRequest,
+      group: "household",
+      response: UpdateHouseholdIncomeComparisonSharingResponse,
+    }),
+    /** Whose income is higher, for the Child Benefit charge: one of three words or null (E34 C6). */
+    childBenefitCharge: defineRoute({
+      id: "household.childBenefitCharge",
+      method: "GET",
+      path: "household/child-benefit-charge",
+      auth: "user",
+      ownership: "user",
+      feature: "household",
+      group: "household",
+      response: HouseholdChildBenefitChargeResponse,
     }),
   },
   workspace: {

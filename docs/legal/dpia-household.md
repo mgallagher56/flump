@@ -305,6 +305,22 @@ The combined block carries the two incomes added together per case and a flag th
 
 **Risks for the owner to weigh.** The target could be used to pressure a partner about money in later life (risk H17 applies). An estimate shared under coercion shows the other person a figure built from income and pension details (H14, H17). Stopping sharing and leaving are at once and silent (G5). No new risk ID is added; the solicitor question, if any, is whether a target either member can edit needs any wording in the privacy notice.
 
+## 12B. Addendum: C6 income comparison for the Child Benefit charge (unsigned)
+
+> **Unsigned AI draft, 21 December 2026, written by Claude (an AI model) from the C6 backend code behind the off switch.** Not reviewed by the owner, a solicitor or the specialist charity. The sign-off table in section 12 does not cover this addendum until the owner signs it.
+
+**What is newly stored.** `household_members.shares_income_comparison` (off by default) records whether a person lets their household compare their income for the High Income Child Benefit Charge. It goes with the member row when the household closes, on leaving or erasure, so a later household starts with it off. Nothing else is stored: not the answer, the children or who claims Child Benefit. Children and the claimant stay in the person's own browser session (DECISIONS E25 D4).
+
+**What the other member learns.** Only when both members have switched the comparison on, and only one of three answers from their own side: their income is higher ("you"), the other member's is ("other"), or the two are equal ("equal"). Each income is that member's adjusted net income worked out from their own saved profile (salary, pension and region), never from Budget. No amount, percentage, salary or income leaves. When either switch is off, or either member has no usable saved salary, the answer is empty, and the empty answer is the same whichever of those it is.
+
+**The other member can narrow an income down.** This is not hidden. One answer says whether the other member's income is above or below your own. A member can change their own saved salary again and again and watch the answer flip, and so narrow the other member's income down to a small range, a search by halves. The switch says so before a person turns it on. No limit on how often the answer can be read or how often a salary can be changed is built; whether a 30-day damper on the comparison is wanted is an open question for the owner.
+
+**The answer can change without notice (G4).** When the other member edits their own saved salary, the answer can flip from one visit to the next. Flump tells neither member that the other changed anything, and nothing records who changed what.
+
+**Rights.** Each person's export notes their own comparison choice. AI connections read none of it (G9): the route is not in the AI tools, and nothing about the comparison is in the context pack.
+
+**Risks for the owner to weigh.** Under coercion, a partner could pressure the other to switch the comparison on and then use the search by halves above to learn their income (H14, H17). Stopping and leaving are at once and silent (G5). No new risk ID is added. Item 14 of [legal-pages-review.md](legal-pages-review.md) (whether one neutral line on the Child Benefit charge for two incomes is within the advice boundary) is still open.
+
 ## 13. Sources read on 25 November 2026
 
 - legislation.gov.uk, latest revised text: UK GDPR Articles 2, 15, 17, 20, 26 and 35; Data Protection Act 2018, Schedule 2, paragraph 16.

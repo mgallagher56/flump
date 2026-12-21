@@ -171,3 +171,26 @@ export function calculateCoupleHicbc(
     netChildBenefit: result.netChildBenefit,
   };
 }
+
+/**
+ * Whose adjusted net income is higher in a couple, from one partner's side (the viewer's): theirs
+ * ("you"), their partner's ("other"), or neither ("equal"). The household comparison
+ * (`compareHouseholdAdjustedNetIncome`) gives only this, never an income.
+ */
+export type HouseholdHigherIncome = "you" | "other" | "equal";
+
+/**
+ * Whether the Child Benefit charge falls on the viewer, from which income is higher and whether the
+ * viewer is the one who claims. The same rule as `calculateCoupleHicbc` (ITEPA 2003 s.681B): the
+ * partner whose income exceeds the other's is liable, whoever claims, and on equal incomes the
+ * claimant is. uk-hicbc.test.ts checks the two agree on every `hicbcCouple` vector.
+ */
+export function coupleHicbcLiableIsViewer(
+  higherIncome: HouseholdHigherIncome,
+  viewerIsClaimant: boolean,
+): boolean {
+  if (higherIncome === "equal") {
+    return viewerIsClaimant;
+  }
+  return higherIncome === "you";
+}
