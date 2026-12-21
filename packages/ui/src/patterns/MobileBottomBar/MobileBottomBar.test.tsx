@@ -1,4 +1,3 @@
-import { materialGradients, stampShadows } from "@flump/tokens";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { domAs } from "../../testing";
@@ -27,25 +26,22 @@ describe("MobileBottomBar", () => {
     expect(screen.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBeNull();
   });
 
-  it("sets each item's icon in a decorative 32px stamp, the current page's as the seal", () => {
+  it("sets each item's icon plain in a decorative 56 by 30px wrapper, with no stamp (4B)", () => {
     render(<MobileBottomBar activeKey="accounts" items={sampleNavItems} />);
-    const stamps = screen
+    const icons = screen
       .getAllByRole("link")
       .map((link) => domAs(link.querySelector("[data-nav-icon]"), HTMLElement));
-    expect(stamps).toHaveLength(5);
-    for (const stamp of stamps) {
-      expect(stamp.getAttribute("aria-hidden")).toBe("true");
-      expect(stamp.className).toContain("w_32px");
-      expect(stamp.className).toContain("h_32px");
-      expect(stamp.querySelector("svg")).not.toBeNull();
+    expect(icons).toHaveLength(5);
+    for (const icon of icons) {
+      expect(icon.getAttribute("aria-hidden")).toBe("true");
+      expect(icon.className).toContain("w_14");
+      expect(icon.className).toContain("h_30px");
+      expect(icon.className).toContain("bg_none");
+      expect(icon.className).toContain("bx-sh_none");
+      expect(icon.className).not.toContain("stampSeal");
+      expect(icon.className).toContain("[&_svg]:w_22px");
+      expect(icon.querySelector("svg")).not.toBeNull();
     }
-    expect(stamps.map((s) => s.getAttribute("data-seal"))).toEqual([
-      null,
-      "current",
-      null,
-      null,
-      null,
-    ]);
   });
 
   it("keeps the labels as they were, and gives no stamp to an item without an icon", () => {
@@ -61,17 +57,16 @@ describe("MobileBottomBar", () => {
     expect(screen.getByRole("link", { name: "More" }).querySelector("[data-nav-icon]")).toBeNull();
   });
 
-  it("raises the current page's pill (spec 2.11) and keeps the 48px item height", () => {
+  it("puts the current page's pill behind the icon only, and keeps a 56px item (4B)", () => {
     render(<MobileBottomBar activeKey="home" items={sampleNavItems} />);
     const cls = screen.getByRole("link", { name: "Home" }).className;
-    expect(cls).toContain("min-h_12");
-    expect(cls).toContain('[&[aria-current="page"]]:bg-c_primary.subtle');
-    expect(cls).toContain('[&[aria-current="page"]]:bx-sh_bottomBarPill');
-    expect(cls).toContain("token(gradients.bottomBarPill)");
-    expect(stampShadows.bottomBarPill.value.base).toContain("{colors.material.stamp.edge}");
-    expect(materialGradients.bottomBarPill.value.base).toContain(
-      "{colors.material.stamp.edge} 45%",
-    );
+    expect(cls).toContain("min-h_14");
+    expect(cls).toContain("gap_1");
+    // The label turns primary, but the fill sits on the icon's wrapper, not on the whole item.
+    expect(cls).toContain('[&[aria-current="page"]]:c_primary');
+    expect(cls).not.toContain('[&[aria-current="page"]]:bg-c_primary.subtle');
+    expect(cls).toContain('[&[aria-current="page"]_>_[data-nav-icon]]:bg-c_primary.subtle');
+    expect(cls).not.toContain("bottomBarPill");
   });
 
   it("ignores items beyond five slots", () => {

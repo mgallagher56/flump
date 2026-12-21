@@ -59,10 +59,6 @@ export const materialGradients = {
   buttonPrimary: both(litFace("12%", "180deg", "transparent 60%")),
   /** The current page's nav pill in the top bar: off-white at 36% in light, 4.5% in Midnight. */
   navPill: { value: { base: litFace("36%"), _dark: litFace("4.5%") } },
-  /** The current page's pill in the bottom bar: the stamp's lit rim at 45%. */
-  bottomBarPill: both(
-    "linear-gradient(180deg, color-mix(in srgb, {colors.material.stamp.edge} 45%, transparent), transparent)",
-  ),
   /** The current tab: off-white at 32% in light, 4% in Midnight. */
   tabCurrent: { value: { base: litFace("32%"), _dark: litFace("4%") } },
   /**
@@ -107,13 +103,6 @@ export const stampShadows = {
       base: "inset 0 1px 0 0 {colors.material.stamp.glint}, inset 0 -1px 2px 0 {colors.material.stamp.shade}, 0 1px 1px 0 {colors.material.stamp.shade}",
       _dark:
         "inset 0 1px 0 0 {colors.material.stamp.glint}, inset 0 -1px 2px 0 {colors.material.stamp.shade}, 0 1px 1px 0 {colors.material.stamp.shade}",
-    },
-  },
-  /** The current page's pill in the bottom bar: the lit rim, a faint primary edge, a soft drop. */
-  bottomBarPill: {
-    value: {
-      base: `inset 0 1px 0 0 {colors.material.stamp.edge}, inset 0 0 0 1px color-mix(in oklab, {colors.primary} 18%, transparent), 0 2px 6px -2px {colors.material.stamp.shade}`,
-      _dark: `inset 0 1px 0 0 {colors.material.stamp.edge}, inset 0 0 0 1px color-mix(in oklab, {colors.primary} 18%, transparent), 0 2px 6px -2px color-mix(in srgb, {colors.material.stamp.shade} 45%, transparent)`,
     },
   },
   /** Deepened card shadow while pointer-lit or keyboard-focused on Home cards (A14, W2). */

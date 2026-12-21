@@ -40,14 +40,9 @@ export const MobileBottomBar: FC<MobileBottomBarProps> = ({
               mobileBottomBarLink(),
               <>
                 {item.icon ? (
-                  // The full stamp in the item's ink (currentColor); the current page's is the
-                  // seal in primary ink (spec 2.12). Decorative: the label names the item.
-                  <span
-                    aria-hidden="true"
-                    className={mobileBottomBarIcon()}
-                    data-nav-icon=""
-                    data-seal={current ? "current" : undefined}
-                  >
+                  // A plain glyph in the item's ink (currentColor); on the current page this
+                  // wrapper is the pill behind the icon. Decorative: the label names the item.
+                  <span aria-hidden="true" className={mobileBottomBarIcon()} data-nav-icon="">
                     {item.icon}
                   </span>
                 ) : null}
