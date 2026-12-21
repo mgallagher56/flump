@@ -422,6 +422,7 @@ describe("AccountIntakeService (Deep Module)", () => {
         // A stored row holds the fields its type does not take as null.
         termMonths: null,
         fixedRateEndDate: null,
+        ratePeriods: null,
         repaymentType: null,
         linkedAccountId: null,
         ownership: "sole",
@@ -1190,6 +1191,52 @@ describe("system audit slice 4: a mortgage linked to its property", () => {
     await svc.updateAccount("userA", MORT, { type: "Loan" });
     expect((await row(MORT)).linkedAccountId).toBeNull();
     expect((await row(MORT)).repaymentType).toBeNull();
+  });
+
+  describe("rate periods (owner, 20 Dec 2026: mortgage rate start and end dates)", () => {
+    const later = { startDate: "2026-10-01", endDate: "2028-09-30", ratePct: 4.49 };
+    const earlier = { startDate: "2024-05-01", endDate: "2026-09-30", ratePct: 2.19 };
+
+    it("stores a mortgage's periods earliest first, returns them, and leaves them on other edits", async () => {
+      const { svc, row } = setup([mortgage()]);
+      const saved = await svc.updateAccount("userA", MORT, { ratePeriods: [later, earlier] });
+      expect(saved.ratePeriods).toEqual([earlier, later]);
+      expect((await row(MORT)).ratePeriods).toEqual([earlier, later]);
+      await svc.updateAccount("userA", MORT, { interestRate: 5 });
+      expect((await row(MORT)).ratePeriods).toEqual([earlier, later]);
+    });
+
+    it("clears them with an empty list or null, stored as null", async () => {
+      for (const clear of [[], null]) {
+        const { svc, row } = setup([mortgage({ ratePeriods: [earlier] })]);
+        await svc.updateAccount("userA", MORT, { ratePeriods: clear });
+        expect((await row(MORT)).ratePeriods).toBeNull();
+      }
+    });
+
+    it("refuses periods that share a day, run backwards or hold an impossible date", async () => {
+      const { svc, row } = setup([mortgage()]);
+      for (const ratePeriods of [
+        [earlier, { ...later, startDate: "2026-09-30" }],
+        [{ ...earlier, startDate: "2026-10-01" }],
+        [{ ...earlier, endDate: "2026-02-30" }],
+        [{ ...earlier, ratePct: 101 }],
+      ]) {
+        await expect(svc.updateAccount("userA", MORT, { ratePeriods })).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
+      }
+      expect((await row(MORT)).ratePeriods ?? null).toBeNull();
+    });
+
+    it("refuses periods on any account but a mortgage, and clears them when a mortgage is retyped", async () => {
+      const { svc, row } = setup([home(), mortgage({ ratePeriods: [earlier] })]);
+      await expect(
+        svc.updateAccount("userA", HOME, { ratePeriods: [earlier] }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await svc.updateAccount("userA", MORT, { type: "Loan" });
+      expect((await row(MORT)).ratePeriods).toBeNull();
+    });
   });
 
   it("unlinks the mortgage when its property becomes another type", async () => {

@@ -573,6 +573,8 @@
 | `mortgage-property-link`          | `web.account-detail.edit-account-dialog`                          | web/account-detail                   | `/app/accounts/:account`       |
 | `mortgage-property-link`          | `web.mortgage.hero-and-kpis`                                      | web/mortgage                         | `/app/mortgage`                |
 | `mortgage-property-link`          | `web.mortgage.recorded-history`                                   | web/mortgage                         | `/app/mortgage`                |
+| `mortgage-rate-periods`           | `web.self-assessment-source.calculated-figures`                   | web/self-assessment-source           | `/app/self-assessment/:source` |
+| `mortgage-rate-periods`           | `web.self-assessment.calculated-figures`                          | web/self-assessment                  | `/app/self-assessment`         |
 | `mortgage-term-and-fix-end`       | `mobile.mobile-account-add.add-account-form`                      | mobile/mobile-account-add            | `/accounts/new`                |
 | `mortgage-term-and-fix-end`       | `mobile.mobile-account-edit.edit-account-form`                    | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
 | `mortgage-term-and-fix-end`       | `mobile.mobile-more-page.mortgage-cost-details`                   | mobile/mobile-more-page              | `/page/:key`                   |

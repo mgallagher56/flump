@@ -391,6 +391,19 @@ const cases: Array<Case> = [
   {
     route: "tax",
     action: taxAction,
+    intent: "update-rate-periods",
+    // A buy-to-let mortgage's rate dates: the whole list, as the dialog sent it.
+    fields: {
+      accountId: "m1",
+      ratePeriods: JSON.stringify([{ startDate: "2026-04-06", endDate: "2026-09-30", ratePct: 2 }]),
+    },
+    method: "PATCH",
+    path: "/accounts/m1",
+    body: { ratePeriods: [{ startDate: "2026-04-06", endDate: "2026-09-30", ratePct: 2 }] },
+  },
+  {
+    route: "tax",
+    action: taxAction,
     intent: "update-transaction",
     // An empty link clears it: null, never the empty text.
     fields: { id: "t1", name: "Rent", amount: "10", accountId: "" },

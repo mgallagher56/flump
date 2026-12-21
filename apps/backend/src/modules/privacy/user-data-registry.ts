@@ -362,6 +362,8 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         // System audit slice 4, after the existing columns as above.
         "linkedAccountId",
         "repaymentType",
+        // Mortgage rate periods (AddMortgageRatePeriods1797983000000), after the existing columns.
+        "ratePeriods",
       ],
       excluded: { userId: USER_ID_IN_ENVELOPE },
       orderBy: ["id"],
@@ -387,6 +389,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         sharePercent: "ownership-share",
         linkedAccountId: "mortgage-property-link",
         repaymentType: "repayment-type",
+        ratePeriods: "mortgage-rate-periods",
       },
       notFacts: {
         id: ROW_ID,

@@ -82,6 +82,7 @@ sections:
     facts_read:
       - account-balance
       - account-rate
+      - mortgage-rate-periods
 
   - id: records-drawer
     component: apps/web/app/features/tax/components/TaxRecordsTable/TaxRecordsTable.tsx

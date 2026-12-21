@@ -1990,6 +1990,31 @@ facts:
     links: [L17]
     verdict: holds
 
+  - id: mortgage-rate-periods
+    name: Mortgage rates between dates
+    area: home
+    source_of_truth:
+      {
+        ref: accounts.rate_periods,
+        path: apps/backend/src/entities/account.entity.ts,
+        note: "jsonb list of {startDate, endDate, ratePct}, both days included, no two sharing a day; null when none are set. A day no period covers takes accounts.interest_rate",
+      }
+    writers:
+      - {
+          surface: self-assessment,
+          path: apps/web/app/features/tax/components/RatePeriodsDialog/RatePeriodsDialog.tsx,
+          note: "Set rate dates on a buy-to-let mortgage's interest estimate; also from each income source's page",
+        }
+    readers:
+      - {
+          surface: self-assessment,
+          path: packages/finance-engine/src/calculated-tax-figures.ts,
+          note: "calculatedMortgageInterest prorates each month's rate by days",
+        }
+    links: []
+    verdict: holds
+    note: "Owner, 20 Dec 2026 (web app feedback A13): mortgage rate start and end dates, so the let property interest estimate follows a rate change during the year. Web only for now; the phone app has no calculated interest figures."
+
   - id: buy-to-let-mortgage
     name: Buy-to-let mortgage balance, rate and type
     area: home

@@ -28,6 +28,7 @@ import { CalculatedFigures } from "~/features/tax/components/CalculatedFigures/C
 import { TaxEstimateNotice } from "~/features/tax/components/TaxEstimateNotice/TaxEstimateNotice";
 import { TaxRecordsTable } from "~/features/tax/components/TaxRecordsTable/TaxRecordsTable";
 import { TaxYearBar } from "~/features/tax/components/TaxYearBar/TaxYearBar";
+import { useRatePeriodsEditor } from "~/features/tax/hooks/useRatePeriodsEditor";
 import { useTaxRecordEditor } from "~/features/tax/hooks/useTaxRecordEditor";
 import { calculatedInterestOffers } from "~/features/tax/linkedAccounts";
 import type { TaxAccount } from "~/features/tax/linkedAccounts";
@@ -98,6 +99,7 @@ const TaxSourceContainer: FC = () => {
   const selectYear = (year: string) =>
     setSearchParams({ year: taxYearToParam(year) }, { replace: true, preventScrollReset: true });
 
+  const rateDates = useRatePeriodsEditor();
   const editor = useTaxRecordEditor({ records, taxYear, accounts: taxAccounts });
 
   // One share for every rental record in the year, when they share one, for the comparison's note.
@@ -239,6 +241,7 @@ const TaxSourceContainer: FC = () => {
         pending={editor.saving}
         taxYear={taxYear}
         onAdd={editor.addCalculated}
+        onEditRateDates={rateDates.open}
       />
 
       <PageSection
@@ -280,6 +283,7 @@ const TaxSourceContainer: FC = () => {
       </PageSection>
 
       {editor.dialogs}
+      {rateDates.dialog}
     </PageBody>
   );
 };

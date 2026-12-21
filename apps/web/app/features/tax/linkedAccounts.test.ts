@@ -109,6 +109,33 @@ describe("calculatedInterestOffers", () => {
         ratePct: 4.5,
         amount: 6750,
         sharePercent: 100,
+        ratePeriods: [],
+        usesRatePeriods: false,
+        accountVersion: null,
+      },
+    ]);
+  });
+
+  it("works out the interest with the mortgage's rate periods and carries them and its version", () => {
+    // 150,000 all year: April to September at 2% (6 x 150,000 x 2% / 12 = 6 x 250 = 1,500),
+    // October to March at the account's 4.5% (6 x 562.50 = 3,375). Total 4,875.
+    const periods = [{ startDate: "2024-10-01", endDate: "2026-09-30", ratePct: 2 }];
+    const offers = calculatedInterestOffers({
+      accounts: [flat, { ...btl, ratePeriods: periods, updatedAt: "2026-12-01T10:00:00.000Z" }],
+      records: [],
+      taxYear: "2026/27",
+    });
+    expect(offers).toEqual([
+      {
+        kind: "mortgage_interest",
+        accountId: "m1",
+        accountName: "Flat 2 mortgage",
+        ratePct: 4.5,
+        amount: 4875,
+        sharePercent: 100,
+        ratePeriods: periods,
+        usesRatePeriods: true,
+        accountVersion: "2026-12-01T10:00:00.000Z",
       },
     ]);
   });
@@ -154,6 +181,9 @@ describe("calculatedInterestOffers", () => {
         ratePct: 4,
         amount: 785.7,
         sharePercent: 50,
+        ratePeriods: [],
+        usesRatePeriods: false,
+        accountVersion: null,
       },
     ]);
   });

@@ -78,6 +78,7 @@ function newAccount(body: CreateAccountRequest, iso: string): AccountWithDetails
     promoZeroPercentUntil: body.promoZeroPercentUntil ?? null,
     termMonths: body.termMonths ?? null,
     fixedRateEndDate: body.fixedRateEndDate ?? null,
+    ratePeriods: null,
     isCurrent: true,
     currency: body.currency ?? "GBP",
     studentLoanPlan: body.studentLoanPlan ?? null,

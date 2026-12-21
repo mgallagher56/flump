@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { IsoDateTime, ResponseMoney, Uuid } from "../primitives.js";
+import { RatePeriod } from "./accounts.js";
 import { AskQuestionId, AskSavedAnswer } from "./ask.js";
 import { EntitlementPlan, EntitlementSource, EntitlementStatus } from "./billing.js";
 import {
@@ -117,6 +118,8 @@ export const AccountExportAccount = z.strictObject({
   /** Mortgage accounts (system audit slice 4). Optional so an older export still parses. */
   linkedAccountId: Uuid.nullish(),
   repaymentType: NullableText.optional(),
+  /** Mortgage accounts: rates between dates. Optional so an older export still parses. */
+  ratePeriods: z.array(RatePeriod).nullish(),
 });
 
 /** `accountDetails`: the month-end balance history of each account. */

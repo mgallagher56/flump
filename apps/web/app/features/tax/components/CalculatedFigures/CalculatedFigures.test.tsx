@@ -10,6 +10,9 @@ const mortgage: CalculatedInterestOffer = {
   ratePct: 4.5,
   amount: 6750,
   sharePercent: 100,
+  ratePeriods: [],
+  usesRatePeriods: false,
+  accountVersion: null,
 };
 const savings: CalculatedInterestOffer = {
   kind: "savings_interest",
@@ -18,6 +21,9 @@ const savings: CalculatedInterestOffer = {
   ratePct: 4,
   amount: 785.7,
   sharePercent: 50,
+  ratePeriods: [],
+  usesRatePeriods: false,
+  accountVersion: null,
 };
 
 describe("CalculatedFigures", () => {
@@ -29,9 +35,53 @@ describe("CalculatedFigures", () => {
       "An estimate from this mortgage's monthly balances and its 4.5% rate. Check it against your lender's yearly statement.",
     );
     expect(card.textContent).toContain(
-      "Only interest on borrowing for the let property counts towards this estimate. It cannot see a rate change during the year.",
+      "Only interest on borrowing for the let property counts towards this estimate. If the rate changed during the year, set the dates of each rate.",
     );
     expect(card.textContent).toContain("Flat 2 mortgage");
+  });
+
+  it("says the dated rates were used once rate periods cover the year", () => {
+    render(
+      <CalculatedFigures
+        offers={[{ ...mortgage, usesRatePeriods: true }]}
+        taxYear="2026/27"
+        onAdd={vi.fn()}
+        onEditRateDates={vi.fn()}
+      />,
+    );
+    const card = screen.getByTestId("calculated-figure-m1");
+    expect(card.textContent).toContain(
+      "An estimate from this mortgage's monthly balances and the rates you set for each date range.",
+    );
+    expect(card.textContent).not.toContain("4.5% rate");
+    expect(card.textContent).not.toContain("set the dates of each rate");
+    expect(within(card).getByRole("button", { name: "Edit rate dates: Flat 2 mortgage" })).toBe(
+      within(card).getByText("Edit rate dates").closest("button"),
+    );
+  });
+
+  it("opens the mortgage's rate dates, and offers none on a savings card", () => {
+    const onEditRateDates = vi.fn();
+    render(
+      <CalculatedFigures
+        offers={[mortgage, savings]}
+        taxYear="2026/27"
+        onAdd={vi.fn()}
+        onEditRateDates={onEditRateDates}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Set rate dates: Flat 2 mortgage" }));
+    expect(onEditRateDates).toHaveBeenCalledWith(mortgage);
+    expect(
+      within(screen.getByTestId("calculated-figure-s1")).queryByRole("button", {
+        name: /rate dates/,
+      }),
+    ).toBeNull();
+  });
+
+  it("has no rate dates button when the page gives no way to open them", () => {
+    render(<CalculatedFigures offers={[mortgage]} taxYear="2026/27" onAdd={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /rate dates/ })).toBeNull();
   });
 
   it("shows the estimated savings interest at the person's share", () => {

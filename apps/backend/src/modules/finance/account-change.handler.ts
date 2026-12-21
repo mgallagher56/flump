@@ -8,6 +8,7 @@ import {
   IsoDateTime,
   MAX_ACCOUNT_CHANGE_MONTHS,
   MORTGAGE_REPAYMENT_TYPES,
+  RatePeriods,
   STUDENT_LOAN_PLANS,
   UpdateAccountChangeRequest,
   Uuid,
@@ -104,6 +105,8 @@ export const AccountSnapshot = z.strictObject({
     promoZeroPercentUntil: IsoDate.nullable(),
     termMonths: z.number().int().nullable(),
     fixedRateEndDate: IsoDate.nullable(),
+    // Optional: a snapshot stored before rate periods existed has none.
+    ratePeriods: RatePeriods.nullable().optional(),
     isCurrent: z.boolean(),
     currency: z.string().min(1).max(8),
     studentLoanPlan: z.enum(STUDENT_LOAN_PLANS).nullable(),
@@ -474,6 +477,7 @@ function toSnapshot(deleted: DeletedAccount): AccountSnapshot {
       promoZeroPercentUntil: a.promoZeroPercentUntil ?? null,
       termMonths: a.termMonths ?? null,
       fixedRateEndDate: a.fixedRateEndDate ?? null,
+      ratePeriods: a.ratePeriods ?? null,
       isCurrent: a.isCurrent !== false,
       currency: a.currency,
       studentLoanPlan: z

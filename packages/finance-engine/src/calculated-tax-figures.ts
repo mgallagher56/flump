@@ -3,6 +3,8 @@
  * (owner decision 5, audit slice 7), and the buy-to-let yield the Mortgage page shows. Each is an
  * estimate; the user stays in charge of what goes on their return.
  */
+import { daysInMonth, ratePeriodsProblem } from "./mortgage-rate-periods.js";
+import type { MortgageRatePeriod } from "./mortgage-rate-periods.js";
 import { monthlyRateFromAer } from "./savings-interest.js";
 import { getMonthsForTaxYear } from "./tax-calculator.js";
 
@@ -65,26 +67,80 @@ function sumInterest(
   return { amount: roundPence(amount), monthsCounted: held.length };
 }
 
+export interface CalculatedMortgageInterest extends CalculatedTaxFigure {
+  /** True when a rate period covers at least one counted day, so the dated rates were used. */
+  usesRatePeriods: boolean;
+}
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
 /**
  * Mortgage interest for one tax year: each month's recorded balance x the yearly rate / 12, the
  * monthly rule the check-in's calculated balance uses (mortgage.ts `amortiseOneMonth`). Only the
  * interest counts, never capital repaid (ITTOIA 2005 s.272B(5)). The whole loan's interest: the
  * engine applies the person's share of the loan. null with no rate or no recorded balance.
  *
+ * A rate change during the year (owner, 20 Dec 2026): each day takes the rate of the period that
+ * covers it, else the account's own rate, and a month's rate is the average of its days' rates
+ * (prorated by days). A month at one rate throughout is exactly balance x rate / 12, as before.
+ * The balance stays the month's one recorded figure: the history holds one balance a month.
+ * null when a counted day has no rate at all (no period and no account rate), or when the periods
+ * break `ratePeriodsProblem`.
+ *
  * Limits the page states: it is an estimate; borrowing used for anything other than the let
- * property does not count (s.272B(2)), which a balance cannot show; a rate change during the year
- * is not seen, as only the account's current rate is stored.
+ * property does not count (s.272B(2)), which a balance cannot show.
  */
 export function calculatedMortgageInterest(input: {
   taxYear: string;
   ratePct: number | string | null | undefined;
   balances: ReadonlyArray<MonthlyBalance>;
-}): CalculatedTaxFigure | null {
-  const rate = Number(input.ratePct);
-  if (input.ratePct === null || input.ratePct === undefined || !Number.isFinite(rate) || rate < 0) {
+  ratePeriods?: ReadonlyArray<MortgageRatePeriod> | null;
+}): CalculatedMortgageInterest | null {
+  const periods = input.ratePeriods ?? [];
+  if (ratePeriodsProblem(periods) !== null) {
     return null;
   }
-  return sumInterest(balancesForTaxYear(input.taxYear, input.balances), rate / 100 / 12);
+  const accountRate =
+    input.ratePct === null || input.ratePct === undefined || input.ratePct === ""
+      ? null
+      : Number(input.ratePct);
+  if (accountRate !== null && (!Number.isFinite(accountRate) || accountRate < 0)) {
+    return null;
+  }
+  const months = getMonthsForTaxYear(input.taxYear);
+  const monthly = balancesForTaxYear(input.taxYear, input.balances);
+  let amount = 0;
+  let monthsCounted = 0;
+  let usesRatePeriods = false;
+  for (const [i, yyyymm] of months.entries()) {
+    const balance = monthly[i];
+    if (balance === null || balance === undefined) {
+      continue;
+    }
+    const year = Number(yyyymm.slice(0, 4));
+    const month = Number(yyyymm.slice(5, 7));
+    const days = daysInMonth(year, month);
+    let rateDays = 0;
+    for (let day = 1; day <= days; day++) {
+      const date = `${year}-${pad2(month)}-${pad2(day)}`;
+      const period = periods.find((p) => p.startDate <= date && date <= p.endDate);
+      if (period) {
+        usesRatePeriods = true;
+        rateDays += period.ratePct;
+      } else if (accountRate === null) {
+        return null;
+      } else {
+        rateDays += accountRate;
+      }
+    }
+    // The month's average rate (rateDays / days), as a yearly per cent, over 12 months.
+    amount += (balance * rateDays) / days / 100 / 12;
+    monthsCounted += 1;
+  }
+  if (monthsCounted === 0) {
+    return null;
+  }
+  return { amount: roundPence(amount), monthsCounted, usesRatePeriods };
 }
 
 /**
