@@ -29,6 +29,7 @@ import type { RolloutFeatures } from "~/utils/rollout";
 import {
   footerGrid,
   footerGridLabel,
+  footerGridText,
   footerGridLink,
   footerRow,
   signOutButton,
@@ -187,10 +188,12 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user }) =>
                   onClick={onClose}
                 >
                   <IconTile icon={row.icon} size={24} tone="teal" />
-                  <span className={footerGridLabel()}>
-                    {navLabel(t, "label" in row ? row.label : row.key)}
+                  <span className={footerGridText()}>
+                    <span className={footerGridLabel()}>
+                      {navLabel(t, "label" in row ? row.label : row.key)}
+                    </span>
+                    {row.comingSoon && <ComingSoonTag />}
                   </span>
-                  {row.comingSoon && <ComingSoonTag />}
                 </Link>
               ))}
             </div>
