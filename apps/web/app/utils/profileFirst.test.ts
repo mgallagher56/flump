@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { salaryProfileFirst } from "./profileFirst";
+import { salaryProfileFirst, salarySacrificeProfileFirst } from "./profileFirst";
 
 const saved = (fields: Record<string, unknown>) => ({ id: "profile-1", ...fields });
 
@@ -20,5 +20,21 @@ describe("salaryProfileFirst", () => {
     expect(salaryProfileFirst(saved({}))).toBeNull();
     expect(salaryProfileFirst(null)).toBeNull();
     expect(salaryProfileFirst(undefined)).toBeNull();
+  });
+});
+
+describe("salarySacrificeProfileFirst", () => {
+  it("reads the saved method both ways", () => {
+    expect(salarySacrificeProfileFirst(saved({ isSalarySacrifice: true }))).toBe(true);
+    expect(salarySacrificeProfileFirst(saved({ isSalarySacrifice: false }))).toBe(false);
+  });
+
+  it("is not known (null) when not answered, not a boolean, or there is no profile", () => {
+    expect(salarySacrificeProfileFirst(saved({ isSalarySacrifice: null }))).toBeNull();
+    expect(salarySacrificeProfileFirst(saved({ isSalarySacrifice: "true" }))).toBeNull();
+    expect(salarySacrificeProfileFirst(saved({}))).toBeNull();
+    expect(salarySacrificeProfileFirst(null)).toBeNull();
+    expect(salarySacrificeProfileFirst(undefined)).toBeNull();
+    expect(salarySacrificeProfileFirst("profile")).toBeNull();
   });
 });

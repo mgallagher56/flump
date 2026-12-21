@@ -542,6 +542,13 @@ export interface UkTaxCalculationOptions {
    * `propertyOwnershipShare` applies to every rental record, as before.
    */
   rentalShares?: RentalShares;
+  /**
+   * How the employee pension in the `paye_pension` records is paid. Under salary sacrifice the
+   * sacrificed amount is not pay, so it lowers the pay Class 1 is on as well as the pay Income Tax
+   * is on. Net pay (false, or left out) lowers only the pay Income Tax is on. Income Tax is the
+   * same either way. Callers pass the saved method through `estimateOptionsFor`.
+   */
+  isSalarySacrifice?: boolean;
 }
 
 export interface TaxCalculationResult {
@@ -637,13 +644,11 @@ export interface TaxCalculationResult {
   class4BeforeAnnualMaximum: number;
   /**
    * The Class 1 at the main rate the annual maximum assumes: the standard amount (annual method,
-   * category A, one job) on the salary with bonus, commission and overtime. A logged net-pay
-   * pension does not lower it (it lowers the pay Income Tax is on, not Class 1 pay), and benefit
-   * records do not add to it (they carry no primary Class 1). The Class 1 actually taken is not an
-   * input. 0 with no salary. Known limit: a pension record is taken to be net pay, as the estimate
-   * does not read salary sacrifice. Someone who sacrifices salary, saves the salary before the
-   * sacrifice and logs the sacrifice as a pension record has Class 1 assumed too high and Class 4
-   * too low.
+   * category A, one job) on the salary with bonus, commission and overtime. Benefit records do
+   * not add to it (they carry no primary Class 1). A logged pension lowers it only under salary
+   * sacrifice (`isSalarySacrifice`), where the saved salary is the pay before the sacrifice and the
+   * sacrificed amount is not pay; a net-pay pension lowers the pay Income Tax is on, not Class 1
+   * pay. The Class 1 actually taken is not an input. 0 with no salary.
    */
   class1AssumedAtMainRate: number;
   /** True when the annual maximum lowered Class 4 (`seClass4NIDue` below `class4BeforeAnnualMaximum`). */
@@ -888,11 +893,15 @@ export function calculateUKTax(
     ? payeSalaryRecords
     : payeSalaryRecords + (payeSalary * monthsWithoutPayslip) / months.length;
   const effectivePayeSalary = Math.max(0, basePayeSalary + payeExtrasRecords - payeExpenses);
-  // The pay Class 1 is on: salary, bonus, commission and overtime. A net-pay pension lowers the
-  // pay Income Tax is on but not the pay Class 1 is on, and benefits in kind carry no employee
-  // Class 1, so neither comes into it. A pension record is taken to be net pay (see
-  // class1AssumedAtMainRate for the salary sacrifice limit).
-  const class1Pay = Math.max(0, basePayeSalary + payeExtrasRecords - payeBenefitRecords);
+  // The pay Class 1 is on: salary, bonus, commission and overtime. Benefits in kind carry no
+  // employee Class 1, so they come off. A net-pay pension lowers the pay Income Tax is on but not
+  // the pay Class 1 is on. Under salary sacrifice the sacrificed amount is not pay at all, so the
+  // logged pension comes off Class 1 pay too.
+  const sacrificed = options.isSalarySacrifice === true ? payeExpenses : 0;
+  const class1Pay = Math.max(
+    0,
+    basePayeSalary + payeExtrasRecords - payeBenefitRecords - sacrificed,
+  );
 
   // Profits as recorded (for profit and loss reporting; no allowance).
   const rentalProfitBeforeInterest = Math.max(0, rentalIncomeGross - rentalExpensesExclInterest);

@@ -308,3 +308,90 @@ describe("Self Assessment estimate applies the Class 4 annual maximum (2023/24, 
     expect(r.seClass4NIDue).toBe(1431.27);
   });
 });
+
+describe("Class 4 annual maximum: the pension method decides the Class 1 pay (2026/27)", () => {
+  // 2026/27 (uk-tax-year.ts): Class 1 PT 12,570, UEL 50,270, main rate 8%; Class 4 LPL 12,570,
+  // UPL 50,270, 6% and 2%, no Class 2. Step 1 = 37,700; Step 2 = 2,262. Income Tax: allowance
+  // 12,570, basic rate band 37,700 (to 50,270), 20% and 40%.
+  // The same person both ways: 35,000 saved salary (before any sacrifice), 5,000 logged as
+  // employee pension, 40,000 profit. Class 4 before the maximum: 27,430 x 6% = 1,645.80.
+  // Income Tax is the same both ways: either method takes taxable pay to 30,000, which uses
+  // 17,430 of the basic band; the profit takes the other 20,270 at 20% and 19,730 at 40%:
+  // 4,054 + 7,892 = 11,946.
+  const Y = "2026/27";
+  const withPension = () => [...profit(Y, 40_000), paye(Y, "paye_pension", 5000, "expense")];
+
+  it("salary sacrifice: Class 1 pay is 30,000, so Class 4 is 1,127.00", () => {
+    // The 5,000 sacrificed is not pay: Class 1 pay 35,000 - 5,000 = 30,000.
+    // Class 1 at 8%: (30,000 - 12,570) = 17,430 x 8% = 1,394.40.
+    // Step 4: 2,262 - 1,394.40 = 867.60, not more than 1,394.40 + 1,645.80 = 3,040.20: Case 2.
+    // Step 5: 867.60 x 100/6 = 14,460. Step 6: 40,000 - 12,570 = 27,430. Step 7: 12,970.
+    // Step 8: 12,970 x 2% = 259.40. Step 9: nil. Maximum 867.60 + 259.40 = 1,127.00.
+    const r = calculateUKTax(Y, withPension(), 35_000, 100, { isSalarySacrifice: true });
+    expect(r.class1AssumedAtMainRate).toBe(1394.4);
+    expect(r.class4BeforeAnnualMaximum).toBe(1645.8);
+    expect(r.seClass4NIDue).toBe(1127);
+    expect(r.class4AnnualMaximumApplied).toBe(true);
+    expect(r.effectivePayeSalary).toBe(30_000);
+    expect(r.seTaxDue).toBe(11_946);
+    // 11,946 + 1,127 = 13,073.
+    expect(r.netAdditionalTaxToPay).toBe(13_073);
+  });
+
+  it("net pay, the same figures: Class 1 pay stays 35,000, so Class 4 is 860.33", () => {
+    // A net-pay pension is paid out of pay: Class 1 pay 35,000.
+    // Class 1 at 8%: (35,000 - 12,570) = 22,430 x 8% = 1,794.40.
+    // Step 4: 2,262 - 1,794.40 = 467.60, Case 2. Step 5: 467.60 x 100/6 = 7,793.33.
+    // Step 6: 27,430. Step 7: 27,430 - 7,793.33 = 19,636.67. Step 8: x 2% = 392.73. Step 9 nil.
+    // Maximum 467.60 + 392.73 = 860.33.
+    const r = calculateUKTax(Y, withPension(), 35_000, 100, { isSalarySacrifice: false });
+    expect(r.class1AssumedAtMainRate).toBe(1794.4);
+    expect(r.seClass4NIDue).toBe(860.33);
+    expect(r.effectivePayeSalary).toBe(30_000);
+    expect(r.seTaxDue).toBe(11_946);
+    // 11,946 + 860.33 = 12,806.33.
+    expect(r.netAdditionalTaxToPay).toBe(12_806.33);
+  });
+
+  it("with the method left out, a pension record is net pay (860.33)", () => {
+    const r = calculateUKTax(Y, withPension(), 35_000, 100);
+    expect(r.class1AssumedAtMainRate).toBe(1794.4);
+    expect(r.seClass4NIDue).toBe(860.33);
+  });
+
+  it("salary sacrifice with no pension record leaves Class 1 pay at the salary", () => {
+    // Nothing logged as sacrificed: Class 1 pay 35,000, Class 1 1,794.40, as net pay.
+    const r = calculateUKTax(Y, profit(Y, 40_000), 35_000, 100, { isSalarySacrifice: true });
+    expect(r.class1AssumedAtMainRate).toBe(1794.4);
+  });
+
+  it("salary sacrifice with benefits: both come off Class 1 pay", () => {
+    // 35,000 salary, 2,000 benefits (taxable, no Class 1), 5,000 sacrificed.
+    // Class 1 pay: 35,000 + 2,000 - 2,000 - 5,000 = 30,000; Class 1 1,394.40; Class 4 1,127.00.
+    const r = calculateUKTax(
+      Y,
+      [...withPension(), paye(Y, "paye_benefit", 2000, "income")],
+      35_000,
+      100,
+      { isSalarySacrifice: true },
+    );
+    expect(r.class1AssumedAtMainRate).toBe(1394.4);
+    expect(r.seClass4NIDue).toBe(1127);
+  });
+
+  it("a sacrifice that takes pay under the primary threshold leaves no Class 1", () => {
+    // 15,000 salary, 5,000 sacrificed: Class 1 pay 10,000, under the 12,570 PT, so Class 1 nil.
+    // Step 4: 2,262, more than 0 + 1,645.80: Case 1, maximum 2,262, so Class 4 stays 1,645.80.
+    // (As net pay: Class 1 pay 15,000, 2,430 x 8% = 194.40.)
+    const r = calculateUKTax(
+      Y,
+      [...profit(Y, 40_000), paye(Y, "paye_pension", 5000, "expense")],
+      15_000,
+      100,
+      { isSalarySacrifice: true },
+    );
+    expect(r.class1AssumedAtMainRate).toBe(0);
+    expect(r.seClass4NIDue).toBe(1645.8);
+    expect(r.class4AnnualMaximumApplied).toBe(false);
+  });
+});

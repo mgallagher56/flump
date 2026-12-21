@@ -182,7 +182,11 @@ export const getTaxYearPosition = defineFlumpTool({
     // no bands, tax or estimate. Income and the Personal Allowance do not depend on the region,
     // so they are read from the ledger under the other UK bands; no rate from it is returned.
     const refusal = scottishRatesRefusal(rules, region);
-    const options = estimateOptionsFor({ taxRegion: facts.taxRegion, accounts });
+    const options = estimateOptionsFor({
+      taxRegion: facts.taxRegion,
+      accounts,
+      isSalarySacrifice: facts.isSalarySacrifice,
+    });
 
     // The Tax page's own calculation, so the figures match the app.
     // A legacy PAYE salary record never stands in for the saved salary (slice 6).

@@ -39,7 +39,7 @@ import {
   SOURCE_LABEL,
 } from "~/features/tax/tax-labels";
 import type { loader } from "~/routes/app.self-assessment_.$source";
-import { salaryProfileFirst } from "~/utils/profileFirst";
+import { salaryProfileFirst, salarySacrificeProfileFirst } from "~/utils/profileFirst";
 import { EstimateNoticeLead } from "./TaxContainer";
 import { addActions, errorText, headerActions, pageRoot } from "./TaxSourceContainer.styles";
 
@@ -70,6 +70,7 @@ const TaxSourceContainer: FC = () => {
   // engine reads them from its ledger either way (selectSelfAssessmentSource).
   const employmentType = userProfile?.employmentType ?? null;
   const taxRegion = userProfile?.taxRegion ?? null;
+  const isSalarySacrifice = salarySacrificeProfileFirst(userProfile);
   const annualSalary = salaryProfileFirst(userProfile);
   const yearParam = searchParams.get("year");
   const page = useMemo(
@@ -78,7 +79,7 @@ const TaxSourceContainer: FC = () => {
         source,
         records,
         accounts: taxAccounts,
-        facts: { employmentType, annualSalary, taxRegion },
+        facts: { employmentType, annualSalary, taxRegion, isSalarySacrifice },
         yearParam,
         currentTaxYear,
       }),
@@ -89,6 +90,7 @@ const TaxSourceContainer: FC = () => {
       employmentType,
       annualSalary,
       taxRegion,
+      isSalarySacrifice,
       yearParam,
       currentTaxYear,
     ],

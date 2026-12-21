@@ -56,6 +56,36 @@ const taxRecord = (r: Partial<TaxRecord> & Pick<TaxRecord, "id">): TaxRecord =>
     ...r,
   }) as TaxRecord;
 
+/** 2026/27: 42,000 trading income, 2,000 costs and 5,000 logged as employee pension. */
+const PENSION_METHOD_RECORDS: Array<TaxRecord> = [
+  taxRecord({
+    id: "pm-se",
+    source: "self-employed",
+    category: "self_employed_income",
+    amount: 42_000,
+    frequency: "annual",
+    date: "2026-05-01",
+  }),
+  taxRecord({
+    id: "pm-costs",
+    type: "expense",
+    source: "self-employed",
+    category: "office_costs",
+    amount: 2000,
+    frequency: "annual",
+    date: "2026-05-01",
+  }),
+  taxRecord({
+    id: "pm-pension",
+    type: "expense",
+    source: "paye",
+    category: "paye_pension",
+    amount: 5000,
+    frequency: "annual",
+    date: "2026-05-01",
+  }),
+];
+
 const TAX_RECORDS: Array<TaxRecord> = [
   // 12 x 1,000 rent in 2025/26.
   taxRecord({ id: "t-rent", date: "2025-04-01" }),
@@ -832,6 +862,42 @@ describe("query reads (re-plan PR B)", () => {
         await se.close();
       }
     });
+
+    it.each([
+      // 2026/27: 35,000 saved salary (before any sacrifice), 5,000 logged as employee pension,
+      // 42,000 trading income less 2,000 costs: profit 40,000. Income Tax on the profit, either
+      // way: 20,270 x 20% + 19,730 x 40% = 11,946. Class 4 before the maximum 1,645.80.
+      // Salary sacrifice: Class 1 pay 30,000, 17,430 x 8% = 1,394.40; maximum 2,262 - 1,394.40 =
+      // 867.60, plus (27,430 - 14,460) x 2% = 259.40: Class 4 1,127.00, bill 13,073.
+      // Net pay: Class 1 pay 35,000, 1,794.40; maximum 467.60 + (27,430 - 7,793.33) x 2% (392.73)
+      // = 860.33, bill 12,806.33.
+      { method: "salary sacrifice", isSalarySacrifice: true, ni: 1127, bill: 13_073 },
+      { method: "net pay", isSalarySacrifice: false, ni: 860.33, bill: 12_806.33 },
+    ])(
+      "reads the saved pension method ($method) for the Class 4 annual maximum",
+      async ({ isSalarySacrifice, ni, bill }) => {
+        const client = await connectTestClient({
+          ...emptyUser,
+          baseline: { ...emptyUser.baseline, employmentStatus: "PAYE", annualGrossSalary: 35_000 },
+          profileFacts: facts({
+            annualSalary: 35_000,
+            employmentType: "employed",
+            taxRegion: "ENGLAND",
+            isSalarySacrifice,
+          }),
+          taxRecords: PENSION_METHOD_RECORDS,
+        });
+        try {
+          const e = await callResult(getTaxYearPositionResult, client, "get_tax_year_position", {
+            taxYear: "2026/27",
+          });
+          expect(e.result.estimate?.nationalInsuranceGbp).toBe(ni);
+          expect(e.result.estimate?.selfAssessmentGbp).toBe(bill);
+        } finally {
+          await client.close();
+        }
+      },
+    );
 
     it("taxes a Scottish landlord's rent at Scottish rates, at the property account's share (slice 7)", async () => {
       // Salary 40,000; rent 22,000 less 2,000 of costs and 6,000 of interest, on a rental property

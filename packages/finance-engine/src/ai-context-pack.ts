@@ -714,19 +714,22 @@ export function buildFlumpAiContextPack(
   // saved baseline (a salary of 0 there is "not saved").
   const facts = input.profileFacts;
   // The rental share comes from each property's account (decision 6), the region from the
-  // saved facts (decision 7), as on the Self Assessment page.
+  // saved facts (decision 7), as on the Self Assessment page, and the pension method from the
+  // saved facts (salary sacrifice lowers the Class 1 pay the Class 4 annual maximum assumes).
   const taxFacts: TaxEstimateFacts = facts
     ? {
         employmentType: facts.employmentType,
         annualSalary: facts.annualSalary,
         taxRegion: facts.taxRegion,
         accounts: input.accounts ?? [],
+        isSalarySacrifice: facts.isSalarySacrifice,
       }
     : {
         employmentType: safeBaseline.employmentStatus,
         annualSalary: salaryKnown ? annualSalary : null,
         taxRegion: safeBaseline.ukRegionAssumed ? null : safeBaseline.ukRegion,
         accounts: input.accounts ?? [],
+        isSalarySacrifice: methodKnown ? isSalarySacrifice : null,
       };
   // A self-employed person's salary is not PAYE pay (SA-1, decision 15 option A), so no salary
   // tax is worked out for them. No salary saved: none is worked out from a stand-in £0 (AI-1).
