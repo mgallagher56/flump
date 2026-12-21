@@ -141,6 +141,8 @@ This is decision E29 OD1, option A.
 
 Owner decision, 19 December 2026: on projection surfaces the always-visible part of `ProjectionNotice` is `PROJECTION_NOTICE_SHORT` ("Guidance, not advice.") with a page's `lead` or override shown in full; the rest of `PROJECTION_NOTICE` is unchanged and shown inline by one tap on "About these estimates". The short line is never hidden, collapsed or reworded.
 
+Owner decision, 20 December 2026 (Home and Self Assessment): a tax lead may sit behind its badge. The "Unverified estimate" badge stays visible and opens the tax sentence (`DELTA_PANEL_COPY.unverifiedBanner`) word for word in a popover; "Guidance, not advice." and "About these estimates" stay visible beside it. On Income the hero's tag reads "Estimated", and the page keeps the full unverified sentence in its notice. Signed by `fable-decider`, 21 December 2026.
+
 Notices state facts about the service. They never state regulatory status. Statements about FCA authorisation are owner-only wording (E7) and are held by the claims guard.
 
 A notice never excuses a rule break. Copy that breaks R2 stays broken beside a notice.

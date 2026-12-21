@@ -681,6 +681,19 @@ From 12 months the value reads in whole years and months (owner ruling, 18 Novem
 
 The detail goes behind the info tip, not in the description: "savings" means the accounts the person can draw on, and "the essentials" means essential spending and minimum debt payments.
 
+### 12.7 Themes from the owner's page reviews (20 December 2026)
+
+- **Info buttons sit in the card's top right corner**, on every card (`HeroFigure`, `KpiCard`, Home cards), never inline after the label.
+- **A text expander looks like a button**: a pill with a chevron that turns (`ProjectionNotice`'s "About these estimates"), never like a link. A link only goes somewhere.
+- **Every modal moves in and out**: the scrim fades, a dialog scales and fades, a sheet slides fully away (tokens only, none with reduced motion). Nothing appears or vanishes in one frame.
+- **Change settings in place.** When a figure depends on a choice made elsewhere (what counts in net worth, what breathing room draws on), a pencil button on its card opens the choice in a dialog. No "Change what counts" link that leaves the page.
+- **Pictures point at the figure they explain.** A help picture's arrow ends at the scene's key figure, not the picture as a whole.
+- **One highlight at a time.** When a person selects a bar or row, the highlight moves to it; the resting highlight does not stay beside it looking the same.
+- **Dense summaries.** Home's cards run two to a row at every width, the net worth card heading them, so more fit in view.
+- **Charts draw their axes.** A chart shows its X and Y axis lines.
+- **Even spacing.** Space above and below a closing note or the footer is the same; check both edges when fixing one.
+- **Check each point.** A change that answers an owner's list is checked in a browser against each point of the list, one by one, before it is called done.
+
 ## 13. What this guide replaces
 
 | Older document                        | Status                                                                                                                             |
