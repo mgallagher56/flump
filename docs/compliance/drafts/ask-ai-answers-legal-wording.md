@@ -13,7 +13,7 @@ Checked in the code at `origin/main` `d7a278c64` on 21 December 2026.
 - **Switch.** Rollout key `ask`, `off` by default (`apps/backend/src/features/feature-flags.ts`). `testers` means the admins in `BETA_ADMIN_USER_IDS` only (`packages/api-contract/src/domains/features.ts`). The server also needs `ASK_ENABLED=true` and an `ANTHROPIC_API_KEY` (`apps/backend/src/config/ask.config.ts`).
 - **Opt-in.** Nothing is sent until the person turns on AI answers, on the page help's consent step or the "AI answers" switch in Settings (web: "Privacy and browser storage"; phone: Data). The opt-in is an open `consents` row of kind `ai_answers` (`PUT /v1/me/ask-consent`). Turning it off withdraws the consent and deletes every saved answer in one transaction (`AskStore.setOptedIn`, `apps/backend/src/modules/ask/ask.store.ts`).
 - **Questions.** Two, on the Budget page: "How can I improve my budget?" and "How could I make my budget easier to keep to?" (`packages/finance-engine/src/ask/questions.ts`; advice boundary policy v1.1).
-- **What is sent.** The budget figure pack (`packages/finance-engine/src/ask/figure-pack.ts`): totals, up to 8 categories and up to 6 lines not marked Essential, monthly amounts rounded to the nearest £10, and yes or no flags. Custom names are replaced by Flump's neutral labels ("Bills 2"). No name, email, account name or number, note or typed text. Debt and mortgage lines and categories have no slot of their own; their payments stay inside the group totals.
+- **What is sent.** The budget figure pack (`packages/finance-engine/src/ask/figure-pack.ts`): totals, up to 8 categories and up to 6 lines not marked Essential, monthly amounts rounded to the nearest £10, and yes or no flags. Custom names are replaced by Flump's neutral labels ("Bills 2"). No name, email, account name or number, note or typed text. Debt and mortgage lines and categories recognised by name have no slot of their own; their payments stay inside the group totals.
 - **To whom and where.** Anthropic's Claude API: `claude-sonnet-5-5` writes the answer, `claude-haiku-5-5` checks it (`apps/backend/src/modules/ask/ask-cost.ts`). `inference_geo: "us"` (`ask-model.client.ts`). Anthropic's published commercial terms: API inputs and outputs deleted within 30 days by default, not used for training; DPA with the UK Addendum.
 - **Answer checks.** The model writes slot ids, never digits; Flump fills in the person's own figures. Word lists (`ADVICE_PATTERNS`, `ASK_JUDGEMENT_PATTERNS`, `ASK_IDEAS_FORBIDDEN`) and the topic fence run on the model's text, then the second model can veto. An answer that fails is not shown (`packages/finance-engine/src/ask/answer.ts`).
 - **What Flump keeps.** `ask_answers`: the latest answer to each question, text and slot ids only, no amounts. Deleted when answers are turned off, by a financial reset and with the account. `ask_usage`: one row per question (question, month, tokens, cost, outcome, reason, time), no figures or text, 13 months (`apps/backend/src/jobs/retention.ts`), kept on a financial reset, deleted with the account. Both are in the data export (`user-data-registry.ts`).
@@ -29,7 +29,7 @@ Checked in the code at `origin/main` `d7a278c64` on 21 December 2026.
 >
 > To write it, we send Anthropic, which runs the AI model Claude, the figures that question needs. That is your budget's totals and some of its categories and lines. Each amount is rounded to the nearest £10. Flump's own labels, such as "Bills 2", replace the names you gave them.
 >
-> We never send your name, your email address, account names or numbers, notes or anything else you typed. Debt and mortgage payments are not sent as lines of their own.
+> We never send your name, your email address, account names or numbers, notes or any words you typed. Lines and categories that Flump recognises as debt or mortgage payments are not sent on their own.
 >
 > A second Claude model checks each answer before you see it, and so do Flump's own checks. Flump shows no answer that fails a check. The AI model does not write amounts: Flump adds them from your own figures.
 >
@@ -39,7 +39,7 @@ Checked in the code at `origin/main` `d7a278c64` on 21 December 2026.
 >
 > Lawful basis: your consent for sending your figures to Anthropic and keeping your answers. Our contract with you for counting your questions. Our legitimate interest in limiting cost and misuse for the rest of the log.
 >
-> You can turn AI answers off in Settings at any time. Your saved answers are deleted at once. We cannot take back what was already sent, but Anthropic deletes it as described below.
+> You can turn AI answers off in Settings at any time. Your saved answers are deleted at once. We cannot take back what was already sent, but Anthropic deletes it within 30 days, unless the law or its safety rules make it keep it longer.
 
 ### "Who we share data with": new item in the list of processors
 
@@ -53,7 +53,7 @@ Checked in the code at `origin/main` `d7a278c64` on 21 December 2026.
 
 > - **AI answers:** the latest answer to each question, until you turn AI answers off, delete your financial data or delete your account.
 > - **The log of AI questions:** 13 months, or until you delete your account if that is sooner. Deleting your financial data does not delete it.
-> - **What we send Anthropic for an AI answer:** Anthropic deletes it within 30 days.
+> - **What we send Anthropic for an AI answer:** Anthropic deletes it within 30 days, unless the law or its safety rules make it keep it longer.
 
 ### "Your rights": changed items
 
