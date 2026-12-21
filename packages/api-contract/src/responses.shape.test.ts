@@ -89,6 +89,7 @@ describe("response shapes", () => {
         "name",
         "ownership",
         "promoZeroPercentUntil",
+        "ratePeriods",
         "repaymentType",
         "sharePercent",
         "studentLoanPlan",
