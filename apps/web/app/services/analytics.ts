@@ -10,8 +10,9 @@ import type { PrivacySignals, UmamiPayload } from "@repo/ui/analytics";
 import type { LearnSlug } from "@repo/ui/learn";
 // The slugs alone, with no guide text.
 import { isLearnGuideSlug } from "@repo/ui/learn/slugs";
-import { STEP_IDS } from "~/features/onboarding/types";
-import type { StepId } from "~/features/onboarding/types";
+// The step ids alone, with none of the onboarding engine (tax and take-home code) behind them.
+import { STEP_IDS } from "@flump/finance-engine/onboarding-steps";
+import type { StepId } from "@flump/finance-engine/onboarding-steps";
 
 /**
  * Counting visits in the app with Flump's own Umami (cookies statement "Counting visits", privacy

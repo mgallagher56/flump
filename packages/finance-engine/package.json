@@ -112,6 +112,11 @@
       "import": "./dist/onboarding-entry.js",
       "default": "./src/onboarding-entry.ts"
     },
+    "./onboarding-steps": {
+      "types": "./dist/onboarding-steps.d.ts",
+      "import": "./dist/onboarding-steps.js",
+      "default": "./src/onboarding-steps.ts"
+    },
     "./onboarding-seed": {
       "types": "./dist/onboarding-seed.d.ts",
       "import": "./dist/onboarding-seed.js",
