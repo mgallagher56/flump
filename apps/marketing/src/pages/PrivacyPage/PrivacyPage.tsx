@@ -347,8 +347,9 @@ export const PrivacyPage: FC = () => (
     <LegalSection id="where" title="Where your data is kept">
       <p>
         Our servers and database are in the EU, in the Netherlands. All six providers above are
-        United States companies. Anthropic writes AI answers in the United States. Stripe also
-        handles data in the United States. So your data leaves the UK.
+        United States companies. They can handle your data in the United States. Anthropic writes AI
+        answers in the United States. Stripe also handles data in the United States. So your data
+        leaves the UK.
       </p>
       <p>
         UK law recognises the EU as protecting personal data adequately, so data kept in the

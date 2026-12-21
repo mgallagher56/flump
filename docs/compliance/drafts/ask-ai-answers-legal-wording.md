@@ -47,7 +47,7 @@ Checked in the code at `origin/main` `d7a278c64` on 21 December 2026.
 
 ### "Where your data is kept": first paragraph, replacing it
 
-> Our servers and database are in the EU, in the Netherlands. All six providers above are United States companies. Anthropic writes AI answers in the United States. Stripe also handles data in the United States. So your data leaves the UK.
+> Our servers and database are in the EU, in the Netherlands. All six providers above are United States companies. They can handle your data in the United States. Anthropic writes AI answers in the United States. Stripe also handles data in the United States. So your data leaves the UK.
 
 ### "Where your data is kept": second paragraph, first sentence replaced (21 December 2026)
 
