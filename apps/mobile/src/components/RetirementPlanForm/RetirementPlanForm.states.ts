@@ -1,6 +1,6 @@
+import { PLAN_DETAILS } from "@flump/copy/retirement";
 import { RETIREMENT_PLAN_SAVED } from "@flump/finance-engine/retirement";
 import type { RetirementBudgetLineRow } from "@flump/finance-engine/retirement";
-import { PLAN_DETAILS } from "../../copy/retirement";
 import { samplePage } from "../../features/retirement/retirementSample";
 import type { RetirementPlanFormProps } from "./RetirementPlanForm";
 

@@ -1,3 +1,4 @@
+import { ASSUMPTIONS } from "@flump/copy/retirement";
 import { WORKPLACE_SALARY_NOT_SET_TEXT } from "@flump/finance-engine/retirement";
 import type { FC } from "react";
 import { Link } from "react-router";
@@ -18,7 +19,7 @@ export const WorkplaceSalaryNotSet: FC = () => (
   <p className={text()}>
     {WORKPLACE_SALARY_NOT_SET_TEXT}{" "}
     <Link className={link()} to={PENSION_DETAILS_PATH}>
-      Add your salary on the Pension page
+      {ASSUMPTIONS.addSalary}
     </Link>
   </p>
 );

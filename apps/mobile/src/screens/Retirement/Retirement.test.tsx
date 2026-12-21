@@ -3,6 +3,7 @@ import {
   UpdateHouseholdRetirementSharingRequest,
   UpdateHouseholdRetirementTargetRequest,
 } from "@flump/api-contract";
+import { PLAN_DETAILS, planDetailsSummary } from "@flump/copy/retirement";
 import {
   retirementArgsFromRows,
   selectRetirementPage,
@@ -21,7 +22,6 @@ import type { ReactNode } from "react";
 import { AccessibilityInfo, Linking, ScrollView } from "react-native";
 import { HOUSEHOLD_RETIREMENT, HOUSEHOLD_SHARING } from "../../copy/household";
 import { OFFLINE_EDITS } from "../../copy/offline";
-import { PLAN_DETAILS, planDetailsSummary } from "../../copy/retirement";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import { OutboxProvider } from "../../data/OutboxProvider";
 import { queryKeys } from "../../data/queryKeys";

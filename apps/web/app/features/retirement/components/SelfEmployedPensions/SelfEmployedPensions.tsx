@@ -1,3 +1,4 @@
+import { RULES } from "@flump/copy/retirement";
 import {
   selfEmployedPensionLines,
   UK_SELF_EMPLOYED_PENSION_RULES,
@@ -26,7 +27,7 @@ export const SelfEmployedPensions: FC<SelfEmployedPensionsProps> = ({
   const lines = selfEmployedPensionLines(rules);
   return (
     <CollapsibleDrawer
-      title="Pensions when you are self-employed"
+      title={RULES.selfEmployedTitle}
       openLabel="Hide rules"
       closedLabel="Show rules"
     >
@@ -45,7 +46,7 @@ export const SelfEmployedPensions: FC<SelfEmployedPensionsProps> = ({
           target="_blank"
           rel="noopener noreferrer"
         >
-          Tax relief on pension contributions on GOV.UK
+          {RULES.taxReliefLink}
           <span className={srOnly()}> (opens in a new tab)</span>
         </a>
       </div>

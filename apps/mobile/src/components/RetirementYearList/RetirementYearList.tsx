@@ -1,7 +1,7 @@
+import { ASSUMPTIONS } from "@flump/copy/retirement";
 import type { RetirementDrawer } from "@flump/finance-engine/retirement";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { ASSUMPTIONS } from "../../copy/retirement";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { DataList } from "../DataList/DataList";
 import { createStyles } from "./RetirementYearList.styles";

@@ -1,3 +1,4 @@
+import { ASSUMPTIONS, COUNTED, ZONE } from "@flump/copy/retirement";
 import {
   RETIREMENT_GROWTH_CASES,
   WORKPLACE_SALARY_NOT_SET_TEXT,
@@ -11,7 +12,6 @@ import type {
 import { useMemo } from "react";
 import type { ReactElement } from "react";
 import { View } from "react-native";
-import { ASSUMPTIONS, COUNTED, ZONE } from "../../copy/retirement";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";

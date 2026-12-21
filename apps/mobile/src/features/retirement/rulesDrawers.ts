@@ -1,3 +1,4 @@
+import { RULES } from "@flump/copy/retirement";
 /**
  * The Retirement screen's two rule drawers (E12 S21) as `RulesDrawer` props, in web's order:
  * "What happens to unused pension savings" (`UnusedPensionSavings`) and "Pensions when you are
@@ -16,7 +17,6 @@ import type {
   UkSelfEmployedPensionRules,
 } from "@flump/finance-engine/retirement";
 import type { RulesDrawerProps } from "../../components/RulesDrawer/RulesDrawer";
-import { RULES } from "../../copy/retirement";
 
 /**
  * "What happens to unused pension savings": the "not yet law" line while the rules are proposed,

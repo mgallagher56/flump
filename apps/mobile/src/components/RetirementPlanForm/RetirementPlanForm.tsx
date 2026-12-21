@@ -1,3 +1,4 @@
+import { PLAN_DETAILS } from "@flump/copy/retirement";
 import {
   retirementFormMessage,
   retirementPlanFormSeed,
@@ -14,7 +15,6 @@ import type {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, View } from "react-native";
 import { OFFLINE_EDITS } from "../../copy/offline";
-import { PLAN_DETAILS } from "../../copy/retirement";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";

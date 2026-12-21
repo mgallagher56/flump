@@ -1,8 +1,8 @@
+import { PLAN_DETAILS } from "@flump/copy/retirement";
 import { RETIREMENT_PLAN_SAVED } from "@flump/finance-engine/retirement";
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { Linking, StyleSheet } from "react-native";
-import { PLAN_DETAILS } from "../../copy/retirement";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { RetirementPlanForm } from "./RetirementPlanForm";

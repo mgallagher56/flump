@@ -1,3 +1,4 @@
+import { RULES } from "@flump/copy/retirement";
 import {
   formatRuleDate,
   UK_PENSION_INHERITANCE_RULES,
@@ -46,11 +47,7 @@ export const UnusedPensionSavings: FC<UnusedPensionSavingsProps> = ({
   const incomeTaxId = `${baseId}-income-tax`;
   const notice = unusedPensionSavingsNotice(rules, todayIso);
   return (
-    <CollapsibleDrawer
-      title="What happens to unused pension savings"
-      openLabel="Hide rules"
-      closedLabel="Show rules"
-    >
+    <CollapsibleDrawer title={RULES.unusedTitle} openLabel="Hide rules" closedLabel="Show rules">
       <div className={stack()}>
         <div className={group()}>
           <p className={text()}>{lines.intro}</p>
@@ -63,7 +60,7 @@ export const UnusedPensionSavings: FC<UnusedPensionSavingsProps> = ({
         </div>
         <section className={group()} aria-labelledby={ihtId}>
           <h3 className={heading()} id={ihtId}>
-            Inheritance tax
+            {RULES.inheritanceTax}
           </h3>
           {lines.inheritanceTax.map((line) => (
             <p key={line} className={text()}>
@@ -73,7 +70,7 @@ export const UnusedPensionSavings: FC<UnusedPensionSavingsProps> = ({
         </section>
         <section className={group()} aria-labelledby={thresholdsId}>
           <h3 className={heading()} id={thresholdsId}>
-            Thresholds
+            {RULES.thresholds}
           </h3>
           {lines.thresholds.map((line) => (
             <p key={line} className={text()}>
@@ -83,7 +80,7 @@ export const UnusedPensionSavings: FC<UnusedPensionSavingsProps> = ({
         </section>
         <section className={group()} aria-labelledby={incomeTaxId}>
           <h3 className={heading()} id={incomeTaxId}>
-            Income tax for the person who inherits
+            {RULES.incomeTaxInherits}
           </h3>
           {lines.incomeTax.map((line) => (
             <p key={line} className={text()}>
@@ -101,7 +98,7 @@ export const UnusedPensionSavings: FC<UnusedPensionSavingsProps> = ({
               target="_blank"
               rel="noopener noreferrer"
             >
-              Inheritance tax on GOV.UK
+              {RULES.inheritanceTaxLink}
               <span className={srOnly()}> (opens in a new tab)</span>
             </a>
             <a
@@ -110,7 +107,7 @@ export const UnusedPensionSavings: FC<UnusedPensionSavingsProps> = ({
               target="_blank"
               rel="noopener noreferrer"
             >
-              Tax on a pension you inherit on GOV.UK
+              {RULES.inheritedPensionLink}
               <span className={srOnly()}> (opens in a new tab)</span>
             </a>
           </div>
