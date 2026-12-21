@@ -1,6 +1,5 @@
 import {
   Briefcase,
-  Building2,
   ChartLine,
   CreditCard,
   FileText,
@@ -26,7 +25,6 @@ export const LEARN_ICONS: Record<LearnIconName, IconComponent> = {
   sprout: Sprout,
   "hand-coins": HandCoins,
   "shield-check": ShieldCheck,
-  "building-2": Building2,
   "chart-line": ChartLine,
   briefcase: Briefcase,
 };

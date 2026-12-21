@@ -44,7 +44,6 @@ export type LearnIconName =
   | "sprout"
   | "hand-coins"
   | "shield-check"
-  | "building-2"
   | "chart-line"
   | "briefcase";
 
@@ -757,8 +756,9 @@ const ENTRIES: Readonly<Record<LearnSlug, Omit<LearnGuideEntry, "slug">>> = {
     title: "Renting a home",
     description:
       "Deposits, rent increases, running costs and how private tenancies work in England, with notes on the other nations.",
-    domain: "mortgage",
-    icon: "building-2",
+    // A home, as the mortgage guide, in Budget's colour: renting sits beside owning, not under it.
+    domain: "budget",
+    icon: "house",
     checked: "December 2026",
     sections: [
       {
@@ -980,7 +980,7 @@ const ENTRIES: Readonly<Record<LearnSlug, Omit<LearnGuideEntry, "slug">>> = {
         id: "records",
         heading: "Keeping records",
         body: [
-          "Records of income and expenses, such as invoices, receipts and bank statements, are kept for at least 5 years after the 31 January deadline.",
+          "Records of income and expenses, such as invoices, receipts and bank statements, are kept for at least five years after the 31 January deadline.",
           "From April 2026, sole traders and landlords with qualifying income over £50,000 keep digital records and send quarterly updates using software. This is Making Tax Digital for Income Tax.",
           "GOV.UK says whether and when this applies to people with lower incomes.",
         ],
@@ -989,7 +989,7 @@ const ENTRIES: Readonly<Record<LearnSlug, Omit<LearnGuideEntry, "slug">>> = {
         id: "vat",
         heading: "VAT",
         body: [
-          "A business registers for VAT when its VAT-taxable turnover goes over £90,000 in any 12 months in a row. Below that, registering is a choice.",
+          "A business registers for value added tax (VAT) when its VAT-taxable turnover goes over £90,000 in any 12 months in a row. Below that, registering is a choice.",
         ],
       },
     ],
