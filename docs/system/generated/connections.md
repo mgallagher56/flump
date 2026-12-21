@@ -1031,6 +1031,10 @@ flowchart LR
   s_imports --> f_work_log_entries
   f_work_log_entries -.-> s_invoicing
   f_work_log_entries -.-> s_export
+  f_work_timer(["Running work timer (one per person; start time, task, client, rate and the entry it adds to)"])
+  s_invoicing --> f_work_timer
+  f_work_timer -.-> s_invoicing
+  f_work_timer -.-> s_export
   f_invoices(["Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)"])
   s_invoicing --> f_invoices
   s_imports --> f_invoices

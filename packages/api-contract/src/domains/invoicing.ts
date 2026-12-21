@@ -279,3 +279,76 @@ export const InvoiceListQuery = z.strictObject({
   toDate: IsoDate.optional(),
 });
 export type InvoiceListQuery = z.infer<typeof InvoiceListQuery>;
+
+/**
+ * The work timer (21 Dec 2026): one running timer per person, held on the server so it keeps
+ * running when the app closes and shows on every device. Stopping it saves the time to the work
+ * log, as hours on a new entry or added to the unbilled entry it was started from.
+ */
+export const WorkTimerDto = z.strictObject({
+  id: Uuid,
+  startedAt: IsoDateTime,
+  description: z.string(),
+  clientName: z.string().nullable(),
+  hourlyRate: ResponseMoney,
+  /** The unbilled entry the time is added to on stop; null saves a new entry. */
+  workLogEntryId: Uuid.nullable(),
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+});
+export type WorkTimerDto = z.infer<typeof WorkTimerDto>;
+
+/** The running timer, or null when none is running. */
+export const WorkTimerResponse = z.strictObject({
+  timer: WorkTimerDto.nullable(),
+});
+export type WorkTimerResponse = z.infer<typeof WorkTimerResponse>;
+
+/**
+ * Starts the timer. From an entry (`workLogEntryId`), the description, client and rate come from
+ * that entry and the fields here are not sent; otherwise `description` and `hourlyRate` are
+ * required. `startedAt` (at most 24 hours ago, not in the future) is for "I started earlier";
+ * left out, the server's clock starts it.
+ */
+export const StartWorkTimerRequest = z
+  .strictObject({
+    description: z.string().trim().min(1).max(500).optional(),
+    clientName: TrimmedName200.nullable().optional(),
+    hourlyRate: MoneyNonNegative.optional(),
+    workLogEntryId: Uuid.optional(),
+    startedAt: IsoDateTime.optional(),
+  })
+  .refine(
+    (body) =>
+      body.workLogEntryId !== undefined
+        ? body.description === undefined &&
+          body.clientName === undefined &&
+          body.hourlyRate === undefined
+        : body.description !== undefined && body.hourlyRate !== undefined,
+    "send workLogEntryId alone, or description and hourlyRate",
+  );
+export type StartWorkTimerRequest = z.infer<typeof StartWorkTimerRequest>;
+
+/**
+ * Stops the timer and saves the time. `stoppedAt` (not before the start, not in the future) is
+ * for a stop made on a device that was offline; left out, the server's clock stops it.
+ */
+export const StopWorkTimerRequest = z.strictObject({
+  stoppedAt: IsoDateTime.optional(),
+});
+export type StopWorkTimerRequest = z.infer<typeof StopWorkTimerRequest>;
+
+export const StopWorkTimerResponse = z.strictObject({
+  /** The entry the time was saved to. */
+  entry: WorkLogEntryDto,
+  /** The hours this stop added (to 2 decimal places). */
+  hoursAdded: ResponseMoney,
+  /** "added" when the time went onto the entry the timer was started from, "created" otherwise. */
+  savedAs: z.enum(["added", "created"]),
+});
+export type StopWorkTimerResponse = z.infer<typeof StopWorkTimerResponse>;
+
+export const DiscardWorkTimerResponse = z.strictObject({
+  id: Uuid,
+});
+export type DiscardWorkTimerResponse = z.infer<typeof DiscardWorkTimerResponse>;

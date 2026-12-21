@@ -44,6 +44,7 @@ import { TermsAcceptance } from "../entities/terms-acceptance.entity";
 import { Transaction } from "../entities/transaction.entity";
 import { UserProfile } from "../entities/user-profile.entity";
 import { WorkLogEntry } from "../entities/work-log-entry.entity";
+import { WorkTimer } from "../entities/work-timer.entity";
 import { NameEncryptionSubscriber } from "../security/name-encryption.subscriber";
 import { resolveDbConfig } from "./db.config";
 import type { DbHostConnection, Env } from "./db.config";
@@ -80,6 +81,7 @@ export const ENTITIES: Array<abstract new (...args: never) => object> = [
   BetaMember,
   InvoicingSettings,
   WorkLogEntry,
+  WorkTimer,
   PayHoursEntry,
   Invoice,
   Household,

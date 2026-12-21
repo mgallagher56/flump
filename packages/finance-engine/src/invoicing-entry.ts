@@ -7,6 +7,7 @@
  */
 
 export {
+  addWorkLogHours,
   calculateInvoiceTotals,
   calculateWorkItemAmount,
   calculateWorkLogAmount,
@@ -24,6 +25,11 @@ export {
   sanitizeCsvCell,
   summarizeInvoicingKpis,
   type WorkLogCsvRowInput,
+  formatWorkTimerElapsed,
+  WORK_TIMER_CLOCK_SKEW_MS,
+  WORK_TIMER_LONG_RUN_MS,
+  WORK_TIMER_MAX_BACKDATE_MS,
+  workTimerHours,
 } from "./invoicing/index.js";
 
 export {
@@ -147,4 +153,17 @@ export {
   validatePaidDate,
   type WorkLogFieldErrors,
   type WorkLogFieldsInput,
+  buildStartWorkTimerRequest,
+  type StartWorkTimerFieldErrors,
+  type StartWorkTimerFormInput,
+  type StartWorkTimerPayload,
+  validateStartWorkTimerFields,
+  WORK_TIMER_COPY,
+  WORK_TIMER_STARTED_AGO_MINUTES,
+  type WorkTimerStartedAgo,
+  workTimerAddsToLine,
+  workTimerEntryLabel,
+  workTimerSavedLine,
+  workTimerStartedAgoLabel,
+  workTimerTaskLine,
 } from "./invoicing/page.js";

@@ -10,6 +10,7 @@ import {
   previewDraftInvoiceTotals,
   selectUnbilledWorkLogEntries,
   toggleWorkLogSelection,
+  WORK_TIMER_COPY,
 } from "@flump/finance-engine/invoicing";
 import type {
   CreateInvoicePayload,
@@ -54,6 +55,7 @@ import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { WorkLogEntryForm } from "../../components/WorkLogEntryForm/WorkLogEntryForm";
 import { WorkLogList } from "../../components/WorkLogList/WorkLogList";
+import { WorkTimerCard } from "../../components/WorkTimerCard/WorkTimerCard";
 import { CHECK_IN } from "../../copy/checkIn";
 import {
   createDraftInvoiceTitle,
@@ -93,6 +95,7 @@ import {
 import type { CsvShareDeps, PdfShareDeps } from "../../data/invoicingExport";
 import { useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { useWorkTimer, useWorkTimerChanges, workTimerRefusal } from "../../data/workTimer";
 import { useSectionIntroProfile } from "../../features/intro/useSectionIntroProfile";
 import { useInvoicingData } from "../../features/invoicing/useInvoicingData";
 import type { InvoicingDataState } from "../../features/invoicing/useInvoicingData";
@@ -1057,6 +1060,12 @@ function Ready({
 
       {section === "work-log" ? (
         <View style={styles.section} testID="invoicing-work-log-section">
+          <WorkTimerSection
+            workLogs={workLogs}
+            defaultHourlyRate={settings.defaultHourlyRate}
+            offline={offline}
+            now={now}
+          />
           {blocked ? null : (
             <Card variant="glass" style={styles.addCard}>
               <SectionHeader title={WORK_LOG_FORM.title} description={WORK_LOG_FORM.subtitle} />
@@ -1329,5 +1338,84 @@ function Ready({
         ) : null}
       </SheetModal>
     </>
+  );
+}
+
+/**
+ * The work timer above the work log (web's WorkTimerCard). Read from Flump each time the page
+ * loads; while the timer has not been read (offline at first, or it failed to load) the card is
+ * left out rather than shown as stopped.
+ */
+function WorkTimerSection({
+  workLogs,
+  defaultHourlyRate,
+  offline,
+  now,
+}: {
+  workLogs: ReadonlyArray<AppWorkLogEntry>;
+  defaultHourlyRate: number | null;
+  offline: boolean;
+  now: () => Date;
+}) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const timer = useWorkTimer(!offline);
+  const { start, stop, discard } = useWorkTimerChanges();
+  const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toasts = useRef(0);
+  // The timer can add time to any entry not on an invoice, newest first.
+  const entries = useMemo(
+    () =>
+      workLogs
+        .filter((entry) => entry.invoiceId === null)
+        .toSorted(
+          (a, b) =>
+            b.date.localeCompare(a.date) || (b.createdAt ?? "").localeCompare(a.createdAt ?? ""),
+        ),
+    [workLogs],
+  );
+  if (timer.data === undefined) {
+    return null;
+  }
+  const say = (message: string) => {
+    toasts.current += 1;
+    setToast({ message, count: toasts.current });
+  };
+  const fail = (kind: "start" | "stop" | "discard", cause: unknown, line: string) =>
+    setError(workTimerRefusal(kind, cause) ?? line);
+
+  return (
+    <Card variant="glass" style={styles.addCard}>
+      {toast ? <Toast key={toast.count} message={toast.message} testID="work-timer-toast" /> : null}
+      <WorkTimerCard
+        timer={timer.data.timer}
+        entries={entries}
+        defaultHourlyRate={defaultHourlyRate}
+        busy={start.isPending || stop.isPending || discard.isPending}
+        offline={offline}
+        error={error}
+        now={now}
+        onStart={(payload) => {
+          setError(null);
+          start.mutate(payload, {
+            onError: (cause) => fail("start", cause, WORK_TIMER_COPY.startFailed),
+          });
+        }}
+        onStop={() => {
+          setError(null);
+          stop.mutate(undefined, {
+            onSuccess: say,
+            onError: (cause) => fail("stop", cause, WORK_TIMER_COPY.stopFailed),
+          });
+        }}
+        onDiscard={() => {
+          setError(null);
+          discard.mutate(undefined, {
+            onError: (cause) => fail("discard", cause, WORK_TIMER_COPY.discardFailed),
+          });
+        }}
+      />
+    </Card>
   );
 }

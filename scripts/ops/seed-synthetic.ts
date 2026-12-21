@@ -86,6 +86,8 @@ export const USER_DATA_TABLES = [
   "feedback_reports",
   // BE-09 stored create responses for Idempotency-Key retries (they echo the rows they created).
   "idempotency_keys",
+  // The running work timer (user_id is a plain column; its entry link is ON DELETE SET NULL).
+  "work_timers",
   "work_log_entries",
   // The hours log for hourly pay (user_id is a plain column, no foreign key).
   "pay_hours",

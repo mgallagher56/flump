@@ -49,6 +49,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Share of a rental property, as used for tax](#rental-share-for-tax)                                                                     | fact   | tax         | Holds                                     |
 | [Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence)](#invoicing-settings) | fact   | tax         | Holds                                     |
 | [Self-employed billable work log entries](#work-log-entries)                                                                             | fact   | tax         | Holds                                     |
+| [Running work timer (one per person; start time, task, client, rate and the entry it adds to)](#work-timer)                              | fact   | tax         | Holds                                     |
 | [Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)](#invoices)                                | fact   | tax         | Holds                                     |
 | [Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts)](#retirement-plan)                                | fact   | retirement  | Holds                                     |
 | [Household yearly retirement target](#household-retirement-target)                                                                       | fact   | retirement  | Holds                                     |
@@ -2500,6 +2501,28 @@ Entered or changed by:
 Read by:
 
 - Invoicing and work log: `packages/finance-engine/src/invoicing/index.ts`
+- Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
+
+### Running work timer (one per person; start time, task, client, rate and the entry it adds to)
+
+<a id="work-timer"></a>
+
+- Id: `work-timer` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `work_timers.started_at, description, client_name, hourly_rate, work_log_entry_id` in `apps/backend/src/entities/work-timer.entity.ts`
+- Note: Owner, 21 Dec 2026: one timer at a time (unique index on user_id). work_log_entry_id is ON DELETE SET NULL: a deleted entry leaves the timer saving a new entry.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- Invoicing and work log: `apps/web/app/features/invoicing/components/WorkTimerCard/WorkTimerCard.tsx` (the phone's Work log has the same card (apps/mobile/src/components/WorkTimerCard), online only and not in the offline cache)
+
+Read by:
+
+- Invoicing and work log: `apps/backend/src/modules/invoicing/work-timer.service.ts` (a stop turns the timer into work_log_entries hours (workTimerHours in packages/finance-engine/src/invoicing/index.ts) and deletes the row)
 - Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
 
 ### Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)

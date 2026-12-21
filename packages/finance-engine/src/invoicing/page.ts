@@ -1447,3 +1447,154 @@ export const INVOICE_RESTORE_REFUSALS = {
   entryOnAnotherInvoice:
     "A work entry from this invoice is now on another invoice. Take it off that invoice, then restore this one.",
 } as const;
+
+// ---------------------------------------------------------------------------
+// Work timer (owner, 21 Dec 2026: start and stop a timer, one at a time)
+// ---------------------------------------------------------------------------
+
+/** The words the timer shows on web and phone, one source for both. */
+export const WORK_TIMER_COPY = {
+  startButton: "Start timer",
+  startTitle: "Start a timer",
+  startDescription:
+    "The timer keeps running if you close Flump. When you stop it, the time is saved to your work log.",
+  taskLabel: "Time for",
+  newTask: "A new task",
+  descriptionLabel: "What are you working on?",
+  clientLabel: "Client (optional)",
+  rateLabel: "Hourly rate",
+  startedLabel: "Started",
+  startConfirm: "Start timer",
+  cancel: "Cancel",
+  runningTitle: "Timer running",
+  addsToNewEntry: "Saves as a new work log entry.",
+  stop: "Stop and save",
+  discard: "Discard",
+  discardTitle: "Discard this timer?",
+  discardDescription: "The time on it will not be saved to your work log.",
+  discardConfirm: "Discard timer",
+  longRun:
+    "This timer has been running for over 10 hours. If you forgot to stop it, you can change the hours after you save.",
+  alreadyRunning: "A timer is already running. Stop it before starting another.",
+  needsConnection:
+    "Starting or stopping the timer needs a connection. A running timer keeps running meanwhile.",
+  startFailed: "The timer could not start. Try again.",
+  stopFailed: "The timer could not stop. It is still running, so try again.",
+  discardFailed: "The timer could not be discarded. Try again.",
+  alreadyStopped: "This timer was already stopped or discarded, perhaps on another device.",
+} as const;
+
+/** How long ago a timer may be started from the form, in minutes ("Started" choices). */
+export const WORK_TIMER_STARTED_AGO_MINUTES = [0, 5, 15, 30, 60] as const;
+export type WorkTimerStartedAgo = (typeof WORK_TIMER_STARTED_AGO_MINUTES)[number];
+
+/** "Now", "5 minutes ago", "1 hour ago". */
+export function workTimerStartedAgoLabel(minutes: WorkTimerStartedAgo): string {
+  if (minutes === 0) {
+    return "Now";
+  }
+  return minutes === 60 ? "1 hour ago" : `${minutes} minutes ago`;
+}
+
+/** The "Time for" choice of an unbilled entry: "Logo design, Acme (20 Dec 2026)". */
+export function workTimerEntryLabel(
+  entry: Pick<InvoicingPageWorkLogEntry, "description" | "clientName">,
+  formattedDate: string,
+): string {
+  const client = entry.clientName?.trim();
+  return client
+    ? `${entry.description}, ${client} (${formattedDate})`
+    : `${entry.description} (${formattedDate})`;
+}
+
+/** The running timer's task line: "Logo design for Acme", or the description alone. */
+export function workTimerTaskLine(timer: {
+  description: string;
+  clientName?: string | null;
+}): string {
+  const client = timer.clientName?.trim();
+  return client ? `${timer.description} for ${client}` : timer.description;
+}
+
+/** The line under a running timer started from an entry: "Adds to the entry from 20 Dec 2026." */
+export function workTimerAddsToLine(formattedDate: string): string {
+  return `Adds to the entry from ${formattedDate}.`;
+}
+
+/** The line after a stop: "Saved 1.25 hours to Logo design." */
+export function workTimerSavedLine(hoursAdded: number, description: string): string {
+  const hours = formatWorkLogHours(hoursAdded);
+  return `Saved ${hours} ${hoursAdded === 1 ? "hour" : "hours"} to ${description}.`;
+}
+
+export interface StartWorkTimerFormInput {
+  /** The unbilled entry to add the time to, or null for a new task. */
+  entryId: string | null;
+  description: string;
+  clientName: string;
+  hourlyRateText: string;
+  startedAgoMinutes: WorkTimerStartedAgo;
+}
+
+export interface StartWorkTimerFieldErrors {
+  description?: string;
+  rate?: string;
+  clientName?: string;
+}
+
+/** The start form's field lines: a new task needs a description and a rate; an entry needs none. */
+export function validateStartWorkTimerFields(
+  input: StartWorkTimerFormInput,
+): StartWorkTimerFieldErrors {
+  if (input.entryId !== null) {
+    return {};
+  }
+  const { description, rate, clientName } = validateWorkLogFields({
+    description: input.description,
+    hoursText: "0",
+    hourlyRateText: input.hourlyRateText,
+    clientName: input.clientName,
+  });
+  const errors: StartWorkTimerFieldErrors = {};
+  if (description) {
+    errors.description = description;
+  }
+  if (rate) {
+    errors.rate = rate;
+  }
+  if (clientName) {
+    errors.clientName = clientName;
+  }
+  return errors;
+}
+
+export type StartWorkTimerPayload =
+  | { workLogEntryId: string; startedAt?: string }
+  | { description: string; clientName: string | null; hourlyRate: number; startedAt?: string };
+
+/**
+ * The start request, or null when a field breaks a rule. A start "now" sends no time, so the
+ * server's clock starts it; an earlier start sends the time that many minutes before `now`.
+ */
+export function buildStartWorkTimerRequest(
+  input: StartWorkTimerFormInput,
+  now: Date,
+): StartWorkTimerPayload | null {
+  const startedAt =
+    input.startedAgoMinutes === 0
+      ? {}
+      : { startedAt: new Date(now.getTime() - input.startedAgoMinutes * 60_000).toISOString() };
+  if (input.entryId !== null) {
+    return { workLogEntryId: input.entryId, ...startedAt };
+  }
+  const rate = parseMoneyText(input.hourlyRateText);
+  if (hasFieldErrors(validateStartWorkTimerFields(input)) || rate === null) {
+    return null;
+  }
+  return {
+    description: input.description.trim(),
+    clientName: input.clientName.trim() || null,
+    hourlyRate: rate,
+    ...startedAt,
+  };
+}

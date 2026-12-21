@@ -31,6 +31,8 @@ export const queryKeys = {
   invoices: () => [...all, "invoices"] as const,
   /** Not in the offline cache: the hours log is read and changed online only. */
   payHours: () => [...all, "pay-hours"] as const,
+  /** Not in the offline cache: the work timer is read, started and stopped online only. */
+  workTimer: () => [...all, "work-timer"] as const,
   /**
    * Flump Plus status (`GET /me/entitlements`). Not in the offline cache: read online, and again
    * after a store purchase or restore.

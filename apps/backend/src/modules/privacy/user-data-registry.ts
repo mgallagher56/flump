@@ -37,6 +37,7 @@ import { TermsAcceptance } from "../../entities/terms-acceptance.entity";
 import { Transaction } from "../../entities/transaction.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
+import { WorkTimer } from "../../entities/work-timer.entity";
 import { institutionDisplayName } from "../banking/institution-display-name";
 
 /**
@@ -552,6 +553,41 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     },
     valueMap: {
       facts: { periodStart: "hours-log", periodEnd: "hours-log", hours: "hours-log" },
+      notFacts: { id: ROW_ID, userId: OWNER, createdAt: WRITTEN_AT, updatedAt: WRITTEN_AT },
+    },
+  }),
+  table({
+    entity: WorkTimer,
+    key: "workTimers",
+    deleteOnErasure: true,
+    export: {
+      shape: "rows",
+      columns: [
+        "id",
+        "startedAt",
+        "description",
+        "clientName",
+        "hourlyRate",
+        "workLogEntryId",
+        "createdAt",
+        "updatedAt",
+      ],
+      excluded: { userId: USER_ID_IN_ENVELOPE },
+      orderBy: ["id"],
+      batchSize: 500,
+    },
+    reset: {
+      kind: "financial-clear",
+      reason: "a running timer becomes a billable work log entry, which is financial data",
+    },
+    valueMap: {
+      facts: {
+        startedAt: "work-timer",
+        description: "work-timer",
+        clientName: "work-timer",
+        hourlyRate: "work-timer",
+        workLogEntryId: "work-timer",
+      },
       notFacts: { id: ROW_ID, userId: OWNER, createdAt: WRITTEN_AT, updatedAt: WRITTEN_AT },
     },
   }),

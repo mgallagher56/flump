@@ -347,6 +347,8 @@ import { workLogEntryFormStates } from "../../components/WorkLogEntryForm/WorkLo
 import { WorkLogList } from "../../components/WorkLogList/WorkLogList";
 import type { WorkLogListProps } from "../../components/WorkLogList/WorkLogList";
 import { workLogListStates } from "../../components/WorkLogList/WorkLogList.states";
+import { WorkTimerCard } from "../../components/WorkTimerCard/WorkTimerCard";
+import { workTimerCardStates } from "../../components/WorkTimerCard/WorkTimerCard.states";
 import {
   PAGE_GRID_THREE_FROM,
   pageLayoutFor,
@@ -755,6 +757,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PayChangeTool", PayChangeTool, payChangeToolStates),
   entry("PayDetailsForm", PayDetailsForm, payDetailsFormStates),
   entry("HoursLog", HoursLog, hoursLogStates),
+  entry("WorkTimerCard", WorkTimerCard, workTimerCardStates),
   entry("SavingsList", SavingsList, savingsListStates),
   entry("SavingsGoals", SavingsGoals, savingsGoalsStates),
   entry("GoalCard", GoalCard, goalCardStates),

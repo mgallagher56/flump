@@ -6,14 +6,23 @@ import {
   InvoiceListResponse,
   InvoiceResponse,
   InvoicingSettingsResponse,
+  DiscardWorkTimerResponse,
   MarkInvoicePaidRequest,
+  StartWorkTimerRequest,
+  StopWorkTimerRequest,
+  StopWorkTimerResponse,
   UpdateInvoiceRequest,
   UpdateInvoicingSettingsRequest,
   UpdateWorkLogEntryRequest,
   WorkLogEntryListResponse,
   WorkLogEntryResponse,
+  WorkTimerResponse,
 } from "@flump/api-contract";
-import { INVOICE_RESTORE_REFUSALS } from "@flump/finance-engine/invoicing";
+import {
+  INVOICE_RESTORE_REFUSALS,
+  WORK_TIMER_COPY,
+  workTimerSavedLine,
+} from "@flump/finance-engine/invoicing";
 import { useEffect } from "react";
 import type { ReactElement } from "react";
 import { data, useFetcher, useLoaderData, useLocation, useNavigate } from "react-router";
@@ -62,12 +71,24 @@ export function actionErrorFromFetcher(
   return null;
 }
 
+/** The "Saved 1.25 hours to ..." line from a settled stop, or null. */
+export function timerSavedFromFetcher(
+  state: "idle" | "loading" | "submitting",
+  fetcherData: unknown,
+): string | null {
+  if (state !== "idle" || typeof fetcherData !== "object" || fetcherData === null) {
+    return null;
+  }
+  const candidate = fetcherData as { timerSaved?: unknown };
+  return typeof candidate.timerSaved === "string" ? candidate.timerSaved : null;
+}
+
 export const loader = async (args: LoaderFunctionArgs) => {
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
   const token = requireAccessToken({ accessToken });
 
   const today = londonDate();
-  const [settingsRes, workLogs, invoices, mtdPosition] = await Promise.all([
+  const [settingsRes, workLogs, invoices, timerRes, mtdPosition] = await Promise.all([
     backendFetch("/invoicing/settings", {
       schema: InvoicingSettingsResponse,
       accessToken: token,
@@ -86,6 +107,12 @@ export const loader = async (args: LoaderFunctionArgs) => {
       signal: args.request.signal,
       items: (page) => page.invoices,
     }).catch(throwRouteError),
+    backendFetch("/work-timer", {
+      schema: WorkTimerResponse,
+      accessToken: token,
+      signal: args.request.signal,
+      method: "GET",
+    }).catch(throwRouteError),
     // The Making Tax Digital line (E28). Never fails the page: no line on any error.
     loadMtdNoticePosition(token, args.request.signal, today),
   ]);
@@ -98,6 +125,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
     settingsEtag,
     workLogs,
     invoices,
+    timer: timerRes.timer,
     // New work, issue and paid dates default to today on the Europe/London clock.
     today,
     mtdPosition,
@@ -113,6 +141,24 @@ const RESTORE_REFUSAL_LINES: ReadonlyArray<string> = Object.values(INVOICE_RESTO
  */
 function restoreRefusal(detail: string | undefined): string | undefined {
   return detail !== undefined && RESTORE_REFUSAL_LINES.includes(detail) ? detail : undefined;
+}
+
+/**
+ * The line for a timer write the server refused because the timer changed elsewhere: a stop or
+ * discard of a timer already gone (404), or a start while one is running (409). Undefined for
+ * anything else, which takes the page's usual lines.
+ */
+export function workTimerRefusal(intent: string, error: unknown): string | undefined {
+  if (!(error instanceof BackendError)) {
+    return undefined;
+  }
+  if ((intent === "stop-work-timer" || intent === "discard-work-timer") && error.status === 404) {
+    return WORK_TIMER_COPY.alreadyStopped;
+  }
+  if (intent === "start-work-timer" && error.status === 409) {
+    return WORK_TIMER_COPY.alreadyRunning;
+  }
+  return undefined;
 }
 
 /** A request schema: its `parse` checks the payload and returns the typed request. */
@@ -267,6 +313,36 @@ export const action = async (args: ActionFunctionArgs) => {
         });
         return { ok: true as const, invoice: result.invoice };
       }
+      case "start-work-timer": {
+        const parsed = parsePayload(formData, StartWorkTimerRequest);
+        const result = await backendFetch("/work-timer", {
+          schema: WorkTimerResponse,
+          accessToken: token,
+          method: "POST",
+          body: parsed,
+        });
+        return { ok: true as const, timer: result.timer };
+      }
+      case "stop-work-timer": {
+        const result = await backendFetch("/work-timer/stop", {
+          schema: StopWorkTimerResponse,
+          accessToken: token,
+          method: "POST",
+          body: StopWorkTimerRequest.parse({}),
+        });
+        return {
+          ok: true as const,
+          timerSaved: workTimerSavedLine(result.hoursAdded, result.entry.description),
+        };
+      }
+      case "discard-work-timer": {
+        const result = await backendFetch("/work-timer", {
+          schema: DiscardWorkTimerResponse,
+          accessToken: token,
+          method: "DELETE",
+        });
+        return { ok: true as const, discardedTimerId: result.id };
+      }
       default: {
         throw new Error(`Unsupported invoicing action intent: ${intent}`);
       }
@@ -280,6 +356,12 @@ export const action = async (args: ActionFunctionArgs) => {
     // invoice stays as it was, a draft that can still be edited.
     if (isPlusRefusal(error)) {
       return plusPromptResponse("invoices");
+    }
+    // The timer changed elsewhere (stopped on the phone, or one started there): say so and
+    // reload the page, which a 409 does.
+    const timerRefusal = workTimerRefusal(intent, error);
+    if (timerRefusal) {
+      return data({ success: false as const, error: timerRefusal }, { status: 409 });
     }
     if (error instanceof BackendError && (error.status === 409 || error.status === 400)) {
       return data(
@@ -356,6 +438,13 @@ export default function InvoicingRoute(): ReactElement {
         actionError={actionError}
         plusPrompt={plusPrompt}
         notice={<MtdNotice copy={mtdNoticeCopy(loaderData.mtdPosition)} />}
+        workTimer={{
+          timer: loaderData.timer,
+          savedLine: timerSavedFromFetcher(fetcher.state, fetcher.data),
+          onStart: (payload) => submitAction("start-work-timer", { payload }),
+          onStop: () => submitAction("stop-work-timer"),
+          onDiscard: () => submitAction("discard-work-timer"),
+        }}
         isSubmitting={fetcher.state !== "idle"}
         onCreateWorkLog={(payload) => submitAction("create-work-log", { payload })}
         onUpdateWorkLog={(id, payload, ifMatch) =>

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { INVOICE_RESTORE_REFUSALS } from "@flump/finance-engine/invoicing";
+import { INVOICE_RESTORE_REFUSALS, WORK_TIMER_COPY } from "@flump/finance-engine/invoicing";
 import type { LoaderFunctionArgs } from "react-router";
 import { RouterContextProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -35,6 +35,7 @@ import {
   INVOICING_REFUSAL_MESSAGE,
   loader,
   shouldRevalidate,
+  timerSavedFromFetcher,
 } from "./app.invoicing";
 
 /** The status and body of an action's `data()` answer. */
@@ -141,6 +142,9 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
       if (endpoint === "/user-profile") {
         return profile;
       }
+      if (endpoint === "/work-timer") {
+        return { timer: null };
+      }
       throw new Error(`Unexpected endpoint ${endpoint}`);
     });
   };
@@ -155,6 +159,7 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
       settingsEtag: '"2026-11-15T10:00:00.000Z"',
       workLogs: [],
       invoices: [],
+      timer: null,
       today: "2026-11-25",
       mtdPosition: { kind: "none" },
     });
@@ -476,5 +481,69 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
     ).toBeNull();
     expect(actionErrorFromFetcher("idle", { ok: true })).toBeNull();
     expect(actionErrorFromFetcher("idle", undefined)).toBeNull();
+  });
+
+  it("starts, stops and discards the work timer through the timer routes", async () => {
+    const entryId = "22222222-2222-4222-8222-222222222201";
+    backendFetch.mockResolvedValueOnce({ timer: { id: "t1" } });
+    await action(
+      actionArgs("start-work-timer", { payload: JSON.stringify({ workLogEntryId: entryId }) }),
+    );
+    expect(backendFetch).toHaveBeenLastCalledWith(
+      "/work-timer",
+      expect.objectContaining({ method: "POST", body: { workLogEntryId: entryId } }),
+    );
+
+    backendFetch.mockResolvedValueOnce({
+      entry: { description: "Logo design" },
+      hoursAdded: 1.25,
+      savedAs: "added",
+    });
+    const stopped = await action(actionArgs("stop-work-timer", {}));
+    expect(backendFetch).toHaveBeenLastCalledWith(
+      "/work-timer/stop",
+      expect.objectContaining({ method: "POST", body: {} }),
+    );
+    expect(stopped).toEqual({ ok: true, timerSaved: "Saved 1.25 hours to Logo design." });
+    expect(timerSavedFromFetcher("idle", stopped)).toBe("Saved 1.25 hours to Logo design.");
+    expect(timerSavedFromFetcher("loading", stopped)).toBeNull();
+    expect(timerSavedFromFetcher("idle", { ok: true })).toBeNull();
+
+    backendFetch.mockResolvedValueOnce({ id: "t1" });
+    await action(actionArgs("discard-work-timer", {}));
+    expect(backendFetch).toHaveBeenLastCalledWith(
+      "/work-timer",
+      expect.objectContaining({ method: "DELETE" }),
+    );
+  });
+
+  it("a start refused by the payload rule sends nothing", async () => {
+    const res = await action(
+      actionArgs("start-work-timer", { payload: JSON.stringify({ description: "No rate" }) }),
+    ).then(settled);
+    expect(res.status).toBe(400);
+    expect(backendFetch).not.toHaveBeenCalled();
+  });
+
+  it("answers a timer changed elsewhere with its own line and a 409 that reloads the page", async () => {
+    for (const intent of ["stop-work-timer", "discard-work-timer"]) {
+      backendFetch.mockRejectedValueOnce(new BackendError("client", "/work-timer", 404, {}));
+      const gone = await action(actionArgs(intent, {})).then(settled);
+      expect(gone).toEqual({
+        status: 409,
+        data: { success: false, error: WORK_TIMER_COPY.alreadyStopped },
+      });
+    }
+    backendFetch.mockRejectedValueOnce(new BackendError("client", "/work-timer", 409, {}));
+    const running = await action(
+      actionArgs("start-work-timer", {
+        payload: JSON.stringify({ description: "Logo", hourlyRate: 36 }),
+      }),
+    ).then(settled);
+    expect(running).toEqual({
+      status: 409,
+      data: { success: false, error: WORK_TIMER_COPY.alreadyRunning },
+    });
+    expect(shouldRevalidate(revalidateArgs(409))).toBe(true);
   });
 });
