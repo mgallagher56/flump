@@ -56,9 +56,12 @@ export {
 export {
   ContextPackResponse,
   CreateMcpTokenResponse,
+  McpConnectionListResponse,
   McpInputResponse,
   McpTokenActivityListResponse,
   McpTokenListResponse,
+  OAuthProtectedResourceResponse,
+  RevokeMcpConnectionResponse,
   RevokeMcpTokenResponse,
 } from "./domains/mcp-tokens.js";
 export {

@@ -163,13 +163,16 @@ import {
   InvoiceListResponse,
   InvoiceResponse,
   InvoicingSettingsResponse,
+  McpConnectionListResponse,
   McpInputResponse,
   McpTokenActivityListResponse,
   McpTokenListResponse,
+  OAuthProtectedResourceResponse,
   ReadinessResponse,
   ResetFinancialDataResponse,
   RetirementPlanResponse,
   RevenueCatWebhookResponse,
+  RevokeMcpConnectionResponse,
   RevokeMcpTokenResponse,
   SaveHomePairResponse,
   SendPasswordResetResponse,
@@ -205,7 +208,10 @@ export interface RouteDefinition {
   readonly method: HttpMethod;
   /** Nest path template without a leading slash, for example `accounts/:id`. */
   readonly path: string;
-  /** `user`: WorkOS JWT guard. `public`: no auth. `pat`: personal access token (MCP). */
+  /**
+   * `user`: WorkOS JWT guard. `public`: no auth. `pat`: the MCP transport's own authentication (a
+   * personal access token, or an OAuth access token while OAuth is on).
+   */
   readonly auth: "user" | "public" | "pat";
   /** `user`: rows are filtered by the caller's id. `none`: no per-user data. */
   readonly ownership: "user" | "none";
@@ -1300,6 +1306,68 @@ export const routes = {
       group: "mcp-tokens",
       response: AiDataAccessResponse,
       etag: "conditional",
+    }),
+  },
+  /**
+   * AI apps connected through Flump sign-in (OAuth, owner 20 Dec 2026). Signed-in sessions only:
+   * the AuthGuard takes WorkOS web and phone sessions alone, so neither an AI connection token nor
+   * an OAuth access token can list or disconnect connections. No rollout flag, so a person can
+   * always see and disconnect what is connected.
+   */
+  mcpConnections: {
+    list: defineRoute({
+      id: "mcpConnections.list",
+      method: "GET",
+      path: "mcp-connections",
+      auth: "user",
+      ownership: "user",
+      group: "mcp-tokens",
+      response: McpConnectionListResponse,
+      page: "mcpConnections",
+      query: pageQuery("mcpConnections"),
+    }),
+    revoke: defineRoute({
+      id: "mcpConnections.revoke",
+      method: "DELETE",
+      path: "mcp-connections/:id",
+      auth: "user",
+      ownership: "user",
+      params: IdParams,
+      group: "mcp-tokens",
+      response: RevokeMcpConnectionResponse,
+    }),
+  },
+  /**
+   * RFC 9728 protected resource metadata for /mcp, at the root and in the path-suffixed forms AI
+   * apps probe. Public, no user data; 404 while OAuth is off.
+   */
+  oauthDiscovery: {
+    protectedResource: defineRoute({
+      id: "oauthDiscovery.protectedResource",
+      method: "GET",
+      path: ".well-known/oauth-protected-resource",
+      auth: "public",
+      ownership: "none",
+      group: "app",
+      response: OAuthProtectedResourceResponse,
+    }),
+    protectedResourceMcp: defineRoute({
+      id: "oauthDiscovery.protectedResourceMcp",
+      method: "GET",
+      path: ".well-known/oauth-protected-resource/mcp",
+      auth: "public",
+      ownership: "none",
+      group: "app",
+      response: OAuthProtectedResourceResponse,
+    }),
+    protectedResourceV1Mcp: defineRoute({
+      id: "oauthDiscovery.protectedResourceV1Mcp",
+      method: "GET",
+      path: ".well-known/oauth-protected-resource/v1/mcp",
+      auth: "public",
+      ownership: "none",
+      group: "app",
+      response: OAuthProtectedResourceResponse,
     }),
   },
   mcp: {

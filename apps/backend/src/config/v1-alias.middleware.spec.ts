@@ -69,6 +69,20 @@ describe("v1AliasMiddleware", () => {
         expect(res.headers.deprecation, path).toBeUndefined();
       }
     });
+
+    it("does not deprecate the OAuth protected resource metadata, whose place is fixed at the root", async () => {
+      for (const path of [
+        "/.well-known/oauth-protected-resource",
+        "/.well-known/oauth-protected-resource/mcp",
+        "/.well-known/oauth-protected-resource/v1/mcp",
+      ]) {
+        const res = await request(makeApp()).get(path);
+        expect(res.headers.deprecation, path).toBeUndefined();
+      }
+      // Anything else under .well-known is not exempt.
+      const other = await request(makeApp()).get("/.well-known/oauth-protected-resource/other");
+      expect(other.headers.deprecation).toBe("true");
+    });
   });
 
   it("applies the tax-records receipt parser to /v1/tax-records", async () => {

@@ -27,6 +27,7 @@ import { ImportBatch } from "../../entities/import-batch.entity";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { LegalNotice } from "../../entities/legal-notice.entity";
+import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
 import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
@@ -774,6 +775,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
       columns: [
         "id",
         "tokenId",
+        "connectionId",
         "clientName",
         "toolName",
         "scopesUsed",
@@ -801,6 +803,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "id",
         "userId",
         "tokenId",
+        "connectionId",
         "clientName",
         "toolName",
         "scopesUsed",
@@ -1129,6 +1132,55 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "version",
         "createdAt",
         "updatedAt",
+      ],
+    },
+  }),
+  table({
+    entity: McpOAuthConnection,
+    key: "mcpOAuthConnections",
+    deleteOnErasure: true,
+    export: {
+      shape: "rows",
+      columns: [
+        "id",
+        "clientId",
+        "clientName",
+        "scopes",
+        "lastUsedAt",
+        "totalToolCalls",
+        "revokedAt",
+        "createdAt",
+      ],
+      excluded: {
+        userId: USER_ID_IN_ENVELOPE,
+        sessionKey:
+          "a hash of the AuthKit authorization id, used only to match tokens to the connection",
+      },
+      orderBy: ["id"],
+      batchSize: 500,
+    },
+    reset: {
+      // Not deleted: the AI app's sign-in stays valid at WorkOS, so a deleted row would be made
+      // again, with a new consent, on its next call. resetFinancialData revokes every row instead,
+      // which refuses that sign-in for good.
+      kind: "keep",
+      reason:
+        "an AI app's connection; a reset revokes it in place (resetFinancialData), since deleting the row would let the app's still-valid sign-in reconnect on its next call",
+    },
+    valueMap: {
+      noUserFacts:
+        "an AI app the person connected through Flump sign-in and its use, not a fact about their money",
+      columns: [
+        "id",
+        "userId",
+        "clientId",
+        "clientName",
+        "sessionKey",
+        "scopes",
+        "lastUsedAt",
+        "totalToolCalls",
+        "revokedAt",
+        "createdAt",
       ],
     },
   }),

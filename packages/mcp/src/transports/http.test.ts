@@ -12,6 +12,7 @@ import { allDataSets } from "../data-access.js";
 import { createFakeImports, SEEDED_BATCH_ID } from "../testing/fake-imports.js";
 import type { McpUserDataProvider } from "../types.js";
 import { countToolCalls, HttpMcpHandler, MAX_BATCH_COUNTED, MAX_BODY_BYTES } from "./http.js";
+import type { HttpTransportOptions } from "./http.js";
 
 /** A real Node request carrying the fields a test sets; the handler reads headers, ip and body. */
 function nodeReq(init: {
@@ -1013,12 +1014,19 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
     expect(normalizeOrigin("  HTTPS://App.Example.TEST//  ")).toBe("https://app.example.test");
   });
 
-  it("serves the protected resource metadata of its verifier", () => {
+  it("serves the protected resource metadata of its verifier, and none without OAuth", () => {
+    expect(new HttpMcpHandler({ dataProvider: noDataProvider }).getOAuthMetadata()).toBeNull();
     const h = new HttpMcpHandler({
       dataProvider: noDataProvider,
-      expectedAudience: "https://mcp.example.test",
+      oauth: {
+        resource: "https://mcp.example.test/mcp",
+        issuer: "https://auth.example.test",
+        verifyAccessToken: async () => {
+          throw new Error("not called");
+        },
+      },
     });
-    expect(h.getOAuthMetadata()).toMatchObject({ resource: "https://mcp.example.test" });
+    expect(h.getOAuthMetadata()).toMatchObject({ resource: "https://mcp.example.test/mcp" });
   });
 
   it("web: every refusal is JSON with a machine-readable error code", async () => {
@@ -1383,5 +1391,94 @@ describe("express: the client name reaches the audit sink", () => {
         server.close(() => resolve());
       });
     }
+  });
+});
+
+/** A request from 6.6.6.6 with the given Authorization header, if any. */
+const oauthReq = (authorization?: string) =>
+  nodeReq({ ip: "6.6.6.6", headers: authorization ? { authorization } : {} });
+
+describe("HttpMcpHandler with OAuth", () => {
+  const METADATA = "https://mcp.example.test/.well-known/oauth-protected-resource/mcp";
+  const goodJwt = ["h", "p", "s"].map((p) => Buffer.from(p).toString("base64url")).join(".");
+  const oauthHandler = (overrides: Partial<HttpTransportOptions> = {}) => {
+    const recordRequest = vi.fn().mockResolvedValue(undefined);
+    const checkLimit = vi.fn(async () => ({
+      allowed: true,
+      limit: 60,
+      remaining: 59,
+      resetSeconds: 60,
+      message: "",
+    }));
+    const failedAuthLimiter = new FailedAuthLimiter(10, 60_000);
+    const forgive = vi.spyOn(failedAuthLimiter, "forgive");
+    const handler = new HttpMcpHandler({
+      dataProvider: noDataProvider,
+      resourceMetadataUrl: METADATA,
+      rateLimiter: stubRateLimiter(checkLimit),
+      failedAuthLimiter,
+      oauth: {
+        resource: "https://mcp.example.test/mcp",
+        issuer: "https://auth.example.test",
+        verifyAccessToken: async (token: string) => {
+          if (token !== goodJwt) {
+            throw new AuthenticationError("expired", { genuine: token.startsWith("aGV4") });
+          }
+          return { userId: "user-o", connectionId: "conn-9", grantedScopes: [] };
+        },
+        recordRequest,
+      },
+      ...overrides,
+    });
+    return { handler, recordRequest, checkLimit, forgive };
+  };
+  const req = oauthReq;
+
+  it("names the resource metadata in the 401 challenge, on both paths", async () => {
+    const { handler } = oauthHandler();
+    const outcome = await handler.authenticateExpress(req());
+    expect(outcome).toMatchObject({
+      ok: false,
+      status: 401,
+      headers: {
+        "WWW-Authenticate": `Bearer realm="flump-mcp", resource_metadata="${METADATA}"`,
+      },
+    });
+    const web = await handler.handleWebRequest(
+      new Request("http://localhost/mcp", { method: "POST" }),
+    );
+    expect(web.status).toBe(401);
+    expect(web.headers.get("www-authenticate")).toBe(
+      `Bearer realm="flump-mcp", resource_metadata="${METADATA}"`,
+    );
+  });
+
+  it("keeps the plain challenge while OAuth is off", async () => {
+    const outcome = await newHandler().authenticateExpress(req());
+    expect(outcome).toMatchObject({ headers: { "WWW-Authenticate": 'Bearer realm="flump-mcp"' } });
+  });
+
+  it("limits and counts an OAuth caller by its connection", async () => {
+    const { handler, recordRequest, checkLimit } = oauthHandler();
+    const outcome = await handler.authenticateExpress(req(`Bearer ${goodJwt}`), {
+      jsonrpc: "2.0",
+      method: "tools/call",
+    });
+    expect(outcome).toMatchObject({
+      ok: true,
+      token: { userId: "user-o", connectionId: "conn-9", type: "oauth" },
+    });
+    expect(checkLimit).toHaveBeenCalledWith("conn:conn-9");
+    expect(recordRequest).toHaveBeenCalledWith("conn-9", 1);
+  });
+
+  it("gives back the failed attempt for a genuine expired token, not for a guess", async () => {
+    const genuine = oauthHandler();
+    // "aGV4..." is base64url of "hex": the fake adapter calls it genuine.
+    await genuine.handler.authenticateExpress(req("Bearer aGV4.cA.cw"));
+    expect(genuine.forgive).toHaveBeenCalledWith("6.6.6.6");
+    const guess = oauthHandler();
+    await guess.handler.authenticateExpress(req("Bearer Zm9v.cA.cw"));
+    expect(guess.forgive).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { AuthenticationError, hashPatToken, TokenVerifier } from "./token-verifier.js";
-import type { McpTokenRecord, McpTokenStoreAdapter } from "./token-verifier.js";
+import {
+  AuthenticationError,
+  AuthorizationError,
+  hashPatToken,
+  TokenVerifier,
+} from "./token-verifier.js";
+import type { McpOAuthAdapter, McpTokenRecord, McpTokenStoreAdapter } from "./token-verifier.js";
 
 /** Awaits a promise that must reject and returns its reason, checked to be a `type`. */
 const rejectionAs = async <E>(
@@ -36,6 +41,30 @@ function storeWith(record: Partial<McpTokenRecord> | null): McpTokenStoreAdapter
         ...record,
       };
     },
+  };
+}
+
+/** A JWT-shaped string, built at runtime: the fake adapter below decides what it means. */
+const jwtLike = (label: string) =>
+  [{ alg: "RS256" }, { sub: label }, "sig"]
+    .map((part) => Buffer.from(JSON.stringify(part)).toString("base64url"))
+    .join(".");
+
+/** An OAuth adapter that accepts exactly `jwtLike("good")`, as connection conn_1 of user_oauth. */
+function oauthWith(
+  grantedScopes: ReadonlyArray<string> = ["openid", "offline_access"],
+  overrides: Partial<McpOAuthAdapter> = {},
+): McpOAuthAdapter {
+  return {
+    resource: "https://mcp.example.test/mcp",
+    issuer: "https://auth.example.test",
+    async verifyAccessToken(token) {
+      if (token !== jwtLike("good")) {
+        throw new AuthenticationError("bad token");
+      }
+      return { userId: "user_oauth", connectionId: "conn_1", grantedScopes };
+    },
+    ...overrides,
   };
 }
 
@@ -80,7 +109,7 @@ describe("TokenVerifier (PAT-only)", () => {
     );
     expect(err).toBeInstanceOf(AuthenticationError);
     expect(err.message).toBe(
-      "OAuth tokens are not accepted. Use a token created in Flump under AI connections.",
+      "This token is not accepted. Connect with Flump sign-in, or use a token created in Flump under AI connections.",
     );
   });
 
@@ -220,19 +249,18 @@ describe("TokenVerifier details", () => {
     expect(hashPatToken("  abc\t")).toBe(abc);
   });
 
-  it("publishes protected resource metadata, with defaults and overrides", () => {
-    expect(new TokenVerifier().getOAuthProtectedResourceMetadata()).toEqual({
-      resource: "flump-mcp",
-      authorization_servers: ["https://api.workos.com"],
-      scopes_supported: ["mcp:read:anonymized", "mcp:read:full", "write:stage"],
+  it("publishes no protected resource metadata while OAuth is off", () => {
+    expect(new TokenVerifier().getOAuthProtectedResourceMetadata()).toBeNull();
+  });
+
+  it("publishes the OAuth resource, issuer and scopes while OAuth is on", () => {
+    const meta = new TokenVerifier({ oauth: oauthWith() }).getOAuthProtectedResourceMetadata();
+    expect(meta).toEqual({
+      resource: "https://mcp.example.test/mcp",
+      authorization_servers: ["https://auth.example.test"],
       bearer_methods_supported: ["header"],
+      scopes_supported: ["offline_access", "flump:propose"],
     });
-    const custom = new TokenVerifier({
-      expectedAudience: "https://mcp.example.test",
-      authServerUrl: "https://auth.example.test",
-    }).getOAuthProtectedResourceMetadata();
-    expect(custom.resource).toBe("https://mcp.example.test");
-    expect(custom.authorization_servers).toEqual(["https://auth.example.test"]);
   });
 
   it("records a request through the store when it can, and is a no-op when it cannot", async () => {
@@ -269,5 +297,81 @@ describe("TokenVerifier at the expiry instant", () => {
   it("accepts a token one millisecond before it expires", async () => {
     vi.useFakeTimers({ now: expiry.getTime() - 1 });
     await expect(verify()).resolves.toMatchObject({ userId: "user_abc", tokenId: "tok_1" });
+  });
+});
+
+describe("TokenVerifier with OAuth", () => {
+  it("accepts a token the adapter verifies, as a read-only oauth caller with its connection", async () => {
+    const verifier = new TokenVerifier({ oauth: oauthWith() });
+    await expect(verifier.verifyAuthorizationHeader(`Bearer ${jwtLike("good")}`)).resolves.toEqual({
+      userId: "user_oauth",
+      connectionId: "conn_1",
+      scopes: ["mcp:read:anonymized"],
+      anonymizeInstitutions: true,
+      type: "oauth",
+    });
+  });
+
+  it("adds write:stage only when flump:propose was granted", async () => {
+    const verifier = new TokenVerifier({ oauth: oauthWith(["openid", "flump:propose"]) });
+    const verified = await verifier.verifyAuthorizationHeader(`Bearer ${jwtLike("good")}`);
+    expect(verified.scopes).toEqual(["mcp:read:anonymized", "write:stage"]);
+  });
+
+  it("passes the adapter's refusals through unchanged", async () => {
+    const verifier = new TokenVerifier({ oauth: oauthWith() });
+    const err = await rejectionAs(
+      verifier.verifyAuthorizationHeader(`Bearer ${jwtLike("bad")}`),
+      AuthenticationError,
+    );
+    expect(err.message).toBe("bad token");
+    const refusing = new TokenVerifier({
+      oauth: oauthWith([], {
+        verifyAccessToken: async () => {
+          throw new AuthorizationError("ai_data_access_required", "Share a data set first.");
+        },
+      }),
+    });
+    const denied = await rejectionAs(
+      refusing.verifyAuthorizationHeader(`Bearer ${jwtLike("good")}`),
+      AuthorizationError,
+    );
+    expect(denied.code).toBe("ai_data_access_required");
+  });
+
+  it("never hands a PAT or a non-JWT string to the OAuth adapter", async () => {
+    const verifyAccessToken = vi.fn();
+    const verifier = new TokenVerifier({ oauth: oauthWith([], { verifyAccessToken }) });
+    for (const token of [PAT, "not-a-jwt", "a.b", "a.b.c.d"]) {
+      await expect(verifier.verifyAuthorizationHeader(`Bearer ${token}`)).rejects.toBeInstanceOf(
+        AuthenticationError,
+      );
+    }
+    expect(verifyAccessToken).not.toHaveBeenCalled();
+  });
+
+  it("refuses an unsigned (alg none, empty signature) token before the adapter", async () => {
+    const verifyAccessToken = vi.fn();
+    const verifier = new TokenVerifier({ oauth: oauthWith([], { verifyAccessToken }) });
+    const unsigned = `${jwtLike("good").split(".").slice(0, 2).join(".")}.`;
+    await expect(verifier.verifyAuthorizationHeader(`Bearer ${unsigned}`)).rejects.toBeInstanceOf(
+      AuthenticationError,
+    );
+    expect(verifyAccessToken).not.toHaveBeenCalled();
+  });
+
+  it("records connection usage through the adapter, and is a no-op without OAuth", async () => {
+    const recordRequest = vi.fn().mockResolvedValue(undefined);
+    await new TokenVerifier({ oauth: oauthWith([], { recordRequest }) }).recordConnectionRequest(
+      "conn_1",
+      3,
+    );
+    expect(recordRequest).toHaveBeenCalledWith("conn_1", 3);
+    await expect(new TokenVerifier().recordConnectionRequest("conn_1", 1)).resolves.toBeUndefined();
+  });
+
+  it("marks only genuine credentials as not a guess", () => {
+    expect(new AuthenticationError("x").genuine).toBe(false);
+    expect(new AuthenticationError("x", { genuine: true }).genuine).toBe(true);
   });
 });

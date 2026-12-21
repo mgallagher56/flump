@@ -8,6 +8,7 @@ import { AgentAuditEvent } from "../../entities/agent-audit-event.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
+import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
@@ -23,7 +24,10 @@ import { ProfileModule } from "../profile/profile.module";
 import { AgentAuditService } from "./agent-audit.service";
 import { AgentDataService } from "./agent-data.service";
 import { FinancialPictureService } from "./financial-picture.service";
+import { McpConnectionsController } from "./mcp-connections.controller";
 import { McpImportsAdapter } from "./mcp-imports.adapter";
+import { McpOAuthConnectionService } from "./mcp-oauth-connection.service";
+import { MCP_OAUTH_KEYS, mcpOAuthKeysFor } from "./mcp-oauth.verifier";
 import { McpPatGuard } from "./mcp-pat.guard";
 import { McpTokenService } from "./mcp-token.service";
 import { McpController } from "./mcp.controller";
@@ -40,6 +44,7 @@ import { McpService } from "./mcp.service";
       BudgetEntry,
       Invoice,
       InvoicingSettings,
+      McpOAuthConnection,
       McpToken,
       RetirementPlan,
       TaxRecord,
@@ -60,7 +65,7 @@ import { McpService } from "./mcp.service";
     // RateLimitStore and SHARED_RATE_LIMIT_STORE for the import adapter and the MCP limiters.
     SecurityModule,
   ],
-  controllers: [McpController],
+  controllers: [McpController, McpConnectionsController],
   // The picture assembler, for in-app AI questions (AskModule).
   exports: [FinancialPictureService],
   providers: [
@@ -68,6 +73,9 @@ import { McpService } from "./mcp.service";
     AgentDataService,
     FinancialPictureService,
     McpImportsAdapter,
+    McpOAuthConnectionService,
+    // The AuthKit key set while MCP OAuth is on, null while off (read once at boot).
+    { provide: MCP_OAUTH_KEYS, useFactory: () => mcpOAuthKeysFor(process.env) },
     McpPatGuard,
     McpService,
     McpTokenService,

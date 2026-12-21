@@ -122,6 +122,55 @@ export type McpTokenActivityListResponse = z.infer<typeof McpTokenActivityListRe
 export const RevokeMcpTokenResponse = z.strictObject({ success: z.literal(true) });
 export type RevokeMcpTokenResponse = z.infer<typeof RevokeMcpTokenResponse>;
 
+// --- AI apps connected through Flump sign-in (OAuth, owner 20 Dec 2026) ---
+
+/**
+ * The custom OAuth scope that lets a connected AI app propose changes for the person to review.
+ * The source of truth is `OAUTH_PROPOSE_SCOPE` in `@flump/mcp`; this copy is for clients, and a
+ * backend test asserts the two are equal.
+ */
+export const OAUTH_PROPOSE_SCOPE = "flump:propose";
+
+/**
+ * One row of GET /mcp-connections: one AI app authorization. `clientName` is the host of the app's
+ * client metadata URL (for example `claude.ai`), null when the app registered without one.
+ * `scopes` are the OAuth scopes granted at first use: `flump:propose` means it may propose changes.
+ * Never the authorization id or anything that could be used as a credential.
+ */
+export const McpConnectionDto = z.strictObject({
+  id: Uuid,
+  clientId: z.string(),
+  clientName: z.string().nullable(),
+  scopes: z.array(z.string()),
+  lastUsedAt: IsoDateTime.nullable(),
+  totalToolCalls: z.number().int().min(0),
+  /** When the connection was first used. */
+  createdAt: IsoDateTime,
+  isRevoked: z.boolean(),
+  revokedAt: IsoDateTime.nullable(),
+});
+export type McpConnectionDto = z.infer<typeof McpConnectionDto>;
+
+/** GET /mcp-connections: one page, newest first; the next cursor is in `X-Next-Cursor`. */
+export const McpConnectionListResponse = z.array(McpConnectionDto);
+export type McpConnectionListResponse = z.infer<typeof McpConnectionListResponse>;
+
+/** DELETE /mcp-connections/:id */
+export const RevokeMcpConnectionResponse = z.strictObject({ success: z.literal(true) });
+export type RevokeMcpConnectionResponse = z.infer<typeof RevokeMcpConnectionResponse>;
+
+/**
+ * GET /.well-known/oauth-protected-resource (RFC 9728): where an AI app signs in for /mcp. Served
+ * only while OAuth is on.
+ */
+export const OAuthProtectedResourceResponse = z.strictObject({
+  resource: z.string(),
+  authorization_servers: z.array(z.string()),
+  bearer_methods_supported: z.array(z.string()),
+  scopes_supported: z.array(z.string()),
+});
+export type OAuthProtectedResourceResponse = z.infer<typeof OAuthProtectedResourceResponse>;
+
 /**
  * A computed finance-engine result inside the context pack (health score, tax calculation, ...).
  * These are engine outputs typed in `@flump/finance-engine`, not stored rows: the contract pins

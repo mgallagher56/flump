@@ -40,8 +40,6 @@ export class McpController {
     private readonly aiDataAccess: Pick<AiDataAccessService, "assertAnyShared">,
   ) {}
 
-  // .well-known/oauth-protected-resource route removed while OAuth is off; re-enable with OAuth ticket.
-
   /**
    * Remote MCP Streamable HTTP / SSE Endpoint (JSON-RPC)
    * Dispatches directly to the official MCP SDK StreamableHTTPServerTransport, which writes the

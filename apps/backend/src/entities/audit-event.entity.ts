@@ -23,6 +23,8 @@ export const AUDIT_ACTIONS = [
   "entitlement.manual_granted",
   "entitlement.manual_removed",
   "ai_data_access.changed",
+  "mcp_connection.connected",
+  "mcp_connection.revoked",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

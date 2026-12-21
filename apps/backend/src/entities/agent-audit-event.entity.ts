@@ -22,6 +22,10 @@ export class AgentAuditEvent {
   @Column({ name: "token_id", type: "uuid", nullable: true })
   tokenId: string | null;
 
+  /** The OAuth connection that made the call (AddMcpOAuthConnections1797940000000); null for a PAT. */
+  @Column({ name: "connection_id", type: "uuid", nullable: true })
+  connectionId: string | null;
+
   @Column({ name: "client_name", type: "varchar", length: 64, nullable: true })
   clientName: string | null;
 

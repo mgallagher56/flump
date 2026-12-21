@@ -23,6 +23,8 @@ const NOT_INDEXED_ON_PURPOSE: Record<string, string> = {
   "accounts.external_account_id": "only read together with user_id and connection_id",
   "agent_audit_events.token_id":
     "never filtered on; IDX_agent_audit_events_user_created serves reads",
+  "agent_audit_events.connection_id":
+    "never filtered on; IDX_agent_audit_events_user_created serves reads",
   "audit_events.target_id":
     "read only with the user id (export, erasure), which leads IDX_audit_events_user_created",
   "audit_events.request_id": "joined to log lines by hand during an incident, never filtered on",
@@ -30,6 +32,8 @@ const NOT_INDEXED_ON_PURPOSE: Record<string, string> = {
   "bank_oauth_states.institution_id": "compared after the state_hash lookup, never filtered on",
   "idempotency_keys.route_id":
     "only read together with user_id, which UQ_idempotency_keys_user_route_key leads",
+  "mcp_oauth_connections.client_id":
+    "only read together with user_id, which UQ_mcp_oauth_connections_authorization leads",
   "tax_records.receipt_drive_file_id":
     "a Google Drive file id kept only to link back to the original, read with its row, never filtered on",
 };

@@ -1,7 +1,7 @@
 import type { UpdateChecklistRequest, UpdateProfileRequest } from "@flump/api-contract";
 import { Inject, Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, In, Repository } from "typeorm";
+import { DataSource, In, IsNull, Repository } from "typeorm";
 import type { EntityManager, EntityTarget, ObjectLiteral } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { withdrawAllConsents } from "../../audit/consents";
@@ -10,6 +10,7 @@ import { safeErrorSummary } from "../../common/log-safe";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
+import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { USER_IDENTITY_ADAPTER } from "../../identity/identity.adapter";
 import type { UserIdentityAdapter } from "../../identity/identity.adapter";
@@ -365,6 +366,11 @@ export class UserProfileService implements ProfileLifecycle {
           throw accountDeletedException();
         }
         const result = await performReset((entity) => manager.getRepository(entity));
+        // AI apps connected through Flump sign-in are revoked in place, not deleted: their sign-in
+        // stays valid at WorkOS, and a deleted row would be made again on the app's next call.
+        await manager
+          .getRepository(McpOAuthConnection)
+          .update({ userId, revokedAt: IsNull() }, { revokedAt: new Date() });
         // BE-06: the reset revoked every AI token and bank connection, so their consents close,
         // and the action is recorded in the same transaction.
         await withdrawAllConsents(manager, { userId, kind: "ai_access" });

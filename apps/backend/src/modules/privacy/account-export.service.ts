@@ -130,6 +130,7 @@ export const EXPORT_SECTION_KIND: Record<AccountExportKey, "data" | "bookkeeping
   checkInReminderConsent: "bookkeeping",
   checkInReminderSends: "bookkeeping",
   aiDataAccess: "bookkeeping",
+  mcpOAuthConnections: "data",
 };
 
 /**

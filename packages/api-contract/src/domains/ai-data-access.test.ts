@@ -130,6 +130,6 @@ describe("older backends", () => {
 
   it("an export without aiDataAccess reads as null (nothing shared)", () => {
     expect(AccountExportDocument.shape.aiDataAccess.parse(undefined)).toBeNull();
-    expect(Object.keys(ACCOUNT_EXPORT_SECTIONS).at(-1)).toBe("aiDataAccess");
+    expect(Object.keys(ACCOUNT_EXPORT_SECTIONS)).toContain("aiDataAccess");
   });
 });

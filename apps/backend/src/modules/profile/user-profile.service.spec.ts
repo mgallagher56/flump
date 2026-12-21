@@ -1,6 +1,7 @@
 import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "@flump/api-contract";
 import type { QuickActionKey } from "@flump/api-contract";
 import { BadRequestException, Logger, ServiceUnavailableException } from "@nestjs/common";
+import { IsNull } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Mock } from "vite-plus/test";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
@@ -9,6 +10,7 @@ import { DATA_LOCK_STATEMENT } from "../privacy/user-data-lock";
 import { EMAIL_LOOKUP_TIMEOUT_MS, UserProfileService } from "./user-profile.service";
 
 type DeleteRepo = { delete: Mock };
+type UpdateRepo = { update: Mock };
 
 /** The transaction manager double the reset runs against. */
 type FakeManager = { query: Mock; getRepository: (entityClass: { name: string }) => object };
@@ -47,6 +49,7 @@ describe("UserProfileService (Deep Module)", () => {
   let mockCheckinRepo: DeleteRepo;
   let mockImportRepo: DeleteRepo;
   let mockMcpTokenRepo: DeleteRepo;
+  let mockOAuthConnectionRepo: UpdateRepo;
   let mockBankOAuthStateRepo: DeleteRepo;
   let mockIdempotencyRepo: DeleteRepo;
   let identityAdapter: InMemoryIdentityAdapter;
@@ -118,6 +121,7 @@ describe("UserProfileService (Deep Module)", () => {
     mockMcpTokenRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 2 }),
     };
+    mockOAuthConnectionRepo = { update: vi.fn().mockResolvedValue({ affected: 1 }) };
     mockBankOAuthStateRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 0 }),
     };
@@ -184,6 +188,9 @@ describe("UserProfileService (Deep Module)", () => {
             }
             if (entityClass.name === "McpToken") {
               return mockMcpTokenRepo;
+            }
+            if (entityClass.name === "McpOAuthConnection") {
+              return mockOAuthConnectionRepo;
             }
             if (entityClass.name === "BankOAuthState") {
               return mockBankOAuthStateRepo;
@@ -256,6 +263,11 @@ describe("UserProfileService (Deep Module)", () => {
     expect(mockAiDataAccessRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
     // M-PRIV1: MCP tokens are revoked (deleted).
     expect(mockMcpTokenRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
+    // OAuth connections are revoked in place, so a still-valid sign-in cannot recreate one.
+    expect(mockOAuthConnectionRepo.update).toHaveBeenCalledWith(
+      { userId: "user-123", revokedAt: IsNull() },
+      { revokedAt: expect.any(Date) },
+    );
     // Registry table (BE-09): stored create responses echo the erased rows.
     expect(mockIdempotencyRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
 
