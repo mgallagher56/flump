@@ -46,6 +46,17 @@ const EXPECTED_REASON: Record<PaymentsOnAccountReason, string> = {
 };
 
 /**
+ * Under "All at once" when the engine expects payments on account: when HMRC asks for them, so the
+ * choice does not read as a way out of them. A fact, not advice (advice-boundary R2).
+ */
+const ALL_AT_ONCE_WHEN_DUE =
+  "HMRC asks for payments on account when the bill is £1,000 or more and less than 80% of your tax for the year was taken at source.";
+
+/** The engine's January amounts take it that nothing was paid on account towards this year. */
+const noPaymentsMadeLine = (taxYear: string) =>
+  `Assumes you made no payments on account for ${taxYear}.`;
+
+/**
  * When the estimated bill is paid. A choice between payments on account and paying all at once,
  * starting on the one the engine expects and marked "expected"; the choice only changes what this
  * card shows and is never saved. The dates, the £1,000 and 80% thresholds and the amounts come
@@ -84,7 +95,11 @@ export const PaymentsOnAccountCard: FC<PaymentsOnAccountCardProps> = ({
           value={plan}
           onValueChange={setChosen}
         />
-        <p className={intro()}>{EXPECTED_REASON[plans.reason]}</p>
+        <p className={intro()}>
+          {plan === "allAtOnce" && plans.expected === "paymentsOnAccount"
+            ? ALL_AT_ONCE_WHEN_DUE
+            : EXPECTED_REASON[plans.reason]}
+        </p>
         {plan === "paymentsOnAccount" ? (
           <div className={deadlines()}>
             <div className={deadline()}>
@@ -111,6 +126,7 @@ export const PaymentsOnAccountCard: FC<PaymentsOnAccountCardProps> = ({
             </div>
           </div>
         )}
+        <p className={intro()}>{noPaymentsMadeLine(taxYear)}</p>
       </div>
     </Card>
   );

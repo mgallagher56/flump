@@ -205,7 +205,7 @@ describe("Self Assessment characterisation: an employee with every source", () =
       "Savings and dividends2 records£1,560a year, after expenses",
     ]);
     expect(notice()).toBe(
-      "Unverified estimateRental records are counted in full. Add the property in Accounts to set your share.",
+      "Unverified estimate Rental records are counted in full. Add the property in Accounts to set your share. Guidance, not advice. About these estimates",
     );
   });
 
@@ -234,7 +234,7 @@ describe("Self Assessment characterisation: an employee with every source", () =
         "Total income in this estimate is £116,160, in the £100,000 to £125,140 band where the Personal Allowance reduces.",
       ],
       payments:
-        "Payment datesHow the bill is paidPayments on account (expected)All at onceHMRC usually asks for payments on account when the bill is £1,000 or more, so this estimate expects them.Due 31 January 2028£36,822This year's bill plus the first payment towards next yearDue 31 July 2028£12,274Second payment on account",
+        "Payment datesHow the bill is paidPayments on account (expected)All at onceHMRC usually asks for payments on account when the bill is £1,000 or more, so this estimate expects them.Due 31 January 2028£36,822This year's bill plus the first payment towards next yearDue 31 July 2028£12,274Second payment on accountAssumes you made no payments on account for 2026/27.",
     });
   });
 
@@ -266,7 +266,7 @@ describe("Self Assessment characterisation: an employee with every source", () =
       ],
       lines: [],
       payments:
-        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when the bill is under £1,000, so this estimate expects one payment.Due 31 January 2026£400One payment for this year's bill, with nothing towards next year",
+        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when the bill is under £1,000, so this estimate expects one payment.Due 31 January 2026£400One payment for this year's bill, with nothing towards next yearAssumes you made no payments on account for 2024/25.",
     });
   });
 });
@@ -432,7 +432,7 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
         "Total income in this estimate is £93,000. The Personal Allowance reduces above £100,000.",
       ],
       payments:
-        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.Due 31 January 2028£2,000One payment for this year's bill, with nothing towards next year",
+        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.Due 31 January 2028£2,000One payment for this year's bill, with nothing towards next yearAssumes you made no payments on account for 2026/27.",
     });
   });
 
@@ -475,7 +475,7 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
         "Total income in this estimate is £124,000, in the £100,000 to £125,140 band where the Personal Allowance reduces.",
       ],
       payments:
-        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.Due 31 January 2028£7,681One payment for this year's bill, with nothing towards next year",
+        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.Due 31 January 2028£7,681One payment for this year's bill, with nothing towards next yearAssumes you made no payments on account for 2026/27.",
     });
   });
 
@@ -537,7 +537,7 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
       ],
       lines: [],
       payments:
-        "Payment datesHow the bill is paidPayments on account (expected)All at onceHMRC usually asks for payments on account when the bill is £1,000 or more, so this estimate expects them.Due 31 January 2028£13,428This year's bill plus the first payment towards next yearDue 31 July 2028£4,476Second payment on account",
+        "Payment datesHow the bill is paidPayments on account (expected)All at onceHMRC usually asks for payments on account when the bill is £1,000 or more, so this estimate expects them.Due 31 January 2028£13,428This year's bill plus the first payment towards next yearDue 31 July 2028£4,476Second payment on accountAssumes you made no payments on account for 2026/27.",
     });
   });
 });
@@ -576,7 +576,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       "Estimated billUnverified estimate£5,040Income Tax and National Insurance on this income",
     );
     expect(notice()).toBe(
-      "Unverified estimateRental records are counted in full. Add the property in Accounts to set your share.",
+      "Unverified estimate Rental records are counted in full. Add the property in Accounts to set your share. Guidance, not advice. About these estimates",
     );
     expect(workings()).toEqual({
       rows: [
@@ -595,7 +595,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       ],
       lines: [],
       payments:
-        "Payment datesHow the bill is paidPayments on account (expected)All at onceHMRC usually asks for payments on account when the bill is £1,000 or more, so this estimate expects them.Due 31 January 2028£7,560This year's bill plus the first payment towards next yearDue 31 July 2028£2,520Second payment on account",
+        "Payment datesHow the bill is paidPayments on account (expected)All at onceHMRC usually asks for payments on account when the bill is £1,000 or more, so this estimate expects them.Due 31 January 2028£7,560This year's bill plus the first payment towards next yearDue 31 July 2028£2,520Second payment on accountAssumes you made no payments on account for 2026/27.",
     });
   });
 
@@ -604,7 +604,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
     expect(hero(container)).toBe(
       "Estimated billUnverified estimate£2,520Income Tax and National Insurance on this income",
     );
-    expect(notice()).toBe("Unverified estimate");
+    expect(notice()).toBe("Unverified estimate Guidance, not advice. About these estimates");
     expect(workings()).toEqual({
       rows: [
         ["Salary through PAYE", "£60,000"],
@@ -622,7 +622,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       ],
       lines: [],
       payments:
-        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.Due 31 January 2028£2,520One payment for this year's bill, with nothing towards next year",
+        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when more than 80% of your tax for the year is taken at source, so this estimate expects one payment.Due 31 January 2028£2,520One payment for this year's bill, with nothing towards next yearAssumes you made no payments on account for 2026/27.",
     });
   });
 
@@ -650,7 +650,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       "2026/27 Self Assessment bill due31 Jan 2028",
     ]);
     expect(notice()).toBe(
-      "Unverified estimateYour rental properties have different shares. Link each rental record to its property so the right share is used.",
+      "Unverified estimate Your rental properties have different shares. Link each rental record to its property so the right share is used. Guidance, not advice. About these estimates",
     );
     expect(workings()).toEqual({
       rows: [
@@ -669,7 +669,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       ],
       lines: [],
       payments:
-        "Payment datesHow the bill is paidPayments on account (expected)All at onceHMRC usually asks for payments on account when the bill is £1,000 or more, so this estimate expects them.Due 31 January 2028£9,360This year's bill plus the first payment towards next yearDue 31 July 2028£3,120Second payment on account",
+        "Payment datesHow the bill is paidPayments on account (expected)All at onceHMRC usually asks for payments on account when the bill is £1,000 or more, so this estimate expects them.Due 31 January 2028£9,360This year's bill plus the first payment towards next yearDue 31 July 2028£3,120Second payment on accountAssumes you made no payments on account for 2026/27.",
     });
   });
 
@@ -710,7 +710,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
         "£1,800 of mortgage interest could not be used this year. It carries forward to next year.",
       ],
       payments:
-        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when the bill is under £1,000, so this estimate expects one payment.Due 31 January 2028£600One payment for this year's bill, with nothing towards next year",
+        "Payment datesHow the bill is paidPayments on accountAll at once (expected)HMRC does not usually ask for payments on account when the bill is under £1,000, so this estimate expects one payment.Due 31 January 2028£600One payment for this year's bill, with nothing towards next yearAssumes you made no payments on account for 2026/27.",
     });
   });
 
@@ -764,7 +764,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
       "Estimated billUnverified estimate£2,700Income Tax and National Insurance on this income",
     );
     expect(notice()).toBe(
-      "Unverified estimateUses Scottish rates on salary, self-employed profit and rent. Savings and dividends use UK rates.",
+      "Unverified estimate Uses Scottish rates on salary, self-employed profit and rent. Savings and dividends use UK rates. Guidance, not advice. About these estimates",
     );
   });
 });
