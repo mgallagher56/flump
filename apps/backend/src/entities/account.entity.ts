@@ -33,6 +33,11 @@ import { numericTransformer } from "./numeric.transformer";
   `"repayment_type" IS NULL OR "repayment_type" IN ('repayment', 'interest-only')`,
 )
 @Check("CHK_accounts_linked_not_self", `"linked_account_id" IS NULL OR "linked_account_id" <> "id"`)
+// Mortgage rate periods (AddMortgageRatePeriods1797983000000): a JSON array when set.
+@Check(
+  "CHK_accounts_rate_periods_array",
+  `"rate_periods" IS NULL OR jsonb_typeof("rate_periods") = 'array'`,
+)
 @Check(
   "CHK_accounts_share_percent",
   `"share_percent" IS NULL OR ("share_percent" >= 1 AND "share_percent" <= 100)`,
@@ -121,6 +126,14 @@ export class Account {
 
   @Column({ name: "fixed_rate_end_date", type: "date", nullable: true })
   fixedRateEndDate: string | null;
+
+  /**
+   * Mortgage accounts: the rates it charged between dates, both days included (owner, 20 Dec
+   * 2026), for Self Assessment's mortgage interest estimate. null when none are set. The
+   * contract's `RatePeriods` checks each write (no two sharing a day).
+   */
+  @Column({ name: "rate_periods", type: "jsonb", nullable: true })
+  ratePeriods: Array<{ startDate: string; endDate: string; ratePct: number }> | null;
 
   @Column({ name: "is_current", type: "boolean", default: true, nullable: true })
   isCurrent: boolean;

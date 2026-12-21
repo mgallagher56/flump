@@ -5,7 +5,12 @@ import {
   isRecordActiveInTaxYear,
   resolveAccountSharePercent,
 } from "@flump/finance-engine";
-import type { MonthlyBalance, TaxRecord, TaxSource } from "@flump/finance-engine";
+import type {
+  MonthlyBalance,
+  MortgageRatePeriod,
+  TaxRecord,
+  TaxSource,
+} from "@flump/finance-engine";
 
 /**
  * The account fields the Self Assessment pages read: which accounts a record can be linked to,
@@ -23,6 +28,10 @@ export interface TaxAccount {
   interestRate?: number | string | null;
   balance?: number | string | null;
   details?: ReadonlyArray<MonthlyBalance> | null;
+  /** Mortgage accounts: the rates it charged between dates (owner, 20 Dec 2026). */
+  ratePeriods?: ReadonlyArray<MortgageRatePeriod> | null;
+  /** The account's saved version, sent with a change so a newer one is never overwritten. */
+  updatedAt?: string | null;
 }
 
 type WithId = TaxAccount & { id: string };
@@ -85,6 +94,12 @@ export interface CalculatedInterestOffer {
   amount: number;
   /** The person's share of the account, 0 to 100. */
   sharePercent: number;
+  /** Mortgage only: the rate periods saved on the account, earliest first (empty when none). */
+  ratePeriods: ReadonlyArray<MortgageRatePeriod>;
+  /** Mortgage only: true when a saved rate period covers a counted day of this tax year. */
+  usesRatePeriods: boolean;
+  /** The account's saved version, for a change to its rate periods. */
+  accountVersion: string | null;
 }
 
 const hasLinkedRecord = (
@@ -124,10 +139,12 @@ export function calculatedInterestOffers({
       if (hasLinkedRecord(records, account.id, "mortgage_interest", taxYear)) {
         continue;
       }
+      const ratePeriods = account.ratePeriods ?? [];
       const figure = calculatedMortgageInterest({
         taxYear,
         ratePct: account.interestRate,
         balances,
+        ratePeriods,
       });
       if (figure && figure.amount > 0) {
         offers.push({
@@ -137,6 +154,9 @@ export function calculatedInterestOffers({
           ratePct,
           amount: figure.amount,
           sharePercent: 100,
+          ratePeriods,
+          usesRatePeriods: figure.usesRatePeriods,
+          accountVersion: account.updatedAt ?? null,
         });
       }
     } else if (account.type === "Saving" && !isIsaAccount(account)) {
@@ -158,6 +178,9 @@ export function calculatedInterestOffers({
           ratePct,
           amount: figure.amount,
           sharePercent,
+          ratePeriods: [],
+          usesRatePeriods: false,
+          accountVersion: account.updatedAt ?? null,
         });
       }
     }

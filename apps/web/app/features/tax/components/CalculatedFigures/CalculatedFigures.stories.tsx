@@ -9,6 +9,7 @@ const meta: Meta<typeof CalculatedFigures> = {
   args: {
     taxYear: "2026/27",
     onAdd: fn(),
+    onEditRateDates: fn(),
     offers: [
       {
         kind: "mortgage_interest",
@@ -17,6 +18,9 @@ const meta: Meta<typeof CalculatedFigures> = {
         ratePct: 4.5,
         amount: 6750,
         sharePercent: 100,
+        ratePeriods: [],
+        usesRatePeriods: false,
+        accountVersion: null,
       },
       {
         kind: "savings_interest",
@@ -25,6 +29,9 @@ const meta: Meta<typeof CalculatedFigures> = {
         ratePct: 4,
         amount: 785.7,
         sharePercent: 50,
+        ratePeriods: [],
+        usesRatePeriods: false,
+        accountVersion: null,
       },
     ],
   },
@@ -40,6 +47,10 @@ const play: Story["play"] = async ({ canvasElement, args }) => {
     canvas.getByRole("button", { name: /^Add this estimate as a record: Flat 2 mortgage/ }),
   );
   await expect(args.onAdd).toHaveBeenCalledWith(expect.objectContaining({ accountId: "m1" }));
+  await userEvent.click(canvas.getByRole("button", { name: "Set rate dates: Flat 2 mortgage" }));
+  await expect(args.onEditRateDates).toHaveBeenCalledWith(
+    expect.objectContaining({ accountId: "m1" }),
+  );
 };
 
 export const Light: Story = { globals: { theme: "light" }, play };

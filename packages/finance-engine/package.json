@@ -17,6 +17,11 @@
       "import": "./dist/accounts-entry.js",
       "default": "./src/accounts-entry.ts"
     },
+    "./rate-periods": {
+      "types": "./dist/mortgage-rate-periods.d.ts",
+      "import": "./dist/mortgage-rate-periods.js",
+      "default": "./src/mortgage-rate-periods.ts"
+    },
     "./account-form": {
       "types": "./dist/account-form-entry.d.ts",
       "import": "./dist/account-form-entry.js",

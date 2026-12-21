@@ -4,6 +4,7 @@ import {
   calculatedSavingsInterest,
   grossRentalYieldPct,
 } from "./calculated-tax-figures.js";
+import { daysInMonth, ratePeriodsProblem } from "./mortgage-rate-periods.js";
 import { calculateUKTax } from "./tax-calculator.js";
 import type { TaxRecordFields } from "./tax-calculator.js";
 
@@ -29,6 +30,9 @@ const everyMonth = (value: number) => [
   ...[1, 2, 3].map((month) => ({ year: 2027, month, value })),
 ];
 
+/** A rate period for the saving rule's tests. */
+const p = (startDate: string, endDate: string, ratePct = 3) => ({ startDate, endDate, ratePct });
+
 describe("calculatedMortgageInterest", () => {
   it("interest-only 150,000 at 4.5% for the whole year: 6,750", () => {
     // 12 x 150,000 x 4.5% / 12 = 12 x 562.50 = 6,750.
@@ -38,7 +42,7 @@ describe("calculatedMortgageInterest", () => {
         ratePct: 4.5,
         balances: everyMonth(-150_000),
       }),
-    ).toEqual({ amount: 6750, monthsCounted: 12 });
+    ).toEqual({ amount: 6750, monthsCounted: 12, usesRatePeriods: false });
   });
 
   it("a repayment loan counts only the interest on each month's falling balance", () => {
@@ -49,6 +53,7 @@ describe("calculatedMortgageInterest", () => {
     expect(calculatedMortgageInterest({ taxYear: TAX_YEAR, ratePct: 5, balances })).toEqual({
       amount: 9862.5,
       monthsCounted: 12,
+      usesRatePeriods: false,
     });
   });
 
@@ -62,6 +67,7 @@ describe("calculatedMortgageInterest", () => {
     expect(calculatedMortgageInterest({ taxYear: TAX_YEAR, ratePct: 6, balances })).toEqual({
       amount: 3600,
       monthsCounted: 6,
+      usesRatePeriods: false,
     });
   });
 
@@ -72,6 +78,7 @@ describe("calculatedMortgageInterest", () => {
     expect(calculatedMortgageInterest({ taxYear: TAX_YEAR, ratePct: 6, balances })).toEqual({
       amount: 3600,
       monthsCounted: 6,
+      usesRatePeriods: false,
     });
   });
 
@@ -88,6 +95,143 @@ describe("calculatedMortgageInterest", () => {
       calculatedMortgageInterest({ taxYear: TAX_YEAR, ratePct: null, balances: everyMonth(-1) }),
     ).toBeNull();
     expect(calculatedMortgageInterest({ taxYear: TAX_YEAR, ratePct: 4, balances: [] })).toBeNull();
+  });
+
+  describe("a rate change during the year (rate periods, prorated by days)", () => {
+    it("a fix ending on 30 September: 6 months at 2% and 6 at 5%", () => {
+      // Interest-only 150,000. April to September at 2%: 6 x 150,000 x 2% / 12 = 6 x 250 = 1,500.
+      // October to March at the account's 5%: 6 x 150,000 x 5% / 12 = 6 x 625 = 3,750.
+      // 1,500 + 3,750 = 5,250. At the single 5% rate it would be 7,500.
+      expect(
+        calculatedMortgageInterest({
+          taxYear: TAX_YEAR,
+          ratePct: 5,
+          balances: everyMonth(-150_000),
+          ratePeriods: [{ startDate: "2021-10-01", endDate: "2026-09-30", ratePct: 2 }],
+        }),
+      ).toEqual({ amount: 5250, monthsCounted: 12, usesRatePeriods: true });
+    });
+
+    it("a change part-way through a month is prorated by days", () => {
+      // 120,000 all year at the account's 6%, except 4% from 1 to 10 June 2026 (10 of 30 days).
+      // June's rate: (10 x 4 + 20 x 6) / 30 = 160 / 30 = 5.3333...%.
+      // June: 120,000 x 5.3333% / 12 = 533.33. The other 11 months: 120,000 x 6% / 12 = 600 each,
+      // 6,600. Total 6,600 + 533.333 = 7,133.33.
+      expect(
+        calculatedMortgageInterest({
+          taxYear: TAX_YEAR,
+          ratePct: 6,
+          balances: everyMonth(-120_000),
+          ratePeriods: [{ startDate: "2026-06-01", endDate: "2026-06-10", ratePct: 4 }],
+        }),
+      ).toEqual({ amount: 7133.33, monthsCounted: 12, usesRatePeriods: true });
+    });
+
+    it("two periods cover the whole year with no account rate", () => {
+      // 100,000. 3% from 6 April 2026 (the period starts before the year) to 31 December 2026,
+      // 4.8% from 1 January 2027. April to December: 9 x 100,000 x 3% / 12 = 9 x 250 = 2,250.
+      // January to March: 3 x 100,000 x 4.8% / 12 = 3 x 400 = 1,200. Total 3,450.
+      // April counts whole: the year's months run April to March (balances are monthly).
+      expect(
+        calculatedMortgageInterest({
+          taxYear: TAX_YEAR,
+          ratePct: null,
+          balances: everyMonth(-100_000),
+          ratePeriods: [
+            { startDate: "2026-04-01", endDate: "2026-12-31", ratePct: 3 },
+            { startDate: "2027-01-01", endDate: "2030-01-01", ratePct: 4.8 },
+          ],
+        }),
+      ).toEqual({ amount: 3450, monthsCounted: 12, usesRatePeriods: true });
+    });
+
+    it("cannot be worked out when a counted day has no rate at all", () => {
+      // No account rate and a period ending 30 June: July onwards has no rate.
+      expect(
+        calculatedMortgageInterest({
+          taxYear: TAX_YEAR,
+          ratePct: null,
+          balances: everyMonth(-100_000),
+          ratePeriods: [{ startDate: "2026-04-01", endDate: "2026-06-30", ratePct: 3 }],
+        }),
+      ).toBeNull();
+    });
+
+    it("a period outside the year changes nothing", () => {
+      // 2020's period covers no day of 2026/27: 6,750 as at 4.5% all year, not marked as used.
+      expect(
+        calculatedMortgageInterest({
+          taxYear: TAX_YEAR,
+          ratePct: 4.5,
+          balances: everyMonth(-150_000),
+          ratePeriods: [{ startDate: "2020-01-01", endDate: "2020-12-31", ratePct: 1 }],
+        }),
+      ).toEqual({ amount: 6750, monthsCounted: 12, usesRatePeriods: false });
+    });
+
+    it("a period in a month before the loan was recorded is not counted", () => {
+      // Loan first recorded October 2026 at 120,000; a 1% period in May cannot count (no balance).
+      // October to March at 6%: 6 x 600 = 3,600.
+      expect(
+        calculatedMortgageInterest({
+          taxYear: TAX_YEAR,
+          ratePct: 6,
+          balances: [{ year: 2026, month: 10, value: -120_000 }],
+          ratePeriods: [{ startDate: "2026-05-01", endDate: "2026-05-31", ratePct: 1 }],
+        }),
+      ).toEqual({ amount: 3600, monthsCounted: 6, usesRatePeriods: false });
+    });
+
+    it("counts both ends of a period: a one-day period on the last day of February 2028", () => {
+      // 2027/28, 100,000, account rate 0%, 29 Feb 2028 at 29% (a leap day): February's rate is
+      // 29 / 29 days = 1%, so 100,000 x 1% / 12 = 83.33. Every other month is 0.
+      expect(
+        calculatedMortgageInterest({
+          taxYear: "2027/28",
+          ratePct: 0,
+          balances: [{ year: 2027, month: 4, value: -100_000 }],
+          ratePeriods: [{ startDate: "2028-02-29", endDate: "2028-02-29", ratePct: 29 }],
+        }),
+      ).toEqual({ amount: 83.33, monthsCounted: 12, usesRatePeriods: true });
+    });
+
+    it("refuses periods that break the saving rule", () => {
+      expect(
+        calculatedMortgageInterest({
+          taxYear: TAX_YEAR,
+          ratePct: 4,
+          balances: everyMonth(-1000),
+          ratePeriods: [{ startDate: "2026-06-02", endDate: "2026-06-01", ratePct: 3 }],
+        }),
+      ).toBeNull();
+    });
+  });
+
+  describe("ratePeriodsProblem", () => {
+    it("accepts none, one, a one-day period and periods that meet without sharing a day", () => {
+      expect(ratePeriodsProblem([])).toBeNull();
+      expect(ratePeriodsProblem([p("2026-01-01", "2026-01-01")])).toBeNull();
+      expect(
+        ratePeriodsProblem([p("2027-01-01", "2027-12-31"), p("2026-01-01", "2026-12-31")]),
+      ).toBeNull();
+    });
+    it("names each fault", () => {
+      expect(ratePeriodsProblem([p("2026-02-30", "2026-03-01")])).toBe("date");
+      expect(ratePeriodsProblem([p("2026-01-01", "26-03-01")])).toBe("date");
+      expect(ratePeriodsProblem([p("2026-01-02", "2026-01-01")])).toBe("order");
+      expect(ratePeriodsProblem([p("2026-01-01", "2026-01-02", -0.01)])).toBe("rate");
+      expect(ratePeriodsProblem([p("2026-01-01", "2026-01-02", 100.01)])).toBe("rate");
+      expect(ratePeriodsProblem([p("2026-01-01", "2026-01-02", 100)])).toBeNull();
+      // Sharing one day (31 Dec) is an overlap.
+      expect(
+        ratePeriodsProblem([p("2026-01-01", "2026-12-31"), p("2026-12-31", "2027-06-30")]),
+      ).toBe("overlap");
+    });
+  });
+
+  it("daysInMonth follows the Gregorian leap rule", () => {
+    expect([2024, 2026, 2100, 2000].map((y) => daysInMonth(y, 2))).toEqual([29, 28, 28, 29]);
+    expect([1, 4, 6, 9, 11, 12].map((m) => daysInMonth(2026, m))).toEqual([31, 30, 30, 30, 30, 31]);
   });
 
   it("feeds the credit: 6,750 at a 50% share is a credit of 675; sole it is 1,350", () => {

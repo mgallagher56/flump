@@ -45,6 +45,7 @@ import { TaxReservePanel } from "~/features/tax/components/TaxReservePanel/TaxRe
 import { TaxSourcesPanel } from "~/features/tax/components/TaxSourcesPanel/TaxSourcesPanel";
 import { TaxYearBar } from "~/features/tax/components/TaxYearBar/TaxYearBar";
 import { TaxYearComparison } from "~/features/tax/components/TaxYearComparison/TaxYearComparison";
+import { useRatePeriodsEditor } from "~/features/tax/hooks/useRatePeriodsEditor";
 import { useTaxRecordEditor } from "~/features/tax/hooks/useTaxRecordEditor";
 import { calculatedInterestOffers } from "~/features/tax/linkedAccounts";
 import type { TaxAccount } from "~/features/tax/linkedAccounts";
@@ -254,6 +255,7 @@ const SelfAssessmentPage: FC<{
 
   const [isCopyModalOpen, setIsCopyModalOpen] = useState<boolean>(false);
 
+  const rateDates = useRatePeriodsEditor();
   const editor = useTaxRecordEditor({
     records: initialRecords,
     taxYear: selectedTaxYear,
@@ -531,6 +533,7 @@ const SelfAssessmentPage: FC<{
         pending={editor.saving}
         taxYear={selectedTaxYear}
         onAdd={editor.addCalculated}
+        onEditRateDates={rateDates.open}
       />
 
       <div className={drawers()}>
@@ -617,6 +620,7 @@ const SelfAssessmentPage: FC<{
       ) : null}
 
       {editor.dialogs}
+      {rateDates.dialog}
 
       <CopyTaxYearModal
         open={isCopyModalOpen}

@@ -1,4 +1,4 @@
-import { Calculator, House, PiggyBank, Plus } from "@flump/icons/web";
+import { CalendarDays, Calculator, House, PiggyBank, Plus } from "@flump/icons/web";
 import { Button, Card, Icon, IconTile, PageSection, VisuallyHidden } from "@repo/ui";
 import type { FC } from "react";
 import type { CalculatedInterestOffer } from "../../linkedAccounts";
@@ -25,6 +25,11 @@ export interface CalculatedFiguresProps {
   onAdd: (offer: CalculatedInterestOffer) => void;
   /** True while a save is on its way: the buttons wait. */
   pending?: boolean;
+  /**
+   * Opens a mortgage's rate dates (owner, 20 Dec 2026), so the estimate can follow a rate change
+   * during the year. No button when left out.
+   */
+  onEditRateDates?: (offer: CalculatedInterestOffer) => void;
 }
 
 const money = new Intl.NumberFormat("en-GB", {
@@ -45,6 +50,7 @@ export const CalculatedFigures: FC<CalculatedFiguresProps> = ({
   taxYear,
   onAdd,
   pending = false,
+  onEditRateDates,
 }) => {
   if (offers.length === 0) {
     return null;
@@ -104,11 +110,14 @@ export const CalculatedFigures: FC<CalculatedFiguresProps> = ({
                     {mortgage ? (
                       <>
                         <p className={line()} id={estimateLineId}>
-                          {`An estimate from this mortgage's monthly balances and its ${rate.format(offer.ratePct)}% rate. Check it against your lender's yearly statement.`}
+                          {offer.usesRatePeriods
+                            ? "An estimate from this mortgage's monthly balances and the rates you set for each date range. Check it against your lender's yearly statement."
+                            : `An estimate from this mortgage's monthly balances and its ${rate.format(offer.ratePct)}% rate. Check it against your lender's yearly statement.`}
                         </p>
                         <p className={line()}>
-                          Only interest on borrowing for the let property counts towards this
-                          estimate. It cannot see a rate change during the year.
+                          {offer.usesRatePeriods
+                            ? "Only interest on borrowing for the let property counts towards this estimate."
+                            : "Only interest on borrowing for the let property counts towards this estimate. If the rate changed during the year, set the dates of each rate."}
                         </p>
                       </>
                     ) : (
@@ -130,6 +139,19 @@ export const CalculatedFigures: FC<CalculatedFiguresProps> = ({
                       <Icon icon={Plus} size="sm" />
                       Add this estimate as a record
                     </Button>
+                    {mortgage && onEditRateDates ? (
+                      <Button
+                        aria-label={`${offer.usesRatePeriods ? "Edit rate dates" : "Set rate dates"}: ${offer.accountName}`}
+                        disabled={pending}
+                        size="sm"
+                        type="button"
+                        variant="ghost"
+                        onClick={() => onEditRateDates(offer)}
+                      >
+                        <Icon icon={CalendarDays} size="sm" />
+                        {offer.usesRatePeriods ? "Edit rate dates" : "Set rate dates"}
+                      </Button>
+                    ) : null}
                   </div>
                 </div>
               </Card>

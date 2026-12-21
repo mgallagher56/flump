@@ -35,6 +35,7 @@ sections:
     facts_read:
       - account-balance
       - account-rate
+      - mortgage-rate-periods
 
   - id: records-section
     component: apps/web/app/containers/tax/TaxSourceContainer.tsx

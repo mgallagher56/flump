@@ -33,6 +33,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Whether a property is the home or a rental](#property-kind)                                                                             | fact   | home        | Holds                                     |
 | [Which property a mortgage is on](#mortgage-property-link)                                                                               | fact   | home        | Holds                                     |
 | [How a mortgage is repaid](#repayment-type)                                                                                              | fact   | home        | Holds                                     |
+| [Mortgage rates between dates](#mortgage-rate-periods)                                                                                   | fact   | home        | Holds                                     |
 | [Buy-to-let mortgage balance, rate and type](#buy-to-let-mortgage)                                                                       | fact   | home        | Broken                                    |
 | [Rent received on a rental property](#buy-to-let-rent)                                                                                   | fact   | home        | Duplicated (two stores that can disagree) |
 | [Housing status, has a mortgage, and mortgage type](#housing-status)                                                                     | fact   | home        | Broken                                    |
@@ -1545,6 +1546,27 @@ Read by:
 
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx`
 - Mobile app Mortgage: `apps/mobile/src/features/mortgage/useMortgageData.ts`
+
+### Mortgage rates between dates
+
+<a id="mortgage-rate-periods"></a>
+
+- Id: `mortgage-rate-periods` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `accounts.rate_periods` in `apps/backend/src/entities/account.entity.ts` (jsonb list of {startDate, endDate, ratePct}, both days included, no two sharing a day; null when none are set. A day no period covers takes accounts.interest_rate)
+- Note: Owner, 20 Dec 2026 (web app feedback A13): mortgage rate start and end dates, so the let property interest estimate follows a rate change during the year. Web only for now; the phone app has no calculated interest figures.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- Self Assessment: `apps/web/app/features/tax/components/RatePeriodsDialog/RatePeriodsDialog.tsx` (Set rate dates on a buy-to-let mortgage's interest estimate; also from each income source's page)
+
+Read by:
+
+- Self Assessment: `packages/finance-engine/src/calculated-tax-figures.ts` (calculatedMortgageInterest prorates each month's rate by days)
 
 ### Buy-to-let mortgage balance, rate and type
 

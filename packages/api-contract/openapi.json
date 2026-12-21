@@ -1233,6 +1233,35 @@
                       "promoZeroPercentUntil": {
                         "type": ["string", "null"]
                       },
+                      "ratePeriods": {
+                        "anyOf": [
+                          {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "endDate": {
+                                  "type": "string"
+                                },
+                                "ratePct": {
+                                  "maximum": 100,
+                                  "minimum": 0,
+                                  "type": "number"
+                                },
+                                "startDate": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["startDate", "endDate", "ratePct"],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null
+                      },
                       "repaymentType": {
                         "anyOf": [
                           {
@@ -1309,6 +1338,7 @@
                       "monthlyContribution",
                       "termMonths",
                       "fixedRateEndDate",
+                      "ratePeriods",
                       "isCurrent",
                       "currency",
                       "studentLoanPlan",
@@ -1741,6 +1771,35 @@
                     "promoZeroPercentUntil": {
                       "type": ["string", "null"]
                     },
+                    "ratePeriods": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "endDate": {
+                                "type": "string"
+                              },
+                              "ratePct": {
+                                "maximum": 100,
+                                "minimum": 0,
+                                "type": "number"
+                              },
+                              "startDate": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["startDate", "endDate", "ratePct"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "repaymentType": {
                       "anyOf": [
                         {
@@ -1817,6 +1876,7 @@
                     "monthlyContribution",
                     "termMonths",
                     "fixedRateEndDate",
+                    "ratePeriods",
                     "isCurrent",
                     "currency",
                     "studentLoanPlan",
@@ -2057,6 +2117,35 @@
                           "promoZeroPercentUntil": {
                             "type": ["string", "null"]
                           },
+                          "ratePeriods": {
+                            "anyOf": [
+                              {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "endDate": {
+                                      "type": "string"
+                                    },
+                                    "ratePct": {
+                                      "maximum": 100,
+                                      "minimum": 0,
+                                      "type": "number"
+                                    },
+                                    "startDate": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["startDate", "endDate", "ratePct"],
+                                  "type": "object"
+                                },
+                                "maxItems": 40,
+                                "type": "array"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "repaymentType": {
                             "anyOf": [
                               {
@@ -2219,6 +2308,35 @@
                             },
                             "promoZeroPercentUntil": {
                               "type": ["string", "null"]
+                            },
+                            "ratePeriods": {
+                              "anyOf": [
+                                {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "endDate": {
+                                        "type": "string"
+                                      },
+                                      "ratePct": {
+                                        "maximum": 100,
+                                        "minimum": 0,
+                                        "type": "number"
+                                      },
+                                      "startDate": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["startDate", "endDate", "ratePct"],
+                                    "type": "object"
+                                  },
+                                  "maxItems": 40,
+                                  "type": "array"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             },
                             "repaymentType": {
                               "anyOf": [
@@ -2384,6 +2502,35 @@
                           },
                           "promoZeroPercentUntil": {
                             "type": ["string", "null"]
+                          },
+                          "ratePeriods": {
+                            "anyOf": [
+                              {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "endDate": {
+                                      "type": "string"
+                                    },
+                                    "ratePct": {
+                                      "maximum": 100,
+                                      "minimum": 0,
+                                      "type": "number"
+                                    },
+                                    "startDate": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["startDate", "endDate", "ratePct"],
+                                  "type": "object"
+                                },
+                                "maxItems": 40,
+                                "type": "array"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "repaymentType": {
                             "anyOf": [
@@ -2567,6 +2714,35 @@
                             "promoZeroPercentUntil": {
                               "type": ["string", "null"]
                             },
+                            "ratePeriods": {
+                              "anyOf": [
+                                {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "endDate": {
+                                        "type": "string"
+                                      },
+                                      "ratePct": {
+                                        "maximum": 100,
+                                        "minimum": 0,
+                                        "type": "number"
+                                      },
+                                      "startDate": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["startDate", "endDate", "ratePct"],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "default": null
+                            },
                             "repaymentType": {
                               "anyOf": [
                                 {
@@ -2643,6 +2819,7 @@
                             "monthlyContribution",
                             "termMonths",
                             "fixedRateEndDate",
+                            "ratePeriods",
                             "isCurrent",
                             "currency",
                             "studentLoanPlan",
@@ -2773,6 +2950,35 @@
                           "promoZeroPercentUntil": {
                             "type": ["string", "null"]
                           },
+                          "ratePeriods": {
+                            "anyOf": [
+                              {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "endDate": {
+                                      "type": "string"
+                                    },
+                                    "ratePct": {
+                                      "maximum": 100,
+                                      "minimum": 0,
+                                      "type": "number"
+                                    },
+                                    "startDate": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["startDate", "endDate", "ratePct"],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          },
                           "repaymentType": {
                             "anyOf": [
                               {
@@ -2849,6 +3055,7 @@
                           "monthlyContribution",
                           "termMonths",
                           "fixedRateEndDate",
+                          "ratePeriods",
                           "isCurrent",
                           "currency",
                           "studentLoanPlan",
@@ -2977,6 +3184,35 @@
                             "promoZeroPercentUntil": {
                               "type": ["string", "null"]
                             },
+                            "ratePeriods": {
+                              "anyOf": [
+                                {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "endDate": {
+                                        "type": "string"
+                                      },
+                                      "ratePct": {
+                                        "maximum": 100,
+                                        "minimum": 0,
+                                        "type": "number"
+                                      },
+                                      "startDate": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["startDate", "endDate", "ratePct"],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "default": null
+                            },
                             "repaymentType": {
                               "anyOf": [
                                 {
@@ -3053,6 +3289,7 @@
                             "monthlyContribution",
                             "termMonths",
                             "fixedRateEndDate",
+                            "ratePeriods",
                             "isCurrent",
                             "currency",
                             "studentLoanPlan",
@@ -3635,6 +3872,35 @@
                         "promoZeroPercentUntil": {
                           "type": ["string", "null"]
                         },
+                        "ratePeriods": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "endDate": {
+                                    "type": "string"
+                                  },
+                                  "ratePct": {
+                                    "maximum": 100,
+                                    "minimum": 0,
+                                    "type": "number"
+                                  },
+                                  "startDate": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["startDate", "endDate", "ratePct"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "repaymentType": {
                           "anyOf": [
                             {
@@ -3711,6 +3977,7 @@
                         "monthlyContribution",
                         "termMonths",
                         "fixedRateEndDate",
+                        "ratePeriods",
                         "isCurrent",
                         "currency",
                         "studentLoanPlan",
@@ -3835,6 +4102,35 @@
                         "promoZeroPercentUntil": {
                           "type": ["string", "null"]
                         },
+                        "ratePeriods": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "endDate": {
+                                    "type": "string"
+                                  },
+                                  "ratePct": {
+                                    "maximum": 100,
+                                    "minimum": 0,
+                                    "type": "number"
+                                  },
+                                  "startDate": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["startDate", "endDate", "ratePct"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "repaymentType": {
                           "anyOf": [
                             {
@@ -3911,6 +4207,7 @@
                         "monthlyContribution",
                         "termMonths",
                         "fixedRateEndDate",
+                        "ratePeriods",
                         "isCurrent",
                         "currency",
                         "studentLoanPlan",
@@ -4359,6 +4656,35 @@
                     "promoZeroPercentUntil": {
                       "type": ["string", "null"]
                     },
+                    "ratePeriods": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "endDate": {
+                                "type": "string"
+                              },
+                              "ratePct": {
+                                "maximum": 100,
+                                "minimum": 0,
+                                "type": "number"
+                              },
+                              "startDate": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["startDate", "endDate", "ratePct"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "repaymentType": {
                       "anyOf": [
                         {
@@ -4435,6 +4761,7 @@
                     "monthlyContribution",
                     "termMonths",
                     "fixedRateEndDate",
+                    "ratePeriods",
                     "isCurrent",
                     "currency",
                     "studentLoanPlan",
@@ -4684,6 +5011,35 @@
                   "promoZeroPercentUntil": {
                     "type": ["string", "null"]
                   },
+                  "ratePeriods": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "endDate": {
+                              "type": "string"
+                            },
+                            "ratePct": {
+                              "maximum": 100,
+                              "minimum": 0,
+                              "type": "number"
+                            },
+                            "startDate": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["startDate", "endDate", "ratePct"],
+                          "type": "object"
+                        },
+                        "maxItems": 40,
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "repaymentType": {
                     "anyOf": [
                       {
@@ -4869,6 +5225,35 @@
                     "promoZeroPercentUntil": {
                       "type": ["string", "null"]
                     },
+                    "ratePeriods": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "endDate": {
+                                "type": "string"
+                              },
+                              "ratePct": {
+                                "maximum": 100,
+                                "minimum": 0,
+                                "type": "number"
+                              },
+                              "startDate": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["startDate", "endDate", "ratePct"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "repaymentType": {
                       "anyOf": [
                         {
@@ -4945,6 +5330,7 @@
                     "monthlyContribution",
                     "termMonths",
                     "fixedRateEndDate",
+                    "ratePeriods",
                     "isCurrent",
                     "currency",
                     "studentLoanPlan",
@@ -33275,6 +33661,35 @@
                               "promoZeroPercentUntil": {
                                 "type": ["string", "null"]
                               },
+                              "ratePeriods": {
+                                "anyOf": [
+                                  {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "endDate": {
+                                          "type": "string"
+                                        },
+                                        "ratePct": {
+                                          "maximum": 100,
+                                          "minimum": 0,
+                                          "type": "number"
+                                        },
+                                        "startDate": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["startDate", "endDate", "ratePct"],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "default": null
+                              },
                               "repaymentType": {
                                 "anyOf": [
                                   {
@@ -33351,6 +33766,7 @@
                               "monthlyContribution",
                               "termMonths",
                               "fixedRateEndDate",
+                              "ratePeriods",
                               "isCurrent",
                               "currency",
                               "studentLoanPlan",

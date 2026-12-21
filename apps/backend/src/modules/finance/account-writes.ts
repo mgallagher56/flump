@@ -6,6 +6,7 @@ import {
   MAX_GOALS_PER_USER,
   MORTGAGE_REPAYMENT_TYPES,
   PROMO_RATE_ACCOUNT_TYPES,
+  RatePeriods,
 } from "@flump/api-contract";
 import type { MortgageRepaymentType } from "@flump/api-contract";
 import { canAccountBeJoint, DEFAULT_JOINT_SHARE_PERCENT } from "@flump/finance-engine";
@@ -52,6 +53,11 @@ export interface CreateAccountDto {
   termMonths?: number | null;
   /** End of the fixed-rate period, ISO date (YYYY-MM-DD). Meaningful for Mortgage accounts. */
   fixedRateEndDate?: string | null;
+  /**
+   * Mortgage accounts only: the rates it charged between dates. The whole list replaces the saved
+   * one; an empty list or null clears it.
+   */
+  ratePeriods?: ReadonlyArray<{ startDate: string; endDate: string; ratePct: number }> | null;
   /** Student Loan accounts only. */
   studentLoanPlan?: (typeof STUDENT_LOAN_PLANS)[number] | null;
   ownership?: AccountOwnership;
@@ -87,6 +93,31 @@ function validateTermMonths(value: unknown): number | null | undefined {
     );
   }
   return value;
+}
+
+type StoredRatePeriods = Account["ratePeriods"];
+
+/**
+ * A mortgage's rate periods, checked by the contract's one rule (`RatePeriods`: real dates, start
+ * on or before end, a rate from 0 to 100, no two sharing a day). Stored earliest first; an empty
+ * list is stored as null, so "none set" has one form.
+ */
+function validateRatePeriods(value: unknown): StoredRatePeriods | undefined {
+  if (value === undefined || value === null) {
+    return value;
+  }
+  const parsed = RatePeriods.safeParse(value);
+  if (!parsed.success) {
+    throw new BadRequestException(
+      `ratePeriods: ${parsed.error.issues[0]?.message ?? "not a valid list of rate periods"}`,
+    );
+  }
+  if (parsed.data.length === 0) {
+    return null;
+  }
+  return [...parsed.data]
+    .sort((a, b) => (a.startDate < b.startDate ? -1 : 1))
+    .map(({ startDate, endDate, ratePct }) => ({ startDate, endDate, ratePct }));
 }
 
 function validateIsoDate(value: unknown, fieldName: string): string | null | undefined {
@@ -170,6 +201,9 @@ function assertTypeScopedFields(type: string | undefined, fields: Partial<Accoun
     }
     if (fields.repaymentType !== undefined && fields.repaymentType !== null) {
       throw new BadRequestException("repaymentType applies to Mortgage accounts only");
+    }
+    if (fields.ratePeriods !== undefined && fields.ratePeriods !== null) {
+      throw new BadRequestException("ratePeriods applies to Mortgage accounts only");
     }
   }
 }
@@ -284,6 +318,7 @@ export function toAccountResponse(account: Account): Account {
     promoZeroPercentUntil: account.promoZeroPercentUntil ?? null,
     termMonths: account.termMonths ?? null,
     fixedRateEndDate: account.fixedRateEndDate ?? null,
+    ratePeriods: account.ratePeriods ?? null,
     isCurrent: account.isCurrent !== false,
     currency: account.currency,
     studentLoanPlan: account.studentLoanPlan ?? null,
@@ -399,6 +434,7 @@ function pickAccountFields(
     promoZeroPercentUntil: validateIsoDate(body.promoZeroPercentUntil, "promoZeroPercentUntil"),
     termMonths: validateTermMonths(body.termMonths),
     fixedRateEndDate: validateIsoDate(body.fixedRateEndDate, "fixedRateEndDate"),
+    ratePeriods: validateRatePeriods(body.ratePeriods),
     studentLoanPlan,
     ownership,
     sharePercent,
@@ -556,6 +592,7 @@ export async function updateAccountWith(
   if (!takesMortgageFields(account.type)) {
     account.linkedAccountId = null;
     account.repaymentType = null;
+    account.ratePeriods = null;
   } else if (picked.linkedAccountId !== undefined) {
     await assertLinkTarget(accounts, userId, picked.linkedAccountId, account.id);
   }
@@ -898,6 +935,8 @@ export interface AccountRestore {
     promoZeroPercentUntil: string | null;
     termMonths: number | null;
     fixedRateEndDate: string | null;
+    /** Absent in a snapshot taken before rate periods existed: none to put back. */
+    ratePeriods?: ReadonlyArray<{ startDate: string; endDate: string; ratePct: number }> | null;
     isCurrent: boolean;
     currency: string;
     studentLoanPlan: string | null;
@@ -975,9 +1014,9 @@ export async function restoreAccountIn(
        "interest_rate", "monthly_contribution", "credit_limit", "promo_zero_percent_until",
        "term_months", "fixed_rate_end_date", "is_current", "currency", "student_loan_plan",
        "ownership", "share_percent", "linked_account_id", "repayment_type", "connection_id",
-       "external_account_id", "created_at", "updated_at")
+       "external_account_id", "created_at", "updated_at", "rate_periods")
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19,
-       NULL, NULL, $20, now())`,
+       NULL, NULL, $20, now(), $21::jsonb)`,
     [
       a.id,
       userId,
@@ -999,6 +1038,7 @@ export async function restoreAccountIn(
       property?.id ?? null,
       a.repaymentType,
       a.createdAt,
+      a.ratePeriods && a.ratePeriods.length > 0 ? JSON.stringify(a.ratePeriods) : null,
     ],
   );
   if (restore.details.length > 0) {

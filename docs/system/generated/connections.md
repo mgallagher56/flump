@@ -660,6 +660,9 @@ flowchart LR
   s_mobile_account_form --> f_repayment_type
   f_repayment_type -.-> s_mortgage
   f_repayment_type -.-> s_mobile_mortgage
+  f_mortgage_rate_periods(["Mortgage rates between dates"])
+  s_self_assessment --> f_mortgage_rate_periods
+  f_mortgage_rate_periods -.-> s_self_assessment
   f_buy_to_let_mortgage(["Buy-to-let mortgage balance, rate and type"])
   s_accounts --> f_buy_to_let_mortgage
   s_mortgage --> f_buy_to_let_mortgage

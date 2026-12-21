@@ -51,6 +51,7 @@ import {
   AddMcpOAuthConnections1797940000000,
   MCP_OAUTH_CONNECTIONS_DOWN_REFUSAL,
 } from "./AddMcpOAuthConnections1797940000000";
+import { AddMortgageRatePeriods1797983000000 } from "./AddMortgageRatePeriods1797983000000";
 import { AddMortgageTermColumns1794355600000 } from "./AddMortgageTermColumns1794355600000";
 import { AddNetWorthChoices1794800000000 } from "./AddNetWorthChoices1794800000000";
 import { AddNetWorthCountsPension1797700100000 } from "./AddNetWorthCountsPension1797700100000";
@@ -1939,6 +1940,64 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       expect(await choiceColumns()).toEqual([]);
       await runUpInTransaction(new AddBreathingRoomChoices1797960000000());
       expect(await choiceColumns()).toHaveLength(2);
+    });
+  });
+
+  const ratePeriodsColumn = async (): Promise<Array<string>> => {
+    const rows: Array<{ column_name: string }> = await ds.query(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_name = 'accounts' AND column_name = 'rate_periods'`,
+    );
+    return rows.map((r) => r.column_name);
+  };
+
+  const insertMortgage = (id: string, ratePeriods: string | null) =>
+    ds.query(
+      `INSERT INTO accounts (id, user_id, name, type, balance, rate_periods)
+       VALUES ($1, 'u1', 'Mortgage', 'Mortgage', -100, $2::jsonb)`,
+      [id, ratePeriods],
+    );
+
+  describe("AddMortgageRatePeriods1797983000000 (mortgage rate start and end dates)", () => {
+    it("leaves every account, existing and new, with no periods (null)", async () => {
+      await ds.runMigrations();
+      await runMigrationDown(new AddMortgageRatePeriods1797983000000());
+      await ds.query(
+        `INSERT INTO accounts (id, user_id, name, type, balance)
+         VALUES ('00000000-0000-4000-8000-000000000001', 'u1', 'Old', 'Mortgage', -100)`,
+      );
+      await runUpInTransaction(new AddMortgageRatePeriods1797983000000());
+      await insertMortgage("00000000-0000-4000-8000-000000000002", null);
+      expect(await ds.query(`SELECT rate_periods FROM accounts ORDER BY id`)).toEqual([
+        { rate_periods: null },
+        { rate_periods: null },
+      ]);
+    });
+
+    it("keeps a set value a JSON array", async () => {
+      await ds.runMigrations();
+      const periods = [{ startDate: "2026-04-06", endDate: "2026-09-30", ratePct: 2 }];
+      await insertMortgage("00000000-0000-4000-8000-000000000003", JSON.stringify(periods));
+      expect(
+        await ds.query(`SELECT rate_periods FROM accounts WHERE id = $1`, [
+          "00000000-0000-4000-8000-000000000003",
+        ]),
+      ).toEqual([{ rate_periods: periods }]);
+      await expect(
+        insertMortgage("00000000-0000-4000-8000-000000000004", JSON.stringify({ ratePct: 2 })),
+      ).rejects.toThrow(/CHK_accounts_rate_periods_array/);
+    });
+
+    it("down drops the column, and up is idempotent before and after", async () => {
+      await ds.runMigrations();
+      await expect(runUpInTransaction(new AddMortgageRatePeriods1797983000000())).resolves.toBe(
+        undefined,
+      );
+      expect(await ratePeriodsColumn()).toEqual(["rate_periods"]);
+      await runMigrationDown(new AddMortgageRatePeriods1797983000000());
+      expect(await ratePeriodsColumn()).toEqual([]);
+      await runUpInTransaction(new AddMortgageRatePeriods1797983000000());
+      expect(await ratePeriodsColumn()).toEqual(["rate_periods"]);
     });
   });
 

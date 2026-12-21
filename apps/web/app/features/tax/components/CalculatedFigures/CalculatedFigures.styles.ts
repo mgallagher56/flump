@@ -89,5 +89,11 @@ export const line = cva({
 
 /** The action sits at the card's foot, so two cards side by side end level. */
 export const actions = cva({
-  base: { display: "flex", justifyContent: "flex-start", marginTop: "auto" },
+  base: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: "2",
+    justifyContent: "flex-start",
+    marginTop: "auto",
+  },
 });

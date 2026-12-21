@@ -1,3 +1,4 @@
+import { ratePeriodsProblem } from "@flump/finance-engine/rate-periods";
 import { z } from "zod";
 import { pageQueryShape } from "../pagination.js";
 import {
@@ -107,6 +108,39 @@ export type AccountOwnership = z.infer<typeof AccountOwnership>;
 
 export const SharePercent = z.number().int().min(1).max(100);
 
+/** The most rate periods one mortgage keeps: enough for decades of two-year deals. */
+export const MAX_RATE_PERIODS = 40;
+
+/**
+ * One rate a mortgage charged between two dates, both days included (owner, 20 Dec 2026: rate
+ * start and end dates for let property interest). Self Assessment's mortgage interest estimate
+ * uses it for those days; any other day takes the account's `interestRate`.
+ */
+export const RatePeriod = z.strictObject({
+  startDate: IsoDate,
+  endDate: IsoDate,
+  ratePct: Percent,
+});
+export type RatePeriod = z.infer<typeof RatePeriod>;
+
+const RATE_PERIOD_PROBLEMS = {
+  date: "each period needs a real start and end date",
+  order: "a period's start date must be on or before its end date",
+  rate: "a rate must be from 0 to 100",
+  overlap: "two periods may not share a day",
+} as const;
+
+/** A mortgage's rate periods: none to `MAX_RATE_PERIODS`, no two sharing a day. */
+export const RatePeriods = z
+  .array(RatePeriod)
+  .max(MAX_RATE_PERIODS)
+  .superRefine((periods, ctx) => {
+    const problem = ratePeriodsProblem(periods);
+    if (problem !== null) {
+      ctx.addIssue({ code: "custom", message: RATE_PERIOD_PROBLEMS[problem] });
+    }
+  });
+
 /**
  * POST /accounts. Today's backend accepts any string for `type` and any JSON for `balance`;
  * the contract is the stricter shape the web actually sends.
@@ -174,6 +208,11 @@ export const UpdateAccountRequest = z.strictObject({
   isCurrent: z.boolean().optional(),
   termMonths: TermMonths.nullish(),
   fixedRateEndDate: IsoDate.nullish(),
+  /**
+   * Mortgage accounts only: the rates it charged between dates. The whole list replaces the saved
+   * one; an empty list or null clears it.
+   */
+  ratePeriods: RatePeriods.nullish(),
   linkedAccountId: Uuid.nullish(),
   repaymentType: MortgageRepaymentType.nullish(),
   externalAccountId: z.string().max(255).nullish(),
@@ -316,6 +355,11 @@ const accountShape = {
   promoZeroPercentUntil: IsoDate.nullish(),
   termMonths: Int.nullable(),
   fixedRateEndDate: IsoDate.nullable(),
+  /**
+   * Mortgage accounts: the rates it charged between dates, earliest first; null when none are set.
+   * Defaults to null, which is true of a response from a backend without the column.
+   */
+  ratePeriods: z.array(RatePeriod).nullable().default(null),
   isCurrent: z.boolean(),
   currency: Currency,
   studentLoanPlan: StudentLoanPlan.nullable(),

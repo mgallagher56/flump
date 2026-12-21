@@ -4,6 +4,7 @@ import {
   RECEIPT_FILENAME_HEADER,
   TaxRecordListResponse,
   TaxRecordResponse,
+  UpdateAccountResponse,
   UpdateProfileResponse,
 } from "@flump/api-contract";
 import type { ErrorCode } from "@flump/api-contract";
@@ -16,12 +17,13 @@ import { ifMatchFromForm, PROFILE_VERSION_FIELD, versionEtag } from "~/services/
 import { actionErrorResponse } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 import { roundTo2dp } from "~/utils/roundTo2dp";
+import { RATE_PERIODS_INTENT } from "./ratePeriodsIntent";
 
 /*
  * The Self Assessment action, shared by the list page (`/app/self-assessment`) and each income
  * source's page (`/app/self-assessment/:source`), so a fetcher on either page posts to its own
  * route. Intents: update-profile, create-transaction, update-transaction, delete-transaction,
- * delete-tax-year and bulk-create-transactions.
+ * delete-tax-year, bulk-create-transactions and update-rate-periods (a mortgage's rate dates).
  */
 
 /**
@@ -236,6 +238,18 @@ export const taxAction = async (args: ActionFunctionArgs) => {
           ),
         );
       }
+    } else if (intent === RATE_PERIODS_INTENT) {
+      // A buy-to-let mortgage's rate dates: the whole list replaces the saved one. The backend
+      // checks it by the contract's rule; the dialog checked the same rule before sending.
+      const accountId = formData.get("accountId");
+      const ratePeriods: unknown = JSON.parse(String(formData.get("ratePeriods") ?? "[]"));
+      await backendFetch(`/accounts/${encodeURIComponent(String(accountId ?? ""))}`, {
+        schema: UpdateAccountResponse,
+        accessToken: token,
+        method: "PATCH",
+        ifMatch: ifMatchFromForm(formData),
+        body: { ratePeriods },
+      });
     } else if (intent === "bulk-create-transactions") {
       const recordsJson = formData.get("records");
       const capPreviousJson = formData.get("capPreviousRecordIds");

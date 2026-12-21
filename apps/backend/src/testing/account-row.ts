@@ -15,6 +15,7 @@ export const accountRow = (fields: Partial<Account> & Pick<Account, "id" | "user
   promoZeroPercentUntil: null,
   termMonths: null,
   fixedRateEndDate: null,
+  ratePeriods: null,
   isCurrent: true,
   currency: "GBP",
   studentLoanPlan: null,
