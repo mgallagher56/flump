@@ -52,4 +52,9 @@ describe("VisitCountToggle", () => {
     expect(screen.getByText(VISIT_COUNT_BROWSER)).toBeDefined();
     expect(screen.queryByText(VISIT_COUNT_ON)).toBeNull();
   });
+
+  it("pairs id and data-testid on its wrapper", () => {
+    render(<VisitCountToggle />);
+    expect(screen.getByTestId("visit-count-toggle").id).toBe("visit-count-toggle");
+  });
 });

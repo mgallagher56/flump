@@ -236,7 +236,7 @@ describe("PrivacyPage", () => {
     expect(what).toContain(
       "Lawful basis: our legitimate interest in knowing which parts of Flump are used, so that we can improve them.",
     );
-    expect(what).toContain('switch off "Count my visits anonymously" in Settings');
+    expect(what).toContain('switch off "Count my visits" in Settings');
     // The no-tracker line stays true: Umami is Flump's own, not another company's tracker.
     expect(what).toContain("Flump uses no advertising or tracking tools");
     expect(sectionText("How long we keep it")).toContain("Counting visits: 25 months.");
