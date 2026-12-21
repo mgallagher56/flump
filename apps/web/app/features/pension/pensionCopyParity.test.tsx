@@ -18,7 +18,7 @@ import { NOT_SET } from "./contribution";
  * The mobile Pension screen says what web's Pension page says (E12 S12, plan 9.10e). The app keeps
  * its words in `apps/mobile/src/copy/pension.ts`; this test, run by web's suite so a web-only change
  * fails at once, pins them to web's own constants and inline words. The mobile file sits outside
- * this project, so it is loaded by path (as `debtCopyParity.test.tsx`). Where a web link opens a
+ * this project, so it is loaded by path (as `budgetCopyParity.test.tsx`). Where a web link opens a
  * page the app does not have, the app's words are web's with "on the website". The one mobile-only
  * sentence is the what-if's prompt, since the app has a typed percentage in place of web's slider.
  * Every sentence with a threshold in it is the engine's on both, so none is pinned here.

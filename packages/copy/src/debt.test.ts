@@ -13,7 +13,6 @@ import {
   payExtraSummary,
   payingCaption,
   PROMO_REVERT_ASSUMED_LINE,
-  ZONE,
   zoneNoticeLead,
   zoneSummaryModified,
   zoneSummarySaved,
@@ -36,7 +35,9 @@ describe("the Debt page's words", () => {
     expect(payingCaption(false)).toBe("Minimum payments");
     expect(addRatePrompt(1, 1)).toBe("Add the rate for your debt to see your debt-free date");
     expect(addRatePrompt(2, 3)).toBe("Add the rate for 2 debts to see your debt-free date");
-    expect(PROMO_REVERT_ASSUMED_LINE).toMatch(/^After a 0% deal ends we assume [\d.]+% APR, as/);
+    expect(PROMO_REVERT_ASSUMED_LINE).toBe(
+      "After a 0% deal ends we assume 24.9% APR, as no rate for after the deal is saved.",
+    );
   });
 
   it("a row's detail line and the overdrawn row", () => {
@@ -55,7 +56,13 @@ describe("the Debt page's words", () => {
   });
 
   it("the what-if zone's notice and summaries", () => {
-    expect(zoneNoticeLead(true, true)).toBe(`${ZONE.noBudgetLead} ${ZONE.aprLead}`);
+    const noBudget =
+      "We do not know what you have left over each month, so these results assume you can afford the extra payment you choose.";
+    const noRate =
+      "Some debts have no APR set, so the estimate uses 0% for them and the real dates may be later.";
+    expect(zoneNoticeLead(true, true)).toBe(`${noBudget} ${noRate}`);
+    expect(zoneNoticeLead(true, false)).toBe(noBudget);
+    expect(zoneNoticeLead(false, true)).toBe(noRate);
     expect(zoneNoticeLead(false, false)).toBeUndefined();
     expect(debtHeadline("January 2030", 1234)).toBe(
       "debt-free by January 2030, total interest £1,234",
@@ -76,6 +83,10 @@ describe("the Debt page's words", () => {
       leadIn: "Paid off in",
       figure: "2 years 3 months",
     });
+    expect(payExtraFigure({ kind: "not-paid-off" })).toEqual({
+      figure: "Not paid off in this estimate",
+    });
+    expect(payExtraFigure({ kind: "same" })).toEqual({ figure: "The same debt-free date" });
     expect(interestCompared(658)).toBe("Interest compared with minimum payments only: £658 less.");
     expect(interestCompared(0)).toBe("Interest compared with minimum payments only: no change.");
     expect(payExtraSummary(27, 812, "Highest rate first")).toBe(
