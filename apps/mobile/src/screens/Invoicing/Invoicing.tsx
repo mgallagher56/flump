@@ -1367,9 +1367,10 @@ function WorkTimerSection({
   // The timer can add time to any entry not on an invoice, newest first.
   const entries = useMemo(
     () =>
+      // `filter` makes the copy that `sort` changes. Not `toSorted`: Hermes does not have it.
       workLogs
         .filter((entry) => entry.invoiceId === null)
-        .toSorted(
+        .sort(
           (a, b) =>
             b.date.localeCompare(a.date) || (b.createdAt ?? "").localeCompare(a.createdAt ?? ""),
         ),

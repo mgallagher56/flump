@@ -372,6 +372,34 @@
       }
     },
     {
+      "files": [
+        "apps/mobile/app/**",
+        "apps/mobile/src/**",
+        "packages/api-client/**",
+        "packages/api-contract/**",
+        "packages/business-details/**",
+        "packages/copy/**",
+        "packages/finance-engine/**",
+        "packages/format/**",
+        "packages/icons/**",
+        "packages/tokens/**"
+      ],
+      "rules": {
+        "eslint/no-restricted-properties": [
+          "error",
+          {
+            "property": "toSorted",
+            "message": "The phone app's Hermes has no toSorted, so this crashes there (Work log and invoicing did, 21 Dec 2026). Sort a copy: [...list].sort(compare)."
+          },
+          {
+            "object": "Array",
+            "property": "fromAsync",
+            "message": "The phone app's Hermes has no Array.fromAsync, so this crashes there. Await the items in a for await loop."
+          }
+        ]
+      }
+    },
+    {
       "files": ["apps/mobile/app/**", "apps/mobile/src/**"],
       "rules": {
         "eslint/no-restricted-imports": [

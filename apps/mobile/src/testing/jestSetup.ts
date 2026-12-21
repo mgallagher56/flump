@@ -15,6 +15,18 @@ if (typeof globalThis.crypto?.randomUUID === "function") {
   Object.defineProperty(globalThis.crypto, "randomUUID", { value: undefined, configurable: true });
 }
 
+// Nor the built-ins below, which Node has and the app's Hermes does not (read from the running app,
+// React Native 0.88, 21 December 2026): a page that called `toSorted` passed here and crashed on
+// the phone. Lint refuses the first two in the app and the packages it uses (.oxlintrc.json).
+Reflect.deleteProperty(Array.prototype, "toSorted");
+Reflect.deleteProperty(Array, "fromAsync");
+const typedArray: object | null = Reflect.getPrototypeOf(Uint8Array.prototype);
+if (typedArray !== null) {
+  for (const name of ["toSorted", "toReversed", "with"]) {
+    Reflect.deleteProperty(typedArray, name);
+  }
+}
+
 // react-native-purchases (RevenueCat) ships ES modules Jest cannot load, and Settings' plan control
 // reaches it through every route test. No test talks to the real store: the plus tests pass a fake
 // `PlusPurchases`, and without a RevenueCat key the app's own instance never calls the SDK.
