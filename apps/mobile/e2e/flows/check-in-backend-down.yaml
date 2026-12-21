@@ -14,10 +14,14 @@ appId: app.flump.mobile
       AFTER: "Start monthly check-in"
 - tapOn:
     id: "check-in-row-action"
-# The app retries twice with backoff before it shows the error.
+# The app retries twice with backoff before it shows the error. Waited for by the check-in's own
+# button: Home's error has the same words, and matched while the check-in was still loading, so the
+# backend came back before the check-in had failed and there was no Try again to tap.
 - extendedWaitUntil:
-    visible: "We could not load your accounts"
+    visible:
+      id: "check-in-retry"
     timeout: 60000
+- assertVisible: "We could not load your accounts"
 - assertNotVisible: "Add an account first, then its balance appears here."
 - takeScreenshot: check-in-backend-down-${THEME}
 - runScript:
