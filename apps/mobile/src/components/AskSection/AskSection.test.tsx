@@ -1,10 +1,12 @@
 import { ASK_COPY } from "@flump/api-contract";
 import type { AskResponse, AskStatusResponse } from "@flump/api-contract";
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
 import { HIDE_AMOUNTS } from "../../copy/settings";
 import type { AskClient } from "../../data/ask";
 import { fail } from "../../data/fakeApi";
 import type { RolloutFeatures } from "../../data/features";
+import { onPlatform } from "../../testing/platformOs";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { HideAmountsContext } from "../../theme/hideAmounts";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -49,6 +51,55 @@ async function show(client: AskClient, options?: Parameters<typeof ui>[1]) {
 }
 
 const question = (name: string) => screen.getByRole("button", { name });
+
+/** What a spy was handed as the view to focus: its test id and spoken name, when it has them. */
+interface FocusTarget {
+  testID?: string;
+  label?: string;
+}
+
+function focusTarget(instance: unknown): FocusTarget {
+  if (typeof instance !== "object" || instance === null || !("props" in instance)) {
+    return {};
+  }
+  const { props } = instance;
+  if (typeof props !== "object" || props === null) {
+    return {};
+  }
+  const target: FocusTarget = {};
+  if ("testID" in props && typeof props.testID === "string") {
+    target.testID = props.testID;
+  }
+  if ("accessibilityLabel" in props && typeof props.accessibilityLabel === "string") {
+    target.label = props.accessibilityLabel;
+  }
+  return target;
+}
+
+/**
+ * Presses `button` twice before React re-renders, as two quick taps can: its click handler is
+ * called twice inside one `act`, so the second call still sees the first render's closure.
+ */
+async function pressTwiceAtOnce(button: ReturnType<typeof question>) {
+  // A screen reader's activate: the Pressable's own click handler, which calls `onPress`.
+  const onClick: (event: unknown) => void = button.props.onClick;
+  expect(onClick).toEqual(expect.any(Function));
+  await act(async () => {
+    onClick({ nativeEvent: {} });
+    onClick({ nativeEvent: {} });
+  });
+}
+
+const spies = () => ({
+  // Focus goes by node handle, or by a focus event where the test renderer has no handle.
+  focus: jest.spyOn(AccessibilityInfo, "setAccessibilityFocus").mockImplementation(() => {}),
+  events: jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation(() => {}),
+  announce: jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {}),
+});
+
+/** The views a screen reader's focus was sent to, in order. */
+const focused = (spied: ReturnType<typeof spies>) =>
+  spied.events.mock.calls.filter(([, name]) => name === "focus").map(([view]) => focusTarget(view));
 
 describe("AskSection", () => {
   it.each([
@@ -265,6 +316,125 @@ describe("AskSection", () => {
     expect(client.ask).toHaveBeenCalledTimes(1);
     await act(async () => finish?.(ASK_ANSWER));
     expect(screen.getByTestId("ask-answer")).toBeOnTheScreen();
+  });
+
+  it("two presses before the first re-render send one question", async () => {
+    const client = mockClient(ASK_STATUS, () => new Promise<AskResponse>(() => {}));
+    await show(client);
+    const button = question(IMPROVE);
+    await pressTwiceAtOnce(button);
+    expect(client.ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("two presses of Turn on before the first re-render save the choice and ask once", async () => {
+    const client = mockClient(
+      { ...ASK_STATUS, optedIn: false },
+      () => new Promise<AskResponse>(() => {}),
+    );
+    await show(client);
+    await userEvent.setup().press(question(IMPROVE));
+    const turnOn = screen.getByRole("button", { name: ASK_COPY.consent.turnOn });
+    await pressTwiceAtOnce(turnOn);
+    expect(client.setConsent).toHaveBeenCalledTimes(1);
+    expect(client.ask).toHaveBeenCalledTimes(1);
+  });
+
+  describe("for screen readers", () => {
+    beforeEach(() => jest.clearAllMocks());
+
+    it("moves focus to the answer when it arrives, and back to the question on Ask another", async () => {
+      const spied = spies();
+      await show(mockClient());
+      const user = userEvent.setup();
+      await user.press(question(IMPROVE));
+      // The first line of the answer.
+      expect(focused(spied)).toHaveLength(1);
+      expect(focused(spied)[0]?.label).toBe("You have £412.37 left over each month.");
+      await user.press(screen.getByRole("button", { name: ASK_COPY.askAnother }));
+      expect(focused(spied)).toHaveLength(2);
+      expect(focused(spied)[1]?.testID).toBe("ask-question-budget-improve");
+    });
+
+    it("Not now returns focus to the question that was asked", async () => {
+      const spied = spies();
+      await show(mockClient({ ...ASK_STATUS, optedIn: false }));
+      const user = userEvent.setup();
+      await user.press(question(KEEP_TO));
+      expect(focused(spied)).toHaveLength(0);
+      await user.press(screen.getByRole("button", { name: ASK_COPY.consent.notNow }));
+      expect(focused(spied)).toHaveLength(1);
+      expect(focused(spied)[0]?.testID).toBe("ask-question-budget-keep-to");
+    });
+
+    it("on iOS reads out the writing line, then the fallback", async () => {
+      const { announce } = spies();
+      let finish: ((r: AskResponse) => void) | null = null;
+      const client = mockClient(
+        ASK_STATUS,
+        () =>
+          new Promise<AskResponse>((resolve) => {
+            finish = resolve;
+          }),
+      );
+      await onPlatform("ios", async () => {
+        await show(client);
+        await userEvent.setup().press(question(IMPROVE));
+        expect(announce.mock.calls).toEqual([[ASK_COPY.writing]]);
+        await act(async () =>
+          finish?.({ status: "fallback", questionId: "budget-improve", reason: "busy" }),
+        );
+      });
+      expect(announce).toHaveBeenCalledTimes(2);
+      expect(announce.mock.calls[1]?.[0]).toBe(
+        "We could not write an answer just now. Nothing was used. Try again in a few minutes.",
+      );
+    });
+
+    it("on iOS reads out the missing line, the limit line and a failed consent", async () => {
+      const { announce } = spies();
+      await onPlatform("ios", async () => {
+        await show(askSectionStates.missing.client);
+        await userEvent.setup().press(question(IMPROVE));
+      });
+      expect(announce.mock.calls.at(-1)?.[0]).toBe(
+        "Add your income to your budget to get this answer.",
+      );
+      announce.mockClear();
+      await screen.unmount();
+      await onPlatform("ios", async () => {
+        await show(
+          mockClient(ASK_STATUS, {
+            status: "limit_reached",
+            questionId: "budget-improve",
+            resetsOn: "2027-02-01",
+          }),
+        );
+        await userEvent.setup().press(question(IMPROVE));
+      });
+      expect(announce.mock.calls.at(-1)?.[0]).toBe(
+        "You've used your 3 questions this month. They reset on 1 February.",
+      );
+      announce.mockClear();
+      await screen.unmount();
+      const client = mockClient({ ...ASK_STATUS, optedIn: false });
+      client.setConsent.mockRejectedValueOnce(new Error("network"));
+      await onPlatform("ios", async () => {
+        await show(client);
+        const user = userEvent.setup();
+        await user.press(question(IMPROVE));
+        await user.press(screen.getByRole("button", { name: ASK_COPY.consent.turnOn }));
+      });
+      expect(announce.mock.calls.at(-1)?.[0]).toBe(ASK_COPY.consent.failed);
+    });
+
+    it("on Android leaves the lines to their live regions", async () => {
+      const { announce } = spies();
+      await onPlatform("android", async () => {
+        await show(mockClient());
+        await fireEvent.press(question(IMPROVE));
+      });
+      expect(announce).not.toHaveBeenCalled();
+    });
   });
 
   it.each(Object.entries(askSectionStates))("%s holds at 200%% text", async (_n, props) => {

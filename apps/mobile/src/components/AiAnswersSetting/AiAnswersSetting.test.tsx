@@ -1,7 +1,10 @@
 import { AI_ANSWERS_COPY } from "@flump/api-contract";
 import type { AskStatusResponse } from "@flump/api-contract";
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
+import { fail } from "../../data/fakeApi";
 import type { RolloutFeatures } from "../../data/features";
+import { onPlatform } from "../../testing/platformOs";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { AiAnswersSetting } from "./AiAnswersSetting";
@@ -84,6 +87,37 @@ describe("AiAnswersSetting", () => {
     expect(screen.getByTestId("ai-answers-message")).toHaveTextContent(
       "We could not save this choice. Nothing has changed. Try again.",
     );
+  });
+
+  it("the area closing on a save hides the switch, with no failure line", async () => {
+    const client = mockClient();
+    client.setConsent.mockImplementationOnce(async () =>
+      fail("not-found", 404, "feature_disabled"),
+    );
+    await show(client);
+    await userEvent.setup().press(toggle());
+    expect(screen.queryByTestId("settings-ai-answers")).toBeNull();
+    expect(screen.queryByText(AI_ANSWERS_COPY.failed)).toBeNull();
+  });
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it("on iOS reads out the result of a save, and on Android leaves it to the live region", async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => {});
+    await onPlatform("ios", async () => {
+      await show(mockClient());
+      await userEvent.setup().press(toggle());
+    });
+    expect(announce.mock.calls).toEqual([[AI_ANSWERS_COPY.turnedOff]]);
+    announce.mockClear();
+    await screen.unmount();
+    await onPlatform("android", async () => {
+      await show(mockClient());
+      await fireEvent.press(toggle());
+    });
+    expect(announce).not.toHaveBeenCalled();
   });
 
   it("offline after reading: the switch is disabled and nothing is sent", async () => {
