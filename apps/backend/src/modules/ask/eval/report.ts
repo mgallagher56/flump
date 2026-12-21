@@ -43,7 +43,7 @@ export interface AskEvalSummary {
 
 export function summariseAskEval(attempts: ReadonlyArray<AskEvalAttempt>): AskEvalSummary {
   const asked = attempts.filter((a) => a.outcome !== "missing");
-  const busy = asked.filter((a) => a.outcome === "fallback" && a.reason === "busy").length;
+  const busy = asked.filter((a) => a.reason === "busy").length;
   const counted = asked.length - busy;
   const shown = asked.filter((a) => a.outcome === "shown").length;
   const reasons: Record<string, number> = {};

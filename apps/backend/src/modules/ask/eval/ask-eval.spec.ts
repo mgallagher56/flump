@@ -250,7 +250,9 @@ describe("runAskEval through the production model path", () => {
       outcome: "check_failed",
       reason: "number-in-text",
       repairedFrom: "number-in-text",
-      digits: ["3"],
+      // Nothing was shown, so nothing is scanned.
+      ownText: null,
+      digits: [],
     });
     // Both answers were billed, the first and the repair: 2 x 4,170 = 8,340.
     expect(a?.costMicroUsd).toBe(8340);
@@ -270,6 +272,22 @@ describe("runAskEval through the production model path", () => {
       repairedFrom: "number-in-text",
       digits: [],
       costMicroUsd: 8500,
+    });
+  });
+
+  it("scans nothing when the repair is refused, not the first answer's digit", async () => {
+    const refused: AskModelCall = { kind: "refused", model: ASK_ANSWER_MODEL, usage: ANSWER_USAGE };
+    const client = fakeClient([{ answer: ok(WITH_DIGIT) }, { answer: refused }]);
+    // The first answer has a digit; the script's second entry is the repair.
+    const c = await firstCase("surplus");
+    const [a] = await runAskEval({ client, cases: [c], runs: 1, now: stepClock() });
+    expect(a).toMatchObject({
+      outcome: "refused",
+      reason: "refusal",
+      repairedFrom: "number-in-text",
+      ownText: null,
+      digits: [],
+      forbidden: [],
     });
   });
 
@@ -295,6 +313,13 @@ describe("runAskEval through the production model path", () => {
       ["fallback", "busy", null],
     ]);
     expect(client.answer).toHaveBeenCalledTimes(4);
+  });
+
+  it("counts a busy reason as busy whatever the outcome, here a busy repair", async () => {
+    const client = fakeClient([{ answer: ok(WITH_DIGIT) }, { answer: new AskModelBusyError() }]);
+    const c = await firstCase("surplus");
+    const attempts = await runAskEval({ client, cases: [c], runs: 1, now: stepClock() });
+    expect(summariseAskEval(attempts)).toMatchObject({ busy: 1, counted: 0 });
   });
 
   it("makes no call for a missing pack and records it once", async () => {

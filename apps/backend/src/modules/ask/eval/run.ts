@@ -1,17 +1,16 @@
-import type { AskSavedAnswer } from "@flump/api-contract";
 import {
   ASK_QUESTION_IDS,
   ASK_QUESTIONS,
   askPackForModel,
   buildAskFigurePack,
 } from "@flump/finance-engine";
-import type { AskFigurePack, AskModelPack, AskQuestionId } from "@flump/finance-engine";
+import type { AskFigurePack, AskQuestionId } from "@flump/finance-engine";
 import { z } from "zod";
 import { anthropicApiKey } from "../../../config/ask.config";
 import { ASK_QUESTION_MAX_COST_MICRO_USD } from "../ask-cost";
 import { askModelAndReview } from "../ask-model-run";
 import type { AskBilled } from "../ask-model-run";
-import type { AskAnswerOptions, AskModelCall, AskModelClient } from "../ask-model.client";
+import type { AskModelClient } from "../ask-model.client";
 import { askEvalSources } from "./personas";
 import type { AskEvalPersona } from "./personas";
 
@@ -197,32 +196,6 @@ export interface AskEvalAttempt {
   forbidden: Array<string>;
 }
 
-/**
- * A client that records the last answer the model wrote, so the report can scan its text: after a
- * repair try, the repaired answer, which is the one shown if any is.
- */
-class RecordingClient implements AskModelClient {
-  written: AskModelCall | null = null;
-
-  constructor(private readonly inner: AskModelClient) {}
-
-  async answer(pack: AskModelPack, options: AskAnswerOptions): Promise<AskModelCall> {
-    const call = await this.inner.answer(pack, options);
-    if (call.kind === "ok") {
-      this.written = call;
-    }
-    return call;
-  }
-
-  review(
-    pack: AskModelPack,
-    answer: AskSavedAnswer,
-    options: { timeoutMs: number },
-  ): Promise<AskModelCall> {
-    return this.inner.review(pack, answer, options);
-  }
-}
-
 const TextPiece = z.object({ text: z.string() });
 /** Whatever the model wrote, read loosely: an answer that fails the schema still has text. */
 const LooseAnswer = z.object({
@@ -283,12 +256,12 @@ async function askOnce(
   run: number,
   now: () => number,
 ): Promise<AskEvalAttempt> {
-  const recording = new RecordingClient(client);
   const calls: Array<AskBilled> = [];
   const started = now();
-  const ended = await askModelAndReview(recording, c.pack, askPackForModel(c.pack), calls);
+  const ended = await askModelAndReview(client, c.pack, askPackForModel(c.pack), calls);
   const latencyMs = Math.round(now() - started);
-  const lines = textLines(recording.written?.kind === "ok" ? recording.written.value : null);
+  // Only the answer actually shown is scanned (the repaired one after a repair); nothing otherwise.
+  const lines = ended.outcome === "shown" ? textLines(ended.answer) : null;
   const ownText = lines === null ? null : lines.join("\n");
   const scan =
     ownText === null ? { digits: [], forbidden: [] } : scanAskText(c.questionId, ownText);
