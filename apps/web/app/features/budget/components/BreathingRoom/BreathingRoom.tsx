@@ -26,6 +26,8 @@ export interface BreathingRoomProps {
    * and its what-if are one section (collapsible sections spec, choice C).
    */
   whatIf?: ReactNode;
+  /** The section's corner: the edit button that opens what the figure counts (B14). */
+  action?: ReactNode;
 }
 
 /** The section's title: breathing room and the runway what-if under one heading. */
@@ -53,13 +55,14 @@ const SAVINGS_LINK = (
  * target, no colour that says a number is good or bad. No scene of its own: the budget page's
  * illustration is its page icon in the header (owner direction, 18 Nov 2026).
  */
-export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, whatIf }) => {
+export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, whatIf, action }) => {
   const saved = isFigureKnown(figure) ? figure.value : null;
   const wording = saved ? describeBreathingRoom(saved.months) : null;
   return (
     // One supplementary section, closed by default (collapsible sections spec, choices B and C):
     // closed, its summary still says the saved figure, so closing never hides it.
     <CollapsibleSection
+      action={action}
       description={BREATHING_ROOM_DESCRIPTION}
       persistKey="budget.money-lasts"
       summary={

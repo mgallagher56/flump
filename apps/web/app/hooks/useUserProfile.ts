@@ -87,6 +87,12 @@ export interface UserProfile {
   netWorthCountsProperty?: boolean;
   netWorthCountsStudentLoan?: boolean;
   netWorthCountsPension?: boolean;
+  /**
+   * Breathing room choices (owner, 20 Dec 2026): accounts it does not draw on and budget income
+   * lines kept. [] (or absent) is the default: every account drawn on, no income kept.
+   */
+  breathingRoomExcludedAccountIds?: Array<string>;
+  breathingRoomKeptIncomeIds?: Array<string>;
   /** Preference: show sole/joint ownership and share controls across accounts, debts and budget. */
   partnerMode?: boolean;
   hasResetFinancialData?: boolean;

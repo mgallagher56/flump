@@ -81,10 +81,12 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
     const refused = Object.keys(UpdateProfileRequest.shape).filter(
       (key) => !(PROFILE_FINANCE_FIELDS as ReadonlyArray<string>).includes(key),
     );
-    // Hand count: UpdateProfileRequest has 37 keys (profile.ts, netWorthCountsPension the 37th),
-    // 18 of them allowed, so 19 refused.
-    expect(refused).toHaveLength(19);
+    // Hand count: UpdateProfileRequest has 39 keys (profile.ts, the two Breathing room choices
+    // the 38th and 39th), 18 of them allowed, so 21 refused.
+    expect(refused).toHaveLength(21);
     expect(refused).toContain("netWorthCountsPension");
+    expect(refused).toContain("breathingRoomExcludedAccountIds");
+    expect(refused).toContain("breathingRoomKeptIncomeIds");
     for (const key of refused) {
       expect(schema?.safeParse({ [key]: null }).error?.issues[0]?.path).toEqual([key]);
     }

@@ -800,6 +800,11 @@ flowchart LR
   f_net_worth_choices -.-> s_mobile_home
   f_net_worth_choices -.-> s_mobile_accounts
   f_net_worth_choices -.-> s_mobile_history
+  f_breathing_room_choices(["Breathing room choices (accounts left out, income kept)"])
+  s_budget --> f_breathing_room_choices
+  f_breathing_room_choices -.-> s_picture
+  f_breathing_room_choices -.-> s_mcp_read
+  f_breathing_room_choices -.-> s_mobile_budget
   f_check_in_day(["Check-in day of the month"])
   s_settings --> f_check_in_day
   s_mobile_settings --> f_check_in_day
@@ -969,6 +974,8 @@ flowchart LR
   f_account_type ==> g_months_of_cover
   f_account_monthly_amount ==> g_months_of_cover
   f_ownership_share ==> g_months_of_cover
+  f_breathing_room_choices(["Breathing room choices (accounts left out, income kept)"])
+  f_breathing_room_choices ==> g_months_of_cover
   g_months_of_cover -.-> s_dashboard
   g_months_of_cover -.-> s_budget
   g_months_of_cover -.-> s_mcp_read

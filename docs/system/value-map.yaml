@@ -2787,6 +2787,26 @@ facts:
     findings: [AI-8]
     note: Every page, the mobile app and the AI tools honour the choices. AI-8 fixed, and the AI tools read the picture's net worth under the saved choices.
 
+  - id: breathing-room-choices
+    name: Breathing room choices (accounts left out, income kept)
+    area: preferences
+    source_of_truth:
+      {
+        ref: "user_profiles.breathing_room_excluded_account_ids, breathing_room_kept_income_ids",
+        path: apps/backend/src/entities/user-profile.entity.ts,
+      }
+    writers:
+      - {
+          surface: budget,
+          path: apps/web/app/features/budget/components/BreathingRoomChoicesDialog,
+        }
+    readers:
+      - { surface: picture, path: packages/finance-engine/src/breathing-room-choices.ts }
+      - { surface: mcp-read, path: packages/mcp/src/tools/read/getFinancialSnapshot.ts }
+      - { surface: mobile-budget, path: apps/mobile/src/features/budget/useBudgetData.ts }
+    verdict: holds
+    note: "Owner, 20 Dec 2026. Null or [] is the default, the figure as it always was: every current, savings and investment account drawn on and no income kept. Read through financialPictureInputFromRows and selectBudgetPageFromRows, so web, the backend, MCP and the phone all honour it. Only web's Budget page edits it; the phone reads it."
+
   - id: check-in-day
     name: Check-in day of the month
     area: preferences
@@ -3896,7 +3916,15 @@ figures:
           path: packages/finance-engine/src/budget-page.ts,
           note: "the what-if illustration (E12 S10, moved from RunwayCalculator.tsx with no figure change): starts from the saved figure's money to draw on and essentials and applies only the inputs changed, then monthsOfCoverFor",
         }
-    inputs: [budget-entries, account-balance, account-type, account-monthly-amount, ownership-share]
+    inputs:
+      [
+        budget-entries,
+        account-balance,
+        account-type,
+        account-monthly-amount,
+        ownership-share,
+        breathing-room-choices,
+      ]
     shown_on:
       - { surface: dashboard, path: apps/web/app/routes/_index.tsx }
       - { surface: budget, path: apps/web/app/containers/budget/BudgetContainer.tsx }

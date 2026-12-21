@@ -1,4 +1,5 @@
 import type { BudgetEntryItem } from "../ai-context-pack.js";
+import type { BreathingRoomChoices } from "../breathing-room-choices.js";
 import type { NetWorthBasis } from "../net-worth-basis.js";
 import type { RawAccount, RawAccountDetail } from "../portfolio.js";
 import type { UserProfileData } from "../profile.js";
@@ -80,6 +81,11 @@ export interface FinancialPictureInput {
   budget: Array<BudgetEntryItem>;
   /** Self-assessment records (estimated tax due). Optional: absent means none saved. */
   taxRecords?: Array<TaxRecord>;
+  /**
+   * What Breathing room draws on and which income it keeps (the user's choices,
+   * `breathingRoomChoicesFromProfile`). Optional: absent means the default.
+   */
+  breathingRoomChoices?: BreathingRoomChoices;
 }
 
 function toNumber(value: unknown): number | null {

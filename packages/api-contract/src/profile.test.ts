@@ -60,6 +60,9 @@ const order = (dashboardWidgetOrder: unknown) =>
 
 const avatar = (avatarUrl: string) => UpdateProfileRequest.safeParse({ avatarUrl }).success;
 
+const parseUpdate = (body: unknown) => UpdateProfileRequest.safeParse(body).success;
+const idList = (n: number) => Array.from({ length: n }, (_, i) => `id-${i}`);
+
 describe("UpdateProfileRequest", () => {
   it.each(Object.entries(RETIRED_PART_THREE_FIELDS))(
     "refuses %s as an unknown key now the one-release grace is over",
@@ -207,6 +210,35 @@ describe("UpdateProfileRequest", () => {
         netWorthCountsPension: false,
       }).netWorthCountsPension,
     ).toBe(false);
+  });
+
+  it("accepts Breathing room's choices as lists of ids, or null to clear them", () => {
+    expect(
+      parseUpdate({ breathingRoomExcludedAccountIds: ["acc-1"], breathingRoomKeptIncomeIds: [] }),
+    ).toBe(true);
+    // A linked income line's id is made up, not a UUID.
+    expect(parseUpdate({ breathingRoomKeptIncomeIds: ["linked:take_home"] })).toBe(true);
+    expect(parseUpdate({ breathingRoomExcludedAccountIds: null })).toBe(true);
+    expect(parseUpdate({ breathingRoomKeptIncomeIds: [""] })).toBe(false);
+    expect(parseUpdate({ breathingRoomKeptIncomeIds: [3] })).toBe(false);
+    expect(parseUpdate({ breathingRoomExcludedAccountIds: "acc-1" })).toBe(false);
+    // 200 ids is the most; 201 is refused.
+    expect(parseUpdate({ breathingRoomExcludedAccountIds: idList(200) })).toBe(true);
+    expect(parseUpdate({ breathingRoomExcludedAccountIds: idList(201) })).toBe(false);
+  });
+
+  it("reads missing Breathing room choices from an older backend as none, as it then was", () => {
+    const pick = UserProfileResponse.pick({
+      breathingRoomExcludedAccountIds: true,
+      breathingRoomKeptIncomeIds: true,
+    });
+    expect(pick.parse({})).toEqual({
+      breathingRoomExcludedAccountIds: [],
+      breathingRoomKeptIncomeIds: [],
+    });
+    expect(
+      pick.parse({ breathingRoomExcludedAccountIds: ["a"], breathingRoomKeptIncomeIds: ["b"] }),
+    ).toEqual({ breathingRoomExcludedAccountIds: ["a"], breathingRoomKeptIncomeIds: ["b"] });
   });
 
   it("accepts living with family or friends, with £0 or no amount, and rejects unknown statuses", () => {

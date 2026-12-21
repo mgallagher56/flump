@@ -215,6 +215,25 @@ export class UserProfile {
   })
   netWorthCountsPension: boolean;
 
+  /**
+   * Breathing room choice (owner, 20 Dec 2026): the accounts it does not draw on, by account id.
+   * Null = never chosen: every current, savings and investment account is drawn on.
+   */
+  @Column({
+    name: "breathing_room_excluded_account_ids",
+    type: "text",
+    array: true,
+    nullable: true,
+  })
+  breathingRoomExcludedAccountIds: Array<string> | null;
+
+  /**
+   * Breathing room choice (owner, 20 Dec 2026): the budget income lines that keep coming in, by
+   * row id (a linked line's made-up id included). Null = never chosen: no income is kept.
+   */
+  @Column({ name: "breathing_room_kept_income_ids", type: "text", array: true, nullable: true })
+  breathingRoomKeptIncomeIds: Array<string> | null;
+
   /** Preference: show sole/joint ownership and share controls across accounts, debts and budget. */
   @Column({
     name: "partner_mode",

@@ -88,6 +88,10 @@ export interface UserProfileData {
   netWorthCountsStudentLoan?: boolean;
   /** Net worth choice: count pension accounts as an asset (default false, owner 19 Dec 2026). */
   netWorthCountsPension?: boolean;
+  /** Breathing room choice: accounts it does not draw on (null or absent: none left out). */
+  breathingRoomExcludedAccountIds?: Array<string> | null;
+  /** Breathing room choice: budget income lines that keep coming in (null or absent: none). */
+  breathingRoomKeptIncomeIds?: Array<string> | null;
   createdAt?: string;
   updatedAt?: string;
 }

@@ -56,6 +56,8 @@ const profile = {
   netWorthCountsProperty: true,
   netWorthCountsStudentLoan: false,
   netWorthCountsPension: false,
+  breathingRoomExcludedAccountIds: [],
+  breathingRoomKeptIncomeIds: ["linked:take_home"],
   createdAt: "2026-11-01T09:00:00.000Z",
   updatedAt: "2026-11-13T10:15:00.000Z",
 };

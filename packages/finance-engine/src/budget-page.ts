@@ -1,5 +1,6 @@
 import { countsTowardBreathingRoom } from "./account-category.js";
 import type { BudgetEntryItem } from "./ai-context-pack.js";
+import { breathingRoomChoicesFromProfile } from "./breathing-room-choices.js";
 import { budgetCountsWorkedOutTakeHome } from "./home-strip.js";
 import { selectBudgetFigures } from "./picture/budget-figures.js";
 import { budgetEntryFromRow } from "./picture/budget-rows.js";
@@ -542,9 +543,9 @@ export interface RunwaySetup<A, E> {
   otherIncome: Array<{ entry: E; monthly: number }>;
   /** Spending and savings rows. */
   expenses: Array<{ entry: E; monthly: number }>;
-  /** Every account the saved figure draws on, switched on. */
+  /** Every account the saved figure draws on switched on; one the person left out, off. */
   defaultAccounts: Record<string, boolean>;
-  /** Every other income row off: income stopping is the question. */
+  /** Income rows off (income stopping is the question), except those the person keeps. */
   defaultIncome: Record<string, boolean>;
   /** The rows the saved figure counts: essential ones and debt payments. */
   defaultExpenses: Record<string, boolean>;
@@ -566,9 +567,14 @@ export function runwaySetup<A extends RawAccount & { id: string }, E extends Bud
       ? [{ account, balance: snapshot.getLatestBalance(account.id) }]
       : [];
   });
-  // Take-home pay is the income that stops, so every linked line is left out.
+  const excluded = new Set(saved?.choices.excludedAccountIds ?? []);
+  const keptIds = new Set(saved?.choices.keptIncomeIds ?? []);
+  // Take-home pay is the income that stops, so a linked line is left out unless the person chose
+  // to keep it in Breathing room's choices.
   const otherIncome = entries.flatMap((entry) =>
-    entry.isIncome && !entry.linked ? [{ entry, monthly: budgetRowMonthly(entry) }] : [],
+    entry.isIncome && (!entry.linked || keptIds.has(entry.id))
+      ? [{ entry, monthly: budgetRowMonthly(entry) }]
+      : [],
   );
   const expenses = entries.flatMap((entry) =>
     entry.isIncome ? [] : [{ entry, monthly: budgetRowMonthly(entry) }],
@@ -581,9 +587,14 @@ export function runwaySetup<A extends RawAccount & { id: string }, E extends Bud
     poolAccounts,
     otherIncome,
     expenses,
-    // The saved figure counts every pool account, so each starts switched on.
-    defaultAccounts: Object.fromEntries(poolAccounts.map(({ account }) => [account.id, true])),
-    defaultIncome: Object.fromEntries(otherIncome.map(({ entry }) => [entry.id, false])),
+    // Each account starts as the saved figure has it: on unless the person left it out.
+    defaultAccounts: Object.fromEntries(
+      poolAccounts.map(({ account }) => [account.id, !excluded.has(account.id)]),
+    ),
+    // Income starts as the saved figure has it: off unless the person chose to keep it.
+    defaultIncome: Object.fromEntries(
+      otherIncome.map(({ entry }) => [entry.id, keptIds.has(entry.id)]),
+    ),
     // Debt-payment rows always count in the saved figure, whatever their essential flag.
     defaultExpenses: Object.fromEntries(
       expenses.map(({ entry }) => [
@@ -837,7 +848,11 @@ export function selectBudgetPageFromRows(rows: BudgetPageRows): BudgetPage<
       budgetRows,
       budget: figures.budget,
       safeToSpend: selectSafeToSpend(figures.takeHome, budgetRows, snapshot),
-      monthsOfCover: selectMonthsOfCover(budgetRows, snapshot),
+      monthsOfCover: selectMonthsOfCover(
+        budgetRows,
+        snapshot,
+        breathingRoomChoicesFromProfile(rows.profile),
+      ),
     },
     saved: budget,
     accounts: accounts.map((a) => ({

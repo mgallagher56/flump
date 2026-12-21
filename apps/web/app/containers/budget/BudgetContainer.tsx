@@ -39,6 +39,7 @@ import { useLoaderData, useRevalidator, useSearchParams } from "react-router";
 import { AccountLinkNotice } from "~/features/budget/components/AccountLinkNotice/AccountLinkNotice";
 import { AddCategoryModal } from "~/features/budget/components/AddCategoryModal/AddCategoryModal";
 import { BreathingRoom } from "~/features/budget/components/BreathingRoom/BreathingRoom";
+import { BreathingRoomChoicesDialog } from "~/features/budget/components/BreathingRoomChoicesDialog/BreathingRoomChoicesDialog";
 import { BudgetCategoryList } from "~/features/budget/components/BudgetCategoryList/BudgetCategoryList";
 import { BudgetEditor } from "~/features/budget/components/BudgetEditor/BudgetEditor";
 import { BudgetLinkNotice } from "~/features/budget/components/BudgetLinkNotice/BudgetLinkNotice";
@@ -235,6 +236,11 @@ const BudgetContainer: FC = () => {
   // What each entry's share is a share of: the total "Where your money goes" adds up.
   const goingOut = useMemo(() => budgetGoingOutTotal(pageEntries), [pageEntries]);
   const linkedEntries = useMemo(() => pageEntries.filter((e) => e.linked), [pageEntries]);
+  // What Breathing room counts, as saved on the profile (B14): the engine hands back the choices
+  // it worked the figure out with. With no figure yet (no essential spending) there is nothing
+  // to change, so the edit button is not offered.
+  const breathingRoomChoices =
+    picture.monthsOfCover.status === "known" ? picture.monthsOfCover.value.choices : null;
 
   // Housing cost shows once: as the housing row in "Where your money goes". The row names the
   // tenure, and opening it says where the saved figure lives, or links to the mortgage page
@@ -406,6 +412,17 @@ const BudgetContainer: FC = () => {
       }
       throw error;
     }
+  };
+
+  // The Essential flag in Breathing room's dialog is the saved entry's own, written as Edit budget
+  // writes it. A linked line writes the saved row behind it; a line with none cannot change there.
+  const essentialSaverFor = (entry: BudgetEntry) => {
+    const savedId = [entry.id, entry.linkedRowId].find(
+      (id) => id !== undefined && entries.some((e) => e.id === id),
+    );
+    return savedId === undefined
+      ? null
+      : (isEssential: boolean) => updateEntry(savedId, { isEssential });
   };
 
   /** Resolves `false` when the delete failed and the row was kept. */
@@ -747,6 +764,18 @@ const BudgetContainer: FC = () => {
               (collapsible sections spec, choice C). The zone only illustrates changes. */}
           {view === "budget" && !isBudgetEmpty && (
             <BreathingRoom
+              action={
+                breathingRoomChoices ? (
+                  <BreathingRoomChoicesDialog
+                    accountDetails={normalizedAccountDetails}
+                    accounts={accountsWithBalances}
+                    choices={breathingRoomChoices}
+                    entries={pageEntries}
+                    essentialSaverFor={essentialSaverFor}
+                    onSaveChoices={(update) => updateProfile(update)}
+                  />
+                ) : null
+              }
               figure={picture.monthsOfCover}
               whatIf={
                 <RunwayCalculator

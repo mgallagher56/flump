@@ -2,6 +2,7 @@ import {
   DASHBOARD_SECTION_KEYS,
   isIntroKey,
   isPhoneTabKey,
+  MAX_BREATHING_ROOM_CHOICE_IDS,
   isQuickActionKey,
   PHONE_TAB_COUNT,
   QUICK_ACTION_MAX,
@@ -134,6 +135,30 @@ export function introsSeenList(value: unknown): Array<string> {
   throw new BadRequestException("introsSeen must be different known intro keys");
 }
 
+/**
+ * Breathing room's chosen ids (accounts left out, income lines kept): non-empty strings of at most
+ * 128 characters, at most MAX_BREATHING_ROOM_CHOICE_IDS, each kept once. Null or [] clears the
+ * choice back to the default and is stored as null. Anything else is a 400. An id that names
+ * nothing is kept and ignored by the engine, so a later account or row change never fails a save.
+ */
+export function breathingRoomIdsOrNull(value: unknown, field: string): Array<string> | null {
+  if (value === null) {
+    return null;
+  }
+  if (Array.isArray(value) && value.length <= MAX_BREATHING_ROOM_CHOICE_IDS) {
+    const strings = value.filter(
+      (id): id is string => typeof id === "string" && id.length > 0 && id.length <= 128,
+    );
+    if (strings.length === value.length) {
+      const ids = [...new Set(strings)];
+      return ids.length === 0 ? null : ids;
+    }
+  }
+  throw new BadRequestException(
+    `${field} must be up to ${MAX_BREATHING_ROOM_CHOICE_IDS} ids of 1 to 128 characters, or null`,
+  );
+}
+
 export function studentLoanPlansOrNull(value: unknown): Array<StudentLoanPlan> | null {
   if (value === null) {
     return null;
@@ -189,6 +214,13 @@ export function formatProfileRow(profile: UserProfile) {
     netWorthCountsProperty: profile.netWorthCountsProperty ?? true,
     netWorthCountsStudentLoan: profile.netWorthCountsStudentLoan ?? false,
     netWorthCountsPension: profile.netWorthCountsPension ?? false,
+    // Breathing room choices: null (never chosen) reads as none, the figure as it always was.
+    breathingRoomExcludedAccountIds: Array.isArray(profile.breathingRoomExcludedAccountIds)
+      ? profile.breathingRoomExcludedAccountIds
+      : [],
+    breathingRoomKeptIncomeIds: Array.isArray(profile.breathingRoomKeptIncomeIds)
+      ? profile.breathingRoomKeptIncomeIds
+      : [],
     partnerMode: profile.partnerMode ?? false,
     annualSalary:
       profile.annualSalary !== null && profile.annualSalary !== undefined
@@ -321,6 +353,9 @@ export function clearFinancialProfileFields(profile: UserProfile): void {
   profile.isSalarySacrifice = null;
   profile.isSalarySacrificeEmployerNi = false;
   profile.customBudgetCategories = [];
+  // The reset deletes the accounts and budget rows these name, so the choices go with them.
+  profile.breathingRoomExcludedAccountIds = null;
+  profile.breathingRoomKeptIncomeIds = null;
   profile.taxRegion = null;
   profile.birthYear = null;
   profile.studentLoanPlans = null;

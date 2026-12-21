@@ -17,6 +17,8 @@ describe("response shapes", () => {
         "annualSalary",
         "avatarUrl",
         "birthYear",
+        "breathingRoomExcludedAccountIds",
+        "breathingRoomKeptIncomeIds",
         "checkInDay",
         "country",
         "createdAt",

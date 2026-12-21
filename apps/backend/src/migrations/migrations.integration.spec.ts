@@ -36,6 +36,7 @@ import {
   AddAiDataAccess1797930000000,
   AI_DATA_ACCESS_DOWN_REFUSAL,
 } from "./AddAiDataAccess1797930000000";
+import { AddBreathingRoomChoices1797960000000 } from "./AddBreathingRoomChoices1797960000000";
 import {
   AddBudgetEntryJointShare1795350000000,
   BUDGET_JOINT_DOWN_REFUSAL,
@@ -1894,6 +1895,50 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       expect(await hasPensionColumn()).toBe(0);
       await runUpInTransaction(new AddNetWorthCountsPension1797700100000());
       expect(await hasPensionColumn()).toBe(1);
+    });
+  });
+
+  const choiceColumns = async (): Promise<Array<string>> => {
+    const rows: Array<{ column_name: string }> = await ds.query(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_name = 'user_profiles' AND column_name LIKE 'breathing_room_%'
+        ORDER BY column_name`,
+    );
+    return rows.map((r) => r.column_name);
+  };
+
+  describe("AddBreathingRoomChoices1797960000000 (Breathing room's choices)", () => {
+    it("leaves every profile, existing and new, on the default (null)", async () => {
+      await ds.runMigrations();
+      await runMigrationDown(new AddBreathingRoomChoices1797960000000());
+      await ds.query("INSERT INTO user_profiles (user_id) VALUES ('existing')");
+      await runUpInTransaction(new AddBreathingRoomChoices1797960000000());
+      await ds.query("INSERT INTO user_profiles (user_id) VALUES ('new')");
+      expect(
+        await ds.query(
+          `SELECT user_id, breathing_room_excluded_account_ids AS excluded,
+                  breathing_room_kept_income_ids AS kept
+             FROM user_profiles ORDER BY user_id`,
+        ),
+      ).toEqual([
+        { user_id: "existing", excluded: null, kept: null },
+        { user_id: "new", excluded: null, kept: null },
+      ]);
+    });
+
+    it("down drops both columns, and up is idempotent before and after", async () => {
+      await ds.runMigrations();
+      await expect(runUpInTransaction(new AddBreathingRoomChoices1797960000000())).resolves.toBe(
+        undefined,
+      );
+      expect(await choiceColumns()).toEqual([
+        "breathing_room_excluded_account_ids",
+        "breathing_room_kept_income_ids",
+      ]);
+      await runMigrationDown(new AddBreathingRoomChoices1797960000000());
+      expect(await choiceColumns()).toEqual([]);
+      await runUpInTransaction(new AddBreathingRoomChoices1797960000000());
+      expect(await choiceColumns()).toHaveLength(2);
     });
   });
 
