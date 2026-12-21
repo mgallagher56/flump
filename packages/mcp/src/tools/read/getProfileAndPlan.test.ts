@@ -90,6 +90,8 @@ describe("get_profile_and_plan", () => {
       secondIncomeMonthlyGbp: 250,
       monthlyHousingCostGbp: 950,
       annualSalaryGbp: null,
+      payFrequency: "monthly",
+      payBasis: "salary",
       hourlyRateGbp: null,
       usualHoursAWeek: null,
       loggedHoursAWeek: null,

@@ -125,13 +125,15 @@ function profileOut(p: McpProfileDetails) {
 }
 
 /**
- * The profile as sent where the UK rules do not apply: the answers only they read are null (false
- * where the field takes no null), as the Profile page leaves them out. They stay saved.
+ * The profile as sent where the UK rules do not apply: the answers only they read are null (the
+ * default where the field takes no null), as the Profile page leaves them out. They stay saved.
  */
 function withoutUkAnswers(p: ReturnType<typeof profileOut>): ReturnType<typeof profileOut> {
   return {
     ...p,
     annualSalaryGbp: null,
+    payFrequency: "monthly",
+    payBasis: "salary",
     hourlyRateGbp: null,
     usualHoursAWeek: null,
     loggedHoursAWeek: null,

@@ -151,6 +151,32 @@ describe("profile_finance staging rules", () => {
   });
 });
 
+describe("profile_finance outside the UK", () => {
+  const abroad = { ...prior, keepsTakeHome: true };
+
+  it("refuses an edit of each answer only the UK rules read, on that field", async () => {
+    for (const fields of [
+      { annualSalary: 45_000 },
+      { payBasis: "salary" as const },
+      { hourlyRate: 20 },
+      { usualHoursAWeek: 30 },
+      { payFrequency: "weekly" as const },
+      { pensionPercent: 5 },
+      { pensionEmployerPercent: 3 },
+      { isSalarySacrifice: true },
+      { isSalarySacrificeEmployerNi: true },
+      { taxRegion: "SCOTLAND" as const },
+      { studentLoanPlans: [] },
+    ]) {
+      expect(await edit(fields, abroad)).toEqual({ field: Object.keys(fields)[0] });
+    }
+  });
+
+  it("takes an edit of the answers that are not the UK's", async () => {
+    expect(await edit({ monthlyTakeHome: 3000, secondIncomeMonthly: 100 }, abroad)).toBeNull();
+  });
+});
+
 describe("profile_finance hourly pay", () => {
   const hourly = {
     ...prior,

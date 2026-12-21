@@ -141,6 +141,20 @@ describe("McpService audit and staging wiring (E17 re-plan PR D)", () => {
     handlerOptions.length = 0;
   });
 
+  it("asks the caller's country whether the UK rules apply, so the UK tools are left out", async () => {
+    const asked = vi.spyOn(ALL_AREAS_ON, "ukRulesFor").mockResolvedValue(false);
+    const { options } = make();
+    const caller = {
+      userId: "u-ie",
+      scopes: [],
+      anonymizeInstitutions: true,
+      type: "pat" as const,
+    };
+    expect(await options.ukRulesFor?.(caller)).toBe(false);
+    expect(asked).toHaveBeenCalledWith("u-ie");
+    asked.mockRestore();
+  });
+
   it("hands the handler the shared rate-limit store for both MCP limiters (BE-07, M10)", () => {
     const store = { hit: vi.fn(), peek: vi.fn(), reset: vi.fn(), refund: vi.fn() };
     new McpService(

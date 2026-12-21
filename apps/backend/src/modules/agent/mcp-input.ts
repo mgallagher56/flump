@@ -26,6 +26,48 @@ const defined = <T extends object>(value: T): T =>
   Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
 
 /**
+ * The input for a person where the UK rules do not apply: the answers only those rules read, the
+ * tax records and the retirement plan are blanked as "not saved", so a local server of any
+ * version has no UK figure to work out. The contract keeps every key. They stay saved.
+ */
+function withoutUkAnswers(input: BuildContextPackInput): BuildContextPackInput {
+  const facts = input.profileFacts;
+  if (facts?.ukRules !== false) {
+    return input;
+  }
+  return {
+    ...input,
+    baseline: {
+      ...input.baseline,
+      ukRegion: "ENGLAND_NI_WALES",
+      ukRegionAssumed: true,
+      annualGrossSalary: 0,
+      pensionContributionPct: 0,
+      employerPensionMatchPct: 0,
+      isSalarySacrifice: false,
+      studentLoanPlan: "NONE",
+      notSet: [
+        "annualGrossSalary",
+        "pensionContributionPct",
+        "employerPensionMatchPct",
+        "isSalarySacrifice",
+      ],
+    },
+    profileFacts: {
+      ...facts,
+      annualSalary: null,
+      taxRegion: null,
+      studentLoanPlans: null,
+      pensionPercent: null,
+      isSalarySacrifice: null,
+    },
+    taxRecords: [],
+    ...(input.retirementPlan !== undefined && { retirementPlan: null }),
+    ...(input.workplacePension !== undefined && { workplacePension: null }),
+  };
+}
+
+/**
  * The engine input as `GET /mcp/input` sends it. Every field is named here: a column added to an
  * entity, or a key added to an engine type, reaches a token only when it is added to this mapper
  * and to the contract schema. An anonymised token gets the input after
@@ -35,7 +77,8 @@ const defined = <T extends object>(value: T): T =>
  * personal details on or off (privacy policy: notes are never sent to an AI).
  */
 export function toMcpInputWire(raw: BuildContextPackInput, anonymise: boolean): WireInput {
-  const input = anonymise ? anonymiseContextPackInput(raw) : raw;
+  const sendable = withoutUkAnswers(raw);
+  const input = anonymise ? anonymiseContextPackInput(sendable) : sendable;
   const b = input.baseline;
   // A history row is sent only for an account in this same input (defence in depth: a row
   // mislabelled with this user's id but pointing at someone else's account never leaves).

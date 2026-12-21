@@ -561,4 +561,44 @@ describe("toMcpInputWire: the country's rules", () => {
     const uk = toMcpInputWire({ ...raw, profileFacts: facts }, false);
     expect(McpInputResponse.shape.input.parse(uk).profileFacts).not.toHaveProperty("ukRules");
   });
+
+  it("sends none of the saved UK answers, records or plan of a person outside the UK", () => {
+    const saved = {
+      ...raw,
+      baseline: {
+        ...raw.baseline,
+        annualGrossSalary: 60_000,
+        ukRegion: "SCOTLAND" as const,
+        studentLoanPlan: "PLAN_2" as const,
+        pensionContributionPct: 7,
+      },
+      workplacePension: { annualSalary: 60_000, employeePercent: 7, employerPercent: 3 },
+      retirementPlan: raw.retirementPlan ?? { statePensionAge: 67 },
+      profileFacts: {
+        ...facts,
+        annualSalary: 60_000,
+        taxRegion: "SCOTLAND" as const,
+        studentLoanPlans: ["PLAN_2" as const],
+        pensionPercent: 7,
+        isSalarySacrifice: true,
+      },
+    };
+    const uk = toMcpInputWire(saved, false);
+    expect(uk.baseline.annualGrossSalary).toBe(60_000);
+    expect(uk.workplacePension).not.toBeNull();
+
+    const abroad = McpInputResponse.shape.input.parse(
+      toMcpInputWire(
+        { ...saved, profileFacts: { ...saved.profileFacts, ukRules: false as const } },
+        false,
+      ),
+    );
+    expect(abroad.taxRecords).toEqual([]);
+    expect(abroad.retirementPlan).toBeNull();
+    expect(abroad.workplacePension).toBeNull();
+    expect(abroad.baseline.notSet).toContain("annualGrossSalary");
+    // The take-home pay they typed stays.
+    expect(abroad.profileFacts.monthlyTakeHome).toBe(2500);
+    expect(JSON.stringify(abroad)).not.toMatch(/60000|SCOTLAND|PLAN_2/);
+  });
 });
