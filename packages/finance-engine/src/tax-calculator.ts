@@ -648,7 +648,9 @@ export interface TaxCalculationResult {
    * not add to it (they carry no primary Class 1). A logged pension lowers it only under salary
    * sacrifice (`isSalarySacrifice`), where the saved salary is the pay before the sacrifice and the
    * sacrificed amount is not pay; a net-pay pension lowers the pay Income Tax is on, not Class 1
-   * pay. The Class 1 actually taken is not an input. 0 with no salary.
+   * pay. When the method is not answered the estimate takes net pay, so a sacrificer who has not
+   * answered gets Class 1 too high and Class 4 too low. The Class 1 actually taken is not an
+   * input. 0 with no salary.
    */
   class1AssumedAtMainRate: number;
   /** True when the annual maximum lowered Class 4 (`seClass4NIDue` below `class4BeforeAnnualMaximum`). */

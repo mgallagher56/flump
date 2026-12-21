@@ -483,3 +483,4 @@ Mobile follows the ruling. When the web PR merges, the row moves to table 1 with
 ```text
 | YYYY-MM-DD | What changed for the user on web | PR number | What the mobile app must do to match | Slice | Not started |
 ```
+| 2026-12-21 | The web Self Assessment estimate reads the saved pension method: under salary sacrifice the logged pension lowers the Class 1 pay the Class 4 annual maximum assumes, so Class 4 can be higher; a net-pay or unanswered method changes nothing | ss-fix | The phone Self Assessment estimate and its source screen read the saved pension method the same way (`useSelfAssessmentData`); both platforms changed together | Self Assessment | Done in the same branch |

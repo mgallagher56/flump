@@ -337,6 +337,10 @@ Read by:
 - Mobile app Pay: `apps/mobile/src/features/pay/usePayData.ts`
 - Mobile app Retirement: `apps/mobile/src/features/retirement/useRetirementData.ts`
 - Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts`
+- Self Assessment: `apps/web/app/containers/tax/TaxContainer.tsx` (salary sacrifice lowers the Class 1 pay the Class 4 annual maximum assumes)
+- Self Assessment source page: `apps/web/app/containers/tax/TaxSourceContainer.tsx`
+- Mobile app Self Assessment: `apps/mobile/src/features/tax/useSelfAssessmentData.ts`
+- AI read tools: `packages/mcp/src/tools/read/getTaxYearPosition.ts`
 
 ### Year of birth
 

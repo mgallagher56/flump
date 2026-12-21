@@ -150,6 +150,7 @@ export function estimateInputsFor<R extends TaxRecordFields>(
   }
 
   // Refused, never carried forward: a Scottish taxpayer in a year with no Scottish rates.
+  // The spread names the optional method as a required key; an absent one is taken as net pay.
   const options = estimateOptionsFor({ ...facts, isSalarySacrifice: facts.isSalarySacrifice });
   if (isSupportedUkTaxYear(taxYear)) {
     const refusal = scottishRatesRefusal(getUkTaxYearRules(taxYear), options.region);
@@ -171,8 +172,8 @@ export function estimateInputsFor<R extends TaxRecordFields>(
  * The region, per-property shares and pension method every Self Assessment surface passes to
  * calculateUKTax. The one place they are worked out from the saved facts, also for a surface that
  * shows the year's figures when the estimate itself cannot be worked out (the MCP tax tool, a
- * source page). The pension method is a required key, so a caller cannot leave it out by
- * accident; an unanswered method (null) is taken as net pay.
+ * source page). estimateOptionsFor requires the pension method; estimateInputsFor's facts keep it
+ * optional, and an absent or unanswered method (null) is taken as net pay.
  */
 export function estimateOptionsFor(
   facts: Pick<TaxEstimateFacts, "taxRegion" | "accounts"> & {
@@ -188,8 +189,8 @@ export function estimateOptionsFor(
 
 /**
  * The Self Assessment estimate from known inputs: calculateUKTax with the region, the
- * per-property shares and the pension method, so no caller can leave them out. The share argument is unused once
- * `rentalShares` is given.
+ * per-property shares and the pension method from the inputs' options. The share argument is
+ * unused once `rentalShares` is given.
  */
 export function calculateEstimatedTax(
   inputs: Extract<TaxEstimateInputs, { status: "known" }>,
