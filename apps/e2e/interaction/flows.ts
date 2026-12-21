@@ -369,8 +369,10 @@ export const FLOWS: Array<Flow> = [
       await actor.press(page.getByRole("button", { name: "Finish and open dashboard" }));
       await expect(page).toHaveURL(/\/$/);
       await expect(page.getByRole("heading", { level: 1, name: "Your money" })).toBeVisible();
-      // The first calculated figure: the take-home estimate setup saved as the budget's income.
-      await expect(page.getByRole("main")).toContainText(/Income in your budget\s*£[\d,]+/);
+      // The first dashboard figure: the Budget section's spending. Home no longer shows the
+      // budget's income (the owner dropped the left over strip, 21 Dec 2026, answer 7B); the
+      // take-home estimate setup saved is Budget's money in.
+      await expect(page.getByRole("main")).toContainText(/Spending each month\s*£[\d,]+/);
     },
   },
 ];

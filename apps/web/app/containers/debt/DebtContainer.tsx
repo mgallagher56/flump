@@ -56,13 +56,14 @@ const OVERPAY_OR_SAVE_SLUG: ToolSlug = "mortgage-overpayment-vs-isa-calculator";
 const SAVED_SCENARIO = { extraPayment: 0, strategy: "avalanche" as "avalanche" | "snowball" };
 
 /**
- * Under "No debts added" when a current account is below zero: Home counts it in "What you owe"
- * (DECISIONS.md D8), so the page says where that figure comes from. Words only, no figure here.
+ * Under "No debts added" when a current account is below zero: it lowers the net worth on Home
+ * (DECISIONS.md D8; Home's "What you owe" strip went on 21 Dec 2026, owner answer 7B), so the
+ * page says where it counts. Words only, no figure here.
  */
 const overdrawnCurrentSentence = (count: number, amount: string): string =>
   count === 1
-    ? `Your current account is ${amount} below zero. That is counted in "What you owe" on Home.`
-    : `Your current accounts are ${amount} below zero in total. That is counted in "What you owe" on Home.`;
+    ? `Your current account is ${amount} below zero. That is counted in your net worth on Home.`
+    : `Your current accounts are ${amount} below zero in total. That is counted in your net worth on Home.`;
 
 const SAVE_ERROR_FALLBACK = "We could not save that debt. Nothing has changed. Try again.";
 

@@ -72,16 +72,16 @@ describe("the mobile Debt screen says what web's Debt page says", () => {
   it("the overdrawn sentence under the empty state, both counts", async () => {
     const m = await load();
     expect(m.overdrawnCurrentSentence(1, 350)).toBe(
-      'Your current account is £350 below zero. That is counted in "What you owe" on Home.',
+      "Your current account is £350 below zero. That is counted in your net worth on Home.",
     );
     expect(m.overdrawnCurrentSentence(2, 1200)).toBe(
-      'Your current accounts are £1,200 below zero in total. That is counted in "What you owe" on Home.',
+      "Your current accounts are £1,200 below zero in total. That is counted in your net worth on Home.",
     );
     expect(container).toContain(
-      '`Your current account is ${amount} below zero. That is counted in "What you owe" on Home.`',
+      "`Your current account is ${amount} below zero. That is counted in your net worth on Home.`",
     );
     expect(container).toContain(
-      '`Your current accounts are ${amount} below zero in total. That is counted in "What you owe" on Home.`',
+      "`Your current accounts are ${amount} below zero in total. That is counted in your net worth on Home.`",
     );
   });
 
