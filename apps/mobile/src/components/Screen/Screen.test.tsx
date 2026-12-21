@@ -238,10 +238,10 @@ const layOutPage = (width: number) =>
     });
   });
 
-const drawWithEdges = (edges?: ReadonlyArray<"bottom">) =>
+const drawWithEdges = (edges?: ReadonlyArray<"bottom">, sheet = false) =>
   render(
     <ThemeProvider scheme="light">
-      <Screen edges={edges} testID="page">
+      <Screen edges={edges} sheet={sheet} testID="page">
         <Text>First line</Text>
       </Screen>
     </ThemeProvider>,
@@ -1887,11 +1887,14 @@ describe("Screen", () => {
     });
   });
 
-  it("a page with no header starts under a resized iPad window's own buttons; one under a header does not", async () => {
+  it("a page with no header starts under a resized iPad window's own buttons; one under a header, or a sheet, does not", async () => {
     await drawWithEdges();
     expect(screen.getByTestId("page").props.cornerAdaptation).toBe("vertical");
     await screen.unmount();
     await drawWithEdges(["bottom"]);
+    expect(screen.getByTestId("page").props.cornerAdaptation).toBeUndefined();
+    await screen.unmount();
+    await drawWithEdges(undefined, true);
     expect(screen.getByTestId("page").props.cornerAdaptation).toBeUndefined();
   });
 });

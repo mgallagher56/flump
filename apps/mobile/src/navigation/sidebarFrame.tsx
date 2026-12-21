@@ -2,7 +2,11 @@ import { router, useGlobalSearchParams, usePathname } from "expo-router";
 import { useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { StyleSheet, useWindowDimensions } from "react-native";
-import { SafeAreaInsetsContext, SafeAreaProvider } from "react-native-safe-area-context";
+import {
+  SafeAreaCornerAdaptedInsetsContext,
+  SafeAreaInsetsContext,
+  SafeAreaProvider,
+} from "react-native-safe-area-context";
 import type { Metrics } from "react-native-safe-area-context";
 import { Sidebar } from "../components/Sidebar/Sidebar";
 import { SIDEBAR_BORDER_WIDTH, sidebarColumnWidth } from "../components/Sidebar/Sidebar.styles";
@@ -97,6 +101,7 @@ export function SidebarFrame({ children }: { children: ReactNode }) {
   const { menu, registry } = useSidebarMenuRegistry();
   const window = useWindowDimensions();
   const insets = useContext(SafeAreaInsetsContext) ?? ZERO;
+  const cornerInsets = useContext(SafeAreaCornerAdaptedInsetsContext);
   // The pages start past the sidebar, its left safe area and the hairline at its edge.
   const areaLeft = shown
     ? insets.left + sidebarColumnWidth(window.fontScale) + SIDEBAR_BORDER_WIDTH
@@ -106,6 +111,14 @@ export function SidebarFrame({ children }: { children: ReactNode }) {
   const [initialMetrics] = useState<Metrics>(() => ({
     insets: { ...insets, left: shown ? 0 : insets.left },
     frame: { x: areaLeft, y: 0, width: areaWidth, height: window.height },
+    // With no sidebar the pages start in the window's own corner, under a resized iPad window's
+    // buttons: without these the header's first frame drew beneath them.
+    ...(cornerInsets && !shown
+      ? {
+          verticalCornerAdaptedInsets: cornerInsets.vertical,
+          horizontalCornerAdaptedInsets: cornerInsets.horizontal,
+        }
+      : null),
   }));
   return (
     // The window is wide enough for the sidebar (`wide`), whether or not it shows: during the

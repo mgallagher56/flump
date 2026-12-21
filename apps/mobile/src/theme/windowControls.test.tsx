@@ -37,11 +37,9 @@ describe("useWindowControlsRoom", () => {
     ).toEqual({ top: 43, left: 66 });
   });
 
-  it("none in a full-screen app, whose corner-adapted insets are the plain ones", async () => {
-    expect(await roomWith(plain, { vertical: plain, horizontal: plain })).toEqual({
-      top: 0,
-      left: 0,
-    });
+  it("none in a full-screen app, whose rounded corners reach in at the sides only", async () => {
+    const horizontal = { ...plain, left: 14.5, right: 9.5 };
+    expect(await roomWith(plain, { vertical: plain, horizontal })).toEqual({ top: 0, left: 0 });
   });
 
   it("none for something in a bottom corner, which the horizontal inset also counts", async () => {
@@ -51,11 +49,11 @@ describe("useWindowControlsRoom", () => {
     });
   });
 
-  it("none for something in the top right corner only", async () => {
+  it("none for something in the top right corner, with a rounded corner on the left", async () => {
     expect(
       await roomWith(plain, {
         vertical: { ...plain, top: 75 },
-        horizontal: { ...plain, right: 66 },
+        horizontal: { ...plain, left: 14.5, right: 66 },
       }),
     ).toEqual({ top: 0, left: 0 });
   });
