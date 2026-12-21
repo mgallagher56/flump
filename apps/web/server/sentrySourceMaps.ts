@@ -3,7 +3,7 @@ import type { PluginOption } from "vite";
 
 type Env = Record<string, string | undefined>;
 
-/** Where the client build writes its files; the upload deletes every map under it afterwards. */
+/** Where the client build writes its files; the plugin uploads its maps from there. */
 const CLIENT_BUILD_DIR = "build/client";
 
 export interface SentrySourceMapSettings {
@@ -27,7 +27,8 @@ export function sentryUploadConfigured(env: Env): boolean {
  * - only the client build (React Router builds client then server; the server bundle is not
  *   uploaded), and only when `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` are all set;
  * - maps are `hidden` (no `//# sourceMappingURL` comment in the shipped JS), uploaded by the
- *   Sentry plugin, then deleted from `build/client` so they never reach the image or the server;
+ *   Sentry plugin, and never written to `build/client` (`sourcemaps.delete`), so they never reach
+ *   the image or the server;
  * - `server/noSourceMaps.ts` refuses any `*.map` request as a backstop.
  * Otherwise no maps are generated and no plugin runs.
  */
@@ -57,7 +58,9 @@ export function sentrySourceMaps(env: Env, isSsrBuild: boolean): SentrySourceMap
         release: release ? { name: release, inject: false } : { inject: false, create: false },
         sourcemaps: {
           assets: [`./${CLIENT_BUILD_DIR}/**`],
-          filesToDeleteAfterUpload: [`./${CLIENT_BUILD_DIR}/**/*.map`],
+          // Every map of the build is removed, uploaded or not (a failed upload included), and
+          // never written to the output folder.
+          delete: true,
         },
       }),
     ],

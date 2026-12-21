@@ -26,8 +26,13 @@ export default defineConfig({
     ...(process.env.STORYBOOK === "true" ? ["../marketing/src/**/*.{js,jsx,ts,tsx}"] : []),
   ],
 
-  // Files to exclude
-  exclude: [],
+  // Files to exclude: tests ship no styles, and a test that builds a recipe from variants it
+  // picks at run time (`buttonRecipe.raw(...)`) cannot be extracted, which Panda warns about.
+  exclude: [
+    "./app/**/*.test.{ts,tsx}",
+    "../../packages/ui/src/**/*.test.{ts,tsx}",
+    "../marketing/src/**/*.test.{ts,tsx}",
+  ],
 
   // Utilize the shared preset. Storybook also gets the marketing preset, so the marketing stories
   // it renders find their own tokens (the calm motion scale, the phone's colours and shadow); the

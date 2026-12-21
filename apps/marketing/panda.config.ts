@@ -13,7 +13,11 @@ export default defineConfig({
 
   // Files to exclude: the web app's own components, which the marketing site never imports, so
   // their styles (the web app's look among them, app redesign G11) stay out of its stylesheet.
+  // Tests ship no styles either, and a recipe built from variants picked at run time cannot be
+  // extracted, which Panda warns about.
   exclude: [
+    "./src/**/*.test.{ts,tsx}",
+    "../../packages/ui/src/**/*.test.{ts,tsx}",
     "../../packages/ui/src/patterns/{MobileBottomBar,OrbGroup,PageHeader,SectionHeader}/**",
     "../../packages/ui/src/primitives/{OrbImage,RadioCardGroup,Select,Sheet,Tabs}/**",
     "../../packages/ui/src/templates/PageTemplates/**",

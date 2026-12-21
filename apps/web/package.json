@@ -86,7 +86,6 @@
     "vite": "catalog:",
     "vite-plugin-checker": "1.1.0",
     "vite-plus": "catalog:",
-    "vite-tsconfig-paths": "6.1.1",
     "vitest": "catalog:",
     "vitest-sonar-reporter": "3.0.0"
   },

@@ -55,10 +55,10 @@ describe("Sentry upload plugin options", () => {
     expect(optionsFor({ ...FULL, SENTRY_URL: "   " })).not.toHaveProperty("url");
   });
 
-  it("uploads the client build and deletes every map afterwards", () => {
+  it("uploads the client build and keeps every map out of the build output", () => {
     expect(optionsFor(FULL).sourcemaps).toEqual({
       assets: ["./build/client/**"],
-      filesToDeleteAfterUpload: ["./build/client/**/*.map"],
+      delete: true,
     });
   });
 
