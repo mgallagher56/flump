@@ -637,9 +637,6 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
                 {SHOW_HIDE_LABEL}
               </Button>
             </div>
-
-            {/* The page's one projection notice, for the estimates on the cards above. */}
-            {showNotice ? <ProjectionNotice /> : null}
           </section>
 
           {/* Left over and what you owe, after the section cards (H2; the owner is asked whether
@@ -659,6 +656,9 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
             secondWorking={"working" in strip.second ? (strip.second.working ?? null) : null}
             totalOwed={totalOwed}
           />
+
+          {/* The page's one projection notice, for the estimates above, at the foot of the page. */}
+          {showNotice ? <ProjectionNotice /> : null}
 
           <WidgetVisibilityPanel
             error={visibilityError}

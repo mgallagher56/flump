@@ -18,6 +18,10 @@ export const taxBadgeButton = cva({
     position: "relative",
     zIndex: "1",
     display: "inline-flex",
+    // Never wider than the card: in two columns at 320px the pill's words wrap inside it rather
+    // than running past the card's edge (the badge itself does not wrap).
+    maxWidth: "100%",
+    "& > *": { whiteSpace: "normal", textAlign: "start" },
     padding: "0",
     margin: "0",
     border: "none",
