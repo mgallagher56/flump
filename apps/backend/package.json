@@ -20,6 +20,7 @@
     "name-encryption:dry-run": "bun src/scripts/name-encryption-dry-run.ts",
     "account-orphans:report": "bun src/scripts/account-orphans-report.ts",
     "retention:purge": "bun src/jobs/retention-purge.ts",
+    "retention:umami": "bun src/jobs/umami-retention-purge.ts",
     "receipts:to-object-storage": "bun src/scripts/receipts-to-object-storage.ts",
     "eval:ask": "bun src/modules/ask/eval/ask-eval.main.ts"
   },

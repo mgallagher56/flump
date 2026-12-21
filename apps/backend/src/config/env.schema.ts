@@ -168,6 +168,11 @@ const backendEnvSchema = z.looseObject({
   // which stops the schedule without a code change (read at each check). The optional Railway
   // cron command is not affected.
   RETENTION_SCHEDULE_ENABLED: bool(),
+  // Umami's retention (jobs/umami-retention.ts, docs/runbooks/umami.md): off unless set. The
+  // private URL of Umami's own Postgres; the same daily schedule deletes visit rows past 25 months.
+  // UMAMI_DB_SSL follows DB_SSL's rules for that database.
+  UMAMI_DATABASE_URL: url(["postgres:", "postgresql:"]),
+  UMAMI_DB_SSL: lowerEnum(["true", "false", "no-verify"]),
 
   // Check-in reminder emails (E30 PR3, O2): off unless exactly true. Sending also needs the mailer
   // (RESEND_API_KEY and MAIL_FROM). Only the owner turns it on, once the PECR opinion lands

@@ -43,21 +43,29 @@ Unset the variables on the marketing and web services. The marketing site rebuil
 
 ## Retention: 25 months
 
-The notice promises 25 months. Umami does not delete old rows itself, so schedule this monthly (a Railway cron service running `psql "$DATABASE_URL" -f`, or the database's own scheduler). This is not in place yet: it is an owner step, and the retention clean-up must be scheduled within 30 days of switching counting on (the Fable decider's condition, round 17 of `docs/legal/legal-pages-review.md`), well before the first rows are 25 months old. Table names are from Umami's `prisma/schema.prisma` (checked 21 December 2026); check them against the version you run before scheduling.
+The notice promises 25 months. Umami has no retention setting and never deletes its own rows, so Flump's backend does it: its daily retention run (`apps/backend/src/jobs/umami-retention.ts`) also deletes every Umami row of visit data older than 25 months (`website_event`, `event_data`, `session_data`, `revenue`, `session_link`, `session_replay`, `heatmap_event`, `error_event`), then each visitor record (`session`) older than 25 months that has no row left. Set-up tables (users, websites, reports) are never touched. It needs no extra Railway service and costs nothing extra.
 
-```sql
-BEGIN;
-DELETE FROM event_data WHERE created_at < now() - interval '25 months';
-DELETE FROM revenue WHERE created_at < now() - interval '25 months';
-DELETE FROM website_event WHERE created_at < now() - interval '25 months';
-DELETE FROM session_data WHERE created_at < now() - interval '25 months';
--- Sessions with no event left. session_link, session_replay and heatmap_event are for features
--- Flump does not use; if they hold rows, delete those for the same sessions first.
-DELETE FROM session s
-WHERE s.created_at < now() - interval '25 months'
-  AND NOT EXISTS (SELECT 1 FROM website_event e WHERE e.session_id = s.session_id);
-COMMIT;
-```
+It is **off until the owner sets `UMAMI_DATABASE_URL` on the backend**. That must be done within 30 days of switching counting on (the Fable decider's condition, round 17 of `docs/legal/legal-pages-review.md`).
+
+### Turn it on
+
+1. **Owner**: on the backend service, add `UMAMI_DATABASE_URL` as a reference to the Umami Postgres's private URL: `${{Postgres-kIJQ.DATABASE_URL}}` (the `*.railway.internal` one, never `DATABASE_PUBLIC_URL`). Use `--skip-deploys` if you want it to start with the next deploy instead.
+2. **Owner**: set `UMAMI_DB_SSL` to match the backend's own `DB_SSL` (Railway's Postgres has a self-signed certificate, so `no-verify` if that is what `DB_SSL` uses). Unset means TLS with a verified certificate, which a self-signed certificate fails.
+3. **Owner, optional, after step 2 with `--skip-deploys` and before the deploy**: see what the first run will delete, without deleting. The database is reachable only on Railway's private network, so run it inside the backend: `railway ssh -s backend`, then `bun dist/jobs/umami-retention-purge.js --dry-run` (in a checkout, `bun run --cwd apps/backend retention:umami -- --dry-run`). It prints counts only. On a new Umami every count is 0 until rows are 25 months old.
+4. Check: within about 20 minutes of the backend starting, its log has one `umami retention umami_<table> deleted=<n>` line per table. A line `umami retention run failed (...)` means it could not connect or Umami's tables have changed: see below. It retries every 15 minutes until it succeeds, then runs daily.
+
+To stop it, unset `UMAMI_DATABASE_URL` (read at every check). `RETENTION_SCHEDULE_ENABLED=false` stops it together with Flump's own purge.
+
+### Umami upgrades
+
+The image tag `postgresql-latest` floats, so Umami's tables can change on a redeploy. The run checks the tables on every run:
+
+- `UmamiSchemaChangedError`: a table it must purge is gone. It deletes nothing until the code is updated. Compare Umami's `prisma/schema.prisma` with `UMAMI_RETENTION_POLICIES`.
+- `umami retention unknown tables (...)` with a warning: Umami added a table the job does not know. If it holds rows about visits or visitors, add a policy for it; if it holds set-up only, add it to `UMAMI_KNOWN_OTHER_TABLES`.
+
+Pinning a version tag instead of `postgresql-latest` keeps upgrades deliberate.
+
+Notes: each run uses its own short connection (10 s to connect, 60 s per statement) and deletes in batches of 5,000, so it never holds Umami's tables for long. A run that overlaps another (several backend instances, or the command) skips on an advisory lock. The time is the backend's run time, the same clock as Flump's own purge. Rows with no `created_at` are not deleted; Umami always sets it.
 
 ## Not used
 
