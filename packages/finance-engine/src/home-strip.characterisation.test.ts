@@ -978,7 +978,7 @@ const INCOME_ONLY_BUDGET_WORKINGS = {
     total: 2085,
     resultLabel: "left over each month",
     notes: [
-      "Money in is your income after tax. Going out is the bills and spending in your budget. Saved is the savings in your budget.",
+      "Money in is your income after tax. Going out is the bills and spending in your budget.",
     ],
   },
   shortfall: null,
@@ -1002,7 +1002,6 @@ const INCOME_ONLY_BUDGET_WORKINGS = {
     parts: [],
     total: 0,
     resultLabel: "going out each month",
-    notes: ["The savings in your budget are shown on their own, as Saved."],
   },
   outgoings: {
     kind: "sum",

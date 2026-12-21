@@ -32,7 +32,7 @@ const result = z.object({
   /** Entries in the savings category, whatever their essential flag. */
   savingsMonthlyGbp: z.number(),
   /**
-   * Left over each month, as the Dashboard shows it: income minus essential, discretionary and
+   * Left over each month, as the Budget page shows it: income minus essential, discretionary and
    * savings entries. Debt payments count only where they are budget entries. The key name is
    * kept for existing clients.
    */
@@ -107,7 +107,7 @@ export const getBudgetSummary = defineFlumpTool({
   name: "get_budget_summary",
   title: "Budget summary",
   description:
-    "Monthly budget totals from the user's budget entries: income, essential and flexible spending, savings, the amount left over each month (the figure the Dashboard shows), and spending by category. Weekly and annual entries are converted to monthly, and an entry marked joint counts at the user's share. With no income entry, income is the take-home pay worked out from the saved salary, as in the Flump budget; a saved take-home pay or housing payment that the budget does not include is listed in savedFiguresNotInBudget and not counted. Income and the left-over amount are null (with a question in missing[]) when neither exists. Detailed format lists each entry.",
+    "Monthly budget totals from the user's budget entries: income, essential and flexible spending, savings, the amount left over each month (the figure the Budget page shows), and spending by category. Weekly and annual entries are converted to monthly, and an entry marked joint counts at the user's share. With no income entry, income is the take-home pay worked out from the saved salary, as in the Flump budget; a saved take-home pay or housing payment that the budget does not include is listed in savedFiguresNotInBudget and not counted. Income and the left-over amount are null (with a question in missing[]) when neither exists. Detailed format lists each entry.",
   input: {},
   result,
   maxTokens: 1500,
@@ -194,7 +194,7 @@ export const getBudgetSummary = defineFlumpTool({
         monthlySurplusBeforeDebtGbp: surplus,
         entryCount: entries.length,
         notes: [
-          "Left over is income minus essential, flexible and savings entries, as on the Dashboard. Categories add up to those three totals; savings entries are listed as not essential.",
+          "Left over is income minus essential, flexible and savings entries, as on the Budget page. Categories add up to those three totals; savings entries are listed as not essential.",
           ...notInBudgetNotes,
         ],
         savedFiguresNotInBudget: notInBudget,

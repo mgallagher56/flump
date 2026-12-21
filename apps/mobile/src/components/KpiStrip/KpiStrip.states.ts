@@ -85,15 +85,18 @@ export const kpiStripStates = {
     },
   },
   loading: { ...links, loading: true },
-  /** The Budget tab's two figures for the renter (S10): £2,085 in, £1,960 out. */
+  /**
+   * The Budget tab's two figures for the renter (S10): £2,085 in, £1,810 going out. Going out is
+   * spending only: the £150 saved is its own figure (owner answer 3B).
+   */
   budgetFigures: {
     items: [
       { key: "money-in", label: "Money in each month", value: 2085, caption: "After tax" },
       {
         key: "going-out",
         label: "Going out each month",
-        value: 1960,
-        caption: "Bills, spending and savings",
+        value: 1810,
+        caption: "Bills and spending",
       },
     ],
   },
@@ -104,8 +107,8 @@ export const kpiStripStates = {
       {
         key: "going-out",
         label: "Going out each month",
-        value: 1960,
-        caption: "Bills, spending and savings",
+        value: 1810,
+        caption: "Bills and spending",
       },
     ],
   },

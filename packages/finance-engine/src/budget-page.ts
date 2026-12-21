@@ -368,7 +368,10 @@ export interface BudgetOverviewFacts {
   goingOut: number | null;
   /**
    * Saved each month: the budget's savings rows, its own figure beside going out (owner answer
-   * 3B). They still count against left over. Null when the budget is unknown.
+   * 3B). They still count against left over. Null when the budget is unknown. Signed, not clamped:
+   * a savings row entered below £0 (money taken out of savings) adds to left over, so clamping
+   * would break money in less going out less saved. Surfaces show the Saved figure, its working
+   * and the notes that name it only when it is above £0.
    */
   saved: number | null;
   safeToSpendMonthly: number | null;

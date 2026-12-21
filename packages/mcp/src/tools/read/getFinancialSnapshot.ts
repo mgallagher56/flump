@@ -50,7 +50,7 @@ const result = z.object({
    */
   monthlyEssentialSpendGbp: z.number().nullable(),
   /**
-   * Left over each month, as the Dashboard shows it: income entries minus spending and savings
+   * Left over each month, as the Budget page shows it: income entries minus spending and savings
    * entries. The key name is kept for existing clients; saved minimums are not subtracted again.
    */
   monthlySurplusAfterStoredMinimumsGbp: z.number().nullable(),
@@ -69,7 +69,7 @@ export const getFinancialSnapshot = defineFlumpTool({
   name: "get_financial_snapshot",
   title: "Summary of your figures",
   description:
-    "Summary of the user's figures in one call: net worth, what they own (assetsGbp), what they owe (liabilitiesGbp), cash, investments, pensions, debts and, when a budget exists, the amount left over each month (monthlySurplusAfterStoredMinimumsGbp: income entries minus spending and savings entries, the figure the Dashboard shows) and breathing room (emergencyRunwayMonths: how long current, savings and investment balances (pensions left out) would cover the essentials; one decimal place, where the app shows it to the nearest half month in monthlyEssentialSpendGbp). Built only from recorded accounts and budget entries; the budget figures are null when the user has not shared their budget with AI. Anything not recorded is null and listed in missing[] with a question to ask the user. Pass asOfMonth (in the form 2025-04) for balances as at the end of a past month, from recorded monthly history (budget figures are then null, as the budget is not kept by month). Net worth follows the user's choices for property, student loans and pensions; netWorthLeavesOut lists what it leaves out. Call this first for a summary.",
+    "Summary of the user's figures in one call: net worth, what they own (assetsGbp), what they owe (liabilitiesGbp), cash, investments, pensions, debts and, when a budget exists, the amount left over each month (monthlySurplusAfterStoredMinimumsGbp: income entries minus spending and savings entries, the figure the Budget page shows) and breathing room (emergencyRunwayMonths: how long current, savings and investment balances (pensions left out) would cover the essentials; one decimal place, where the app shows it to the nearest half month in monthlyEssentialSpendGbp). Built only from recorded accounts and budget entries; the budget figures are null when the user has not shared their budget with AI. Anything not recorded is null and listed in missing[] with a question to ask the user. Pass asOfMonth (in the form 2025-04) for balances as at the end of a past month, from recorded monthly history (budget figures are then null, as the budget is not kept by month). Net worth follows the user's choices for property, student loans and pensions; netWorthLeavesOut lists what it leaves out. Call this first for a summary.",
   input: {
     asOfMonth: z
       .string()
@@ -189,7 +189,7 @@ export const getFinancialSnapshot = defineFlumpTool({
         netWorthLeavesOut: m.netWorthLeavesOut,
         notes: [
           ...netWorthBasisNotes(m.basis, m.netWorthLeavesOut),
-          "Left over is income minus spending and savings entries in the budget, as on the Dashboard.",
+          "Left over is income minus spending and savings entries in the budget, as on the Budget page.",
         ],
       },
       provenance,

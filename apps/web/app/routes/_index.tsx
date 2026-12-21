@@ -351,8 +351,6 @@ const Index = (): ReactElement => {
 
     const safeBudgetData = budgetData || {
       budgetKnown: false,
-      hasIncome: false,
-      hasSpending: false,
       monthlyIncome: 0,
       monthlyExpenses: 0,
       monthlyEssentials: null,
