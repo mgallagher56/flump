@@ -7,7 +7,8 @@ import type { AskEvalAttempt, AskEvalTokens } from "./run";
  * Pass rate is shown answers over counted answers, in percent. Counted is every question sent to
  * the model except those that answered `busy` (overloaded or rate limited: the API turned the call
  * away before the model ran, which says nothing about the prompt). Every other fallback (a
- * refusal, a cut-off, unparsable output, a timeout) counts as not passed.
+ * refusal, a cut-off, unparsable output, a timeout) counts as not passed. An answer shown after
+ * its one repair try counts as passed: it passed every check and the review, like any other.
  */
 export interface AskEvalSummary {
   /** Questions sent to the model. */
@@ -20,8 +21,15 @@ export interface AskEvalSummary {
   fallback: number;
   busy: number;
   missing: number;
-  /** How often each rule fired: the reason of every question not shown. */
+  /**
+   * How often each rule fired: the rule a first answer broke before a repair try, and the reason
+   * every question not shown ended with.
+   */
   reasons: Record<string, number>;
+  /** Questions whose first answer broke a rule and was written again (a repair try). */
+  repairs: number;
+  /** Of those, the ones shown after the repair. */
+  repaired: number;
   /** Questions whose model text held a digit, and those with a forbidden topic, shown or not. */
   withDigits: number;
   withForbidden: number;
@@ -40,10 +48,13 @@ export function summariseAskEval(attempts: ReadonlyArray<AskEvalAttempt>): AskEv
   const shown = asked.filter((a) => a.outcome === "shown").length;
   const reasons: Record<string, number> = {};
   for (const a of asked) {
-    if (a.reason !== null) {
-      reasons[a.reason] = (reasons[a.reason] ?? 0) + 1;
+    for (const r of [a.repairedFrom, a.reason]) {
+      if (r !== null) {
+        reasons[r] = (reasons[r] ?? 0) + 1;
+      }
     }
   }
+  const repairs = asked.filter((a) => a.repairedFrom !== null);
   const latencies = asked.map((a) => a.latencyMs);
   return {
     asked: asked.length,
@@ -55,6 +66,8 @@ export function summariseAskEval(attempts: ReadonlyArray<AskEvalAttempt>): AskEv
     busy,
     missing: attempts.length - asked.length,
     reasons,
+    repairs: repairs.length,
+    repaired: repairs.filter((a) => a.outcome === "shown").length,
     withDigits: asked.filter((a) => a.digits.length > 0).length,
     withForbidden: asked.filter((a) => a.forbidden.length > 0).length,
     passRatePercent: counted === 0 ? null : (shown * 100) / counted,
@@ -202,6 +215,10 @@ function rules(s: AskEvalSummary): string {
   return entries.length === 0 ? "none" : entries.map(([r, n]) => `${r} x${n}`).join(", ");
 }
 
+function repairsCell(s: AskEvalSummary): string {
+  return s.repairs === 0 ? "none" : `${s.repaired}/${s.repairs} shown`;
+}
+
 function row(label: string, question: string, s: AskEvalSummary): string {
   const latency =
     s.meanLatencyMs === null
@@ -213,6 +230,7 @@ function row(label: string, question: string, s: AskEvalSummary): string {
     s.missing > 0 && s.asked === 0 ? "pack missing" : rate(s),
     String(s.refused),
     rules(s),
+    repairsCell(s),
     String(s.withDigits),
     String(s.withForbidden),
     latency,
@@ -233,8 +251,8 @@ export function renderAskEvalMarkdown(input: {
 }): string {
   const { attempts, gate } = input;
   const header =
-    "| Persona | Question | Pass rate | Refused | Rules fired | Digits | Forbidden | Latency ms mean / max | Tokens in / cached / out | Cost |";
-  const rule = `|${" --- |".repeat(10)}`;
+    "| Persona | Question | Pass rate | Refused | Rules fired | Repairs | Digits | Forbidden | Latency ms mean / max | Tokens in / cached / out | Cost |";
+  const rule = `|${" --- |".repeat(11)}`;
   const lines = [
     "# Ask eval",
     "",

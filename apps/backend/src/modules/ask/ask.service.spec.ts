@@ -18,7 +18,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { caught } from "../../testing/caught";
 import { AskModelBusyError } from "./ask-model.client";
-import type { AskModelCall, AskModelClient } from "./ask-model.client";
+import type { AskAnswerOptions, AskModelCall, AskModelClient } from "./ask-model.client";
 import { ASK_PROMPT_VERSION } from "./ask-prompts";
 import { ASK_ANSWER_WRITER, ASK_DAILY_CAP, askFiguresHash, AskService } from "./ask.service";
 import type {
@@ -246,7 +246,7 @@ let store: FakeStore;
 /** A fake model that writes GOOD and passes it, each call recorded. */
 function fakeModel() {
   return {
-    answer: vi.fn(async (_pack: AskModelPack) => sonnet(GOOD)),
+    answer: vi.fn(async (_pack: AskModelPack, _options?: AskAnswerOptions) => sonnet(GOOD)),
     review: vi.fn(async (_pack: AskModelPack, _answer: AskSavedAnswer) => haiku("pass")),
   } satisfies AskModelClient;
 }
@@ -394,18 +394,21 @@ describe("AskService.ask", () => {
       questionId: "budget-improve",
       reason: "limit",
     });
-    expect(model.answer).toHaveBeenCalledTimes(10);
+    // Ten questions, each vetoed, written again once and vetoed again: 20 answer calls.
+    expect(model.answer).toHaveBeenCalledTimes(20);
+    expect(store.rows).toHaveLength(10);
   });
 
   it("answers fallback busy when today's spend and the question's hold would pass the cap", async () => {
-    // The cap is $5 = 5,000,000 millionths; a question is held at 62,972 while it is answered.
-    // 4,937,028 + 62,972 = 5,000,000: at the cap, not past it, so it is asked.
-    store.otherSpend = 5_000_000 - 62_972;
+    // The cap is $5 = 5,000,000 millionths; a question is held at its worst with a repair try,
+    // 2 x (60,960 + 2,012) = 125,944, while it is answered.
+    // 4,874,056 + 125,944 = 5,000,000: at the cap, not past it, so it is asked.
+    store.otherSpend = 5_000_000 - 125_944;
     expect((await ask()).status).toBe("answer");
-    expect(store.limits[0]).toMatchObject({ spendMicroUsd: 5_000_000, holdMicroUsd: 62_972 });
+    expect(store.limits[0]).toMatchObject({ spendMicroUsd: 5_000_000, holdMicroUsd: 125_944 });
     store.answers.clear();
-    // One millionth more: 4,937,029 + its own 11,150 already spent counts too, so take that off.
-    store.otherSpend = 5_000_000 - 62_972 - BOTH_COST + 1;
+    // One millionth more: 4,874,057 + its own 11,150 already spent counts too, so take that off.
+    store.otherSpend = 5_000_000 - 125_944 - BOTH_COST + 1;
     expect(await ask()).toEqual({
       status: "fallback",
       questionId: "budget-improve",
@@ -415,9 +418,9 @@ describe("AskService.ask", () => {
   });
 
   it("counts a question still being answered at its hold, so a second person waits for it", async () => {
-    // The first question is held at 62,972 until it finishes; with 5,000,000 - 2 x 62,972 + 1
+    // The first question is held at 125,944 until it finishes; with 5,000,000 - 2 x 125,944 + 1
     // spent, the first fits and the second, seeing its hold, does not.
-    store.otherSpend = 5_000_000 - 2 * 62_972 + 1;
+    store.otherSpend = 5_000_000 - 2 * 125_944 + 1;
     const held = heldAnswer(sonnet(GOOD));
     model.answer.mockImplementationOnce(held.answer);
     const first = ask();
@@ -454,36 +457,63 @@ describe("AskService.ask", () => {
     expect(store.rows[0]?.result).toMatchObject({ outcome: "fallback", reason: "max_tokens" });
   });
 
-  it("answers check_failed when the model writes a number itself, without the review", async () => {
+  it("answers check_failed when the model writes a number itself twice, without the review", async () => {
     model.answer.mockResolvedValue(
       sonnet({
         blocks: [{ kind: "paragraph", pieces: [{ text: "You take home 2130 a month." }] }],
       }),
     );
     expect(await ask()).toMatchObject({ status: "fallback", reason: "check_failed" });
+    // The first answer and its repair, each 11,000: 22,000.
     expect(store.rows[0]?.result).toMatchObject({
       outcome: "check_failed",
-      reason: "number-in-text",
+      reason: "repair:number-in-text",
+      costMicroUsd: 22_000,
     });
     expect(model.review).not.toHaveBeenCalled();
     expect(store.answers.size).toBe(0);
   });
 
-  it("answers check_failed for an answer of the wrong shape", async () => {
+  it("answers check_failed for an answer of the wrong shape twice", async () => {
     model.answer.mockResolvedValue(sonnet({ text: "hello" }));
-    expect(await ask()).toMatchObject({ status: "fallback", reason: "check_failed" });
-    expect(store.rows[0]?.result).toMatchObject({ outcome: "check_failed", reason: "shape" });
-  });
-
-  it("answers check_failed when the review vetoes, and saves nothing", async () => {
-    model.review.mockResolvedValue(haiku("veto", "judgement"));
     expect(await ask()).toMatchObject({ status: "fallback", reason: "check_failed" });
     expect(store.rows[0]?.result).toMatchObject({
       outcome: "check_failed",
-      reason: "veto_judgement",
-      costMicroUsd: BOTH_COST,
+      reason: "repair:shape",
+    });
+  });
+
+  it("answers check_failed when the review vetoes twice, and saves nothing", async () => {
+    model.review.mockResolvedValue(haiku("veto", "judgement"));
+    expect(await ask()).toMatchObject({ status: "fallback", reason: "check_failed" });
+    // Both tries, each answer and review: 2 x 11,150 = 22,300.
+    expect(store.rows[0]?.result).toMatchObject({
+      outcome: "check_failed",
+      reason: "repair:veto_judgement",
+      costMicroUsd: 2 * BOTH_COST,
     });
     expect(store.answers.size).toBe(0);
+  });
+
+  it("shows a repaired answer as one question, logging both tries' cost and the broken rule", async () => {
+    model.review.mockResolvedValueOnce(haiku("veto", "advice"));
+    expect(await ask()).toMatchObject({ status: "answer", saved: false, remaining: 2 });
+    expect(model.answer.mock.calls.map((c) => c[1]?.repair)).toEqual([null, "veto_advice"]);
+    // One row, two answers and two reviews: 2 x 11,150 = 22,300; 2 x (3,000 + 1,000) in and
+    // 2 x (500 + 100) out.
+    expect(store.rows.map((r) => r.result)).toEqual([
+      {
+        outcome: "shown",
+        reason: "repaired:veto_advice",
+        inputTokens: 8000,
+        outputTokens: 1200,
+        cacheReadTokens: 0,
+        costMicroUsd: 2 * BOTH_COST,
+      },
+    ]);
+    // The allowance counts the question once: 3 a month, 1 used.
+    expect((await service().status(USER, NOW)).used).toBe(1);
+    expect(store.answers.size).toBe(1);
   });
 
   it("never shows an answer whose review did not finish", async () => {
@@ -599,7 +629,9 @@ describe("AskService.ask", () => {
 
   it("reserves again after waiting when the first click saved no answer", async () => {
     const held = heldAnswer(sonnet({ blocks: "nope" }));
-    model.answer.mockImplementationOnce(held.answer);
+    model.answer
+      .mockImplementationOnce(held.answer)
+      .mockResolvedValueOnce(sonnet({ blocks: "nope" }));
     const first = ask();
     await vi.waitFor(() => expect(model.answer).toHaveBeenCalledTimes(1));
     const second = ask();
@@ -607,7 +639,8 @@ describe("AskService.ask", () => {
     held.release();
     expect(await first).toMatchObject({ status: "fallback", reason: "check_failed" });
     expect(await second).toMatchObject({ status: "answer", saved: false });
-    expect(model.answer).toHaveBeenCalledTimes(2);
+    // The first click's answer and its repair, then the second click's.
+    expect(model.answer).toHaveBeenCalledTimes(3);
   });
 
   it("takes an answer saved while it read the figures instead of reserving", async () => {

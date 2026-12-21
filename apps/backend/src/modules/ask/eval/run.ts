@@ -11,7 +11,7 @@ import { anthropicApiKey } from "../../../config/ask.config";
 import { ASK_QUESTION_MAX_COST_MICRO_USD } from "../ask-cost";
 import { askModelAndReview } from "../ask-model-run";
 import type { AskBilled } from "../ask-model-run";
-import type { AskModelCall, AskModelClient } from "../ask-model.client";
+import type { AskAnswerOptions, AskModelCall, AskModelClient } from "../ask-model.client";
 import { askEvalSources } from "./personas";
 import type { AskEvalPersona } from "./personas";
 
@@ -19,7 +19,7 @@ import type { AskEvalPersona } from "./personas";
  * The on-demand eval of in-app AI questions (`bun run eval:ask`, runbook in docs/runbooks/ask-eval.md).
  * Asks every question for every seeded persona a number of times through the production model
  * path (askModelAndReview: the answer, the shape and `checkAskAnswer`, then the review model's
- * veto) and records how each ended. Nothing here is saved anywhere but the report.
+ * veto, and one repair try when the answer broke a rule) and records how each ended. Nothing here is saved anywhere but the report.
  */
 
 /** Questions asked per persona and question when `--runs` is not given. */
@@ -128,7 +128,8 @@ export function askEvalRefusal(
 
 /**
  * The most the eval can cost, in millionths of a US dollar: every question it will ask, each held
- * at both calls' worst case (ASK_QUESTION_MAX_COST_MICRO_USD), as the spend breaker holds them.
+ * at its worst case with a repair try (ASK_QUESTION_MAX_COST_MICRO_USD), as the spend breaker
+ * holds them.
  */
 export function askEvalMaxCostMicroUsd(questionsAsked: number): number {
   return questionsAsked * ASK_QUESTION_MAX_COST_MICRO_USD;
@@ -178,8 +179,13 @@ export interface AskEvalAttempt {
   /** Whether the persona's pack was meant to be built. */
   expected: AskEvalPersona["expect"];
   outcome: AskEvalOutcome;
-  /** The rule that fired (`number-in-text`, `veto_advice`, `busy`...), or null when shown. */
+  /**
+   * The rule that ended it (`number-in-text`, `veto_advice`, `busy`...), or null when shown. After
+   * a repair try, the repair's own reason.
+   */
   reason: string | null;
+  /** The rule the first answer broke when it was written again (a repair try), else null. */
+  repairedFrom: string | null;
   latencyMs: number;
   tokens: AskEvalTokens;
   costMicroUsd: number;
@@ -191,22 +197,29 @@ export interface AskEvalAttempt {
   forbidden: Array<string>;
 }
 
-/** A client that records the answer the model wrote, so the report can scan its text. */
+/**
+ * A client that records the last answer the model wrote, so the report can scan its text: after a
+ * repair try, the repaired answer, which is the one shown if any is.
+ */
 class RecordingClient implements AskModelClient {
   written: AskModelCall | null = null;
 
   constructor(private readonly inner: AskModelClient) {}
 
-  async answer(pack: AskModelPack): Promise<AskModelCall> {
-    const call = await this.inner.answer(pack);
+  async answer(pack: AskModelPack, options: AskAnswerOptions): Promise<AskModelCall> {
+    const call = await this.inner.answer(pack, options);
     if (call.kind === "ok") {
       this.written = call;
     }
     return call;
   }
 
-  review(pack: AskModelPack, answer: AskSavedAnswer): Promise<AskModelCall> {
-    return this.inner.review(pack, answer);
+  review(
+    pack: AskModelPack,
+    answer: AskSavedAnswer,
+    options: { timeoutMs: number },
+  ): Promise<AskModelCall> {
+    return this.inner.review(pack, answer, options);
   }
 }
 
@@ -286,6 +299,7 @@ async function askOnce(
     expected: c.persona.expect,
     outcome: ended.outcome,
     reason: ended.outcome === "shown" ? null : ended.reason,
+    repairedFrom: ended.repair?.kind === "tried" ? ended.repair.firstReason : null,
     latencyMs,
     tokens: tokensOf(calls),
     costMicroUsd: calls.reduce((sum, call) => sum + call.costMicroUsd, 0),
@@ -335,6 +349,7 @@ export function runAskEval(input: {
           expected: c.persona.expect,
           outcome: "missing",
           reason: pack.missing.join(","),
+          repairedFrom: null,
           latencyMs: 0,
           tokens: NO_TOKENS,
           costMicroUsd: 0,

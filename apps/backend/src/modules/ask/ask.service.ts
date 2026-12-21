@@ -38,13 +38,14 @@ import {
 } from "../ai-data-access/ai-data-access.service";
 import { ASK_ANSWER_MODEL, ASK_QUESTION_MAX_COST_MICRO_USD, ASK_REVIEW_MODEL } from "./ask-cost";
 import { ASK_QUESTION_DATA_SETS, budgetReadsTakeHome } from "./ask-data-sets";
-import { askErrorName, askModelAndReview } from "./ask-model-run";
+import { askErrorName, askModelAndReview, askUsageReason } from "./ask-model-run";
 import type { AskBilled } from "./ask-model-run";
 import { ASK_MODEL_BUDGET_MS, ASK_MODEL_SOURCE } from "./ask-model.client";
 import type { AskModelSource } from "./ask-model.client";
 import {
   ASK_ANSWER_SCHEMA,
   ASK_PROMPT_VERSION,
+  ASK_REPAIR_NOTES,
   ASK_REVIEW_PROMPT,
   ASK_REVIEW_SCHEMA,
   ASK_SYSTEM_PROMPT,
@@ -68,7 +69,8 @@ export const ASK_IN_FLIGHT_WAIT_MS = ASK_MODEL_BUDGET_MS + 5000;
 const ASK_RESERVE_ATTEMPTS = 3;
 
 /**
- * What a saved answer was written under: the version, the two models, the prompts and schemas.
+ * What a saved answer was written under: the version, the two models, the prompts, the repair
+ * notes and the schemas.
  * Part of the figures hash, so changing any of them asks the model again instead of serving an
  * answer written under the old ones.
  */
@@ -78,6 +80,7 @@ export const ASK_ANSWER_WRITER = JSON.stringify([
   ASK_REVIEW_MODEL,
   ASK_SYSTEM_PROMPT,
   ASK_REVIEW_PROMPT,
+  ASK_REPAIR_NOTES,
   ASK_ANSWER_SCHEMA,
   ASK_REVIEW_SCHEMA,
 ]);
@@ -279,8 +282,13 @@ export class AskService {
       const result: AskUsageResult = {
         ...totals(calls),
         outcome: ended.outcome,
-        reason: ended.outcome === "shown" ? null : ended.reason,
+        reason: askUsageReason(ended),
       };
+      if (ended.repair !== null) {
+        // Rule codes only: never the model's text.
+        const first = ended.repair.kind === "tried" ? ended.repair.firstReason : "no time";
+        this.logger.log(`ask ${questionId} repair ${ended.repair.kind} ${first} ${ended.outcome}`);
+      }
       if (ended.outcome !== "shown") {
         await this.store.finish(reservation.id, result, null);
         settled = true;

@@ -73,8 +73,12 @@ export const ASK_WORST_CALL_USAGE: Readonly<Record<AskModelId, AskTokenUsage>> =
 
 /**
  * What a question is held at in the spend breaker while it is being answered (the `pending` row's
- * cost): both calls at their worst, 60,960 + 2,012 = 62,972 millionths of a dollar.
+ * cost): the answer and its review at their worst, twice, since an answer that fails a check gets
+ * one repair try (ask-model-run.ts). 2 x (60,960 + 2,012) = 2 x 62,972 = 125,944 millionths of a
+ * dollar. The repair reads the same prompt and pack plus a note of a sentence or two, well inside
+ * the 8,000 input tokens the answer's worst case allows.
  */
 export const ASK_QUESTION_MAX_COST_MICRO_USD =
-  askCallCostMicroUsd(ASK_ANSWER_MODEL, ASK_WORST_CALL_USAGE[ASK_ANSWER_MODEL]) +
-  askCallCostMicroUsd(ASK_REVIEW_MODEL, ASK_WORST_CALL_USAGE[ASK_REVIEW_MODEL]);
+  2 *
+  (askCallCostMicroUsd(ASK_ANSWER_MODEL, ASK_WORST_CALL_USAGE[ASK_ANSWER_MODEL]) +
+    askCallCostMicroUsd(ASK_REVIEW_MODEL, ASK_WORST_CALL_USAGE[ASK_REVIEW_MODEL]));
