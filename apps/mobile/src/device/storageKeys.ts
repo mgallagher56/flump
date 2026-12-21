@@ -60,3 +60,12 @@ export const CHECK_IN_REMINDER_ID_KEY = "flump.check-in-reminder-id";
  * Kept through sign-out, as the theme is; cleared by the reinstall wipe.
  */
 export const SECTION_OPEN_KEY = "flump.section-open";
+
+/**
+ * "off" while the person has switched off "Count my visits" on Settings, Data (privacy notice
+ * 0.11), absent otherwise: as web's `umami.disabled`, it is written only for someone who objected,
+ * so nothing is stored about anyone else. Kept through sign-out, as the theme is (the objection is
+ * about this phone, not an account); cleared by the reinstall wipe, as an Android uninstall clears
+ * it.
+ */
+export const VISIT_COUNTING_OFF_KEY = "flump.visit-counting-off";

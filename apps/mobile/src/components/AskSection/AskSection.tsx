@@ -25,6 +25,7 @@ import {
 import type { AskClient, AskFailure } from "../../data/ask";
 import { isFeatureOn, useFeatures } from "../../data/features";
 import type { RolloutFeatures } from "../../data/features";
+import { trackAppEvent } from "../../data/visitCounting";
 import { useAnnounceOnIos } from "../../device/announceOnIos";
 import { ShellContext } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -222,9 +223,17 @@ export function AskSection({ page, client: calls, features, offline = false }: A
     await ask(questionId);
   };
 
+  // Counting visits: once each time the questions are shown in the page help, as web's.
+  const shown = hasQuestions && status?.enabled === true;
+  useEffect(() => {
+    if (shown) {
+      trackAppEvent({ name: "ask-open" });
+    }
+  }, [shown]);
+
   // Hidden until the backend says it is open: nothing shows that cannot be used. Opened offline
   // with no status read, it stays hidden, as web's.
-  if (!hasQuestions || !status?.enabled) {
+  if (!shown) {
     return null;
   }
 

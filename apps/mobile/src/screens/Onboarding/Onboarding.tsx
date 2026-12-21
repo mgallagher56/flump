@@ -75,6 +75,7 @@ import { classifyApiError } from "../../data/problems";
 import { parseOnboardingProfile, useProfile } from "../../data/profile";
 import type { OnboardingProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { trackAppEvent } from "../../data/visitCounting";
 import {
   tourDue,
   openSectionSwitches,
@@ -280,6 +281,13 @@ function Flow({
       );
     }
   }, [step, moved, stepper]);
+  // Counting visits: which setup step was reached (the step's fixed key only, never an answer).
+  const reachedStep = steps[step - 1];
+  useEffect(() => {
+    if (reachedStep) {
+      trackAppEvent({ name: "setup-step", data: { step: reachedStep } });
+    }
+  }, [reachedStep]);
   const move =
     <A extends Array<unknown>>(fn: (...args: A) => void) =>
     (...args: A) => {
@@ -299,6 +307,7 @@ function Flow({
     if (result.status === "saved") {
       // The guard stays set: the screen is leaving, so a late second tap sends nothing.
       AccessibilityInfo.announceForAccessibility(SAVE_ERRORS.saved);
+      trackAppEvent({ name: "setup-done" });
       onFinished(destination);
       return;
     }

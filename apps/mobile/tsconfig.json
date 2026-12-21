@@ -5,13 +5,17 @@
     // so CI type-checks against the same declarations as a developer's machine.
     "types": ["jest", "node", "expo/types"],
     // The document pictures' shape lists (STYLE-GUIDE IL4) and the money guides' words: pure-data
-    // files from packages/ui, mapped by path rather than a dependency on @repo/ui, whose react-dom
+    // files from packages/ui (and the visit counting modules below), mapped by path rather than a dependency on @repo/ui, whose react-dom
     // peer expo-doctor rejects. Expo's Metro reads these paths too (CROSS-PLATFORM X2).
     "paths": {
       "@repo/ui/illustration-data": [
         "../../packages/ui/src/primitives/Illustration/Illustration.documents.ts"
       ],
-      "@repo/ui/learn": ["../../packages/ui/src/learn/learnGuides.ts"]
+      "@repo/ui/learn": ["../../packages/ui/src/learn/learnGuides.ts"],
+      // Counting visits (privacy notice 0.11): Umami's setting check and the apps' shared event
+      // list and id mask, pure modules with no DOM at import.
+      "@repo/ui/analytics": ["../../packages/ui/src/analytics/umami.ts"],
+      "@repo/ui/analytics/app-events": ["../../packages/ui/src/analytics/appEvents.ts"]
     }
   },
   // .expo/types holds the typed-route declarations. The `typegen` script (`expo customize`, no

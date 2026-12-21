@@ -8,6 +8,9 @@ const moduleNameMapper = {
     "<rootDir>/../../packages/ui/src/primitives/Illustration/Illustration.documents.ts",
   // The money guides' words, read by path for the same reason.
   "^@repo/ui/learn$": "<rootDir>/../../packages/ui/src/learn/learnGuides.ts",
+  // Counting visits: Umami's setting check and the apps' shared event list, read by path too.
+  "^@repo/ui/analytics$": "<rootDir>/../../packages/ui/src/analytics/umami.ts",
+  "^@repo/ui/analytics/app-events$": "<rootDir>/../../packages/ui/src/analytics/appEvents.ts",
 };
 // Babel helpers in the shared packages' source resolve from the app, which depends on @babel/runtime.
 const modulePaths = ["<rootDir>/node_modules"];
