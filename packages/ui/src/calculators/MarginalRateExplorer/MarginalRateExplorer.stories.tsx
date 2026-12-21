@@ -78,7 +78,9 @@ export const HigherEarnerWithChildBenefit: Story = {
 };
 
 export const Scotland: Story = {
-  args: { initialValues: { taxYear: "2026/27", region: "SCOTLAND", grossPay: 45_000 } },
+  args: {
+    initialValues: { taxYear: "2026/27", region: "SCOTLAND", grossPay: 45_000 },
+  },
 };
 
 export const Light: Story = { ...Default, globals: { theme: "light" } };
@@ -86,5 +88,5 @@ export const Light: Story = { ...Default, globals: { theme: "light" } };
 export const Dark: Story = { ...Default, globals: { theme: "dark" } };
 
 export const Mobile: Story = {
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1" } },
 };

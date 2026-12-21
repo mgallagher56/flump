@@ -14,7 +14,13 @@ const meta: Meta<typeof PauseMotionButton> = {
   tags: ["autodocs"],
   decorators: [
     (Story) => (
-      <div className={css({ position: "relative", minHeight: "140px", paddingTop: "2" })}>
+      <div
+        className={css({
+          position: "relative",
+          minHeight: "140px",
+          paddingTop: "2",
+        })}
+      >
         <Story />
         <OrbGroup area="home" />
       </div>
@@ -28,7 +34,9 @@ type Story = StoryObj<typeof PauseMotionButton>;
 const pressPlay: Story["play"] = async ({ canvasElement }) => {
   const root = canvasElement.ownerDocument.documentElement;
   root.removeAttribute(MOTION_ATTRIBUTE);
-  const button = within(canvasElement).getByRole("button", { name: "Pause motion" });
+  const button = within(canvasElement).getByRole("button", {
+    name: "Pause motion",
+  });
   await expect(button).toHaveAttribute("aria-pressed", "false");
   await expect(button).toHaveAttribute("title", "Pause motion");
   await userEvent.click(button);
@@ -49,11 +57,13 @@ export const Dark: Story = { globals: { theme: "dark" }, play: pressPlay };
 
 /** Under 48rem: a 44px round button, its label read but not shown. */
 export const Phone: Story = {
-  parameters: { viewport: { defaultViewport: "mobile1" } },
   play: async ({ canvasElement }) => {
-    const button = within(canvasElement).getByRole("button", { name: "Pause motion" });
+    const button = within(canvasElement).getByRole("button", {
+      name: "Pause motion",
+    });
     const box = button.getBoundingClientRect();
     await expect(Math.round(box.width)).toBeGreaterThanOrEqual(44);
     await expect(Math.round(box.height)).toBeGreaterThanOrEqual(44);
   },
+  globals: { viewport: { value: "mobile1" } },
 };

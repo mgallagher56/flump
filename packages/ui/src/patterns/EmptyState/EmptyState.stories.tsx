@@ -219,7 +219,7 @@ export const DocumentAreaDebt: Story = {
 /** Below md (320px wide): the corner orbs are hidden and the panel does not clip the picture. */
 export const DocumentAreaDebtPhone: Story = {
   ...DocumentAreaDebt,
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { ...DocumentAreaDebt.globals, viewport: { value: "mobile1" } },
   play: async (context) => {
     await expect(window.matchMedia("(min-width: 48rem)").matches).toBe(false);
     await DocumentAreaDebt.play?.(context);

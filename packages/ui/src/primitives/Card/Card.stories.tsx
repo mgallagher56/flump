@@ -95,7 +95,12 @@ export const Padding: Story = {
   ),
 };
 
-const materialBody = css({ display: "flex", flexDirection: "column", gap: "2", maxWidth: "280px" });
+const materialBody = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "2",
+  maxWidth: "280px",
+});
 const materialText = css({ textStyle: "body.sm", color: "text.secondary" });
 
 const Materials = () => (
@@ -129,9 +134,12 @@ const materialsPlay: Story["play"] = async ({ canvasElement }) => {
 
 const phone375 = {
   viewports: {
-    phone375: { name: "Phone 375", styles: { width: "375px", height: "812px" }, type: "mobile" },
+    phone375: {
+      name: "Phone 375",
+      styles: { width: "375px", height: "812px" },
+      type: "mobile",
+    },
   },
-  defaultViewport: "phone375",
 };
 const desktop1280 = {
   viewports: {
@@ -141,7 +149,6 @@ const desktop1280 = {
       type: "desktop",
     },
   },
-  defaultViewport: "desktop1280",
 };
 
 /** The three materials at rest. Glass is for cards holding no figure in the apps (AT3). */
@@ -157,13 +164,26 @@ export const MaterialsDark: Story = {
   play: materialsPlay,
 };
 
-export const MaterialsLight375: Story = { ...MaterialsLight, parameters: { viewport: phone375 } };
-export const MaterialsDark375: Story = { ...MaterialsDark, parameters: { viewport: phone375 } };
+export const MaterialsLight375: Story = {
+  ...MaterialsLight,
+  parameters: { viewport: phone375 },
+  globals: { ...MaterialsLight.globals, viewport: { value: "phone375" } },
+};
+export const MaterialsDark375: Story = {
+  ...MaterialsDark,
+  parameters: { viewport: phone375 },
+  globals: { ...MaterialsDark.globals, viewport: { value: "phone375" } },
+};
 export const MaterialsLight1280: Story = {
   ...MaterialsLight,
+  globals: { ...MaterialsLight.globals, viewport: { value: "desktop1280" } },
   parameters: { viewport: desktop1280 },
 };
-export const MaterialsDark1280: Story = { ...MaterialsDark, parameters: { viewport: desktop1280 } };
+export const MaterialsDark1280: Story = {
+  ...MaterialsDark,
+  parameters: { viewport: desktop1280 },
+  globals: { ...MaterialsDark.globals, viewport: { value: "desktop1280" } },
+};
 
 const GlassInteractive = () => (
   <Card

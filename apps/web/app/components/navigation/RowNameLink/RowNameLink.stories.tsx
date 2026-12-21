@@ -13,7 +13,9 @@ type Story = StoryObj<typeof RowNameLink>;
 export const Light: Story = {
   globals: { theme: "light" },
   play: async ({ canvasElement }) => {
-    const link = within(canvasElement).getByRole("link", { name: "Workplace pension" });
+    const link = within(canvasElement).getByRole("link", {
+      name: "Workplace pension",
+    });
     await expect(link).toHaveAttribute("href", "/app/accounts/pen-1");
   },
 };
@@ -22,5 +24,5 @@ export const Dark: Story = { ...Light, globals: { theme: "dark" } };
 
 export const LongName: Story = {
   args: { children: "Old workplace pension from my first job in Manchester" },
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1" } },
 };

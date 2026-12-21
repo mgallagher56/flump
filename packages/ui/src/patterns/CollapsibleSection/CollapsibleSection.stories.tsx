@@ -23,7 +23,11 @@ const page = css({
   gap: "page.section",
   maxWidth: "44rem",
 });
-const body = css({ margin: "0", textStyle: "body.md", color: "text.secondary" });
+const body = css({
+  margin: "0",
+  textStyle: "body.md",
+  color: "text.secondary",
+});
 const narrow = css({ maxWidth: "24rem" });
 
 /** A supplementary section closed to its header: the title is the button, the summary shows. */
@@ -53,7 +57,10 @@ const CollapsibleSections = () => (
         figure="1.5 months"
         label="Breathing room"
         leadIn="About"
-        row={{ label: "Money to draw on", value: <Money size="sm" value={4200} /> }}
+        row={{
+          label: "Money to draw on",
+          value: <Money size="sm" value={4200} />,
+        }}
       />
     </CollapsibleSection>
   </div>
@@ -64,7 +71,9 @@ export const Default: Story = {
   render: () => <CollapsibleSections />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const toggle = canvas.getByRole("button", { name: /^How long your money lasts/ });
+    const toggle = canvas.getByRole("button", {
+      name: /^How long your money lasts/,
+    });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(canvas.getByText("About 1.5 months")).toBeVisible();
     await expect(canvas.queryByText("Money to draw on")).not.toBeVisible();
@@ -79,7 +88,9 @@ export const Open: Story = {
   render: () => <CollapsibleSections />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const toggle = canvas.getByRole("button", { name: /^How long your money lasts/ });
+    const toggle = canvas.getByRole("button", {
+      name: /^How long your money lasts/,
+    });
     await userEvent.click(toggle);
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     // The content fades in after a press, so it is visible once the fade ends.
@@ -89,5 +100,5 @@ export const Open: Story = {
 
 export const Phone: Story = {
   ...Default,
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { ...Default.globals, viewport: { value: "mobile1" } },
 };

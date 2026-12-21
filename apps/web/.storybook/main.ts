@@ -51,6 +51,18 @@ const config: StorybookConfig = {
       },
     };
   },
+  storySorts: [
+    {
+      order: [
+        "1. Foundations",
+        "2. Primitives",
+        "3. Patterns",
+        "4. Charts",
+        "5. Calculators",
+        "6. Pages",
+      ],
+    },
+  ],
 };
 
 export default config;

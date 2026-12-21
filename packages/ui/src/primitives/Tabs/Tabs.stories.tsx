@@ -51,7 +51,9 @@ export const Default: Story = {
 
 export const DefaultDark: Story = { ...Default, globals: { theme: "dark" } };
 
-export const Small: Story = { args: { size: "sm", "aria-label": "Scenario tools" } };
+export const Small: Story = {
+  args: { size: "sm", "aria-label": "Scenario tools" },
+};
 
 const SETS: Array<{ label: string; items: Array<TabItem> }> = [
   {
@@ -80,8 +82,18 @@ const SETS: Array<{ label: string; items: Array<TabItem> }> = [
   },
 ];
 
-const stack = css({ display: "grid", gap: "6", width: "100%", maxWidth: "343px" });
-const caption = css({ textStyle: "body.sm", color: "text.secondary", margin: "0", mb: "2" });
+const stack = css({
+  display: "grid",
+  gap: "6",
+  width: "100%",
+  maxWidth: "343px",
+});
+const caption = css({
+  textStyle: "body.sm",
+  color: "text.secondary",
+  margin: "0",
+  mb: "2",
+});
 
 const ControlledTabs = ({
   items,
@@ -187,12 +199,16 @@ const itemCountsPlay: Story["play"] = async ({ canvasElement }) => {
 
 /** Two, three and four items on a small phone (mobile1, 320px; the maximum is four), plus the small size. */
 export const ItemCounts: Story = {
+  globals: { viewport: { value: "mobile1" } },
   render: () => <ItemCountsGrid />,
-  parameters: { layout: "padded", viewport: { defaultViewport: "mobile1" } },
+  parameters: { layout: "padded" },
   play: itemCountsPlay,
 };
 
-export const ItemCountsDark: Story = { ...ItemCounts, globals: { theme: "dark" } };
+export const ItemCountsDark: Story = {
+  ...ItemCounts,
+  globals: { ...ItemCounts.globals, theme: "dark" },
+};
 
 const PageTabs = () => {
   const [value, setValue] = useState("overview");
@@ -310,7 +326,10 @@ export const PanelFocus: Story = {
   },
 };
 
-export const PanelFocusDark: Story = { ...PanelFocus, globals: { theme: "dark" } };
+export const PanelFocusDark: Story = {
+  ...PanelFocus,
+  globals: { theme: "dark" },
+};
 
 /** App redesign 2.6: a sunken track and a raised, lit current tab. */
 const depthPlay =
@@ -328,4 +347,7 @@ const depthPlay =
   };
 
 export const DepthLight: Story = { ...Default, play: depthPlay(Default) };
-export const DepthDark: Story = { ...DefaultDark, play: depthPlay(DefaultDark) };
+export const DepthDark: Story = {
+  ...DefaultDark,
+  play: depthPlay(DefaultDark),
+};

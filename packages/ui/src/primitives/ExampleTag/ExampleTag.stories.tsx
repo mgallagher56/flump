@@ -4,7 +4,12 @@ import { css } from "../../../styled-system/css";
 import { Card } from "../Card/Card";
 import { ExampleTag } from "./ExampleTag";
 
-const row = css({ display: "flex", gap: "4", flexWrap: "wrap", alignItems: "flex-start" });
+const row = css({
+  display: "flex",
+  gap: "4",
+  flexWrap: "wrap",
+  alignItems: "flex-start",
+});
 const cardBody = css({
   display: "flex",
   flexDirection: "column",
@@ -41,9 +46,15 @@ const defaultPlay: Story["play"] = async ({ canvasElement }) => {
   await expect(Number.parseFloat(getComputedStyle(tag).fontSize)).toBeGreaterThanOrEqual(12);
 };
 
-export const Default: Story = { globals: { theme: "light" }, play: defaultPlay };
+export const Default: Story = {
+  globals: { theme: "light" },
+  play: defaultPlay,
+};
 
-export const DefaultDark: Story = { globals: { theme: "dark" }, play: defaultPlay };
+export const DefaultDark: Story = {
+  globals: { theme: "dark" },
+  play: defaultPlay,
+};
 
 const OnCards = () => (
   <div className={row}>
@@ -83,9 +94,12 @@ export const OnCardsDark: Story = {
 
 const phone375 = {
   viewports: {
-    phone375: { name: "Phone 375", styles: { width: "375px", height: "812px" }, type: "mobile" },
+    phone375: {
+      name: "Phone 375",
+      styles: { width: "375px", height: "812px" },
+      type: "mobile",
+    },
   },
-  defaultViewport: "phone375",
 };
 const desktop1280 = {
   viewports: {
@@ -95,10 +109,25 @@ const desktop1280 = {
       type: "desktop",
     },
   },
-  defaultViewport: "desktop1280",
 };
 
-export const OnCardsLight375: Story = { ...OnCardsLight, parameters: { viewport: phone375 } };
-export const OnCardsDark375: Story = { ...OnCardsDark, parameters: { viewport: phone375 } };
-export const OnCardsLight1280: Story = { ...OnCardsLight, parameters: { viewport: desktop1280 } };
-export const OnCardsDark1280: Story = { ...OnCardsDark, parameters: { viewport: desktop1280 } };
+export const OnCardsLight375: Story = {
+  ...OnCardsLight,
+  parameters: { viewport: phone375 },
+  globals: { ...OnCardsLight.globals, viewport: { value: "phone375" } },
+};
+export const OnCardsDark375: Story = {
+  ...OnCardsDark,
+  parameters: { viewport: phone375 },
+  globals: { ...OnCardsDark.globals, viewport: { value: "phone375" } },
+};
+export const OnCardsLight1280: Story = {
+  ...OnCardsLight,
+  parameters: { viewport: desktop1280 },
+  globals: { ...OnCardsLight.globals, viewport: { value: "desktop1280" } },
+};
+export const OnCardsDark1280: Story = {
+  ...OnCardsDark,
+  parameters: { viewport: desktop1280 },
+  globals: { ...OnCardsDark.globals, viewport: { value: "desktop1280" } },
+};

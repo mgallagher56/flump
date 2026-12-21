@@ -52,7 +52,11 @@ const maxContentWidth = (card: HTMLElement): number => {
   for (const withId of probe.querySelectorAll("[id]")) {
     withId.removeAttribute("id");
   }
-  Object.assign(probe.style, { position: "absolute", visibility: "hidden", width: "max-content" });
+  Object.assign(probe.style, {
+    position: "absolute",
+    visibility: "hidden",
+    width: "max-content",
+  });
   probe.setAttribute("aria-hidden", "true");
   card.after(probe);
   const width = probe.getBoundingClientRect().width;
@@ -95,7 +99,9 @@ export const FirstTime: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      await canvas.findByRole("heading", { name: "Please read and agree to our terms" }),
+      await canvas.findByRole("heading", {
+        name: "Please read and agree to our terms",
+      }),
     ).toBeDefined();
     await expect(canvas.getByRole("button", { name: "Agree and continue" })).toBeDefined();
     await expect(canvas.queryByRole("checkbox")).toBeNull();
@@ -116,10 +122,10 @@ export const FirstTime: Story = {
 
 /** At 320px, where a data row's content can wrap, each card still fits its content or the column. */
 export const FirstTimePhone: Story = {
-  parameters: { viewport: { defaultViewport: "mobile1" } },
   play: async (context) => {
     await FirstTime.play?.(context);
   },
+  globals: { viewport: { value: "mobile1" } },
 };
 
 export const FirstTimeForcedColours: Story = {
@@ -136,7 +142,11 @@ export const FirstTimeForcedColours: Story = {
 
 export const TermsChanged: Story = {
   args: {
-    status: { ...firstTime, firstTime: false, terms: page("0.2", "/terms", true) },
+    status: {
+      ...firstTime,
+      firstTime: false,
+      terms: page("0.2", "/terms", true),
+    },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -146,7 +156,11 @@ export const TermsChanged: Story = {
 
 export const PrivacyNoticeChanged: Story = {
   args: {
-    status: { ...firstTime, firstTime: false, privacyNotice: page("0.3", "/privacy", true) },
+    status: {
+      ...firstTime,
+      firstTime: false,
+      privacyNotice: page("0.3", "/privacy", true),
+    },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -174,7 +188,9 @@ export const ChangedWhileReading: Story = {
 export const NothingToDownload: Story = {
   args: { offerDownload: false },
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole("button", { name: "Delete account" });
+    await within(canvasElement).findByRole("button", {
+      name: "Delete account",
+    });
     await expectQuietDataRows(canvasElement, 1);
   },
 };

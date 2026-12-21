@@ -62,9 +62,17 @@ const play: Story["play"] = async ({ canvasElement }) => {
   await expect(hidden.length).toBe(illustrationScenes.length);
 };
 
-export const Light: Story = { globals: { theme: "light" }, render: () => <SceneGallery />, play };
+export const Light: Story = {
+  globals: { theme: "light" },
+  render: () => <SceneGallery />,
+  play,
+};
 
-export const Dark: Story = { globals: { theme: "dark" }, render: () => <SceneGallery />, play };
+export const Dark: Story = {
+  globals: { theme: "dark" },
+  render: () => <SceneGallery />,
+  play,
+};
 
 export const Large: Story = {
   args: { scene: "not-found", size: "lg" },
@@ -199,15 +207,13 @@ export const DocumentSheetDark1280: Story = {
 };
 
 export const DocumentSheetLight375: Story = {
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { theme: "light", viewport: { value: "mobile1" } },
   render: () => <DocumentSheet width={375} />,
   play: assertSheet,
 };
 
 export const DocumentSheetDark375: Story = {
-  globals: { theme: "dark" },
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { theme: "dark", viewport: { value: "mobile1" } },
   render: () => <DocumentSheet width={375} />,
   play: assertSheet,
 };

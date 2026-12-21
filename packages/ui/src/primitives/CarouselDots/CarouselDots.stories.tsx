@@ -6,12 +6,24 @@ import { CarouselStepButton, getCarouselStep } from "../CarouselStepButton/Carou
 import { CarouselDots } from "./CarouselDots";
 
 const SLIDES = [
-  { name: "Accounts", text: "Every account in one place, grouped the way you think about them." },
-  { name: "Budget", text: "What comes in, what goes out and how long your money lasts." },
+  {
+    name: "Accounts",
+    text: "Every account in one place, grouped the way you think about them.",
+  },
+  {
+    name: "Budget",
+    text: "What comes in, what goes out and how long your money lasts.",
+  },
   { name: "Net worth", text: "What you own and what you owe, side by side." },
-  { name: "Check-in", text: "A few minutes once a month to bring your figures up to date." },
+  {
+    name: "Check-in",
+    text: "A few minutes once a month to bring your figures up to date.",
+  },
   { name: "Goals", text: "Plan for the things you are saving towards." },
-  { name: "Self Assessment", text: "Get ready for your tax return with fewer surprises." },
+  {
+    name: "Self Assessment",
+    text: "Get ready for your tax return with fewer surprises.",
+  },
 ];
 const NAMES = SLIDES.map((s) => s.name);
 const REGION_ID = "carousel-story-slides";
@@ -128,9 +140,12 @@ const composedPlay: Story["play"] = async ({ canvasElement }) => {
 
 const phone375 = {
   viewports: {
-    phone375: { name: "Phone 375", styles: { width: "375px", height: "812px" }, type: "mobile" },
+    phone375: {
+      name: "Phone 375",
+      styles: { width: "375px", height: "812px" },
+      type: "mobile",
+    },
   },
-  defaultViewport: "phone375",
 };
 const desktop1280 = {
   viewports: {
@@ -140,32 +155,31 @@ const desktop1280 = {
       type: "desktop",
     },
   },
-  defaultViewport: "desktop1280",
 };
 
 export const ComposedLight375: Story = {
-  globals: { theme: "light" },
+  globals: { viewport: { value: "phone375" }, theme: "light" },
   parameters: { viewport: phone375 },
   render: () => <ComposedCarousel />,
   play: composedPlay,
 };
 
 export const ComposedDark375: Story = {
-  globals: { theme: "dark" },
+  globals: { viewport: { value: "phone375" }, theme: "dark" },
   parameters: { viewport: phone375 },
   render: () => <ComposedCarousel />,
   play: composedPlay,
 };
 
 export const ComposedLight1280: Story = {
-  globals: { theme: "light" },
+  globals: { viewport: { value: "desktop1280" }, theme: "light" },
   parameters: { viewport: desktop1280 },
   render: () => <ComposedCarousel />,
   play: composedPlay,
 };
 
 export const ComposedDark1280: Story = {
-  globals: { theme: "dark" },
+  globals: { viewport: { value: "desktop1280" }, theme: "dark" },
   parameters: { viewport: desktop1280 },
   render: () => <ComposedCarousel />,
   play: composedPlay,

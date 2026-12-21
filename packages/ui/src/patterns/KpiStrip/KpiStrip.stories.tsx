@@ -21,7 +21,11 @@ type Story = StoryObj<typeof KpiStrip>;
 const FourUp = () => (
   <KpiStrip columns={4}>
     <KpiCard
-      delta={{ direction: "down", text: "-£240 a month", polarity: "liability" }}
+      delta={{
+        direction: "down",
+        text: "-£240 a month",
+        polarity: "liability",
+      }}
       label="Monthly payments"
       subtext="Minimum payments on all your debts"
       value="£315"
@@ -83,8 +87,7 @@ const twoPlay: Story["play"] = async ({ canvasElement }) => {
 
 export const TwoUpHalves: Story = {
   render: () => <TwoUp />,
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "desktop" } },
+  globals: { theme: "light", viewport: { value: "desktop" } },
   play: twoPlay,
 };
 
@@ -97,8 +100,7 @@ export const TwoUpHalvesDark: Story = {
 /** Round 4: on a phone the two cards sit side by side, so the next section stays in view. */
 export const TwoUpPhone: Story = {
   render: () => <TwoUp />,
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { theme: "light", viewport: { value: "mobile1" } },
   play: twoPlay,
 };
 
@@ -203,12 +205,14 @@ const threeOnPhonePlay: Story["play"] = async ({ canvasElement }) => {
 
 export const ThreeOnPhone: Story = {
   render: () => <ThreeOnPhoneStrip />,
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { theme: "light", viewport: { value: "mobile1" } },
   play: threeOnPhonePlay,
 };
 
-export const ThreeOnPhoneDark: Story = { ...ThreeOnPhone, globals: { theme: "dark" } };
+export const ThreeOnPhoneDark: Story = {
+  ...ThreeOnPhone,
+  globals: { ...ThreeOnPhone.globals, theme: "dark" },
+};
 
 /**
  * P22 on a 340px phone: a 308px strip, where the third card's content box sits just under the
@@ -261,7 +265,11 @@ const ItemsTupleStrip = () => (
     items={[
       <KpiCard key="nw" label="Net worth" value={184_250} />,
       <KpiCard
-        delta={{ direction: "down", text: "-£1,240 this month", polarity: "liability" }}
+        delta={{
+          direction: "down",
+          text: "-£1,240 this month",
+          polarity: "liability",
+        }}
         key="mortgage"
         label="Mortgage balance"
         value={182_450}
@@ -314,8 +322,7 @@ const LongValuesStrip = () => (
 /** At 375px the strip is a 2x2 grid; no card may overflow horizontally. */
 export const PhoneLongValues: Story = {
   render: () => <LongValuesStrip />,
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { theme: "light", viewport: { value: "mobile1" } },
   decorators: [
     (Story) => (
       <div className={phoneWidth}>
@@ -341,7 +348,11 @@ export const PhoneLongValues: Story = {
   },
 };
 
-const promptLink = css({ color: "primary", textDecoration: "underline", fontWeight: "medium" });
+const promptLink = css({
+  color: "primary",
+  textDecoration: "underline",
+  fontWeight: "medium",
+});
 
 const MostlyUnsetStrip = () => (
   <KpiStrip

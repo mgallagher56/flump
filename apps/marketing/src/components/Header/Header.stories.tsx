@@ -26,8 +26,7 @@ export const Dark: Story = { globals: { theme: "dark" }, play };
 
 /** 768px: the menu button, the one-button theme switch and the CTA, with no inline links (P72). */
 export const Tablet: Story = {
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "tablet" } },
+  globals: { theme: "light", viewport: { value: "tablet" } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("button", { name: /open navigation menu/i })).toBeVisible();
@@ -35,7 +34,10 @@ export const Tablet: Story = {
   },
 };
 
-export const TabletDark: Story = { ...Tablet, globals: { theme: "dark" } };
+export const TabletDark: Story = {
+  ...Tablet,
+  globals: { ...Tablet.globals, theme: "dark" },
+};
 
 /**
  * 200% text on a phone (the root font size doubled, as browser text zoom and the phone sweep do):
@@ -55,7 +57,9 @@ const largeTextPlay: Story["play"] = async ({ canvasElement }) => {
     const cramped = header.clientWidth / Number.parseFloat(getComputedStyle(root).fontSize) <= 17;
     if (cramped) {
       await waitFor(() => expect(getComputedStyle(auth).display).toBe("none"));
-      const menu = canvas.getByRole("button", { name: /open navigation menu/i });
+      const menu = canvas.getByRole("button", {
+        name: /open navigation menu/i,
+      });
       await expect(menu.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);
     }
     for (const el of header.querySelectorAll("*")) {
@@ -70,9 +74,11 @@ const largeTextPlay: Story["play"] = async ({ canvasElement }) => {
 };
 
 export const PhoneLargeText: Story = {
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "mobile2" } },
+  globals: { theme: "light", viewport: { value: "mobile2" } },
   play: largeTextPlay,
 };
 
-export const PhoneLargeTextDark: Story = { ...PhoneLargeText, globals: { theme: "dark" } };
+export const PhoneLargeTextDark: Story = {
+  ...PhoneLargeText,
+  globals: { ...PhoneLargeText.globals, theme: "dark" },
+};

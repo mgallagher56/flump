@@ -43,7 +43,7 @@
     "@pandacss/dev": "2.7.0",
     "@pandacss/preset-base": "2.7.0",
     "@pandacss/preset-panda": "2.7.0",
-    "@storybook/react": "10.6.10",
+    "@storybook/react": "11.0.5",
     "@testing-library/react": "16.3.3",
     "@types/compression": "1.8.1",
     "@types/express": "5.0.6",
@@ -54,7 +54,7 @@
     "@vitejs/plugin-react": "6.3.1",
     "happy-dom": "21.0.4",
     "parse5": "8.1.1",
-    "storybook": "10.6.10",
+    "storybook": "11.0.5",
     "typescript": "7.0.2",
     "vite": "catalog:",
     "vite-plus": "catalog:"

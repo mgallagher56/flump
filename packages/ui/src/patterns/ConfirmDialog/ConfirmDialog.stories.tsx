@@ -67,7 +67,10 @@ export const DangerDark: Story = {
 };
 
 export const WithError: Story = {
-  args: { tone: "danger", error: "We couldn't reach the server. Please try again." },
+  args: {
+    tone: "danger",
+    error: "We couldn't reach the server. Please try again.",
+  },
 };
 
 export const Pending: Story = { args: { tone: "danger", pending: true } };
@@ -96,13 +99,13 @@ const requireTextPhonePlay: Story["play"] = async () => {
 
 export const RequireTextPhone: Story = {
   ...RequireText,
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1" } },
   play: requireTextPhonePlay,
 };
 
 export const RequireTextPhoneDark: Story = {
   ...RequireTextPhone,
-  globals: { theme: "dark" },
+  globals: { ...RequireTextPhone.globals, theme: "dark" },
   decorators: [
     (Story) => (
       <DarkRoot>

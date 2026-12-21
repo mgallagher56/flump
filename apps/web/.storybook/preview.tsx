@@ -41,12 +41,15 @@ const preview: Preview = {
   globalTypes: {
     theme: {
       description: "Theme selector for components",
-      defaultValue: "side-by-side",
       toolbar: {
         title: "Theme Mode",
         icon: "circlehollow",
         items: [
-          { value: "side-by-side", title: "Side-by-Side (Light & Dark)", icon: "mirror" },
+          {
+            value: "side-by-side",
+            title: "Side-by-Side (Light & Dark)",
+            icon: "mirror",
+          },
           { value: "light", title: "Light Mode", icon: "sun" },
           { value: "dark", title: "Dark Mode", icon: "moon" },
         ],
@@ -55,19 +58,6 @@ const preview: Preview = {
     },
   },
   parameters: {
-    options: {
-      // E16 plan 4.6: the six top-level groups, in this order. Groups not listed sort after them.
-      storySort: {
-        order: [
-          "1. Foundations",
-          "2. Primitives",
-          "3. Patterns",
-          "4. Charts",
-          "5. Calculators",
-          "6. Pages",
-        ],
-      },
-    },
     controls: {
       matchers: {
         color: /(background|color)$/i,

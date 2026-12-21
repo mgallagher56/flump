@@ -21,7 +21,11 @@ const meta: Meta<typeof ScenarioZone> = {
 export default meta;
 type Story = StoryObj<typeof ScenarioZone>;
 
-const link = css({ color: "primary", textDecoration: "underline", fontWeight: "medium" });
+const link = css({
+  color: "primary",
+  textDecoration: "underline",
+  fontWeight: "medium",
+});
 const outcome = css({
   margin: "0",
   color: "text.primary",
@@ -102,7 +106,10 @@ export const HeadingLevelThree: Story = {
   },
 };
 
-export const HeadingLevelThreeDark: Story = { ...HeadingLevelThree, globals: { theme: "dark" } };
+export const HeadingLevelThreeDark: Story = {
+  ...HeadingLevelThree,
+  globals: { theme: "dark" },
+};
 
 const Interactive = () => {
   const [extra, setExtra] = useState<number | null>(null);
@@ -138,7 +145,9 @@ export const Modified: Story = {
     const slider = canvas.getByRole("slider");
     slider.focus();
     await userEvent.keyboard("{ArrowRight}");
-    const reset = await canvas.findByRole("button", { name: SCENARIO_RESET_LABEL });
+    const reset = await canvas.findByRole("button", {
+      name: SCENARIO_RESET_LABEL,
+    });
     await waitFor(
       () => expect(canvas.getByRole("status")).toHaveTextContent(/^Illustration: Interest saved/),
       { timeout: 3000 },
@@ -179,7 +188,10 @@ export const ResetVisible: Story = {
   },
 };
 
-export const ResetVisibleDark: Story = { ...ResetVisible, globals: { theme: "dark" } };
+export const ResetVisibleDark: Story = {
+  ...ResetVisible,
+  globals: { theme: "dark" },
+};
 
 const WithTabs = () => {
   const [tool, setTool] = useState("overpayment");
@@ -223,7 +235,10 @@ export const WithToolTabs: Story = {
   },
 };
 
-export const WithToolTabsDark: Story = { ...WithToolTabs, globals: { theme: "dark" } };
+export const WithToolTabsDark: Story = {
+  ...WithToolTabs,
+  globals: { theme: "dark" },
+};
 
 export const LongContent: Story = {
   args: {
@@ -245,8 +260,8 @@ export const LongContent: Story = {
 };
 
 export const Narrow: Story = {
+  globals: { viewport: { value: "mobile1" } },
   args: { isModified: true, onReset: () => {}, footer: <UpdateLink /> },
-  parameters: { viewport: { defaultViewport: "mobile1" } },
   render: (args) => (
     <div className={css({ maxWidth: "343px" })}>
       <ScenarioZone {...args}>
@@ -303,7 +318,10 @@ export const FooterWithReset: Story = {
   },
 };
 
-export const FooterWithoutResetDark: Story = { ...FooterWithoutReset, globals: { theme: "dark" } };
+export const FooterWithoutResetDark: Story = {
+  ...FooterWithoutReset,
+  globals: { theme: "dark" },
+};
 
 const fieldStack = css({ display: "flex", flexDirection: "column", gap: "4" });
 
@@ -356,11 +374,14 @@ export const WithResult: Story = {
   play: resultPlay,
 };
 
-export const WithResultDark: Story = { ...WithResult, globals: { theme: "dark" } };
+export const WithResultDark: Story = {
+  ...WithResult,
+  globals: { theme: "dark" },
+};
 
 export const WithResultPhone: Story = {
   ...WithResult,
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { ...WithResult.globals, viewport: { value: "mobile1" } },
 };
 
 /**
@@ -382,7 +403,9 @@ export const Collapsible: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const show = canvas.getByRole("button", { name: "Show estimate: change your overpayment" });
+    const show = canvas.getByRole("button", {
+      name: "Show estimate: change your overpayment",
+    });
     await expect(show).toHaveAttribute("aria-expanded", "false");
     await expect(canvas.getByTestId("scenario-zone-summary")).toHaveTextContent(
       "Starting from your balance of £182,400",
@@ -396,12 +419,17 @@ export const Collapsible: Story = {
     await userEvent.click(hide);
     await expect(canvas.queryByRole("slider")).toBeNull();
     await expect(
-      canvas.getByRole("button", { name: "Show estimate: change your overpayment" }),
+      canvas.getByRole("button", {
+        name: "Show estimate: change your overpayment",
+      }),
     ).toHaveFocus();
   },
 };
 
-export const CollapsibleDark: Story = { ...Collapsible, globals: { theme: "dark" } };
+export const CollapsibleDark: Story = {
+  ...Collapsible,
+  globals: { theme: "dark" },
+};
 
 /**
  * A closed zone with its intro: one line under the heading naming a real-life moment the zone
@@ -441,4 +469,7 @@ export const CollapsibleOpen: Story = {
   },
 };
 
-export const CollapsibleOpenDark: Story = { ...CollapsibleOpen, globals: { theme: "dark" } };
+export const CollapsibleOpenDark: Story = {
+  ...CollapsibleOpen,
+  globals: { theme: "dark" },
+};

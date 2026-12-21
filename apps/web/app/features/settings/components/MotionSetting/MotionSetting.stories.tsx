@@ -16,7 +16,9 @@ export const Default: Story = {
     localStorage.removeItem("flump-motion");
     document.documentElement.removeAttribute("data-motion");
     const canvas = within(canvasElement);
-    const toggle = canvas.getByRole<HTMLInputElement>("switch", { name: "Reduce motion" });
+    const toggle = canvas.getByRole<HTMLInputElement>("switch", {
+      name: "Reduce motion",
+    });
     await userEvent.click(toggle);
     await expect(toggle.checked).toBe(true);
     await expect(document.documentElement.getAttribute("data-motion")).toBe("reduce");
@@ -32,7 +34,6 @@ export const DefaultDark: Story = { ...Default, globals: { theme: "dark" } };
  * fits the screen with no sideways scroll.
  */
 export const Phone320: Story = {
-  parameters: { viewport: { defaultViewport: "mobile1" } },
   play: async ({ canvasElement }) => {
     await expect(window.innerWidth).toBeLessThanOrEqual(320);
     const canvas = within(canvasElement);
@@ -46,6 +47,10 @@ export const Phone320: Story = {
       heading.getBoundingClientRect().bottom,
     );
   },
+  globals: { viewport: { value: "mobile1" } },
 };
 
-export const Phone320Dark: Story = { ...Phone320, globals: { theme: "dark" } };
+export const Phone320Dark: Story = {
+  ...Phone320,
+  globals: { ...Phone320.globals, theme: "dark" },
+};

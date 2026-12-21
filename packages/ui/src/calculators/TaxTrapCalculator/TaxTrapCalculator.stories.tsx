@@ -51,7 +51,7 @@ export const Light: Story = { ...Default, globals: { theme: "light" } };
 export const Dark: Story = { ...Default, globals: { theme: "dark" } };
 
 export const Mobile: Story = {
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1" } },
 };
 
 /** On a tool page: the page shows the title, so the calculator leaves out its own. */

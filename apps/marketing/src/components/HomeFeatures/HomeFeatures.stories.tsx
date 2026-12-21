@@ -45,7 +45,6 @@ export const Dark: Story = {
 
 /** A phone: the row scrolls sideways, with previous, the dots and next under it. */
 export const Phone: Story = {
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "mobile2" } },
+  globals: { theme: "light", viewport: { value: "mobile2" } },
   play: assertTiles,
 };

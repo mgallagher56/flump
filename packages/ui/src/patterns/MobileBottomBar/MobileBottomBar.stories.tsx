@@ -49,14 +49,12 @@ const play: Story["play"] = async ({ canvasElement }) => {
 };
 
 export const Light: Story = {
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { theme: "light", viewport: { value: "mobile1" } },
   play,
 };
 
 export const Dark: Story = {
-  globals: { theme: "dark" },
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { theme: "dark", viewport: { value: "mobile1" } },
   play,
 };
 
@@ -95,17 +93,18 @@ const largeTextPlay: Story["play"] = async ({ canvasElement }) => {
 };
 
 export const LargeText: Story = {
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "mobile2" } },
+  globals: { theme: "light", viewport: { value: "mobile2" } },
   play: largeTextPlay,
 };
 
-export const LargeTextDark: Story = { ...LargeText, globals: { theme: "dark" } };
+export const LargeTextDark: Story = {
+  ...LargeText,
+  globals: { ...LargeText.globals, theme: "dark" },
+};
 
 /** Tablets (768px and up) use the desktop top bar: the bottom bar is phones only (owner ruling). */
 export const Tablet: Story = {
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "tablet" } },
+  globals: { theme: "light", viewport: { value: "tablet" } },
   play: async ({ canvasElement }) => {
     const bar = canvasElement.querySelector("nav");
     await expect(bar ? getComputedStyle(bar).display : "none").toBe("none");
@@ -117,8 +116,7 @@ export const Tablet: Story = {
  * five labels share one baseline at 375 (RESCORE B7).
  */
 export const LockedAt375: Story = {
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { theme: "light", viewport: { value: "mobile1" } },
   args: {
     renderLink: (item, className, children, ariaCurrent) => {
       const locked = item.key !== "home" && item.key !== "more";
@@ -150,15 +148,17 @@ export const LockedAt375: Story = {
   },
 };
 
-export const LockedAt375Dark: Story = { ...LockedAt375, globals: { theme: "dark" } };
+export const LockedAt375Dark: Story = {
+  ...LockedAt375,
+  globals: { ...LockedAt375.globals, theme: "dark" },
+};
 
 /**
  * The web app renders its last item, "More", as a button that opens the drawer. It must take the
  * same box as the links: same width, height and label style (owner report 2026-11-18).
  */
 export const ButtonItem: Story = {
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { theme: "light", viewport: { value: "mobile1" } },
   args: {
     renderLink: (item, className, children, ariaCurrent) =>
       item.key === sampleNavItems[4]?.key ? (
@@ -191,4 +191,7 @@ export const ButtonItem: Story = {
   },
 };
 
-export const ButtonItemDark: Story = { ...ButtonItem, globals: { theme: "dark" } };
+export const ButtonItemDark: Story = {
+  ...ButtonItem,
+  globals: { ...ButtonItem.globals, theme: "dark" },
+};

@@ -7,12 +7,13 @@ const meta: Meta<typeof MobileNavDrawer> = {
   title: "3. Patterns/Navigation/MobileNavDrawer",
   component: MobileNavDrawer,
   tags: ["autodocs"],
-  parameters: { layout: "fullscreen", viewport: { defaultViewport: "mobile1" } },
+  parameters: { layout: "fullscreen" },
   args: {
     isOpen: true,
     user: { id: "1", email: "sam@example.com", name: "Sam Taylor" },
     onClose: fn(),
   },
+  globals: { viewport: { value: "mobile1" } },
 };
 
 export default meta;
@@ -59,7 +60,9 @@ const menuPlay: Story["play"] = async ({ canvasElement }) => {
   const grid = within(dialog).getByTestId("mobile-drawer-footer-grid");
   await expect(getComputedStyle(grid).display).toBe("grid");
   await expect(getComputedStyle(grid).gridTemplateColumns.split(" ").length).toBe(2);
-  const signOut = within(dialog).getByRole("button", { name: /sign out|logOut/i });
+  const signOut = within(dialog).getByRole("button", {
+    name: /sign out|logOut/i,
+  });
   await expect(grid.contains(signOut)).toBe(false);
   // Every footer tile keeps a 44px target.
   for (const link of within(grid).getAllByRole("link")) {
@@ -69,12 +72,14 @@ const menuPlay: Story["play"] = async ({ canvasElement }) => {
 
 /** A larger phone (mobile2, 414px): the drawer has room for the two-column footer set. */
 export const Menu: Story = {
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "mobile2" } },
+  globals: { theme: "light", viewport: { value: "mobile2" } },
   play: menuPlay,
 };
 
-export const MenuDark: Story = { ...Menu, globals: { theme: "dark" } };
+export const MenuDark: Story = {
+  ...Menu,
+  globals: { ...Menu.globals, theme: "dark" },
+};
 
 export const Dark: Story = {
   globals: { theme: "dark" },
@@ -103,17 +108,21 @@ const phone320Play: Story["play"] = async ({ canvasElement }) => {
     );
     await expect(tile.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   }
-  const signOut = within(dialog).getByRole("button", { name: /sign out|logOut/i });
+  const signOut = within(dialog).getByRole("button", {
+    name: /sign out|logOut/i,
+  });
   await expect(signOut.getBoundingClientRect().height).toBeGreaterThanOrEqual(48);
 };
 
 export const Phone320: Story = {
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { theme: "light", viewport: { value: "mobile1" } },
   play: phone320Play,
 };
 
-export const Phone320Dark: Story = { ...Phone320, globals: { theme: "dark" } };
+export const Phone320Dark: Story = {
+  ...Phone320,
+  globals: { ...Phone320.globals, theme: "dark" },
+};
 
 /** Real pointer and keyboard input, which `:hover` and `:focus-visible` need; null outside Vitest. */
 const realInput = async () => {
@@ -142,8 +151,8 @@ const systemColour = (doc: Document, keyword: string) => {
  * (@repo/ui/testing, forcedColours.ts); in the Storybook UI, turn forced colours on to see it.
  */
 export const ForcedColours: Story = {
-  globals: { theme: "light" },
-  parameters: { forcedColors: "active", viewport: { defaultViewport: "mobile2" } },
+  globals: { theme: "light", viewport: { value: "mobile2" } },
+  parameters: { forcedColors: "active" },
   play: async ({ canvasElement }) => {
     const doc = canvasElement.ownerDocument;
     const dialog = within(doc.body).getByRole("dialog");
