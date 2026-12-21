@@ -1,8 +1,15 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import type { AskModelPack } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import { isAskEnvEnabled } from "../../config/ask.config";
 import { ASK_PENDING_STALE_MINUTES } from "../../entities/ask-usage.entity";
-import { ASK_MODEL_BUDGET_MS, EnvAskModelSource, outcomeOf } from "./ask-model.client";
+import {
+  ASK_MODEL_BUDGET_MS,
+  answerContent,
+  EnvAskModelSource,
+  outcomeOf,
+} from "./ask-model.client";
+import { askRepairNote } from "./ask-prompts";
 import { ASK_IN_FLIGHT_WAIT_MS } from "./ask.service";
 
 /** A reply as the API sends it: one text block, 3,000 tokens in and 500 out. */
@@ -67,6 +74,27 @@ describe("outcomeOf", () => {
       kind: "max_tokens",
       usage: USAGE,
     });
+  });
+});
+
+describe("answerContent", () => {
+  const pack: AskModelPack = { question: "budget-improve", slots: {}, flags: {} };
+
+  it("sends the pack alone for a first answer", () => {
+    expect(answerContent(pack, null)).toBe(JSON.stringify(pack));
+  });
+
+  it("adds the broken rule as a second block for the repair try, and nothing else", () => {
+    expect(answerContent(pack, "advice-words")).toEqual([
+      { type: "text", text: JSON.stringify(pack) },
+      {
+        type: "text",
+        text: "Your last answer for this pack was not shown. It broke rule 1: it used advice wording. Offer options with You could, and never give an instruction. Write a new answer that keeps every rule.",
+      },
+    ]);
+    expect(askRepairNote("veto_misreads_figures")).toBe(
+      "Your last answer for this pack was not shown. A reviewer found it described a slot in a way the pack does not support. Write a new answer that keeps every rule.",
+    );
   });
 });
 

@@ -242,18 +242,40 @@ describe("runAskEval through the production model path", () => {
     expect(client.review).toHaveBeenCalledTimes(2);
   });
 
-  it("refuses a digit with the production check and never reviews it", async () => {
+  it("refuses a digit twice, first try and repair, with the production check, never reviewing it", async () => {
     const client = fakeClient([{ answer: ok(WITH_DIGIT) }]);
     const c = await firstCase("surplus");
     const [a] = await runAskEval({ client, cases: [c], runs: 1, now: stepClock() });
-    expect(a).toMatchObject({ outcome: "check_failed", reason: "number-in-text", digits: ["3"] });
-    // Only the answer was billed: 4,170.
-    expect(a?.costMicroUsd).toBe(4170);
+    expect(a).toMatchObject({
+      outcome: "check_failed",
+      reason: "number-in-text",
+      repairedFrom: "number-in-text",
+      digits: ["3"],
+    });
+    // Both answers were billed, the first and the repair: 2 x 4,170 = 8,340.
+    expect(a?.costMicroUsd).toBe(8340);
+    expect(client.answer).toHaveBeenCalledTimes(2);
+    expect(client.answer.mock.calls[1]?.[1]).toMatchObject({ repair: "number-in-text" });
     expect(client.review).not.toHaveBeenCalled();
+  });
+
+  it("scans the repaired answer, the one shown, and records the rule the first one broke", async () => {
+    const client = fakeClient([{ answer: ok(WITH_DIGIT) }, { answer: ok(CLEAN), review: pass }]);
+    const c = await firstCase("surplus");
+    const [a] = await runAskEval({ client, cases: [c], runs: 1, now: stepClock() });
+    // 4,170 for the refused answer, then 4,170 + 160 for the repair and its review: 8,500.
+    expect(a).toMatchObject({
+      outcome: "shown",
+      reason: null,
+      repairedFrom: "number-in-text",
+      digits: [],
+      costMicroUsd: 8500,
+    });
   });
 
   it("records the review veto, a refusal and a busy model by their reasons", async () => {
     const client = fakeClient([
+      { answer: ok(CLEAN), review: veto },
       { answer: ok(CLEAN), review: veto },
       { answer: { kind: "refused", model: ASK_ANSWER_MODEL, usage: ANSWER_USAGE } },
       { answer: new AskModelBusyError() },
@@ -266,11 +288,13 @@ describe("runAskEval through the production model path", () => {
       concurrency: 1,
       now: stepClock(),
     });
-    expect(attempts.map((a) => [a.outcome, a.reason])).toEqual([
-      ["check_failed", "veto_advice"],
-      ["refused", "refusal"],
-      ["fallback", "busy"],
+    // The veto is repaired once and vetoed again; a refusal and a busy model get no repair.
+    expect(attempts.map((a) => [a.outcome, a.reason, a.repairedFrom])).toEqual([
+      ["check_failed", "veto_advice", "veto_advice"],
+      ["refused", "refusal", null],
+      ["fallback", "busy", null],
     ]);
+    expect(client.answer).toHaveBeenCalledTimes(4);
   });
 
   it("makes no call for a missing pack and records it once", async () => {
@@ -306,6 +330,7 @@ function attempt(over: Partial<AskEvalAttempt>): AskEvalAttempt {
     expected: "ready",
     outcome: "shown",
     reason: null,
+    repairedFrom: null,
     latencyMs: 1000,
     tokens: { input: 10, output: 20, cacheRead: 30, cacheWrite: 40 },
     costMicroUsd: 100,
@@ -382,6 +407,19 @@ describe("summariseAskEval, worked by hand", () => {
       costMicroUsd: 15_830,
     });
     expect(s.reasons).toEqual({ "number-in-text": 1, veto_advice: 1, refusal: 1, busy: 1 });
+    expect(s).toMatchObject({ repairs: 0, repaired: 0 });
+  });
+
+  it("counts repair tries, those shown after one, and the rules the first answers broke", () => {
+    const s = summariseAskEval([
+      attempt({ repairedFrom: "advice-words" }),
+      attempt({ outcome: "check_failed", reason: "veto_advice", repairedFrom: "judgement-words" }),
+      attempt({}),
+    ]);
+    // 3 asked, 2 shown (one at once, one after a repair): 2/3. Rules: each first try's and the
+    // one question not shown.
+    expect(s).toMatchObject({ shown: 2, counted: 3, repairs: 2, repaired: 1 });
+    expect(s.reasons).toEqual({ "advice-words": 1, "judgement-words": 1, veto_advice: 1 });
   });
 
   it("has no pass rate when nothing was counted", () => {
@@ -572,9 +610,9 @@ describe("askEvalRefusal", () => {
     ).toMatch(/never runs in CI/);
   });
 
-  it("holds each question at both calls' worst cost", () => {
-    // 60,960 + 2,012 = 62,972 a question; 42 questions: 2,644,824.
-    expect(askEvalMaxCostMicroUsd(42)).toBe(2_644_824);
+  it("holds each question at its worst cost with a repair try", () => {
+    // 2 x (60,960 + 2,012) = 125,944 a question; 42 questions: 5,289,648.
+    expect(askEvalMaxCostMicroUsd(42)).toBe(5_289_648);
   });
 });
 
@@ -603,9 +641,9 @@ describe("askEvalMain", () => {
   it("prints the most it could cost, then refuses without the spend flag and calls nothing", async () => {
     const { d, printed, errors, written, client } = deps({});
     expect(await askEvalMain([], d)).toBe(ASK_EVAL_EXIT.refused);
-    // 7 ready personas x 2 questions x 3 runs = 42 questions; 42 x 62,972 = 2,644,824 millionths.
+    // 7 ready personas x 2 questions x 3 runs = 42 questions; 42 x 125,944 = 5,289,648 millionths.
     expect(printed).toEqual([
-      "Ask eval: 42 questions (18 persona and question pairs, 3 runs). Estimated maximum cost US$2.6448.",
+      "Ask eval: 42 questions (18 persona and question pairs, 3 runs). Estimated maximum cost US$5.2896.",
     ]);
     expect(errors[0]).toMatch(/--confirm-spend/);
     expect(client).not.toHaveBeenCalled();
@@ -684,9 +722,28 @@ describe("renderAskEvalMarkdown", () => {
     // 1 of 2 shown: 50%. Latency (1,500 + 2,500) / 2 = 2,000 mean, 2,500 max. Tokens in
     // (1,000 + 300) x 2 = 2,600, cached 3,400, out 400. Cost 8,660 millionths = US$0.0087.
     expect(md).toContain(
-      "| p | budget-improve | 50% (1/2) | 0 | veto_advice x1 | 0 | 0 | 2,000 / 2,500 | 2,600 / 3,400 / 400 | US$0.0087 |",
+      "| p | budget-improve | 50% (1/2) | 0 | veto_advice x1 | none | 0 | 0 | 2,000 / 2,500 | 2,600 / 3,400 / 400 | US$0.0087 |",
     );
     expect(md).toContain("Minimum counted share 80%.");
+    expect(md).toContain("| Rules fired | Repairs | Digits |");
     expect(md).toContain("FAIL\n- overall pass rate 50% is below 90%");
+  });
+
+  it("shows repairs as shown over tried", () => {
+    const list = [
+      attempt({ repairedFrom: "advice-words" }),
+      attempt({ run: 2, outcome: "check_failed", reason: "shape", repairedFrom: "shape" }),
+    ];
+    const md = renderAskEvalMarkdown({
+      attempts: list,
+      gate: askEvalGate(list, 0),
+      promptVersion: "v1",
+      models: { answer: "a", review: "r" },
+      runs: 2,
+      thresholdPercent: 0,
+      minCountedPercent: 80,
+    });
+    // Rules: advice-words (first try of run 1), shape twice (run 2's first try and repair).
+    expect(md).toContain("| 50% (1/2) | 0 | advice-words x1, shape x2 | 1/2 shown | 0 | 0 |");
   });
 });

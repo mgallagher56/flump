@@ -18,7 +18,9 @@ import {
   ASK_REVIEW_PROMPT,
   ASK_REVIEW_SCHEMA,
   ASK_SYSTEM_PROMPT,
+  askRepairNote,
 } from "./ask-prompts";
+import type { AskRepairRule } from "./ask-prompts";
 
 /**
  * How one model call ended, always with the tokens it was billed for. `value` is the parsed JSON
@@ -29,14 +31,28 @@ export type AskModelCall =
   | { kind: "refused" | "max_tokens" | "unparsable"; model: AskModelId; usage: AskTokenUsage };
 
 /**
+ * How long a call may take, and for an answer, the rule the last answer broke when this is its one
+ * repair try (null for the first answer). The caller works the timeout out from what is left of
+ * ASK_MODEL_BUDGET_MS (askModelAndReview).
+ */
+export interface AskAnswerOptions {
+  timeoutMs: number;
+  repair: AskRepairRule | null;
+}
+
+/**
  * The model behind in-app AI questions, behind an interface so tests and CI use a fake and never
  * call Claude. `answer` writes the explanation; `review` is the second model's veto.
  * Implementations throw `AskModelBusyError` when the model is overloaded or rate limited, and any
  * other error for everything else; the service turns both into a fallback code, never a 500.
  */
 export interface AskModelClient {
-  answer(pack: AskModelPack): Promise<AskModelCall>;
-  review(pack: AskModelPack, answer: AskSavedAnswer): Promise<AskModelCall>;
+  answer(pack: AskModelPack, options: AskAnswerOptions): Promise<AskModelCall>;
+  review(
+    pack: AskModelPack,
+    answer: AskSavedAnswer,
+    options: { timeoutMs: number },
+  ): Promise<AskModelCall>;
 }
 
 /**
@@ -67,11 +83,12 @@ const ASK_INFERENCE_GEO = "us";
 
 /**
  * Per call: long enough for a short answer at low effort, short enough that a page waits. With no
- * retries (below) a call never runs past its timeout, so the model part of a question, answer then
- * review, takes at most ASK_MODEL_BUDGET_MS.
+ * retries (below) a call never runs past its timeout. The model part of a question, answer then
+ * review, and a repair try's answer and review if there is one, takes at most ASK_MODEL_BUDGET_MS:
+ * askModelAndReview gives each call the least of its own timeout and the time left.
  */
-const ASK_ANSWER_TIMEOUT_MS = 20_000;
-const ASK_REVIEW_TIMEOUT_MS = 10_000;
+export const ASK_ANSWER_TIMEOUT_MS = 20_000;
+export const ASK_REVIEW_TIMEOUT_MS = 10_000;
 export const ASK_MODEL_BUDGET_MS = ASK_ANSWER_TIMEOUT_MS + ASK_REVIEW_TIMEOUT_MS;
 
 /**
@@ -79,6 +96,24 @@ export const ASK_MODEL_BUDGET_MS = ASK_ANSWER_TIMEOUT_MS + ASK_REVIEW_TIMEOUT_MS
  * answers `busy` and the person can ask again; a saved answer then costs nothing.
  */
 const ASK_MAX_RETRIES = 0;
+
+/**
+ * The answer call's user turn: the pack as JSON, and for a repair try a second text block naming
+ * the rule the last answer broke (askRepairNote), never the answer itself.
+ */
+export function answerContent(
+  pack: AskModelPack,
+  repair: AskRepairRule | null,
+): Anthropic.MessageParam["content"] {
+  const json = JSON.stringify(pack);
+  if (repair === null) {
+    return json;
+  }
+  return [
+    { type: "text", text: json },
+    { type: "text", text: askRepairNote(repair) },
+  ];
+}
 
 function usageOf(usage: Anthropic.Usage): AskTokenUsage {
   return {
@@ -141,26 +176,30 @@ class AnthropicAskModelClient implements AskModelClient {
     this.client = new Anthropic({ apiKey, maxRetries: ASK_MAX_RETRIES });
   }
 
-  answer(pack: AskModelPack): Promise<AskModelCall> {
-    return this.call(ASK_ANSWER_MODEL, ASK_SYSTEM_PROMPT, JSON.stringify(pack), {
+  answer(pack: AskModelPack, options: AskAnswerOptions): Promise<AskModelCall> {
+    return this.call(ASK_ANSWER_MODEL, ASK_SYSTEM_PROMPT, answerContent(pack, options.repair), {
       schema: ASK_ANSWER_SCHEMA,
       maxTokens: ASK_ANSWER_MAX_TOKENS,
-      timeout: ASK_ANSWER_TIMEOUT_MS,
+      timeout: options.timeoutMs,
     });
   }
 
-  review(pack: AskModelPack, answer: AskSavedAnswer): Promise<AskModelCall> {
+  review(
+    pack: AskModelPack,
+    answer: AskSavedAnswer,
+    options: { timeoutMs: number },
+  ): Promise<AskModelCall> {
     return this.call(ASK_REVIEW_MODEL, ASK_REVIEW_PROMPT, JSON.stringify({ pack, answer }), {
       schema: ASK_REVIEW_SCHEMA,
       maxTokens: ASK_REVIEW_MAX_TOKENS,
-      timeout: ASK_REVIEW_TIMEOUT_MS,
+      timeout: options.timeoutMs,
     });
   }
 
   private async call(
     model: AskModelId,
     system: string,
-    content: string,
+    content: Anthropic.MessageParam["content"],
     opts: {
       schema: Anthropic.Messages.JSONOutputFormat["schema"];
       maxTokens: number;

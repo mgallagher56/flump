@@ -25,7 +25,8 @@ export function anthropicApiKey(env: Env): string | null {
  * ASK_DAILY_SPEND_CAP_USD, a whole number of dollars; 5 dollars when unset.
  *
  * A question is let through only if the cost in `ask_usage` since midnight in London plus its own
- * hold (ASK_QUESTION_MAX_COST_MICRO_USD, both calls at their worst, about 6 cents) stays within
+ * hold (ASK_QUESTION_MAX_COST_MICRO_USD: the answer and review at their worst, twice for a repair
+ * try, about 13 cents) stays within
  * the cap; otherwise it answers `busy` until the next day. A question being answered counts at its
  * hold, and the check and the hold are taken under one lock for everyone (AskStore.reserve), so
  * questions at once cannot all pass on the same total. A finished question counts at its billed

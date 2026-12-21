@@ -53,7 +53,8 @@ describe("worst-case estimates", () => {
     );
   });
 
-  it("holds a question at both calls' worst, 62,972 millionths of a dollar", () => {
-    expect(ASK_QUESTION_MAX_COST_MICRO_USD).toBe(62_972);
+  it("holds a question at the answer and review at their worst twice, for a repair try", () => {
+    // Answer 60,960 + review 2,012 = 62,972; with one repair, 2 x 62,972 = 125,944.
+    expect(ASK_QUESTION_MAX_COST_MICRO_USD).toBe(125_944);
   });
 });
