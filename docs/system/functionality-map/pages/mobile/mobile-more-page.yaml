@@ -350,6 +350,9 @@ sections:
     facts_read:
       - tax-records
 
+  - id: connect-ai-data-access
+    component: apps/mobile/src/components/AiDataAccessSection/AiDataAccessSection.tsx
+
   - id: connect-ai-tokens
     component: apps/mobile/src/screens/ConnectAi/ConnectAi.tsx
 

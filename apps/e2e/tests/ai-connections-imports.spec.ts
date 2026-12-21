@@ -1,5 +1,37 @@
 import { expect, test } from "@playwright/test";
+import type { Page, Response } from "@playwright/test";
 import { AUTH_STATE } from "../support/auth";
+
+const isDataAccessRead = (response: Response) =>
+  new URL(response.url()).pathname === "/api/ai-data-access" &&
+  response.request().method() === "GET";
+
+/**
+ * No token can be made until at least one set of data is shared with AI (owner, 20 Dec 2026). The
+ * dev user may not have shared one yet, so this turns Budget on in What AI can use and saves it, as
+ * a person would; a dev user who already shares a set is left as they are.
+ */
+async function shareASet(page: Page, read: Promise<Response>): Promise<void> {
+  const access: unknown = await (await read).json();
+  const shared =
+    typeof access === "object" &&
+    access !== null &&
+    "dataSets" in access &&
+    Array.isArray(access.dataSets) &&
+    access.dataSets.length > 0;
+  if (shared) {
+    return;
+  }
+  await expect(page.getByTestId("token-needs-data")).toBeVisible();
+  await page.getByRole("switch", { name: /^Budget/ }).check();
+  const saved = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === "/api/ai-data-access" &&
+      response.request().method() === "PUT",
+  );
+  await page.getByTestId("ai-data-access-save").click();
+  expect((await saved).status()).toBe(200);
+}
 
 /**
  * Connect AI through the same-origin `/api` proxy, and the imports list (loaded server-side),
@@ -17,10 +49,13 @@ test.describe("Connect AI and imports through the /api proxy", () => {
         new URL(response.url()).pathname === "/api/mcp-tokens" &&
         response.request().method() === "GET",
     );
+    const accessRead = page.waitForResponse(isDataAccessRead);
     await page.goto("/app/settings?tab=connect-ai");
 
     expect((await tokensResponse).status()).toBe(200);
+    await expect(page.getByRole("heading", { name: "What AI can use" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Connect AI (preview)" })).toBeVisible();
+    await shareASet(page, accessRead);
     await expect(page.getByTestId("generate-token-trigger")).toBeVisible();
     await expect(page.getByTestId("token-creation-unavailable")).toHaveCount(0);
     await expect(page.getByTestId("mcp-token-error")).toHaveCount(0);
@@ -45,8 +80,10 @@ test.describe("Connect AI and imports through the /api proxy", () => {
         response.request().method() === "GET",
       { timeout: 10_000 },
     );
+    const accessRead = page.waitForResponse(isDataAccessRead, { timeout: 10_000 });
     await page.goto("/app/settings?tab=connect-ai");
     expect((await tokensResponse).status()).toBe(200);
+    await shareASet(page, accessRead);
     await expect(page.getByTestId("generate-token-trigger")).toBeVisible();
   });
 
