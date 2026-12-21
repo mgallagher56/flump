@@ -1,6 +1,9 @@
+import { offeredAiDataSets } from "@flump/api-contract";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Linking, View } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { useScreenCaptureGuard } from "../../auth/SessionProvider";
+import { AiDataAccessSection } from "../../components/AiDataAccessSection/AiDataAccessSection";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
@@ -20,7 +23,11 @@ import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import {
   AI_CONNECTIONS,
+  AI_DATA_ACCESS,
   CONTEXT_PACK,
+  DATA_ACCESS_REQUIRED,
+  EXPORT_NEEDS_DATA,
+  GO_TO_DATA_ACCESS,
   HOW_TO_CONNECT,
   IMPORTS_SECTION,
   REVOKE_DIALOG,
@@ -29,11 +36,13 @@ import {
   TOKEN_FORM,
   TOKENS_UNAVAILABLE,
 } from "../../copy/connectAi";
+import { isFeatureOn, useFeaturesRead } from "../../data/features";
 import { WRITE_STAGE_SCOPE } from "../../data/mcpTokens";
 import type { McpTokenExpiryDays, McpTokenItem } from "../../data/mcpTokens";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { createDeviceClipboard } from "../../device/clipboard";
 import type { ClipboardWriter } from "../../device/clipboard";
+import { useAiDataAccess } from "../../features/ai-connections/useAiDataAccess";
 import { useConnectAi } from "../../features/ai-connections/useConnectAi";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Offline } from "../Offline/Offline";
@@ -85,6 +94,10 @@ export function ConnectAi({
   const writer = useMemo(() => clipboard ?? createDeviceClipboard(), [clipboard]);
   const screenCaptureGuard = useScreenCaptureGuard();
   const data = useConnectAi({ online: !offline, subscribeBlur });
+  const dataAccess = useAiDataAccess({ online: !offline });
+  const flags = useFeaturesRead({ enabled: !offline });
+  const scroll = useRef<ScrollViewInstance>(null);
+  const dataAccessY = useRef(0);
   const skeleton = useDelayedLoading(data.loading && data.tokens === null);
 
   // Held whenever the raw token is in memory, whatever the screen shows around it. A layout effect,
@@ -182,6 +195,15 @@ export function ConnectAi({
 
   const tokens = data.tokens ?? [];
   const tokensUnavailable = data.loadProblem === "tokensUnavailable";
+  // A set whose area is not open to this person is not offered, as a closed area's pages are hidden.
+  // With the flags unknown, every set is offered (the backend holds the truth).
+  const offeredSets = offeredAiDataSets((area) => isFeatureOn(flags.features, area));
+  const access = dataAccess.access;
+  // Unknown until read (or when the read failed): the server then decides (409).
+  const needsData = access !== null && access.dataSets.length === 0;
+  const showPersonalDetails = access?.showPersonalDetails ?? false;
+  const scrollToDataAccess = () =>
+    scroll.current?.scrollTo({ y: dataAccessY.current, animated: true });
   const canStage = tokens.some((tok) => tok.scopes.includes(WRITE_STAGE_SCOPE));
 
   const handleCopyToken = async (token: string) => {
@@ -230,7 +252,8 @@ export function ConnectAi({
   };
 
   const handleCopySummary = async () => {
-    const markdown = await data.exportSummary(anonymizeSummary);
+    // Names stay hidden unless the person shows them to AI and also turns the summary switch off.
+    const markdown = await data.exportSummary(!showPersonalDetails || anonymizeSummary);
     if (markdown === null) {
       return;
     }
@@ -248,7 +271,11 @@ export function ConnectAi({
     <Screen
       edges={EDGES}
       keyboardAware
-      onRefresh={data.refresh}
+      onRefresh={async () => {
+        dataAccess.reload();
+        await data.refresh();
+      }}
+      scrollRef={scroll}
       overlay={
         toast ? (
           <Toast
@@ -261,6 +288,20 @@ export function ConnectAi({
       }
       testID="connect-ai"
     >
+      <AiDataAccessSection
+        // Starts again from each saved version (a save, or a reload after a stale save).
+        key={access ? `v${access.version}` : dataAccess.status}
+        access={access}
+        status={dataAccess.status}
+        offeredSets={offeredSets}
+        onSave={dataAccess.save}
+        onSaved={() => notify(AI_DATA_ACCESS.saved)}
+        onReload={dataAccess.reload}
+        onLayout={(event) => {
+          dataAccessY.current = event.nativeEvent.layout.y;
+        }}
+      />
+
       <View style={styles.section} testID="ai-connections-card">
         <SectionHeader
           title={AI_CONNECTIONS.heading}
@@ -305,6 +346,19 @@ export function ConnectAi({
             <Text color="secondary" testID="token-creation-unavailable">
               {TOKENS_UNAVAILABLE}
             </Text>
+          ) : needsData ? (
+            <View style={styles.notice} testID="token-needs-data">
+              <Text color="secondary">{DATA_ACCESS_REQUIRED}</Text>
+              <View style={styles.actionRow}>
+                <Button
+                  label={GO_TO_DATA_ACCESS}
+                  variant="outline"
+                  size="sm"
+                  testID="go-to-data-access"
+                  onPress={scrollToDataAccess}
+                />
+              </View>
+            </View>
           ) : !showForm ? (
             <View style={styles.actionRow}>
               <Button
@@ -381,19 +435,26 @@ export function ConnectAi({
           testID="context-pack-header"
         />
         <Card>
-          <Switch
-            label={CONTEXT_PACK.anonymizeLabel}
-            value={anonymizeSummary}
-            onValueChange={setAnonymizeSummary}
-            testID="mcp-anonymize-toggle"
-          />
+          {needsData ? (
+            <Text color="secondary" testID="export-needs-data">
+              {EXPORT_NEEDS_DATA}
+            </Text>
+          ) : null}
+          {showPersonalDetails ? (
+            <Switch
+              label={CONTEXT_PACK.anonymizeLabel}
+              value={anonymizeSummary}
+              onValueChange={setAnonymizeSummary}
+              testID="mcp-anonymize-toggle"
+            />
+          ) : null}
           <View style={styles.actionRow}>
             <Button
               label={copiedSummary ? CONTEXT_PACK.copied : CONTEXT_PACK.copySummary}
               variant="secondary"
               size="sm"
               pending={data.exporting}
-              disabled={data.exporting}
+              disabled={data.exporting || needsData}
               testID="copy-context-pack-btn"
               onPress={() => void handleCopySummary()}
             />

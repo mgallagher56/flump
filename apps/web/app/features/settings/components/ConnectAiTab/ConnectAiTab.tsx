@@ -1,11 +1,13 @@
-import { FEATURE_NAME } from "@flump/api-contract";
+import { FEATURE_NAME, offeredAiDataSets } from "@flump/api-contract";
 import { Inbox } from "@flump/icons/web";
 import { Button, Card, PageSection } from "@repo/ui";
 import type { FC } from "react";
+import { AiDataAccessCard } from "~/features/ai-connections/components/AiDataAccessCard/AiDataAccessCard";
 import {
   McpConnectionCard,
   STAGE_SCOPE,
 } from "~/features/ai-connections/components/McpConnectionCard/McpConnectionCard";
+import { useAiDataAccess } from "~/features/ai-connections/useAiDataAccess";
 import { useMcpTokens } from "~/features/ai-connections/useMcpTokens";
 import { RouteErrorState } from "~/features/feedback/components/RouteErrorState/RouteErrorState";
 import { sectionCard, tabStack } from "~/features/settings/settings.styles";
@@ -21,7 +23,8 @@ export interface ConnectAiTabProps {
 }
 
 /**
- * Connect AI (Settings): the tokens an AI assistant connects with, the summary export, and the
+ * Connect AI (Settings): what AI can use (the data sets shared and whether names are shown), the
+ * tokens an AI assistant connects with, the summary export, and the
  * Imports a connection has prepared for review.
  */
 export const ConnectAiTab: FC<ConnectAiTabProps> = (props) => {
@@ -48,10 +51,14 @@ export const ConnectAiTab: FC<ConnectAiTabProps> = (props) => {
   return <ConnectAiContent {...props} />;
 };
 
-/** The open tab: the tokens, the setup guide and the Imports link. */
+/** The open tab: what AI can use, the tokens, the setup guide and the Imports link. */
 const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
   const mcp = useMcpTokens();
+  const dataAccess = useAiDataAccess();
   const features = useRolloutFeatures();
+  // A set whose area is not open to this person is not offered, as a closed area's pages are hidden.
+  const offeredSets = offeredAiDataSets((area) => isFeatureOn(features, area));
+  const access = dataAccess.access;
   // Imports are reached from here once a connection may stage them (owner-only rollout: a user who
   // cannot mint such a token never sees the link).
   // The link waits while Imports is not open to this person (rollout flags).
@@ -61,6 +68,16 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
 
   return (
     <div className={tabStack()} id="settings-connect-ai-tab" data-testid="settings-connect-ai-tab">
+      <AiDataAccessCard
+        access={access}
+        // Starts again from each saved version (a save, or a reload after a stale save).
+        key={access ? `v${access.version}` : dataAccess.status}
+        offeredSets={offeredSets}
+        status={dataAccess.status}
+        onReload={dataAccess.reload}
+        onSave={dataAccess.save}
+      />
+
       <McpConnectionCard
         initialTokens={mcp.tokens ?? []}
         // Remount once the saved tokens arrive, so the card starts from them.
@@ -70,6 +87,9 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
         onRevokeToken={mcp.revoke}
         guideUrl={guideUrl}
         serverUrl={serverUrl}
+        // Unknown until read (or when the read failed): the server then decides (409).
+        sharesData={access ? access.dataSets.length > 0 : undefined}
+        showPersonalDetails={access?.showPersonalDetails ?? false}
       />
 
       {canStage ? (

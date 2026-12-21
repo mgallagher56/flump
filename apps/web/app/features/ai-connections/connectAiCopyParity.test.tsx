@@ -3,9 +3,13 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vite-plus/test";
+import { AI_DATA_ACCESS_COPY } from "./components/AiDataAccessCard/AiDataAccessCard";
 import {
   CREATE_FAILED,
+  DATA_ACCESS_REQUIRED,
   EXPORT_FAILED,
+  EXPORT_NEEDS_DATA,
+  GO_TO_DATA_ACCESS,
   HOW_TO_CONNECT_STEPS,
   HOW_TO_CONNECT_TITLE,
   RATE_LIMITED,
@@ -27,6 +31,10 @@ interface MobileConnectAiCopy {
   REVOKE_FAILED: string;
   RATE_LIMITED: string;
   EXPORT_FAILED: string;
+  DATA_ACCESS_REQUIRED: string;
+  EXPORT_NEEDS_DATA: string;
+  GO_TO_DATA_ACCESS: string;
+  AI_DATA_ACCESS: Record<string, string>;
   TOKEN_EXPIRY_OPTIONS: ReadonlyArray<{ value: string; label: string }>;
   AI_CONNECTIONS: {
     title: string;
@@ -55,8 +63,6 @@ interface MobileConnectAiCopy {
     active: string;
     disconnected: string;
     expired: string;
-    namesHidden: string;
-    namesShown: string;
     canPrepareImports: string;
     notUsedYet: string;
     disconnect: string;
@@ -129,6 +135,14 @@ describe("the mobile Connect AI copy matches web's McpConnectionCard and Connect
     expect(mobile.TOKEN_FORM.stagingHint).toBe(STAGING_TOGGLE_HINT);
   });
 
+  it("shares What AI can use, word for word, and the lines that point to it", async () => {
+    const mobile = await load();
+    expect(mobile.AI_DATA_ACCESS).toEqual(AI_DATA_ACCESS_COPY);
+    expect(mobile.DATA_ACCESS_REQUIRED).toBe(DATA_ACCESS_REQUIRED);
+    expect(mobile.EXPORT_NEEDS_DATA).toBe(EXPORT_NEEDS_DATA);
+    expect(mobile.GO_TO_DATA_ACCESS).toBe(GO_TO_DATA_ACCESS);
+  });
+
   it("shares the How to connect title, steps and link", async () => {
     const mobile = await load();
     expect(mobile.HOW_TO_CONNECT.title).toBe(HOW_TO_CONNECT_TITLE);
@@ -173,8 +187,6 @@ describe("the mobile Connect AI copy matches web's McpConnectionCard and Connect
       mobile.TOKEN_ROW.active,
       mobile.TOKEN_ROW.disconnected,
       mobile.TOKEN_ROW.expired,
-      mobile.TOKEN_ROW.namesHidden,
-      mobile.TOKEN_ROW.namesShown,
       mobile.TOKEN_ROW.canPrepareImports,
       mobile.TOKEN_ROW.notUsedYet,
       mobile.TOKEN_ROW.disconnect,

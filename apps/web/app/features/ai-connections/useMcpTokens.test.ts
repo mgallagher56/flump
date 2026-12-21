@@ -16,8 +16,22 @@ vi.mock("~/services/api-client", () => ({
   apiFetchAll: (...a: Array<unknown>) => apiFetch(...a),
 }));
 
-const { useMcpTokens, TOKENS_UNAVAILABLE, CREATE_FAILED, RATE_LIMITED, REVOKE_FAILED } =
-  await import("./useMcpTokens");
+const {
+  useMcpTokens,
+  TOKENS_UNAVAILABLE,
+  CREATE_FAILED,
+  RATE_LIMITED,
+  REVOKE_FAILED,
+  DATA_ACCESS_REQUIRED,
+  EXPORT_NEEDS_DATA,
+} = await import("./useMcpTokens");
+
+/** The server's refusal while nothing is shared with AI. */
+const nothingShared = () => {
+  const error = new BackendError("client", "/mcp-tokens", 409);
+  error.code = "ai_data_access_required";
+  return error;
+};
 
 const listCalls = () => apiFetch.mock.calls.filter(([, o]) => o?.method === undefined).length;
 
@@ -45,7 +59,7 @@ describe("useMcpTokens", () => {
     apiFetch.mockResolvedValueOnce([]).mockResolvedValueOnce({ id: "t2" });
     const { result } = renderHook(() => useMcpTokens());
     await act(async () => {
-      await result.current.create("Claude", true, 30, true);
+      await result.current.create("Claude", 30, true);
     });
     expect(apiFetch).toHaveBeenLastCalledWith("/mcp-tokens", {
       method: "POST",
@@ -58,16 +72,33 @@ describe("useMcpTokens", () => {
     apiFetch.mockResolvedValueOnce([]);
     const { result } = renderHook(() => useMcpTokens());
     apiFetch.mockRejectedValueOnce(new BackendError("not-found", "/mcp-tokens", 404));
-    await expect(result.current.create("a", true, 90, false)).rejects.toThrow(TOKENS_UNAVAILABLE);
+    await expect(result.current.create("a", 90, false)).rejects.toThrow(TOKENS_UNAVAILABLE);
     apiFetch.mockRejectedValueOnce(new BackendError("client", "/mcp-tokens", 429));
-    await expect(result.current.create("a", true, 90, false)).rejects.toThrow(RATE_LIMITED);
+    await expect(result.current.create("a", 90, false)).rejects.toThrow(RATE_LIMITED);
     // A 5xx leaves the outcome unknown, so the list is read again (covered below).
     apiFetch
       .mockRejectedValueOnce(new BackendError("server", "/mcp-tokens", 500))
       .mockResolvedValueOnce([]);
-    await expect(result.current.create("a", true, 90, false)).rejects.toThrow(CREATE_FAILED);
+    await expect(result.current.create("a", 90, false)).rejects.toThrow(CREATE_FAILED);
     apiFetch.mockRejectedValueOnce(new BackendError("server", "/mcp-tokens/x", 500));
     await expect(result.current.revoke("x")).rejects.toThrow(REVOKE_FAILED);
+  });
+
+  it("a create or export refused while nothing is shared says so, and reads nothing again", async () => {
+    apiFetch.mockResolvedValueOnce([]);
+    const { result } = renderHook(() => useMcpTokens());
+    await waitFor(() => expect(result.current.tokens).toEqual([]));
+    apiFetch.mockRejectedValueOnce(nothingShared());
+    await expect(result.current.create("a", 90, false)).rejects.toThrow(DATA_ACCESS_REQUIRED);
+    apiFetch.mockRejectedValueOnce(nothingShared());
+    await expect(result.current.contextPack(true)).rejects.toThrow(EXPORT_NEEDS_DATA);
+    // A 409 of another kind is not mistaken for it.
+    const other = new BackendError("client", "/mcp-tokens", 409);
+    other.code = "conflict";
+    apiFetch.mockRejectedValueOnce(other);
+    await expect(result.current.create("a", 90, false)).rejects.toThrow(CREATE_FAILED);
+    // The first load and the summary read (both GETs): a 4xx create never reads the list again.
+    expect(listCalls()).toBe(2);
   });
 
   it("a create refused for Flump Plus throws the Connect AI prompt and reads nothing again", async () => {
@@ -77,9 +108,7 @@ describe("useMcpTokens", () => {
     const refusal = new BackendError("forbidden", "/mcp-tokens", 403);
     refusal.code = "plus_required";
     apiFetch.mockRejectedValueOnce(refusal);
-    const thrown = await result.current
-      .create("a", true, 90, false)
-      .catch((error: unknown) => error);
+    const thrown = await result.current.create("a", 90, false).catch((error: unknown) => error);
     if (!(thrown instanceof PlusPromptError)) {
       throw new Error("expected the Plus prompt");
     }
@@ -94,7 +123,7 @@ describe("useMcpTokens", () => {
     const { result } = renderHook(() => useMcpTokens());
     const createFailure = new BackendError("client", "/mcp-tokens", 429);
     apiFetch.mockRejectedValueOnce(createFailure);
-    await expect(result.current.create("a", true, 90, false)).rejects.toMatchObject({
+    await expect(result.current.create("a", 90, false)).rejects.toMatchObject({
       cause: createFailure,
     });
     const revokeFailure = new BackendError("server", "/mcp-tokens/x", 500);
@@ -118,9 +147,7 @@ describe("useMcpTokens", () => {
       // The create fails for the browser, but the backend did mint the token.
       apiFetch.mockRejectedValueOnce(error).mockResolvedValueOnce([minted]);
       await act(async () => {
-        await expect(result.current.create("Claude", true, 90, false)).rejects.toThrow(
-          CREATE_FAILED,
-        );
+        await expect(result.current.create("Claude", 90, false)).rejects.toThrow(CREATE_FAILED);
       });
       await waitFor(() => expect(result.current.tokens).toEqual([{ ...minted, lastUsedAt: null }]));
       expect(apiFetch).toHaveBeenLastCalledWith("/mcp-tokens", {
@@ -142,7 +169,7 @@ describe("useMcpTokens", () => {
       await waitFor(() => expect(result.current.tokens).toEqual([]));
       apiFetch.mockRejectedValueOnce(error);
       await act(async () => {
-        await expect(result.current.create("Claude", true, 90, false)).rejects.toThrow();
+        await expect(result.current.create("Claude", 90, false)).rejects.toThrow();
       });
       expect(listCalls()).toBe(1);
     });
@@ -155,9 +182,7 @@ describe("useMcpTokens", () => {
         .mockRejectedValueOnce(new BackendError("unavailable", "/mcp-tokens"))
         .mockRejectedValueOnce(new BackendError("unavailable", "/mcp-tokens"));
       await act(async () => {
-        await expect(result.current.create("Claude", true, 90, false)).rejects.toThrow(
-          CREATE_FAILED,
-        );
+        await expect(result.current.create("Claude", 90, false)).rejects.toThrow(CREATE_FAILED);
       });
       await waitFor(() => expect(listCalls()).toBe(2));
       expect(result.current.tokens).toEqual([{ id: "t1", expiresAt: null, lastUsedAt: null }]);
@@ -181,10 +206,10 @@ describe("useMcpTokens", () => {
         .mockResolvedValueOnce({ id: "t-retry", name: "Claude" })
         .mockResolvedValueOnce([{ id: "t-retry" }, { id: "t-unseen" }]);
       await act(async () => {
-        await expect(result.current.create("Claude", true, 90, false)).rejects.toThrow();
+        await expect(result.current.create("Claude", 90, false)).rejects.toThrow();
       });
       await act(async () => {
-        await result.current.create("Claude", true, 90, false);
+        await result.current.create("Claude", 90, false);
       });
       expect(result.current.tokens?.map((t) => t.id)).toEqual(["t-retry"]);
 
@@ -203,7 +228,7 @@ describe("useMcpTokens", () => {
       const { create } = result.current;
       unmount();
       apiFetch.mockRejectedValueOnce(new BackendError("unavailable", "/mcp-tokens"));
-      await expect(create("Claude", true, 90, false)).rejects.toThrow(CREATE_FAILED);
+      await expect(create("Claude", 90, false)).rejects.toThrow(CREATE_FAILED);
       expect(listCalls()).toBe(1);
     });
   });
@@ -235,7 +260,7 @@ describe("useMcpTokens", () => {
       expiresAt: null,
       rawToken: `flump_pat_${"x".repeat(8)}`,
     });
-    await act(() => result.current.create("Laptop", true, 90, true));
+    await act(() => result.current.create("Laptop", 90, true));
     expect(result.current.tokens?.[0]).toMatchObject({ id: "t9", scopes: ["read", "write:stage"] });
     apiFetch.mockResolvedValueOnce(undefined);
     await act(() => result.current.revoke("t9"));

@@ -34,7 +34,8 @@ describe("McpTokenList", () => {
     expect(screen.getByText("Disconnected")).toBeOnTheScreen();
     expect(screen.getByText("1 request")).toBeOnTheScreen();
     expect(screen.getByText("Expired")).toBeOnTheScreen();
-    expect(screen.getByText("Names shown")).toBeOnTheScreen();
+    expect(screen.queryByText("Names shown")).toBeNull();
+    expect(screen.queryByText("Names hidden")).toBeNull();
 
     expect(screen.queryByTestId("revoke-token-00000000-0000-4000-8000-000000000719")).toBeNull();
     expect(screen.queryByTestId("revoke-token-00000000-0000-4000-8000-000000000720")).toBeNull();

@@ -25,6 +25,7 @@ import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
 import type { PlusPromptKind } from "~/features/plus/plusCopy";
 import { PlusPromptError } from "~/features/plus/plusPrompt";
 import { sectionCard, statusText, tabStack } from "~/features/settings/settings.styles";
+import { AI_DATA_ACCESS_ANCHOR } from "../AiDataAccessCard/AiDataAccessCard";
 import {
   actionRow,
   factList,
@@ -49,8 +50,30 @@ export const CREATE_FAILED = "The token could not be created. Try again in a mom
 export const REVOKE_FAILED = "The token could not be disconnected. Try again in a moment.";
 export const RATE_LIMITED = "Too many tokens created recently. Try again later.";
 export const EXPORT_FAILED = "The summary could not be loaded. Try again in a moment.";
+/**
+ * Nothing is shared with AI yet (owner, 20 Dec 2026): no token can be made until at least one
+ * data set is on. Shown in place of Create token, and for the server's 409
+ * `ai_data_access_required`.
+ */
+export const DATA_ACCESS_REQUIRED =
+  "Turn on at least one item in What AI can use before you create a token.";
+/** The same for the summary export, which also needs a shared data set. */
+export const EXPORT_NEEDS_DATA =
+  "Turn on at least one item in What AI can use before you export a summary.";
+/** The link from either line to the What AI can use section. */
+export const GO_TO_DATA_ACCESS = "Go to What AI can use";
+/** One fact about every connection: names follow the person's own setting. */
+const NAMES_FACT = "Names and details stay hidden unless you turn on Show names and details.";
+/** The summary switch, offered only while names and details are on; it can only hide more. */
+const SUMMARY_HIDE_LABEL = "Hide names and details in the summary";
 /** The only messages the card shows; anything else falls back to a fixed line. */
-const SAFE_MESSAGES = new Set([TOKENS_UNAVAILABLE, CREATE_FAILED, REVOKE_FAILED, RATE_LIMITED]);
+const SAFE_MESSAGES = new Set([
+  TOKENS_UNAVAILABLE,
+  CREATE_FAILED,
+  REVOKE_FAILED,
+  RATE_LIMITED,
+  DATA_ACCESS_REQUIRED,
+]);
 
 /** The opt-in write scope: proposes changes for the user to review and save, never saves. */
 export const STAGE_SCOPE = "write:stage";
@@ -104,7 +127,6 @@ export interface McpConnectionCardProps {
   /** `allowStaging` asks for the opt-in `write:stage` scope (off unless the user turns it on). */
   onGenerateToken?: (
     name: string,
-    anonymize: boolean,
     expiryDays: number,
     allowStaging: boolean,
   ) => Promise<CreatedTokenResult>;
@@ -114,6 +136,17 @@ export interface McpConnectionCardProps {
   guideUrl?: string;
   /** The address an AI assistant connects to, shown with a Copy button in the steps. */
   serverUrl?: string;
+  /**
+   * Whether at least one data set is shared with AI. False holds back Create token and the summary
+   * export with a line pointing at What AI can use; undefined (not known yet) leaves it to the
+   * server, which refuses with 409 `ai_data_access_required`.
+   */
+  sharesData?: boolean;
+  /**
+   * Whether names and details are shown to AI. Only then does the summary offer a switch, which
+   * starts on (hidden) and can only hide more.
+   */
+  showPersonalDetails?: boolean;
   className?: string;
 }
 
@@ -152,11 +185,16 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
   onFetchContextPack,
   guideUrl,
   serverUrl,
+  sharesData,
+  showPersonalDetails = false,
   className,
 }) => {
   const notify = useNotify();
   const [tokens, setTokens] = useState<Array<McpTokenItem>>(initialTokens);
-  const [anonymizeInstitutions, setAnonymizeInstitutions] = useState<boolean>(true);
+  const [hideInSummary, setHideInSummary] = useState<boolean>(true);
+  // Names stay hidden in the summary unless the person shows them to AI and also turns this off.
+  const anonymizeInstitutions = !showPersonalDetails || hideInSummary;
+  const needsData = sharesData === false;
   const [showGenerateForm, setShowGenerateForm] = useState<boolean>(false);
   const [tokenName, setTokenName] = useState<string>("Claude Desktop");
   const [expirySelection, setExpirySelection] = useState<string>("90");
@@ -205,8 +243,6 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
       }
       const result: CreatedTokenResult = await onGenerateToken(
         tokenName.trim(),
-        // The API rejects un-anonymised tokens until step-up exists (E20-N16).
-        true,
         expiryDays,
         allowStaging,
       );
@@ -291,8 +327,12 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
       } else {
         downloadFile(data.markdown, "text/markdown", "md");
       }
-    } catch {
-      setActionError(EXPORT_FAILED);
+    } catch (error) {
+      setActionError(
+        error instanceof Error && error.message === EXPORT_NEEDS_DATA
+          ? EXPORT_NEEDS_DATA
+          : EXPORT_FAILED,
+      );
     } finally {
       setExportingContextPack(false);
     }
@@ -322,16 +362,13 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
             <div className={tokenCell()}>
               <code className={tokenPrefix()}>{tok.tokenPrefix}</code>
             </div>
-            <div className={tokenCell()}>
-              <StatusBadge size="sm" variant="neutral">
-                {tok.anonymizeInstitutions ? "Names hidden" : "Names shown"}
-              </StatusBadge>
-              {tok.scopes.includes(STAGE_SCOPE) ? (
+            {tok.scopes.includes(STAGE_SCOPE) ? (
+              <div className={tokenCell()}>
                 <StatusBadge size="sm" variant="neutral">
                   Can propose changes
                 </StatusBadge>
-              ) : null}
-            </div>
+              </div>
+            ) : null}
             <div className={tokenCell({ part: "usage" })}>
               <span>
                 {tok.lastUsedAt
@@ -376,7 +413,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
         <Card grain="standard" className={sectionCard()}>
           <ul className={factList()} data-testid="ai-connection-facts" id="ai-connection-facts">
             <li>Flump calculates the figures it sends to the assistant.</li>
-            <li>Bank and provider names are always replaced with generic labels.</li>
+            <li>{NAMES_FACT}</li>
             <li>Flump has no feature to make payments.</li>
             <li>Each connection can make up to {REQUESTS_PER_MINUTE} requests a minute.</li>
           </ul>
@@ -420,6 +457,13 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
           {!onGenerateToken ? (
             <p className={statusText()} data-testid="token-creation-unavailable">
               Connection tokens are not available yet. You can still export a summary below.
+            </p>
+          ) : needsData ? (
+            <p className={statusText()} data-testid="token-needs-data" id="token-needs-data">
+              {DATA_ACCESS_REQUIRED}{" "}
+              <a className={setupLink()} href={`#${AI_DATA_ACCESS_ANCHOR}`}>
+                {GO_TO_DATA_ACCESS}
+              </a>
             </p>
           ) : !showGenerateForm ? (
             <div className={actionRow()}>
@@ -544,18 +588,29 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
         tone="neutral"
       >
         <Card grain="standard" className={sectionCard()}>
-          <Switch
-            checked={anonymizeInstitutions}
-            data-testid="mcp-anonymize-toggle"
-            id="mcp-anonymize-toggle"
-            label="Hide bank and provider names in the summary"
-            onChange={(e) => setAnonymizeInstitutions(e.target.checked)}
-          />
+          {needsData ? (
+            <p className={statusText()} data-testid="export-needs-data" id="export-needs-data">
+              {EXPORT_NEEDS_DATA}{" "}
+              <a className={setupLink()} href={`#${AI_DATA_ACCESS_ANCHOR}`}>
+                {GO_TO_DATA_ACCESS}
+              </a>
+            </p>
+          ) : null}
+
+          {showPersonalDetails ? (
+            <Switch
+              checked={hideInSummary}
+              data-testid="mcp-anonymize-toggle"
+              id="mcp-anonymize-toggle"
+              label={SUMMARY_HIDE_LABEL}
+              onChange={(e) => setHideInSummary(e.target.checked)}
+            />
+          ) : null}
 
           <div className={actionRow()}>
             <Button
               data-testid="copy-context-pack-btn"
-              disabled={exportingContextPack}
+              disabled={exportingContextPack || needsData}
               id="copy-context-pack-btn"
               size="sm"
               variant="secondary"
@@ -566,7 +621,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
             </Button>
             <Button
               data-testid="download-md-btn"
-              disabled={exportingContextPack}
+              disabled={exportingContextPack || needsData}
               id="download-md-btn"
               size="sm"
               variant="outline"
@@ -577,7 +632,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
             </Button>
             <Button
               data-testid="download-json-btn"
-              disabled={exportingContextPack}
+              disabled={exportingContextPack || needsData}
               id="download-json-btn"
               size="sm"
               variant="outline"

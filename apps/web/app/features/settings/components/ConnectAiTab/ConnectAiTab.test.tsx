@@ -9,7 +9,31 @@ const mcp = {
   revoke: vi.fn(),
   contextPack: vi.fn(),
 };
-const reads = { tokens: 0 };
+const reads = { tokens: 0, access: 0 };
+const dataAccess = {
+  access: null as null | {
+    dataSets: Array<string>;
+    showPersonalDetails: boolean;
+    version: number;
+    updatedAt: string | null;
+  },
+  status: "loading" as "loading" | "ready" | "failed",
+  reload: vi.fn(),
+  save: vi.fn(),
+};
+vi.mock("~/features/ai-connections/useAiDataAccess", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/features/ai-connections/useAiDataAccess")>()),
+  useAiDataAccess: () => {
+    reads.access += 1;
+    return dataAccess;
+  },
+}));
+const SHARING = {
+  dataSets: ["budget"],
+  showPersonalDetails: false,
+  version: 1,
+  updatedAt: "2026-12-20T10:00:00.000Z",
+};
 vi.mock("~/features/ai-connections/useMcpTokens", () => ({
   useMcpTokens: () => {
     reads.tokens += 1;
@@ -22,11 +46,15 @@ describe("<ConnectAiTab />", () => {
     vi.clearAllMocks();
     mcp.tokens = null;
     reads.tokens = 0;
+    reads.access = 0;
+    dataAccess.access = { ...SHARING };
+    dataAccess.status = "ready";
   });
 
-  it("holds the Connect AI sections, one h2 each", () => {
+  it("holds the Connect AI sections, one h2 each, What AI can use first", () => {
     render(<ConnectAiTab />);
-    expect(screen.getByRole("heading", { level: 2, name: "Connect AI (preview)" })).toBeDefined();
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings.slice(0, 2)).toEqual(["What AI can use", "Connect AI (preview)"]);
     expect(screen.getByTestId("offline-context-pack-card")).toBeDefined();
   });
 
@@ -36,7 +64,61 @@ describe("<ConnectAiTab />", () => {
     expect(screen.queryByTestId("token-creation-unavailable")).toBeNull();
     fireEvent.click(screen.getByTestId("generate-token-trigger"));
     fireEvent.click(screen.getByTestId("confirm-generate-token"));
-    expect(mcp.create).toHaveBeenCalledWith("Claude Desktop", true, 90, false);
+    expect(mcp.create).toHaveBeenCalledWith("Claude Desktop", 90, false);
+  });
+
+  it("holds back Create token until a data set is shared, pointing at What AI can use", () => {
+    mcp.tokens = [];
+    dataAccess.access = { ...SHARING, dataSets: [] };
+    render(<ConnectAiTab />);
+    expect(screen.queryByTestId("generate-token-trigger")).toBeNull();
+    const notice = screen.getByTestId("token-needs-data");
+    expect(notice.textContent).toContain(
+      "Turn on at least one item in What AI can use before you create a token.",
+    );
+    expect(notice.querySelector("a")?.getAttribute("href")).toBe("#ai-data-access");
+    expect(document.getElementById("ai-data-access")).not.toBeNull();
+  });
+
+  it("leaves Create token to the server while the choices are not known", () => {
+    mcp.tokens = [];
+    dataAccess.access = null;
+    dataAccess.status = "failed";
+    render(<ConnectAiTab />);
+    expect(screen.getByTestId("generate-token-trigger")).toBeDefined();
+    expect(screen.getByTestId("ai-data-access-load-error")).toBeDefined();
+  });
+
+  it("offers only the data sets whose area is open", () => {
+    render(
+      <RolloutFeaturesContext.Provider value={["connectAi", "budget", "workLog"]}>
+        <ConnectAiTab />
+      </RolloutFeaturesContext.Provider>,
+    );
+    expect(
+      screen
+        .getAllByRole("switch")
+        .filter((s) => s.id.startsWith("ai-data-set-"))
+        .map((s) => s.id),
+    ).toEqual([
+      "ai-data-set-accounts",
+      "ai-data-set-budget",
+      "ai-data-set-workLog",
+      "ai-data-set-profile",
+    ]);
+  });
+
+  it("offers the summary's names switch only while names and details are on", () => {
+    const { unmount } = render(<ConnectAiTab />);
+    expect(screen.queryByTestId("mcp-anonymize-toggle")).toBeNull();
+    unmount();
+    dataAccess.access = { ...SHARING, showPersonalDetails: true };
+    render(<ConnectAiTab />);
+    expect(
+      screen.getByRole<HTMLInputElement>("switch", {
+        name: "Hide names and details in the summary",
+      }).checked,
+    ).toBe(true);
   });
 
   it("links to Imports only once a token can stage", () => {
@@ -70,5 +152,6 @@ describe("<ConnectAiTab />", () => {
     ).toBeDefined();
     expect(screen.queryByTestId("generate-token-trigger")).toBeNull();
     expect(reads.tokens).toBe(0);
+    expect(reads.access).toBe(0);
   });
 });

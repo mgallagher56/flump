@@ -13,6 +13,42 @@ export const CREATE_FAILED = "The token could not be created. Try again in a mom
 export const REVOKE_FAILED = "The token could not be disconnected. Try again in a moment.";
 export const RATE_LIMITED = "Too many tokens created recently. Try again later.";
 export const EXPORT_FAILED = "The summary could not be loaded. Try again in a moment.";
+/** Nothing shared with AI yet: in place of Create token, and for the server's 409. */
+export const DATA_ACCESS_REQUIRED =
+  "Turn on at least one item in What AI can use before you create a token.";
+/** The same for the summary, which also needs a shared data set. */
+export const EXPORT_NEEDS_DATA =
+  "Turn on at least one item in What AI can use before you export a summary.";
+/** The link from either line up to What AI can use. */
+export const GO_TO_DATA_ACCESS = "Go to What AI can use";
+
+/**
+ * What AI can use (owner, 20 Dec 2026), web's `AI_DATA_ACCESS_COPY` in `AiDataAccessCard.tsx`.
+ * Each data set's name and line come from `@flump/api-contract` (AI_DATA_SET_NAME and
+ * AI_DATA_SET_DESCRIPTION), so they are the same on both by construction.
+ */
+export const AI_DATA_ACCESS = {
+  title: "What AI can use",
+  description: "Choose what an AI assistant can read. Nothing is shared until you turn it on.",
+  dataSetsLabel: "Data AI can read",
+  detailsLabel: "Show names and details",
+  detailsHint:
+    "Off by default. While it is off, AI sees generic labels in place of names and your own descriptions.",
+  save: "Save",
+  saved: "Saved",
+  saveFailed: "Your choices could not be saved. Try again in a moment.",
+  conflict: "These settings changed somewhere else. Reload to see them.",
+  reload: "Reload",
+  loading: "Loading what AI can use",
+  loadFailed: "We could not load what AI can use. Try again in a moment.",
+  tryAgain: "Try again",
+  dialogTitle: "Show names and details to AI?",
+  dialogShares:
+    "AI will see account and provider names, budget and record names, work descriptions, client names and what each savings goal is for.",
+  dialogNever: "AI never sees client email or postal addresses, your notes or your receipts.",
+  dialogConfirm: "Show names and details",
+  dialogCancel: "Keep them hidden",
+} as const;
 
 export const TOKEN_EXPIRY_DAYS = [7, 30, 90, 365] as const;
 
@@ -31,7 +67,7 @@ export const AI_CONNECTIONS = {
   description: "Create a token to let an AI assistant read the figures you have saved in Flump.",
   facts: [
     "Flump calculates the figures it sends to the assistant.",
-    "Bank and provider names are always replaced with generic labels.",
+    "Names and details stay hidden unless you turn on Show names and details.",
     "Flump has no feature to make payments.",
     "Each connection can make up to 60 requests a minute.",
   ] as const,
@@ -66,8 +102,6 @@ export const TOKEN_ROW = {
   active: "Active",
   disconnected: "Disconnected",
   expired: "Expired",
-  namesHidden: "Names hidden",
-  namesShown: "Names shown",
   canPrepareImports: "Can propose changes",
   notUsedYet: "Not used yet",
   disconnect: "Disconnect",
@@ -110,7 +144,8 @@ export const CONTEXT_PACK = {
   title: "Export a summary for an AI assistant",
   description:
     "Copy a summary of your figures to paste into any AI assistant, without connecting one.",
-  anonymizeLabel: "Hide bank and provider names in the summary",
+  /** Offered only while names and details are on; it can only hide more. */
+  anonymizeLabel: "Hide names and details in the summary",
   copySummary: "Copy summary",
   copied: "Copied",
   copiedToast: "Summary copied",

@@ -15,12 +15,30 @@ import type {
 
 import {
   CREATE_FAILED,
+  DATA_ACCESS_REQUIRED,
+  EXPORT_NEEDS_DATA,
   RATE_LIMITED,
   REVOKE_FAILED,
   TOKENS_UNAVAILABLE,
 } from "./components/McpConnectionCard/McpConnectionCard";
 
-export { CREATE_FAILED, RATE_LIMITED, REVOKE_FAILED, TOKENS_UNAVAILABLE };
+export {
+  CREATE_FAILED,
+  DATA_ACCESS_REQUIRED,
+  EXPORT_NEEDS_DATA,
+  RATE_LIMITED,
+  REVOKE_FAILED,
+  TOKENS_UNAVAILABLE,
+};
+
+/** The server's refusal while nothing is shared with AI (409 `ai_data_access_required`). */
+function isDataAccessRequired(error: unknown): boolean {
+  return (
+    error instanceof BackendError &&
+    error.status === 409 &&
+    error.code === "ai_data_access_required"
+  );
+}
 
 /** A short, honest message for a failed call; the backend's own text is never shown. */
 function messageFor(error: unknown, fallback: string): string {
@@ -30,6 +48,9 @@ function messageFor(error: unknown, fallback: string): string {
     }
     if (error.status === 429) {
       return RATE_LIMITED;
+    }
+    if (isDataAccessRequired(error)) {
+      return DATA_ACCESS_REQUIRED;
     }
   }
   return fallback;
@@ -55,12 +76,7 @@ const toItems = (list: McpTokenListResponse): Array<McpTokenItem> =>
 export interface McpTokensApi {
   /** Null while the first load is in flight. An empty list when none, or when loading failed. */
   tokens: Array<McpTokenItem> | null;
-  create: (
-    name: string,
-    anonymize: boolean,
-    expiryDays: number,
-    allowStaging: boolean,
-  ) => Promise<CreatedTokenResult>;
+  create: (name: string, expiryDays: number, allowStaging: boolean) => Promise<CreatedTokenResult>;
   revoke: (id: string) => Promise<void>;
   contextPack: (anonymize: boolean) => Promise<{ pack: unknown; markdown: string }>;
 }
@@ -119,12 +135,14 @@ export function useMcpTokens(): McpTokensApi {
   }, [load]);
 
   const create = useCallback<McpTokensApi["create"]>(
-    async (name, anonymize, expiryDays, allowStaging) => {
+    async (name, expiryDays, allowStaging) => {
       try {
         const created: CreatedTokenResult = await apiFetch("/mcp-tokens", {
           method: "POST",
           schema: CreateMcpTokenResponse,
-          body: { name, expiryDays, anonymizeInstitutions: anonymize, allowStaging },
+          // Names follow the person's AI data access setting; the server ignores this field. It
+          // stays true for an older backend, which refused anything else.
+          body: { name, expiryDays, anonymizeInstitutions: true, allowStaging },
         });
         changes.current++;
         // Keep the shared list current, so what depends on it (the Imports link once a token can
@@ -178,13 +196,18 @@ export function useMcpTokens(): McpTokensApi {
     }
   }, []);
 
-  const contextPack = useCallback<McpTokensApi["contextPack"]>(
-    (anonymize) =>
-      apiFetch(`/mcp-tokens/context-pack?anonymize=${anonymize ? "true" : "false"}`, {
+  const contextPack = useCallback<McpTokensApi["contextPack"]>(async (anonymize) => {
+    try {
+      return await apiFetch(`/mcp-tokens/context-pack?anonymize=${anonymize ? "true" : "false"}`, {
         schema: ContextPackResponse,
-      }),
-    [],
-  );
+      });
+    } catch (error) {
+      if (isDataAccessRequired(error)) {
+        throw new Error(EXPORT_NEEDS_DATA, { cause: error });
+      }
+      throw error;
+    }
+  }, []);
 
   return { tokens, create, revoke, contextPack };
 }

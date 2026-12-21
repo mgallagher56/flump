@@ -149,6 +149,14 @@ function memoryStore() {
 
 const onOpenImports = jest.fn();
 
+/** AI data access with one set shared and names hidden. */
+const SHARING = {
+  dataSets: ["budget"],
+  showPersonalDetails: false,
+  version: 1,
+  updatedAt: "2026-12-20T10:00:00.000Z",
+};
+
 function renderScreen(
   api: ReturnType<typeof fakeApi> | null,
   options: {
@@ -261,7 +269,7 @@ describe("ConnectAi", () => {
       screen.getByText("Flump calculates the figures it sends to the assistant."),
     ).toBeOnTheScreen();
     expect(
-      screen.getByText("Bank and provider names are always replaced with generic labels."),
+      screen.getByText("Names and details stay hidden unless you turn on Show names and details."),
     ).toBeOnTheScreen();
     expect(screen.getByText("Flump has no feature to make payments.")).toBeOnTheScreen();
     expect(
@@ -491,6 +499,8 @@ describe("ConnectAi", () => {
     let failExport = false;
     const api = fakeApi({
       "GET /mcp-tokens": () => [],
+      // Names and details are shown to AI, so the summary offers its switch.
+      "GET /ai-data-access": () => ({ ...SHARING, showPersonalDetails: true }),
       "GET /mcp-tokens/context-pack?anonymize=true": () => {
         if (failExport) {
           fail("server", 500);
@@ -513,22 +523,73 @@ describe("ConnectAi", () => {
     );
     expect(screen.getByText("Summary copied")).toBeOnTheScreen();
 
-    await user.press(
-      screen.getByRole("switch", { name: "Hide bank and provider names in the summary" }),
-    );
+    await user.press(screen.getByRole("switch", { name: "Hide names and details in the summary" }));
     await user.press(screen.getByTestId("copy-context-pack-btn"));
     await waitFor(() =>
       expect(clipboard.copy).toHaveBeenCalledWith("# Named summary", { sensitive: true }),
     );
 
     failExport = true;
-    await user.press(
-      screen.getByRole("switch", { name: "Hide bank and provider names in the summary" }),
-    );
+    await user.press(screen.getByRole("switch", { name: "Hide names and details in the summary" }));
     await user.press(screen.getByTestId("copy-context-pack-btn"));
     await waitFor(() =>
       expect(screen.getByTestId("mcp-token-error")).toHaveTextContent(
         "The summary could not be loaded. Try again in a moment.",
+      ),
+    );
+  });
+
+  it("puts What AI can use first, and holds back Create token and the summary until a set is shared", async () => {
+    const api = fakeApi({
+      "GET /mcp-tokens": () => [],
+      "GET /ai-data-access": () => ({ ...SHARING, dataSets: [], version: 0, updatedAt: null }),
+      "PUT /ai-data-access": () => SHARING,
+    });
+    const { ui } = renderScreen(api);
+    await render(ui);
+    await waitFor(() => expect(screen.getByTestId("token-needs-data")).toBeOnTheScreen());
+    expect(screen.getByRole("header", { name: "What AI can use" })).toBeOnTheScreen();
+    expect(screen.queryByTestId("generate-token-trigger")).toBeNull();
+    expect(
+      screen.getByText("Turn on at least one item in What AI can use before you create a token."),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId("go-to-data-access")).toBeOnTheScreen();
+    expect(
+      screen.getByText("Turn on at least one item in What AI can use before you export a summary."),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId("copy-context-pack-btn").props.accessibilityState?.disabled).toBe(
+      true,
+    );
+    // Names and details are off, so the summary offers no switch: it is always hidden.
+    expect(screen.queryByTestId("mcp-anonymize-toggle")).toBeNull();
+
+    const user = userEvent.setup();
+    await user.press(screen.getByRole("switch", { name: /^Budget/ }));
+    await user.press(screen.getByTestId("ai-data-access-save"));
+    await waitFor(() => expect(screen.getByTestId("generate-token-trigger")).toBeOnTheScreen());
+    expect(api.calls.find((c) => c.method === "PUT")).toEqual({
+      method: "PUT",
+      path: "/ai-data-access",
+      body: { dataSets: ["budget"], showPersonalDetails: false, version: 0 },
+    });
+    expect(screen.getByText("Saved")).toBeOnTheScreen();
+    expect(screen.queryByTestId("export-needs-data")).toBeNull();
+  });
+
+  it("shows the server's refusal when a create finds nothing shared", async () => {
+    const api = fakeApi({
+      "GET /mcp-tokens": () => [],
+      "POST /mcp-tokens": () => fail("client", 409, "ai_data_access_required"),
+    });
+    const { ui } = renderScreen(api);
+    await render(ui);
+    await waitFor(() => expect(screen.getByTestId("generate-token-trigger")).toBeOnTheScreen());
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("generate-token-trigger"));
+    await user.press(screen.getByTestId("confirm-generate-token"));
+    await waitFor(() =>
+      expect(screen.getByTestId("mcp-token-error")).toHaveTextContent(
+        "Turn on at least one item in What AI can use before you create a token.",
       ),
     );
   });

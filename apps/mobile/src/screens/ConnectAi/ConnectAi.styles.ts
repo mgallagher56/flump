@@ -17,6 +17,9 @@ export const createStyles = (theme: Theme) =>
     factText: {
       flex: 1,
     },
+    notice: {
+      gap: theme.spacing["2"],
+    },
     actionRow: {
       flexDirection: "row",
       flexWrap: "wrap",

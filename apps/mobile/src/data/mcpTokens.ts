@@ -29,7 +29,7 @@ export interface McpTokenItem extends Omit<McpTokenDto, "expiresAt" | "lastUsedA
   lastUsedAt: string | null;
 }
 
-export type McpTokenErrorKind = "unavailable" | "rateLimited" | "other";
+export type McpTokenErrorKind = "unavailable" | "rateLimited" | "dataAccessRequired" | "other";
 
 const toItem = (token: McpTokenDto): McpTokenItem => ({
   ...token,
@@ -69,7 +69,8 @@ export async function listMcpTokens(
 }
 
 /**
- * Mints a new expiring anonymised MCP token. Passes `idempotencyKey: false` so the plaintext
+ * Mints a new expiring MCP token. Names follow the person's AI data access setting; the server
+ * ignores `anonymizeInstitutions`, which stays true for an older backend. Passes `idempotencyKey: false` so the plaintext
  * `rawToken` is never stored for replay.
  */
 export async function createMcpToken(
@@ -130,6 +131,10 @@ export function mcpTokenErrorKind(error: unknown): McpTokenErrorKind {
     }
     if (error.status === 429) {
       return "rateLimited";
+    }
+    // Nothing is shared with AI yet (owner, 20 Dec 2026): no token or summary until a set is on.
+    if (error.status === 409 && error.code === "ai_data_access_required") {
+      return "dataAccessRequired";
     }
   }
   return "other";
