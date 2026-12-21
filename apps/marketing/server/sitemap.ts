@@ -1,7 +1,9 @@
 import { SITE_TAGLINE } from "@flump/copy/brand";
 import express from "express";
 import type { Router } from "express";
-import { STATIC_PATHS } from "../src/utils/toolSlugs";
+import { canonicalPath, STATIC_PATHS } from "../src/utils/toolSlugs";
+
+export { canonicalPath };
 
 type Env = Record<string, string | undefined>;
 
@@ -56,23 +58,6 @@ const escapeAttr = (s: string) =>
     .replaceAll('"', "&quot;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
-
-/**
- * The canonical path for a request URL, or undefined when it is not a real page. Query, hash,
- * duplicate and trailing slashes, case and percent-encoding are normalised. The result always comes
- * from the known route list.
- */
-export function canonicalPath(requestUrl: string): string | undefined {
-  let raw = requestUrl.split(/[?#]/)[0] || "/";
-  try {
-    raw = decodeURIComponent(raw);
-  } catch {
-    return undefined;
-  }
-  const lower = raw.toLowerCase().replaceAll(/\/{2,}/g, "/");
-  const path = lower.length > 1 ? lower.replace(/\/+$/, "") || "/" : lower;
-  return STATIC_PATHS.includes(path) ? path : undefined;
-}
 
 /**
  * `<link rel="canonical">` for a request URL. Returns "" when SITE_URL is not a valid https origin

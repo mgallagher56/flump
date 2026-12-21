@@ -67,7 +67,7 @@ export function redirectTarget(
  * 301 from an old address to its new page. The query string is not carried over: the target comes
  * from the table alone. GET and HEAD only; any other method falls through to the 404 page. Mounted
  * in `server.ts` after the security headers and `registerOps` (so each 301 still carries HSTS and
- * the other headers) and before analytics and SSR.
+ * the other headers) and before SSR.
  */
 export function redirectMiddleware(appUrl: string = resolveAppUrl()): RequestHandler {
   const table = redirectTable(appUrl);

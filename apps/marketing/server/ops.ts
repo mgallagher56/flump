@@ -1,7 +1,6 @@
 import { BUSINESS_DETAILS } from "@flump/business-details";
 import express from "express";
 import type { RequestHandler, Router } from "express";
-import { analyticsFlagWarning } from "./analytics";
 import { buildSecurityTxt, normaliseSecurityContact } from "./security";
 import { indexingFlagWarning, isIndexingAllowed, normaliseSiteUrl, sitemapRouter } from "./sitemap";
 
@@ -87,11 +86,6 @@ export function registerOps(app: express.Express, env: Env = process.env): void 
   if (warning) {
     // oxlint-disable-next-line eslint/no-console -- server log: start-up warning for a misset flag.
     console.warn(warning);
-  }
-  const analyticsWarning = analyticsFlagWarning(env);
-  if (analyticsWarning) {
-    // oxlint-disable-next-line eslint/no-console -- server log: start-up warning for a misset flag.
-    console.warn(analyticsWarning);
   }
   app.use(noindexMiddleware(env));
   app.use(opsRouter(env));

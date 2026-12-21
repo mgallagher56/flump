@@ -273,7 +273,6 @@ Slowest 20 files:
 | apps/marketing/server/ops.test.ts                                                      | 0.3 s |
 | apps/marketing/src/components/Footer/Footer.test.tsx                                   | 0.2 s |
 | apps/marketing/src/components/PayRiseTeaser/PayRiseTeaser.test.tsx                     | 0.2 s |
-| apps/marketing/server/analytics.test.ts                                                | 0.2 s |
 | apps/marketing/src/components/MonthlyPictureSection/MonthlyPictureSection.test.tsx     | 0.2 s |
 | apps/marketing/server/security-txt.test.ts                                             | 0.1 s |
 | apps/marketing/src/components/BaselineSnapshotPreview/BaselineSnapshotPreview.test.tsx | 0.1 s |

@@ -90,6 +90,12 @@ const htmlFilesIn = (dir: string): Array<string> =>
     .readdirSync(dir, { recursive: true, encoding: "utf8" })
     .filter((file) => file.endsWith(".html"));
 
+/** The CSP line of the `_headers` file. */
+const cspLine = (headers: string): string =>
+  /Content-Security-Policy: (.*)/i.exec(headers)?.[1] ?? "";
+
+const UMAMI_ID = "b59e9c65-ae32-47f1-8400-119fcf4861c4";
+
 /** The `sha256-` sources in the script-src of the `_headers` CSP. */
 const cspScriptHashes = (headers: string): Array<string> => {
   const csp = /Content-Security-Policy: (.*)/i.exec(headers)?.[1] ?? "";
@@ -186,6 +192,33 @@ describe("prerender", () => {
     // The app address script, the theme script and the brand book's script.
     expect(parsed.size).toBe(3);
     expect(new Set(cspScriptHashes(read(dist, "_headers")))).toEqual(parsed);
+  });
+
+  it("with counting visits configured, adds the Umami tag to every page and its origin to the CSP", async () => {
+    const umami = "https://stats.flump.test";
+    const id = UMAMI_ID;
+    const dist = await build({ UMAMI_URL: umami, UMAMI_SITE_ID: id });
+    for (const page of [...STATIC_PATHS.map(pageOutputFile), NOT_FOUND_FILE]) {
+      expect(read(dist, page), page).toContain(
+        `<script defer src="${umami}/script.js" data-website-id="${id}"`,
+      );
+    }
+    const csp = cspLine(read(dist, "_headers"));
+    expect(csp).toContain(`script-src 'self' ${umami} 'sha256-`);
+    expect(csp).toContain(`connect-src 'self' ${umami};`);
+    // The tag is external: the inline script hashes are the same as with counting off.
+    const off = await build({});
+    expect(cspScriptHashes(read(dist, "_headers"))).toEqual(cspScriptHashes(read(off, "_headers")));
+  });
+
+  it.each([
+    ["no site id", { UMAMI_URL: "https://stats.flump.test" }],
+    ["an http URL", { UMAMI_URL: "http://stats.flump.test", UMAMI_SITE_ID: UMAMI_ID }],
+    ["a bad id", { UMAMI_URL: "https://stats.flump.test", UMAMI_SITE_ID: "site" }],
+  ])("with %s, writes no Umami tag and leaves the CSP alone", async (_name, env) => {
+    const dist = await build(env);
+    expect(read(dist, pageOutputFile("/"))).not.toContain("script.js");
+    expect(read(dist, "_headers")).not.toContain("stats.flump.test");
   });
 
   it("lists a script whose attributes only look like a src, as the browser runs it", async () => {

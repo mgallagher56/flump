@@ -4,7 +4,6 @@ import { assertLaunchReady, BUSINESS_DETAILS } from "@flump/business-details";
 import type { BusinessDetails } from "@flump/business-details";
 import { pageForPath, pageSource } from "../src/pageSet";
 import { STATIC_PATHS } from "../src/utils/toolSlugs";
-import { analyticsFlagWarning, isAnalyticsEnabled } from "./analytics";
 import { BRAND_BOOK_FILE } from "./brandBook";
 import { HEALTH_BODY, robotsTxt, securityTxtBody } from "./ops";
 import { fontPreloadLinks, pagePreloadLinks } from "./pageChunks";
@@ -22,6 +21,7 @@ import {
   STATIC_DIR,
   uniqueHashes,
 } from "./staticSite";
+import { marketingUmamiConfig, umamiScriptTag } from "./umami";
 
 type Env = Record<string, string | undefined>;
 
@@ -51,7 +51,8 @@ const hasRender = (entry: unknown): entry is { render: (url: string) => RenderOu
  * server runs per request (renderPage.ts), the CSP lists the hash of each inline script in place of
  * the server's per-request nonce, and the server's headers, redirects, robots.txt, sitemap and
  * security.txt are written as files. Variables are read at build time: a change to SITE_URL,
- * ALLOW_INDEXING, FLUMP_LAUNCH, VITE_APP_URL or SECURITY_CONTACT needs a new build.
+ * ALLOW_INDEXING, FLUMP_LAUNCH, VITE_APP_URL, SECURITY_CONTACT, UMAMI_URL or UMAMI_SITE_ID needs a
+ * new build.
  */
 export async function prerender(
   env: Env = process.env,
@@ -60,18 +61,14 @@ export async function prerender(
 ): Promise<void> {
   // A public launch build must not ship placeholder business details, as the server refuses to boot.
   assertLaunchReady(env, details);
-  for (const warning of [indexingFlagWarning(env), analyticsFlagWarning(env)]) {
-    if (warning) {
-      // oxlint-disable-next-line eslint/no-console -- build log: the warning the server prints at boot.
-      console.warn(warning);
-    }
+  const indexingWarning = indexingFlagWarning(env);
+  if (indexingWarning) {
+    // oxlint-disable-next-line eslint/no-console -- build log: the warning the server prints at boot.
+    console.warn(indexingWarning);
   }
-  if (isAnalyticsEnabled(env)) {
-    // oxlint-disable-next-line eslint/no-console -- build log: the static site cannot count views.
-    console.warn(
-      "[static] Page counts need the server (server/analytics.ts): the static site does not count page views.",
-    );
-  }
+  // Counting visits (server/umami.ts): off unless UMAMI_URL and UMAMI_SITE_ID are both valid.
+  const umami = marketingUmamiConfig(env);
+  const umamiScript = umamiScriptTag(umami);
 
   // The static site is always the production site: resolve the app address as the server does in
   // production, and let the SSR bundle read it (src/utils/url.ts getAppUrl).
@@ -119,6 +116,7 @@ export async function prerender(
       fontPreload,
       pagePreload: pagePreloadLinks(manifest, pageSource(pageForPath(url))),
       nonceAttr: "",
+      umamiScript,
     });
     const target = path.join(out, file);
     fs.mkdirSync(path.dirname(target), { recursive: true });
@@ -156,7 +154,7 @@ export async function prerender(
 
   // Every inline script in the written documents, found with an HTML parser (inlineScriptHashes).
   const scriptHashes = uniqueHashes(documents);
-  const csp = buildCsp({ isProd: true, scriptHashes });
+  const csp = buildCsp({ isProd: true, scriptHashes, umamiOrigin: umami?.origin });
   fs.writeFileSync(
     path.join(out, "_headers"),
     headersFile({ csp, indexingAllowed: isIndexingAllowed(env) }),
@@ -168,7 +166,7 @@ export async function prerender(
 
   // oxlint-disable-next-line eslint/no-console -- build log: what the static build wrote.
   console.log(
-    `Static site: ${STATIC_PATHS.length} pages, the not-found page and the brand book in ${path.relative(process.cwd(), out)}, ${scriptHashes.length} inline script hashes in the CSP.`,
+    `Static site: ${STATIC_PATHS.length} pages, the not-found page and the brand book in ${path.relative(process.cwd(), out)}, ${scriptHashes.length} inline script hashes in the CSP, counting visits ${umami ? "on" : "off"}.`,
   );
 }
 

@@ -8,7 +8,6 @@ import rateLimit from "express-rate-limit";
 // Type only: vite is a devDependency, loaded lazily in development so the production image
 // (a production-only install) never needs it.
 import type { ViteDevServer } from "vite";
-import { analyticsMiddleware } from "./server/analytics";
 import { brandBookRouter } from "./server/brandBook";
 import { applyServerHardening } from "./server/hardening";
 import { registerOps } from "./server/ops";
@@ -25,6 +24,7 @@ import {
   securityHeaders,
   setStaticCacheHeaders,
 } from "./server/security";
+import { marketingUmamiConfig, umamiScriptTag } from "./server/umami";
 import { pageForPath, pageSource } from "./src/pageSet";
 
 const __dirname = import.meta.dirname;
@@ -42,6 +42,9 @@ async function createServer() {
   // Resolved once at boot. SSR reads it through getAppUrl() (process.env.VITE_APP_URL).
   const resolvedAppUrl = resolveAppUrl();
   process.env.VITE_APP_URL = resolvedAppUrl;
+  // Counting visits (server/umami.ts): off unless UMAMI_URL and UMAMI_SITE_ID are both valid.
+  const umami = marketingUmamiConfig(process.env);
+  const umamiScript = umamiScriptTag(umami);
 
   // Security Headers Middleware
   app.use((_req, res, next) => {
@@ -50,7 +53,9 @@ async function createServer() {
       nonce = crypto.randomBytes(16).toString("base64");
       res.locals.nonce = nonce;
     }
-    for (const [name, value] of Object.entries(securityHeaders(buildCsp({ isProd, nonce })))) {
+    for (const [name, value] of Object.entries(
+      securityHeaders(buildCsp({ isProd, nonce, umamiOrigin: umami?.origin })),
+    )) {
       res.setHeader(name, value);
     }
 
@@ -67,8 +72,8 @@ async function createServer() {
   registerOps(app);
 
   // 301s from old addresses (E42: /mcp to the AI connection page). After the security headers so
-  // each redirect carries them, before vite, analytics and SSR so an old address is never rendered
-  // or counted. Development and production alike.
+  // each redirect carries them, before vite and SSR so an old address is never rendered.
+  // Development and production alike.
   app.use(redirectMiddleware());
 
   // Each page is its own chunk (src/lazyPages.tsx). In production the server preloads the requested
@@ -117,10 +122,6 @@ async function createServer() {
     );
   }
 
-  // Cookieless page counts (E24-T9): off unless ANALYTICS_MODE=log and ANALYTICS_NOTICE_URL are
-  // set. After sirv so assets never reach it, before the SSR catch-all.
-  app.use(analyticsMiddleware());
-
   // Health, ops and static assets are handled above, so only SSR renders are limited.
   app.use(rateLimit(pageRateLimit()));
 
@@ -151,6 +152,7 @@ async function createServer() {
         fontPreload,
         pagePreload: isProd ? pagePreloadLinks(manifest, pageSource(pageForPath(req.path))) : "",
         nonceAttr: res.locals.nonce ? ` nonce="${res.locals.nonce}"` : "",
+        umamiScript,
       });
 
       res

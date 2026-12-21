@@ -19,8 +19,9 @@
         "VITE_APP_URL",
         "APP_URL",
         "SECURITY_CONTACT",
-        "ANALYTICS_MODE",
-        "ANALYTICS_NOTICE_URL",
+        // Counting visits with Flump's own Umami (server/umami.ts): off unless both are valid.
+        "UMAMI_URL",
+        "UMAMI_SITE_ID",
         // The open areas list is read from this backend at build (server/openAreas.ts).
         "FLUMP_API_URL"
       ],
