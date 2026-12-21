@@ -382,7 +382,9 @@
         "packages/finance-engine/**",
         "packages/format/**",
         "packages/icons/**",
-        "packages/tokens/**"
+        "packages/tokens/**",
+        "packages/ui/src/learn/**",
+        "packages/ui/src/primitives/Illustration/Illustration.documents.ts"
       ],
       "rules": {
         "eslint/no-restricted-properties": [

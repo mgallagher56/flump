@@ -170,6 +170,10 @@ const NO_TAB_BAR: ReadonlyArray<{ match: RegExp; reason: string }> = [
     reason: "Send feedback (/feedback) is a Stack screen over the tabs",
   },
   {
+    match: /^subflows\/close-section-intro\.yaml id:section-intro-close$/,
+    reason: "a section's first-visit intro is a native Modal window above the tab bar",
+  },
+  {
     match: /^flows\/onboarding\.yaml /,
     reason: "setup (onboarding) is a Stack screen opened from Not set up, before any tab bar",
   },

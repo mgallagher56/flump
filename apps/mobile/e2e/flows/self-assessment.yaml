@@ -1,12 +1,12 @@
 # E12 S13: Self Assessment for a self-employed person in England with it switched off and two
 # records (£1,500 and £500 a month), read from two pages of GET /tax-records. Opened by its link,
-# it shows web's one button; turning it on saves the profile and shows its first-visit intro (closed here, which saves it as
-# seen), then the hero marked
-# "Unverified estimate" and the strip. "Add income or expense" adds a self-employed record (one
-# tax write); the source page opens from "Income sources" with the new record listed; the record
-# opens, and Delete asks first, then deletes it (a second tax write). Checked by test id. Jest
-# covers the figures, the loading, empty, error, terms, out of step and offline states
-# (SelfAssessment.test.tsx, SelfAssessmentSource.test.tsx).
+# it shows web's one button; turning it on saves the profile and shows its first-visit intro
+# (closed here, which saves it as seen), then the hero marked "Unverified estimate" and the strip.
+# "Add income or expense" adds a self-employed record (one tax write); the source page opens from
+# "Income sources" with the new record listed; the record opens, and Delete asks first, then
+# deletes it (a second tax write). Checked by test id. Jest covers the figures, the loading,
+# empty, error, terms, out of step and offline states (SelfAssessment.test.tsx,
+# SelfAssessmentSource.test.tsx).
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
 appId: app.flump.mobile
 ---
@@ -25,7 +25,17 @@ appId: app.flump.mobile
 - takeScreenshot: self-assessment-off-${THEME}
 - tapOn:
     id: "self-assessment-turn-on"
-# Switched on, the page is new to the person: its first-visit intro shows over it.
+# Switched on, the page is new to the person: its first-visit intro shows over it. The switch is
+# one save, counted before the intro's own.
+- extendedWaitUntil:
+    visible:
+      id: "section-intro-tax"
+    timeout: 30000
+- runScript:
+    file: ../scripts/assert-account-data.js
+    env:
+      PROFILE_WRITES: "1"
+      TAX_WRITES: "0"
 - runFlow:
     file: ../subflows/close-section-intro.yaml
     env:

@@ -26,7 +26,7 @@ appId: app.flump.mobile
     visible:
       id: "ai-data-set-budget"
     timeout: 15000
-# The connection's facts sit below What AI can use and Connected apps (20 December 2026).
+# The connection's facts sit below What AI can use and Connected apps (December 2026).
 - scrollUntilVisible:
     element: "Flump calculates the figures it sends to the assistant."
     direction: DOWN

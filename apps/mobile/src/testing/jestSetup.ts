@@ -15,7 +15,7 @@ if (typeof globalThis.crypto?.randomUUID === "function") {
   Object.defineProperty(globalThis.crypto, "randomUUID", { value: undefined, configurable: true });
 }
 
-// Nor the built-ins below, which Node has and the app's Hermes does not (read from the running app,
+// Nor the array built-ins below, which Node has and the app's Hermes does not (read from the running app,
 // React Native 0.88, 21 December 2026): a page that called `toSorted` passed here and crashed on
 // the phone. Lint refuses the first two in the app and the packages it uses (.oxlintrc.json).
 Reflect.deleteProperty(Array.prototype, "toSorted");
