@@ -19,6 +19,7 @@ import {
   SUBTLE_HOVER_PAIRS,
   pairContrast as sharedPairContrast,
   TEXTS,
+  HERO_INFO_TINT_PAIRS,
   TREND_MARK_PAIRS,
   toRgb,
   WASH_PAIRS,
@@ -427,6 +428,20 @@ describe("Home trend marks on the hero (app redesign W2)", () => {
     expect(pairContrast(heroMarkAt("text.onHero", 1), "light")).toBe(
       pairContrast({ ...heroMarkAt("text.onHero", 1), alpha: undefined }, "light"),
     );
+  });
+
+  it("keeps the hero info button's glyph at 3:1 on its tint at rest and on hover (owner answer 5)", () => {
+    const ratios = HERO_INFO_TINT_PAIRS.flatMap((pair) =>
+      pair.themes.map((theme) => [theme, Number(pairContrast(pair, theme).toFixed(2))]),
+    );
+    // Working in contrast.ts (HERO_INFO_TINT_PAIRS): rest 9.69 light and 5.61 dark, hover (40%)
+    // 10.40 light and 3.81 dark.
+    expect(ratios).toEqual([
+      ["light", 9.69],
+      ["dark", 5.61],
+      ["light", 10.4],
+      ["dark", 3.81],
+    ]);
   });
 
   it("covers the plain hero, the grained hero and its worst corner in both themes", () => {

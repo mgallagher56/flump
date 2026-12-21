@@ -483,6 +483,27 @@ export const TREND_MARK_PAIRS: Array<Pair> = TREND_MARK_GROUNDS.map(
   }),
 );
 
+/**
+ * The hero card's info button (owner answer 5, 21 Dec 2026): the glyph in `text.onHero` on a soft
+ * see-through tint, `text.onContrast` (#f8fcfa in both themes) at 28% over the hero, 40% on hover.
+ * Non-text, so 3:1 (SC 1.4.11). Working (sRGB blend, then WCAG luminance):
+ * - Light, rest: hero #6fd0ba (111,208,186) with 28% of (248,252,250) is (149.4,220.3,203.9),
+ *   L 0.6212; the glyph #0f2a2a, L 0.0193; (0.6212+0.05)/(0.0193+0.05) = 9.69:1.
+ * - Dark, rest: hero #1d2128 (29,33,40) with 28% of (248,252,250) is (90.3,94.3,98.8), L 0.1115;
+ *   the glyph #f1eee8, L 0.8568; (0.8568+0.05)/(0.1115+0.05) = 5.61:1.
+ * - Dark, hover at 40%: (116.6,120.6,124.0), L 0.1879; (0.8568+0.05)/(0.1879+0.05) = 3.81:1.
+ *   Light, hover: 10.40:1.
+ */
+export const HERO_INFO_TINT_PAIRS: Array<Pair> = [0.28, 0.4].map((alpha): Pair => ({
+  fg: "text.onHero",
+  bg: "surface.hero",
+  veil: { path: "text.onContrast", alpha },
+  under: ["surface.hero"],
+  themes: BOTH,
+  min: 3,
+  role: "graphic",
+}));
+
 export const PASSING_PAIRS: Array<Pair> = [
   ...GRAIN_PAIRS,
   ...MINT_CARD_PAIRS,
@@ -724,6 +745,7 @@ export const PASSING_PAIRS: Array<Pair> = [
       : [],
   ),
   ...TREND_MARK_PAIRS,
+  ...HERO_INFO_TINT_PAIRS,
   ...WASH_PAIRS,
 ];
 

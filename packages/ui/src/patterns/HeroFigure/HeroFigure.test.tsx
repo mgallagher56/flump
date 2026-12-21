@@ -14,7 +14,9 @@ describe("HeroFigure", () => {
     expect(group.className).toContain("text.onHero");
     expect(group.className).toContain("border.hero");
     expect(group.innerHTML).toContain("text.heroFigure");
-    expect(group.innerHTML).not.toContain("text.onContrast");
+    // No hero ink, fill or edge in the old deep-teal hero's text.onContrast. The info button's
+    // see-through tint mixes it at 28% (owner answer 5), which is not a colour utility.
+    expect(group.innerHTML).not.toContain("c_text.onContrast");
     expect(container.textContent).toContain("£241,000");
     expect(container.querySelector('[data-decorative="true"]')).toBeNull();
     expect(container.querySelectorAll('[data-tone="hero"]')).toHaveLength(1);
@@ -265,6 +267,43 @@ describe("HeroFigure with an aside", () => {
     expect(buttons[1]?.getAttribute("aria-haspopup")).not.toBeNull();
     expect(heroFigure.raw().corner?.marginInlineStart).toBe("auto");
     expect(screen.getByTestId("aside").closest("[data-hero-corner]")).toBeNull();
+  });
+
+  it("sets the info button's glyph on a soft see-through tint, not the stamp disc (owner answer 5)", () => {
+    render(
+      <HeroFigure
+        aside={aside}
+        cornerActions={<button type="button">Edit</button>}
+        explain="How it is worked out."
+        label="Net worth"
+        value={1000}
+      />,
+    );
+    const group = screen.getByRole("group", { name: "Net worth" });
+    const info = group.querySelector("[data-hero-info]");
+    // The info button alone is in the tinted box; the card's other corner controls are not.
+    expect(info?.querySelectorAll("button")).toHaveLength(1);
+    expect(info?.querySelector("button")?.getAttribute("aria-haspopup")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Edit" }).closest("[data-hero-info]")).toBeNull();
+
+    const TINT = "& [data-hero-info] button > svg";
+    const HOVER = "& [data-hero-info] button:is(:hover, [data-hover]) > svg";
+    // Off-white at 28% (40% on hover), an edge of the icon ink at 25%, and no stamp shadow.
+    expect(heroFigure.raw({ tone: "hero" }).labelRow).toMatchObject({
+      [TINT]: {
+        background: "color-mix(in srgb, token(colors.text.onContrast) 28%, transparent)",
+        borderColor: "color-mix(in srgb, token(colors.text.onHero) 25%, transparent)",
+        borderWidth: "1px",
+        borderStyle: "solid",
+        borderRadius: "full",
+        boxShadow: "none",
+      },
+      [HOVER]: {
+        background: "color-mix(in srgb, token(colors.text.onContrast) 40%, transparent)",
+      },
+    });
+    // The plain (unknown) card keeps the ordinary trigger: no tint there.
+    expect(heroFigure.raw({ tone: "plain" }).labelRow).not.toHaveProperty([TINT]);
   });
 
   it("drops the aside when the value is unknown", () => {

@@ -31,6 +31,7 @@ export const heroFigure = sva({
     "aside",
     "labelRow",
     "corner",
+    "info",
     "cardLink",
     "label",
     "estimate",
@@ -117,6 +118,8 @@ export const heroFigure = sva({
       position: "relative",
       zIndex: 1,
     },
+    // The info button's own box in the corner, so the hero's tint finds it and no other control.
+    info: { display: "inline-flex", alignItems: "center" },
     label: {
       textStyle: "label.md",
       margin: "0",
@@ -219,6 +222,26 @@ export const heroFigure = sva({
         // and attribute outrank the trigger's doubled class (open state keeps its own colours).
         labelRow: {
           "& button[aria-haspopup]:not([data-state='open'])": { color: "text.onHero" },
+          // The info button's glyph on a soft see-through tint, not the stamp's paper disc (owner
+          // answer 5, 21 Dec 2026): the off-white at 28% over the hero, edged with the icon ink at
+          // 25%, no shadow, in both themes. The glyph (text.onHero) on the tint is 9.7:1 in light
+          // and 5.6:1 in dark; on the 40% hover tint 10.4:1 and 3.8:1 (non-text needs 3:1). The
+          // tint sits on the glyph, not the button, whose 44px touch box reaches over the label.
+          "& [data-hero-info] button > svg": {
+            boxSizing: "content-box",
+            padding: "3px",
+            margin: "-4px",
+            borderRadius: "full",
+            borderWidth: "1px",
+            borderStyle: "solid",
+            borderColor: "color-mix(in srgb, token(colors.text.onHero) 25%, transparent)",
+            background: "color-mix(in srgb, token(colors.text.onContrast) 28%, transparent)",
+            boxShadow: "none",
+            _highContrast: { background: "none", borderColor: "ButtonText" },
+          },
+          "& [data-hero-info] button:is(:hover, [data-hover]) > svg": {
+            background: "color-mix(in srgb, token(colors.text.onContrast) 40%, transparent)",
+          },
         },
         value: { color: "text.heroFigure" },
         delta: { color: "text.onHero" },

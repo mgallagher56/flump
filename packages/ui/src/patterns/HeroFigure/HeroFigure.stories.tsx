@@ -193,7 +193,19 @@ export const WithExplain: Story = {
   globals: { theme: "light" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: /^About / }));
+    const trigger = canvas.getByRole("button", { name: /^About / });
+    // Owner answer 5: the glyph on a soft see-through tint with no stamp shadow, a visible ring
+    // on keyboard focus.
+    const glyph = trigger.querySelector("svg");
+    if (!glyph) {
+      throw new Error("Info glyph missing");
+    }
+    await expect(getComputedStyle(glyph).boxShadow).toBe("none");
+    await expect(getComputedStyle(glyph).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    await userEvent.tab();
+    await expect(trigger).toHaveFocus();
+    await expect(getComputedStyle(trigger).outlineStyle).not.toBe("none");
+    await userEvent.click(trigger);
     // The popover fades in, so wait for it rather than checking at once.
     await waitFor(() =>
       expect(
