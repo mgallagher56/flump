@@ -1872,7 +1872,7 @@
     "apps/e2e/a11y/checks.ts": 2,
     "apps/e2e/interaction/counter.ts": 1,
     "apps/e2e/support/personas.ts": 1,
-    "apps/e2e/sweep/metrics.ts": 3,
+    "apps/e2e/sweep/metrics.ts": 2,
     "apps/e2e/sweep/phone.spec.ts": 1,
     "apps/e2e/sweep/phoneChecks.ts": 9,
     "apps/e2e/tests/marketing-fonts.spec.ts": 1,
