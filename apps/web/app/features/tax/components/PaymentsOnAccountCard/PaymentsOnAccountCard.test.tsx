@@ -37,7 +37,7 @@ describe("PaymentsOnAccountCard", () => {
     // Not an opt-out: the note says when HMRC asks for payments on account (A8 review).
     expect(
       screen.getByText(
-        "HMRC asks for payments on account when the bill is £1,000 or more and less than 80% of your tax for the year was taken at source.",
+        "HMRC asks for payments on account when the bill is £1,000 or more and 80% or less of your tax for the year was taken at source.",
       ),
     ).not.toBeNull();
     expect(container.textContent).not.toContain("so this estimate expects them");
