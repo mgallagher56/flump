@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { PensionAccountsList } from "./PensionAccountsList";
 
 const accounts = [
@@ -44,7 +44,8 @@ export const Default: Story = {
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete pot" }));
     const confirm = await within(document.body).findByRole("alertdialog");
     await userEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
-    await expect(within(document.body).queryByRole("alertdialog")).toBeNull();
+    // The confirm plays its closing movement before it leaves the page.
+    await waitFor(() => expect(within(document.body).queryByRole("alertdialog")).toBeNull());
   },
 };
 
