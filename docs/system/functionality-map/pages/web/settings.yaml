@@ -65,6 +65,9 @@ sections:
     facts_read:
       - legal-notice-sent
 
+  - id: ai-data-access
+    component: apps/web/app/features/ai-connections/components/AiDataAccessCard/AiDataAccessCard.tsx
+
   - id: ai-connections
     component: apps/web/app/features/ai-connections/components/McpConnectionCard/McpConnectionCard.tsx
 

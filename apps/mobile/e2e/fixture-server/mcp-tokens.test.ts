@@ -7,9 +7,11 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import {
+  AiDataAccessResponse,
   ContextPackResponse,
   CreateMcpTokenResponse,
   ErrorResponse,
+  etagFor,
   McpTokenListResponse,
   RevokeMcpTokenResponse,
 } from "@flump/api-contract";
@@ -79,6 +81,38 @@ describe("fixture server MCP token routes", () => {
     const empty = await api("/mcp-tokens");
     expect(empty.status).toBe(200);
     expect(McpTokenListResponse.parse(await empty.json())).toEqual([]);
+
+    // Nothing is shared with AI yet: no token and no summary (owner, 20 Dec 2026).
+    const refused = await api("/mcp-tokens", {
+      method: "POST",
+      body: JSON.stringify({ name: "Claude Desktop", expiryDays: 90 }),
+    });
+    expect(refused.status).toBe(409);
+    expect(ErrorResponse.parse(await refused.json()).code).toBe("ai_data_access_required");
+    expect((await api("/mcp-tokens/context-pack?anonymize=true")).status).toBe(409);
+
+    const read = AiDataAccessResponse.parse(await (await api("/ai-data-access")).json());
+    expect(read).toEqual({ dataSets: [], showPersonalDetails: false, version: 0, updatedAt: null });
+    const shared = await api("/ai-data-access", {
+      method: "PUT",
+      body: JSON.stringify({ dataSets: ["budget"], showPersonalDetails: false, version: 0 }),
+    });
+    expect(shared.status).toBe(200);
+    const saved = AiDataAccessResponse.parse(await shared.json());
+    expect(saved.version).toBe(1);
+    expect(shared.headers.get("etag")).toBe(etagFor(saved.updatedAt ?? ""));
+    // A save against the old version, or an old If-Match, is refused.
+    const staleBody = await api("/ai-data-access", {
+      method: "PUT",
+      body: JSON.stringify({ dataSets: [], showPersonalDetails: false, version: 0 }),
+    });
+    expect(staleBody.status).toBe(409);
+    const staleMatch = await api("/ai-data-access", {
+      method: "PUT",
+      headers: { "if-match": etagFor("2026-01-01T00:00:00.000Z") },
+      body: JSON.stringify({ dataSets: [], showPersonalDetails: false, version: 1 }),
+    });
+    expect(staleMatch.status).toBe(412);
 
     const bad = await api("/mcp-tokens", {
       method: "POST",

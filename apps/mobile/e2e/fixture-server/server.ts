@@ -49,6 +49,13 @@
  *   GET  /v1/retirement-plan                 bearer; the household's saved plan (owner, renter and
  *                                           pension-only), the default plan otherwise, the
  *                                           person's id in it as the backend sends it (S21)
+ *   GET  /v1/ai-data-access                  bearer; what AI may read: nothing shared and names hidden
+ *                                           until a PUT (owner, 20 Dec 2026), as the backend
+ *   PUT  /v1/ai-data-access                  bearer; the strict UpdateAiDataAccessRequest body, its
+ *                                           version (409 conflict when stale) and If-Match when
+ *                                           sent (412); kept until the next reset. While nothing
+ *                                           is shared, POST /v1/mcp-tokens and the context pack
+ *                                           answer 409 ai_data_access_required
  *   PUT  /v1/retirement-plan                 bearer; the strict UpsertRetirementPlanRequest body and,
  *                                           when sent, If-Match against the plan's version (412
  *                                           precondition_failed); kept until the next reset, counted
@@ -135,6 +142,7 @@ import {
   CreateFeedbackRequest,
   CreateMcpTokenRequest,
   CreateMortgageWithPropertyRequest,
+  UpdateAiDataAccessRequest,
   etagFor,
   IdempotencyKey,
   SnapshotMonth,
@@ -146,6 +154,7 @@ import {
   WRITE_STAGE_SCOPE,
 } from "@flump/api-contract";
 import type {
+  AiDataAccessResponse,
   BudgetEntryListResponse,
   McpTokenDto,
   RetirementPlanDto,
@@ -658,6 +667,14 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
   let retirementPlans: Partial<Record<keyof typeof HOUSEHOLDS, RetirementPlanDto>> = {};
   /** MCP connection tokens created during a flow, kept until a reset (S16). */
   let mcpTokens: Array<McpTokenDto> = [];
+  /** What AI may read (owner, 20 Dec 2026): nothing until a PUT, kept until a reset. */
+  const NO_AI_DATA_ACCESS: AiDataAccessResponse = {
+    dataSets: [],
+    showPersonalDetails: false,
+    version: 0,
+    updatedAt: null,
+  };
+  let aiDataAccess: AiDataAccessResponse = { ...NO_AI_DATA_ACCESS };
   /** Each `Idempotency-Key` sent with a note: the body it came with and the id it was given. */
   const feedbackKeys = new Map<string, { body: string; id: string }>();
   let lastAuthorizeMaxAge: string | null = null;
@@ -973,6 +990,29 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
         return apiError(res, 503, "service_unavailable", "The service is not available.");
       }
       return handleRetirementPlanPut(session, req, res);
+    }
+    if (path === "/ai-data-access" && (req.method === "GET" || req.method === "PUT")) {
+      const session = invitedSession(req, res);
+      if (!session) {
+        return;
+      }
+      return handleAiDataAccess(req, res);
+    }
+    const nothingShared = aiDataAccess.dataSets.length === 0;
+    if (
+      nothingShared &&
+      ((path === "/mcp-tokens" && req.method === "POST") ||
+        (path === "/mcp-tokens/context-pack" && req.method === "GET"))
+    ) {
+      if (!invitedSession(req, res)) {
+        return;
+      }
+      return apiError(
+        res,
+        409,
+        "ai_data_access_required",
+        "Share at least one set of data with AI first.",
+      );
     }
     const mcpTokenId = /^\/mcp-tokens\/([^/]+)$/.exec(path)?.[1];
     if (path === "/mcp-tokens/context-pack" && req.method === "GET") {
@@ -1478,6 +1518,43 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     return json(res, result.status, result.body);
   }
 
+  /** AI data access (owner, 20 Dec 2026): read, and saved against its version as the backend. */
+  async function handleAiDataAccess(req: IncomingMessage, res: ServerResponse) {
+    if (req.method === "GET") {
+      if (aiDataAccess.updatedAt) {
+        res.setHeader("etag", etagFor(aiDataAccess.updatedAt));
+      }
+      return json(res, 200, aiDataAccess);
+    }
+    const raw = await readJson(req);
+    if (raw === undefined) {
+      return apiError(res, 400, "invalid_json", "The body is not JSON.");
+    }
+    const body = UpdateAiDataAccessRequest.safeParse(raw);
+    if (!body.success) {
+      return apiError(res, 400, "validation_failed", "The request is not valid.");
+    }
+    const ifMatch = req.headers["if-match"];
+    if (
+      ifMatch !== undefined &&
+      (aiDataAccess.updatedAt === null || ifMatch !== etagFor(aiDataAccess.updatedAt))
+    ) {
+      return apiError(res, 412, "precondition_failed", "It changed since it was read.");
+    }
+    if (body.data.version !== aiDataAccess.version) {
+      return apiError(res, 409, "conflict", "It changed since it was read.");
+    }
+    const updatedAt = new Date(now()).toISOString();
+    aiDataAccess = {
+      dataSets: body.data.dataSets,
+      showPersonalDetails: body.data.showPersonalDetails,
+      version: aiDataAccess.version + 1,
+      updatedAt,
+    };
+    res.setHeader("etag", etagFor(updatedAt));
+    return json(res, 200, aiDataAccess);
+  }
+
   /** MCP connection tokens (S16): list, create and revoke against contract schemas. */
   async function handleMcpTokens(id: string | null, req: IncomingMessage, res: ServerResponse) {
     if (req.method === "GET") {
@@ -1848,6 +1925,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     profileUpdatedAt = new Date(now()).toISOString();
     retirementPlans = {};
     mcpTokens = [];
+    aiDataAccess = { ...NO_AI_DATA_ACCESS };
     feedbackKeys.clear();
     codes.clear();
     refreshTokens.clear();
