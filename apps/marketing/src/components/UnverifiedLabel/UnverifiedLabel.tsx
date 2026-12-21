@@ -19,7 +19,7 @@ export interface UnverifiedLabelProps {
 
 /**
  * The fixed "Unverified estimate" banner laid out short, for the marketing site's short sample
- * tools only (owner, 20 Dec 2026; COPY-GUIDE 5.7): the label shows, and the sentences after it sit
+ * tools only (owner, 20 Dec 2026; the home ballpark figures added 21 Dec 2026; COPY-GUIDE 5.7): the label shows, and the sentences after it sit
  * one tap away in the info tip beside it. One home, so every tool shows it the same way.
  */
 export const UnverifiedLabel: FC<UnverifiedLabelProps> = ({ className }) => (
