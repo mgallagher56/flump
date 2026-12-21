@@ -496,15 +496,15 @@ Mapped pages: 86 | Sections: 565 | Excluded routes: 24
 ### tool-detail: The calculator's name (from the tool catalogue in @repo/ui/tools)
 
 - Route: `/tools/:slug` (auth: `public`, file: `apps/web/app/routes/tools.$slug.tsx`)
-- Purpose: Run one of eight public UK money calculators in the browser without signing in, read its guide and FAQ, or join the waitlist (the button goes to sign-in, where the waitlist is). Older slugs redirect permanently to the canonical one; an unknown slug is a 404.
+- Purpose: Run one of eight public UK money calculators in the browser without signing in, read its guide and FAQ, or join the waitlist (the button goes to sign-in, where the waitlist is). Older slugs redirect permanently to the canonical one; an unknown slug is a 404. Signed in, the pay rise calculator also says whose saved income the Child Benefit charge falls on, when the household has shared it (E34 C6).
 
-| Section             | Component                                                                         | Facts read | Figures |
-| ------------------- | --------------------------------------------------------------------------------- | ---------- | ------- |
-| `breadcrumbs`       | `packages/ui/src/tools/ToolBreadcrumbs/ToolBreadcrumbs.tsx`                       | -          | -       |
-| `header`            | `apps/web/app/routes/tools.$slug.tsx`                                             | -          | -       |
-| `calculator`        | `apps/web/app/routes/tools.$slug.tsx`                                             | -          | -       |
-| `guide`             | `packages/ui/src/tools/ToolGuide/ToolGuide.tsx`                                   | -          | -       |
-| `signed-out-footer` | `apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx` | -          | -       |
+| Section             | Component                                                                         | Facts read | Figures                       |
+| ------------------- | --------------------------------------------------------------------------------- | ---------- | ----------------------------- |
+| `breadcrumbs`       | `packages/ui/src/tools/ToolBreadcrumbs/ToolBreadcrumbs.tsx`                       | -          | -                             |
+| `header`            | `apps/web/app/routes/tools.$slug.tsx`                                             | -          | -                             |
+| `calculator`        | `apps/web/app/routes/tools.$slug.tsx`                                             | -          | `household-income-comparison` |
+| `guide`             | `packages/ui/src/tools/ToolGuide/ToolGuide.tsx`                                   | -          | -                             |
+| `signed-out-footer` | `apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx` | -          | -                             |
 
 ### tools: Calculators
 

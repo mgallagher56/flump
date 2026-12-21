@@ -1,5 +1,6 @@
 // @vitest-environment node
 import type {
+  HouseholdChildBenefitChargeResponse,
   HouseholdResponse,
   HouseholdRetirementResponse,
   HouseholdViewResponse,
@@ -10,14 +11,23 @@ const backendFetch =
   vi.fn<
     (
       endpoint: string,
-    ) => Promise<HouseholdResponse | HouseholdViewResponse | HouseholdRetirementResponse>
+    ) => Promise<
+      | HouseholdResponse
+      | HouseholdViewResponse
+      | HouseholdRetirementResponse
+      | HouseholdChildBenefitChargeResponse
+    >
   >();
 vi.mock("~/services/backend-client.server", () => ({
   backendFetch: (endpoint: string) => backendFetch(endpoint),
 }));
 
 import { BackendError } from "~/services/backend-error";
-import { loadHouseholdPageView, loadHouseholdRetirement } from "./household.server";
+import {
+  loadHouseholdHigherIncome,
+  loadHouseholdPageView,
+  loadHouseholdRetirement,
+} from "./household.server";
 
 describe("loadHouseholdPageView", () => {
   beforeEach(() => {
@@ -137,5 +147,58 @@ describe("loadHouseholdRetirement", () => {
       .mockRejectedValueOnce(new BackendError("server", "/household/retirement", 500));
 
     expect(await loadHouseholdRetirement("token")).toEqual({ withName: "Sam", retirement: null });
+  });
+});
+
+describe("loadHouseholdHigherIncome", () => {
+  const MEMBER: HouseholdResponse = {
+    household: {
+      sharesJointSummary: false,
+      withName: "Sam",
+      sharesRetirementEstimate: false,
+      sharesIncomeComparison: true,
+    },
+    invitation: null,
+  };
+
+  beforeEach(() => {
+    backendFetch.mockReset();
+  });
+
+  it("returns null when the household switch is off (404) or fails (fail closed)", async () => {
+    backendFetch.mockRejectedValueOnce(new BackendError("not-found", "/household", 404));
+    expect(await loadHouseholdHigherIncome("token")).toBeNull();
+    expect(backendFetch).toHaveBeenCalledTimes(1);
+
+    backendFetch.mockRejectedValueOnce(new BackendError("server", "/household", 500));
+    expect(await loadHouseholdHigherIncome("token")).toBeNull();
+    expect(backendFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("returns null without asking for the answer when the user is not in a household", async () => {
+    backendFetch.mockResolvedValueOnce({ household: null, invitation: null });
+    expect(await loadHouseholdHigherIncome("token")).toBeNull();
+    expect(backendFetch.mock.calls.map((c) => c[0])).toEqual(["/household"]);
+  });
+
+  it.each(["you", "other", "equal", null] as const)(
+    "returns the backend's answer %s for a household member",
+    async (higherIncome) => {
+      backendFetch
+        .mockResolvedValueOnce(MEMBER)
+        .mockResolvedValueOnce({ higherIncome, taxYear: "2026/27" });
+      expect(await loadHouseholdHigherIncome("token")).toBe(higherIncome);
+      expect(backendFetch.mock.calls.map((c) => c[0])).toEqual([
+        "/household",
+        "/household/child-benefit-charge",
+      ]);
+    },
+  );
+
+  it("returns null when GET /household/child-benefit-charge fails", async () => {
+    backendFetch
+      .mockResolvedValueOnce(MEMBER)
+      .mockRejectedValueOnce(new BackendError("server", "/household/child-benefit-charge", 500));
+    expect(await loadHouseholdHigherIncome("token")).toBeNull();
   });
 });

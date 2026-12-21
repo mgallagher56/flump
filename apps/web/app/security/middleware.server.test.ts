@@ -79,7 +79,16 @@ describe("securityMiddleware", () => {
   });
 
   it("sends no-store on /tools and /tools.data for a signed-in cookie request", async () => {
-    for (const path of ["/tools", "/tools.data", "/tools/mortgage", "/tools/mortgage.data"]) {
+    // The pay rise calculator is personal when signed in (the household's Child Benefit answer,
+    // E34 C6), so it is named here: its document and data must never be cached.
+    for (const path of [
+      "/tools",
+      "/tools.data",
+      "/tools/mortgage",
+      "/tools/mortgage.data",
+      "/tools/uk-pay-rise-take-home-calculator",
+      "/tools/uk-pay-rise-take-home-calculator.data",
+    ]) {
       const res = await run(
         new Request(`${APP}${path}`, { headers: { cookie: "__Host-wos-session=abc" } }),
         ok,

@@ -1,8 +1,9 @@
+import type { HouseholdChildBenefitChargeResponse, HouseholdResponse } from "@flump/api-contract";
 import { expectPageRules } from "@repo/ui/testing";
 import { getToolEntry, getToolGuide, TOOL_CATALOGUE, TOOL_SLUGS } from "@repo/ui/tools";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { CSSProperties, ReactNode } from "react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { loader as slugLoader, meta as slugMeta, ToolDetailPage } from "./tools.$slug";
 import ToolsIndex, { meta as indexMeta } from "./tools._index";
 
@@ -29,8 +30,36 @@ vi.mock("react-router", async (importOriginal) => ({
   ),
 }));
 
+/** Signed out unless a test says otherwise; the page reads the session without redirecting. */
+const getAuthSession = vi.fn<
+  (
+    args: unknown,
+    options: { ensureSignedIn: boolean },
+  ) => Promise<{
+    user: { id: string } | null;
+    accessToken: string | null;
+    headers: undefined;
+  }>
+>(async () => ({ user: null, accessToken: null, headers: undefined }));
+vi.mock("~/utils/auth.server", () => ({
+  getAuthSession: (args: unknown, options: { ensureSignedIn: boolean }) =>
+    getAuthSession(args, options),
+}));
+
+const backendFetch =
+  vi.fn<
+    (
+      endpoint: string,
+      init: { accessToken: string },
+    ) => Promise<HouseholdResponse | HouseholdChildBenefitChargeResponse>
+  >();
+vi.mock("~/services/backend-client.server", () => ({
+  backendFetch: (endpoint: string, init: { accessToken: string }) => backendFetch(endpoint, init),
+}));
+
 import { useLoaderData } from "react-router";
 import type { LoaderFunctionArgs, Params } from "react-router";
+import { BackendError } from "~/services/backend-error";
 
 // The real class: the mock above keeps only what the page uses.
 const { RouterContextProvider } =
@@ -262,5 +291,90 @@ describe("Tools Routes", () => {
     );
     expect(thrown.status).toBe(404);
     expect(await thrown.text()).toBe("We cannot find that calculator.");
+  });
+});
+
+// This app's tests find test ids by `id`; the explorer marks its line with `data-testid`.
+const householdLine = () =>
+  document.querySelector('[data-testid="explorer-household-child-benefit"]');
+const signedIn = () =>
+  getAuthSession.mockResolvedValue({ user: { id: "u1" }, accessToken: "tok", headers: undefined });
+
+describe("Pay rise calculator: the household's Child Benefit answer (E34 C6)", () => {
+  const PAY_RISE = "uk-pay-rise-take-home-calculator";
+  const load = (slug = PAY_RISE) =>
+    slugLoader(loaderArgs(new Request(`http://localhost/tools/${slug}`), { slug }));
+  const MEMBER: HouseholdResponse = {
+    household: {
+      sharesJointSummary: false,
+      withName: "Sam",
+      sharesRetirementEstimate: false,
+      sharesIncomeComparison: true,
+    },
+    invitation: null,
+  };
+
+  beforeEach(() => {
+    getAuthSession.mockReset();
+    getAuthSession.mockResolvedValue({ user: null, accessToken: null, headers: undefined });
+    backendFetch.mockReset();
+  });
+
+  it("signed out: reads the session without redirecting, asks no household, same data", async () => {
+    const res = await load();
+    expect(getAuthSession).toHaveBeenCalledTimes(1);
+    expect(getAuthSession.mock.calls[0]?.[1]).toEqual({ ensureSignedIn: false });
+    expect(backendFetch).not.toHaveBeenCalled();
+    expect(res).toEqual({ tool: getToolEntry(PAY_RISE) });
+  });
+
+  it("other tools never read the session", async () => {
+    signedIn();
+    const res = await load("uk-100k-tax-trap-calculator");
+    expect(getAuthSession).not.toHaveBeenCalled();
+    expect(backendFetch).not.toHaveBeenCalled();
+    expect(res).toEqual({ tool: getToolEntry("uk-100k-tax-trap-calculator") });
+  });
+
+  it("signed in, household switch off (404): the same data as signed out", async () => {
+    signedIn();
+    backendFetch.mockRejectedValueOnce(new BackendError("not-found", "/household", 404));
+    const res = await load();
+    expect(backendFetch.mock.calls.map((c) => c[0])).toEqual(["/household"]);
+    expect(backendFetch.mock.calls[0]?.[1].accessToken).toBe("tok");
+    expect(res).toEqual({ tool: getToolEntry(PAY_RISE) });
+  });
+
+  it("signed in, no answer yet (null): the same data as signed out", async () => {
+    signedIn();
+    backendFetch
+      .mockResolvedValueOnce(MEMBER)
+      .mockResolvedValueOnce({ higherIncome: null, taxYear: "2026/27" });
+    expect(await load()).toEqual({ tool: getToolEntry(PAY_RISE) });
+  });
+
+  it("signed in with an answer: passes it to the calculator", async () => {
+    signedIn();
+    backendFetch
+      .mockResolvedValueOnce(MEMBER)
+      .mockResolvedValueOnce({ higherIncome: "other", taxYear: "2026/27" });
+    const res = await load();
+    expect(res).toEqual({ tool: getToolEntry(PAY_RISE), householdHigherIncome: "other" });
+
+    vi.mocked(useLoaderData).mockReturnValue(res);
+    render(<ToolDetailPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Salary and deduction options" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Include Child Benefit" }));
+    expect(householdLine()?.textContent).toContain(
+      "the Child Benefit charge falls on the other member, so it is not included.",
+    );
+  });
+
+  it("signed out render shows no household line", async () => {
+    vi.mocked(useLoaderData).mockReturnValue(await load());
+    render(<ToolDetailPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Salary and deduction options" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Include Child Benefit" }));
+    expect(householdLine()).toBeNull();
   });
 });

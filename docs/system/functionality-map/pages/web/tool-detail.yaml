@@ -3,7 +3,7 @@ app: web
 route: /tools/:slug
 title: The calculator's name (from the tool catalogue in @repo/ui/tools)
 auth: public
-purpose: Run one of eight public UK money calculators in the browser without signing in, read its guide and FAQ, or join the waitlist (the button goes to sign-in, where the waitlist is). Older slugs redirect permanently to the canonical one; an unknown slug is a 404.
+purpose: Run one of eight public UK money calculators in the browser without signing in, read its guide and FAQ, or join the waitlist (the button goes to sign-in, where the waitlist is). Older slugs redirect permanently to the canonical one; an unknown slug is a 404. Signed in, the pay rise calculator also says whose saved income the Child Benefit charge falls on, when the household has shared it (E34 C6).
 route_file: apps/web/app/routes/tools.$slug.tsx
 
 sections:
@@ -15,6 +15,8 @@ sections:
 
   - id: calculator
     component: apps/web/app/routes/tools.$slug.tsx
+    figures_shown:
+      - household-income-comparison
 
   - id: guide
     component: packages/ui/src/tools/ToolGuide/ToolGuide.tsx

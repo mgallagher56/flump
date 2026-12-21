@@ -108,10 +108,10 @@ export interface MarginalRateExplorerProps {
   /** Shows the panel's "Guidance, not advice" notice. Pass false where the page already shows it. */
   showNotice?: boolean;
   /**
-   * Signed-in pages only (E34 C6): whose saved income is higher in the person's household, from
+   * Signed-in renders only (E34 C6): whose saved income is higher in the person's household, from
    * GET /household/child-benefit-charge. While Child Benefit is on and this is not null, it decides
    * whether the charge is the person's, and one line says so. Null or left out, nothing changes.
-   * Never pass it on a public page.
+   * Never pass it to a signed-out render.
    */
   householdHigherIncome?: HouseholdHigherIncome | null;
   className?: string;
@@ -462,6 +462,8 @@ export interface MarginalRateExplorerStandaloneProps {
   persistSeed?: boolean;
   /** The date the current tax year is worked out from. Defaults to today. */
   now?: Date;
+  /** Passed to the explorer as is: the signed-in tool page's household answer (E34 C6). */
+  householdHigherIncome?: HouseholdHigherIncome | null;
   className?: string;
 }
 
@@ -472,6 +474,7 @@ export const MarginalRateExplorerStandalone: FC<MarginalRateExplorerStandalonePr
   onSaveAndContinue,
   persistSeed = true,
   now,
+  householdHigherIncome = null,
   className,
 }) => {
   const [values, setValues] = useState<MarginalRateExplorerValues>(() => ({
@@ -510,6 +513,7 @@ export const MarginalRateExplorerStandalone: FC<MarginalRateExplorerStandalonePr
             </Button>
           ) : undefined
         }
+        householdHigherIncome={householdHigherIncome}
         now={now}
         values={values}
         onChange={onChange}

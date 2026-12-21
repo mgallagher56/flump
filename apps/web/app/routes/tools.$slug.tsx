@@ -17,7 +17,9 @@ import { ToolGuide } from "@repo/ui/tools/guide";
 import type { ComponentType, FC } from "react";
 import { Link as RouterLink, redirect, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
+import { loadHouseholdHigherIncome } from "~/features/household/household.server";
 import { SignedOutPage } from "~/features/signed-out/components/SignedOutPage/SignedOutPage";
+import { getAuthSession } from "~/utils/auth.server";
 
 const renderCrumbLink: ToolBreadcrumbsRenderLink = (href, className, children) => (
   <RouterLink className={className} to={href}>
@@ -31,7 +33,12 @@ interface ToolCalculatorProps {
   ctaText: string;
   onSaveAndContinue: () => void;
   persistSeed: boolean;
+  /** The pay rise calculator only, signed in: the household's Child Benefit answer (E34 C6). */
+  householdHigherIncome?: "you" | "other" | "equal";
 }
+
+/** The one tool that reads the signed-in household's Child Benefit answer (E34 C6). */
+const PAY_RISE_SLUG: ToolSlug = "uk-pay-rise-take-home-calculator";
 
 /** Which calculator each slug renders. Titles, descriptions and guides come from `@repo/ui/tools`. */
 const TOOL_COMPONENTS: Record<ToolSlug, ComponentType<ToolCalculatorProps>> = {
@@ -63,7 +70,8 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData }) => {
   ];
 };
 
-export const loader = async ({ params, url }: LoaderFunctionArgs) => {
+export const loader = async (args: LoaderFunctionArgs) => {
+  const { params, url } = args;
   const slug = params.slug || "";
   // Slugs match case-insensitively; a mixed-case link redirects to the lowercase canonical one.
   const canonical = resolveToolSlug(slug.toLowerCase());
@@ -77,7 +85,20 @@ export const loader = async ({ params, url }: LoaderFunctionArgs) => {
     throw redirect(`/tools/${canonical}${url.search}`, 301);
   }
 
-  return { tool: getToolEntry(canonical) };
+  const tool = getToolEntry(canonical);
+  if (canonical !== PAY_RISE_SLUG) {
+    return { tool };
+  }
+  // Signed in, the pay rise calculator can say whose income the Child Benefit charge falls on.
+  // The session is read without redirecting (the same single-flight read as the root loader), and
+  // the household is asked only with a token. No answer leaves the data exactly as signed out.
+  // Every response here is already `no-store` (`applyCachePolicy` in `security/headers.server.ts`),
+  // so a personal render is never cached.
+  const { accessToken } = await getAuthSession(args, { ensureSignedIn: false });
+  const householdHigherIncome = accessToken
+    ? await loadHouseholdHigherIncome(accessToken, args.request.signal)
+    : null;
+  return householdHigherIncome === null ? { tool } : { tool, householdHigherIncome };
 };
 
 /**
@@ -85,13 +106,18 @@ export const loader = async ({ params, url }: LoaderFunctionArgs) => {
  * title; it carries the page's one notice), then the collapsed guide and FAQ (E16 PR 11). Nothing else sits above the tool.
  */
 export const ToolDetailPage: FC = () => {
-  const { tool } = useLoaderData<typeof loader>();
+  const loaderData = useLoaderData<typeof loader>();
+  const { tool } = loaderData;
 
   if (!tool) {
     return null;
   }
   const Calculator = TOOL_COMPONENTS[tool.slug];
   const guide = getToolGuide(tool.slug);
+  const household =
+    "householdHigherIncome" in loaderData
+      ? { householdHigherIncome: loaderData.householdHigherIncome }
+      : {};
 
   return (
     <SignedOutPage>
@@ -103,6 +129,7 @@ export const ToolDetailPage: FC = () => {
           ctaText={TOOL_CTA_TEXT}
           embedded
           persistSeed={false}
+          {...household}
           onSaveAndContinue={() => {
             window.location.href = WAITLIST_PATH;
           }}
