@@ -252,7 +252,7 @@ describe("ApiExceptionFilter", () => {
       thrown = error;
     }
     // Logged by route template only, with no user to refer to.
-    expect(warn.mock.calls.map((call) => call[0])).toEqual([
+    expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
       "ratelimit_exceeded route=/accounts retryAfter=42",
     ]);
     warn.mockRestore();

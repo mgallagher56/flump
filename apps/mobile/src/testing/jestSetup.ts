@@ -1,3 +1,5 @@
+import { dirname } from "node:path";
+
 /**
  * Tests only, run before each app test file (jest.config.js `setupFiles`). jest-expo stubs
  * expo-crypto's native module, so `randomUUID` answered `undefined` and a request key built from it
@@ -23,9 +25,9 @@ jest.mock("react-native-purchases", () => ({ __esModule: true, default: {} }));
 // jest-expo stubs Expo's dev-server message socket, but only in the copy of `expo` it resolves
 // itself. Bun's isolated install gives expo-router a second copy (different peer set), whose socket
 // would try to reach a dev server on import. The same stub goes on the copy expo-router reaches.
-jest.mock(
+jest.doMock(
   require.resolve("expo/build/async-require/messageSocket.native", {
-    paths: [require("node:path").dirname(require.resolve("expo-router/package.json"))],
+    paths: [dirname(require.resolve("expo-router/package.json"))],
   }),
   () => undefined,
 );
