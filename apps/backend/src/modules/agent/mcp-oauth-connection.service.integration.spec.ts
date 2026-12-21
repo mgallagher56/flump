@@ -436,9 +436,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     it("refuses someone not invited without making a connection", async () => {
+      const NOT_THIS_PERSON = "user_someone_else";
       const saved = process.env.BETA_ALLOWED_USER_IDS;
       try {
-        process.env.BETA_ALLOWED_USER_IDS = "user_someone_else";
+        process.env.BETA_ALLOWED_USER_IDS = NOT_THIS_PERSON;
         gate = fakeAuthGate();
         expect((await caught(service().resolve(claims()), AuthorizationError)).code).toBe(
           "not_invited",

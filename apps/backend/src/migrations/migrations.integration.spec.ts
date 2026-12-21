@@ -5639,11 +5639,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   describe("ApproveMcpOAuthConnections1797950000000 (approval in Flump, 21 Dec 2026)", () => {
     const NAME = "ApproveMcpOAuthConnections1797950000000";
-    const USER = "user_approve_1";
+    const OWNER_ID = "user_approve_1";
     const insertConnection = (sessionKey: string) =>
       ds.query(
         `INSERT INTO "mcp_oauth_connections" ("user_id", "client_id", "session_key") VALUES ($1, 'https://client.example/meta.json', $2)`,
-        [USER, sessionKey],
+        [OWNER_ID, sessionKey],
       );
     const undoLaterMigrations = async (): Promise<void> => {
       while ((await applied()).at(-1) !== NAME) {
@@ -5659,7 +5659,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       await ds.runMigrations();
       const [row] = await ds.query(
         `SELECT "approved_at", "allow_proposals", "updated_at" = "created_at" AS "versioned" FROM "mcp_oauth_connections" WHERE "user_id" = $1`,
-        [USER],
+        [OWNER_ID],
       );
       expect(row).toEqual({ approved_at: null, allow_proposals: false, versioned: true });
       await insertAction("mcp_connection.approved");

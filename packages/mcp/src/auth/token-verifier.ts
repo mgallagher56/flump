@@ -77,6 +77,14 @@ export interface TokenVerifierOptions {
   devUserId?: string;
 }
 
+/** "Bearer" (any case) followed by a space or tab, read from the first seven characters only. */
+function hasBearerScheme(authHeader: string): boolean {
+  const head = authHeader.slice(0, BEARER_PREFIX_LENGTH).toLowerCase();
+  return head === "bearer " || head === "bearer\t";
+}
+
+const BEARER_PREFIX_LENGTH = "bearer ".length;
+
 export class AuthenticationError extends Error {
   /**
    * True when the credential was genuine (an OAuth token with a valid signature that has expired or
@@ -183,9 +191,9 @@ export class TokenVerifier {
     authHeader?: string,
     options: VerifyOptions = {},
   ): Promise<VerifiedToken> {
-    // Checks the scheme, then slices: one regex with \s+ then (.*) is slow on a long run of
-    // spaces (CodeQL js/polynomial-redos).
-    if (!authHeader || !/^bearer\s/i.test(authHeader)) {
+    // Checks the scheme with plain string tests, then slices: no regex runs on the header, so a long
+    // or crafted value cannot make matching slow (CodeQL js/polynomial-redos, Semgrep regex_dos).
+    if (!authHeader || !hasBearerScheme(authHeader)) {
       throw new AuthenticationError(
         "Missing or malformed Authorization header. Expected: Bearer <token>",
       );

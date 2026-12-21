@@ -51,6 +51,8 @@ const jwtLike = (label: string) =>
     .map((part) => Buffer.from(JSON.stringify(part)).toString("base64url"))
     .join(".");
 
+const ACCEPTED_JWTS = new Set([jwtLike("good")]);
+
 /** An OAuth adapter that accepts exactly `jwtLike("good")`, as connection conn_1 of user_oauth. */
 function oauthWith(
   allowProposals = false,
@@ -60,7 +62,7 @@ function oauthWith(
     resource: "https://mcp.example.test/mcp",
     issuer: "https://auth.example.test",
     async verifyAccessToken(token) {
-      if (token !== jwtLike("good")) {
+      if (!ACCEPTED_JWTS.has(token)) {
         throw new AuthenticationError("bad token");
       }
       return { userId: "user_oauth", connectionId: "conn_1", allowProposals };
