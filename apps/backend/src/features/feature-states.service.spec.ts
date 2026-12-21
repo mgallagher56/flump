@@ -267,6 +267,24 @@ describe("FeatureStatesService", () => {
       expect(countryQuery).toHaveBeenCalledTimes(2);
     });
 
+    it("keeps the last good country read when a later read fails", async () => {
+      let fail = false;
+      const { service } = serviceWith(
+        async () => [],
+        async () => {
+          if (fail) {
+            throw new Error("connection reset");
+          }
+          return [{ country: "IE" }];
+        },
+      );
+      expect(await service.isEnabled("pension", MEMBER)).toBe(false);
+      fail = true;
+      service.clock += FEATURE_STATES_TTL_MS;
+      expect(await service.isEnabled("pension", MEMBER)).toBe(false);
+      expect(await service.enabledFor(MEMBER)).toContain("budget");
+    });
+
     it("refuses with 503 rather than guessing when the country cannot be read", async () => {
       const { service } = serviceWith(
         async () => [],
@@ -275,6 +293,7 @@ describe("FeatureStatesService", () => {
         },
       );
       await caught(service.isEnabled("pension", MEMBER), ServiceUnavailableException);
+      await caught(service.enabledFor(MEMBER), ServiceUnavailableException);
     });
   });
 });

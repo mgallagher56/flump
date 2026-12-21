@@ -118,8 +118,9 @@ export class FeatureStatesService {
 
   /**
    * The caller's country, read at most once per FEATURE_STATES_TTL_MS, so a change of country
-   * reaches every instance within that time, as a change of state does. Someone with no profile yet is in the UK, as every new profile starts. A failed
-   * read is not guessed: the request is refused with 503, as for the states.
+   * reaches every instance within that time, as a change of state does. Someone with no profile
+   * yet is in the UK, as every new profile starts. When a read fails, the last good read is kept;
+   * with none, the request is refused with 503 rather than guessed, as for the states.
    */
   private async countryOf(userId: string): Promise<string> {
     const kept = this.countries.get(userId);
@@ -137,6 +138,11 @@ export class FeatureStatesService {
         ),
       );
     } catch (error) {
+      if (kept) {
+        // As for the states: the last good read is kept, so an area does not flip on a blip.
+        this.logger.warn("user_profiles country read failed; using the last good read");
+        return kept.country;
+      }
       throw new ServiceUnavailableException(
         { code: "service_unavailable", message: "The service is busy. Please try again shortly." },
         { cause: error },
