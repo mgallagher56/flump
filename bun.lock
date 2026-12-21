@@ -71,6 +71,7 @@
         "@axe-core/playwright": "4.14.1",
         "@flump/copy": "workspace:*",
         "@playwright/test": "1.66.0",
+        "@repo/ui": "workspace:*",
         "@types/node": "26.6.12",
         "typescript": "7.0.2",
       },

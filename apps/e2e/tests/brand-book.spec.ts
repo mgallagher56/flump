@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "@playwright/test";
+import { defineColourHelpers } from "../support/colours";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../..");
 const BRAND_BOOK_URL = pathToFileURL(resolve(REPO_ROOT, "docs/brand/BRAND-BOOK.html")).href;
@@ -39,7 +40,12 @@ test.describe("brand book", () => {
             }),
         );
 
+        await defineColourHelpers(page);
         const result = await page.evaluate((vpWidth) => {
+          const isTransparent = window.flumpIsTransparentColour;
+          if (!isTransparent) {
+            throw new Error("defineColourHelpers was not called on this page");
+          }
           const svgs = Array.from(document.querySelectorAll("main svg"));
           let checkedDiagrams = 0;
           const issues: Array<{
@@ -175,11 +181,10 @@ test.describe("brand book", () => {
                 const fill = style.fill;
                 const hasVisibleStroke =
                   stroke !== "none" &&
-                  stroke !== "transparent" &&
+                  !isTransparent(stroke) &&
                   !(Number.isFinite(strokeWidth) && strokeWidth <= 0) &&
                   !(Number.isFinite(strokeOpacity) && strokeOpacity <= 0);
-                const hasNoFill =
-                  fill === "none" || fill === "transparent" || fill === "rgba(0, 0, 0, 0)";
+                const hasNoFill = fill === "none" || isTransparent(fill);
                 if (!hasVisibleStroke || !hasNoFill) {
                   continue;
                 }

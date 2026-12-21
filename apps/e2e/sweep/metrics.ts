@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { defineColourHelpers } from "../support/colours";
 
 /**
  * DOM metrics for one rendered page, field for field the shape of
@@ -43,8 +44,13 @@ export interface DomMetrics {
   primaryButtons: number;
 }
 
-export function readMetrics(page: Page): Promise<DomMetrics> {
+export async function readMetrics(page: Page): Promise<DomMetrics> {
+  await defineColourHelpers(page);
   return page.evaluate(() => {
+    const isTransparent = window.flumpIsTransparentColour;
+    if (!isTransparent) {
+      throw new Error("defineColourHelpers was not called on this page");
+    }
     const foldHeight = window.innerHeight;
     const PATTERNS = [
       String.raw`[-−]?£ ?\d(?:[\d,]*\d)?(?:\.\d+)?(?:bn|[km])?(?!\w)`,
@@ -100,8 +106,7 @@ export function readMetrics(page: Page): Promise<DomMetrics> {
         const bordered =
           Number.parseFloat(style.borderTopWidth) > 0 && style.borderTopStyle !== "none";
         const shadowed = style.boxShadow !== "none";
-        const filled =
-          style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent";
+        const filled = !isTransparent(style.backgroundColor);
         const rect = node.getBoundingClientRect();
         // A rounded pill around the figure itself (a badge) is not the card.
         if ((bordered || shadowed || filled) && rect.height > 48) {
