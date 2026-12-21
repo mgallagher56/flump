@@ -357,6 +357,22 @@ describe("the Pay set piece's switch", () => {
     expect(slip.getByRole("button", { name: "About Unverified estimate" })).toBeDefined();
   });
 
+  it("Both is one person with both incomes: the salary is counted before the profit", () => {
+    render(<JourneySample setPiece stop="pay" />);
+    fireEvent.click(radio("Both"));
+    const slip = within(htmlElement(selfEmployed()));
+    expect(slip.getByText("Self-employed, one year, with the £35,000 salary")).toBeDefined();
+    // The salary uses the 12,570 allowance and 22,430 of the 37,700 basic band, leaving 15,270.
+    // Income Tax on the 26,000 profit: 15,270 x 20% + 10,730 x 40% = 3,054 + 4,292 = 7,346.
+    expect(slip.getByText("£7,346.00")).toBeDefined();
+    // Class 4 after the annual maximum: 2,262 - Class 1 1,794.40 = 467.60, plus
+    // (13,430 - 467.60 / 6%) x 2% = 5,636.67 x 2% = 112.73, so 580.33.
+    expect(slip.getByText("£580.33")).toBeDefined();
+    // The Self Assessment bill, the salary's tax being paid through PAYE: 7,346 + 580.33.
+    expect(screen.getByTestId("journey-self-employed-bill").textContent).toBe("£7,926.33");
+    expect(slip.queryByText("£2,686.00")).toBeNull();
+  });
+
   it("on the home journey, shows the payslip alone with no switch", () => {
     render(<JourneySample stop="pay" />);
     expect(screen.queryByRole("radio")).toBeNull();
@@ -379,9 +395,20 @@ describe("the Savings and retirement set piece", () => {
     expect(facts.getByText("£201,000")).toBeDefined();
   });
 
+  it("carries the projection notice under the estimate, once (R6)", () => {
+    render(<JourneySample setPiece stop="savings-and-pension" />);
+    const notices = screen.getAllByTestId("projection-notice");
+    expect(notices).toHaveLength(1);
+    expect(within(htmlElement(notices[0])).getByText("Guidance, not advice.")).toBeDefined();
+    expect(
+      within(htmlElement(notices[0])).getByRole("button", { name: /About these estimates/ }),
+    ).toBeDefined();
+  });
+
   it("leaves the home journey's savings chart as it was, with no pension facts", () => {
     render(<JourneySample stop="savings-and-pension" />);
     expect(screen.queryByTestId("journey-pension-facts")).toBeNull();
+    expect(screen.queryByTestId("projection-notice")).toBeNull();
   });
 
   it("gives no estimate when the employer's rate is not set", () => {

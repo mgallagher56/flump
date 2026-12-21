@@ -45,6 +45,7 @@ const DebtAndBorrowingTools: FC = () => {
     <div className={switcher()}>
       <SegmentedControl
         data-testid="try-it-switch"
+        id="try-it-switch"
         hideLegend
         legend={TRY_IT.switcherLabel}
         onValueChange={setShown}
