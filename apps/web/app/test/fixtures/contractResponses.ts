@@ -333,6 +333,9 @@ export function contractBody(method: string, path: string) {
     if (/^\/invoices\/[^/]+$/.test(p)) {
       return { id: invoiceFixture.id };
     }
+    if (/^\/work-timer\/[^/]+$/.test(p)) {
+      return { id: workLogEntryFixture.id };
+    }
     return /^\/bank-connections\//.test(p) ? { success: true, consentRevoked: false } : success;
   }
   if (p === "/workspace") {
@@ -438,6 +441,12 @@ export function contractBody(method: string, path: string) {
   }
   if (/^\/work-logs\/[^/]+$/.test(p)) {
     return { entry: workLogEntryFixture };
+  }
+  if (p === "/work-timer") {
+    return { timer: null };
+  }
+  if (p === "/work-timer/stop") {
+    return { entry: workLogEntryFixture, hoursAdded: 1, savedAs: "created" };
   }
   if (p === "/invoices") {
     return m === "GET" ? { invoices: [], nextCursor: null } : { invoice: invoiceFixture };
