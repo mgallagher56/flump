@@ -49,15 +49,39 @@ describe("StartWorkTimerRequest", () => {
         .success,
     ).toBe(false);
   });
+
+  it("takes minutes ago (whole, at most a day) or a start time, not both", () => {
+    const task = { description: "Logo", hourlyRate: 36 };
+    expect(StartWorkTimerRequest.safeParse({ ...task, startedMinutesAgo: 15 }).success).toBe(true);
+    expect(StartWorkTimerRequest.safeParse({ ...task, startedMinutesAgo: 1441 }).success).toBe(
+      false,
+    );
+    expect(StartWorkTimerRequest.safeParse({ ...task, startedMinutesAgo: 1.5 }).success).toBe(
+      false,
+    );
+    expect(
+      StartWorkTimerRequest.safeParse({
+        ...task,
+        startedMinutesAgo: 5,
+        startedAt: "2026-12-21T09:00:00.000Z",
+      }).success,
+    ).toBe(false);
+  });
 });
 
 describe("StopWorkTimerRequest", () => {
-  it("takes an empty body or a stop time", () => {
-    expect(StopWorkTimerRequest.safeParse({}).success).toBe(true);
-    expect(StopWorkTimerRequest.safeParse({ stoppedAt: "2026-12-21T10:00:00.000Z" }).success).toBe(
-      true,
-    );
-    expect(StopWorkTimerRequest.safeParse({ stoppedAt: "later" }).success).toBe(false);
+  const id = "3f0c7d4e-2b1a-4c5d-8e9f-0a1b2c3d4e5f";
+
+  it("names the timer, with or without a stop time", () => {
+    expect(StopWorkTimerRequest.safeParse({ id }).success).toBe(true);
+    expect(
+      StopWorkTimerRequest.safeParse({ id, stoppedAt: "2026-12-21T10:00:00.000Z" }).success,
+    ).toBe(true);
+    expect(StopWorkTimerRequest.safeParse({ id, stoppedAt: "later" }).success).toBe(false);
+  });
+
+  it("refuses a stop that does not name the timer", () => {
+    expect(StopWorkTimerRequest.safeParse({}).success).toBe(false);
   });
 });
 

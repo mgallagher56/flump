@@ -1454,6 +1454,7 @@ export const INVOICE_RESTORE_REFUSALS = {
 
 /** The words the timer shows on web and phone, one source for both. */
 export const WORK_TIMER_COPY = {
+  title: "Timer",
   startButton: "Start timer",
   startTitle: "Start a timer",
   startDescription:
@@ -1569,21 +1570,24 @@ export function validateStartWorkTimerFields(
 }
 
 export type StartWorkTimerPayload =
-  | { workLogEntryId: string; startedAt?: string }
-  | { description: string; clientName: string | null; hourlyRate: number; startedAt?: string };
+  | { workLogEntryId: string; startedMinutesAgo?: number }
+  | {
+      description: string;
+      clientName: string | null;
+      hourlyRate: number;
+      startedMinutesAgo?: number;
+    };
 
 /**
- * The start request, or null when a field breaks a rule. A start "now" sends no time, so the
- * server's clock starts it; an earlier start sends the time that many minutes before `now`.
+ * The start request, or null when a field breaks a rule. A start "now" sends no time; an earlier
+ * start sends the minutes, which the server counts back from its own clock, so a device clock
+ * that is off does not move the start.
  */
 export function buildStartWorkTimerRequest(
   input: StartWorkTimerFormInput,
-  now: Date,
 ): StartWorkTimerPayload | null {
   const startedAt =
-    input.startedAgoMinutes === 0
-      ? {}
-      : { startedAt: new Date(now.getTime() - input.startedAgoMinutes * 60_000).toISOString() };
+    input.startedAgoMinutes === 0 ? {} : { startedMinutesAgo: input.startedAgoMinutes };
   if (input.entryId !== null) {
     return { workLogEntryId: input.entryId, ...startedAt };
   }

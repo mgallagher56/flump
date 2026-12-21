@@ -89,11 +89,8 @@ describe("WorkTimerCard", () => {
     expect(within(dialog).queryByLabelText(/What are you working on/)).toBeNull();
     fireEvent.change(within(dialog).getByLabelText("Started"), { target: { value: "15" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Start timer" }));
-    // 10:00 less 15 minutes = 09:45 UTC
-    expect(onStart).toHaveBeenCalledWith({
-      workLogEntryId: ENTRY.id,
-      startedAt: "2026-12-21T09:45:00.000Z",
-    });
+    // The server counts the 15 minutes back from its own clock.
+    expect(onStart).toHaveBeenCalledWith({ workLogEntryId: ENTRY.id, startedMinutesAgo: 15 });
   });
 
   it("offers no entry choice when nothing is unbilled", () => {
@@ -134,12 +131,30 @@ describe("WorkTimerCard", () => {
   it("stops at once, and discards only after the confirm", () => {
     const { onStop, onDiscard } = renderCard({ timer: RUNNING });
     fireEvent.click(screen.getByRole("button", { name: "Stop and save" }));
-    expect(onStop).toHaveBeenCalledTimes(1);
+    expect(onStop).toHaveBeenCalledExactlyOnceWith(RUNNING.id);
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     expect(onDiscard).not.toHaveBeenCalled();
     const confirm = screen.getByRole("alertdialog", { name: "Discard this timer?" });
     fireEvent.click(within(confirm).getByRole("button", { name: "Discard timer" }));
-    expect(onDiscard).toHaveBeenCalledTimes(1);
+    expect(onDiscard).toHaveBeenCalledExactlyOnceWith(RUNNING.id);
+  });
+
+  it("moves focus to the heading when the timer starts and when it stops", () => {
+    const props: WorkTimerCardProps = {
+      timer: null,
+      entries: [ENTRY],
+      defaultRateText: "36",
+      now: () => new Date(Date.now()),
+      onStart: vi.fn(),
+      onStop: vi.fn(),
+      onDiscard: vi.fn(),
+    };
+    const { rerender } = render(<WorkTimerCard {...props} />);
+    expect(document.activeElement).toBe(document.body);
+    rerender(<WorkTimerCard {...props} timer={RUNNING} />);
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Timer running" }));
+    rerender(<WorkTimerCard {...props} timer={null} />);
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Timer" }));
   });
 
   it("holds the buttons while a write is on its way", () => {

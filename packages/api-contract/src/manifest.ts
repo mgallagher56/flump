@@ -973,9 +973,10 @@ export const routes = {
     discardWorkTimer: defineRoute({
       id: "invoicing.discardWorkTimer",
       method: "DELETE",
-      path: "work-timer",
+      path: "work-timer/:id",
       auth: "user",
       ownership: "user",
+      params: IdParams,
       feature: "workLog",
       group: "tax",
       response: DiscardWorkTimerResponse,

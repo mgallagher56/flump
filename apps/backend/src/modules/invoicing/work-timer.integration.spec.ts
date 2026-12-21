@@ -31,6 +31,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("work timer (real Pos
 
   const entries = () => ds.getRepository(WorkLogEntry);
   const timers = () => ds.getRepository(WorkTimer);
+  const runningId = async (userId = PERSON) => (await timers().findOneByOrFail({ userId })).id;
   const addEntry = (fields: Partial<WorkLogEntry> = {}) =>
     entries().save(
       entries().create({
@@ -93,7 +94,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("work timer (real Pos
     expect((await service.get(OTHER)).timer).toBeNull();
 
     // 1 h 15 m = 1.25 h; 1.25 x £36 = £45.00. Stopped at 00:45 on the 22nd, dated the 21st.
-    const stopped = await service.stop(PERSON, {}, at(75));
+    const stopped = await service.stop(PERSON, { id: await runningId() }, at(75));
     expect(stopped.savedAs).toBe("created");
     expect(stopped.hoursAdded).toBe(1.25);
     expect(stopped.entry).toMatchObject({
@@ -136,7 +137,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("work timer (real Pos
       workLogEntryId: entry.id,
     });
     // 20 m = 0.33 h; 1.5 + 0.33 = 1.83 h; 1.83 x £36 = £65.88.
-    const stopped = await service.stop(PERSON, {}, at(20));
+    const stopped = await service.stop(PERSON, { id: await runningId() }, at(20));
     expect(stopped.savedAs).toBe("added");
     expect(stopped.hoursAdded).toBe(0.33);
     expect(stopped.entry).toMatchObject({ id: entry.id, hoursWorked: 1.83, amount: 65.88 });
@@ -187,7 +188,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("work timer (real Pos
       }),
     );
     await entries().update({ id: entry.id }, { invoiceId: invoice.id });
-    const stopped = await service.stop(PERSON, {}, at(60));
+    const stopped = await service.stop(PERSON, { id: await runningId() }, at(60));
     expect(stopped.savedAs).toBe("created");
     expect(stopped.entry.id).not.toBe(entry.id);
     expect(stopped.entry).toMatchObject({ description: "Logo design", hoursWorked: 1 });
@@ -197,7 +198,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("work timer (real Pos
     await service.start(PERSON, { workLogEntryId: second.id }, NOW);
     await entries().delete({ id: second.id });
     expect((await timers().findOneByOrFail({ userId: PERSON })).workLogEntryId).toBeNull();
-    const again = await service.stop(PERSON, {}, at(30));
+    const again = await service.stop(PERSON, { id: await runningId() }, at(30));
     expect(again).toMatchObject({ savedAs: "created", hoursAdded: 0.5 });
   });
 
@@ -209,7 +210,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("work timer (real Pos
     );
     expect(started.timer?.startedAt).toBe(at(-24 * 60).toISOString());
     // Stopped on a device at 23:00, sent at 23:30: 24 h - 30 m = 23.5 h.
-    const stopped = await service.stop(PERSON, { stoppedAt: at(-30).toISOString() }, NOW);
+    const stopped = await service.stop(
+      PERSON,
+      { id: await runningId(), stoppedAt: at(-30).toISOString() },
+      NOW,
+    );
     expect(stopped.hoursAdded).toBe(23.5);
     expect(stopped.entry.date).toBe("2026-12-20");
   });
@@ -237,19 +242,20 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("work timer (real Pos
     );
     expect(ahead.timer?.startedAt).toBe(NOW.toISOString());
     await expect(
-      service.stop(PERSON, { stoppedAt: at(-1).toISOString() }, NOW),
+      service.stop(PERSON, { id: await runningId(), stoppedAt: at(-1).toISOString() }, NOW),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
-      service.stop(PERSON, { stoppedAt: at(1.1).toISOString() }, NOW),
+      service.stop(PERSON, { id: await runningId(), stoppedAt: at(1.1).toISOString() }, NOW),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(await timers().count()).toBe(1);
   });
 
   it("saves the time once when two stops arrive together, and discards without saving", async () => {
     await service.start(PERSON, { description: "Twice", hourlyRate: 10 }, NOW);
+    const id = await runningId();
     const results = await Promise.allSettled([
-      service.stop(PERSON, {}, at(60)),
-      service.stop(PERSON, {}, at(60)),
+      service.stop(PERSON, { id }, at(60)),
+      service.stop(PERSON, { id }, at(60)),
     ]);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     const refused = results.find((r) => r.status === "rejected");
@@ -258,9 +264,112 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("work timer (real Pos
 
     await service.start(PERSON, { description: "Dropped", hourlyRate: 10 }, NOW);
     const timer = await timers().findOneByOrFail({ userId: PERSON });
-    await expect(service.discard(PERSON)).resolves.toEqual({ id: timer.id });
+    await expect(service.discard(PERSON, timer.id)).resolves.toEqual({ id: timer.id });
     expect(await entries().count()).toBe(1);
-    await expect(service.discard(PERSON)).rejects.toBeInstanceOf(NotFoundException);
-    await expect(service.stop(PERSON, {}, NOW)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.discard(PERSON, timer.id)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.stop(PERSON, { id: timer.id }, NOW)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+  it("stops and discards only the timer the screen showed", async () => {
+    // Stopped on the phone and a new one started; the web page still shows the first.
+    await service.start(PERSON, { description: "First", hourlyRate: 10 }, NOW);
+    const first = await runningId();
+    await service.stop(PERSON, { id: first }, at(30));
+    await service.start(PERSON, { description: "Second", hourlyRate: 10 }, at(31));
+    const second = await runningId();
+    await expect(service.stop(PERSON, { id: first }, at(60))).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await expect(service.discard(PERSON, first)).rejects.toBeInstanceOf(NotFoundException);
+    // Someone else's timer id is no different from a stopped one.
+    await service.start(OTHER, { description: "Theirs", hourlyRate: 10 }, NOW);
+    await expect(service.discard(PERSON, await runningId(OTHER))).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(await runningId()).toBe(second);
+    expect(await entries().count({ where: { userId: PERSON } })).toBe(1);
+  });
+
+  it("counts minutes ago from the server's clock", async () => {
+    const started = await service.start(
+      PERSON,
+      { description: "Earlier", hourlyRate: 20, startedMinutesAgo: 15 },
+      NOW,
+    );
+    expect(started.timer?.startedAt).toBe(at(-15).toISOString());
+  });
+
+  it("refuses a body the contract would refuse, for when contract checks are off", async () => {
+    await expect(
+      service.start(PERSON, { description: "Bad", hourlyRate: 10, startedAt: "soon" }, NOW),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.start(PERSON, { description: " " }, NOW)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    await service.start(PERSON, { description: "Ok", hourlyRate: 10 }, NOW);
+    await expect(
+      service.stop(PERSON, { id: await runningId(), stoppedAt: "later" }, NOW),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(await timers().count()).toBe(1);
+  });
+
+  it("saves to a new entry when the chosen one would pass the hours limit", async () => {
+    const entry = await addEntry({ hoursWorked: 9999.5, amount: 359_982 });
+    await service.start(PERSON, { workLogEntryId: entry.id }, NOW);
+    const stopped = await service.stop(PERSON, { id: await runningId() }, at(60));
+    expect(stopped).toMatchObject({ savedAs: "created", hoursAdded: 1 });
+    expect((await entries().findOneByOrFail({ id: entry.id })).hoursWorked).toBe(9999.5);
+  });
+
+  it("waits for a delete of the chosen entry instead of deadlocking", async () => {
+    const entry = await addEntry();
+    await service.start(PERSON, { workLogEntryId: entry.id }, NOW);
+    const id = await runningId();
+    // The delete takes the entry's lock first, as deleteWorkLogIn does, then the stop arrives,
+    // then the delete runs (its foreign key clears the timer's link) and commits.
+    const runner = ds.createQueryRunner();
+    await runner.connect();
+    await runner.startTransaction();
+    try {
+      await runner.query(`SELECT id FROM "work_log_entries" WHERE id = $1 FOR UPDATE`, [entry.id]);
+      const stopping = service.stop(PERSON, { id }, at(45));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 300);
+      });
+      await runner.query(`DELETE FROM "work_log_entries" WHERE id = $1`, [entry.id]);
+      await runner.commitTransaction();
+      const stopped = await stopping;
+      expect(stopped).toMatchObject({ savedAs: "created", hoursAdded: 0.75 });
+      expect(stopped.entry).toMatchObject({ description: "Logo design", hoursWorked: 0.75 });
+    } finally {
+      if (runner.isTransactionActive) {
+        await runner.rollbackTransaction();
+      }
+      await runner.release();
+    }
+    expect(await timers().count()).toBe(0);
+  });
+  it("a start from an entry being deleted waits and answers not found", async () => {
+    const entry = await addEntry();
+    const runner = ds.createQueryRunner();
+    await runner.connect();
+    await runner.startTransaction();
+    try {
+      await runner.query(`SELECT id FROM "work_log_entries" WHERE id = $1 FOR UPDATE`, [entry.id]);
+      const starting = service.start(PERSON, { workLogEntryId: entry.id }, NOW);
+      await new Promise((resolve) => {
+        setTimeout(resolve, 300);
+      });
+      await runner.query(`DELETE FROM "work_log_entries" WHERE id = $1`, [entry.id]);
+      await runner.commitTransaction();
+      await expect(starting).rejects.toBeInstanceOf(NotFoundException);
+    } finally {
+      if (runner.isTransactionActive) {
+        await runner.rollbackTransaction();
+      }
+      await runner.release();
+    }
+    expect(await timers().count()).toBe(0);
   });
 });

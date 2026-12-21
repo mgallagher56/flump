@@ -135,7 +135,7 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "GET /work-timer": invoicing,
   "POST /work-timer": invoicing,
   "POST /work-timer/stop": invoicing,
-  "DELETE /work-timer": invoicing,
+  "DELETE /work-timer/:id": invoicing,
   "GET /invoices": invoicing,
   "GET /invoices/:id": invoicing,
   "POST /invoices": invoicing,

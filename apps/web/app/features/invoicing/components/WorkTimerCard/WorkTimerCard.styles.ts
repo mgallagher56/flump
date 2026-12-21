@@ -25,26 +25,32 @@ export const timerHeaderRow = cva({
   },
 });
 
+/** Focusable (tabIndex -1) so focus lands here when the timer starts, stops or is discarded. */
 export const timerTitle = cva({
-  base: { fontSize: "lg", fontWeight: "semibold", color: "text.primary" },
+  base: { textStyle: "heading.sm", color: "text.primary", _focusVisible: { outline: "none" } },
 });
 
+/** Notes under the timer; tabular figures for the dates they hold. */
 export const timerText = cva({
-  base: { fontSize: "sm", color: "text.secondary" },
+  base: { textStyle: "body.sm", color: "text.secondary", fontVariantNumeric: "tabular-nums" },
+});
+
+/** The saved line: a live region kept in place, taking no room while it is empty. */
+export const timerSaved = cva({
+  base: { textStyle: "body.sm", color: "text.secondary", _empty: { srOnly: true } },
 });
 
 /** The running time, H:MM:SS, in tabular figures so the digits do not shift as they change. */
 export const timerElapsed = cva({
   base: {
-    fontSize: "2xl",
-    fontWeight: "semibold",
+    textStyle: "numeric.lg",
     color: "text.primary",
     fontVariantNumeric: "tabular-nums",
   },
 });
 
 export const timerTask = cva({
-  base: { fontSize: "md", color: "text.primary", overflowWrap: "anywhere" },
+  base: { textStyle: "body.md", color: "text.primary", overflowWrap: "anywhere" },
 });
 
 export const timerActions = cva({

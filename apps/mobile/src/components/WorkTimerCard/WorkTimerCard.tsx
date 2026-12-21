@@ -62,8 +62,10 @@ export interface WorkTimerCardProps {
   /** The clock the running time is read from (tests and the gallery fix it). */
   now?: () => Date;
   onStart: (payload: StartWorkTimerRequest) => void;
-  onStop: () => void;
-  onDiscard: () => void;
+  /** Stop the timer with this id (the one shown), saving its time. */
+  onStop: (timerId: string) => void;
+  /** Discard the timer with this id (the one shown). */
+  onDiscard: (timerId: string) => void;
   /** Defaults to "work-timer". */
   testID?: string;
 }
@@ -96,7 +98,7 @@ export function WorkTimerCard({
           busy={busy}
           offline={offline}
           now={now}
-          onStop={onStop}
+          onStop={() => onStop(timer.id)}
           onDiscard={() => setDiscardOpen(true)}
           testID={testID}
         />
@@ -105,7 +107,6 @@ export function WorkTimerCard({
           entries={entries}
           defaultHourlyRate={defaultHourlyRate}
           offline={offline}
-          now={now}
           onCancel={() => setFormOpen(false)}
           onStart={(payload) => {
             setFormOpen(false);
@@ -115,7 +116,7 @@ export function WorkTimerCard({
         />
       ) : (
         <>
-          <SectionHeader title="Timer" description={C.startDescription} />
+          <SectionHeader title={C.title} description={C.startDescription} />
           <Button
             label={C.startButton}
             variant="secondary"
@@ -138,7 +139,9 @@ export function WorkTimerCard({
         onCancel={() => setDiscardOpen(false)}
         onConfirm={() => {
           setDiscardOpen(false);
-          onDiscard();
+          if (timer) {
+            onDiscard(timer.id);
+          }
         }}
       />
     </View>
@@ -224,7 +227,6 @@ function StartTimerForm({
   entries,
   defaultHourlyRate,
   offline,
-  now,
   onCancel,
   onStart,
   testID,
@@ -232,7 +234,6 @@ function StartTimerForm({
   entries: ReadonlyArray<WorkTimerEntryChoice>;
   defaultHourlyRate: number | null;
   offline: boolean;
-  now: () => Date;
   onCancel: () => void;
   onStart: (payload: StartWorkTimerRequest) => void;
   testID: string;
@@ -261,7 +262,7 @@ function StartTimerForm({
       hourlyRateText: rateText,
       startedAgoMinutes: startedAgo,
     };
-    const payload = buildStartWorkTimerRequest(input, now());
+    const payload = buildStartWorkTimerRequest(input);
     if (payload === null) {
       setErrors(validateStartWorkTimerFields(input));
       return;

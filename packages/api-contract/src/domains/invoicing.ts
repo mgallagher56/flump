@@ -307,8 +307,10 @@ export type WorkTimerResponse = z.infer<typeof WorkTimerResponse>;
 /**
  * Starts the timer. From an entry (`workLogEntryId`), the description, client and rate come from
  * that entry and the fields here are not sent; otherwise `description` and `hourlyRate` are
- * required. `startedAt` (at most 24 hours ago, not in the future) is for "I started earlier";
- * left out, the server's clock starts it.
+ * required. "I started earlier" is `startedMinutesAgo` (counted back from the server's clock, so a
+ * device clock that is off does not move it) or `startedAt` (a time a device recorded while
+ * offline); either is at most 24 hours ago and not in the future. Left out, the server's clock
+ * starts it.
  */
 export const StartWorkTimerRequest = z
   .strictObject({
@@ -317,7 +319,12 @@ export const StartWorkTimerRequest = z
     hourlyRate: MoneyNonNegative.optional(),
     workLogEntryId: Uuid.optional(),
     startedAt: IsoDateTime.optional(),
+    startedMinutesAgo: z.number().int().min(0).max(1440).optional(),
   })
+  .refine(
+    (body) => body.startedAt === undefined || body.startedMinutesAgo === undefined,
+    "send startedAt or startedMinutesAgo, not both",
+  )
   .refine(
     (body) =>
       body.workLogEntryId !== undefined
@@ -330,10 +337,13 @@ export const StartWorkTimerRequest = z
 export type StartWorkTimerRequest = z.infer<typeof StartWorkTimerRequest>;
 
 /**
- * Stops the timer and saves the time. `stoppedAt` (not before the start, not in the future) is
- * for a stop made on a device that was offline; left out, the server's clock stops it.
+ * Stops the timer and saves the time. `id` is the timer the screen showed: a different running
+ * timer (this one was stopped on another device and a new one started) is not stopped, the answer
+ * is 404. `stoppedAt` (not before the start, not in the future) is for a stop made on a device
+ * that was offline; left out, the server's clock stops it.
  */
 export const StopWorkTimerRequest = z.strictObject({
+  id: Uuid,
   stoppedAt: IsoDateTime.optional(),
 });
 export type StopWorkTimerRequest = z.infer<typeof StopWorkTimerRequest>;

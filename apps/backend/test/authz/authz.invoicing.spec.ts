@@ -118,9 +118,13 @@ describe.skipIf(dbMode === "skip")("authz: invoicing controller (real Postgres)"
         key: "POST /work-timer/stop",
         method: "post",
         path: () => "/work-timer/stop",
-        body: () => ({}),
+        body: () => ({ id: MISSING_ID }),
       },
-      { key: "DELETE /work-timer", method: "delete", path: () => "/work-timer" },
+      {
+        key: "DELETE /work-timer/:id",
+        method: "delete",
+        path: () => `/work-timer/${MISSING_ID}`,
+      },
       { key: "GET /invoices", method: "get", path: () => "/invoices" },
       { key: "GET /invoices/:id", method: "get", path: () => `/invoices/${invoiceId}` },
       {
@@ -265,11 +269,15 @@ describe.skipIf(dbMode === "skip")("authz: invoicing controller (real Postgres)"
     expect((await h.call("get", "/work-timer", h.tokens.b)).body.timer).toBeNull();
     ran("POST /work-timer");
 
-    // B has no timer: stop and discard answer 404 and leave A's running.
-    expect((await h.call("post", "/work-timer/stop", h.tokens.b, {})).status).toBe(404);
+    // B naming A's timer: stop and discard answer 404, as for no timer, and leave A's running.
+    const timerA = startA.body.timer.id;
+    const stopB = await h.call("post", "/work-timer/stop", h.tokens.b, { id: timerA });
+    const stopMissing = await h.call("post", "/work-timer/stop", h.tokens.b, { id: MISSING_ID });
+    expect(stopB.status).toBe(404);
+    expect(sansRequestId(stopB.body)).toEqual(sansRequestId(stopMissing.body));
     ran("POST /work-timer/stop");
-    expect((await h.call("delete", "/work-timer", h.tokens.b)).status).toBe(404);
-    ran("DELETE /work-timer");
+    expect((await h.call("delete", `/work-timer/${timerA}`, h.tokens.b)).status).toBe(404);
+    ran("DELETE /work-timer/:id");
     const stillA = await h.call("get", "/work-timer", h.tokens.a);
     expect(stillA.body.timer?.workLogEntryId).toBe(workLogId);
     expect((await workLogs().findOneBy({ id: workLogId }))?.userId).toBe(USER_A);
