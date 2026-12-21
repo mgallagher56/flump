@@ -1,6 +1,6 @@
 # DPIA addendum: in-app AI answers ("Ask about this page")
 
-> **DRAFT v0.1, 21 December 2026, agent-drafted, unreviewed, not legal advice. Not signed by the owner.** An addendum to the E19 B2 DPIA, written from the code at `origin/main` `d7a278c64`. It sits beside [`dpia-mcp.md`](./dpia-mcp.md), which covers the AI connection, where the user's own AI app is the recipient. Here Flump itself sends figures to a model provider it chose, Anthropic, as its processor.
+> **v1.0, 21 December 2026. Agent-drafted, signed by the owner on 21 December 2026. Not legal advice.** An addendum to the E19 B2 DPIA, written from the code at `origin/main` `d7a278c64`. It sits beside [`dpia-mcp.md`](./dpia-mcp.md), which covers the AI connection, where the user's own AI app is the recipient. Here Flump itself sends figures to a model provider it chose, Anthropic, as its processor.
 
 Law: a data protection impact assessment under UK GDPR Article 35 and the Data Protection Act 2018, following the ICO's DPIA guidance. Transfers to the US rely on UK GDPR Article 46 safeguards: Anthropic's DPA with the UK Addendum to the EU Standard Contractual Clauses.
 
@@ -44,14 +44,16 @@ Low overall, with A5 medium. No prior consultation with the ICO is proposed. The
 
 ## 5. Owner decisions
 
-1. Accept Anthropic's DPA (with the UK Addendum) and record the date and the transfer safeguard in [`ropa.md`](./ropa.md).
+1. Done: Anthropic's DPA (with the UK Addendum) accepted with the Commercial Terms on 22 November 2026, recorded in [`ropa.md`](./ropa.md).
 2. Confirm the lawful bases in section 2.
 3. Confirm Anthropic's retention position (section 2, A6) and whether the notice and the consent copy need a longer-retention line.
-4. Decide when the privacy notice and terms versions ship (before `testers`, before `on`, or now), their dates, and whether to send the change emails. Evidence in the draft wording's "Version handling".
-5. Sign this addendum.
+4. Done: privacy 0.10 and terms 0.4 shipped 21 December 2026, both in force from 5 January 2027. No change emails: there are no users yet (owner, 21 December 2026).
+5. Done: signed below.
+
+Items 2 and 3 stay open for the solicitor review before the `ask` key goes `on`.
 
 ## Sign-off
 
-| Role  | Name | Date | Decision   |
-| ----- | ---- | ---- | ---------- |
-| Owner |      |      | Not signed |
+| Role  | Name    | Date             | Decision                   |
+| ----- | ------- | ---------------- | -------------------------- |
+| Owner | (owner) | 21 December 2026 | Approved ("DPIA approved") |

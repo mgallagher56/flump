@@ -105,4 +105,4 @@ Signed tokens checked on every request; one user's rows are keyed by user id; ba
 7. Confirm Stripe's contracting entity, data locations, DPA and transfer safeguard, and set a retention period for `billing_events` (no job removes it today).
 8. Confirm the lawful bases above and the controller and processor split for client details, with a solicitor before a public launch.
 9. Accept the Resend and RevenueCat DPAs and record each transfer safeguard. Decide how the RevenueCat customer is deleted on account erasure; nothing deletes it today.
-10. Accept Anthropic's DPA with the UK Addendum and record the date and the transfer safeguard. Confirm whether Anthropic keeps a flagged request longer than 30 days. Decide when the privacy notice and terms versions for AI answers ship ([`dpia-ask.md`](./dpia-ask.md) section 5). Row 18 starts only once the `ask` key is `testers` or `on`.
+10. Anthropic's DPA accepted 22 November 2026; DPIA addendum signed 21 December 2026. Still open: confirm whether Anthropic keeps a flagged request longer than 30 days ([`dpia-ask.md`](./dpia-ask.md) section 5). Row 18 starts only once the `ask` key is `testers` or `on`.
