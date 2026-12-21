@@ -38,7 +38,7 @@ type Story = StoryObj<typeof HomeWhereYouStand>;
 /** The example figures, then a new cash total: net worth and breathing room follow it. */
 const assertTyping: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
-  await expect(canvas.getByTestId("where-net-worth")).toHaveTextContent("£14,000");
+  await expect(canvas.getByTestId("where-net-worth")).toHaveTextContent("£22,000");
   await expect(canvas.getByTestId("where-breathing-room")).toHaveTextContent("About 3 months");
   const cash = canvas.getByTestId("where-input-cash");
   await fireEvent.change(cash, { target: { value: "9500" } });
@@ -49,7 +49,7 @@ const assertTyping: Story["play"] = async ({ canvasElement }) => {
     () =>
       expect(
         canvas.getByTestId("where-net-worth").querySelector('[aria-hidden="true"]'),
-      ).toHaveTextContent("£17,500"),
+      ).toHaveTextContent("£25,500"),
     { timeout: 5000 },
   );
 };

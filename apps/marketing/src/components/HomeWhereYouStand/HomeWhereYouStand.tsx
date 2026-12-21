@@ -3,8 +3,11 @@ import {
   Button,
   controlProps,
   CurrencyInput,
+  DELTA_PANEL_COPY,
   FormField,
   formatMoney,
+  InfoTip,
+  ProjectionNotice,
   useGlide,
   VisuallyHidden,
 } from "@repo/ui";
@@ -23,6 +26,7 @@ import {
   outcomeRow,
   outcomeTerm,
   outcomeValue,
+  unverifiedLabel,
 } from "./HomeWhereYouStand.styles";
 import { EXAMPLE_TOTALS, whereYouStand } from "./whereYouStand";
 import type { RoughTotals } from "./whereYouStand";
@@ -51,24 +55,37 @@ const GlideMoney: FC<{ value: number }> = ({ value }) => {
   );
 };
 
+/**
+ * In and out first, then what you own and owe (owner feedback, 20 Dec 2026). No pension field: net
+ * worth leaves pensions out by default. The home is its equity, so the mortgage is not owed twice.
+ */
+const MONEY_FIELDS: ReadonlyArray<{ key: Field; label: string; hint?: string }> = [
+  { key: "salary", label: "Yearly salary", hint: "Before tax" },
+  { key: "goesOut", label: "Goes out each month", hint: "Bills, spending and repayments" },
+];
+
 const HAVE_FIELDS: ReadonlyArray<{ key: Field; label: string; hint?: string }> = [
   {
     key: "cash",
     label: "Savings and investments",
     hint: "Bank, savings and investments",
   },
-  {
-    key: "otherAssets",
-    label: "Everything else you own",
-    hint: "Pension and your home, if you own one",
-  },
-  { key: "owed", label: "What you owe", hint: "Mortgage, loans and cards" },
+  { key: "home", label: "Your home", hint: "What it is worth less the mortgage, if you own one" },
+  { key: "owed", label: "What you owe", hint: "Loans and credit cards" },
 ];
 
-const MONTH_FIELDS: ReadonlyArray<{ key: Field; label: string; hint?: string }> = [
-  { key: "comesIn", label: "Comes in each month", hint: "After tax" },
-  { key: "goesOut", label: "Goes out each month", hint: "Bills, spending and repayments" },
-];
+/**
+ * The fixed "Unverified estimate" banner, laid out short as on the site's other short sample tools
+ * (owner, 20 Dec 2026): the label shows and the sentences after it sit one tap away in the info
+ * tip. Derived from the canonical banner, never retyped.
+ */
+const UNVERIFIED_LABEL = DELTA_PANEL_COPY.unverifiedBadge;
+const UNVERIFIED_DETAIL = DELTA_PANEL_COPY.unverifiedBanner
+  .slice(`${UNVERIFIED_LABEL}.`.length)
+  .trim();
+
+/** "2026/27" as "2026 to 2027" (copy guide 4.3: tax years in words). */
+const yearInWords = (taxYear: string) => `${taxYear.slice(0, 4)} to 20${taxYear.slice(5, 7)}`;
 
 /** The two hands-on parts, for the steps of "Start in minutes" to place. */
 export interface WhereYouStandParts {
@@ -87,8 +104,8 @@ export interface HomeWhereYouStandProps {
  * The hands-on part of "Start in minutes" on the home page: five ballpark figures in, the three
  * figures the app's Home page leads with out (net worth, left over each month, breathing room),
  * worked out by the same sums as the app (`whereYouStand`). It holds the figures and hands its two
- * parts to `children` to place. Nothing is saved or sent. No tax is worked out, so it needs no
- * estimate notice. Figures are neutral text (MK6): a negative net worth or a short month is
+ * parts to `children` to place. Nothing is saved or sent. Take-home pay is worked out from the
+ * salary, so the figures carry the one estimate notice, short (R6). Figures are neutral text (MK6): a negative net worth or a short month is
  * stated, never coloured.
  */
 export const HomeWhereYouStand: FC<HomeWhereYouStandProps> = ({ children }) => {
@@ -119,12 +136,12 @@ export const HomeWhereYouStand: FC<HomeWhereYouStandProps> = ({ children }) => {
     fields: (
       <div className={demoControls}>
         <fieldset className={fieldGroup}>
-          <legend className={fieldGroupLegend}>What you have</legend>
-          {fields(HAVE_FIELDS)}
+          <legend className={fieldGroupLegend}>Comes in and goes out</legend>
+          {fields(MONEY_FIELDS)}
         </fieldset>
         <fieldset className={fieldGroup}>
-          <legend className={fieldGroupLegend}>Each month</legend>
-          {fields(MONTH_FIELDS)}
+          <legend className={fieldGroupLegend}>What you own and owe</legend>
+          {fields(HAVE_FIELDS)}
         </fieldset>
       </div>
     ),
@@ -158,8 +175,10 @@ export const HomeWhereYouStand: FC<HomeWhereYouStandProps> = ({ children }) => {
             </dd>
             <dd className={outcomeDescription}>
               {result.incomeOnly !== null
-                ? "Add what goes out to see what is left over."
-                : "What comes in less what goes out."}
+                ? "Estimated take-home pay. Add what goes out to see what is left over."
+                : result.takeHome !== null
+                  ? `Estimated take-home pay of ${gbp(result.takeHome)} less what goes out.`
+                  : "Take-home pay less what goes out."}
             </dd>
           </div>
           <div aria-atomic="true" aria-live="polite" className={outcomeRow}>
@@ -183,6 +202,22 @@ export const HomeWhereYouStand: FC<HomeWhereYouStandProps> = ({ children }) => {
             <Link to={BUDGET_PAGE_PATH}>About budget in Flump</Link>
           </Button>
         </div>
+        {result.taxYear !== null && (
+          <ProjectionNotice
+            lead={
+              <>
+                <span className={unverifiedLabel}>
+                  {UNVERIFIED_LABEL}
+                  <InfoTip term={UNVERIFIED_LABEL}>{UNVERIFIED_DETAIL}</InfoTip>
+                </span>{" "}
+                <span data-testid="where-assumptions">
+                  Take-home pay uses {yearInWords(result.taxYear)} rates outside Scotland, with no
+                  pension or student loan.
+                </span>
+              </>
+            }
+          />
+        )}
       </div>
     ),
   });

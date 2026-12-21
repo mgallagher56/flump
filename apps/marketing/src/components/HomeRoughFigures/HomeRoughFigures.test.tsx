@@ -70,8 +70,8 @@ describe("HomeRoughFigures", () => {
     expect(steps).toHaveLength(4);
     const [enter, see, detail, checkIn] = steps.map((s) => within(s));
     expect(enter?.getAllByRole("textbox").length ?? 0).toBe(5);
-    expect(enter?.getByRole("group", { name: "What you have" })).toBeDefined();
-    expect(enter?.getByRole("group", { name: "Each month" })).toBeDefined();
+    expect(enter?.getByRole("group", { name: "Comes in and goes out" })).toBeDefined();
+    expect(enter?.getByRole("group", { name: "What you own and owe" })).toBeDefined();
     expect(enter?.queryByRole("term")).toBeNull();
     expect(see?.getAllByRole("term").map((t) => t.textContent)).toEqual([
       "Net worth",
@@ -88,9 +88,10 @@ describe("HomeRoughFigures", () => {
   it("says nothing is saved or sent, and serves the example's figures in the HTML (MK1)", () => {
     const html = renderToString(band);
     expect(html).toContain("Nothing is saved or sent.");
-    // The example: 6,000 + 20,000 - 12,000 = £14,000 net worth; 2,400 - 1,900 = £500 left over.
-    expect(html).toContain("£14,000");
-    expect(html).toContain("£500");
+    // The example: 6,000 + 20,000 - 4,000 = £22,000 net worth; take-home on a 35,000 salary
+    // 2,393 - 1,900 = £493 left over.
+    expect(html).toContain("£22,000");
+    expect(html).toContain("£493");
     // The empty anchors keep the old ids ("rough-figures"); the words a visitor reads never say it.
     expect(html.replaceAll(/ id="(rough-figures|where-you-stand)"/g, "")).not.toMatch(/\brough\b/i);
   });
