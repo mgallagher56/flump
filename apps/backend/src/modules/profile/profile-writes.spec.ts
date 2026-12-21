@@ -152,25 +152,26 @@ describe("applyProfileUpdate: how the person is paid", () => {
   });
 });
 
-describe("applyProfileUpdate: country and currency (one currency per person, 21 Dec 2026)", () => {
-  const withOpen = (open: string | undefined, run: () => void) => {
-    const saved = process.env.OPEN_COUNTRIES;
-    if (open === undefined) {
+/** Runs `run` with OPEN_COUNTRIES set to `open` (unset when undefined), then puts it back. */
+function withOpen(open: string | undefined, run: () => void): void {
+  const saved = process.env.OPEN_COUNTRIES;
+  if (open === undefined) {
+    delete process.env.OPEN_COUNTRIES;
+  } else {
+    process.env.OPEN_COUNTRIES = open;
+  }
+  try {
+    run();
+  } finally {
+    if (saved === undefined) {
       delete process.env.OPEN_COUNTRIES;
     } else {
-      process.env.OPEN_COUNTRIES = open;
+      process.env.OPEN_COUNTRIES = saved;
     }
-    try {
-      run();
-    } finally {
-      if (saved === undefined) {
-        delete process.env.OPEN_COUNTRIES;
-      } else {
-        process.env.OPEN_COUNTRIES = saved;
-      }
-    }
-  };
+  }
+}
 
+describe("applyProfileUpdate: country and currency (one currency per person, 21 Dec 2026)", () => {
   it("refuses a country that is not open, and leaves the profile in the UK", () => {
     withOpen(undefined, () => {
       const profile = profileWith({ country: "GB", currency: "GBP" });
