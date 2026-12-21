@@ -1612,7 +1612,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
   }
 
   /**
-   * The whole saved profile, the one answer GET and PATCH both give: the household's pay facts
+   * The whole saved profile, which PATCH answers with and GET starts from: the household's pay facts
    * included, so a save never reads back as a profile with no salary (S13), and not set up until
    * the app's own setup (S15) saves onboardingCompleted, so an earlier save (the tour's) never
    * reads back as a finished setup.
@@ -1620,7 +1620,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
   function currentProfile(uid: string) {
     return {
       ...cannedProfile(uid, new Date(now()), household().facts),
-      ...(scenario.profile === "not-set-up" && { onboardingCompleted: false }),
+      ...(scenario.profile !== "set-up" && { onboardingCompleted: false }),
       ...profileEdits,
       updatedAt: profileUpdatedAt,
     };

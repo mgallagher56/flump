@@ -7,6 +7,12 @@ appId: app.flump.mobile
     visible:
       id: "section-intro-${SECTION}"
     timeout: 30000
+# The actions end the sheet, below the fold on a small phone or at a large text size.
+- scrollUntilVisible:
+    element:
+      id: "section-intro-close"
+    direction: DOWN
+    timeout: 10000
 - tapOn:
     id: "section-intro-close"
 - extendedWaitUntil:

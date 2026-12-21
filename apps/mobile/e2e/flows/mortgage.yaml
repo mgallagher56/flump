@@ -1,8 +1,8 @@
 # E12 S11: Your mortgage for the home-owning household of apps/e2e/support/personas.ts (a £186,000
 # repayment mortgage at 4.5% with £1,250 a month saved, on a £310,000 home), opened from More: the
-# first-visit intro, the hero and the strip of three by test id, then the what-if opened on Rate change, then Your
-# details. Jest covers the empty, partial, error, terms, out of step and offline states, the tabs
-# and the picker (Mortgage.test.tsx).
+# first-visit intro, the hero and the strip of three by test id, then the what-if opened on Rate
+# change, then Your details. Jest covers the empty, partial, error, terms, out of step and offline
+# states, the tabs and the picker (Mortgage.test.tsx).
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
 appId: app.flump.mobile
 ---
