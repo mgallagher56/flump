@@ -1203,8 +1203,8 @@ describe("BudgetContainer", () => {
       mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
       render(<BudgetContainer />);
       // The pencil sits in the section's corner, so the section need not be opened first.
-      fireEvent.click(screen.getByRole("button", { name: "Change what Breathing room counts" }));
-      const dialog = within(screen.getByRole("dialog", { name: "What Breathing room counts" }));
+      fireEvent.click(screen.getByRole("button", { name: "Edit breathing room" }));
+      const dialog = within(screen.getByRole("dialog", { name: "Edit breathing room" }));
       fireEvent.click(dialog.getByRole("checkbox", { name: /Salary/ }));
       await waitFor(() =>
         expect(mockUpdateProfile).toHaveBeenCalledWith({ breathingRoomKeptIncomeIds: ["b-2"] }),

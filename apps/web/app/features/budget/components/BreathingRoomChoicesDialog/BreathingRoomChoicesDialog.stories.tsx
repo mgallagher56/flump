@@ -53,10 +53,10 @@ type Story = StoryObj<typeof BreathingRoomChoicesDialog>;
 // The Storybook decorator renders light and dark side by side, so queries use the first match.
 const openDialog = async (canvasElement: HTMLElement) => {
   await userEvent.click(
-    within(canvasElement).getAllByRole("button", { name: "Change what Breathing room counts" })[0],
+    within(canvasElement).getAllByRole("button", { name: "Edit breathing room" })[0],
   );
   return within(canvasElement.ownerDocument.body).getByRole("dialog", {
-    name: "What Breathing room counts",
+    name: "Edit breathing room",
   });
 };
 

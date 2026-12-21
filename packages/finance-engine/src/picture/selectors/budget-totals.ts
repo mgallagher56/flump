@@ -64,6 +64,16 @@ function round2(n: number): number {
 }
 
 /**
+ * Going out each month: bills and debt payments (essentials), other spending and savings. The one
+ * sum of "Going out": the overview card, its working and every share of going out read it.
+ */
+export function budgetGoingOut(
+  totals: Pick<BudgetTotals, "essentials" | "discretionary" | "savings">,
+): number {
+  return round2(totals.essentials + totals.discretionary + totals.savings);
+}
+
+/**
  * A budget row as the user's pounds a month. Weekly is 52/12 weeks a month; an unreadable amount
  * is 0. A joint row counts at the user's share (E34 C1, 50% when none is saved), income included.
  */
@@ -222,7 +232,11 @@ function budgetWorkings({
   surplus,
   hasIncome,
 }: BudgetWorkingsInput): BudgetWorkings {
-  const goingOutTotal = round2(roundedEssentials + roundedDiscretionary + roundedSavings);
+  const goingOutTotal = budgetGoingOut({
+    essentials: roundedEssentials,
+    discretionary: roundedDiscretionary,
+    savings: roundedSavings,
+  });
   const incomeParts: Array<FigureWorkingPart> = [];
   let incomeHasJoint = false;
   let incomeConverted = false;

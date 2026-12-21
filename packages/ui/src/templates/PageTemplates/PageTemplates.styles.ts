@@ -207,10 +207,13 @@ export const pageBody = css({
   // apps/web root main (`data-page-shell="web"`): its wrapper pads 12px (24px from md) at the
   // sides and the main pads 16px (24px from md) on top. Add the rest: 16/24/40 sides and 20/32
   // top. From md to lg the shell's 24px top is 4px more than P13's 20px, taken back by margin.
+  // That main also pads the section gap at the bottom, for every page with or without PageBody,
+  // so PageBody adds none there and the gap above the footer is applied once.
   '[data-page-shell="web"] &': {
     px: { base: "1", md: "0", lg: "4" },
     pt: { base: "1", md: "0", lg: "2" },
     mt: { base: "0", md: "-1", lg: "0" },
+    pb: "0",
   },
 });
 

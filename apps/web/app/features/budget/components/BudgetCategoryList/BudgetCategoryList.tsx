@@ -1,4 +1,4 @@
-import { budgetGoingOutTotal, rankBudgetCategories } from "@flump/finance-engine";
+import { rankBudgetCategories } from "@flump/finance-engine";
 import type { BudgetCategoryRank } from "@flump/finance-engine";
 import { ChartPie, Pencil, Plus } from "@flump/icons/web";
 import { Button, Card, Icon, IconTile, Money, PageSection, VisuallyHidden } from "@repo/ui";
@@ -36,6 +36,11 @@ export interface BudgetCategoryListProps {
   /** Every category to list, in their natural order (ties keep it). */
   categories: Array<string>;
   entries: Array<BudgetEntry>;
+  /**
+   * What every share on the list is a share of: going out as the "Going out" card shows it
+   * (`budgetGoingOutTotal` over the page's budget figure), or null while it is unknown.
+   */
+  goingOut: number | null;
   /** The category whose entries are open, if any. One at a time. */
   openCategory: string | null;
   onToggleCategory: (category: string) => void;
@@ -96,6 +101,7 @@ export function rankCategories(
 export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
   categories,
   entries,
+  goingOut,
   openCategory,
   onToggleCategory,
   renderEntries,
@@ -108,8 +114,6 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
 }) => {
   const slots = categoryList();
   const rows = useMemo(() => rankCategories(categories, entries), [categories, entries]);
-  // What every share on the list is a share of: the same rows the Going out card adds up.
-  const goingOut = useMemo(() => budgetGoingOutTotal(entries), [entries]);
 
   return (
     <PageSection

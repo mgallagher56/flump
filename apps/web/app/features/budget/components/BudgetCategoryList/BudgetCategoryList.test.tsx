@@ -127,6 +127,7 @@ describe("<BudgetCategoryList /> Not set", () => {
       <BudgetCategoryList
         categories={["housing"]}
         entries={[entry({ id: "linked:housing", amount: 0, linked: "housing", notSet: true })]}
+        goingOut={null}
         openCategory={null}
         renderEntries={() => null}
         onToggleCategory={() => {}}
@@ -148,6 +149,8 @@ describe("<BudgetCategoryList />", () => {
   const props = {
     categories,
     entries,
+    // Going out as the card shows it: 1,000 + 400 + 480 / 12 (= 40) = 1,440.
+    goingOut: 1440,
     openCategory: null,
     onToggleCategory: vi.fn(),
     renderEntries: (cat: string) => <p>Entries for {cat}</p>,
@@ -205,6 +208,7 @@ describe("<BudgetCategoryList />", () => {
       <BudgetCategoryList
         {...props}
         entries={[entry({ amount: 1000 }), entry({ id: "p", category: "pets", amount: 4 })]}
+        goingOut={1004}
       />,
     );
     // 4 / 1,004 = 0.4%, which rounds to 0.
@@ -219,6 +223,7 @@ describe("<BudgetCategoryList />", () => {
           entry({ amount: 0, notSet: true }),
           entry({ id: "g", category: "expenses", amount: 400 }),
         ]}
+        goingOut={null}
       />,
     );
     expect(screen.queryByTestId("budget-share-expenses")).toBeNull();

@@ -196,6 +196,8 @@ describe("PageBody", () => {
       '[[data-page-shell="web"]_&]:md:pt_0',
       '[[data-page-shell="web"]_&]:lg:pt_2',
       '[[data-page-shell="web"]_&]:md:mt_-1',
+      // The web shell's main owns the one gap above the footer, so PageBody adds none there.
+      '[[data-page-shell="web"]_&]:pb_0',
     ]) {
       expect(cls).toContain(expected);
     }
