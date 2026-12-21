@@ -1,0 +1,40 @@
+import { fail, fakeApi } from "./fakeApi";
+import { fetchHouseholdMembership } from "./household";
+
+const member = { sharesJointSummary: false, withName: "Sam", sharesRetirementEstimate: true };
+
+describe("fetchHouseholdMembership (E34 C7): fails closed", () => {
+  it("gives the person's own membership", async () => {
+    const api = fakeApi({
+      "GET /household": () => ({ household: member, invitation: null }),
+    });
+    expect(await fetchHouseholdMembership(api.client)).toEqual(member);
+  });
+
+  it("an older backend with no sharing field reads as not sharing", async () => {
+    const api = fakeApi({
+      "GET /household": () => ({
+        household: { sharesJointSummary: true, withName: null },
+        invitation: null,
+      }),
+    });
+    expect(await fetchHouseholdMembership(api.client)).toEqual({
+      sharesJointSummary: true,
+      withName: null,
+      sharesRetirementEstimate: false,
+    });
+  });
+
+  it.each([
+    ["in no household", () => ({ household: null, invitation: null })],
+    ["404, the backend's switch off", () => fail("not-found", 404)],
+    ["an outage", () => fail("unavailable", 503)],
+    ["an answer out of step", () => ({ household: { withName: 3 }, invitation: null })],
+  ])("%s is null", async (_name, route) => {
+    expect(await fetchHouseholdMembership(fakeApi({ "GET /household": route }).client)).toBeNull();
+  });
+
+  it("no API client is null", async () => {
+    expect(await fetchHouseholdMembership(null)).toBeNull();
+  });
+});

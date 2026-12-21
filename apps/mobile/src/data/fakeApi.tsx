@@ -31,6 +31,8 @@ import {
   UpdateInvoiceRequest,
   UpdateTaxRecordRequest,
   UpdateCheckInRemindersRequest,
+  UpdateHouseholdRetirementSharingRequest,
+  UpdateHouseholdRetirementTargetRequest,
   UpdateProfileRequest,
   UpdateWorkLogEntryRequest,
   UpsertRetirementPlanRequest,
@@ -120,6 +122,8 @@ const REQUEST_SCHEMAS: Readonly<Record<string, { safeParse(u: unknown): { succes
   "POST /imports/:id/preview": PreviewImportRequest,
   "POST /imports/:id/commit": CommitImportRequest,
   "POST /imports/:id/revert": RevertImportRequest,
+  "POST /household/retirement-sharing": UpdateHouseholdRetirementSharingRequest,
+  "POST /household/retirement-target": UpdateHouseholdRetirementTargetRequest,
 };
 
 /** One page of a list, as a route answers it for `requestPage`: the rows and the next cursor. */

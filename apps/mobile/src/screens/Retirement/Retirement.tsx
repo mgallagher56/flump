@@ -20,8 +20,10 @@ import { CollapsibleSection } from "../../components/CollapsibleSection/Collapsi
 import { DataList } from "../../components/DataList/DataList";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { HouseholdRetirement } from "../../components/HouseholdRetirement/HouseholdRetirement";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { MoneyHelperGuidance } from "../../components/MoneyHelperGuidance/MoneyHelperGuidance";
+import { OptionList } from "../../components/OptionList/OptionList";
 import type { PressableRef } from "../../components/Pressable/Pressable";
 import { RetirementPlanForm } from "../../components/RetirementPlanForm/RetirementPlanForm";
 import { retirementWhatIfParts } from "../../components/RetirementWhatIf/RetirementWhatIf";
@@ -31,6 +33,7 @@ import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import { CHECK_IN } from "../../copy/checkIn";
+import { HOUSEHOLD_RETIREMENT, HOUSEHOLD_SWITCH } from "../../copy/household";
 import { OPEN_FLUMP_WEBSITE } from "../../copy/navigation";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { NOT_SET, contributionInputError } from "../../copy/pension";
@@ -44,6 +47,13 @@ import {
 } from "../../copy/retirement";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
+import { useFeaturesRead } from "../../data/features";
+import {
+  useHouseholdMembership,
+  useHouseholdRetirement,
+  useHouseholdRetirementSharing,
+  useHouseholdRetirementTarget,
+} from "../../data/household";
 import { PROFILE_ROW, RETIREMENT_PLAN_ROW } from "../../data/outbox";
 import { useNotSentNote, useOutboxContext } from "../../data/OutboxProvider";
 import { RETIREMENT_PROFILE_FIELDS } from "../../data/profile";
@@ -117,6 +127,17 @@ export function Retirement({
   const { refreshAll } = useCheckInQueries();
   const budget = useBudgetEntriesQuery();
   const plan = useRetirementPlan();
+  // Retirement for two (E34 C7): the switch shows only online, to a household member. The probe
+  // fails closed, so with the backend's household switch off (a 404) nothing changes here.
+  // The probe waits for the rollout flags' first read, so a closed area is never asked.
+  const flags = useFeaturesRead({ enabled: !offline });
+  const household = useHouseholdMembership({
+    enabled: !offline && !flags.waiting,
+    features: flags.features,
+  });
+  const [viewMode, setViewMode] = useState<ViewMode>("me");
+  const showSwitch = !offline && household.membership !== null;
+  const mode: ViewMode = showSwitch ? viewMode : "me";
   const skeleton = useDelayedLoading(data.status === "loading");
   const scroll = useRef<ScrollViewInstance>(null);
   const detailsY = useRef<number | null>(null);
@@ -138,7 +159,9 @@ export function Retirement({
     return <Offline onRetry={shell?.retry ?? (() => {})} onSignOut={onSignOut} />;
   }
   const onRefresh = () =>
-    Promise.all([refreshAll(), budget.refetch(), plan.refetch()]).then(() => undefined);
+    Promise.all([refreshAll(), budget.refetch(), plan.refetch(), household.refetch()]).then(
+      () => undefined,
+    );
   const showDetails = () => {
     if (detailsY.current !== null) {
       scroll.current?.scrollTo({ y: detailsY.current, animated: false });
@@ -159,18 +182,91 @@ export function Retirement({
           {data.page.subtitle}
         </Text>
       ) : null}
-      <Body
-        data={data}
-        skeleton={skeleton}
-        offline={offline}
-        links={links}
-        onOpenPension={onOpenPension}
-        onShowDetails={showDetails}
-        onDetailsLayout={(y) => {
-          detailsY.current = y;
-        }}
-      />
+      {showSwitch ? (
+        <OptionList
+          label={HOUSEHOLD_SWITCH.label}
+          labelHidden
+          variant="segmented"
+          options={VIEW_OPTIONS}
+          value={mode}
+          onChange={setViewMode}
+          testID="retirement-view-switch"
+        />
+      ) : null}
+      {mode === "household" && household.membership ? (
+        <HouseholdView
+          withName={household.membership.withName}
+          sharesRetirementEstimate={household.membership.sharesRetirementEstimate}
+        />
+      ) : (
+        <Body
+          data={data}
+          skeleton={skeleton}
+          offline={offline}
+          links={links}
+          onOpenPension={onOpenPension}
+          onShowDetails={showDetails}
+          onDetailsLayout={(y) => {
+            detailsY.current = y;
+          }}
+        />
+      )}
     </Screen>
+  );
+}
+
+/** Whose figures the page shows: the person's own (today's page) or the household's. */
+type ViewMode = "me" | "household";
+
+const VIEW_OPTIONS = [
+  { value: "me", label: HOUSEHOLD_SWITCH.me },
+  { value: "household", label: HOUSEHOLD_SWITCH.household },
+] as const satisfies ReadonlyArray<{ value: ViewMode; label: string }>;
+
+/**
+ * The Household view's reads and writes (E34 C7): `GET /household/retirement` only while it is
+ * shown, the target and the person's own sharing switch, each read again after a write.
+ */
+function HouseholdView({
+  withName,
+  sharesRetirementEstimate,
+}: {
+  withName: string | null;
+  sharesRetirementEstimate: boolean;
+}) {
+  const retirement = useHouseholdRetirement({ enabled: true });
+  const sharing = useHouseholdRetirementSharing();
+  const target = useHouseholdRetirementTarget();
+  const [targetSuccess, setTargetSuccess] = useState<string | null>(null);
+  const [targetError, setTargetError] = useState<string | null>(null);
+  return (
+    <HouseholdRetirement
+      withName={withName}
+      retirement={retirement.data ?? null}
+      failed={retirement.data === undefined && retirement.isError}
+      onRetry={() => void retirement.refetch()}
+      sharesRetirementEstimate={sharesRetirementEstimate}
+      onShareChange={(shares) => sharing.mutate(shares)}
+      sharePending={sharing.isPending}
+      shareFailed={sharing.isError}
+      onSaveTarget={(yearlyGbp) => {
+        setTargetSuccess(null);
+        setTargetError(null);
+        target.mutate(yearlyGbp, {
+          onSuccess: (answer) =>
+            setTargetSuccess(
+              answer.yearlyGbp === null
+                ? HOUSEHOLD_RETIREMENT.targetCleared
+                : HOUSEHOLD_RETIREMENT.targetSaved,
+            ),
+          onError: () => setTargetError(HOUSEHOLD_RETIREMENT.targetSaveFailed),
+        });
+      }}
+      targetSaving={target.isPending}
+      targetError={targetError}
+      targetSuccess={targetSuccess}
+      testID="retirement-household"
+    />
   );
 }
 
