@@ -35,6 +35,8 @@ import type { MoneyArea } from "../../utils/featureAreas";
 import { isComingSoon } from "../../utils/openAreas";
 import {
   depthCard,
+  depthGroups,
+  depthGroupTitle,
   depthList,
   depthOrb,
   factCard,
@@ -169,29 +171,51 @@ const SampleBand: FC<{ sample: MoneyArea["sample"] }> = ({ sample }) => {
 
 const depthDealt = dealInMoment("[data-deal-item]");
 
-const MoreDetail: FC<{ feature: MoneyArea; tone: MarketingSectionTone }> = ({ feature, tone }) => {
+/** One "More detail" list, dealt in as the band arrives. */
+const DepthList: FC<{
+  feature: MoneyArea;
+  items: ReadonlyArray<string>;
+  tone: MarketingSectionTone;
+}> = ({ feature, items, tone }) => {
   const ref = useRef<HTMLUListElement>(null);
   useGsapMoment(ref, depthDealt);
   return (
-    <MarketingBand bubbles="c" id="more-detail" title="More detail when you want it" tone={tone}>
-      <ul className={depthList} ref={ref}>
-        {feature.depth.map((item) => (
-          <SoftCard
-            as="li"
-            band={tone === "canvas" ? "canvas" : "card"}
-            className={depthCard}
-            radius="card"
-            data-deal-item=""
-            key={item}
-          >
-            <GlassOrb className={depthOrb} tone={AREA_HERO_TONES[feature.key][0]} />
-            <span>{item}</span>
-          </SoftCard>
-        ))}
-      </ul>
-    </MarketingBand>
+    <ul className={depthList} ref={ref}>
+      {items.map((item) => (
+        <SoftCard
+          as="li"
+          band={tone === "canvas" ? "canvas" : "card"}
+          className={depthCard}
+          radius="card"
+          data-deal-item=""
+          key={item}
+        >
+          <GlassOrb className={depthOrb} tone={AREA_HERO_TONES[feature.key][0]} />
+          <span>{item}</span>
+        </SoftCard>
+      ))}
+    </ul>
   );
 };
+
+const MoreDetail: FC<{ feature: MoneyArea; tone: MarketingSectionTone }> = ({ feature, tone }) => (
+  <MarketingBand bubbles="c" id="more-detail" title="More detail when you want it" tone={tone}>
+    {feature.depthGroups ? (
+      <div className={depthGroups}>
+        {feature.depthGroups.map((group) => (
+          <section aria-labelledby={`depth-${group.title}`} key={group.title}>
+            <h3 className={depthGroupTitle} id={`depth-${group.title}`}>
+              {group.title}
+            </h3>
+            <DepthList feature={feature} items={group.items} tone={tone} />
+          </section>
+        ))}
+      </div>
+    ) : (
+      <DepthList feature={feature} items={feature.depth} tone={tone} />
+    )}
+  </MarketingBand>
+);
 
 /**
  * One template for the five area pages (OTHER-PAGES-PLAN slice P1, from the approved Pay and Debt

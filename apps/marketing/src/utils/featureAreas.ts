@@ -52,12 +52,43 @@ interface AreaFact {
   text: string;
 }
 
+/** A titled group of "More detail" items, for an area whose deeper tools suit different people. */
+interface DepthGroup {
+  title: string;
+  items: ReadonlyArray<string>;
+}
+
 export interface MoneyArea extends FeatureSummary {
   key: MoneyAreaKey;
+  /**
+   * "More detail" in titled groups, when the area's deeper tools are for different people (owner
+   * feedback, 20 Dec 2026: Income splits PAYE from self-employed). `depth` then lists every item.
+   */
+  depthGroups?: ReadonlyArray<DepthGroup>;
   facts: readonly [AreaFact, AreaFact, AreaFact];
   /** Key of the label in `apps/web/public/locales/en/common.json` the name must equal. */
   appLabelKey: string;
 }
+
+/** Income's "More detail", employed and self-employed apart (owner feedback, 20 Dec 2026). */
+const INCOME_DEPTH: ReadonlyArray<DepthGroup> = [
+  {
+    title: "PAYE",
+    items: [
+      "Scottish Income Tax rates",
+      "Student loan plans and pension, including salary sacrifice",
+      "Paid by the hour or a yearly salary",
+    ],
+  },
+  {
+    title: "Self-employed",
+    items: [
+      "Payments on account",
+      "Receipts kept with each record",
+      "Compare one tax year with another",
+    ],
+  },
+];
 
 export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
   {
@@ -101,7 +132,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     path: "/features/budget",
     menuDescription: "What is left over each month",
     h1: "Budget and breathing room",
-    lead: "What comes in, what goes out, and what is left over each month or how much you are short.",
+    lead: "Your monthly income and spending, what is left over, and how long your savings would last.",
     facts: [
       {
         title: "In and out",
@@ -135,7 +166,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     path: "/features/pay",
     menuDescription: "Take-home pay, and Self Assessment if you need it",
     h1: "Income and take-home pay",
-    lead: "Your take-home pay and an estimate of what a change would do to it, with Self Assessment if you need it.",
+    lead: "Your take-home pay, an estimate of how a change would affect it, and other income tools like Self Assessment.",
     facts: [
       {
         title: "After tax",
@@ -150,11 +181,8 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
         text: "Records by tax year and an estimate of your bill, if you are self-employed or let property. Flump does not file anything with HMRC.",
       },
     ],
-    depth: [
-      "Payments on account",
-      "Receipts kept with each record",
-      "Compare one tax year with another",
-    ],
+    depthGroups: INCOME_DEPTH,
+    depth: INCOME_DEPTH.flatMap((group) => group.items),
     sample: "none",
     meta: {
       title: "Income: take-home pay and Self Assessment | Flump",
@@ -203,7 +231,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     path: "/features/debt-and-borrowing",
     menuDescription: "What you owe and when it could be paid off",
     h1: "Debt and borrowing",
-    lead: "What you owe, and an estimate of when it could be paid off.",
+    lead: "What you owe, repayment strategies and an estimated timeline to pay it off.",
     facts: [
       {
         title: "Paid-off dates",
@@ -219,9 +247,9 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
       },
     ],
     depth: [
-      "An estimate of your payment when your fixed rate ends",
-      "Overpay or save, compared",
-      "Loan to value (LTV) milestones",
+      "Calculators for 0% deals, overdrafts, car finance and student loans",
+      "Choose a month to have each debt paid off by",
+      "Your mortgage payment when its fixed rate ends",
     ],
     sample: "debt-borrowing",
     meta: {
@@ -291,8 +319,7 @@ export const FEATURES_INDEX = {
 export const RETIREMENT_SECTION = {
   title: "Retirement plan",
   body: [
-    "Set a retirement target of your own. Flump shows an estimate of your yearly income in retirement, in today's prices and before tax, and which accounts count towards it.",
-    "The assumptions are listed beside a year-by-year breakdown, and you can change them. It is an estimate from your figures, not a prediction.",
+    "Set a target and see an estimate of your yearly income in retirement, before tax and in today's prices. You can change the assumptions. It is an estimate, not a prediction.",
   ],
 } as const;
 
