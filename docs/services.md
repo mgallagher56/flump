@@ -4,6 +4,71 @@ One list of every outside service, what it is for, and where it is set up in thi
 
 "Status" is as last recorded on 21 December 2026. Check the runbook before relying on it.
 
+## How it connects
+
+```mermaid
+flowchart LR
+  subgraph Users
+    Browser[Web browser]
+    Phone[Phone app<br/>Expo]
+    AI[Claude / ChatGPT<br/>over MCP]
+  end
+
+  subgraph Edge
+    DNS[Cloudflare<br/>DNS and Email Routing]
+    Reg[GoDaddy<br/>registrar]
+  end
+
+  subgraph Railway[Railway, Amsterdam]
+    Marketing[Marketing<br/>static site]
+    Web[Web app]
+    Backend[Backend API]
+    PG[(Postgres)]
+    Bucket[(Receipts bucket)]
+    Umami[Umami]
+    Cron[Backup cron]
+  end
+
+  Reg --> DNS
+  DNS --> Marketing
+  DNS --> Web
+  DNS --> Backend
+  Browser --> Marketing
+  Browser --> Web
+  Marketing -. visit counts .-> Umami
+  Web --> Backend
+  Phone --> Backend
+  AI --> Backend
+  Backend --> PG
+  Backend --> Bucket
+  Cron --> PG
+  Cron --> Offsite[(Offsite backups<br/>S3-compatible)]
+
+  Web <--> WorkOS[WorkOS AuthKit]
+  Phone <--> WorkOS
+  AI <--> WorkOS
+  Backend --> WorkOS
+  Backend --> Anthropic[Anthropic API]
+  Backend --> Resend[Resend]
+  Backend --> Sentry[Sentry]
+  Web --> Sentry
+  Web --> Stripe[Stripe<br/>Checkout and Portal]
+  Stripe -- webhook --> Backend
+  Phone --> RC[RevenueCat]
+  RC --> Stores[App Store and Google Play]
+  RC -- webhook --> Backend
+
+  subgraph Build[Build and release]
+    GH[GitHub<br/>Actions, CodeQL, Renovate]
+    EAS[Expo EAS]
+  end
+  GH --> Railway
+  GH --> EAS
+  EAS --> Stores
+```
+
+Dotted line: only when Umami is switched on. Bank sync is not shown because no provider is built yet.
+
 ## Hosting and infrastructure
 
 | Service                                                              | What it is for                                                                                                                                                                                                                                             | Where it is configured                                                                                                                      | Status                     |
