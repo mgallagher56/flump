@@ -41,3 +41,7 @@ Docs (Claude): a C6 addendum to the household DPIA draft (retirement estimate an
 ## Not in scope
 
 The Child Benefit charge for two incomes (the other half of C6, `calculateCoupleHicbc` exists) and C5 shared budget, Breathing room and check-in. Turning the switch on stays the owner's alone.
+
+## Phone (C7)
+
+Built on 21 December 2026, behind the same switch: the phone Retirement screen gains the Me / Household switch (`OptionList` segmented), shown only online to a household member (`GET /household` fails closed, and is not asked when the rollout flags leave out "household"). Household mirrors web's view in `HouseholdRetirement`, with the person's own "Share my retirement estimate" switch in the view itself, since the phone has no Settings household tab. The household reads are online only and stay out of the sealed offline cache, so the other member's figures never sit on the phone.

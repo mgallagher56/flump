@@ -1,4 +1,8 @@
-import { etagFor } from "@flump/api-contract";
+import {
+  etagFor,
+  UpdateHouseholdRetirementSharingRequest,
+  UpdateHouseholdRetirementTargetRequest,
+} from "@flump/api-contract";
 import {
   retirementArgsFromRows,
   selectRetirementPage,
@@ -15,6 +19,7 @@ import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { AccessibilityInfo, Linking, ScrollView } from "react-native";
+import { HOUSEHOLD_RETIREMENT, HOUSEHOLD_SHARING } from "../../copy/household";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { PLAN_DETAILS, planDetailsSummary } from "../../copy/retirement";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
@@ -1508,5 +1513,238 @@ describe("Retirement's 'Not sent yet' follows the plan and the profile fields it
     } else {
       expect(screen.queryByTestId("retirement-hero-status")).toBeNull();
     }
+  });
+});
+
+/** Retirement for two (E34 C7): the household probe's answers and the shared view. */
+const membership = (sharesRetirementEstimate = false) => ({
+  household: { sharesJointSummary: false, withName: "Sam", sharesRetirementEstimate },
+  invitation: null,
+});
+/** Both share. By hand: 18,500 + 16,200 = 34,700; 34,700 - 40,000 = -5,300 below target. */
+const bothSharing = {
+  members: [
+    {
+      addedBy: "you",
+      retirementAge: 65,
+      alreadyRetired: false,
+      includesStatePension: true,
+      incomeUnavailable: null,
+      yearlyIncomeAfterTaxGbp: { lower: 18_500, middle: 22_000, higher: 26_400 },
+      statePensionYearlyGbp: 11_973,
+    },
+    {
+      addedBy: "other",
+      retirementAge: 67,
+      alreadyRetired: false,
+      includesStatePension: false,
+      incomeUnavailable: null,
+      yearlyIncomeAfterTaxGbp: { lower: 16_200, middle: 19_500, higher: 23_100 },
+      statePensionYearlyGbp: null,
+    },
+  ],
+  combined: {
+    fromLaterRetirement: true,
+    yearlyIncomeAfterTaxGbp: { lower: 34_700, middle: 41_500, higher: 49_500 },
+  },
+  target: { yearlyGbp: 40_000, differenceGbp: { lower: -5300, middle: 1500, higher: 9500 } },
+};
+const calls = (api: Api, method: string, path: string) =>
+  api.calls.filter((c) => c.method === method && c.path === path);
+/** The person's own "Share my retirement estimate" switch. */
+const shareToggle = () => screen.getByRole("switch", { name: HOUSEHOLD_SHARING.label });
+
+async function showHousehold() {
+  await fireEvent.press(await screen.findByTestId("retirement-view-switch-household"));
+  await settle();
+}
+
+describe("Retirement for two: the Me / Household switch (E34 C7)", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("no switch when the household probe answers 404 (the backend's switch off)", async () => {
+    const h = ownerRetirementHousehold();
+    const api = fakeApi(planRoutes(h));
+    await retirement(api);
+    expect(await screen.findByLabelText(heroName(webPage(h)))).toBeOnTheScreen();
+    await settle();
+    expect(calls(api, "GET", "/household")).toHaveLength(1);
+    expect(screen.queryByTestId("retirement-view-switch")).toBeNull();
+  });
+
+  it("no switch, and no probe, when the rollout flags leave out household", async () => {
+    const h = ownerRetirementHousehold();
+    const api = fakeApi(
+      planRoutes(h, {
+        "GET /features": () => ({ features: ["retirement"] }),
+        "GET /household": () => membership(),
+      }),
+    );
+    await retirement(api);
+    expect(await screen.findByLabelText(heroName(webPage(h)))).toBeOnTheScreen();
+    await settle();
+    expect(calls(api, "GET", "/household")).toHaveLength(0);
+    expect(screen.queryByTestId("retirement-view-switch")).toBeNull();
+  });
+
+  it("no switch when the person is in no household", async () => {
+    const h = ownerRetirementHousehold();
+    const api = fakeApi(
+      planRoutes(h, { "GET /household": () => ({ household: null, invitation: null }) }),
+    );
+    await retirement(api);
+    expect(await screen.findByLabelText(heroName(webPage(h)))).toBeOnTheScreen();
+    await settle();
+    expect(calls(api, "GET", "/household")).toHaveLength(1);
+    expect(screen.queryByTestId("retirement-view-switch")).toBeNull();
+  });
+
+  it("offline: no switch and no household request, even for a member", async () => {
+    const h = ownerRetirementHousehold();
+    const api = fakeApi(planRoutes(h, { "GET /household": () => membership() }));
+    await retirement(api, {
+      shell: shellFor(true, NOW().getTime() - 2 * 3_600_000),
+      sealedPlan: AppRetirementPlan.parse(h.plan),
+    });
+    expect(await screen.findByLabelText(heroName(webPage(h)))).toBeOnTheScreen();
+    await settle();
+    expect(api.calls.filter((c) => c.path.startsWith("/household"))).toHaveLength(0);
+    expect(screen.queryByTestId("retirement-view-switch")).toBeNull();
+  });
+
+  it("a member: Me is today's page; Household reads the household view only when chosen", async () => {
+    const h = ownerRetirementHousehold();
+    const api = fakeApi(
+      planRoutes(h, {
+        "GET /household": () => membership(true),
+        "GET /household/retirement": () => bothSharing,
+      }),
+    );
+    await retirement(api);
+    expect(await screen.findByTestId("retirement-view-switch")).toBeOnTheScreen();
+    expect(screen.getByLabelText(heroName(webPage(h)))).toBeOnTheScreen();
+    expect(calls(api, "GET", "/household/retirement")).toHaveLength(0);
+
+    await showHousehold();
+    expect(await screen.findByTestId("retirement-household-member-you")).toBeOnTheScreen();
+    expect(screen.queryByTestId("retirement-hero")).toBeNull();
+    expect(
+      within(screen.getByTestId("retirement-household-member-other")).getByText("Sam"),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Compared with target: £5,300 below target")).toBeOnTheScreen();
+    expect(screen.getByTestId("retirement-household-later-note")).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId("retirement-view-switch-me"));
+    await settle();
+    expect(screen.getByLabelText(heroName(webPage(h)))).toBeOnTheScreen();
+    expect(screen.queryByTestId("retirement-household")).toBeNull();
+  });
+
+  it("a failed household read shows the error, and Try again reads it again", async () => {
+    const h = ownerRetirementHousehold();
+    let fails = true;
+    const api = fakeApi(
+      planRoutes(h, {
+        "GET /household": () => membership(),
+        "GET /household/retirement": () => (fails ? fail("unavailable", 503) : bothSharing),
+      }),
+    );
+    await retirement(api);
+    await showHousehold();
+    await act(async () => jest.advanceTimersByTimeAsync(10_000));
+    expect(screen.getByTestId("retirement-household-error")).toBeOnTheScreen();
+    fails = false;
+    await fireEvent.press(screen.getByTestId("retirement-household-retry"));
+    await settle();
+    expect(await screen.findByTestId("retirement-household-member-you")).toBeOnTheScreen();
+  });
+
+  it("the sharing switch posts the person's choice and reads the household view again", async () => {
+    const h = ownerRetirementHousehold();
+    let shared = false;
+    const api = fakeApi(
+      planRoutes(h, {
+        "GET /household": () => membership(shared),
+        "GET /household/retirement": () =>
+          shared ? { ...bothSharing, members: [bothSharing.members[0]] } : { members: [] },
+        "POST /household/retirement-sharing": (body) => {
+          shared = UpdateHouseholdRetirementSharingRequest.parse(body).shares;
+          return { sharesRetirementEstimate: shared };
+        },
+      }),
+    );
+    await retirement(api);
+    await showHousehold();
+    expect(await screen.findByText(HOUSEHOLD_RETIREMENT.emptyTitle)).toBeOnTheScreen();
+    expect(shareToggle().props.accessibilityState.checked).toBe(false);
+
+    await fireEvent.press(shareToggle());
+    await settle();
+    expect(calls(api, "POST", "/household/retirement-sharing").map((c) => c.body)).toEqual([
+      { shares: true },
+    ]);
+    expect(await screen.findByTestId("retirement-household-member-you")).toBeOnTheScreen();
+    expect(shareToggle().props.accessibilityState.checked).toBe(true);
+    expect(calls(api, "GET", "/household/retirement")).toHaveLength(2);
+  });
+
+  it("saves and clears the household target, says so, and reads the view again", async () => {
+    const h = ownerRetirementHousehold();
+    let target: number | null = 40_000;
+    const api = fakeApi(
+      planRoutes(h, {
+        "GET /household": () => membership(true),
+        "GET /household/retirement": () => ({
+          ...bothSharing,
+          target: target === null ? null : { yearlyGbp: target, differenceGbp: null },
+        }),
+        "POST /household/retirement-target": (body) => {
+          target = UpdateHouseholdRetirementTargetRequest.parse(body).yearlyGbp;
+          return { yearlyGbp: target };
+        },
+      }),
+    );
+    await retirement(api);
+    await showHousehold();
+    await typeIn("retirement-household-target-input", "36000");
+    await press("retirement-household-target-save");
+    expect(await screen.findByText(HOUSEHOLD_RETIREMENT.targetSaved)).toBeOnTheScreen();
+    expect(screen.getByTestId("retirement-household-target-value")).toHaveTextContent(
+      "Current target: £36,000 a year",
+    );
+
+    await press("retirement-household-target-clear");
+    expect(await screen.findByText(HOUSEHOLD_RETIREMENT.targetCleared)).toBeOnTheScreen();
+    expect(screen.getByTestId("retirement-household-target-value")).toHaveTextContent(
+      "Current target: Not set",
+    );
+    expect(calls(api, "POST", "/household/retirement-target").map((c) => c.body)).toEqual([
+      { yearlyGbp: 36_000 },
+      { yearlyGbp: null },
+    ]);
+    expect(calls(api, "GET", "/household/retirement")).toHaveLength(3);
+  });
+
+  it("a refused target save says so and changes nothing shown", async () => {
+    const h = ownerRetirementHousehold();
+    const api = fakeApi(
+      planRoutes(h, {
+        "GET /household": () => membership(true),
+        "GET /household/retirement": () => bothSharing,
+        "POST /household/retirement-target": () => fail("server", 500),
+      }),
+    );
+    await retirement(api);
+    await showHousehold();
+    await typeIn("retirement-household-target-input", "36000");
+    await press("retirement-household-target-save");
+    expect(await screen.findByText(HOUSEHOLD_RETIREMENT.targetSaveFailed)).toBeOnTheScreen();
+    expect(screen.getByTestId("retirement-household-target-value")).toHaveTextContent(
+      "Current target: £40,000 a year",
+    );
   });
 });

@@ -42,6 +42,16 @@ export const queryKeys = {
   checkInReminders: () => [...all, "check-in-reminders"] as const,
   /** Not in the offline cache: goal labels are names the backend encrypts. */
   accountGoals: () => [...all, "account-goals"] as const,
+  /**
+   * The household probe (`GET /household`, E34 C7). Not in the offline cache: online only, and
+   * offline the Me / Household switch does not show.
+   */
+  household: () => [...all, "household"] as const,
+  /**
+   * Retirement for two (`GET /household/retirement`). Not in the offline cache: the other member's
+   * figures must not sit on the phone.
+   */
+  householdRetirement: () => [...all, "household", "retirement"] as const,
   /** Every import read, for one invalidation after a commit or an undo. Not in the offline cache. */
   imports: () => [...all, "imports"] as const,
   /** The person's imports, newest first (`GET /imports`, every page). */
