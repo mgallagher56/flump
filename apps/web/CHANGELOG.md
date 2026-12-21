@@ -1,5 +1,60 @@
 # Changelog
 
+## [1.71.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.70.0...flump/web-v1.71.0) (2026-12-21)
+
+
+### Features ✨
+
+* **ask:** budget ideas in the web page help, behind the Off switch ([5eea386](https://github.com/mgallagher56/flump/commit/5eea386b9764da770c8acc187c15bc9f01a4b867))
+* **backend,web:** Flump's own email (Resend) and legal change notices ([7389634](https://github.com/mgallagher56/flump/commit/738963453f758e813e079d1f98953d7e6690c167))
+* **connect-ai:** choose what AI can use on web and phone ([fcab202](https://github.com/mgallagher56/flump/commit/fcab202df15a09c86189afb6815b16ce970c25f7))
+* **copy:** one copy source for every app, and a map of all copy for review ([e62a1ee](https://github.com/mgallagher56/flump/commit/e62a1ee35e2dea73d2357507c609570941b34abc))
+* **imports:** review copy for logged hours and paid-off-by months ([964347a](https://github.com/mgallagher56/flump/commit/964347a0964807f24b6313e1fc44cdbd52529a81))
+* **intro:** rewrite each page's How this page works copy ([066d6a3](https://github.com/mgallagher56/flump/commit/066d6a3a6e909c15368d0d2b7cc048c6c361282f))
+* **marketing:** drop the interactive preview page; Join the waitlist is the one ask ([e94de28](https://github.com/mgallagher56/flump/commit/e94de283e47bf2f59d7b413f37eba01415718c4c))
+* **mobile:** ask about this page in the Budget help, and the AI answers switch ([05bd355](https://github.com/mgallagher56/flump/commit/05bd35578a355a9e43a8e5a9e92f417901de20fd))
+* **nav:** rename the Pay area and its first page to Income ([ed246dc](https://github.com/mgallagher56/flump/commit/ed246dc10cf17884ea477dd8fbb08097625ff74f))
+* **ui:** card info buttons sit in the card's top right corner ([040fb21](https://github.com/mgallagher56/flump/commit/040fb2137be2426eab83bd290befdf228ccb2296))
+* **ui:** remove the Illustration, not saved badge from estimate zones ([1d31ddc](https://github.com/mgallagher56/flump/commit/1d31ddcfe8bf2288dacd26efc6637a19de12f7ce))
+* **web:** approve, disconnect and let apps propose changes under Connected apps ([a2c2f01](https://github.com/mgallagher56/flump/commit/a2c2f011c37c573a2e25a03026e1bf0f488ce512))
+* **web:** check-in reminder email switch in Settings and a public unsubscribe page ([652083d](https://github.com/mgallagher56/flump/commit/652083db6647c3c9bcee014431fdfc3fed66a918))
+* **web:** page help puts the page name beside the close icon ([bce8b09](https://github.com/mgallagher56/flump/commit/bce8b0921cf0612f3ecf1878246c9af588c4617b))
+* **web:** reorder Home and move net worth choices onto the card (H2, H3, H5, H6) ([8b99188](https://github.com/mgallagher56/flump/commit/8b99188eb80fd86d04c47cb800b15460e13c3cf2))
+
+
+### Bug Fixes 🪲
+
+* **api-contract:** call the debt set Debt details and say balances are elsewhere ([ca7dac0](https://github.com/mgallagher56/flump/commit/ca7dac01917cd9ba1e516ca3ecd18fca169d291e))
+* **ask:** say where to share when AI data access refuses an answer ([331fa31](https://github.com/mgallagher56/flump/commit/331fa31b592cbad48e1eaee0d9da171bbbdf0799))
+* **connect-ai:** call it Connect AI on web and phone and give it no row under Security ([d8044e4](https://github.com/mgallagher56/flump/commit/d8044e483020484a010d070c27e5a77899d77be9))
+* **mobile:** announce and focus Ask answers for screen readers; review fixes ([d7a278c](https://github.com/mgallagher56/flump/commit/d7a278c64015a963579313c1b6e20bbc6815e989))
+* **nav:** give the wide header controls room again after the Income rename ([9e18ab2](https://github.com/mgallagher56/flump/commit/9e18ab218fcc9de530240c458eedb31940aaab65))
+* **nav:** review follow-ups for the Income rename ([319f20a](https://github.com/mgallagher56/flump/commit/319f20aaba1a0cb2be0ffdbbab4beda9e2215760))
+* **reminders:** keep the unsubscribe token on opt-in, signed-off wording, fair run cap, truthful .data CSRF test ([9caa7d8](https://github.com/mgallagher56/flump/commit/9caa7d8d572fc69408c55c474882502ab875be5d))
+* **ui:** sheets slide fully away on close; docs keep the Income rename ([24cb995](https://github.com/mgallagher56/flump/commit/24cb99568cd415b5553804290b276f79daa16a33))
+* **web:** align set-up pension pot and contribution inputs ([c7ecda9](https://github.com/mgallagher56/flump/commit/c7ecda9e081e06d1604ed902590eb60c43df1629))
+* **web:** forward /ai-data-access through the /api proxy and key the Connect AI cards apart ([13787a5](https://github.com/mgallagher56/flump/commit/13787a528733391dc317a41c0c2830d804a7ceaf))
+* **web:** forward the Connected apps routes through the /api proxy ([ae84c01](https://github.com/mgallagher56/flump/commit/ae84c016bc208ad21007f6140fdf572424341683))
+* **web:** help picture arrows point at each scene's key figure ([116a552](https://github.com/mgallagher56/flump/commit/116a55259d960affe3c4a63c1aad9ac46f10f1ef))
+* **web:** Home's notice sits at the foot of the page; the tax badge stays inside its card at 320px ([ec1c41f](https://github.com/mgallagher56/flump/commit/ec1c41f56eb9b8c71b6b90e17f04ceab6f796c75))
+* **web:** one trend bar carries the highlight; the readout sits under the bars ([517119d](https://github.com/mgallagher56/flump/commit/517119d5622b73be25f426c7a0e21d0a66098545))
+* **web:** paint the focused-flow wash edge to edge ([afe988d](https://github.com/mgallagher56/flump/commit/afe988d3954e70e5ed1532f4b40f8bbf304f5a09))
+* **web:** the selected net worth month gets its own marker ([7783df7](https://github.com/mgallagher56/flump/commit/7783df707d2344b21770ec417b4abf7db506e1ea))
+
+
+### Tests 🧪
+
+* **visual:** Connect AI page story baselines without the calculator tools; drop the stale golden-task allow-list entry ([068be8f](https://github.com/mgallagher56/flump/commit/068be8f039ffa2281a91385f85aa2663706825d8))
+* **web:** bring snapshots and checks in line with the modal motion and badge removal ([eef1ace](https://github.com/mgallagher56/flump/commit/eef1ace6c991e13f692795f1130e966ccb81c4b5))
+* **web:** the pension confirm story waits for the dialog's closing movement ([8f9be77](https://github.com/mgallagher56/flump/commit/8f9be7726162ae27eff7866b4222ec719674fbed))
+* **web:** wait for the names dialog to close before reading the switch ([d427291](https://github.com/mgallagher56/flump/commit/d427291153c3c58995ef7099c4af45f0dd0a2ce5))
+
+
+### Miscellaneous 🙃
+
+* **reminders:** realign after rebase onto the mailer; migration after the newest on main; contract tests read the reminder consent ([01463c0](https://github.com/mgallagher56/flump/commit/01463c05e605b364f01d88f4a6a82b48db1ca5ae))
+* **web:** drop unrelated reformatting ([06e33df](https://github.com/mgallagher56/flump/commit/06e33df54d8b6a877fcdef5bd15d590521fdeacd))
+
 ## [1.70.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.69.0...flump/web-v1.70.0) (2026-12-20)
 
 

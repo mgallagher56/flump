@@ -1,5 +1,65 @@
 # Changelog
 
+## [2.0.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.58.0...flump/backend-v2.0.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* **mcp:** remove the calculator tools from Connect AI
+
+### Features ✨
+
+* **ask:** budget ideas in the web page help, behind the Off switch ([5eea386](https://github.com/mgallagher56/flump/commit/5eea386b9764da770c8acc187c15bc9f01a4b867))
+* **ask:** on-demand eval of AI questions against seeded personas ([26b4490](https://github.com/mgallagher56/flump/commit/26b44908f2da7dd19c83007a51aa17e4ffef4bd2))
+* **backend,web:** Flump's own email (Resend) and legal change notices ([7389634](https://github.com/mgallagher56/flump/commit/738963453f758e813e079d1f98953d7e6690c167))
+* **backend:** mail messages carry optional headers, refusing line breaks ([374da31](https://github.com/mgallagher56/flump/commit/374da31e2418d898aa4d632b3cde362b9fcae468))
+* **backend:** monthly check-in reminder emails, opt-in and off by default ([d4c4531](https://github.com/mgallagher56/flump/commit/d4c45315546c70bdeade552a026f6e60d5f9529c))
+* **backend:** store AI data access and require a shared set for every AI feature ([9b998ec](https://github.com/mgallagher56/flump/commit/9b998ec6302f3def89ba2a26f7904b881229ddd4))
+* **mcp:** let ChatGPT and Claude connect with Flump sign-in (OAuth) ([6ca25d7](https://github.com/mgallagher56/flump/commit/6ca25d7d311fce8db15bde0b808364fbca6dfa4d))
+* **mcp:** propose logged hours and paid-off-by months, read check-ins and the hours log ([deab846](https://github.com/mgallagher56/flump/commit/deab846b72c3a676d6e3b8b577a242cc0e226489))
+* **mcp:** remove the calculator tools from Connect AI ([4a7ae41](https://github.com/mgallagher56/flump/commit/4a7ae41a9d750558e412802075c518dce133e725))
+
+
+### Bug Fixes 🪲
+
+* **ai-data-access:** never send notes, fail closed on the salary, one redacted pack ([320d51e](https://github.com/mgallagher56/flump/commit/320d51e2b79dcbb5d125b1b7fd7046b078869d11))
+* **ask:** eval gate fails when too many answers were rate limited; runbook path note ([c42c8d7](https://github.com/mgallagher56/flump/commit/c42c8d708c90757376ea970507fc8689eae9e9f6))
+* **backend:** name the write rate limit on PUT /ai-data-access ([a6df080](https://github.com/mgallagher56/flump/commit/a6df080bbc7e3a2d90776920629b63f4f2a17a00))
+* **backend:** reminder window reads the UK clock hour from the engine; lint ratchet clean ([a0c94fd](https://github.com/mgallagher56/flump/commit/a0c94fdbc031ffa6ee689c413e15b15925d3a51f))
+* **business-details,backend:** keep legal change summaries out of the marketing bundle ([9b0df56](https://github.com/mgallagher56/flump/commit/9b0df56d1a0b831aa936a3fa571f00951aeda638))
+* **mcp:** approve every OAuth connection in Flump before it can read ([fc005c7](https://github.com/mgallagher56/flump/commit/fc005c7d0eea96047023081ae8eaaf5bc31aaf42))
+* **mcp:** make get_retirement_picture a plain read, restore the golden-task argument guard ([9a6dc7a](https://github.com/mgallagher56/flump/commit/9a6dc7a3241038672b02c94aca6be110ef625ba2))
+* **mcp:** read the Bearer scheme without a regex and keep test fakes off token comparisons ([5e04d75](https://github.com/mgallagher56/flump/commit/5e04d7510e2123821a6124640b2b6826e8671c11))
+* **mcp:** recheck a goal edit is still of its kind at review and commit ([c26409d](https://github.com/mgallagher56/flump/commit/c26409d4b89f2b02e9a5f4bf292958629142bd4c))
+* **mcp:** undo a paid-off-by month edit saved on any day of the month ([b4e503e](https://github.com/mgallagher56/flump/commit/b4e503eb3adb28ba94dea53526def1de2f4e47f5))
+* **reminders:** keep the unsubscribe token on opt-in, signed-off wording, fair run cap, truthful .data CSRF test ([9caa7d8](https://github.com/mgallagher56/flump/commit/9caa7d8d572fc69408c55c474882502ab875be5d))
+* **reminders:** name the claim result so a null check is not read as a secret comparison (Semgrep) ([4d2fd8e](https://github.com/mgallagher56/flump/commit/4d2fd8e2770de8b0aa5bd8323e54dbeb51fe1d06))
+
+
+### Documentation 📙
+
+* **mcp:** fix a stale undo comment and a typo in the consent copy ([991f2e4](https://github.com/mgallagher56/flump/commit/991f2e4f3159902a123aa926d764faeee57d4607))
+
+
+### Performance ⚡️
+
+* **mcp:** read the saved hours stretches and the profile once per change call ([f553d89](https://github.com/mgallagher56/flump/commit/f553d895bfe2bf625d437cdabc63ea2a118dd6a3))
+
+
+### Tests 🧪
+
+* **backend:** legal notices authz test reads the newest terms version ([3bab984](https://github.com/mgallagher56/flump/commit/3bab98473567ae99ff7ea3e7cbae39154656e772))
+* **backend:** share an AI data set before minting a token in the check-in reminders authz spec ([ddb65d0](https://github.com/mgallagher56/flump/commit/ddb65d0e6db4efdb95b405a9769adafdb915616c))
+* **backend:** stub the invite list with vi.stubEnv in the OAuth connection test ([530c567](https://github.com/mgallagher56/flump/commit/530c567000882d57706b0118b0c3d2ce3a66dcbe))
+* **ops:** env matrix ignores CI and GITHUB_ACTIONS, read only by the ask eval's CI refusal ([5f2fbd6](https://github.com/mgallagher56/flump/commit/5f2fbd6b270b8a523bc3c848a46c79c0c0a6c0bd))
+
+
+### Miscellaneous 🙃
+
+* **backend:** move the AI data access migration after the check-in reminders one ([48e847f](https://github.com/mgallagher56/flump/commit/48e847f15bd359545b2b125c6aacbad29e40c7e2))
+* **mcp:** keep connection approval inside the lint ratchet and dead-code law ([0bc7f1e](https://github.com/mgallagher56/flump/commit/0bc7f1e9883b517eb79c0a2e41fcf8b613992368))
+* **reminders:** realign after rebase onto the mailer; migration after the newest on main; contract tests read the reminder consent ([01463c0](https://github.com/mgallagher56/flump/commit/01463c05e605b364f01d88f4a6a82b48db1ca5ae))
+
 ## [1.58.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.57.0...flump/backend-v1.58.0) (2026-12-20)
 
 

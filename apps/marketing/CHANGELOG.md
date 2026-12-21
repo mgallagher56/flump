@@ -1,5 +1,48 @@
 # Changelog
 
+## [2.0.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.54.0...flump/marketing-v2.0.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* **mcp:** remove the calculator tools from Connect AI
+
+### Features ✨
+
+* **copy:** one copy source for every app, and a map of all copy for review ([e62a1ee](https://github.com/mgallagher56/flump/commit/e62a1ee35e2dea73d2357507c609570941b34abc))
+* **imports:** review copy for logged hours and paid-off-by months ([964347a](https://github.com/mgallagher56/flump/commit/964347a0964807f24b6313e1fc44cdbd52529a81))
+* **marketing:** area page samples from owner feedback, 20 Dec 2026 ([bb1bdc6](https://github.com/mgallagher56/flump/commit/bb1bdc643c7abb4506b7af8df830a885e16b30a1))
+* **marketing:** area pages: short What you see facts, rent or mortgage card first, no sample caption ([ea9dde5](https://github.com/mgallagher56/flump/commit/ea9dde58d081dc37cc9ecad44af56cd788314bbf))
+* **marketing:** debt and borrowing try-it toggle, four example debts, grouped ISA sliders ([8f5f91e](https://github.com/mgallagher56/flump/commit/8f5f91ede91f846fee53a2480a4fc4be0016320e))
+* **marketing:** drop the interactive preview page; Join the waitlist is the one ask ([e94de28](https://github.com/mgallagher56/flump/commit/e94de283e47bf2f59d7b413f37eba01415718c4c))
+* **marketing:** home hero stamps and store badges, shared panels for accounts tiles, trademark credit in the footer ([2e1668d](https://github.com/mgallagher56/flump/commit/2e1668d774eeada7baf94c8e7432e4b02f8538bf))
+* **marketing:** lead the Connect AI page with three plain uses and what you control ([60f8607](https://github.com/mgallagher56/flump/commit/60f860722b92f10ddbe78425cb2cb2ec8681d782))
+* **mcp:** remove the calculator tools from Connect AI ([4a7ae41](https://github.com/mgallagher56/flump/commit/4a7ae41a9d750558e412802075c518dce133e725))
+* **nav:** rename the Pay area and its first page to Income ([ed246dc](https://github.com/mgallagher56/flump/commit/ed246dc10cf17884ea477dd8fbb08097625ff74f))
+
+
+### Bug Fixes 🪲
+
+* **marketing:** Both counts the salary, projection notice on Savings, owner tooltip decision ([41cca4e](https://github.com/mgallagher56/flump/commit/41cca4ef891ef54c45ba56abddd95c304fb30ce2))
+* **marketing:** close and journey reserves, story check and review notes ([25efaa5](https://github.com/mgallagher56/flump/commit/25efaa5d1dc40c12933e34b6ccd1347a7745b9b7))
+* **marketing:** one example household per area page; pension estimate states its assumptions ([184e465](https://github.com/mgallagher56/flump/commit/184e46520f85ae7b9845cb4ca251950d33fd404e))
+* **marketing:** phone hero keeps its dashboard above the start line ([2154450](https://github.com/mgallagher56/flump/commit/2154450ee15c33650c5c5282fd09260faa94b9df))
+* **marketing:** re-measure home band reserves, compact badge stories and baselines ([ea2e9e6](https://github.com/mgallagher56/flump/commit/ea2e9e63fe58d55d043dd30dce6daafbdb894816))
+* **marketing:** story checks, docs and comments follow the dropped preview ([0e8dc03](https://github.com/mgallagher56/flump/commit/0e8dc032a04a58d97c59d18eb5ba5a07f9e31508))
+* **marketing:** Try it toggle on SegmentedControl, both calculators in the page ([b4663f4](https://github.com/mgallagher56/flump/commit/b4663f45131bde455bca657c59edc7c55c508772))
+* **nav:** review follow-ups for the Income rename ([319f20a](https://github.com/mgallagher56/flump/commit/319f20aaba1a0cb2be0ffdbbab4beda9e2215760))
+* **tax:** Class 1 for the Class 4 maximum is on pay before a net-pay pension ([e129b57](https://github.com/mgallagher56/flump/commit/e129b57de8887c48028694450a9202f2c9eb9461))
+
+
+### Performance ⚡️
+
+* **marketing:** bundle one Panda runtime, not two ([8d1175c](https://github.com/mgallagher56/flump/commit/8d1175c4b57fb6010575f7347b9972cc62a42e49))
+
+
+### Tests 🧪
+
+* **visual:** area page and short-form calculator baselines on top of main ([bd755db](https://github.com/mgallagher56/flump/commit/bd755db9ca4a4d8194b7c0b6f0b6c0e8ac00181e))
+
 ## [1.54.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.53.0...flump/marketing-v1.54.0) (2026-12-20)
 
 
