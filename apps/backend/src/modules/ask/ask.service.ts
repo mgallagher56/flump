@@ -6,7 +6,6 @@ import {
   issuesFromZodError,
 } from "@flump/api-contract";
 import type {
-  AskFallbackReason,
   AskQuestionId,
   AskResponse,
   AskStatusResponse,
@@ -33,21 +32,15 @@ import { PlanService } from "../../billing/plan.service";
 import { askDailySpendCapMicroUsd } from "../../config/ask.config";
 import { featureDisabledException } from "../../features/feature-gate.interceptor";
 import { FeatureStatesService } from "../../features/feature-states.service";
-import {
-  ASK_ANSWER_MODEL,
-  ASK_QUESTION_MAX_COST_MICRO_USD,
-  ASK_REVIEW_MODEL,
-  ASK_WORST_CALL_USAGE,
-  askCallCostMicroUsd,
-} from "./ask-cost";
-import type { AskModelId, AskTokenUsage } from "./ask-cost";
-import { ASK_MODEL_BUDGET_MS, ASK_MODEL_SOURCE, AskModelBusyError } from "./ask-model.client";
-import type { AskModelCall, AskModelClient, AskModelSource } from "./ask-model.client";
+import { ASK_ANSWER_MODEL, ASK_QUESTION_MAX_COST_MICRO_USD, ASK_REVIEW_MODEL } from "./ask-cost";
+import { askErrorName, askModelAndReview } from "./ask-model-run";
+import type { AskBilled } from "./ask-model-run";
+import { ASK_MODEL_BUDGET_MS, ASK_MODEL_SOURCE } from "./ask-model.client";
+import type { AskModelSource } from "./ask-model.client";
 import {
   ASK_ANSWER_SCHEMA,
   ASK_PROMPT_VERSION,
   ASK_REVIEW_PROMPT,
-  ASK_REVIEW_REASONS,
   ASK_REVIEW_SCHEMA,
   ASK_SYSTEM_PROMPT,
 } from "./ask-prompts";
@@ -90,11 +83,6 @@ const askConsentRequiredException = () =>
     message: "Turn on AI answers to ask this question.",
   });
 
-const ReviewVerdict = z.object({
-  verdict: z.enum(["pass", "veto"]),
-  reason: z.enum(ASK_REVIEW_REASONS),
-});
-
 type ReadyPack = Extract<AskFigurePack, { status: "ready" }>;
 
 /** The 400 the contract interceptor gives, also given here so it holds with enforcement off. */
@@ -132,35 +120,8 @@ function resetsOn(window: { endDate: string }): string {
   return `${nextYear}-${String(nextMonth).padStart(2, "0")}-01`;
 }
 
-/**
- * What one model call was billed: its tokens and cost. A call that failed without reporting its
- * usage (a timeout, a dropped connection) is logged at no tokens and the worst cost it could have
- * had (ASK_WORST_CALL_USAGE), since it may have been billed anyway.
- */
-interface Billed {
-  usage: AskTokenUsage;
-  costMicroUsd: number;
-}
-
-const NO_TOKENS: AskTokenUsage = {
-  inputTokens: 0,
-  outputTokens: 0,
-  cacheReadTokens: 0,
-  cacheWriteTokens: 0,
-};
-
-const billed = (call: AskModelCall): Billed => ({
-  usage: call.usage,
-  costMicroUsd: askCallCostMicroUsd(call.model, call.usage),
-});
-
-const unreported = (model: AskModelId): Billed => ({
-  usage: NO_TOKENS,
-  costMicroUsd: askCallCostMicroUsd(model, ASK_WORST_CALL_USAGE[model]),
-});
-
 /** Tokens and cost of every call one question made, summed. */
-function totals(calls: ReadonlyArray<Billed>): Omit<AskUsageResult, "outcome" | "reason"> {
+function totals(calls: ReadonlyArray<AskBilled>): Omit<AskUsageResult, "outcome" | "reason"> {
   return calls.reduce(
     (sum, c) => ({
       // Input logged is what was read at or above the full price: uncached and cache writes.
@@ -173,20 +134,10 @@ function totals(calls: ReadonlyArray<Billed>): Omit<AskUsageResult, "outcome" | 
   );
 }
 
-/** An error's name only, cut to the reason column: an API error message can quote the request. */
-function errorName(error: unknown): string {
-  return (error instanceof Error ? error.name : "error").slice(0, 32);
-}
-
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, ms);
   });
-
-/** How a model question ended: what is logged, and the fallback code if nothing is shown. */
-type Ended =
-  | { outcome: "shown"; answer: AskSavedAnswer }
-  | { outcome: "fallback" | "refused" | "check_failed"; reason: string; show: AskFallbackReason };
 
 /**
  * In-app AI questions (design 19 Dec 2026). Builds the figure pack from the person's saved data,
@@ -293,10 +244,10 @@ export class AskService {
         break;
     }
 
-    const calls: Array<Billed> = [];
+    const calls: Array<AskBilled> = [];
     let settled = false;
     try {
-      const ended = await this.askModel(model, pack, forModel, calls);
+      const ended = await askModelAndReview(model, pack, forModel, calls);
       const result: AskUsageResult = {
         ...totals(calls),
         outcome: ended.outcome,
@@ -326,7 +277,7 @@ export class AskService {
       };
     } catch (error) {
       // Saving or settling failed: no 500, and nothing shown that was not saved and logged.
-      this.logger.warn(`ask ${questionId} not settled ${errorName(error)}`);
+      this.logger.warn(`ask ${questionId} not settled ${askErrorName(error)}`);
       return { status: "fallback", questionId, reason: "error" };
     } finally {
       if (!settled) {
@@ -339,7 +290,7 @@ export class AskService {
             null,
           )
           .catch((error: unknown) => {
-            this.logger.warn(`ask ${questionId} left pending ${errorName(error)}`);
+            this.logger.warn(`ask ${questionId} left pending ${askErrorName(error)}`);
           });
       }
     }
@@ -420,60 +371,5 @@ export class AskService {
     }
     await this.store.deleteAnswer(userId, questionId, hash);
     return null;
-  }
-
-  /** The two model calls and the checks between them. Every call made is pushed to `calls`. */
-  private async askModel(
-    model: AskModelClient,
-    pack: ReadyPack,
-    forModel: AskModelPack,
-    calls: Array<Billed>,
-  ): Promise<Ended> {
-    let calling: AskModelId = ASK_ANSWER_MODEL;
-    try {
-      const written = await model.answer(forModel);
-      calls.push(billed(written));
-      if (written.kind === "refused") {
-        return { outcome: "refused", reason: "refusal", show: "refused" };
-      }
-      if (written.kind !== "ok") {
-        // Cut off at max tokens, or output that is not JSON.
-        return { outcome: "fallback", reason: written.kind, show: "error" };
-      }
-      const answer = AskSavedAnswer.safeParse(written.value);
-      if (!answer.success) {
-        return { outcome: "check_failed", reason: "shape", show: "check_failed" };
-      }
-      const check = checkAskAnswer(answer.data, pack);
-      if (!check.ok) {
-        return { outcome: "check_failed", reason: check.reason, show: "check_failed" };
-      }
-      calling = ASK_REVIEW_MODEL;
-      const reviewed = await model.review(forModel, answer.data);
-      calls.push(billed(reviewed));
-      if (reviewed.kind !== "ok") {
-        // Never shown unreviewed.
-        return { outcome: "check_failed", reason: `review_${reviewed.kind}`, show: "check_failed" };
-      }
-      const verdict = ReviewVerdict.safeParse(reviewed.value);
-      if (!verdict.success) {
-        return { outcome: "check_failed", reason: "review_shape", show: "check_failed" };
-      }
-      if (verdict.data.verdict === "veto") {
-        return {
-          outcome: "check_failed",
-          reason: `veto_${verdict.data.reason}`,
-          show: "check_failed",
-        };
-      }
-      return { outcome: "shown", answer: answer.data };
-    } catch (error) {
-      if (error instanceof AskModelBusyError) {
-        // Overloaded or rate limited: refused before the model ran, so not billed.
-        return { outcome: "fallback", reason: "busy", show: "busy" };
-      }
-      calls.push(unreported(calling));
-      return { outcome: "fallback", reason: errorName(error), show: "error" };
-    }
   }
 }

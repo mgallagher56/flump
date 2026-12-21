@@ -451,6 +451,23 @@ describe("test database clean-up stays off CI (AGENTS.md section 18)", () => {
   });
 });
 
+describe("the ask eval stays off CI (docs/runbooks/ask-eval.md)", () => {
+  // `bun run eval:ask` calls the real model and costs money. It also refuses when CI or
+  // GITHUB_ACTIONS is set, but no workflow, composite action or CI helper script may call it.
+  test("no workflow, action or CI script calls eval:ask", () => {
+    const files = [
+      ...workflowFiles.map((f) => `.github/workflows/${f}`),
+      ...actionFiles,
+      ...readdirSync(resolve(repoRoot, ".github/scripts")).map((f) => `.github/scripts/${f}`),
+    ];
+    expect(workflowFiles.length).toBeGreaterThan(0);
+    const callers = files.filter((rel) =>
+      /eval:ask|ask-eval/.test(readFileSync(resolve(repoRoot, rel), "utf8")),
+    );
+    expect(callers).toEqual([]);
+  });
+});
+
 /**
  * E36 2(a): allowlist for `trustedDependencies` across all workspace package.json files.
  * Every entry requires a non-empty documented reason. Empty by default: lifecycle scripts stay off.
