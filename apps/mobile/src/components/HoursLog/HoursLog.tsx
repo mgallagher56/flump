@@ -5,6 +5,15 @@
  */
 import type { CreatePayHoursRequest, PayHoursListResponse } from "@flump/api-contract";
 import {
+  HOURS_KIND_OPTIONS,
+  HOURS_LOG,
+  hoursLogSummary,
+  hoursOverProblem,
+  loggedHours,
+  removeHoursLabel,
+  removeHoursTitle,
+} from "@flump/copy/pay";
+import {
   daysInPeriod,
   finishedMonthStarts,
   formatHoursStretch,
@@ -15,15 +24,6 @@ import {
 import type { HoursStretchKind } from "@flump/finance-engine/pay";
 import { useState } from "react";
 import { View } from "react-native";
-import {
-  HOURS_KIND_OPTIONS,
-  HOURS_LOG,
-  hoursLogSummary,
-  hoursOverProblem,
-  loggedHours,
-  removeHoursLabel,
-  removeHoursTitle,
-} from "../../copy/pay";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";

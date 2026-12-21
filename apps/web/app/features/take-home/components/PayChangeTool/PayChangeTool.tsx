@@ -1,3 +1,4 @@
+import { PAY_CHANGE, PAY_PART_LABELS } from "@flump/copy/pay";
 import { PAY_CHANGE_MAX, PAY_CHANGE_STEP } from "@flump/finance-engine";
 import type { PayChange } from "@flump/finance-engine";
 import {
@@ -11,7 +12,6 @@ import {
 } from "@repo/ui";
 import type { DataListItem } from "@repo/ui";
 import type { FC } from "react";
-import { PAY_PART_LABELS } from "../TakeHomeBreakdown/TakeHomeBreakdown";
 import { outcome, outcomeUnit, partsHeading } from "./PayChangeTool.styles";
 
 /** The deductions in the order the page's strip and table name them; take-home pay comes last. */
@@ -44,7 +44,7 @@ export const PayChangeTool: FC<PayChangeToolProps> = ({
   const figure = formatMoney(monthly, signed);
   const rows: Array<DataListItem> = payChange
     ? [
-        { id: "payBeforeTax", label: "Pay before tax", value: payChange.payBeforeTax },
+        { id: "payBeforeTax", label: PAY_CHANGE.payBeforeTax, value: payChange.payBeforeTax },
         ...DEDUCTIONS.flatMap((k) =>
           payChange.parts[k] === 0
             ? []
@@ -68,16 +68,16 @@ export const PayChangeTool: FC<PayChangeToolProps> = ({
                 {/* The result's own figure style; the sign is read out as "plus" or "minus". */}
                 <span aria-hidden={figure.spoken ? true : undefined}>{figure.text}</span>
                 {figure.spoken ? <VisuallyHidden>{figure.spoken}</VisuallyHidden> : null}{" "}
-                <span className={outcomeUnit()}>a month</span>
+                <span className={outcomeUnit()}>{PAY_CHANGE.unit}</span>
               </>
             }
             id="pay-change-outcome"
-            label="Change in take-home pay"
+            label={PAY_CHANGE.result}
           />
           {rows.length > 0 ? (
             <div>
               <Heading as="h3" className={partsHeading()} id="pay-change-parts" size="sm">
-                Changes
+                {PAY_CHANGE.changesHeading}
               </Heading>
               <DataList items={rows} labelledBy="pay-change-parts" />
             </div>
@@ -92,7 +92,7 @@ export const PayChangeTool: FC<PayChangeToolProps> = ({
         // found without a hint (owner, 20 December 2026: the minus hint left).
         <SliderField
           format="currency"
-          label="Increase or decrease in pay a year, before tax"
+          label={PAY_CHANGE.labelBothWays}
           max={PAY_CHANGE_MAX}
           min={min}
           step={PAY_CHANGE_STEP}

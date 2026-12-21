@@ -1,8 +1,8 @@
+import { PAY_CHANGE, PAY_PART_LABELS } from "@flump/copy/pay";
 import { PAY_CHANGE_MAX } from "@flump/finance-engine/pay";
 import type { PayChange } from "@flump/finance-engine/pay";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { PAY_CHANGE, PAY_PART_LABELS } from "../../copy/pay";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
 import { DataList } from "../DataList/DataList";

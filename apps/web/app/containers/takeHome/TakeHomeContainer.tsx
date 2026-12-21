@@ -1,3 +1,4 @@
+import { PAY } from "@flump/copy/pay";
 import { getUkCalendarDate } from "@flump/finance-engine";
 import { PageBody, PageHeader } from "@repo/ui";
 import { useMemo, useState } from "react";
@@ -28,8 +29,8 @@ const TakeHomeContainer: FC = () => {
     <PageBody className={pageRoot()} data-testid="take-home-page" id="take-home-page">
       <PageHeader
         titleAside={<PageHelp page="pay" />}
-        description="What you take home each month, and what a change in pay would do to it."
-        title="Income"
+        description={PAY.description}
+        title={PAY.title}
       />
       <TakeHomeCalculator
         initialSalary={effectiveSalary}

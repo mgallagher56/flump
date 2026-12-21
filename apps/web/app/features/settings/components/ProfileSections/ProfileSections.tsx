@@ -1,3 +1,4 @@
+import { formatPlans, PAY_DETAILS, STUDENT_LOAN_NOT_SET } from "@flump/copy/pay";
 import { Camera, Landmark, Trash2, UserRound, Users } from "@flump/icons/web";
 import {
   Button,
@@ -41,9 +42,6 @@ const ELSEWHERE_LINKS = [
   { href: "/app/self-assessment", label: "Tax and take-home pay", id: "settings-link-tax" },
   { href: "/app/mortgage", label: "Your mortgage", id: "settings-link-mortgage" },
 ] as const;
-const formatPlan = (plan: string) =>
-  plan === "POSTGRAD" ? "Postgraduate loan" : plan.replace("PLAN_", "Plan ");
-
 /** The fields the details, tax and Partner mode cards edit. Age and pay save in their own section. */
 interface ProfileFormState {
   firstName: string | null;
@@ -338,7 +336,7 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, user }) => 
         <Card grain="standard" className={sectionCard()}>
           {/* E23 D06/D-4-C: region and student loan for users who onboarded before they were asked */}
           <div className={fieldGrid()}>
-            <FormField id="tax-region-select" label="Where do you pay tax?">
+            <FormField id="tax-region-select" label={PAY_DETAILS.taxRegion}>
               {(field) => (
                 <Select
                   {...controlProps(field)}
@@ -353,7 +351,7 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, user }) => 
                 />
               )}
             </FormField>
-            <FormField id="student-loan-select" label="Student loan plan">
+            <FormField id="student-loan-select" label={PAY_DETAILS.studentLoan}>
               {(field) => (
                 <Select
                   {...controlProps(field)}
@@ -376,10 +374,10 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, user }) => 
                     });
                   }}
                 >
-                  <option value="">Not set (no loan assumed)</option>
+                  <option value="">{STUDENT_LOAN_NOT_SET}</option>
                   {(form.studentLoanPlans?.length ?? 0) > 1 && (
                     <option value={MULTIPLE_PLANS}>
-                      {form.studentLoanPlans?.map(formatPlan).join(" and ")}
+                      {formatPlans(form.studentLoanPlans ?? [])}
                     </option>
                   )}
                   {STUDENT_LOAN_OPTIONS.map((option) => (

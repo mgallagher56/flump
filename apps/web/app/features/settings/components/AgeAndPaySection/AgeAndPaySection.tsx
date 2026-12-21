@@ -1,3 +1,9 @@
+import {
+  hourlyPayHint,
+  PAY_DETAILS,
+  pensionContributionLabel,
+  salaryPerPayDay,
+} from "@flump/copy/pay";
 import { NOT_SET } from "@flump/copy/pension";
 import {
   amountPerPayDay,
@@ -48,7 +54,6 @@ import {
   EMPLOYMENT_TYPE_OPTIONS,
   PAY_BASIS_ITEMS,
   PAY_FREQUENCY_OPTIONS,
-  PER_PAY_DAY,
 } from "../../profileOptions";
 import {
   ageAndPayAnchor,
@@ -98,11 +103,6 @@ interface AgeAndPayValues {
   pensionPercent: number | null;
   pensionEmployerPercent: number | null;
 }
-
-const PAY_BASIS_LABEL = "Your pay is set by";
-
-/** Which hours the yearly hint counts: the usual hours, or the hours log average (Pay page). */
-const HOURS_WORDS = { usual: "these hours", logged: "the average hours you logged" } as const;
 
 const valuesFromProfile = (profile: UserProfile): AgeAndPayValues => ({
   birthYear: profile.birthYear ?? null,
@@ -359,22 +359,22 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
     }
   };
 
-  const perPayDay = PER_PAY_DAY[payFrequency];
   const salaryHint =
     payFrequency !== "monthly" && salary !== null && salary > 0
-      ? `${formatPounds(amountPerPayDay(salary, payFrequency))} ${perPayDay} before tax`
+      ? salaryPerPayDay(amountPerPayDay(salary, payFrequency), payFrequency)
       : undefined;
   const hourlyYear =
     hourlyRate !== null && hours !== null ? hourlyYearFor(hourlyRate, hours) : null;
   // One figure a sentence; the yearly figure counts the hours in every week, holiday too.
   const hoursHint =
     hourlyYear === null
-      ? "Enter your rate and usual hours to work out your pay."
-      : `${formatPounds(hourlyYear)} a year before tax, with ${loggedHours === null ? HOURS_WORDS.usual : HOURS_WORDS.logged} every week of the year, paid holiday included.${
-          payFrequency === "monthly"
-            ? ""
-            : ` That is ${formatPounds(amountPerPayDay(hourlyYear, payFrequency))} ${perPayDay}.`
-        }`;
+      ? PAY_DETAILS.hourlyPrompt
+      : hourlyPayHint(
+          hourlyYear,
+          amountPerPayDay(hourlyYear, payFrequency),
+          payFrequency,
+          loggedHours !== null,
+        );
 
   const typedYear = parseBirthYear(yearText, currentYear);
   const ageHint =
@@ -494,7 +494,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
               />
             )}
           </FormField>
-          <FormField id="employment-type-select" label="Employment type">
+          <FormField id="employment-type-select" label={PAY_DETAILS.employmentType}>
             {(field) => (
               <Select
                 {...controlProps(field)}
@@ -507,7 +507,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
               />
             )}
           </FormField>
-          <FormField id="pay-frequency-select" label="How often you are paid">
+          <FormField id="pay-frequency-select" label={PAY_DETAILS.payFrequency}>
             {(field) => (
               <Select
                 {...controlProps(field)}
@@ -525,10 +525,10 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
           </FormField>
           <div className={pensionUnitRow()}>
             <p aria-hidden="true" className={pensionUnitLabel()}>
-              {PAY_BASIS_LABEL}
+              {PAY_DETAILS.payBasis}
             </p>
             <Tabs
-              aria-label={PAY_BASIS_LABEL}
+              aria-label={PAY_DETAILS.payBasis}
               items={[...PAY_BASIS_ITEMS]}
               size="sm"
               value={payBasis}
@@ -537,7 +537,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
           </div>
           {payBasis === "hourly" ? (
             <>
-              <FormField id="hourly-rate-input" label="Hourly rate before tax">
+              <FormField id="hourly-rate-input" label={PAY_DETAILS.hourlyRate}>
                 {(field) => (
                   <CurrencyInput
                     {...controlProps(field)}
@@ -555,7 +555,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
                   />
                 )}
               </FormField>
-              <FormField hint={hoursHint} id="usual-hours-input" label="Usual hours a week">
+              <FormField hint={hoursHint} id="usual-hours-input" label={PAY_DETAILS.usualHours}>
                 {(field) => (
                   // Hours take quarters and halves (37.5).
                   <DecimalInput
@@ -577,7 +577,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
               </FormField>
             </>
           ) : (
-            <FormField hint={salaryHint} id="annual-salary-input" label="Yearly salary before tax">
+            <FormField hint={salaryHint} id="annual-salary-input" label={PAY_DETAILS.salary}>
               {(field) => (
                 <CurrencyInput
                   {...controlProps(field)}
@@ -622,7 +622,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
           <FormField
             hint={contributionHint(ratesNotSet, employee)}
             id="pension-percent-input"
-            label={`Your pension contribution (${unitLabel})`}
+            label={pensionContributionLabel(unitLabel)}
           >
             {(field) =>
               renderContributionInput(

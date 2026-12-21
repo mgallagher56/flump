@@ -1,3 +1,4 @@
+import { TAX_REGION_OPTIONS } from "@flump/copy/pay";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Linking, View } from "react-native";
@@ -17,7 +18,6 @@ import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
-import { TAX_REGION_OPTIONS } from "../../copy/pay";
 import { PROFILE, PROFILE_BASICS, SETTINGS } from "../../copy/settings";
 import { useOutboxContext } from "../../data/OutboxProvider";
 import { classifyApiError } from "../../data/problems";
