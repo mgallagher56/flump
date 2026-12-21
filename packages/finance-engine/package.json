@@ -23,6 +23,12 @@
       "import": "./dist/mortgage-rate-periods.js",
       "default": "./src/mortgage-rate-periods.ts"
     },
+    "./uk-rules": {
+      "types": "./dist/uk-rules.d.ts",
+      "bun": "./src/uk-rules.ts",
+      "import": "./dist/uk-rules.js",
+      "default": "./src/uk-rules.ts"
+    },
     "./account-form": {
       "types": "./dist/account-form-entry.d.ts",
       "import": "./dist/account-form-entry.js",

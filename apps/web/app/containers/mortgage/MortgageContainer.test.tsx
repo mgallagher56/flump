@@ -36,9 +36,16 @@ vi.mock("~/features/mortgage/components/OverpaymentSimulator/OverpaymentSimulato
 }));
 
 vi.mock("~/features/mortgage/components/OverpayVsSaveCompare/OverpayVsSaveCompare", () => ({
-  OverpayVsSaveCompare: ({ onOverpaymentChange }: { onOverpaymentChange: (v: number) => void }) => (
+  OverpayVsSaveCompare: ({
+    onOverpaymentChange,
+    ukRules,
+  }: {
+    onOverpaymentChange: (v: number) => void;
+    ukRules: boolean;
+  }) => (
     <div id="mock-compare">
       Mock Overpay or save
+      <span>{ukRules ? "Mock UK tax rates" : "Mock no UK tax rates"}</span>
       <button onClick={() => onOverpaymentChange(200)} type="button">
         Mock compare two hundred
       </button>
@@ -2470,6 +2477,18 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       fireEvent.click(screen.getByRole("button", { name: "Mock compare two hundred" }));
       hideZone();
       expect(summaryLine(container)).toContain("including £200 extra a month");
+    });
+
+    test.each([
+      ["GB", "Mock UK tax rates"],
+      ["IE", "Mock no UK tax rates"],
+    ])("Overpay or save for a person in %s: %s", (country, expected) => {
+      const data = loaded();
+      loaderData = { ...data, userProfile: { ...data.userProfile, country } };
+      customRender(<MortgageContainer />);
+      openZone();
+      selectTab("Overpay or save");
+      expect(screen.getByText(expected)).toBeDefined();
     });
 
     test("a new rate is summed up as the payment alone, and a zero balance sums up nothing", () => {
