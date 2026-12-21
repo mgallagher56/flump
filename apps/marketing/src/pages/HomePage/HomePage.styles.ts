@@ -26,11 +26,13 @@ export const mainContent = cva({
     "& > :not(:first-child)": { contentVisibility: "auto" },
     // Printing lays the whole page out at once: paint every band.
     "@media print": { "& > :not(:first-child)": { contentVisibility: "visible" } },
+    // The five areas: the clearer area leads (owner, 20 Dec 2026) wrap to one more line at 1440,
+    // +27.0 on main's 965.2 there (no change at 390, 768, 960 or 1280).
     "& > :nth-child(2)": {
       "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 644px" },
       "@media (min-width: 48rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 622px" },
       "@media (min-width: 64rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 905px" },
-      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 965px" },
+      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 992px" },
     },
     // The journey: +48px at every width (+49.8 at 390, +47.6 from 768) for the accounts stop's
     // two group panels (owner feedback, 20 Dec 2026), measured against main with reduced motion.
@@ -51,26 +53,25 @@ export const mainContent = cva({
     // calendar page. The fields and figures set the band's height at every width: one field to a
     // line below 48rem (more as a phone widens past 390px, so the band shortens), two groups side
     // by side from 60rem, larger step titles from 80rem (xl) and step bodies from 96rem (2xl).
-    // Content height (less the band's padding), measured with reduced motion, every band laid
-    // out, after the yearly salary and its estimate notice came in (owner, 20 Dec 2026): 2129.0px
-    // at 390; 1289.9 at 768; 1107.2 to 1107.7 from 960 to 1000; 1068.1 to 1087.0 from 1024 to
-    // 1279; 1088.9 from 1280 to 1535; 1140.1 at 1600. From 60rem the reserve is the measure plus
-    // the 29px it carried before this change.
+    // Reserves after the yearly salary and its estimate notice came in (owner, 20 Dec 2026): main's
+    // reserve plus the band's growth, measured with reduced motion and every band laid out, on main
+    // and on this change side by side: +186.0 at 390, +81.0 at 768, +82.4 from 960 to 1000, +81.0
+    // from 1024 (1280, 1440 and 1600 alike).
     "& > #start": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 2129px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 2117px" },
       "@media (min-width: 48rem) and (max-width: 59.99rem)": {
-        containIntrinsicSize: "auto 1290px",
+        containIntrinsicSize: "auto 1257px",
       },
       "@media (min-width: 60rem) and (max-width: 63.99rem)": {
-        containIntrinsicSize: "auto 1136px",
+        containIntrinsicSize: "auto 1103px",
       },
       "@media (min-width: 64rem) and (max-width: 79.99rem)": {
-        containIntrinsicSize: "auto 1110px",
+        containIntrinsicSize: "auto 1084px",
       },
       "@media (min-width: 80rem) and (max-width: 95.99rem)": {
-        containIntrinsicSize: "auto 1118px",
+        containIntrinsicSize: "auto 1106px",
       },
-      "@media (min-width: 96rem)": { containIntrinsicSize: "auto 1169px" },
+      "@media (min-width: 96rem)": { containIntrinsicSize: "auto 1157px" },
     },
     // The mobile app (9 Dec 2026; the real app in a phone, 11 Dec 2026): stacked below 48rem, the
     // phone beside the words from there. Content height (less the band's padding), measured on the
@@ -78,9 +79,9 @@ export const mainContent = cva({
     // 1154.0px at 390, 684.6 to 698.0 from 768 to 1023, 698.0 to 722.9 from 1024 to 1439 (713.4 at
     // 1280), 723.0 at 1440. 20 Dec 2026: the trademark credit moved to the footer, 1052.0 at 390
     // (the phone, not the words, sets the height from 768). The home line (owner, 20 Dec 2026, "Less
-    // fog, wherever you go") wraps to one more line at 390: +25.6, 1078.
+    // fog, wherever you go") is a line shorter at 390: -25.6, 1026.
     "& > #mobile-app": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1078px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1026px" },
       "@media (min-width: 48rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 692px" },
       "@media (min-width: 64rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 713px" },
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 723px" },
