@@ -558,7 +558,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         name: "Ask an AI assistant",
         line: "Ask about your saved figures in your own words",
         detail: [
-          "Connect an AI assistant such as Claude Desktop and ask about your figures in your own words.",
+          "Connect Claude, ChatGPT or another AI assistant and ask about your figures in your own words.",
           "Tax and debt figures are calculated by Flump, not by the AI model. It is switched on for an account on request during testing.",
         ],
         app: { page: "settings", section: "ai-connections" },
@@ -574,7 +574,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
           "Nothing is saved until you tick the changes you want and save them, and you can undo saved changes for 30 days.",
         ],
         app: { page: "imports" },
-        more: { href: `${AI_CONNECTION.path}#more-detail`, ...AI_PAGE },
+        more: { href: `${AI_CONNECTION.path}#your-control`, ...AI_PAGE },
         tag: "preview",
       },
     ],

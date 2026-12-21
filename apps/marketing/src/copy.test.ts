@@ -31,7 +31,7 @@ const PR12_SOURCES = [
   "pages/PricingPage/PricingPage.tsx",
   "pages/SecurityPage/SecurityPage.tsx",
   "pages/AiConnectionPage/AiConnectionPage.tsx",
-  "pages/AiConnectionPage/mcpTools.ts",
+  "utils/aiConnection.ts",
   "pages/AreaPage/AreaPage.tsx",
   "components/PageHero/PageHero.tsx",
   "components/TicketClose/TicketClose.tsx",

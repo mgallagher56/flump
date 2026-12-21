@@ -35,7 +35,7 @@ const assertPage: Story["play"] = async ({ canvasElement }) => {
   await expect(canvas.getByRole("heading", { level: 1, name: "Connect AI" })).toBeVisible();
   await expect(canvas.queryByTestId("mcp-technical-details")).not.toBeInTheDocument();
   await userEvent.click(canvas.getByRole("button", { name: "Show technical details" }));
-  await waitFor(() => expect(canvas.getByTestId("mcp-tool-get_tax_year_position")).toBeVisible());
+  await waitFor(() => expect(canvas.getByTestId("mcp-technical-details")).toBeVisible());
 };
 
 export const Light: Story = { globals: { theme: "light" }, play: assertPage };
