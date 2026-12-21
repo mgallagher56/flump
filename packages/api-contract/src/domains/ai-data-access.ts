@@ -29,7 +29,7 @@ export type AiDataSet = z.infer<typeof AiDataSet>;
 export const AI_DATA_SET_NAME: Readonly<Record<AiDataSet, string>> = {
   accounts: "Accounts and net worth",
   budget: "Budget",
-  debt: "Debts and mortgages",
+  debt: "Debt details",
   selfAssessment: "Self Assessment",
   workLog: "Work log and invoices",
   savingsGoals: "Savings goals",
@@ -44,7 +44,7 @@ export const AI_DATA_SET_NAME: Readonly<Record<AiDataSet, string>> = {
 export const AI_DATA_SET_DESCRIPTION: Readonly<Record<AiDataSet, string>> = {
   accounts: "Your accounts, their month-end balances and your net worth.",
   budget: "Your budget entries and monthly totals.",
-  debt: "Your loans, credit cards and mortgages, with their balances and rates.",
+  debt: "Interest rates, minimum payments and when debts could be paid off. Balances are part of Accounts and net worth.",
   selfAssessment: "Your Self Assessment records and tax year position.",
   workLog: "Your work log, invoices and invoicing settings.",
   savingsGoals: "Your savings goals and how far along each one is.",

@@ -11,9 +11,9 @@ Used at token creation (AI connections) and on any future OAuth consent page.
 
 **Body:**
 
-You are about to let **[CLIENT NAME]** read parts of your Flump data. It can see only the data you have shared with AI, in Settings under AI data access. You must share at least one set before you can connect. Personal details, such as account, bank and client names, stay hidden unless you turn on "Show personal details".
+You are about to let **[CLIENT NAME]** read parts of your Flump data. It can see only the data you have shared with AI, in Connect AI under "What AI can use". You must share at least one set before you can connect. Personal details, such as account, bank and client names, stay hidden unless you turn on "Show personal details".
 
-The sets you can share are: Accounts and net worth, Budget, Debts and mortgages, Self Assessment, Work log and invoices, Savings goals, Retirement and pensions, and Income and profile details. For each set you share, it will be able to see:
+The sets you can share are: Accounts and net worth, Budget, Debt details, Self Assessment, Work log and invoices, Savings goals, Retirement and pensions, and Income and profile details. For each set you share, it will be able to see:
 
 | Data category         | What the assistant can see                                                                                                                                                                        |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -22,7 +22,7 @@ The sets you can share are: Accounts and net worth, Budget, Debts and mortgages,
 | Tax records           | Your tax records for a tax year and the totals worked out from them. Notes and receipts are never sent.                                                                                           |
 | Balance history       | Your recorded monthly balances for each account, and which months have no balance recorded.                                                                                                       |
 | Savings goals         | The account, target amount and target date of each goal. What a goal is for only when you have turned on personal details, cleaned and cut to 60 characters.                                      |
-| Debts                 | Debts, rates and payments.                                                                                                                                                                        |
+| Debts                 | Rates, minimum payments and when debts could be paid off. Balances come with Accounts.                                                                                                            |
 | Forecast and planning | Your retirement plan estimate, and pension and mortgage inputs you have saved.                                                                                                                    |
 | Profile basics        | Region, birth year, employment, salary, other and rental income, pension, student loan plans, housing, mortgage and similar planning inputs. Never your name, email or picture.                   |
 | Invoices              | Invoice numbers, status, dates, VAT rate and totals, and which work log entries are on each. Client names only when you have turned on personal details. Client email and address are never sent. |
