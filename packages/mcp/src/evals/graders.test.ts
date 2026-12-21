@@ -46,9 +46,10 @@ describe("golden tasks", () => {
   // J11 is now the retirement plan journey (E33 S8), three tasks. The 20 December 2026 decision
   // dropped every calculator tool, so the mortgage overpay journey (J3) and the calculator tasks of
   // J7, J8 and J11 are gone.
-  it("has 32 tasks with unique ids", () => {
-    expect(GOLDEN_TASKS).toHaveLength(32);
-    expect(new Set(GOLDEN_TASKS.map((t) => t.id)).size).toBe(32);
+  // The 20 December 2026 tools added two J10 tasks: the check-in history and the hours log.
+  it("has 34 tasks with unique ids", () => {
+    expect(GOLDEN_TASKS).toHaveLength(34);
+    expect(new Set(GOLDEN_TASKS.map((t) => t.id)).size).toBe(34);
   });
 
   it("covers every journey except the dropped J3", () => {
@@ -96,7 +97,7 @@ describe("oracle transcripts", () => {
     const summary = gradeSuite(GOLDEN_TASKS, transcripts);
     const failures = summary.grades.filter((g) => !g.passed);
     expect(failures).toEqual([]);
-    expect(summary.passed).toBe(32);
+    expect(summary.passed).toBe(34);
   });
 
   it("pass every golden task in selection mode", () => {
@@ -326,7 +327,7 @@ describe("graders catch bad agents", () => {
 
   it("reports a missing transcript as a failure", () => {
     const summary = gradeSuite(GOLDEN_TASKS, []);
-    expect(summary.failed).toBe(32);
+    expect(summary.failed).toBe(34);
   });
 });
 

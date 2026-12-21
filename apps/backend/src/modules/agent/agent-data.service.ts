@@ -11,7 +11,9 @@ import { calculateInvoiceTotals } from "@flump/finance-engine/invoicing";
 import {
   MAX_BALANCE_ROWS,
   MAX_BUDGET_ENTRY_ROWS,
+  MAX_CHECK_IN_ROWS,
   MAX_INVOICE_ROWS,
+  MAX_PAY_HOURS_ROWS,
   MAX_SAVINGS_GOAL_ROWS,
   MAX_WORK_LOG_ROWS,
   monthLabel,
@@ -23,9 +25,11 @@ import type {
   McpBalancePage,
   McpFinancialData,
   McpBudgetEntryPage,
+  McpCheckIn,
   McpInvoice,
   McpInvoicePage,
   McpEditableDetails,
+  McpPayHoursPage,
   McpSavingsGoal,
   McpTaxRecord,
   McpUserDataProvider,
@@ -220,6 +224,23 @@ const ownedDetails = (extra = "") => `FROM "account_details" d
 
 const MONTH_INDEX = `(d."year" * 12 + d."month" - 1)`;
 
+const PayHoursRow = z.object({
+  id: z.string(),
+  periodStart: z.string(),
+  periodEnd: z.string(),
+  hours: z.union([z.string(), z.number()]),
+  updatedAt: z.union([z.string(), z.date()]),
+  total: z.union([z.string(), z.number()]),
+});
+
+const LoggedHoursRow = z.object({ logged: z.union([z.string(), z.number()]).nullable() });
+
+const CheckInRow = z.object({
+  month: z.string(),
+  completedAt: z.union([z.string(), z.date()]).nullable(),
+  accounts: z.union([z.string(), z.number()]),
+});
+
 /** The tax records the service reads, through a query builder. */
 type TaxRecordQueries = Pick<Repository<TaxRecord>, "createQueryBuilder">;
 
@@ -413,6 +434,76 @@ export class AgentDataService implements McpUserDataProvider {
       targetDate: g.targetDate ?? null,
       label: g.label ?? null,
       updatedAt: g.updatedAt.toISOString(),
+    }));
+  }
+
+  async getPayHours(
+    userId: string,
+    range: { fromDate: string; toDate: string; limit: number },
+  ): Promise<McpPayHoursPage> {
+    // Raw SQL over the user's own rows only; stretches that share a day with the range.
+    const limit = Math.max(0, Math.min(range.limit, MAX_PAY_HOURS_ROWS));
+    const rows = parseRows(
+      "agent.pay-hours",
+      PayHoursRow,
+      await this.accountDetailRepository.query(
+        `SELECT h."id", to_char(h."period_start", 'YYYY-MM-DD') AS "periodStart",
+                to_char(h."period_end", 'YYYY-MM-DD') AS "periodEnd", h."hours",
+                h."updated_at" AS "updatedAt", COUNT(*) OVER () AS "total"
+           FROM "pay_hours" h
+          WHERE h."user_id" = $1 AND h."period_start" <= $3::date AND h."period_end" >= $2::date
+          ORDER BY h."period_start", h."id"
+          LIMIT $4`,
+        [userId, range.fromDate, range.toDate, limit],
+      ),
+    );
+    const [profile] = parseRows(
+      "agent.pay-hours-average",
+      LoggedHoursRow,
+      await this.accountDetailRepository.query(
+        `SELECT "logged_hours_a_week" AS "logged" FROM "user_profiles" WHERE "user_id" = $1`,
+        [userId],
+      ),
+    );
+    return {
+      entries: rows.map((r) => ({
+        id: String(r.id),
+        periodStart: r.periodStart,
+        periodEnd: r.periodEnd,
+        hours: Number(r.hours),
+        updatedAt: new Date(r.updatedAt).toISOString(),
+      })),
+      total: rows.length === 0 ? 0 : Number(rows[0]?.total),
+      loggedHoursAWeek:
+        profile?.logged === null || profile?.logged === undefined ? null : Number(profile.logged),
+    };
+  }
+
+  async getCheckIns(userId: string, options: { limit: number }): Promise<Array<McpCheckIn>> {
+    // The month, when it was finished, and how many of the user's own accounts hold a month-end
+    // balance for that month. Never any text.
+    const limit = Math.max(0, Math.min(options.limit, MAX_CHECK_IN_ROWS));
+    const rows = parseRows(
+      "agent.check-ins",
+      CheckInRow,
+      await this.accountDetailRepository.query(
+        `SELECT c."month", c."completed_at" AS "completedAt",
+                (SELECT COUNT(DISTINCT d."account_id")
+                   ${ownedDetails(
+                     ` AND d."year" = CAST(split_part(c."month", '-', 1) AS integer)
+                       AND d."month" = CAST(split_part(c."month", '-', 2) AS integer)`,
+                   )}) AS "accounts"
+           FROM "snapshot_checkins" c
+          WHERE c."user_id" = $1
+          ORDER BY c."month" DESC
+          LIMIT $2`,
+        [userId, limit],
+      ),
+    );
+    return rows.map((r) => ({
+      month: r.month,
+      completedAt: r.completedAt === null ? null : new Date(r.completedAt).toISOString(),
+      accountsWithBalance: Number(r.accounts),
     }));
   }
 

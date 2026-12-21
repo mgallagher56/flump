@@ -1,12 +1,12 @@
-import type { BuildContextPackInput } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
+import type { InMemoryDataSet } from "../../provider/in-memory.js";
 import { callResult } from "../../testing/call-result.js";
 import { connectTestClient } from "../../testing/client.js";
 import { emptyUser, mixedAccountsWithHistory } from "../../testing/personas.js";
 import { getDebtOverviewResult } from "./getDebtOverview.js";
 import { listAccountsResult } from "./listAccounts.js";
 
-async function overview(data: BuildContextPackInput) {
+async function overview(data: InMemoryDataSet) {
   const h = await connectTestClient(data);
   try {
     const e = await callResult(getDebtOverviewResult, h, "get_debt_overview");
@@ -107,5 +107,114 @@ describe("get_debt_overview", () => {
     });
     // Overdrawn by 300 and 150.50; the account in credit adds nothing: 450.50.
     expect(e.result.overdrawnGbp).toBe(450.5);
+  });
+});
+
+/** The UK month `ahead` months from now, as YYYY-MM-01. */
+function monthAhead(ahead: number): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(new Date());
+  const year = Number(parts.find((p) => p.type === "year")?.value);
+  const month = Number(parts.find((p) => p.type === "month")?.value);
+  const index = year * 12 + (month - 1) + ahead;
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}-01`;
+}
+
+describe("get_debt_overview paid-off-by months", () => {
+  const LOAN = {
+    id: "loan_1",
+    name: "Car loan",
+    type: "Loan",
+    balance: 1200,
+    interestRate: 0,
+  };
+  const SAVER = { id: "saver_1", name: "Saver", type: "Saving", balance: 500 };
+
+  it("lists a debt's month with the payment it takes, as the account page says it", async () => {
+    const target = monthAhead(12);
+    const { e } = await overview({
+      ...emptyUser,
+      accounts: [LOAN, SAVER],
+      savingsGoals: [
+        {
+          id: "g-payoff",
+          accountId: "loan_1",
+          targetAmount: null,
+          targetDate: target,
+          label: null,
+          updatedAt: "2026-12-01T09:00:00.000Z",
+        },
+        // A savings goal on the saver is not a paid-off-by month.
+        {
+          id: "g-saver",
+          accountId: "saver_1",
+          targetAmount: null,
+          targetDate: target,
+          label: null,
+          updatedAt: "2026-12-01T09:00:00.000Z",
+        },
+        // Neither is a goal with an amount saved on a debt before paid-off-by months.
+        {
+          id: "g-older",
+          accountId: "loan_1",
+          targetAmount: 300,
+          targetDate: null,
+          label: null,
+          updatedAt: "2026-12-01T09:00:00.000Z",
+        },
+      ],
+    });
+    expect(e.result.payoffGoals).toHaveLength(1);
+    const goal = e.result.payoffGoals[0];
+    // £1,200 at 0% over the 12 payments up to and including the month: £1,200 / 12 = £100 a
+    // month, with no interest.
+    expect(goal).toMatchObject({
+      targetMonth: target.slice(0, 7),
+      status: "plan",
+      monthlyNeededGbp: 100,
+      months: 12,
+      interestGbp: 0,
+      extraNeededGbp: null,
+      savedPaymentClearsBy: null,
+      version: '"2026-12-01T09:00:00.000Z"',
+    });
+    expect(goal?.id).toMatch(/^goal_[0-9a-f]{12}$/);
+    expect(goal?.accountId).toBe(e.result.debts[0]?.id);
+    expect(goal?.lines).toEqual([
+      expect.stringMatching(
+        /^To clear it by [A-Z][a-z]+ \d{4}: about £100 a month for 12 months\.$/,
+      ),
+    ]);
+  });
+
+  it("works nothing out without a rate, and adds the lenders' note on a mortgage", async () => {
+    const target = monthAhead(24);
+    const goal = (id: string, accountId: string) => ({
+      id,
+      accountId,
+      targetAmount: null,
+      targetDate: target,
+      label: null,
+      updatedAt: "2026-12-01T09:00:00.000Z",
+    });
+    const { e } = await overview({
+      ...emptyUser,
+      accounts: [
+        { id: "card_x", name: "Card", type: "Credit Card", balance: 900 },
+        { id: "mort_1", name: "Home", type: "Mortgage", balance: 120_000, interestRate: 0 },
+      ],
+      savingsGoals: [goal("g-card", "card_x"), goal("g-home", "mort_1")],
+    });
+    const [cardGoal, homeGoal] = e.result.payoffGoals;
+    expect(cardGoal).toMatchObject({ status: "no-apr", monthlyNeededGbp: null });
+    expect(cardGoal?.lines).toEqual(["Add the interest rate to see the monthly payment it takes."]);
+    // £120,000 at 0% over 24 payments: £5,000 a month.
+    expect(homeGoal).toMatchObject({ status: "plan", monthlyNeededGbp: 5000, months: 24 });
+    expect(homeGoal?.lines.at(-1)).toBe(
+      "Lenders often limit how much you can overpay each year, and some charge for paying off early.",
+    );
   });
 });

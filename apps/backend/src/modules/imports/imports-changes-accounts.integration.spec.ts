@@ -1372,6 +1372,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
 
       it("holds a debt to one paid-off-by month in the set, and a debt made in the set to months", async () => {
+        // Paid-off-by months are debt_payoff_goal changes (the "debt" data set); a savings goal
+        // on a card, loan or mortgage is refused.
         const now = new Date();
         const loan = await insertAccount(OWNER_ID, { type: "Loan", balance: -1000 });
         const saver = await insertAccount(OWNER_ID, { name: "Becomes a card" });
@@ -1380,12 +1382,18 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           [
             {
               ref: "p1",
-              kind: "savings_goal",
+              kind: "debt_payoff_goal",
               action: "add",
               fields: { accountId: loan.id, targetDate: "2028-01-01" },
             },
             {
               ref: "p2",
+              kind: "debt_payoff_goal",
+              action: "add",
+              fields: { accountId: loan.id, targetDate: "2029-01-01" },
+            },
+            {
+              ref: "s",
               kind: "savings_goal",
               action: "add",
               fields: { accountId: loan.id, targetDate: "2029-01-01" },
@@ -1399,7 +1407,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
             },
             {
               ref: "m",
-              kind: "savings_goal",
+              kind: "debt_payoff_goal",
               action: "add",
               fields: { accountId: saver.id, targetDate: "2028-06-01" },
             },
@@ -1408,6 +1416,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         );
         expect(staged.changeErrors).toEqual([
           { ref: "p2", code: "locked" },
+          { ref: "s", code: "invalid_fields", field: "accountId" },
           { ref: "a", code: "retyped_in_set", field: "accountId" },
         ]);
       });

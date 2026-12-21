@@ -427,6 +427,11 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
       for (const key of PAY_FIELDS.filter((field) => field in before)) {
         keys.add(key);
       }
+      // The undo sends the salary back, and a salary saved without a take-home figure clears it:
+      // the take-home figure goes back with it, as it was.
+      if ("monthlyTakeHome" in before) {
+        keys.add("monthlyTakeHome");
+      }
     }
     const snapshot: JsonObject = {};
     for (const key of PROFILE_FINANCE_FIELDS) {

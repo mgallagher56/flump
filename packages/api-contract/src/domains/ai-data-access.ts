@@ -95,6 +95,8 @@ export const CHANGE_KIND_DATA_SET: Readonly<Record<ChangeKind, AiDataSet>> = {
   savings_goal: "savingsGoals",
   retirement_plan: "retirement",
   profile_finance: "profile",
+  pay_hours_entry: "profile",
+  debt_payoff_goal: "debt",
 };
 
 /**

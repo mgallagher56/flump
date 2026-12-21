@@ -132,8 +132,8 @@ const MONTH_NAMES = [
   "December",
 ] as const;
 
-/** "March 2026" for "2026-03": a calendar month, so no clock or time zone is read. */
-function monthLabel(key: string): string {
+/** "March 2026" for "2026-03" (or "2026-03-01"): a calendar month, so no clock or time zone is read. */
+export function monthLabel(key: string): string {
   const [year = Number.NaN, month = Number.NaN] = key.split("-").map(Number);
   return `${MONTH_NAMES[month - 1] ?? ""} ${year}`;
 }

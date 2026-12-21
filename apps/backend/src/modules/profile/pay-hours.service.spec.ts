@@ -51,8 +51,14 @@ function harness(profile: UserProfile | null, logged: Array<PayHoursEntry>, over
   const hoursRepo = {
     exists: vi.fn().mockResolvedValue(overlaps),
     insert: vi.fn(async (r: Pick<PayHoursEntry, "periodStart" | "periodEnd" | "hours">) => {
-      rows.push(row(r.periodStart, r.periodEnd, r.hours));
+      const added = row(r.periodStart, r.periodEnd, r.hours);
+      rows.push(added);
+      return { identifiers: [{ id: added.id }], generatedMaps: [{ id: added.id }] };
     }),
+    findOne: vi.fn(
+      async ({ where }: { where: { id: string; userId: string } }) =>
+        rows.find((r) => r.id === where.id && r.userId === where.userId) ?? null,
+    ),
     delete: vi.fn(async ({ id, userId }: { id: string; userId: string }) => {
       const at = rows.findIndex((r) => r.id === id && r.userId === userId);
       if (at < 0) {
@@ -168,7 +174,9 @@ describe("PayHoursService", () => {
     const theirs = Object.assign(row("2026-12-07", "2026-12-13", 35), { userId: "user-2" });
     const { service, saved, hoursRepo } = harness(hourlyProfile(), [theirs]);
     await expect(service.remove("user-1", theirs.id)).rejects.toBeInstanceOf(NotFoundException);
-    expect(hoursRepo.delete).toHaveBeenCalledWith({ id: theirs.id, userId: "user-1" });
+    // Looked up as the caller's own only, and never deleted.
+    expect(hoursRepo.findOne).toHaveBeenCalledWith({ where: { id: theirs.id, userId: "user-1" } });
+    expect(hoursRepo.delete).not.toHaveBeenCalled();
     expect(saved).toHaveLength(0);
   });
 

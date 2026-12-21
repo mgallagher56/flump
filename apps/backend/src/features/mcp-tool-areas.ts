@@ -4,7 +4,8 @@ import type { FeatureKey } from "@flump/api-contract";
  * The AI connection tools that belong to one area, by tool name. While that area is off for the
  * caller, the tool is not registered on their MCP server: it is missing from tools/list and the
  * schema resource, and stage_changes refuses the kinds it hides. A tool not listed here reads
- * across areas (the snapshot, accounts, balances, the profile and plan, the tax year position),
+ * across areas (the snapshot, accounts, balances, the profile and plan, the hours log, the tax
+ * year position),
  * like the shared web reads that carry no flag, and stays while Connect AI is on.
  */
 export const MCP_TOOL_AREAS = {
@@ -17,6 +18,7 @@ export const MCP_TOOL_AREAS = {
   list_savings_goals: "savingsGoals",
   get_debt_overview: "debt",
   get_balance_history: "netWorthHistory",
+  list_check_ins: "checkIn",
   stage_import: "imports",
   get_import_status: "imports",
   stage_changes: "imports",

@@ -4,9 +4,11 @@ import type { TestHarness } from "../testing/client.js";
 import { emptyUser } from "../testing/personas.js";
 import {
   importSpreadsheetText,
+  logWorkText,
   londonMonth,
   monthlyCheckInText,
   previousMonth,
+  setUpFromSpreadsheetText,
 } from "./import-prompts.js";
 
 describe("import prompt text", () => {
@@ -40,6 +42,80 @@ describe("import prompt text", () => {
     expect(text).toContain("get_data_coverage");
     expect(text).toContain("Do not estimate or carry values forward");
     expect(text).toContain("saved only if status is committed");
+  });
+});
+
+const ALL = () => [
+  importSpreadsheetText("2026-11"),
+  monthlyCheckInText("2026-10"),
+  setUpFromSpreadsheetText("2026-11"),
+  logWorkText(),
+];
+
+describe("set-up and work log prompt text (owner, 20 Dec 2026)", () => {
+  it("never suggests reading emails, Slack or other messages", () => {
+    for (const text of ALL()) {
+      expect(text).not.toMatch(/e-?mail|slack|inbox|message|chat|teams|whatsapp/i);
+    }
+  });
+
+  it("uses no em dashes", () => {
+    for (const text of ALL()) {
+      expect(text).not.toContain("\u2014");
+    }
+  });
+
+  it("set-up only proposes: nothing is saved until the user saves it in Flump", () => {
+    const text = setUpFromSpreadsheetText("2026-11");
+    expect(text).toContain("Everything you send is a proposal.");
+    expect(text).toContain("nothing is saved until I tick the rows and save them in Flump");
+    expect(text).toContain("Never say my figures are saved because a staging call succeeded.");
+  });
+
+  it("set-up reads what is there first, stages in chunks, and covers every part of a setup", () => {
+    const text = setUpFromSpreadsheetText("2026-11");
+    for (const tool of [
+      "get_data_coverage",
+      "list_accounts",
+      "list_budget_entries",
+      "list_savings_goals",
+      "get_debt_overview",
+      "get_profile_and_plan",
+      "list_tax_records",
+      "list_work_log",
+    ]) {
+      expect(text, tool).toContain(tool);
+    }
+    for (const kind of [
+      "stage_import",
+      "budget_entry",
+      "debt_payoff_goal",
+      "savings_goal",
+      "profile_finance",
+      "pay_hours_entry",
+      "tax_record",
+      "work_log",
+    ]) {
+      expect(text, kind).toContain(kind);
+    }
+    expect(text).toContain("at most 1,000");
+    expect(text).toMatch(/Drop months after 2026-11/);
+  });
+
+  it("log-work asks for a missing date, hours or rate, checks for duplicates and drafts an invoice only when asked", () => {
+    const text = logWorkText();
+    expect(text).toContain("If a date, the hours or the rate is missing, ask me.");
+    expect(text).toContain("never assume one");
+    expect(text).toContain("Call list_work_log for those dates.");
+    expect(text).toContain("Only if I ask for an invoice");
+    // A draft can name saved entries only (references_staged_add), so it waits for the save.
+    expect(text).toContain("a draft invoice can name only entries already saved in Flump");
+  });
+
+  it("monthly check-in reads the check-in history when it can", () => {
+    expect(monthlyCheckInText("2026-10")).toContain(
+      "If list_check_ins is available, call it too: if I already finished a check-in for 2026-10",
+    );
   });
 });
 
