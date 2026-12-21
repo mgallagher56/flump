@@ -4,6 +4,7 @@ import { IDEMPOTENCY_EXCLUDED_ROUTES, routes } from "../manifest.js";
 import {
   CreateHouseholdInvitationRequest,
   HOUSEHOLD_INVITATION_TTL_HOURS,
+  HouseholdChildBenefitChargeResponse,
   HouseholdInvitationPreviewResponse,
   HouseholdInvitationToken,
   HouseholdJointSummaryItem,
@@ -13,6 +14,7 @@ import {
   HouseholdViewAccount,
   HouseholdViewResponse,
   LeaveHouseholdRequest,
+  UpdateHouseholdIncomeComparisonSharingRequest,
   UpdateHouseholdRetirementSharingRequest,
   UpdateHouseholdRetirementTargetRequest,
   UpdateHouseholdSharedAccountRequest,
@@ -115,6 +117,8 @@ describe("household contract (E34 C3)", () => {
         "POST household/retirement-sharing",
         "POST household/retirement-target",
         "GET household/retirement",
+        "POST household/income-comparison-sharing",
+        "GET household/child-benefit-charge",
       ].sort(),
     );
   });
@@ -370,5 +374,59 @@ describe("household contract, retirement for two (E34 C6)", () => {
         invitation: null,
       }).household?.sharesRetirementEstimate,
     ).toBe(false);
+  });
+});
+
+describe("household contract, the Child Benefit charge for two (E34 C6)", () => {
+  it("G2, G6: the comparison switch is the caller's own choice and names no person", () => {
+    expect(UpdateHouseholdIncomeComparisonSharingRequest.parse({ shares: false })).toEqual({
+      shares: false,
+    });
+    for (const body of [{}, { shares: "true" }, { shares: true, userId: "u" }, { shares: null }]) {
+      expect(
+        UpdateHouseholdIncomeComparisonSharingRequest.safeParse(body).success,
+        JSON.stringify(body),
+      ).toBe(false);
+    }
+  });
+
+  it("a membership from a backend without the switch reads as not shared", () => {
+    const parsed = HouseholdResponse.parse({
+      household: { sharesJointSummary: false, withName: null },
+      invitation: null,
+    });
+    expect(parsed.household?.sharesIncomeComparison).toBe(false);
+  });
+
+  it("minimal reveal: the answer is one of three words or null, and never a figure", () => {
+    for (const higherIncome of ["you", "other", "equal", null] as const) {
+      expect(
+        HouseholdChildBenefitChargeResponse.parse({ higherIncome, taxYear: "2026/27" }),
+      ).toEqual({ higherIncome, taxYear: "2026/27" });
+    }
+    for (const body of [
+      { higherIncome: "higher", taxYear: "2026/27" },
+      { higherIncome: "you", taxYear: "2026" },
+      { higherIncome: "you", taxYear: "2026/27", adjustedNetIncome: 70_000 },
+      { higherIncome: "you", taxYear: "2026/27", chargePercent: 50 },
+      { higherIncome: "you", taxYear: "2026/27", children: 2 },
+      { higherIncome: "you", taxYear: "2026/27", claimant: "you" },
+      { higherIncome: null, taxYear: "2026/27", reason: "notShared" },
+    ]) {
+      expect(
+        HouseholdChildBenefitChargeResponse.safeParse(body).success,
+        JSON.stringify(body),
+      ).toBe(false);
+    }
+  });
+
+  it("the switch carries no flag; the read carries the household flag", () => {
+    expect(flagOf(routes.household.updateIncomeComparisonSharing)).toBeUndefined();
+    expect(routes.household.updateIncomeComparisonSharing.path).toBe(
+      "household/income-comparison-sharing",
+    );
+    expect(routes.household.childBenefitCharge.feature).toBe("household");
+    expect(routes.household.childBenefitCharge.path).toBe("household/child-benefit-charge");
+    expect(routes.household.childBenefitCharge.response).toBe(HouseholdChildBenefitChargeResponse);
   });
 });

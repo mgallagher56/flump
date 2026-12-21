@@ -254,6 +254,7 @@ describe("<SettingsPage />", () => {
                     sharesJointSummary: false,
                     withName: "Sam",
                     sharesRetirementEstimate: false,
+                    sharesIncomeComparison: false,
                   },
                   invitation: null,
                 },

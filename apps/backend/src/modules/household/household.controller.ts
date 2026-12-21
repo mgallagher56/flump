@@ -1,6 +1,7 @@
 import type {
   AcceptHouseholdInvitationResponse,
   CreateHouseholdInvitationResponse,
+  HouseholdChildBenefitChargeResponse,
   HouseholdDoneResponse,
   HouseholdInvitationPreviewResponse,
   HouseholdInvitationTokenRequest,
@@ -8,6 +9,8 @@ import type {
   HouseholdResponse,
   HouseholdRetirementResponse,
   HouseholdViewResponse,
+  UpdateHouseholdIncomeComparisonSharingRequest,
+  UpdateHouseholdIncomeComparisonSharingResponse,
   UpdateHouseholdRetirementSharingRequest,
   UpdateHouseholdRetirementSharingResponse,
   UpdateHouseholdRetirementTargetRequest,
@@ -139,5 +142,23 @@ export class HouseholdController {
   @HttpCode(200)
   retirement(@Req() req: AuthenticatedRequest): Promise<HouseholdRetirementResponse> {
     return this.households.retirement(req.user.id);
+  }
+
+  /** The caller's own choice only. `shares` goes on as sent; anything but a boolean is a 400. */
+  @Post("income-comparison-sharing")
+  @HttpCode(200)
+  updateIncomeComparisonSharing(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: UpdateHouseholdIncomeComparisonSharingRequest,
+  ): Promise<UpdateHouseholdIncomeComparisonSharingResponse> {
+    return this.households.updateIncomeComparisonSharing(req.user.id, body?.shares);
+  }
+
+  @Get("child-benefit-charge")
+  @HttpCode(200)
+  childBenefitCharge(
+    @Req() req: AuthenticatedRequest,
+  ): Promise<HouseholdChildBenefitChargeResponse> {
+    return this.households.childBenefitCharge(req.user.id);
   }
 }

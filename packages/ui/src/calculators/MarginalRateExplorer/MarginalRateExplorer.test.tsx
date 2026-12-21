@@ -589,3 +589,93 @@ describe("MarginalRateExplorer results", () => {
     }
   });
 });
+
+/**
+ * The household's answer to whose saved income is higher (E34 C6, signed-in pages only). By hand,
+ * 2026/27, £70,000, England, no pension, one child: the next £1,000 is taxed 40% (£400) and 2% NI
+ * (£20); the Child Benefit charge goes from 50% of £1,433 (£716) to 55% (£788), £72 more. With the
+ * charge on the person: £1,000 - £400 - £20 - £72 = £508. With it on the other member: £580.
+ */
+const outcome = () => screen.getByTestId("explorer-outcomes").textContent ?? "";
+const note = () => screen.queryByTestId("explorer-household-child-benefit");
+
+describe("MarginalRateExplorer with the household's Child Benefit answer (E34 C6)", () => {
+  const WITH_CHILD_BENEFIT = {
+    ...DEFAULTS_2026,
+    grossPay: 70_000,
+    childBenefit: true,
+    children: 1,
+  };
+  const renderWith = (
+    householdHigherIncome: "you" | "other" | "equal" | null | undefined,
+    values = WITH_CHILD_BENEFIT,
+  ) =>
+    render(
+      <MarginalRateExplorer
+        householdHigherIncome={householdHigherIncome}
+        values={values}
+        onChange={vi.fn()}
+      />,
+    );
+  const ALWAYS = [
+    "Uses saved salaries, not the change you are trying here.",
+    "This applies if you are partners living together.",
+  ];
+
+  it("with no answer, the page is exactly as today: the charge is included and no line shows", () => {
+    for (const answer of [null, undefined]) {
+      const { unmount } = renderWith(answer);
+      expect(outcome()).toContain("£508");
+      openMoreOptions();
+      expect(note()).toBeNull();
+      unmount();
+    }
+  });
+
+  it("'you': the charge falls on the person and is included", () => {
+    renderWith("you");
+    expect(outcome()).toContain("£508");
+    openMoreOptions();
+    const lines = Array.from(defined(note() ?? undefined).querySelectorAll("p")).map(
+      (p) => p.textContent,
+    );
+    expect(lines).toEqual([
+      "Based on both saved incomes, the Child Benefit charge falls on you.",
+      ...ALWAYS,
+    ]);
+    expect(screen.queryByRole("switch", { name: "I claim it" })).toBeNull();
+  });
+
+  it("'other': the charge falls on the other member and is left out", () => {
+    renderWith("other");
+    expect(outcome()).toContain("£580");
+    openMoreOptions();
+    expect(note()?.textContent).toContain(
+      "Based on both saved incomes, the Child Benefit charge falls on the other member, so it is not included.",
+    );
+  });
+
+  it("'equal': the charge follows the session-only I claim it switch, off by default", () => {
+    renderWith("equal");
+    expect(outcome()).toContain("£580");
+    openMoreOptions();
+    expect(note()?.textContent).toContain(
+      "Your saved incomes are equal, so the charge falls on whoever claims Child Benefit.",
+    );
+    const claim = screen.getByRole<HTMLInputElement>("switch", { name: "I claim it" });
+    expect(claim.checked).toBe(false);
+    fireEvent.click(claim);
+    expect(outcome()).toContain("£508");
+    for (const line of ALWAYS) {
+      expect(note()?.textContent).toContain(line);
+    }
+  });
+
+  it("with Child Benefit off, the answer changes nothing and no line shows", () => {
+    renderWith("other", { ...WITH_CHILD_BENEFIT, childBenefit: false });
+    // No charge either way: £1,000 - £400 - £20 = £580.
+    expect(outcome()).toContain("£580");
+    openMoreOptions();
+    expect(note()).toBeNull();
+  });
+});

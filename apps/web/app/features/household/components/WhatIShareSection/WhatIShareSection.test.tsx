@@ -1,6 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { SHARE_RETIREMENT_LABEL, SHARE_SWITCH_LABEL, WhatIShareSection } from "./WhatIShareSection";
+import {
+  SHARE_INCOME_COMPARISON_LABEL,
+  SHARE_RETIREMENT_LABEL,
+  SHARE_SWITCH_LABEL,
+  WhatIShareSection,
+} from "./WhatIShareSection";
 
 const renderSection = (
   sharesJointSummary: boolean,
@@ -9,24 +14,34 @@ const renderSection = (
     error?: string;
     sharesRetirementEstimate?: boolean;
     retirementPending?: boolean;
+    sharesIncomeComparison?: boolean;
+    incomeComparisonPending?: boolean;
   } = {},
 ) => {
   const onChange = vi.fn();
   const onRetirementShareChange = vi.fn();
+  const onIncomeComparisonChange = vi.fn();
   render(
     <WhatIShareSection
       error={extra.error ?? null}
+      incomeComparisonPending={extra.incomeComparisonPending ?? false}
       pending={extra.pending ?? false}
       retirementPending={extra.retirementPending ?? false}
       sharesJointSummary={sharesJointSummary}
+      sharesIncomeComparison={extra.sharesIncomeComparison}
       sharesRetirementEstimate={extra.sharesRetirementEstimate}
       onChange={onChange}
+      onIncomeComparisonChange={onIncomeComparisonChange}
       onRetirementShareChange={onRetirementShareChange}
     />,
   );
   return {
     onChange,
     onRetirementShareChange,
+    onIncomeComparisonChange,
+    incomeToggle: screen.getByRole<HTMLInputElement>("switch", {
+      name: SHARE_INCOME_COMPARISON_LABEL,
+    }),
     toggle: screen.getByRole<HTMLInputElement>("switch", { name: SHARE_SWITCH_LABEL }),
     retirementToggle: screen.getByRole<HTMLInputElement>("switch", {
       name: SHARE_RETIREMENT_LABEL,
@@ -37,7 +52,7 @@ const renderSection = (
 describe("<WhatIShareSection />", () => {
   it("shows joint summary and retirement switches, both off by default, and toggling sends true", () => {
     const { onChange, onRetirementShareChange, toggle, retirementToggle } = renderSection(false);
-    expect(screen.getAllByRole("switch")).toHaveLength(2);
+    expect(screen.getAllByRole("switch")).toHaveLength(3);
     expect(toggle.checked).toBe(false);
     expect(retirementToggle.checked).toBe(false);
     fireEvent.click(toggle);
@@ -62,6 +77,34 @@ describe("<WhatIShareSection />", () => {
       "Shows your retirement age while it is ahead, your estimated yearly income after tax and your State Pension. The other person may be able to work out roughly how old you are from your retirement age. Never your accounts or budget.",
     );
     expect(screen.queryByText(/never your age/i)).toBeNull();
+  });
+
+  it("shows the income comparison switch off by default, and toggling sends true", () => {
+    const { onIncomeComparisonChange, incomeToggle } = renderSection(false);
+    expect(incomeToggle.checked).toBe(false);
+    fireEvent.click(incomeToggle);
+    expect(onIncomeComparisonChange).toHaveBeenCalledWith(true);
+  });
+
+  it("shows the income comparison switch on when shared, and turning it off sends false", () => {
+    const { onIncomeComparisonChange, incomeToggle } = renderSection(false, {
+      sharesIncomeComparison: true,
+    });
+    expect(incomeToggle.checked).toBe(true);
+    fireEvent.click(incomeToggle);
+    expect(onIncomeComparisonChange).toHaveBeenCalledWith(false);
+  });
+
+  it("says plainly that the other member could narrow the income down, and that no amounts show", () => {
+    renderSection(false);
+    expect(screen.getByText(/narrow yours down/).textContent).toBe(
+      "Flump tells each of you only who has the higher income. The other member can tell whether your income is higher or lower than theirs, and could narrow yours down by changing their own saved salary. No amounts are shown.",
+    );
+  });
+
+  it("disables the income comparison switch while saving", () => {
+    const { incomeToggle } = renderSection(false, { incomeComparisonPending: true });
+    expect(incomeToggle.disabled).toBe(true);
   });
 
   it("disables the retirement estimate switch while saving", () => {

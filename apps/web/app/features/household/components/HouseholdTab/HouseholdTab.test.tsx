@@ -6,7 +6,11 @@ import { describe, expect, it, vi } from "vite-plus/test";
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
 import type { HouseholdActionData, HouseholdSettingsData } from "../../household";
-import { SHARE_RETIREMENT_LABEL, SHARE_SWITCH_LABEL } from "../WhatIShareSection/WhatIShareSection";
+import {
+  SHARE_INCOME_COMPARISON_LABEL,
+  SHARE_RETIREMENT_LABEL,
+  SHARE_SWITCH_LABEL,
+} from "../WhatIShareSection/WhatIShareSection";
 import { HouseholdTab } from "./HouseholdTab";
 
 const NOT_IN_ONE: HouseholdSettingsData = {
@@ -21,7 +25,12 @@ const inOne = (
   shareableAccounts: HouseholdSettingsData["shareableAccounts"] = [],
 ): HouseholdSettingsData => ({
   state: {
-    household: { sharesJointSummary, withName, sharesRetirementEstimate: false },
+    household: {
+      sharesJointSummary,
+      withName,
+      sharesRetirementEstimate: false,
+      sharesIncomeComparison: false,
+    },
     invitation: null,
   },
   jointSummary: [],
@@ -101,6 +110,23 @@ describe("<HouseholdTab />", () => {
     await waitFor(() => expect(submitted).toHaveLength(1));
     expect(submitted[0]).toEqual({
       intent: "household-retirement-sharing",
+      shares: "true",
+    });
+  });
+
+  it("toggling the income comparison switch submits household-income-comparison-sharing", async () => {
+    const { submitted } = renderTab(inOne("Sam"), () => ({
+      intent: "household-income-comparison-sharing",
+      sharesIncomeComparison: true,
+    }));
+    const toggle = await screen.findByRole<HTMLInputElement>("switch", {
+      name: SHARE_INCOME_COMPARISON_LABEL,
+    });
+    expect(toggle.checked).toBe(false);
+    await act(async () => fireEvent.click(toggle));
+    await waitFor(() => expect(submitted).toHaveLength(1));
+    expect(submitted[0]).toEqual({
+      intent: "household-income-comparison-sharing",
       shares: "true",
     });
   });

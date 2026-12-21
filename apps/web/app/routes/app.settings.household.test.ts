@@ -240,6 +240,24 @@ describe("settings action: household intents", () => {
     ]);
   });
 
+  it.each([
+    ["true", true],
+    ["false", false],
+  ])("saves the income comparison switch %s as %s", async (sent, expected) => {
+    backendFetch.mockResolvedValue({ sharesIncomeComparison: expected });
+    const result = await runAction({ intent: "household-income-comparison-sharing", shares: sent });
+    expect(result.data).toEqual({
+      intent: "household-income-comparison-sharing",
+      sharesIncomeComparison: expected,
+    });
+    const [endpoint, opts] = backendFetch.mock.calls[0];
+    expect([endpoint, opts?.method, opts?.body]).toEqual([
+      "/household/income-comparison-sharing",
+      "POST",
+      { shares: expected },
+    ]);
+  });
+
   it("gives 409 already_in_household its own message", async () => {
     const error = new BackendError("client", "/household/invitations", 409);
     error.code = "already_in_household";

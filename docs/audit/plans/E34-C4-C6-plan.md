@@ -38,9 +38,21 @@ Web (Antigravity):
 
 Docs (Claude): a C6 addendum to the household DPIA draft (retirement estimate and household target), unsigned; legal-pages-review question for the solicitor if any.
 
+## Child Benefit charge for two
+
+Decided on 2026-12-21 by Claude under the owner's delegation for that evening (the owner asked for decisions to be made in their absence). Behind `HOUSEHOLD_ENABLED` like the rest of C6.
+
+- Minimal reveal. Migration `AddHouseholdIncomeComparison`: `household_members.shares_income_comparison boolean NOT NULL DEFAULT false`, gone with the member row. `POST /household/income-comparison-sharing { shares }` answers `{ sharesIncomeComparison }`; `HouseholdMembershipDto.sharesIncomeComparison` defaults to false.
+- `GET /household/child-benefit-charge` answers `{ higherIncome: "you" | "other" | "equal" | null, taxYear }`. `householdIncomeComparisonSources` reads membership and both switches in one statement and allows the read only when both are on. Null, in one body whatever the reason, when either switch is off or either member has no usable saved salary. Never an amount, a percentage or an income.
+- Each income is the member's adjusted net income from their own saved profile (`incomeScenarioFromFacts`, then the take-home core), never Budget. One engine function compares them: `compareHouseholdAdjustedNetIncome` in `packages/finance-engine/src/household-income-comparison.ts`. `coupleHicbcLiableIsViewer` in `uk-hicbc.ts` turns the answer and who claims into whether the charge is the viewer's; a test checks it agrees with `calculateCoupleHicbc` on every `hicbcCouple` vector.
+- Children and the claimant stay in the session only (DECISIONS E25 D4), never sent or stored, and nothing reaches MCP or AI tools.
+- Web: "What I share" gains "Compare my income for the Child Benefit charge", off by default, with a hint that says plainly the other member could narrow the income down. The pay rise what-if (`MarginalRateExplorer`) takes the answer as an optional prop, `householdHigherIncome`, and with Child Benefit on shows one line and, on equal incomes, a session-only "I claim it" switch. The only page that shows the explorer today is the public tool page `/tools/uk-pay-rise-take-home-calculator`, which never passes the answer, so no page reads `GET /household/child-benefit-charge` yet. Hosting the explorer on a signed-in page is left for the owner (the signed-in Pay page dropped its link to the pay rise calculator on 20 December 2026).
+- Proposed 2026/27 vectors for a Fable decider, all with partner A as the viewer, worked by hand in `household-income-comparison.test.ts`: tie with A claiming (A owes 716, one child); tie with B claiming (A owes 0); A 70,000 and B 70,001 with A claiming (A owes 0); A 59,000 and B 45,000 (0, both under 60,000); A 75,000 with 10% salary sacrifice (67,500) against B 70,000 with A claiming (B is higher, so A owes 0; comparing gross pay would wrongly charge A 530); A in Scotland, 80,000 with a 5% net pay pension, against B 75,000 with B claiming (A owes 1,905, two children). They are not in `uk-whatif.vectors.ts` yet: added unsigned, they would raise the unsigned ratchet (`scripts/tax-signoff-baseline.json` is empty) and turn the 2026/27 Child Benefit checks back to unverified. They go in once signed.
+- Open owner question: whether a 30-day damper on the comparison is wanted (for example, the answer changes at most once in 30 days), against the search by halves described in DPIA addendum 12B.
+
 ## Not in scope
 
-The Child Benefit charge for two incomes (the other half of C6, `calculateCoupleHicbc` exists) and C5 shared budget, Breathing room and check-in. Turning the switch on stays the owner's alone.
+C5 shared budget, Breathing room and check-in. Turning the switch on stays the owner's alone.
 
 ## Phone (C7)
 

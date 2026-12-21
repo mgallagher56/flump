@@ -1637,7 +1637,12 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     erasure: "delete-rows",
     export: {
       via: "the export's notes: that the person is in a household, since when, their own sharing choices and the household's retirement target",
-      columns: ["joinedAt", "sharesJointSummary", "sharesRetirementEstimate"],
+      columns: [
+        "joinedAt",
+        "sharesJointSummary",
+        "sharesRetirementEstimate",
+        "sharesIncomeComparison",
+      ],
       excluded: {
         householdId:
           "an internal id that would only link the person to the other member, never exported",
@@ -1651,13 +1656,14 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     },
     valueMap: {
       noUserFacts:
-        "who is in which household and whether they share their joint accounts or their retirement estimate, not a fact about the person's money",
+        "who is in which household and whether they share their joint accounts, their retirement estimate or an income comparison, not a fact about the person's money",
       columns: [
         "householdId",
         "userId",
         "slot",
         "sharesJointSummary",
         "sharesRetirementEstimate",
+        "sharesIncomeComparison",
         "joinedAt",
       ],
     },

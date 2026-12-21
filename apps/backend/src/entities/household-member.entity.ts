@@ -34,6 +34,14 @@ export class HouseholdMember {
   sharesRetirementEstimate: boolean;
 
   /**
+   * Whether this person lets the household compare their income for the Child Benefit charge (E34
+   * C6, AddHouseholdIncomeComparison1797980000000). Off by default (G2); goes with this row on
+   * leaving. Only which income is higher is ever told, never an amount.
+   */
+  @Column({ name: "shares_income_comparison", type: "boolean", default: false })
+  sharesIncomeComparison: boolean;
+
+  /**
    * When the household began (both rows are written in one statement, so the same for both). Read
    * only by this person's own export; never returned by the API or shown to the other person (G4).
    */

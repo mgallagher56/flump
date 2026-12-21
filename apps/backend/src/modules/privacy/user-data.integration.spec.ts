@@ -438,9 +438,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     );
     await m.query(
       `INSERT INTO household_members
-         (household_id, user_id, slot, shares_joint_summary, shares_retirement_estimate, joined_at)
-       VALUES ($1, $2, 1, true, true, '2026-11-02T10:00:00Z'),
-              ($1, $3, 2, false, false, '2026-11-02T10:00:00Z')`,
+         (household_id, user_id, slot, shares_joint_summary, shares_retirement_estimate,
+          shares_income_comparison, joined_at)
+       VALUES ($1, $2, 1, true, true, true, '2026-11-02T10:00:00Z'),
+              ($1, $3, 2, false, false, false, '2026-11-02T10:00:00Z')`,
       [household.id, userId, partner],
     );
     // E34 C4: sharing their saver with that household.
@@ -1249,6 +1250,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     // E34 C6: the person's own retirement sharing choice and the household's target.
     expect(doc.notes).toContain(
       "Household retirement: you share your retirement estimate with your household.",
+    );
+    expect(doc.notes).toContain(
+      "Household Child Benefit charge: you let your household compare your income with the other member's.",
     );
     expect(doc.notes).toContain(
       "Household retirement target: your household's yearly retirement income target is £41,250.50.",

@@ -467,6 +467,7 @@ const HouseholdMemberRow = z.object({
   joined_at: z.date(),
   shares_joint_summary: z.boolean(),
   shares_retirement_estimate: z.boolean(),
+  shares_income_comparison: z.boolean(),
   retirement_target_yearly_gbp: z.string().nullable(),
 });
 const POUNDS = new Intl.NumberFormat("en-GB", {
@@ -574,7 +575,7 @@ function exportRow(table: UserDataTable, row: ExportRow): ExportRow {
 /**
  * The household tables (E34 C3, C4 and C6, USER_LINKED_TABLES) as notes: whether the person is in a
  * household, since when, their own sharing choices (the joint summary, their retirement estimate,
- * and the ids of their own accounts they share), the household's retirement target (the household's
+ * the income comparison for the Child Benefit charge, and the ids of their own accounts they share), the household's retirement target (the household's
  * own figure, set by either member, with no word of who set it) and when their open invitation link
  * stops working. Never the other person's
  * id, name or items: only rows whose user_id is the person's own are read. Nothing is written for a
@@ -587,7 +588,7 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
     HouseholdMemberRow,
     await manager.query(
       `SELECT m."joined_at", m."shares_joint_summary", m."shares_retirement_estimate",
-              h."retirement_target_yearly_gbp"
+              m."shares_income_comparison", h."retirement_target_yearly_gbp"
        FROM "household_members" m
        JOIN "households" h ON h."id" = m."household_id"
        WHERE m."user_id" = $1`,
@@ -602,6 +603,9 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
       m.shares_retirement_estimate
         ? "Household retirement: you share your retirement estimate with your household."
         : "Household retirement: you do not share your retirement estimate with your household.",
+      m.shares_income_comparison
+        ? "Household Child Benefit charge: you let your household compare your income with the other member's."
+        : "Household Child Benefit charge: you do not let your household compare your income.",
     );
     if (m.retirement_target_yearly_gbp !== null) {
       notes.push(

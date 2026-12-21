@@ -117,6 +117,20 @@ export const EXPLORER_COPY = {
   defaultBasis: "No salary saved, so this uses an example: £39,000 a year before tax",
 } as const;
 
+/**
+ * The household's answer to whose saved income is higher, for the Child Benefit charge (E34 C6).
+ * Shown on a signed-in pay rise what-if only, while Child Benefit is on and the answer is known.
+ */
+export const HOUSEHOLD_CHILD_BENEFIT_COPY = {
+  you: "Based on both saved incomes, the Child Benefit charge falls on you.",
+  other:
+    "Based on both saved incomes, the Child Benefit charge falls on the other member, so it is not included.",
+  equal: "Your saved incomes are equal, so the charge falls on whoever claims Child Benefit.",
+  iClaim: "I claim it",
+  savedSalaries: "Uses saved salaries, not the change you are trying here.",
+  partnersOnly: "This applies if you are partners living together.",
+} as const;
+
 export const liveTakeHomeMessage = (takeHome: string): string =>
   `Take-home from the next £1,000: an estimated ${takeHome}`;
 
@@ -138,6 +152,7 @@ export function allCopyStrings(): Array<string> {
     STUDENT_LOAN_PLAN_LABELS,
     DELTA_PANEL_COPY,
     EXPLORER_COPY,
+    HOUSEHOLD_CHILD_BENEFIT_COPY,
   ]);
   out.push(
     asAtTaxYear("2026/27"),

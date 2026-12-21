@@ -47,7 +47,12 @@ describe("loadHouseholdPageView", () => {
     };
     backendFetch
       .mockResolvedValueOnce({
-        household: { sharesJointSummary: false, withName: "Sam", sharesRetirementEstimate: false },
+        household: {
+          sharesJointSummary: false,
+          withName: "Sam",
+          sharesRetirementEstimate: false,
+          sharesIncomeComparison: false,
+        },
         invitation: null,
       })
       .mockResolvedValueOnce(view);
@@ -59,7 +64,12 @@ describe("loadHouseholdPageView", () => {
   it("returns view: null when GET /household/view fails for a household member", async () => {
     backendFetch
       .mockResolvedValueOnce({
-        household: { sharesJointSummary: false, withName: "Sam", sharesRetirementEstimate: false },
+        household: {
+          sharesJointSummary: false,
+          withName: "Sam",
+          sharesRetirementEstimate: false,
+          sharesIncomeComparison: false,
+        },
         invitation: null,
       })
       .mockRejectedValueOnce(new BackendError("server", "/household/view", 500));
@@ -96,7 +106,12 @@ describe("loadHouseholdRetirement", () => {
     };
     backendFetch
       .mockResolvedValueOnce({
-        household: { sharesJointSummary: false, withName: "Sam", sharesRetirementEstimate: false },
+        household: {
+          sharesJointSummary: false,
+          withName: "Sam",
+          sharesRetirementEstimate: false,
+          sharesIncomeComparison: false,
+        },
         invitation: null,
       })
       .mockResolvedValueOnce(retirement);
@@ -111,7 +126,12 @@ describe("loadHouseholdRetirement", () => {
   it("returns retirement: null when GET /household/retirement fails for a household member", async () => {
     backendFetch
       .mockResolvedValueOnce({
-        household: { sharesJointSummary: false, withName: "Sam", sharesRetirementEstimate: false },
+        household: {
+          sharesJointSummary: false,
+          withName: "Sam",
+          sharesRetirementEstimate: false,
+          sharesIncomeComparison: false,
+        },
         invitation: null,
       })
       .mockRejectedValueOnce(new BackendError("server", "/household/retirement", 500));

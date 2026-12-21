@@ -331,3 +331,50 @@ describe("payRiseSavedValues", () => {
     ).toEqual(BASE);
   });
 });
+
+/**
+ * The household's answer to whose income is higher (E34 C6) says whether the Child Benefit charge
+ * is this person's. By hand, 2026/27, England, no pension, one child: Child Benefit 27.05 x 53 =
+ * 1,433.65, rounded down to 1,433. At 70,000 the charge is 50% = 716.5 -> 716; at 71,000 it is
+ * floor(11,000 / 200) = 55% = 788.15 -> 788, so the next 1,000 adds 72 of charge. Income Tax 40%
+ * = 400 and NI 2% = 20. With the charge: 1,000 - 400 - 20 - 72 = 508. Without it: 580.
+ */
+describe("payRiseTool with the household's Child Benefit answer (E34 C6)", () => {
+  const values: PayRiseValues = {
+    ...BASE,
+    grossPay: 70_000,
+    bonus: 0,
+    region: "ENGLAND_NI_WALES",
+    pensionMethod: "none",
+    pensionAmount: 0,
+    studentLoans: "",
+    childBenefit: true,
+    children: 1,
+    taxYear: "2026/27",
+    extraPension: 0,
+  };
+
+  it("includes the charge when it falls on this person", () => {
+    const tool = payRiseTool(values, TODAY, { claimantIsHigherEarner: true });
+    expect(tool.delta.deltaTakeHome).toBe(508);
+    expect(tool.scenario.childBenefit).toEqual({ children: 1, claimantIsHigherEarner: true });
+  });
+
+  it("leaves the charge out when it falls on the other member", () => {
+    const tool = payRiseTool(values, TODAY, { claimantIsHigherEarner: false });
+    expect(tool.delta.deltaTakeHome).toBe(580);
+  });
+
+  it("with no answer, keeps today's assumption that the charge is this person's", () => {
+    expect(payRiseTool(values, TODAY).delta.deltaTakeHome).toBe(508);
+    expect(payRiseTool(values, TODAY).scenario.childBenefit).toEqual({ children: 1 });
+  });
+
+  it("ignores the answer while Child Benefit is off", () => {
+    const tool = payRiseTool({ ...values, childBenefit: false }, TODAY, {
+      claimantIsHigherEarner: true,
+    });
+    expect(tool.scenario.childBenefit).toBeUndefined();
+    expect(tool.delta.deltaTakeHome).toBe(580);
+  });
+});

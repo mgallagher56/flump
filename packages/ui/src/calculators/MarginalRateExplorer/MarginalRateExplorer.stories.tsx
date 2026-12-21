@@ -1,6 +1,14 @@
+import type { HouseholdHigherIncome } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
-import { MarginalRateExplorerStandalone } from "./MarginalRateExplorer";
+import { useState } from "react";
+import type { FC } from "react";
+import {
+  getMarginalRateExplorerDefaults,
+  MarginalRateExplorer,
+  MarginalRateExplorerStandalone,
+} from "./MarginalRateExplorer";
+import type { MarginalRateExplorerValues } from "./MarginalRateExplorer";
 
 const meta: Meta<typeof MarginalRateExplorerStandalone> = {
   title: "5. Calculators/MarginalRateExplorer",
@@ -89,4 +97,70 @@ export const Dark: Story = { ...Default, globals: { theme: "dark" } };
 
 export const Mobile: Story = {
   globals: { viewport: { value: "mobile1" } },
+};
+
+/**
+ * A signed-in page with the household's answer to whose saved income is higher (E34 C6). Never on
+ * a public tool page. £70,000, one child, 2026/27.
+ */
+const HouseholdAnswer: FC<{ answer: HouseholdHigherIncome }> = ({ answer }) => {
+  const [values, setValues] = useState<MarginalRateExplorerValues>({
+    ...getMarginalRateExplorerDefaults(new Date(Date.UTC(2026, 11, 21))),
+    taxYear: "2026/27",
+    grossPay: 70_000,
+    childBenefit: true,
+    children: 1,
+  });
+  return (
+    <MarginalRateExplorer
+      householdHigherIncome={answer}
+      now={new Date(Date.UTC(2026, 11, 21))}
+      values={values}
+      onChange={(key, value) => setValues((v) => ({ ...v, [key]: value }))}
+    />
+  );
+};
+
+const openOptions = async (canvasElement: HTMLElement) => {
+  const canvas = within(canvasElement);
+  await userEvent.click(canvas.getByRole("button", { name: "Salary and deduction options" }));
+  return canvas;
+};
+
+export const HouseholdChargeOnYou: Story = {
+  render: () => <HouseholdAnswer answer="you" />,
+  play: async ({ canvasElement }) => {
+    const canvas = await openOptions(canvasElement);
+    await expect(canvas.getByTestId("explorer-household-child-benefit")).toHaveTextContent(
+      "Based on both saved incomes, the Child Benefit charge falls on you.",
+    );
+    // By hand: £1,000 less £400 tax, £20 NI and £72 more charge.
+    await expect(canvas.getByTestId("explorer-outcomes")).toHaveTextContent("£508");
+  },
+};
+
+export const HouseholdChargeOnOther: Story = {
+  render: () => <HouseholdAnswer answer="other" />,
+  play: async ({ canvasElement }) => {
+    const canvas = await openOptions(canvasElement);
+    await expect(canvas.getByTestId("explorer-household-child-benefit")).toHaveTextContent(
+      "falls on the other member, so it is not included.",
+    );
+    await expect(canvas.getByTestId("explorer-outcomes")).toHaveTextContent("£580");
+  },
+};
+
+export const HouseholdIncomesEqual: Story = {
+  render: () => <HouseholdAnswer answer="equal" />,
+  play: async ({ canvasElement }) => {
+    const canvas = await openOptions(canvasElement);
+    await expect(canvas.getByTestId("explorer-outcomes")).toHaveTextContent("£580");
+    await userEvent.click(canvas.getByRole("switch", { name: "I claim it" }));
+    await expect(canvas.getByTestId("explorer-outcomes")).toHaveTextContent("£508");
+  },
+};
+
+export const HouseholdIncomesEqualDark: Story = {
+  ...HouseholdIncomesEqual,
+  globals: { theme: "dark" },
 };

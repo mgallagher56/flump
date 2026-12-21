@@ -143,7 +143,16 @@ export interface PayRiseTool {
   unverified: boolean;
 }
 
-export function payRiseTool(values: PayRiseValues, now?: Date): PayRiseTool {
+/**
+ * `claimantIsHigherEarner`: whether the Child Benefit charge falls on this person, when known from
+ * the household comparison (E34 C6, `coupleHicbcLiableIsViewer`). Left out, the charge assumes the
+ * person is the higher earner, as before. Read only while Child Benefit is on.
+ */
+export function payRiseTool(
+  values: PayRiseValues,
+  now?: Date,
+  opts: { claimantIsHigherEarner?: boolean } = {},
+): PayRiseTool {
   const context = getUkTaxYearContext(now);
   const year = resolvePayRiseYear(values.taxYear);
   const isFallback = context.isFallback && year === context.ratesYear;
@@ -151,7 +160,17 @@ export function payRiseTool(values: PayRiseValues, now?: Date): PayRiseTool {
   const rules = getUkTaxYearRules(year);
   const refusal = scottishRatesRefusal(rules, values.region);
   const workedRegion: UkTaxRegion = refusal ? "ENGLAND_NI_WALES" : values.region;
-  const scenario = payRiseScenario({ ...values, region: workedRegion, extraPension: 0 });
+  const base = payRiseScenario({ ...values, region: workedRegion, extraPension: 0 });
+  const scenario: UkIncomeScenario =
+    base.childBenefit && opts.claimantIsHigherEarner !== undefined
+      ? {
+          ...base,
+          childBenefit: {
+            ...base.childBenefit,
+            claimantIsHigherEarner: opts.claimantIsHigherEarner,
+          },
+        }
+      : base;
   const delta = whatIfGrossChange(scenario, PAY_RISE_DELTA_GROSS);
   const pension =
     values.extraPension > 0 ? whatIfSacrificeChange(scenario, values.extraPension) : null;

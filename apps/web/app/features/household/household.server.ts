@@ -8,6 +8,7 @@ import {
   HouseholdRetirementResponse,
   HouseholdViewResponse,
   StoredAccountType,
+  UpdateHouseholdIncomeComparisonSharingResponse,
   UpdateHouseholdRetirementSharingResponse,
   UpdateHouseholdRetirementTargetRequest,
   UpdateHouseholdRetirementTargetResponse,
@@ -279,6 +280,19 @@ export async function householdAction(
       return data<HouseholdActionData>({
         intent,
         sharesRetirementEstimate: saved.sharesRetirementEstimate,
+      });
+    }
+    if (intent === HOUSEHOLD_INTENT.incomeComparisonSharing) {
+      const saved = await backendFetch("/household/income-comparison-sharing", {
+        accessToken,
+        method: "POST",
+        body: { shares: form.get("shares") === "true" },
+        idempotencyKey: false,
+        schema: UpdateHouseholdIncomeComparisonSharingResponse,
+      });
+      return data<HouseholdActionData>({
+        intent,
+        sharesIncomeComparison: saved.sharesIncomeComparison,
       });
     }
     if (intent === HOUSEHOLD_INTENT.retirementTarget) {

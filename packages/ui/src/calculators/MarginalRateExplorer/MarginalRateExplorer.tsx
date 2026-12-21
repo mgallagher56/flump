@@ -1,5 +1,14 @@
-import { persistOnboardingSeed, SUPPORTED_UK_TAX_YEARS } from "@flump/finance-engine";
-import type { UkIncomeScenario, UkStudentLoanPlanKey, UkTaxRegion } from "@flump/finance-engine";
+import {
+  coupleHicbcLiableIsViewer,
+  persistOnboardingSeed,
+  SUPPORTED_UK_TAX_YEARS,
+} from "@flump/finance-engine";
+import type {
+  HouseholdHigherIncome,
+  UkIncomeScenario,
+  UkStudentLoanPlanKey,
+  UkTaxRegion,
+} from "@flump/finance-engine";
 import {
   floorAtZero,
   joinStudentLoanPlans,
@@ -19,6 +28,7 @@ import { SimulatorSplitLayout } from "../../patterns/SimulatorSplitLayout/Simula
 import {
   asAtTaxYear,
   EXPLORER_COPY,
+  HOUSEHOLD_CHILD_BENEFIT_COPY,
   liveTakeHomeMessage,
   STUDENT_LOAN_PLAN_LABELS,
 } from "../../patterns/TakeHomeDeltaPanel/copy";
@@ -45,6 +55,7 @@ import {
   explorerCta,
   explorerDetails,
   explorerFieldset,
+  explorerHouseholdNote,
   explorerLegend,
   explorerOutcomeCaption,
   explorerOutcomes,
@@ -96,6 +107,13 @@ export interface MarginalRateExplorerProps {
   now?: Date;
   /** Shows the panel's "Guidance, not advice" notice. Pass false where the page already shows it. */
   showNotice?: boolean;
+  /**
+   * Signed-in pages only (E34 C6): whose saved income is higher in the person's household, from
+   * GET /household/child-benefit-charge. While Child Benefit is on and this is not null, it decides
+   * whether the charge is the person's, and one line says so. Null or left out, nothing changes.
+   * Never pass it on a public page.
+   */
+  householdHigherIncome?: HouseholdHigherIncome | null;
   className?: string;
 }
 
@@ -109,6 +127,7 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
   cta,
   now,
   showNotice = true,
+  householdHigherIncome = null,
   className,
 }) => {
   const {
@@ -123,13 +142,24 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
     extraPension,
   } = values;
 
+  // Who claims Child Benefit stays in this session only (DECISIONS E25 D4): never sent or stored.
+  const [iClaim, setIClaim] = useState(false);
+  const household = childBenefit && householdHigherIncome !== null ? householdHigherIncome : null;
+  const claimantIsHigherEarner =
+    household === null ? undefined : coupleHicbcLiableIsViewer(household, iClaim);
+
   const nowTime = now?.getTime();
   // Refused, never carried forward: Scotland in a year with no Scottish rates has no estimate.
   // The figures are then worked out on the other UK bands; none of them is shown, the refusal
   // line is.
   const tool = useMemo(
-    () => payRiseTool(values, nowTime === undefined ? undefined : new Date(nowTime)),
-    [values, nowTime],
+    () =>
+      payRiseTool(
+        values,
+        nowTime === undefined ? undefined : new Date(nowTime),
+        claimantIsHigherEarner === undefined ? {} : { claimantIsHigherEarner },
+      ),
+    [values, nowTime, claimantIsHigherEarner],
   );
   const { refusal, delta, pension, plansForYear, loanLeftOut } = tool;
 
@@ -267,6 +297,20 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
               value={children}
               onChange={(v) => set("children", v)}
             />
+          ) : null}
+          {household !== null ? (
+            <div className={explorerHouseholdNote()} data-testid="explorer-household-child-benefit">
+              <p>{HOUSEHOLD_CHILD_BENEFIT_COPY[household]}</p>
+              {household === "equal" ? (
+                <Switch
+                  checked={iClaim}
+                  label={HOUSEHOLD_CHILD_BENEFIT_COPY.iClaim}
+                  onChange={(e) => setIClaim(e.target.checked)}
+                />
+              ) : null}
+              <p>{HOUSEHOLD_CHILD_BENEFIT_COPY.savedSalaries}</p>
+              <p>{HOUSEHOLD_CHILD_BENEFIT_COPY.partnersOnly}</p>
+            </div>
           ) : null}
           <FormField label={EXPLORER_COPY.taxYear}>
             {(field) => (

@@ -49,6 +49,11 @@ export const HouseholdMembershipDto = z.strictObject({
    * default; false from a backend that does not send it, which is the true state there.
    */
   sharesRetirementEstimate: z.boolean().default(false),
+  /**
+   * Whether the caller lets the household compare their income for the Child Benefit charge (E34
+   * C6). Off by default; false from a backend that does not send it, which is the true state there.
+   */
+  sharesIncomeComparison: z.boolean().default(false),
 });
 export type HouseholdMembershipDto = z.infer<typeof HouseholdMembershipDto>;
 
@@ -364,3 +369,40 @@ export const HouseholdRetirementResponse = z.strictObject({
   target: HouseholdRetirementTarget.nullable().default(null),
 });
 export type HouseholdRetirementResponse = z.infer<typeof HouseholdRetirementResponse>;
+
+/**
+ * POST /household/income-comparison-sharing (E34 C6): the caller lets the household compare their
+ * income for the Child Benefit charge, or stops. Off by default; only the caller's own choice (G2,
+ * G6). Leaving removes it with the membership. A single switch, so no If-Match: POST, not PUT.
+ */
+export const UpdateHouseholdIncomeComparisonSharingRequest = z.strictObject({
+  shares: z.boolean(),
+});
+export type UpdateHouseholdIncomeComparisonSharingRequest = z.infer<
+  typeof UpdateHouseholdIncomeComparisonSharingRequest
+>;
+
+export const UpdateHouseholdIncomeComparisonSharingResponse = z.strictObject({
+  sharesIncomeComparison: z.boolean(),
+});
+export type UpdateHouseholdIncomeComparisonSharingResponse = z.infer<
+  typeof UpdateHouseholdIncomeComparisonSharingResponse
+>;
+
+/**
+ * GET /household/child-benefit-charge (E34 C6): whose adjusted net income is higher this tax year,
+ * from the caller's side, worked out from each member's own saved profile
+ * (compareHouseholdAdjustedNetIncome). One of three words and nothing else: never an amount, a
+ * percentage or an income (minimal reveal). `higherIncome` is null when either member has not
+ * switched the comparison on, or either has no usable saved salary; the body is then the same
+ * whichever it is, so it does not say which. Children and who claims are never sent: they stay in
+ * the caller's own session. 404 `household_not_found` when the caller is in no household.
+ */
+export const HouseholdChildBenefitChargeResponse = z.strictObject({
+  higherIncome: z.enum(["you", "other", "equal"]).nullable(),
+  /** The tax year the incomes were worked out at, "YYYY/YY". */
+  taxYear: z.string().regex(/^\d{4}\/\d{2}$/, "must be YYYY/YY"),
+});
+export type HouseholdChildBenefitChargeResponse = z.infer<
+  typeof HouseholdChildBenefitChargeResponse
+>;
