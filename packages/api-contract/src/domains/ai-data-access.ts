@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { IsoDateTime } from "../primitives.js";
+import type { FeatureKey } from "./features.js";
 import type { ChangeKind } from "./imports.js";
 
 /**
@@ -35,6 +36,45 @@ export const AI_DATA_SET_NAME: Readonly<Record<AiDataSet, string>> = {
   retirement: "Retirement and pensions",
   profile: "Income and profile details",
 };
+
+/**
+ * One plain line on what each data set covers, shown under its name where a person chooses what AI
+ * can use (Settings > Connect AI on web and phone). One list, so both say the same.
+ */
+export const AI_DATA_SET_DESCRIPTION: Readonly<Record<AiDataSet, string>> = {
+  accounts: "Your accounts, their month-end balances and your net worth.",
+  budget: "Your budget entries and monthly totals.",
+  debt: "Your loans, credit cards and mortgages, with their balances and rates.",
+  selfAssessment: "Your Self Assessment records and tax year position.",
+  workLog: "Your work log, invoices and invoicing settings.",
+  savingsGoals: "Your savings goals and how far along each one is.",
+  retirement: "Your retirement plan and pension figures.",
+  profile: "Your income, tax code and other details from your profile.",
+};
+
+/**
+ * The rollout area each data set belongs to (`FeatureKey`), or null for a set that reads across
+ * areas (accounts and the profile, like the AI tools that read them). While a set's area is off for
+ * a person, the settings do not offer it, as the pages of a closed area are hidden.
+ */
+export const AI_DATA_SET_AREA: Readonly<Record<AiDataSet, FeatureKey | null>> = {
+  accounts: null,
+  budget: "budget",
+  debt: "debt",
+  selfAssessment: "selfAssessment",
+  workLog: "workLog",
+  savingsGoals: "savingsGoals",
+  retirement: "retirement",
+  profile: null,
+};
+
+/** The data sets to offer a person, in settings order: those whose area is open to them. */
+export function offeredAiDataSets(isAreaOn: (area: FeatureKey) => boolean): Array<AiDataSet> {
+  return AI_DATA_SETS.filter((set) => {
+    const area = AI_DATA_SET_AREA[set];
+    return area === null || isAreaOn(area);
+  });
+}
 
 export function isAiDataSet(value: unknown): value is AiDataSet {
   return typeof value === "string" && (AI_DATA_SETS as ReadonlyArray<string>).includes(value);
