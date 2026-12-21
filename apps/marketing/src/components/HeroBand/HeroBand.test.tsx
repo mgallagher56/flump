@@ -30,6 +30,21 @@ describe("HeroBand", () => {
     expect(lead.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("places extra content, such as store badges, after the actions inside the copy column", () => {
+    render(
+      band({
+        actions: <a href="/x">Join the waitlist</a>,
+        children: <p data-testid="extra">Coming soon to both stores.</p>,
+      }),
+    );
+    const link = screen.getByRole("link", { name: "Join the waitlist" });
+    const extra = screen.getByTestId("extra");
+    expect(link.compareDocumentPosition(extra) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(extra.parentElement).toBe(screen.getByRole("heading", { level: 1 }).parentElement);
+  });
+
   it("leaves out a label that only repeats the title, and keeps one that does not", () => {
     const { unmount } = render(band({ label: "Pricing" }));
     expect(screen.queryByText("Pricing", { selector: "p" })).toBeNull();

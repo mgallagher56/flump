@@ -1,7 +1,6 @@
 import {
   BREATHING_ROOM_DESCRIPTION,
   BREATHING_ROOM_LABEL,
-  DELTA_PANEL_COPY,
   ExampleTag,
   InfoTip,
   LEFT_OVER_DESCRIPTION,
@@ -20,6 +19,7 @@ import type { DrawnLineChartProps } from "../DrawnLineChart/DrawnLineChart";
 import { readoutBox, readoutText } from "../DrawnLineChart/DrawnLineChart.styles";
 import type { JourneyStopKey } from "../JourneyStop/journeyStops";
 import { Payslip } from "../Payslip/Payslip";
+import { UnverifiedLabel } from "../UnverifiedLabel/UnverifiedLabel";
 import * as s from "./JourneySample.styles";
 import {
   formatGbp,
@@ -458,12 +458,6 @@ const PayslipSample: FC<SampleProps> = ({ setPiece = false }) => (
   />
 );
 
-/** The fixed "Unverified estimate" banner, short: the label shows, its sentences in the tip. */
-const UNVERIFIED_LABEL = DELTA_PANEL_COPY.unverifiedBadge;
-const UNVERIFIED_DETAIL = DELTA_PANEL_COPY.unverifiedBanner
-  .slice(`${UNVERIFIED_LABEL}.`.length)
-  .trim();
-
 interface SelfEmployedSampleProps {
   /** True beside the payslip: the same person also earns its salary, counted first. */
   withSalary?: boolean;
@@ -512,10 +506,7 @@ const SelfEmployedSample: FC<SelfEmployedSampleProps> = ({ withSalary = false })
         <span>Estimated tax bill</span>
         <strong data-testid="journey-self-employed-bill">{formatGbpPence(figures.taxBill)}</strong>
       </p>
-      <span className={s.seNotice}>
-        {UNVERIFIED_LABEL}
-        <InfoTip term={UNVERIFIED_LABEL}>{UNVERIFIED_DETAIL}</InfoTip>
-      </span>
+      <UnverifiedLabel className={s.seNotice} />
     </article>
   );
 };

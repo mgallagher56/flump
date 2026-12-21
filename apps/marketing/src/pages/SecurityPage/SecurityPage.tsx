@@ -181,9 +181,10 @@ const Facts: FC = () => {
 
 /**
  * Security and privacy (E16 PR 12; the approved security prototype, 27 Nov 2026, OTHER-PAGES-PLAN
- * slice P2): the compact hero with still orbs (scene level S0, no script), the six facts that are
- * true today as glass cards beside the security document picture, then the reporting route in its
- * own card on a still band. No bubble field anywhere near the text; the orbs stay in the hero.
+ * slice P2): the compact hero with still orbs (scene level S0, no script), the facts that are true
+ * today as glass cards beside the security document picture, then "How your data is kept safe"
+ * (owner feedback, 20 Dec 2026), then the reporting route in its own card. No bubble field anywhere
+ * near the text; the orbs stay in the hero.
  */
 export const SecurityPage: FC = () => (
   <MarketingPageShell>
