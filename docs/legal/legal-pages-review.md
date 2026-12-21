@@ -147,6 +147,25 @@ Drafted by an agent on 21 December 2026 from the code on branch `claude/project-
 
 Fable decider sign-off: `fable-decider`, 21 December 2026: cookies 0.5 and privacy notice 0.11 approved with changes (referrer stripped to the site, "does not link", "no one else", round-17 corrections, DPIA screening line); counting stays off until the hook order is proven fail-closed (done: auto-track off, views sent from Flump's own code); retention job within 30 days of switch-on. Not legal advice.
 
+### Round 18 (draft, not live): counting visits in the phone app
+
+Status: waiting for Fable sign-off. Nothing below is on the site. The phone app's counting is built but off until `EXPO_PUBLIC_UMAMI_URL` and `EXPO_PUBLIC_UMAMI_APP_ID` are set, and the owner must not set them before this wording is live (`docs/runbooks/umami.md`, "The phone app").
+
+Why: privacy notice 0.11 and cookies 0.5 say Flump counts visits to "our website and the Flump app", and both pages call the phone app "our phone app" elsewhere (privacy 0.6, 0.9). Read that way, "the Flump app" is the web app, and the phone app is not covered.
+
+What the phone app sends, on the same basis as round 17 (legitimate interests; PECR Schedule A1 paragraph 5, first party, clear information, a simple free objection): per screen the route's name (such as `/budget` or `/accounts/:id`, never an id or a param), a blank title, no referrer, the phone's language, "mobile" or "tablet", and a fixed user agent naming only iOS or Android and the major system version. Fewer fields than the website: no screen size and no referring site. Same fixed named events as the web app. No install id, no device id, no cookie. On by default, as on the web; "Count my visits" on Settings, Data stops it at once, and the choice is kept on the phone.
+
+Proposed minimal changes (no new promise; the data, purpose, basis, processor and 25 months are unchanged):
+
+- Privacy notice, "Counting visits", first sentence: "We count visits to our website, to the Flump app and to our phone app, to know which pages and parts of Flump are used, so that we can improve them."
+- Privacy notice, "Counting visits", the objection paragraph, add one sentence after the app's: "In our phone app, switch off &quot;Count my visits&quot; in Settings, under &quot;Data&quot;."
+- Cookies statement, short version and "Counting visits" first sentence: "this site, the Flump app and our phone app" in place of "this site and the Flump app"; in the list of ways to stop it, add "in our phone app, switch off &quot;Count my visits&quot; in Settings, under &quot;Data&quot;".
+- A version line on each page (privacy 0.12, cookies 0.6), and `LEGAL_PAGE_HISTORY` and `legalChangeSummaries.ts` as usual.
+
+Question for Fable: does PECR regulation 6 reach the phone app's sends (it reads the system version and language from the device), and if so does paragraph 5 cover it on the same terms as the website? The agent's reading is yes to both, with the switch as the objection.
+
+Drafted by an agent on 21 December 2026 from the code on branch `claude/project-thread-7a5orr`. Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.

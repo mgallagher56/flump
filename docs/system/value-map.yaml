@@ -5016,6 +5016,13 @@ browser_storage:
       note: 'mobile app (E12 S18): "on" while Hide amounts is switched on, absent otherwise; Home and the Accounts list draw a mask in place of every amount on this phone only; an unreadable flag hides for that run and writes nothing; cleared on sign-out, session end, deletion and a reinstall, as flump.device-lock',
     }
   - {
+      key: flump.visit-counting-off,
+      storage: secureStore,
+      user_data: false,
+      path: apps/mobile/src/device/visitCounting.ts,
+      note: 'mobile app (counting visits, privacy notice 0.11): "off" while "Count my visits" on Settings, Data is switched off, absent otherwise, as web''s umami.disabled; read before every send to Flump''s own Umami, so nothing is sent from that moment; an unreadable store counts nothing for that run; kept through sign-out, cleared by the reinstall wipe',
+    }
+  - {
       key: flump.check-in-reminder,
       storage: secureStore,
       user_data: false,

@@ -3,7 +3,7 @@ app: mobile
 route: /settings/data
 title: Data
 auth: required
-purpose: Web's Data tab on a phone, less its browser storage switch (E12 S9, S15). Download your data hands the JSON export to the system share sheet and deletes the app's copy when the sheet closes; Delete your financial data and Delete your account each open their own page; the AI answers switch (in-app AI questions on or off; off deletes saved answers) shows only while the ask rollout flag, Off by default, is on; the four legal pages open in the system browser. Restored offline the actions wait for a connection. The Not invited and Terms screens offer the same two actions.
+purpose: Web's Data tab on a phone, less its browser storage switch (E12 S9, S15). Download your data hands the JSON export to the system share sheet and deletes the app's copy when the sheet closes; Delete your financial data and Delete your account each open their own page; the "Count my visits" switch, on by default, stops Flump's own Umami counting from this phone (kept on this phone, with a link to the cookies page's section on counting visits); the AI answers switch (in-app AI questions on or off; off deletes saved answers) shows only while the ask rollout flag, Off by default, is on; the four legal pages open in the system browser. Restored offline the actions wait for a connection. The Not invited and Terms screens offer the same two actions.
 route_file: apps/mobile/app/(app)/settings/data.tsx
 
 sections:
@@ -11,6 +11,8 @@ sections:
     component: apps/mobile/src/components/ExportDataSection/ExportDataSection.tsx
   - id: delete
     component: apps/mobile/src/screens/AccountDataActions/AccountDataActions.tsx
+  - id: visit-count
+    component: apps/mobile/src/components/VisitCountSetting/VisitCountSetting.tsx
   - id: ai-answers
     component: apps/mobile/src/components/AiAnswersSetting/AiAnswersSetting.tsx
   - id: legal
