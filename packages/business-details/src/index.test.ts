@@ -7,9 +7,11 @@ import {
   formatPrice,
   hasUpcomingAcceptanceChange,
   isPublicLaunch,
+  LEGAL_PAGE_LINKS,
   LEGAL_PAGES,
   LEGAL_REVIEW_NOTE,
   legalPage,
+  legalPageLink,
   legalPageFromHistory,
   placeholderFields,
   shortCompanyLine,
@@ -179,6 +181,23 @@ describe("legal pages", () => {
     expect(legalPage("terms").title).toBe("Terms of use");
     // @ts-expect-error -- the key type lists only the real legal pages, and this test checks an unknown key is refused
     expect(() => legalPage("nope")).toThrow("Unknown legal page: nope");
+  });
+
+  it("links to the same pages, in the same order and with the same names, without their versions", () => {
+    expect(LEGAL_PAGE_LINKS).toEqual(
+      LEGAL_PAGES.map(({ key, path, label, title }) => ({ key, path, label, title })),
+    );
+    expect(LEGAL_PAGE_LINKS.map((link) => Object.keys(link).sort())).toEqual(
+      Array.from({ length: 4 }, () => ["key", "label", "path", "title"]),
+    );
+    expect(legalPageLink("cookies")).toEqual({
+      key: "cookies",
+      path: "/cookies",
+      label: "Cookies and storage",
+      title: "Cookies and browser storage",
+    });
+    // @ts-expect-error -- the key type lists only the real legal pages, and this test checks an unknown key is refused
+    expect(() => legalPageLink("nope")).toThrow("Unknown legal page: nope");
   });
 
   it("never credits a solicitor or the owner with the review", () => {

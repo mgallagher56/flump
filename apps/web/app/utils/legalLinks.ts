@@ -1,4 +1,4 @@
-import { LEGAL_PAGES, SITE_ORIGINS, legalPage } from "@flump/business-details";
+import { LEGAL_PAGE_LINKS, SITE_ORIGINS, legalPageLink } from "@flump/business-details";
 import type { LegalPageKey } from "@flump/business-details";
 import type { SiteFooterLink } from "@repo/ui";
 import { useRouteLoaderData } from "react-router";
@@ -11,11 +11,11 @@ export const FALLBACK_MARKETING_ORIGIN = SITE_ORIGINS.marketing;
 
 /** Absolute address of a legal page on the marketing site, the one home of the legal pages. */
 export const legalHref = (key: LegalPageKey, origin: string): string =>
-  `${origin.replace(/\/+$/, "")}${legalPage(key).path}`;
+  `${origin.replace(/\/+$/, "")}${legalPageLink(key).path}`;
 
 /** Every legal page as a footer link that leaves the app. */
 export const legalFooterLinks = (origin: string): Array<SiteFooterLink> =>
-  LEGAL_PAGES.map((page) => ({
+  LEGAL_PAGE_LINKS.map((page) => ({
     key: page.key,
     label: page.label,
     href: legalHref(page.key, origin),
