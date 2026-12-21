@@ -23,6 +23,9 @@ export const createStyles = (theme: Theme) =>
       alignItems: "center",
       gap: theme.spacing["3"],
     },
+    // The label on the chevron's line: a small gap, so "Preferences" is whole at iOS's largest text
+    // in a 375 point window (device check, 21 December 2026).
+    headerRowLabel: { gap: theme.spacing["1"] },
     pressed: { backgroundColor: theme.colors["surface.hover"] },
     // The row whose pane is shown, as the sidebar's current place.
     selected: { backgroundColor: theme.colors["primary.subtle"] },

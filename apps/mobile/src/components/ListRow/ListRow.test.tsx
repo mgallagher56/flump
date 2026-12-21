@@ -1,8 +1,8 @@
 import { light } from "@flump/tokens/native";
-import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { Dimensions, StyleSheet } from "react-native";
 import { callProp } from "../../testing/hostTree";
-import { textStyle } from "../../testing/styles";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -260,6 +260,29 @@ describe("ListRow", () => {
     expect(screen.getByRole(role, { name: props.label })).toBeOnTheScreen();
     expect(chevrons()).toHaveLength(n);
     await expectWholeWords(() => screen.getByText(props.label), 0.875);
+  });
+
+  it("stacked at large text, a row with no icon or tile keeps its chevron on the label's line", async () => {
+    // iPad device pass, 21 December 2026: Settings' chevrons sat on a line of their own above.
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 3.1 });
+    await drawRow({ ...listRowStates.noIcon, testID: "row" });
+    const line = within(screen.getByTestId("row-header"));
+    expect(line.getByText("This phone")).toBeOnTheScreen();
+    expect(line.getByTestId("row-chevron", { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getAllByText("This phone")).toHaveLength(1);
+    // The chevron keeps its 16 points: grown to 32 it broke "Preferences" inside the word at 375.
+    const width = (row: typeof line) =>
+      viewStyle(row.getByTestId("row-chevron", { includeHiddenElements: true }).props.style).width;
+    expect(width(line)).toBe(16);
+    await screen.unmount();
+    // With a tile the label keeps the full row width under the tile and chevron.
+    await drawRow({ ...listRowStates.tile, testID: "row" });
+    const tiled = within(screen.getByTestId("row-header"));
+    expect(tiled.queryByText("Cards and loans")).toBeNull();
+    expect(width(tiled)).toBe(32);
+    expect(screen.getAllByText("Cards and loans")).toHaveLength(1);
   });
 
   it("a tag sits before the chevron and is read after the label", async () => {
