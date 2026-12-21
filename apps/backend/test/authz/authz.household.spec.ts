@@ -521,12 +521,14 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         const state = await getHousehold(token);
         expect(Object.keys(state).sort()).toEqual(["household", "invitation"]);
         expect(Object.keys(state.household).sort()).toEqual([
+          "sharesIncomeComparison",
           "sharesJointSummary",
           "sharesRetirementEstimate",
           "withName",
         ]);
         expect(state.household.sharesJointSummary).toBe(false);
         expect(state.household.sharesRetirementEstimate).toBe(false);
+        expect(state.household.sharesIncomeComparison).toBe(false);
         expect(state.invitation).toBeNull();
         const s = await summary(token);
         expect(s.status).toBe(200);
