@@ -865,10 +865,6 @@ export const AccountExportMcpToken = z.strictObject({
   expiresAt: NullableExportTimestamp,
   lastUsedAt: NullableExportTimestamp,
   totalToolCalls: z.number().int(),
-  /** When the person approved it in Flump (21 Dec 2026); null while waiting or from an older backend. */
-  approvedAt: NullableExportTimestamp.default(null),
-  /** Whether it may propose changes for review (21 Dec 2026); off from an older backend. */
-  allowProposals: z.boolean().default(false),
   revokedAt: NullableExportTimestamp,
   createdAt: ExportTimestamp,
 });
