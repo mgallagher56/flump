@@ -16,15 +16,15 @@ Run the steps in order. Stop at the first failure and do not go on.
 4. Set `SITE_URL` on marketing.
 5. Set `ALLOW_INDEXING=true` on marketing **only**. The web app stays noindex permanently (round 4 decision D3).
 6. The owner submits the sitemap to Google Search Console and Bing (O9).
-7. Turn analytics on only after the cookie and storage notice is live (E24-T9). Set `ANALYTICS_MODE` and `ANALYTICS_NOTICE_URL` on marketing.
+7. Counting visits (self-hosted Umami, `docs/runbooks/umami.md`): switch it on only once cookies statement 0.5 is live. Set `UMAMI_URL` and `UMAMI_SITE_ID` on marketing and `UMAMI_URL` and `UMAMI_APP_ID` on web.
 
 ## Rollback
 
 - To stop indexing, unset `ALLOW_INDEXING` on marketing and redeploy. This is the fastest rollback for search visibility.
-- To stop analytics, unset `ANALYTICS_MODE`. The middleware is off unless both analytics variables are set.
+- To stop counting visits, unset `UMAMI_URL` on marketing and web. Each app is off unless both of its Umami variables are valid.
 
 ## Checks after each change
 
 - After step 3 (`FLUMP_LAUNCH` is planned, E24-T1), confirm the build output has no paid-price text. A `FLUMP_LAUNCH=true` build lists only the company and price hits that the owner has approved.
 - After step 5, confirm `robots` output on marketing allows indexing and the web app still sends `noindex`.
-- After step 7, confirm the notice URL loads and the analytics middleware sets no cookie.
+- After step 7, follow "Check it works" in `docs/runbooks/umami.md`, and confirm no cookie is set.
