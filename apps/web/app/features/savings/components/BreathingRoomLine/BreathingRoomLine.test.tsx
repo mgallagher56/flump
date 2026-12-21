@@ -1,6 +1,9 @@
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { figureUnknown } from "@flump/finance-engine";
+import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createBrowserRouter, MemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { BreathingRoom } from "~/features/budget/components/BreathingRoom/BreathingRoom";
 import { BreathingRoomLine } from "./BreathingRoomLine";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
@@ -37,5 +40,26 @@ describe("BreathingRoomLine", () => {
     expect(screen.getByTestId("savings-breathing-room").textContent).toContain(
       "Breathing room: about 1 month.",
     );
+  });
+
+  it("opens Budget's section, closed by default, when the link is followed", async () => {
+    localStorage.removeItem(SECTION_OPEN_STORAGE_KEY);
+    window.history.replaceState(null, "", "/app/savings");
+    // A browser router, so the link changes the real address the section reads on arrival.
+    const router = createBrowserRouter([
+      { path: "/app/savings", element: <BreathingRoomLine months={33} /> },
+      {
+        path: "/app/budget",
+        element: <BreathingRoom figure={figureUnknown(["budgetEssentials"], "not-set")} />,
+      },
+    ]);
+    render(<RouterProvider router={router} />);
+    fireEvent.click(screen.getByRole("link", { name: "See how long your money lasts" }));
+    const toggle = await screen.findByRole("button", { name: /^How long your money lasts/ });
+    await waitFor(() => expect(toggle.getAttribute("aria-expanded")).toBe("true"));
+    // Arriving by the link is not the reader's choice, so nothing is remembered.
+    expect(localStorage.getItem(SECTION_OPEN_STORAGE_KEY)).toBeNull();
+    router.dispose();
+    window.history.replaceState(null, "", "/");
   });
 });

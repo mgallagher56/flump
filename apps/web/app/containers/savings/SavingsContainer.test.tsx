@@ -32,6 +32,17 @@ const loader = vi.hoisted(() => ({
   overrides: {} as Record<string, unknown>,
 }));
 
+interface MockProfile {
+  setupChecklistCompletedSteps: Array<string>;
+  enabledPages?: Array<string>;
+}
+
+/** The profile `useUserProfile` returns; tests set `enabledPages`. */
+const mockProfile = vi.hoisted(() => {
+  const current: MockProfile = { setupChecklistCompletedSteps: [] };
+  return { current };
+});
+
 const search = vi.hoisted(() => ({ params: new URLSearchParams(), set: vi.fn() }));
 
 vi.mock("react-router", async () => {
@@ -73,7 +84,7 @@ vi.mock("~/hooks/useUserProfile", async (importOriginal) => {
   return {
     ...actual,
     useUserProfile: () => ({
-      profile: { setupChecklistCompletedSteps: [] },
+      profile: mockProfile.current,
       setProfile: vi.fn(),
       markChecklistStep: vi.fn().mockResolvedValue({}),
     }),
@@ -92,6 +103,7 @@ vi.mock("recharts", async () => {
 
 import { withFullStop } from "@flump/finance-engine";
 import { INTEREST_LABEL } from "~/features/savings/components/SavingsSummaryCards/SavingsSummaryCards";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import SavingsContainer from "./SavingsContainer";
 
 const zone = () => screen.getByRole("region", { name: "Estimate a change" });
@@ -112,6 +124,7 @@ describe("SavingsContainer", () => {
     loader.accounts = FILLED;
     loader.accountDetails = [];
     loader.overrides = {};
+    mockProfile.current = { setupChecklistCompletedSteps: [] };
     mockSubmit.mockClear();
   });
   loader.accounts = FILLED;
@@ -379,6 +392,23 @@ describe("SavingsContainer", () => {
       expect(hero.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
         Node.DOCUMENT_POSITION_FOLLOWING,
       );
+    });
+
+    it("shows no breathing room line while Budget is turned off", () => {
+      loader.overrides = { breathingRoomMonths: 33 };
+      mockProfile.current = { setupChecklistCompletedSteps: [], enabledPages: ["savings"] };
+      render(<SavingsContainer />);
+      expect(screen.queryByTestId("savings-breathing-room")).toBeNull();
+    });
+
+    it("shows no breathing room line while Budget's rollout area is closed", () => {
+      loader.overrides = { breathingRoomMonths: 33 };
+      render(
+        <RolloutFeaturesContext.Provider value={["savings"]}>
+          <SavingsContainer />
+        </RolloutFeaturesContext.Provider>,
+      );
+      expect(screen.queryByTestId("savings-breathing-room")).toBeNull();
     });
 
     it("shows no breathing room line while the loader has none", () => {
