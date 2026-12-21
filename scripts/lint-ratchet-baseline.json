@@ -1501,7 +1501,6 @@
     "apps/web/app/features/dashboard/components/WidgetVisibilityPanel/WidgetVisibilityPanel.test.tsx": 3,
     "apps/web/app/features/dashboard/homeCopyParity.test.tsx": 1,
     "apps/web/app/features/dashboard/sectionColours.ts": 3,
-    "apps/web/app/features/debt/debtCopyParity.test.tsx": 1,
     "apps/web/app/features/feedback/components/RouteErrorState/RouteErrorState.tsx": 1,
     "apps/web/app/features/household/components/HouseholdTab/HouseholdTab.test.tsx": 1,
     "apps/web/app/features/housing/components/HousingDetails/HousingDetails.test.tsx": 1,

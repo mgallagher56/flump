@@ -1,4 +1,15 @@
 import {
+  DEBT,
+  DEBT_EMPTY,
+  DEBT_LINKS,
+  debtHeadline as debtHeadlineText,
+  overdrawnCurrentSentence,
+  ZONE,
+  zoneNoticeLead,
+  zoneSummaryModified,
+  zoneSummarySaved,
+} from "@flump/copy/debt";
+import {
   compareAvalancheAndSnowball,
   debtPageDebts,
   debtScenarioOutcome,
@@ -36,7 +47,6 @@ import {
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { useAddParam } from "~/hooks/useAddParam";
-import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.debt";
@@ -55,21 +65,10 @@ const OVERPAY_OR_SAVE_SLUG: ToolSlug = "mortgage-overpayment-vs-isa-calculator";
 
 const SAVED_SCENARIO = { extraPayment: 0, strategy: "avalanche" as "avalanche" | "snowball" };
 
-/**
- * Under "No debts added" when a current account is below zero: it lowers the net worth on Home
- * (DECISIONS.md D8; Home's "What you owe" strip went on 21 Dec 2026, owner answer 7B), so the
- * page says where it counts. Words only, no figure here.
- */
-const overdrawnCurrentSentence = (count: number, amount: string): string =>
-  count === 1
-    ? `Your current account is ${amount} below zero. That is counted in your net worth on Home.`
-    : `Your current accounts are ${amount} below zero in total. That is counted in your net worth on Home.`;
-
 const SAVE_ERROR_FALLBACK = "We could not save that debt. Nothing has changed. Try again.";
 
 export const DebtContainer: FC = () => {
   const loaderData = useLoaderData<any>();
-  const { formatCurrency } = useFormatCurrency();
   const { profile } = useUserProfile();
   const partnerMode = Boolean(profile?.partnerMode);
 
@@ -147,9 +146,7 @@ export const DebtContainer: FC = () => {
     minimumEstimated,
     active: activeResult,
   });
-  const debtHeadline = outcome
-    ? `debt-free by ${outcome.debtFreeDate}, total interest ${formatCurrency(outcome.totalInterest)}`
-    : "";
+  const debtHeadline = outcome ? debtHeadlineText(outcome.debtFreeDate, outcome.totalInterest) : "";
 
   const fetcher = useFetcher();
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -294,7 +291,7 @@ export const DebtContainer: FC = () => {
   const pageActions: Array<PageAction> = [
     {
       id: "debt-add",
-      label: "Add a debt",
+      label: DEBT.addDebt,
       icon: Plus,
       onSelect: () => setIsAddModalOpen(true),
       quickAction: "addDebt",
@@ -307,13 +304,11 @@ export const DebtContainer: FC = () => {
       pageActions={hasDebts ? pageActions : undefined}
       description={
         // The empty state below carries the explanation, so the header does not repeat it.
-        hasDebts
-          ? "What you owe, and an estimate of when it would be paid off at minimum payments."
-          : undefined
+        hasDebts ? DEBT.description : undefined
       }
       // The page icon, empty or filled in; the empty state below has none, so one is in view.
       illustration="empty-debt"
-      title="Cards and loans"
+      title={DEBT.title}
     />
   );
 
@@ -359,22 +354,7 @@ export const DebtContainer: FC = () => {
 
           <ScenarioZone
             announcement={debtHeadline}
-            notice={
-              <ProjectionNotice
-                lead={
-                  [
-                    budgetLeftOver === null
-                      ? "We do not know what you have left over each month, so these results assume you can afford the extra payment you choose."
-                      : "",
-                    aprUnknown
-                      ? "Some debts have no APR set, so the estimate uses 0% for them and the real dates may be later."
-                      : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ") || undefined
-                }
-              />
-            }
+            notice={<ProjectionNotice lead={zoneNoticeLead(budgetLeftOver === null, aprUnknown)} />}
             footer={
               // The same control as the mortgage page's zone footer.
               <Button
@@ -387,19 +367,19 @@ export const DebtContainer: FC = () => {
                   heading?.focus();
                 }}
               >
-                Update your details
+                {ZONE.updateDetails}
               </Button>
             }
             collapsible
             isModified={scenario.isModified}
-            intro="See how it would change your debt-free date."
-            showLabel="Show estimate: pay more each month"
+            intro={ZONE.intro}
+            showLabel={ZONE.show}
             summary={
               debtHeadline
-                ? `Your illustration: ${formatCurrency(extraPayment)} extra a month, ${debtHeadline}.`
-                : `Starting from your debts of ${formatCurrency(totalDebt)} and minimum payments of ${formatCurrency(totalMin)} a month.`
+                ? zoneSummaryModified(extraPayment, debtHeadline)
+                : zoneSummarySaved(totalDebt, totalMin)
             }
-            title="Estimate a change"
+            title={ZONE.title}
             onReset={scenario.reset}
           >
             <PayExtraTool
@@ -417,11 +397,11 @@ export const DebtContainer: FC = () => {
 
           <p>
             <Link className={plainLink} to={`/tools/${OVERPAY_OR_SAVE_SLUG}`}>
-              Compare paying off early with saving
+              {DEBT_LINKS.compare}
             </Link>
           </p>
 
-          <CollapsibleDrawer title="UK debt calculators" variant="quiet">
+          <CollapsibleDrawer title={DEBT_LINKS.calculators} variant="quiet">
             <UkDebtInstrumentsCard />
           </CollapsibleDrawer>
         </>
@@ -437,21 +417,18 @@ export const DebtContainer: FC = () => {
                   type="button"
                   onClick={() => setIsAddModalOpen(true)}
                 >
-                  Add a debt
+                  {DEBT.addDebt}
                 </Button>
               }
-              description="Add a credit card or loan to see when it would be paid off at your minimum payments."
+              description={DEBT_EMPTY.description}
               id="debt-empty"
-              title="No debts added"
+              title={DEBT_EMPTY.title}
             />
             {overdrawnCurrentCount > 0 &&
             overdrawnCurrentTotal !== null &&
             overdrawnCurrentTotal > 0 ? (
               <p className={overdrawnNote} id="debt-overdrawn-current">
-                {overdrawnCurrentSentence(
-                  overdrawnCurrentCount,
-                  formatCurrency(overdrawnCurrentTotal),
-                )}
+                {overdrawnCurrentSentence(overdrawnCurrentCount, overdrawnCurrentTotal)}
               </p>
             ) : null}
           </div>

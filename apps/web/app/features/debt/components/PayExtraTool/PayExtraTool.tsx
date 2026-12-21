@@ -1,4 +1,12 @@
-import { formatPayoffDuration, payExtraLeftOver, selectPayExtra } from "@flump/finance-engine";
+import {
+  interestCompared,
+  leftOverLabel,
+  ORDERS,
+  PAY_EXTRA,
+  payExtraFigure,
+  payExtraSummary,
+} from "@flump/copy/debt";
+import { payExtraLeftOver, selectPayExtra } from "@flump/finance-engine";
 import type {
   AvalancheVsSnowballComparison,
   PayExtraRow,
@@ -85,22 +93,8 @@ export interface PayExtraToolProps {
   interestKnown?: boolean;
 }
 
-/** R1: both orders carry the same fields and the same verbs. */
 /** The extra payment InfoTip's hidden description, named by the slider's aria-describedby. */
 const EXTRA_PAYMENT_INFO_ID = "pay-extra-payment-info";
-
-const ORDERS: Array<{ value: PayoffOrder; label: string; hint: string }> = [
-  {
-    value: "snowball",
-    label: "Smallest balance first",
-    hint: "Pays the debt with the smallest balance first.",
-  },
-  {
-    value: "avalanche",
-    label: "Highest rate first",
-    hint: "Pays the debt with the highest APR first.",
-  },
-];
 
 /** £5,000 a month, or what is left over each month (or the extra already set) when higher. */
 const EXTRA_PAYMENT_MAX = 5000;
@@ -136,16 +130,16 @@ const DebtByYearTable: FC<{
     },
   });
   return (
-    <Table caption="Debt remaining every 12 months and at the end">
+    <Table caption={PAY_EXTRA.tableCaption}>
       <THead>
         <tr>
-          <Th {...getSortProps("month")}>Month</Th>
+          <Th {...getSortProps("month")}>{PAY_EXTRA.month}</Th>
           <Th numeric {...getSortProps("scenario")}>
-            {showBaseline ? "With the extra payment" : "Debt remaining"}
+            {showBaseline ? PAY_EXTRA.withExtra : PAY_EXTRA.debtRemaining}
           </Th>
           {showBaseline ? (
             <Th numeric {...getSortProps("minimum")}>
-              Minimum payments only
+              {PAY_EXTRA.minimumOnly}
             </Th>
           ) : null}
         </tr>
@@ -159,7 +153,7 @@ const DebtByYearTable: FC<{
             </Td>
             {showBaseline ? (
               <Td className={dataCell} numeric>
-                {row.minimum === null ? "Not paid off" : formatCurrency(row.minimum)}
+                {row.minimum === null ? PAY_EXTRA.notPaidOffCell : formatCurrency(row.minimum)}
               </Td>
             ) : null}
           </tr>
@@ -233,7 +227,7 @@ const PayoffChart: FC<PayoffChartProps> = ({ rows, showBaseline, paidOffMonth })
     );
   };
 
-  const scenarioName = showBaseline ? "With the extra payment" : "Debt remaining";
+  const scenarioName = showBaseline ? PAY_EXTRA.withExtra : PAY_EXTRA.debtRemaining;
 
   return (
     <div className={chartWrap}>
@@ -257,7 +251,7 @@ const PayoffChart: FC<PayoffChartProps> = ({ rows, showBaseline, paidOffMonth })
               {...chartLineProps("baseline", { projection: true })}
               connectNulls={false}
               dataKey="minimum"
-              name="Minimum payments only"
+              name={PAY_EXTRA.minimumOnly}
             />
           ) : null}
           <Line {...chartLineProps("debt")} dataKey="scenario" name={scenarioName} />
@@ -265,7 +259,7 @@ const PayoffChart: FC<PayoffChartProps> = ({ rows, showBaseline, paidOffMonth })
           {showBaseline && paidOffMonth !== null ? (
             <ReferenceLine
               label={{
-                value: "Paid off",
+                value: PAY_EXTRA.paidOffMarker,
                 position: "insideTopRight",
                 className: chartLabel,
                 fill: chartColor("debt"),
@@ -318,9 +312,7 @@ export const PayExtraTool: FC<PayExtraToolProps> = ({
   // the change alters it.
   const interestYear = interestKnown
     ? {
-        label: showBaseline
-          ? "Interest over the next 12 months, with the extra payment"
-          : "Interest over the next 12 months, at minimum payments",
+        label: showBaseline ? PAY_EXTRA.interestWithExtra : PAY_EXTRA.interestAtMinimum,
         value: formatCurrency(showBaseline ? interestYearScenario : interestYearMinimum),
         id: "interest-this-year",
       }
@@ -328,33 +320,21 @@ export const PayExtraTool: FC<PayExtraToolProps> = ({
 
   // At £0 there is no change to state: the debt-free date is in the KPI strip above, so the zone
   // shows a prompt instead of repeating it. Above £0 the outcome is only the change.
-  const outcomeFigure: { leadIn?: string; figure: string } =
-    payExtra.outcome.kind === "not-paid-off"
-      ? { figure: "Not paid off in this estimate" }
-      : payExtra.outcome.kind === "paid-off-in"
-        ? { leadIn: "Paid off in", figure: formatPayoffDuration(payExtra.outcome.months) }
-        : payExtra.outcome.kind === "sooner"
-          ? {
-              leadIn: "Debt-free",
-              figure: `${formatPayoffDuration(payExtra.outcome.months)} sooner`,
-            }
-          : { figure: "The same debt-free date" };
+  const outcomeFigure = payExtraFigure(payExtra.outcome);
 
   const summary = paidOff
-    ? `Illustration: paid off in ${formatPayoffDuration(active.months)}, ${formatCurrency(
-        active.totalInterest,
-      )} interest, paying the ${activeOrder.label.toLowerCase()}.`
-    : "Illustration: at these payments your debts are not paid off.";
+    ? payExtraSummary(active.months, active.totalInterest, activeOrder.label)
+    : PAY_EXTRA.summaryNotPaid;
 
   const controls = (
     <div className={controlsStack}>
       <SliderField
         describedBy={EXTRA_PAYMENT_INFO_ID}
         format="currency"
-        label="Extra payment each month"
+        label={PAY_EXTRA.extra}
         labelAddon={
-          <InfoTip descriptionId={EXTRA_PAYMENT_INFO_ID} term="Extra payment each month">
-            On top of your minimum payments.
+          <InfoTip descriptionId={EXTRA_PAYMENT_INFO_ID} term={PAY_EXTRA.extra}>
+            {PAY_EXTRA.extraInfo}
           </InfoTip>
         }
         bands={EXTRA_PAYMENT_BANDS}
@@ -366,7 +346,7 @@ export const PayExtraTool: FC<PayExtraToolProps> = ({
       {budgetLeftOver === null ? (
         <p className={mutedNote}>
           <Link className={noteLink} to="/app/budget">
-            Set up your budget to see what you have left over each month
+            {PAY_EXTRA.setUpBudget}
           </Link>
         </p>
       ) : leftOver > 0 && extraPayment !== useTarget ? (
@@ -378,7 +358,7 @@ export const PayExtraTool: FC<PayExtraToolProps> = ({
             variant="outline"
             onClick={() => onChangeExtraPayment(useTarget)}
           >
-            Use the {formatCurrency(leftOver)} left over
+            {leftOverLabel(leftOver)}
           </Button>
         </div>
       ) : null}
@@ -394,7 +374,7 @@ export const PayExtraTool: FC<PayExtraToolProps> = ({
     <div className={contentStack}>
       <div className={orderRow}>
         <Tabs
-          aria-label="Payoff order"
+          aria-label={PAY_EXTRA.order}
           items={ORDERS.map(({ value, label }) => ({ value, label }))}
           size="sm"
           value={selectedStrategy}
@@ -405,25 +385,19 @@ export const PayExtraTool: FC<PayExtraToolProps> = ({
             }
           }}
         />
-        <InfoTip id="payoff-order-info" term="Payoff order">
-          {sameResult ? "Both orders give the same result for your debts." : activeOrder.hint}
+        <InfoTip id="payoff-order-info" term={PAY_EXTRA.order}>
+          {sameResult ? PAY_EXTRA.sameResult : activeOrder.hint}
         </InfoTip>
       </div>
 
       {/* The zone's one result card (E17 5A): the change, one sentence and one supporting row. */}
       <ResultBlock
-        emptyPrompt="Move the slider to see what changes"
+        emptyPrompt={PAY_EXTRA.emptyPromptSlider}
         figure={showBaseline ? outcomeFigure.figure : null}
         id="scenario-outcome"
-        label={showBaseline ? "With the extra payment" : "At minimum payments"}
+        label={showBaseline ? PAY_EXTRA.withExtra : PAY_EXTRA.atMinimum}
         leadIn={outcomeFigure.leadIn}
-        note={
-          showBaseline && paidOff
-            ? `Interest compared with minimum payments only: ${
-                interestLess > 0 ? `${formatCurrency(interestLess)} less` : "no change"
-              }.`
-            : undefined
-        }
+        note={showBaseline && paidOff ? interestCompared(interestLess) : undefined}
         row={interestYear ?? undefined}
       />
 
@@ -442,10 +416,10 @@ export const PayExtraTool: FC<PayExtraToolProps> = ({
           showBaseline ? (
             <ChartLegend
               items={[
-                { id: "scenario", label: "With the extra payment", color: "debt" },
+                { id: "scenario", label: PAY_EXTRA.withExtra, color: "debt" },
                 {
                   id: "minimum",
-                  label: "Minimum payments only",
+                  label: PAY_EXTRA.minimumOnly,
                   color: "baseline",
                   swatch: "dashed",
                 },
@@ -458,7 +432,7 @@ export const PayExtraTool: FC<PayExtraToolProps> = ({
         // never repeats it on screen and stays for screen readers.
         showSummary={false}
         summary={summary}
-        title="How your debt comes down"
+        title={PAY_EXTRA.chartTitle}
       >
         <PayoffChart
           paidOffMonth={paidOff ? active.months : null}
@@ -472,9 +446,9 @@ export const PayExtraTool: FC<PayExtraToolProps> = ({
   return (
     <SimulatorSplitLayout
       content={content}
-      contentLabel="Your result"
+      contentLabel={PAY_EXTRA.contentLabel}
       controls={controls}
-      controlsLabel="Pay extra each month"
+      controlsLabel={PAY_EXTRA.controlsLabel}
       controlsSpan={5}
     />
   );

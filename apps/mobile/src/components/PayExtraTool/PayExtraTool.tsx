@@ -1,10 +1,3 @@
-import { getUkCalendarDate } from "@flump/finance-engine/check-in";
-import { payExtraLeftOver, selectPayExtra } from "@flump/finance-engine/debt";
-import type { AvalancheVsSnowballComparison, PayoffOrder } from "@flump/finance-engine/debt";
-import { formatIsoMonthYear } from "@flump/finance-engine/mortgage";
-import { useMemo } from "react";
-import { View } from "react-native";
-import { SHOW_DATA } from "../../copy/accounts";
 import {
   interestCompared,
   leftOverLabel,
@@ -12,7 +5,14 @@ import {
   PAY_EXTRA,
   payExtraFigure,
   payExtraSummary,
-} from "../../copy/debt";
+} from "@flump/copy/debt";
+import { getUkCalendarDate } from "@flump/finance-engine/check-in";
+import { payExtraLeftOver, selectPayExtra } from "@flump/finance-engine/debt";
+import type { AvalancheVsSnowballComparison, PayoffOrder } from "@flump/finance-engine/debt";
+import { formatIsoMonthYear } from "@flump/finance-engine/mortgage";
+import { useMemo } from "react";
+import { View } from "react-native";
+import { SHOW_DATA } from "../../copy/accounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
