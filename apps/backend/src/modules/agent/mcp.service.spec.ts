@@ -37,9 +37,9 @@ import { McpService } from "./mcp.service";
 
 /**
  * The process every test builds the service in: MCP_OPEN_ACCESS set explicitly, an audit key and
- * the web app's origin present, as a configured environment has them, so the boot warnings for an
- * unset variable stay for the test that checks them ("warns at boot ..." below). The key is built
- * at run time.
+ * the web app's origin present, as a configured environment has them, so a test sees a boot
+ * warning only when it unsets a variable itself ("warns at boot ..." below covers the MCP variables).
+ * The key is built at run time.
  */
 beforeEach(() => {
   vi.stubEnv("MCP_OPEN_ACCESS", "true");
