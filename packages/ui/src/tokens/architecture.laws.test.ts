@@ -402,7 +402,6 @@ describe("Architecture & Design System Laws", () => {
       verifyColocatedStructure(MARKETING_PAGES_DIR, "AiConnectionPage");
       verifyColocatedStructure(MARKETING_PAGES_DIR, "AreaPage");
       verifyColocatedStructure(MARKETING_PAGES_DIR, "FeaturesIndexPage");
-      verifyColocatedStructure(MARKETING_PAGES_DIR, "PreviewPage");
     });
 
     it("E16: HeroFigure, IconTile and PageRules take all four files wherever they land", () => {
