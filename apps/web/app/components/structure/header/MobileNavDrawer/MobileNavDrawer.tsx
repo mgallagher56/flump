@@ -188,7 +188,7 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user }) =>
                 >
                   <IconTile icon={row.icon} size={24} tone="teal" />
                   <span className={footerGridLabel()}>
-                    <span>{navLabel(t, "label" in row ? row.label : row.key)}</span>
+                    {navLabel(t, "label" in row ? row.label : row.key)}
                     {row.comingSoon && <ComingSoonTag />}
                   </span>
                 </Link>
