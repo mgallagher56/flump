@@ -42,6 +42,9 @@ async function shareASet(page: Page, read: Promise<Response>): Promise<void> {
  */
 test.describe("Connect AI and imports through the /api proxy", () => {
   test.use({ storageState: AUTH_STATE });
+  // In order on one worker: both card specs may save the dev user's choices from version 0, and
+  // run side by side the second save would be refused as stale (409).
+  test.describe.configure({ mode: "default" });
 
   test("the Settings Connect AI card loads its tokens", async ({ page }) => {
     const tokensResponse = page.waitForResponse(
