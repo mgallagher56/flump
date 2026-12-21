@@ -1,3 +1,5 @@
+import { STEP_IDS } from "./onboarding-steps.js";
+import type { StepId } from "./onboarding-steps.js";
 import { isFigureKnown } from "./picture/figure.js";
 import type { ProfileFacts } from "./picture/input.js";
 import { HOME_ESTIMATE_LABEL } from "./picture/selectors/portfolio-totals.js";
@@ -89,8 +91,7 @@ export const INITIAL_VALUES: OnboardingValues = {
   unsecuredDebt: null,
 };
 
-export const STEP_IDS = ["income", "housing", "savings", "review"] as const;
-export type StepId = (typeof STEP_IDS)[number];
+export { STEP_IDS, type StepId } from "./onboarding-steps.js";
 
 /** Step titles, as headed on each step and on the review. */
 export const STEP_LABELS: Record<StepId, string> = {
