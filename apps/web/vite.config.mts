@@ -261,6 +261,11 @@ export default defineConfig(({ mode, isSsrBuild }) => {
                 storyVisual ? { contextOptions: { reducedMotion: "reduce" } } : undefined,
               ),
               instances: [{ browser: "chromium" }],
+              // Storybook 11's Vitest addon turns the browser API's file writes off unless the
+              // project says otherwise, and toMatchScreenshot writes through it: without this a
+              // story that differs (or has no baseline yet) fails with "Couldn't write file to fs"
+              // and leaves no diff or new baseline. The server listens on localhost only.
+              api: { allowWrite: true },
               // Forced colours for stories that set `forcedColors: "active"` (Chromatic is off):
               // .storybook/preview.tsx calls it through @repo/ui/testing's emulateForcedColours.
               commands: { setForcedColours },
