@@ -37,7 +37,9 @@ Flump Plus is sold in the iPhone and Android apps through the App Store and Goog
 
 ## The app's RevenueCat version
 
-`react-native-purchases` stays on version 11. Version 12 dropped CocoaPods: on iPhone it installs through Swift Package Manager only, and RevenueCat's README says to use version 11 while any native module in the app still needs CocoaPods. The app's do, so with version 12 `pod install` fails (it asks for `PurchasesHybridCommon` 21, which is not published to CocoaPods) and the iPhone app does not build. `renovate.json` holds updates below 12 and `scripts/ci-config.test.ts` checks both. Lift them together when the iPhone app installs its native modules with Swift Package Manager.
+`react-native-purchases` stays on version 11.1.1. Version 12 dropped CocoaPods: on iPhone it installs through Swift Package Manager only, and RevenueCat's README says to use version 11 while any native module in the app still needs CocoaPods. The app's do, so with version 12 `pod install` fails (it asks for `PurchasesHybridCommon` 21, which is not published to CocoaPods) and the iPhone app does not build.
+
+CocoaPods has taken no new versions since 2 December 2026, and 11.1.1 needs `PurchasesHybridCommon` 20.16.0, the last one it has. A later 11.x that needs a newer pod would fail the same way. `renovate.json` holds updates at 11.1.1 and `scripts/ci-config.test.ts` checks both. Lift them together when the iPhone app installs its native modules with Swift Package Manager.
 
 ## How the backend reads events
 
