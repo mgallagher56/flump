@@ -22,6 +22,12 @@
       "bun": "./src/pension.ts",
       "import": "./dist/pension.js",
       "default": "./src/pension.ts"
+    },
+    "./retirement": {
+      "types": "./dist/retirement.d.ts",
+      "bun": "./src/retirement.ts",
+      "import": "./dist/retirement.js",
+      "default": "./src/retirement.ts"
     }
   },
   "scripts": {

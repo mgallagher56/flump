@@ -7,11 +7,9 @@ import {
 import { currencyWords, formatCurrency } from "@flump/format";
 
 /**
- * The Retirement screen's words (E12 S21, plan 9.10f), copied from web's Retirement plan page so
- * both apps say the same: `RetirementPlanner`, `RetirementPotChart`, `UnusedPensionSavings`,
- * `SelfEmployedPensions`, `WorkplaceSalaryNotSet` and the shared `MoneyHelperGuidance`. Web's
- * `retirementCopyParity.test.tsx` pins each one to web's own. Where a web link opens a page the app
- * does not have, the words say "on the website" after web's own.
+ * The Retirement plan page's words, read by web's page (`RetirementPlanner`,
+ * `UnusedPensionSavings`, `SelfEmployedPensions` and `WorkplaceSalaryNotSet`) and the phone's
+ * Retirement screen, so one edit here changes both. Words only one app shows say so on their line.
  *
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks or em dashes. Facts only: the
  * what-if shows what a change would do, never what to choose (advice policy R1 and R5). Typed inputs
@@ -20,32 +18,28 @@ import { currencyWords, formatCurrency } from "@flump/format";
  * words only name what the engine works out.
  */
 
-/** Web's page header and hero words that the engine does not build. */
+const DETAILS_MAKE_ESTIMATE = "These saved details make the estimate.";
+
+/** The page header and hero words that the engine does not build. */
 export const RETIREMENT_PAGE = {
-  /** Kept while web's `retirementCopyParity` test pins it; mobile's page heading is `heading`. */
+  /** Phone: the hero's label. The page heading is `heading`. */
   title: "Retirement plan",
   heading: "Your retirement",
   estimateLabel: "Unverified estimate",
   addBirthYear: "Add your year of birth",
+  /** Phone. */
   addBirthYearOnWebsite: "Add your year of birth on the website",
   addPlanDetails: "Add your plan details",
-  /** Read out while the figures load. Mobile only. */
+  /** Read out while the figures load. Phone. */
   loading: "Loading your retirement plan",
-  /** When the page's reads fail. Mobile only. */
+  /** When the page's reads fail. Phone. */
   loadErrorHeading: "We could not show your retirement plan",
 } as const;
 
-/** Web's what-if zone. */
+/** The what-if zone, below the plan details, with a link up to them. */
 export const ZONE = {
-  /** Web's `ScenarioZone` default title, which the Retirement plan page keeps. */
-  title: "Estimate a change",
-  show: "Show estimate: change your plan",
-  /**
-   * Web's zone since the collapsible sections spec (choice E, 9 Dec 2026): "Estimate a change", below
-   * the plan details, with a link up to them. The app moves to these with its screen change.
-   */
   tryTitle: "Estimate a change",
-  /** Web's zone `intro`: the invitation under the heading, open or closed. */
+  /** The invitation under the heading, open or closed. */
   intro: "See how a different retirement age or contribution would change your plan.",
   tryShow: "Show estimate: change your plan",
   updateDetails: "Update your details",
@@ -65,20 +59,20 @@ export const ZONE = {
   resultEmpty: "The estimate cannot be worked out for these figures.",
 } as const;
 
-/** Mobile only: a typed age the what-if cannot take. */
+/** Phone: a typed age the what-if cannot take. */
 export const ageInputError = (min: number, max: number) => `Enter an age from ${min} to ${max}.`;
 
-/** Mobile only: a typed monthly amount the what-if cannot take, in whole pounds. */
+/** Phone: a typed monthly amount the what-if cannot take, in whole pounds. */
 export const extraMonthlyInputError = (max: string) =>
   `Enter a whole number of ${currencyWords()} from ${formatCurrency(0)} to ${max}.`;
 
-/** Web's "Counted towards retirement" section. */
+/** The "Counted towards retirement" section. */
 export const COUNTED = {
   title: "Counted towards retirement",
   info: "The accounts that count towards retirement, from your monthly check-ins.",
 } as const;
 
-/** Web's drawer "Assumptions, pots and year by year". */
+/** The drawer "Assumptions, pots and year by year". */
 export const ASSUMPTIONS = {
   title: "Assumptions, pots and year by year",
   contributionBasis:
@@ -94,7 +88,7 @@ export const ASSUMPTIONS = {
   addSalary: "Add your salary on the Pension page",
 } as const;
 
-/** Web's two rule drawers. */
+/** The two rule drawers. */
 export const RULES = {
   unusedTitle: "What happens to unused pension savings",
   inheritanceTax: "Inheritance tax",
@@ -106,19 +100,22 @@ export const RULES = {
   taxReliefLink: "Tax relief on pension contributions on GOV.UK",
 } as const;
 
-/** The shared `MoneyHelperGuidance` (owner decision RD11): the same line for everyone. */
+/**
+ * Phone: the MoneyHelper line (owner decision RD11), the same for everyone. Web shows the same words
+ * from the shared UI package's `MoneyHelperGuidance`.
+ */
 export const MONEYHELPER = {
   sentence: "MoneyHelper offers free, impartial guidance on pensions, backed by the government.",
   link: "Pension guidance from MoneyHelper",
   url: "https://www.moneyhelper.org.uk/en/pensions-and-retirement",
 } as const;
 
-/** Web's "Your plan details" form (and the read-only list shown offline). */
+/** The "Your plan details" form (and the phone's read-only list shown offline). */
 export const PLAN_DETAILS = {
   title: "Your plan details",
-  description: "These saved details make the estimate. Nothing changes until you select Save plan.",
-  /** Mobile only: web's description without its "Save plan" sentence, shown offline. */
-  readOnlyDescription: "These saved details make the estimate.",
+  description: `${DETAILS_MAKE_ESTIMATE} Nothing changes until you select Save plan.`,
+  /** Phone: the description without its "Save plan" sentence, shown offline. */
+  readOnlyDescription: DETAILS_MAKE_ESTIMATE,
   retirementAge: "Retirement age",
   planToAge: PLAN_TO_AGE_LABEL,
   planToAgePrefix: UNTIL_AGE_PREFIX,
@@ -147,21 +144,21 @@ export const PLAN_DETAILS = {
   noAccounts: "No pensions, investments or savings saved yet.",
   save: "Save plan",
   saving: "Saving...",
-  /** Web's `CONFLICT_MESSAGE`: refused with 412, the saved plan read again. */
+  /** Phone: refused with 412, the saved plan read again. Web shows its `CONFLICT_MESSAGE`. */
   conflict:
     "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
-  /** Mobile only: when saving fails (or the strict contract refuses a body, ruling 7). */
+  /** Phone: when saving fails (or the strict contract refuses a body, ruling 7). */
   saveFailed: "We could not save your retirement plan. Nothing has changed. Try again.",
-  /** Mobile only: web's ticked box, in words, shown offline. */
+  /** Phone: a ticked box, in words, shown offline. */
   counted: "Counted",
-  /** Mobile only: web's unticked box, in words, shown offline. */
+  /** Phone: an unticked box, in words, shown offline. */
   leftOut: "Left out",
-  /** Web's closed summary when the saved plan has none of its three facts. */
+  /** The closed summary when the saved plan has none of its three facts. */
   summaryEmpty: "Add your retirement age and target to see an estimate.",
   summaryBudgetTarget: "Target from your budget lines.",
 } as const;
 
-/** The saved plan's facts the closed summary reads (web's `RetirementSavedPlanInput`). */
+/** The saved plan's facts the closed summary reads. */
 interface PlanSummaryFacts {
   retirementAge?: number | null;
   planToAge?: number | null;
@@ -169,7 +166,7 @@ interface PlanSummaryFacts {
 }
 
 /**
- * Web's `planDetailsSummary`: the closed plan details' one line, from the SAVED plan only.
+ * The closed plan details' one line, from the SAVED plan only.
  * "Retirement age 62. Until age 90. Target £24,000 a year."
  */
 export function planDetailsSummary(plan: PlanSummaryFacts | null | undefined): string {

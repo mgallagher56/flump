@@ -3,6 +3,14 @@ import type {
   UpsertRetirementPlanRequest,
 } from "@flump/api-contract";
 import {
+  ASSUMPTIONS,
+  COUNTED,
+  PLAN_DETAILS,
+  planDetailsSummary,
+  RETIREMENT_PAGE,
+  ZONE,
+} from "@flump/copy/retirement";
+import {
   parseRetirementAmount,
   parseRetirementRate,
   parseRetirementWhole,
@@ -20,7 +28,6 @@ import {
 import type {
   AccountDetailInput,
   BuildRetirementPlanInputArgs,
-  RetirementSavedPlanInput,
   RetirementCaseRow,
   RetirementStripCard,
   RetirementYearRow,
@@ -115,43 +122,13 @@ export interface RetirementPlannerProps {
   onSaveHouseholdTarget?: (yearlyGbp: number | null) => void;
 }
 
-/** The contribution basis, the same for every user (E33 S7). */
-export const CONTRIBUTION_BASIS_LINE =
-  "Monthly pension contributions are counted as the full amount going into the pension, including tax relief the provider adds.";
-export const EXTRA_CONTRIBUTION_HELPER =
-  "The amount going into the pension each month, including any tax relief.";
-
 /** Year of birth lives in the age and pay section of the Profile page. */
 const PROFILE_PATH = "/app/profile#settings-age-and-pay";
-const STATE_PENSION_AGE_CHECKER_URL = "https://www.gov.uk/state-pension-age";
 const PENSION_DETAILS_PATH = "/app/pension#pension-details";
-const PLAN_DETAILS_DESCRIPTION =
-  "These saved details make the estimate. Nothing changes until you select Save plan.";
-const ESTIMATE_A_CHANGE_TITLE = "Estimate a change";
-const UPDATE_DETAILS_LABEL = "Update your details";
 /** Remembered open or closed per device (optional storage): a fixed section name only. */
 const PLAN_DETAILS_KEY = "retirement.plan-details";
 /** The section's disclosure button: SectionHeader names it after the section's header id. */
 const PLAN_DETAILS_TOGGLE_ID = "retirement-plan-details-header-toggle";
-
-/** The closed plan details' one line, from the SAVED plan only. */
-const planDetailsSummary = (plan: RetirementSavedPlanInput | null | undefined): string => {
-  const parts: Array<string> = [];
-  if (plan?.retirementAge) {
-    parts.push(`Retirement age ${plan.retirementAge}.`);
-  }
-  if (plan?.planToAge) {
-    parts.push(`${untilAgeText(plan.planToAge)}.`);
-  }
-  if (plan?.target?.kind === "typed") {
-    parts.push(`Target ${retirementWholePounds(plan.target.yearlyAmount)} a year.`);
-  } else if (plan?.target?.kind === "budget") {
-    parts.push("Target from your budget lines.");
-  }
-  return parts.length > 0
-    ? parts.join(" ")
-    : "Add your retirement age and target to see an estimate.";
-};
 
 /** The qualifying earnings InfoTip's hidden text, named by the checkbox (owner item 23). */
 const QUALIFYING_INFO_ID = "retirement-qualifying-info";
@@ -172,12 +149,12 @@ const CaseTable: FC<{ rows: ReadonlyArray<RetirementCaseRow>; incomeHeading: str
     <table className={scheduleTable()}>
       <thead>
         <tr>
-          <th className={scheduleHeaderCell()}>Case</th>
+          <th className={scheduleHeaderCell()}>{ASSUMPTIONS.caseColumn}</th>
           <Th bare className={scheduleHeaderCell()} {...getSortProps("income")}>
             {incomeHeading}
           </Th>
           <Th bare className={scheduleHeaderCell()} {...getSortProps("pot")}>
-            Pots at retirement
+            {ASSUMPTIONS.potsColumn}
           </Th>
         </tr>
       </thead>
@@ -216,26 +193,26 @@ const YearScheduleTable: FC<{ rows: ReadonlyArray<RetirementYearRow>; taxed: boo
       <thead>
         <tr>
           <Th bare className={scheduleHeaderCell()} {...getSortProps("age")}>
-            Age
+            {ASSUMPTIONS.ageColumn}
           </Th>
           <Th bare className={scheduleHeaderCell()} {...getSortProps("beforeTax")}>
-            Before tax
+            {ASSUMPTIONS.beforeTax}
           </Th>
           {taxed && (
             <Th bare className={scheduleHeaderCell()} {...getSortProps("tax")}>
-              Income tax
+              {ASSUMPTIONS.incomeTax}
             </Th>
           )}
           {taxed && (
             <Th bare className={scheduleHeaderCell()} {...getSortProps("afterTax")}>
-              After tax
+              {ASSUMPTIONS.afterTax}
             </Th>
           )}
           <Th bare className={scheduleHeaderCell()} {...getSortProps("housing")}>
-            Housing
+            {ASSUMPTIONS.housing}
           </Th>
           <Th bare className={scheduleHeaderCell()} {...getSortProps("afterHousing")}>
-            After housing
+            {ASSUMPTIONS.afterHousing}
           </Th>
         </tr>
       </thead>
@@ -400,7 +377,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
   return (
     <PageBody>
       <PageHeader
-        title="Your retirement"
+        title={RETIREMENT_PAGE.heading}
         titleAside={<PageHelp page="retirement" />}
         subtitle={page.subtitle}
       />
@@ -421,17 +398,17 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
             <HeroFigure
               label={hero.label}
               value={hero.value}
-              estimateLabel="Unverified estimate"
+              estimateLabel={RETIREMENT_PAGE.estimateLabel}
               subline={hero.subline}
               emptyPrompt={hero.emptyPrompt ?? undefined}
               emptyAction={
                 hero.emptyAction === "addBirthYear" ? (
                   <Link className={promptLink()} to={PROFILE_PATH}>
-                    Add your year of birth
+                    {RETIREMENT_PAGE.addBirthYear}
                   </Link>
                 ) : hero.emptyAction === "addPlanDetails" ? (
                   <a className={promptLink()} href="#retirement-plan-details">
-                    Add your plan details
+                    {RETIREMENT_PAGE.addPlanDetails}
                   </a>
                 ) : undefined
               }
@@ -460,8 +437,8 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
             plan makes an estimate, then closed to its summary and remembered per device. */}
           <CollapsibleSection
             id="retirement-plan-details"
-            title="Your plan details"
-            description={PLAN_DETAILS_DESCRIPTION}
+            title={PLAN_DETAILS.title}
+            description={PLAN_DETAILS.description}
             icon={ClipboardList}
             open={detailsOpen}
             onOpenChange={(next) => setDetailsOpen(next)}
@@ -473,7 +450,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
               <div className={fieldGrid()}>
                 <div className={fieldGroup()}>
                   <label className={fieldLabel()} htmlFor="ret-age-input">
-                    Retirement age
+                    {PLAN_DETAILS.retirementAge}
                   </label>
                   <WholeNumberInput
                     id="ret-age-input"
@@ -498,10 +475,10 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
               <div className={fieldGroup()}>
                 <SegmentedControl
                   className={targetChoice()}
-                  legend="Your yearly target: spending after tax (today's prices)"
+                  legend={PLAN_DETAILS.target}
                   options={[
-                    { value: "typed", label: "Typed figure" },
-                    { value: "budget", label: "From budget lines" },
+                    { value: "typed", label: PLAN_DETAILS.typedTarget },
+                    { value: "budget", label: PLAN_DETAILS.budgetTarget },
                   ]}
                   value={targetMode}
                   onValueChange={(next) => {
@@ -511,7 +488,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                 />
                 {targetMode === "typed" ? (
                   <CurrencyInput
-                    aria-label={`Yearly target, spending after tax, in ${currencyWords()}`}
+                    aria-label={PLAN_DETAILS.typedTargetAriaLabel}
                     aria-describedby="retirement-target-after-tax-note"
                     min={0}
                     value={parseRetirementAmount(typedTargetInput)}
@@ -520,7 +497,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                 ) : (
                   <div className={budgetLinesList()}>
                     {page.budgetLines.length === 0 ? (
-                      <p className={mutedNote()}>No spending lines other than housing saved yet.</p>
+                      <p className={mutedNote()}>{PLAN_DETAILS.noBudgetLines}</p>
                     ) : (
                       page.budgetLines.map(({ line: entry, amountText }) => {
                         const currentStatus = lineStatuses[entry.id] ?? "continues";
@@ -541,8 +518,8 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                               hideLegend
                               legend={`${entry.name} in retirement`}
                               options={[
-                                { value: "continues", label: "Continues" },
-                                { value: "stops", label: "Stops" },
+                                { value: "continues", label: PLAN_DETAILS.continues },
+                                { value: "stops", label: PLAN_DETAILS.stops },
                               ]}
                               // A line saved with a changed amount names neither option.
                               value={typeof currentStatus === "string" ? currentStatus : null}
@@ -558,15 +535,14 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                   </div>
                 )}
                 <p className={mutedNote()} id="retirement-target-after-tax-note">
-                  Your target is compared with your estimated income after income tax. If you typed
-                  it as a figure before tax, you can change it here.
+                  {PLAN_DETAILS.targetNote}
                 </p>
               </div>
 
               <div className={fieldGrid()}>
                 <div className={fieldGroup()}>
                   <label className={fieldLabel()} htmlFor="sp-age-input">
-                    State Pension age
+                    {PLAN_DETAILS.statePensionAge}
                   </label>
                   <WholeNumberInput
                     id="sp-age-input"
@@ -575,16 +551,16 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                   />
                   <a
                     className={promptLink()}
-                    href={STATE_PENSION_AGE_CHECKER_URL}
+                    href={PLAN_DETAILS.statePensionAgeUrl}
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Check your State Pension age on GOV.UK
+                    {PLAN_DETAILS.statePensionAgeLink}
                   </a>
                 </div>
                 <div className={fieldGroup()}>
                   <label className={fieldLabel()} htmlFor="sp-forecast-input">
-                    State Pension forecast (pounds a year)
+                    {PLAN_DETAILS.forecast}
                   </label>
                   <CurrencyInput
                     id="sp-forecast-input"
@@ -595,7 +571,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                 </div>
                 <div className={fieldGroup()}>
                   <label className={fieldLabel()} htmlFor="sp-years-input">
-                    Or National Insurance qualifying years
+                    {PLAN_DETAILS.qualifyingYears}
                   </label>
                   <WholeNumberInput
                     id="sp-years-input"
@@ -606,33 +582,16 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
               </div>
 
               <div className={fieldGroup()}>
-                <span className={fieldLabel()}>
-                  Growth band and inflation (a reference, not a prediction)
-                </span>
+                <span className={fieldLabel()}>{PLAN_DETAILS.growth}</span>
                 <div className={fieldGrid()}>
                   {(
                     [
-                      [
-                        "growth-lower-input",
-                        "Lower case growth (% a year)",
-                        lowerInput,
-                        setLowerInput,
-                      ],
-                      [
-                        "growth-middle-input",
-                        "Middle case growth (% a year)",
-                        middleInput,
-                        setMiddleInput,
-                      ],
-                      [
-                        "growth-higher-input",
-                        "Higher case growth (% a year)",
-                        higherInput,
-                        setHigherInput,
-                      ],
+                      ["growth-lower-input", PLAN_DETAILS.lower, lowerInput, setLowerInput],
+                      ["growth-middle-input", PLAN_DETAILS.middle, middleInput, setMiddleInput],
+                      ["growth-higher-input", PLAN_DETAILS.higher, higherInput, setHigherInput],
                       [
                         "inflation-input",
-                        "Inflation (% a year)",
+                        PLAN_DETAILS.inflation,
                         inflationInput,
                         setInflationInput,
                       ],
@@ -653,14 +612,14 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
               </div>
 
               <CollapsibleDrawer
-                title="Accounts that count towards retirement"
+                title={PLAN_DETAILS.accounts}
                 itemCount={page.accounts.length}
                 itemNoun={{ one: "account", other: "accounts" }}
                 openLabel="Hide accounts"
                 closedLabel="Show accounts"
               >
                 {page.accounts.length === 0 ? (
-                  <p className={mutedNote()}>No pensions, investments or savings saved yet.</p>
+                  <p className={mutedNote()}>{PLAN_DETAILS.noAccounts}</p>
                 ) : (
                   <div className={budgetLinesList()}>
                     {page.accounts.map((account) => (
@@ -702,7 +661,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
 
               {onSavePlan && (
                 <Button type="button" variant="primary" disabled={isSaving} onClick={handleSave}>
-                  {isSaving ? "Saving..." : "Save plan"}
+                  {isSaving ? PLAN_DETAILS.saving : PLAN_DETAILS.save}
                 </Button>
               )}
             </div>
@@ -710,26 +669,26 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
 
           {savedResult && (
             <ScenarioZone
-              title={ESTIMATE_A_CHANGE_TITLE}
+              title={ZONE.tryTitle}
               basis={view.basis}
               collapsible
-              intro="See how a different retirement age or contribution would change your plan."
-              showLabel="Show estimate: change your plan"
+              intro={ZONE.intro}
+              showLabel={ZONE.tryShow}
               footer={
                 <Button size="sm" type="button" variant="ghost" onClick={openDetails}>
-                  {UPDATE_DETAILS_LABEL}
+                  {ZONE.updateDetails}
                 </Button>
               }
               summary={view.summary}
               isModified={scenario.isModified}
               onReset={scenario.reset}
-              notice={<ProjectionNotice lead="Unverified estimate." />}
+              notice={<ProjectionNotice lead={ZONE.noticeLead} />}
             >
               <SimulatorSplitLayout
                 controls={
                   <div className={controlsCard()}>
                     <SliderField
-                      label="Retirement age"
+                      label={ZONE.retirementAge}
                       value={view.retirementAge}
                       min={view.bounds.retirementAge.min}
                       max={view.bounds.retirementAge.max}
@@ -750,7 +709,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                     {workplace ? (
                       <div className={fieldGroup()}>
                         <SliderField
-                          label="Your contribution"
+                          label={ZONE.contribution}
                           format="percent"
                           fractionDigits={view.contributionDigits}
                           value={scenario.values.employeePercent}
@@ -764,31 +723,34 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                         <div className={checkboxRow}>
                           <Checkbox
                             aria-describedby={QUALIFYING_INFO_ID}
-                            label="Base contributions on pay that counts for your pension"
+                            label={ZONE.qualifyingEarnings}
                             checked={scenario.values.useQualifyingEarnings}
                             onChange={(e) =>
                               scenario.set("useQualifyingEarnings", e.target.checked)
                             }
                           />
-                          <InfoTip descriptionId={QUALIFYING_INFO_ID} term="Pay that counts">
+                          <InfoTip
+                            descriptionId={QUALIFYING_INFO_ID}
+                            term={ZONE.qualifyingEarningsTerm}
+                          >
                             {view.qualifyingEarningsTip}
                           </InfoTip>
                         </div>
                       </div>
                     ) : (
                       <SliderField
-                        label="Extra monthly contribution"
+                        label={ZONE.extraMonthly}
                         value={scenario.values.extraMonthly}
                         min={view.bounds.extraMonthly.min}
                         max={view.bounds.extraMonthly.max}
                         step={view.bounds.extraMonthly.step}
                         onChange={(v) => scenario.set("extraMonthly", v)}
                         formatValue={(v) => retirementWholePounds(v)}
-                        helperText={EXTRA_CONTRIBUTION_HELPER}
+                        helperText={ZONE.extraMonthlyHelper}
                       />
                     )}
                     <SegmentedControl
-                      legend="Growth case"
+                      legend={ZONE.growthCase}
                       options={RETIREMENT_GROWTH_CASES.map((c) => ({
                         value: c,
                         label: caseLabels[c],
@@ -797,10 +759,10 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                       onValueChange={(c) => scenario.set("growthCase", c)}
                     />
                     <SegmentedControl
-                      legend="Tax-free cash"
+                      legend={ZONE.taxFreeCash}
                       options={[
-                        { value: "ufpls", label: "25% of each withdrawal" },
-                        { value: "lumpSum", label: "Lump sum at retirement" },
+                        { value: "ufpls", label: ZONE.ufpls },
+                        { value: "lumpSum", label: ZONE.lumpSum },
                       ]}
                       value={scenario.values.withdrawalMethod}
                       onValueChange={(method) => scenario.set("withdrawalMethod", method)}
@@ -813,7 +775,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                       id="retirement-scenario-outcome"
                       label={view.resultLabel}
                       figure={view.resultFigure}
-                      emptyPrompt="The estimate cannot be worked out for these figures."
+                      emptyPrompt={ZONE.resultEmpty}
                       note={view.note}
                       row={view.row}
                     />
@@ -828,12 +790,8 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
 
                     {page.countedLine && (
                       <PageSection
-                        title="Counted towards retirement"
-                        titleAddon={
-                          <InfoTip term="Counted towards retirement">
-                            The accounts that count towards retirement, from your monthly check-ins.
-                          </InfoTip>
-                        }
+                        title={COUNTED.title}
+                        titleAddon={<InfoTip term={COUNTED.title}>{COUNTED.info}</InfoTip>}
                         icon={Calendar}
                       >
                         <p className={mutedNote()}>{page.countedLine}</p>
@@ -842,13 +800,13 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
 
                     {scenarioResult && drawer && (
                       <CollapsibleDrawer
-                        title="Assumptions, pots and year by year"
+                        title={ASSUMPTIONS.title}
                         itemCount={scenarioResult.yearlySchedule.length}
                         itemNoun={{ one: "year", other: "years" }}
                       >
                         <div className={resultsStack()}>
                           <p className={mutedNote()}>{drawer.growthBandLine}</p>
-                          <p className={mutedNote()}>{CONTRIBUTION_BASIS_LINE}</p>
+                          <p className={mutedNote()}>{ASSUMPTIONS.contributionBasis}</p>
                           {drawer.incomeTaxNotes.map((line) => (
                             <p key={line} className={mutedNote()}>
                               {line}

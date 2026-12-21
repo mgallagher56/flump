@@ -1,7 +1,7 @@
+import { ZONE } from "@flump/copy/retirement";
 import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
 import { StyleSheet } from "react-native";
-import { ZONE } from "../../copy/retirement";
 import { asElement } from "../../testing/hostTree";
 import { AtPageWidth, styleOf } from "../../testing/pageLayout";
 import { usePageLayout } from "../../theme/pageColumn";

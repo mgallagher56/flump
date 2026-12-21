@@ -1,4 +1,5 @@
 import { RetirementPlanResponse } from "@flump/api-contract";
+import { ASSUMPTIONS, ZONE } from "@flump/copy/retirement";
 import type { BuildRetirementPlanInputArgs, RetirementSavedPlanInput } from "@flump/finance-engine";
 import { MAX_CONTRIBUTION_PERCENT } from "@flump/finance-engine";
 import { PLAN_TO_AGE_LABEL } from "@flump/finance-engine/retirement";
@@ -9,11 +10,7 @@ import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { retirementPlanUnsavedFixture } from "~/test/fixtures/contractResponses";
 import { retirementArgsFromLoader } from "../../retirementInput";
-import {
-  CONTRIBUTION_BASIS_LINE,
-  EXTRA_CONTRIBUTION_HELPER,
-  RetirementPlanner,
-} from "./RetirementPlanner";
+import { RetirementPlanner } from "./RetirementPlanner";
 import type { RetirementPlannerProps } from "./RetirementPlanner";
 
 // Router links as plain anchors, so their targets can be checked.
@@ -751,11 +748,11 @@ describe("RetirementPlanner", () => {
     it("states the contribution basis in the assumptions and on the extra contribution slider", () => {
       renderPlanner();
       fireEvent.click(screen.getByRole("button", { name: /Assumptions, pots and year by year/ }));
-      expect(screen.getByText(CONTRIBUTION_BASIS_LINE)).toBeTruthy();
-      expect(CONTRIBUTION_BASIS_LINE).toBe(
+      expect(screen.getByText(ASSUMPTIONS.contributionBasis)).toBeTruthy();
+      expect(ASSUMPTIONS.contributionBasis).toBe(
         "Monthly pension contributions are counted as the full amount going into the pension, including tax relief the provider adds.",
       );
-      expect(screen.getByText(EXTRA_CONTRIBUTION_HELPER)).toBeTruthy();
+      expect(screen.getByText(ZONE.extraMonthlyHelper)).toBeTruthy();
     });
 
     it("drops the not-before line from 6 April 2027 in the UK, not UTC", () => {
