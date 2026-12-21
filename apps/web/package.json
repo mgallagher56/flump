@@ -78,7 +78,7 @@
     "cross-env": "10.1.0",
     "esbuild": "0.28.2",
     "happy-dom": "21.0.4",
-    "playwright": "1.65.2",
+    "playwright": "1.66.0",
     "postcss": "8.5.34",
     "remix-flat-routes": "0.8.6",
     "rollup-plugin-visualizer": "7.3.0",
