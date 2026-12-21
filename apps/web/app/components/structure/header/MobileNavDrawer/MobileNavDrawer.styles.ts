@@ -32,7 +32,6 @@ export const footerGridLabel = cva({
     flexDirection: "column",
     alignItems: "flex-start",
     gap: "1",
-    flex: "1",
     minWidth: 0,
     overflowWrap: "break-word",
   },
