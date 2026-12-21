@@ -29,7 +29,8 @@ import { sessionHoldsData } from "./sessionMachine";
 import { createTokenStore, REFRESH_TOKEN_KEY } from "./tokenStore";
 import type { SecureStoreLike } from "./tokenStore";
 
-const CACHE = "file:///cache/";
+const CONTAINER = "file:///var/mobile/Containers/Data/Application/ABC";
+const CACHE = `${CONTAINER}/Library/Caches/`;
 
 function memorySecureStore(): SecureStoreLike & { values: Map<string, string> } {
   const values = new Map<string, string>();
@@ -50,6 +51,13 @@ function memoryFiles(): ExportFiles & { files: Set<string> } {
     download: async () => ({ status: 200, headers: {} }),
     readText: async () => "",
     move: async () => {},
+    list: async (uri) => [
+      ...new Set(
+        [...files].flatMap((file) =>
+          file.startsWith(uri) ? [file.slice(uri.length).split("/")[0] ?? ""] : [],
+        ),
+      ),
+    ],
     remove: async (uri) => {
       for (const file of files) {
         if (file.startsWith(uri)) {
@@ -140,6 +148,9 @@ it("a deletion leaves no token, cached answer, lock flag or export file; the the
   // An invoice PDF left by a crash, in the exports folder and where expo-print wrote it (ruling 3).
   files.files.add(`${CACHE}exports/invoice-INV-0001.pdf`);
   files.files.add(`${CACHE}Print/6F9619FF-8B86-D011-B42D-00C04FC964FF.pdf`);
+  // Receipts: a shared one staged by expo-sharing, and iOS's copy of one picked from Files.
+  files.files.add(`${CACHE}expo-sharing-tmp/S1/L1/receipt-1.jpg.jpeg`);
+  files.files.add(`${CONTAINER}/tmp/app.flump.mobile-Inbox/bill.pdf`);
   const queryClient = testQueryClient();
   queryClient.setQueryData(["accounts"], [{ balance: 52_100 }]);
   await render(<DataLayer session={session} queryClient={queryClient} />);

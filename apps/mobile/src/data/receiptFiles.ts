@@ -242,9 +242,13 @@ export type ReceiptDownload =
   | { kind: "ended" }
   | { kind: "failed" };
 
+/**
+ * The extension iOS prefers for each type: "jpeg", not "jpg". With any other, expo-sharing hands the
+ * share sheet a second copy of the file, kept in `expo-sharing-tmp` after the first is removed.
+ */
 const RECEIPT_EXTENSION: Record<ReceiptMimeType, string> = {
   "image/png": "png",
-  "image/jpeg": "jpg",
+  "image/jpeg": "jpeg",
   "image/webp": "webp",
   "application/pdf": "pdf",
 };

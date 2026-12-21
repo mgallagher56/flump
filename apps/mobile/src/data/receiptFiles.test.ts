@@ -407,6 +407,24 @@ describe("createReceiptDownload", () => {
     expect(fs.api.makeDirectory).toHaveBeenCalledWith(`${CACHE}receipts/`);
   });
 
+  // The extensions iOS prefers (UTType.preferredFilenameExtension): any other makes expo-sharing
+  // stage a second copy of the receipt for the share sheet.
+  it.each([
+    ["image/jpeg", "jpeg"],
+    ["image/png", "png"],
+    ["image/webp", "webp"],
+    ["application/pdf", "pdf"],
+  ])("names a %s receipt .%s, so the share sheet needs no second copy", async (type, extension) => {
+    const fs = memoryFiles([200]);
+    const { download } = createReceiptDownload({
+      apiBaseUrl: "https://api.example.test",
+      session: session(["token-a"], "refreshed"),
+      files: fs.api,
+    });
+    await download("rec-1", type);
+    expect(fs.downloads[0]?.to.split(".").at(-1)).toBe(extension);
+  });
+
   it("on a 401 refreshes once and tries again with the fresh token", async () => {
     const fs = memoryFiles([401, 200]);
     const s = session(["old", "fresh"], "refreshed");

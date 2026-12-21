@@ -44,6 +44,13 @@ function memoryFiles(answers: Array<Answer | Error>) {
       files.delete(from);
       files.add(to);
     }),
+    list: jest.fn(async (uri: string) => [
+      ...new Set(
+        [...files].flatMap((file) =>
+          file.startsWith(uri) ? [file.slice(uri.length).split("/")[0] ?? ""] : [],
+        ),
+      ),
+    ]),
     remove: jest.fn(async (uri: string) => {
       for (const file of files) {
         if (file === uri || file.startsWith(uri)) {
@@ -305,6 +312,17 @@ describe("sweepExports", () => {
     for (const folder of ["ImagePicker", "DocumentPicker", "ImageManipulator"]) {
       expect(fs.remove).toHaveBeenCalledWith(`${CACHE}${folder}/`);
     }
+  });
+
+  it("removes iOS's own copies: staged for the share sheet and picked from Files", async () => {
+    const container = "file:///var/mobile/Containers/Data/Application/ABC";
+    const fs = memoryFiles([]);
+    fs.cacheDirectory = `${container}/Library/Caches/`;
+    fs.files.add(`${container}/Library/Caches/expo-sharing-tmp/S1/L1/receipt-1.jpg.jpeg`);
+    fs.files.add(`${container}/tmp/app.flump.mobile-Inbox/bill.pdf`);
+    fs.files.add(`${container}/tmp/ReactNativeDevBundle.js`);
+    await sweepExports(fs);
+    expect([...fs.files]).toEqual([`${container}/tmp/ReactNativeDevBundle.js`]);
   });
 
   it("never throws, and a failure on one folder still sweeps the other", async () => {

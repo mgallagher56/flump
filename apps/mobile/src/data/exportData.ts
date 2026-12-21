@@ -6,12 +6,14 @@
  *
  * Where the file lives: an `exports` folder in the app's cache folder (left out of backups), never
  * shared storage. It is deleted when the share sheet closes, whether or not it was shared, and the
- * whole folder (with expo-print's `Print` folder and the receipt folders) is swept on launch, sign-out and deletion
- * (`sweepExports`). The files and the share sheet are injected (`deviceFiles.ts` gives the real
- * ones), so every path is tested on Node.
+ * whole folder is swept on launch, sign-out, deletion and data reset (`sweepExports`), with
+ * expo-print's `Print` folder, the receipt folders and the copies iOS makes of receipts. The files
+ * and the share sheet are injected (`deviceFiles.ts` gives the real ones), so every path is tested
+ * on Node.
  */
 import type { Session } from "../auth/session";
 import { ACCOUNT_DELETED_CODE } from "./account";
+import { sweepPickerInbox } from "./pickerInbox";
 
 export const EXPORT_FOLDER = "exports";
 /**
@@ -32,6 +34,13 @@ export const RECEIPT_FOLDER = "receipts";
  */
 const RECEIPT_PICKER_FOLDERS = ["ImagePicker", "DocumentPicker", "ImageManipulator"] as const;
 
+/**
+ * Where expo-sharing on iOS stages a file whose extension is not the one iOS prefers for its type
+ * (`SharingModule.swift`). It hard-links the file, so the contents outlive the original. Receipts
+ * are named so it never does (`RECEIPT_EXTENSION`); the folder is swept as a net.
+ */
+const SHARE_STAGING_FOLDER = "expo-sharing-tmp";
+
 /** The server's name for the file (`exportFileName` in the backend), checked before it is used. */
 const SERVER_FILE_NAME = /filename="(flump-export-\d{4}-\d{2}-\d{2}\.json)"/i;
 const FALLBACK_FILE_NAME = "flump-export.json";
@@ -51,6 +60,8 @@ export interface ExportFiles {
   /** Reads a small file as text (an error body). */
   readText(uri: string): Promise<string>;
   move(from: string, to: string): Promise<void>;
+  /** Names in a folder; rejects when there is no such folder. */
+  list(uri: string): Promise<Array<string>>;
   /** Removes a file or a folder with everything in it; fine when it is not there. */
   remove(uri: string): Promise<void>;
 }
@@ -102,10 +113,11 @@ function exportFolder(files: Pick<ExportFiles, "cacheDirectory">): string | null
 /**
  * Deletes every export file left in the cache folder: the `exports` folder, expo-print's `Print`
  * folder (an invoice PDF left by a crash), the `receipts` folder (a viewed receipt) and the pickers'
- * and image manipulator's folders (a receipt picked or made smaller). Never throws.
+ * and image manipulator's folders (a receipt picked or made smaller). Also iOS's own copies: files
+ * staged for the share sheet, and files picked from Files (`sweepPickerInbox`). Never throws.
  */
 export async function sweepExports(
-  files: Pick<ExportFiles, "cacheDirectory" | "remove">,
+  files: Pick<ExportFiles, "cacheDirectory" | "list" | "remove">,
 ): Promise<void> {
   const folder = exportFolder(files);
   if (!folder) {
@@ -116,6 +128,7 @@ export async function sweepExports(
     `${files.cacheDirectory}${PRINT_FOLDER}/`,
     `${files.cacheDirectory}${RECEIPT_FOLDER}/`,
     ...RECEIPT_PICKER_FOLDERS.map((name) => `${files.cacheDirectory}${name}/`),
+    `${files.cacheDirectory}${SHARE_STAGING_FOLDER}/`,
   ]) {
     try {
       await files.remove(target);
@@ -123,6 +136,7 @@ export async function sweepExports(
       // Tried again on the next launch.
     }
   }
+  await sweepPickerInbox(files);
 }
 
 let downloads = 0;

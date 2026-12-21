@@ -4,11 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import type * as AuthDeps from "../src/auth/authDeps";
-import { missingNativeModules } from "../src/auth/nativeModules";
 import { sessionHoldsData } from "../src/auth/sessionMachine";
 import { SessionProvider, useSession } from "../src/auth/SessionProvider";
-import type { AppSession, StartProblem } from "../src/auth/SessionProvider";
-import { loadSignInConfig } from "../src/config";
+import { startApp } from "../src/auth/startApp";
 import { HOME_TITLE } from "../src/copy/brand";
 import { setDeviceNoun } from "../src/copy/device";
 import { ApiProvider } from "../src/data/ApiProvider";
@@ -29,57 +27,10 @@ import { SectionOpenProvider } from "../src/theme/SectionOpenProvider/SectionOpe
 import { holdSplashScreen, useSplashHandoff } from "../src/theme/splashHandoff";
 import { ThemeProvider, useTheme } from "../src/theme/ThemeProvider/ThemeProvider";
 
-/**
- * Reads the config once. A bad value stops sign-in before any network call (plan section 5.3).
- * The sign-in code loads native modules as it is imported, so it is required only once they are
- * known to be there: a host app without them (Expo Go) then still opens, and says so.
- */
-type StartResult = { app: AppSession | null; problem?: StartProblem };
-
-function startApp(): StartResult {
-  const missing = missingNativeModules();
-  if (missing.length > 0) {
-    return { app: null, problem: { kind: "unavailable", missing } };
-  }
-  try {
-    const config = loadSignInConfig();
-    const { createAppSession }: typeof AuthDeps = require("../src/auth/authDeps");
-    const {
-      session,
-      api,
-      importWriteApi,
-      checkForUpdate,
-      accountData,
-      appLock,
-      hideAmounts,
-      screenCaptureGuard,
-      offlineCache,
-      edits,
-      connectivity,
-      checkInReminder,
-    } = createAppSession(config);
-    return {
-      app: {
-        session,
-        api,
-        importWriteApi,
-        checkForUpdate,
-        accountData,
-        appLock,
-        hideAmounts,
-        screenCaptureGuard,
-        offlineCache,
-        edits,
-        connectivity,
-        checkInReminder,
-        marketingOrigin: config.site.marketingOrigin,
-        webAppOrigin: config.site.webAppOrigin,
-        apiBaseUrl: config.api.apiBaseUrl,
-      },
-    };
-  } catch {
-    return { app: null, problem: { kind: "misconfigured" } };
-  }
+/** Required, not imported, so it loads only once its native modules are known (`startApp.ts`). */
+function loadCreateAppSession() {
+  const { createAppSession }: typeof AuthDeps = require("../src/auth/authDeps");
+  return createAppSession;
 }
 
 const fixtureSource = { EXPO_PUBLIC_WORKOS_API_URL: process.env.EXPO_PUBLIC_WORKOS_API_URL };
@@ -195,7 +146,7 @@ function DataLayer({
 }
 
 export default function RootLayout() {
-  const [{ app, problem }] = useState(startApp);
+  const [{ app, problem }] = useState(() => startApp(loadCreateAppSession));
   // Any read answering 410 account_deleted shows the last step of the deletion (E12 S9).
   const [queryClient] = useState(() =>
     createQueryClient({ onAccountDeleted: () => app?.session.deletionPending() }),
