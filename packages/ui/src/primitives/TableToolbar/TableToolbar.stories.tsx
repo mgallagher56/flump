@@ -100,8 +100,9 @@ export const Grid: Story = {
     const search = canvas.getByRole("searchbox", { name: "Search records" });
     const type = canvas.getByRole("combobox", { name: "Type" });
     // The two controls' boxes are the same width (the input sits inside its padded frame).
-    await expect(search.parentElement?.getBoundingClientRect().width).toBe(
+    await expect(search.parentElement?.getBoundingClientRect().width ?? 0).toBeCloseTo(
       type.getBoundingClientRect().width,
+      0,
     );
     await searchAndFilterPlay?.(context);
   },

@@ -30,7 +30,7 @@ export const nameText = cva({
     gap: "0.5",
     minWidth: 0,
     hyphens: "auto",
-    overflowWrap: "break-word",
+    overflowWrap: "anywhere",
   },
 });
 
