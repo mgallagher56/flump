@@ -1,4 +1,17 @@
-import type { AskQuestionId, AskResponse, AskStatusResponse } from "@flump/api-contract";
+import {
+  allowanceLine,
+  ASK_COPY,
+  fallbackLine,
+  limitLine,
+  missingLine,
+  questionsLeft,
+} from "@flump/api-contract";
+import type {
+  AskMissingPage,
+  AskQuestionId,
+  AskResponse,
+  AskStatusResponse,
+} from "@flump/api-contract";
 import { askQuestionsForPage } from "@flump/finance-engine";
 import type { AskPage, AskQuestion } from "@flump/finance-engine";
 import { Button, LiveRegion } from "@repo/ui";
@@ -13,14 +26,6 @@ import { isFeatureOn } from "~/utils/rollout";
 import type { RolloutFeatures } from "~/utils/rollout";
 import { askClient, askFlagOn, isConsentRequired } from "../../askClient";
 import type { AskClient } from "../../askClient";
-import {
-  allowanceLine,
-  ASK_COPY,
-  fallbackLine,
-  limitLine,
-  missingLine,
-  questionsLeft,
-} from "../../askCopy";
 import { useOnline } from "../../useOnline";
 import { AskAnswer } from "../AskAnswer/AskAnswer";
 import { askSectionRecipe } from "./AskSection.styles";
@@ -35,6 +40,9 @@ type View =
   | { kind: "missing"; response: MissingResponse }
   | { kind: "limit"; resetsOn: string }
   | { kind: "failed"; line: string };
+
+/** Where each page a missing figure is added on opens (the shared copy names the page). */
+const MISSING_HREF: Readonly<Record<AskMissingPage, string>> = { budget: "/app/budget" };
 
 const HEADING_ID = "ask-section-heading";
 const CONSENT_HEADING_ID = "ask-consent-heading";
@@ -360,7 +368,7 @@ const ViewLine: FC<{
         {line.link && !view.response.notice ? (
           <>
             {" "}
-            <Link className={classes.link} to={line.link.href}>
+            <Link className={classes.link} to={MISSING_HREF[line.link.page]}>
               {line.link.label}
             </Link>
           </>

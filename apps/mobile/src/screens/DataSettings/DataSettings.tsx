@@ -1,5 +1,6 @@
 import { LEGAL_PAGES } from "@flump/business-details";
 import { useMemo } from "react";
+import type { ReactNode } from "react";
 import { Linking, View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
@@ -18,18 +19,24 @@ export interface DataSettingsProps {
   onOpenDelete: () => void;
   /** Opens "Delete your financial data" (E12 S15). */
   onOpenReset: () => void;
+  /**
+   * The AI answers switch (web's privacy choices), between the actions and the legal pages. A slot
+   * so this page reads no flags itself; it draws nothing while AI questions are closed.
+   */
+  aiAnswers?: ReactNode;
 }
 
 /**
  * Settings, Data (E12 S9, plan 9.10): web's Data tab less its browser storage switch. Download your
  * data, Delete your account, and the four legal pages from `LEGAL_PAGES`, opened in the system
- * browser as on the sign-in screen. Its sections sit a section apart, as web's Data tab at 390 (A9).
+ * browser as on the sign-in screen. The AI answers switch sits before the legal pages, as on web. Its sections sit a section apart, as web's Data tab at 390 (A9).
  */
 export function DataSettings({
   offline = false,
   marketingOrigin,
   onOpenDelete,
   onOpenReset,
+  aiAnswers = null,
 }: DataSettingsProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -42,6 +49,7 @@ export function DataSettings({
           onOpenDelete={onOpenDelete}
           onOpenReset={onOpenReset}
         />
+        {aiAnswers}
         <View style={styles.legal} testID="data-settings-legal">
           <Text accessibilityRole="header" textStyle="heading.sm">
             {DATA_PAGE.legalHeading}

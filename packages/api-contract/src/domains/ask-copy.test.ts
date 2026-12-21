@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
 import {
   allowanceLine,
@@ -7,7 +6,7 @@ import {
   missingLine,
   questionsLeft,
   slotLabel,
-} from "./askCopy";
+} from "./ask-copy.js";
 
 describe("ask copy", () => {
   it("counts the questions left, never below zero", () => {
@@ -39,7 +38,7 @@ describe("ask copy", () => {
   it("names the first missing figure it knows, with where to add it", () => {
     expect(missingLine(["somethingNew", "budgetIncome"])).toEqual({
       text: "Add your income to your budget to get this answer.",
-      link: { href: "/app/budget", label: "Open Budget" },
+      link: { page: "budget", label: "Open Budget" },
     });
     expect(missingLine(["budget"]).text).toBe("Add your budget to get this answer.");
     expect(missingLine(["budgetEssentials"]).text).toBe(

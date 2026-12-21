@@ -1,8 +1,9 @@
-import type { AskFallbackReason, AskStatusResponse } from "@flump/api-contract";
+import type { AskFallbackReason, AskStatusResponse } from "./ask.js";
 
 /**
  * The words of "Ask about this page" (in-app AI questions, design 19 December 2026, "Inside the ?
- * page help") and the Settings switch. One home, so the dialog and its tests say the same.
+ * page help") and the Settings switch. One home for web and the phone app, as `PAGE_HELP_COPY`,
+ * so both apps and their tests say the same.
  */
 export const ASK_COPY = {
   heading: "Ask about this page",
@@ -40,6 +41,21 @@ export const ASK_COPY = {
     notNow: "Not now",
     failed: "We could not turn on AI answers. Nothing has changed. Try again.",
   },
+} as const;
+
+/**
+ * Settings' "AI answers" switch (web's privacy choices, the phone's Data page): the same opt-in
+ * the page help's consent step turns on. Turning it off deletes every saved answer, and says so.
+ */
+export const AI_ANSWERS_COPY = {
+  label: "AI answers",
+  hintOn:
+    "Answers to Flump's questions on a page are written by AI from your figures. Turning this off deletes your saved answers.",
+  hintOff:
+    "Lets you ask Flump's questions on a page. The figures on that page are sent, rounded, to Anthropic, which runs Claude.",
+  turnedOff: "AI answers turned off. Your saved answers were deleted.",
+  turnedOn: "AI answers turned on.",
+  failed: "We could not save this choice. Nothing has changed. Try again.",
 } as const;
 
 /** The line for a fallback answer, by its reason (see `ASK_COPY.failed`). */
@@ -93,16 +109,19 @@ export function limitLine(limit: number | null, resetsOn: string): string {
   return `${used} this month. They reset on ${formatResetDay(resetsOn)}.`;
 }
 
+/** The pages a missing figure is added on. Each app maps it to its own route. */
+export type AskMissingPage = "budget";
+
 interface MissingPlace {
   /** The figure, as it reads after "Add your". */
   figure: string;
   /** Where it is edited. */
-  href: string;
+  page: AskMissingPage;
   /** The link's words. */
   linkLabel: string;
 }
 
-const BUDGET = { href: "/app/budget", linkLabel: "Open Budget" };
+const BUDGET = { page: "budget", linkLabel: "Open Budget" } as const;
 
 /**
  * Where each missing fact (finance-engine `AskMissing`) is added. Both ideas questions read the
@@ -119,7 +138,7 @@ const isPlacedKey = (key: string): key is keyof typeof MISSING_PLACES =>
 
 export interface MissingLine {
   text: string;
-  link: { href: string; label: string } | null;
+  link: { page: AskMissingPage; label: string } | null;
 }
 
 /** "Add your salary to get this answer", with a link to where the first missing figure is edited. */
@@ -131,7 +150,7 @@ export function missingLine(missing: ReadonlyArray<string>): MissingLine {
   }
   return {
     text: `Add your ${first.figure} to get this answer.`,
-    link: { href: first.href, label: first.linkLabel },
+    link: { page: first.page, label: first.linkLabel },
   };
 }
 
