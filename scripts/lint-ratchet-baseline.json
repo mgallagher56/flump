@@ -1187,7 +1187,7 @@
     "apps/backend/src/identity/identity.adapter.spec.ts": 3,
     "apps/backend/src/integrity/account-orphans.ts": 1,
     "apps/backend/src/jobs/retention.integration.spec.ts": 3,
-    "apps/backend/src/jobs/retention.scheduler.spec.ts": 7,
+    "apps/backend/src/jobs/retention.scheduler.spec.ts": 3,
     "apps/backend/src/jobs/retention.spec.ts": 1,
     "apps/backend/src/jobs/retention.ts": 1,
     "apps/backend/src/migrations/AddAccountJointOwnership.spec.ts": 1,

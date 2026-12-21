@@ -43,6 +43,11 @@ function fakeDataSource(error?: Error) {
   return { ds, runner };
 }
 
+/** The one cast: the fake stands in for the DataSource the scheduler reads. */
+function newScheduler(ds: ReturnType<typeof fakeDataSource>["ds"]): RetentionScheduler {
+  return new RetentionScheduler(ds as never);
+}
+
 describe("RetentionScheduler (D5 revised)", () => {
   const saved = process.env.RETENTION_SCHEDULE_ENABLED;
   afterEach(() => {
@@ -75,7 +80,7 @@ describe("RetentionScheduler (D5 revised)", () => {
         name: "QueryFailedError",
       }),
     );
-    await expect(new RetentionScheduler(ds as never).check()).resolves.toBeUndefined();
+    await expect(newScheduler(ds).check()).resolves.toBeUndefined();
     expect(errors).toEqual(["retention run failed (QueryFailedError); retrying at the next check"]);
     expect(runner.release).toHaveBeenCalledTimes(1);
   });
@@ -93,7 +98,7 @@ describe("RetentionScheduler (D5 revised)", () => {
         ? Promise.reject(Object.assign(new Error("lock timeout"), { name: "QueryFailedError" }))
         : base(sql),
     );
-    await new RetentionScheduler(ds as never).check();
+    await newScheduler(ds).check();
     expect(warnings).toEqual(["retention counter sweep failed (QueryFailedError)"]);
     expect(
       runner.query.mock.calls.some(([sql]) => String(sql).includes("pg_try_advisory_lock")),
@@ -110,7 +115,7 @@ describe("RetentionScheduler (D5 revised)", () => {
     );
     const discard = vi.fn(async (_err: Error) => undefined);
     Object.assign(runner, { releasePostgresConnection: discard });
-    await new RetentionScheduler(ds as never).check();
+    await newScheduler(ds).check();
     expect(discard).toHaveBeenCalledTimes(1);
     expect(discard.mock.calls[0]?.[0]?.name).toBe("RetentionLockNotReleasedError");
     expect(runner.release).not.toHaveBeenCalled();
@@ -119,7 +124,7 @@ describe("RetentionScheduler (D5 revised)", () => {
   it("a check while switched off opens no connection", async () => {
     process.env.RETENTION_SCHEDULE_ENABLED = "false";
     const { ds } = fakeDataSource();
-    await new RetentionScheduler(ds as never).check();
+    await newScheduler(ds).check();
     expect(ds.createQueryRunner).not.toHaveBeenCalled();
   });
 
@@ -127,7 +132,7 @@ describe("RetentionScheduler (D5 revised)", () => {
     vi.useFakeTimers();
     vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
     const { ds } = fakeDataSource();
-    const scheduler = new RetentionScheduler(ds as never);
+    const scheduler = newScheduler(ds);
     scheduler.onApplicationBootstrap();
     // Never before the delay; always by the delay plus the largest jitter.
     await vi.advanceTimersByTimeAsync(FIRST_CHECK_DELAY_MS - 1);
@@ -158,7 +163,7 @@ describe("RetentionScheduler (D5 revised)", () => {
       });
       umamiRun.mockImplementation(async () => umamiDone());
       const { ds } = fakeDataSource();
-      const scheduler = new RetentionScheduler(ds as never);
+      const scheduler = newScheduler(ds);
       await scheduler.check(t0);
       await scheduler.check(at(DAY - 1));
       expect(umamiRun).toHaveBeenCalledTimes(1);
@@ -170,7 +175,7 @@ describe("RetentionScheduler (D5 revised)", () => {
 
     it("while off (no URL) it reads the variable again at every check", async () => {
       const { ds } = fakeDataSource();
-      const scheduler = new RetentionScheduler(ds as never);
+      const scheduler = newScheduler(ds);
       vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
       await scheduler.check(t0);
       await scheduler.check(at(CHECK_INTERVAL_MS));
@@ -190,7 +195,7 @@ describe("RetentionScheduler (D5 revised)", () => {
       );
       umamiRun.mockImplementation(async () => umamiDone());
       const { ds } = fakeDataSource();
-      const scheduler = new RetentionScheduler(ds as never);
+      const scheduler = newScheduler(ds);
       await expect(scheduler.check(t0)).resolves.toBeUndefined();
       expect(errors).toEqual([
         "umami retention run failed (DatabaseError); retrying at the next check",
@@ -204,7 +209,7 @@ describe("RetentionScheduler (D5 revised)", () => {
       vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
       umamiRun.mockImplementation(async () => umamiDone());
       const { ds } = fakeDataSource(new Error("connect failed"));
-      await new RetentionScheduler(ds as never).check(t0);
+      await newScheduler(ds).check(t0);
       expect(umamiRun).toHaveBeenCalledTimes(1);
     });
 
@@ -216,14 +221,14 @@ describe("RetentionScheduler (D5 revised)", () => {
       vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
       umamiRun.mockImplementation(async () => umamiDone(["visit_v4"]));
       const { ds } = fakeDataSource();
-      await new RetentionScheduler(ds as never).check(t0);
+      await newScheduler(ds).check(t0);
       expect(warnings).toEqual(["umami retention found tables it does not know; see the runbook"]);
     });
 
     it("does not run while the retention schedule is switched off", async () => {
       process.env.RETENTION_SCHEDULE_ENABLED = "false";
       const { ds } = fakeDataSource();
-      await new RetentionScheduler(ds as never).check(t0);
+      await newScheduler(ds).check(t0);
       expect(umamiRun).not.toHaveBeenCalled();
     });
   });

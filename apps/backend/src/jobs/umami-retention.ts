@@ -84,8 +84,10 @@ function withSessionGuards(policy: UmamiPolicy, tables: ReadonlySet<string>): Um
   if (policy.table !== "session") {
     return policy;
   }
-  const guards = SESSION_CHILD_TABLES.filter((t) => tables.has(t)).map(
-    (t) => `NOT EXISTS (SELECT 1 FROM "${t}" c WHERE c."session_id" = "session"."session_id")`,
+  const guards = SESSION_CHILD_TABLES.flatMap((t) =>
+    tables.has(t)
+      ? [`NOT EXISTS (SELECT 1 FROM "${t}" c WHERE c."session_id" = "session"."session_id")`]
+      : [],
   );
   return { ...policy, where: [policy.where, ...guards].join("\n            AND ") };
 }
