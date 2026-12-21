@@ -8,6 +8,7 @@ import {
 import { GUARDS_METADATA } from "@nestjs/common/constants";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { AuthGuard } from "../../auth/auth.guard";
+import type { AuthenticatedRequest } from "../../auth/authenticated-request";
 import { caught } from "../../testing/caught";
 import { McpConnectionsController } from "./mcp-connections.controller";
 
@@ -35,7 +36,7 @@ const controllerWith = (
   connections: ReturnType<typeof serviceStub> = serviceStub(),
 ) => new McpConnectionsController({ getOAuthMetadata: () => metadata }, connections);
 
-const req = { user: { id: "user_1" } } as never;
+const req: AuthenticatedRequest = Object.assign(Object.create(null), { user: { id: "user_1" } });
 
 /** The route's guards: "session" for exactly the AuthGuard, "none" for no guard, else "other". */
 const guardsOf = (name: keyof McpConnectionsController): "session" | "none" | "other" => {
@@ -74,9 +75,12 @@ describe("McpConnectionsController", () => {
     const connections = serviceStub();
     const setHeader = vi.fn();
     await expect(
-      controllerWith(METADATA, connections).approve(req, CONNECTION.id, {}, {
-        setHeader,
-      } as never),
+      controllerWith(METADATA, connections).approve(
+        req,
+        CONNECTION.id,
+        {},
+        Object.assign(Object.create(null), { setHeader }),
+      ),
     ).resolves.toBe(CONNECTION);
     expect(connections.approve).toHaveBeenCalledWith("user_1", CONNECTION.id);
     expect(setHeader).toHaveBeenCalledWith("ETag", '"2026-12-21T09:00:00.123Z"');

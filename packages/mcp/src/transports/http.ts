@@ -208,13 +208,13 @@ const limiterKey = (v: VerifiedToken) => {
   return v.connectionId ? `conn:${v.connectionId}` : `usr:${v.userId}`;
 };
 
-/** The request body as JSON for an error's id, or undefined: never fails, never reads past the cap. */
-async function readJsonQuietly(request: Request): Promise<unknown> {
+/** The JSON-RPC id of the request body for an error, or null: never fails, never reads past the cap. */
+async function readIdQuietly(request: Request): Promise<string | number | null> {
   try {
     const text = await readLimited(request.clone().body, MAX_BODY_BYTES);
-    return text === null ? undefined : JSON.parse(text);
+    return text === null ? null : jsonRpcId(JSON.parse(text));
   } catch {
-    return undefined;
+    return null;
   }
 }
 
@@ -537,7 +537,7 @@ export class HttpMcpHandler {
           await this.failedAuthLimiter.forgive(ip);
         }
         return new Response(
-          JSON.stringify(connectionNotApprovedBody(error, await readJsonQuietly(request))),
+          JSON.stringify(connectionNotApprovedBody(error, { id: await readIdQuietly(request) })),
           { status: 403, headers: { "Content-Type": "application/json" } },
         );
       }
