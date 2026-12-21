@@ -83,8 +83,10 @@ const SECURITY_FACTS: Array<SecurityFact> = [
  * start without the key), the AI connection's anonymiser
  * (packages/finance-engine/src/anonymise.ts, packages/mcp/src/auth/scopes.ts), the phone's sealed
  * cache, app lock and Hide amounts (apps/mobile), rate limits, CSRF and security headers, and
- * Sentry with personal data removed. The database connection's encryption is left out: it rests
- * on a deployment setting (DB_SSL) not checked here.
+ * Sentry with personal data removed. The database connection's encryption rests on DB_SSL
+ * (apps/backend/src/config/db.config.ts): production runs with TLS on (its boot log, 21 Dec 2026,
+ * shows the no-verify mode, so the link is encrypted but its certificate is not checked). Say no
+ * more than "encrypted" until the certificate is verified.
  */
 const PROTECTION_FACTS: Array<SecurityFact> = [
   {
@@ -95,7 +97,7 @@ const PROTECTION_FACTS: Array<SecurityFact> = [
   {
     id: "stored-data",
     tone: "sky",
-    text: "Receipt images you keep with your records are encrypted before they are stored.",
+    text: "Flump's server connects to its database over an encrypted connection, and receipt images you keep with your records are encrypted before they are stored.",
   },
   {
     id: "ai-labels",
