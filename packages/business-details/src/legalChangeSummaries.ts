@@ -9,10 +9,14 @@ import type { LegalPageKey } from "./index.js";
  */
 const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>> = {
   privacy: {
+    "0.10":
+      "Adds AI answers, what we send Anthropic to write them, and how long we keep answers and the log of AI questions. Adds Anthropic.",
     "0.9":
       "Adds Flump Plus payments through Stripe and our phone app, what we keep about your plan and how long we keep it. Adds Resend and RevenueCat, and the emails we send about changes to our terms or this notice.",
   },
   terms: {
+    "0.4":
+      "Adds AI answers, which are general ideas and not advice, and how many questions each plan includes.",
     "0.3":
       "Adds Flump Plus, the paid plan. The free plan now has limits on invoices and receipts, and the AI connection becomes part of Flump Plus. Removes the line that Flump takes no payment details.",
     "0.2": "The AI connection can propose changes, and you are responsible for those you save.",

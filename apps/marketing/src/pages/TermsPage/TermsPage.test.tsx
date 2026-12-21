@@ -35,6 +35,7 @@ describe("TermsPage", () => {
       "Using Flump fairly",
       "Your figures stay yours",
       "The AI connection (preview)",
+      "AI answers (preview)",
       "Flump Plus",
       "Client details you add for invoicing",
       "What we are responsible for",
@@ -78,7 +79,10 @@ describe("TermsPage", () => {
     // BUSINESS_DETAILS, so a changed figure there fails here until the terms are changed too.
     expect(plus).toContain("The free plan lets you issue 3 invoices a calendar month");
     expect(plus).toContain("attach 20 receipts a UK tax year");
-    expect(plus).toContain("Flump Plus removes those limits and includes the AI connection.");
+    // Terms 0.4: 30 AI answers a month with Plus (owner's allowance, AI_QUESTIONS_PER_MONTH).
+    expect(plus).toContain(
+      "Flump Plus removes those limits, includes the AI connection and gives you 30 AI answers a calendar month.",
+    );
     expect(plus).toContain("Prices include VAT if any applies.");
     expect(plus).toContain("Monthly is £4.99 a month and annual is £44.99 a year.");
     expect(plus).toContain("Both renew until you cancel.");
@@ -109,19 +113,45 @@ describe("TermsPage", () => {
     );
   });
 
-  it("dates version 0.3 from 3 January 2027, 14 days after it was written", () => {
+  it("dates version 0.4 from 5 January 2027, at least 14 days after it was written", () => {
     renderPage();
     const changes = screen.getByRole("region", { name: "Changes to these terms" });
-    const [newest] = within(changes).getAllByRole("listitem").slice(-3);
-    expect(newest?.textContent).toMatch(
+    const [newest, previous] = within(changes).getAllByRole("listitem").slice(-4);
+    expect(newest?.textContent).toBe(
+      "Version 0.4, 21 December 2026, applying from 5 January 2027: adds AI answers, which are general ideas and not advice, and how many questions each plan includes.",
+    );
+    expect(previous?.textContent).toMatch(
       /^Version 0\.3, 20 December 2026, applying from 3 January 2027: adds Flump Plus/,
     );
-    // 20 December 2026 + 14 days = 3 January 2027.
-    expect(pageIn(LEGAL_PAGES, "terms").history[0]).toEqual({
-      version: "0.3",
-      updated: "20 December 2026",
-      effectiveFrom: "2027-01-03",
-    });
+    // 21 December 2026 + 14 days = 4 January 2027, the earliest; the owner chose 5 January.
+    // 20 December 2026 + 14 days = 3 January 2027 for 0.3.
+    expect(pageIn(LEGAL_PAGES, "terms").history.slice(0, 2)).toEqual([
+      { version: "0.4", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
+      { version: "0.3", updated: "20 December 2026", effectiveFrom: "2027-01-03" },
+    ]);
+  });
+
+  it("sets out AI answers: not advice, checked, the allowances, and a pause when busy", () => {
+    renderPage();
+    const answers = screen.getByRole("region", { name: "AI answers (preview)" });
+    const text = answers.textContent ?? "";
+    expect(answers.id).toBe("ai-answers");
+    expect(answers.querySelectorAll("li")).toHaveLength(6);
+    expect(text).toContain(
+      "Answers are general ideas, not advice. They can be wrong or leave things out. What you change is up to you.",
+    );
+    expect(text).toContain(
+      "Amounts in an answer come from your own figures, not from the AI model.",
+    );
+    // Written out by hand from the owner's allowances (free 3, Plus 30), not read from
+    // AI_QUESTIONS_PER_MONTH, so a changed figure there fails here until the terms change too.
+    expect(text).toContain(
+      "The free plan includes 3 questions a calendar month and Flump Plus includes 30. A question we could not answer does not count.",
+    );
+    expect(text).toContain("We may pause questions for a while, for example when demand is high.");
+    expect(within(answers).getByRole("link", { name: "privacy notice" }).getAttribute("href")).toBe(
+      "/privacy",
+    );
   });
 
   it("keeps the responsibility that the law does not let a trader limit", () => {

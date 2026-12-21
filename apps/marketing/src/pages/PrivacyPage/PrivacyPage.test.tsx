@@ -61,6 +61,7 @@ describe("PrivacyPage", () => {
       "The figures and details you enter",
       "Accounts and costs you share with someone",
       "The AI connection (preview)",
+      "AI answers (preview)",
       "Security records",
       "Server logs and error reports",
       "Invites",
@@ -74,8 +75,9 @@ describe("PrivacyPage", () => {
     // "Security records" for the record of which terms were agreed to (privacy notice 0.2). The
     // group for the questions after a check-in went with them (privacy notice 0.5); "Send
     // feedback" notes came in privacy notice 0.8, Flump Plus and payments in 0.9 (one basis for
-    // Stripe plans and one for phone purchases) with the emails about changes.
-    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(12);
+    // Stripe plans and one for phone purchases) with the emails about changes; AI answers in 0.10
+    // (one sentence naming consent, contract and legitimate interest).
+    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(13);
     // The emails about changes give two bases, one for the terms and one for this notice.
     expect(what.textContent).toContain(
       "Lawful basis for emails about our terms: our contract with you",
@@ -161,7 +163,7 @@ describe("PrivacyPage", () => {
     );
     const rights = sectionText("Your rights");
     expect(rights).toContain(
-      "invite records, notes you send from the app and emails about this notice.",
+      "invite records, notes you send from the app, the cost part of the log of AI questions and emails about this notice.",
     );
   });
 
@@ -174,11 +176,15 @@ describe("PrivacyPage", () => {
       "Functional Software, Inc.",
       "Resend, Inc.",
       "RevenueCat, Inc.",
+      "Anthropic, PBC",
     ]) {
       expect(sharing).toContain(provider);
     }
-    expect((sharing.match(/a US company/g) ?? []).length).toBe(5);
-    expect(sectionText("Where your data is kept")).toContain("all five providers above");
+    expect((sharing.match(/a US company/g) ?? []).length).toBe(6);
+    expect(sectionText("Where your data is kept")).toContain("all six providers above");
+    expect(sectionText("Where your data is kept")).toContain(
+      "Anthropic writes AI answers in the United States.",
+    );
     const where = sectionText("Where your data is kept");
     expect(where).toContain("So your data leaves the UK.");
     expect(where).toContain("UK-US data bridge");
@@ -235,26 +241,71 @@ describe("PrivacyPage", () => {
     ).toBe("https://ico.org.uk/make-a-complaint/");
   });
 
-  it("dates version 0.9 from 20 December 2026, the day the registry applies it", () => {
+  it("lists version 0.10 (21 December 2026, from 5 January 2027) above 0.9 (20 December 2026)", () => {
     renderPage();
     const changes = screen.getByRole("region", {
       name: "Changes to this notice",
     });
-    const [newest, previous] = within(changes).getAllByRole("listitem");
-    // It applies the day it was written, as 0.7 and 0.8 did (owner, 11 December 2026), so the line
-    // names no later date. Terms 0.3 applies from 3 January 2027, after 14 days' notice.
-    expect(newest?.textContent).toMatch(
+    const [newest, previous, older] = within(changes).getAllByRole("listitem");
+    // 0.10 applies with terms 0.4 on 5 January 2027 (owner, 21 December 2026); its version line is
+    // the signed wording, which names the written date only. 0.9 applied the day it was written.
+    expect(newest?.textContent).toBe(
+      "Version 0.10, 21 December 2026: adds AI answers, what we send Anthropic to write them, and how long we keep answers and the log of AI questions. Adds Anthropic.",
+    );
+    expect(previous?.textContent).toMatch(
       /^Version 0\.9, 20 December 2026: adds Flump Plus payments/,
     );
-    expect(newest?.textContent).not.toContain("applying from");
-    expect(previous?.textContent).toMatch(
-      /^Version 0\.8, 11 December 2026: adds the notes you send/,
+    expect(previous?.textContent).not.toContain("applying from");
+    expect(older?.textContent).toMatch(/^Version 0\.8, 11 December 2026: adds the notes you send/);
+    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 2)).toEqual([
+      { version: "0.10", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
+      { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
+    ]);
+    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.10, 21 December 2026");
+  });
+
+  it("says what AI answers send Anthropic, what Flump keeps and how to turn them off", () => {
+    renderPage();
+    const what = sectionText("What we hold and why");
+    // The figure pack (packages/finance-engine/src/ask/figure-pack.ts): amounts rounded to the
+    // nearest £10, neutral labels for custom names, no debt or mortgage slot of its own.
+    expect(what).toContain("Each amount is rounded to the nearest £10.");
+    expect(what).toContain(
+      'Flump\'s own labels, such as "Bills 2", replace the names you gave them.',
     );
-    expect(pageIn(LEGAL_PAGES, "privacy").history[0]).toEqual({
-      version: "0.9",
-      updated: "20 December 2026",
-      effectiveFrom: "2026-12-20",
-    });
+    expect(what).toContain(
+      "We never send your name, your email address, account names or numbers, notes or any words you typed.",
+    );
+    expect(what).toContain(
+      "Lines and categories that Flump recognises as debt or mortgage payments are not sent on their own.",
+    );
+    expect(what).toContain("Answers are general ideas about your budget, not advice.");
+    expect(what).toContain(
+      "Lawful basis: your consent for sending your figures to Anthropic and keeping your answers.",
+    );
+    expect(what).toContain("Anthropic deletes it within 30 days");
+    expect(sectionText("Who we share data with")).toContain(
+      "It does not use them to train its AI models.",
+    );
+    // ask_answers: deleted on opt-out, a financial reset and erasure; ask_usage: 13 months
+    // (retention.ts), kept on a financial reset.
+    const kept = sectionText("How long we keep it");
+    expect(kept).toContain(
+      "AI answers: the latest answer to each question, until you turn AI answers off, delete your financial data or delete your account.",
+    );
+    expect(kept).toContain(
+      "The log of AI questions: 13 months, or until you delete your account if that is sooner. Deleting your financial data does not delete it.",
+    );
+    const rights = sectionText("Your rights");
+    expect(rights).toContain(
+      "The file includes your saved AI answers and the log of AI questions.",
+    );
+    expect(rights).toContain(
+      "Turn off AI answers in Settings and we stop sending your figures and delete your saved answers.",
+    );
+    expect(rights).toContain(
+      "notes you send from the app, the cost part of the log of AI questions and emails about this notice",
+    );
   });
 
   it("says what Flump keeps for Flump Plus, that Stripe holds the card, and Stripe's roles", () => {

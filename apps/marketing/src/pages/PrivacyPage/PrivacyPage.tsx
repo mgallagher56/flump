@@ -100,6 +100,45 @@ export const PrivacyPage: FC = () => (
         changes, and our legitimate interest in keeping accounts secure for the log.
       </p>
 
+      <h3>AI answers (preview)</h3>
+      <p>
+        If you turn on AI answers, you can ask Flump&apos;s questions on the Budget page, such as
+        &quot;How can I improve my budget?&quot;. An AI model writes the answer from your figures.
+      </p>
+      <p>
+        To write it, we send Anthropic, which runs the AI model Claude, the figures that question
+        needs. That is your budget&apos;s totals and some of its categories and lines. Each amount
+        is rounded to the nearest £10. Flump&apos;s own labels, such as &quot;Bills 2&quot;, replace
+        the names you gave them.
+      </p>
+      <p>
+        We never send your name, your email address, account names or numbers, notes or any words
+        you typed. Lines and categories that Flump recognises as debt or mortgage payments are not
+        sent on their own.
+      </p>
+      <p>
+        A second Claude model checks each answer before you see it, and so do Flump&apos;s own
+        checks. Flump shows no answer that fails a check. The AI model does not write amounts: Flump
+        adds them from your own figures.
+      </p>
+      <p>Answers are general ideas about your budget, not advice. What you change is up to you.</p>
+      <p>
+        We keep the latest answer to each question so that you can read it again. It is kept as text
+        with no amounts. We also keep a log of each question you ask: which question, when, how it
+        ended, and its size and cost to us. The log holds no figures and no answer text. It counts
+        how many questions you have left this month.
+      </p>
+      <p>
+        Lawful basis: your consent for sending your figures to Anthropic and keeping your answers.
+        Our contract with you for counting your questions. Our legitimate interest in limiting cost
+        and misuse for the rest of the log.
+      </p>
+      <p>
+        You can turn AI answers off in Settings at any time. Your saved answers are deleted at once.
+        We cannot take back what was already sent, but Anthropic deletes it within 30 days, unless
+        the law or its safety rules make it keep it longer.
+      </p>
+
       <h3>Security records</h3>
       <p>
         A record of sensitive actions on your account, such as creating or removing an AI connection
@@ -271,6 +310,11 @@ export const PrivacyPage: FC = () => (
           made in our phone app. It receives a reference to your Flump account and the store&apos;s
           record of what you bought, never your figures.
         </li>
+        <li>
+          <strong>Anthropic</strong> (Anthropic, PBC, a US company) writes AI answers, if you turn
+          them on. It receives the rounded figures and labels described above, never your name or
+          email address. It does not use them to train its AI models.
+        </li>
       </ul>
       <p>
         <strong>Stripe.</strong> If you buy Flump Plus on the web, Stripe handles the payment. We
@@ -302,8 +346,9 @@ export const PrivacyPage: FC = () => (
 
     <LegalSection id="where" title="Where your data is kept">
       <p>
-        Our servers and database are in the United States, and all five providers above are United
-        States companies. Stripe also handles data in the United States. So your data leaves the UK.
+        Our servers and database are in the United States, and all six providers above are United
+        States companies. Anthropic writes AI answers in the United States. Stripe also handles data
+        in the United States. So your data leaves the UK.
       </p>
       <p>
         UK law asks for a safeguard when that happens. For each provider it is one of two things.
@@ -350,6 +395,18 @@ export const PrivacyPage: FC = () => (
             AI connection log, removed AI connections and the record of sensitive actions:
           </strong>{" "}
           13 months, or until you delete your account if that is sooner.
+        </li>
+        <li>
+          <strong>AI answers:</strong> the latest answer to each question, until you turn AI answers
+          off, delete your financial data or delete your account.
+        </li>
+        <li>
+          <strong>The log of AI questions:</strong> 13 months, or until you delete your account if
+          that is sooner. Deleting your financial data does not delete it.
+        </li>
+        <li>
+          <strong>What we send Anthropic for an AI answer:</strong> Anthropic deletes it within 30
+          days, unless the law or its safety rules make it keep it longer.
         </li>
         <li>
           <strong>Your record of permissions:</strong> until you delete your account.
@@ -407,7 +464,8 @@ export const PrivacyPage: FC = () => (
           then &quot;Download your data&quot;. You get one file with the data in your account. Your
           sign-in details are held by WorkOS and are not in the file, so email us for those. The
           file includes your Flump Plus records. Your card details are held by Stripe, Apple or
-          Google and are not in the file.
+          Google and are not in the file. The file includes your saved AI answers and the log of AI
+          questions.
         </li>
         <li>
           <strong>Correct it.</strong> Change any figure or detail in Flump, or ask us.
@@ -426,14 +484,15 @@ export const PrivacyPage: FC = () => (
         </li>
         <li>
           <strong>Withdraw a permission.</strong> Remove an AI connection in Settings and it stops
-          working at once.
+          working at once. Turn off AI answers in Settings and we stop sending your figures and
+          delete your saved answers.
         </li>
       </ul>
       <p>
         <strong>
           You can object to any use that rests on our legitimate interest. That covers security
-          records, logs, error reports, invite records, notes you send from the app and emails about
-          this notice.
+          records, logs, error reports, invite records, notes you send from the app, the cost part
+          of the log of AI questions and emails about this notice.
         </strong>{" "}
         Tell us why it affects you. We will stop unless we have a strong reason to carry on, such as
         keeping other people&apos;s accounts secure.
@@ -489,6 +548,10 @@ export const PrivacyPage: FC = () => (
         effect.
       </p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.10, 21 December 2026: adds AI answers, what we send Anthropic to write them, and
+          how long we keep answers and the log of AI questions. Adds Anthropic.
+        </li>
         <li>
           Version 0.9, 20 December 2026: adds Flump Plus payments through Stripe and our phone app,
           what we keep about your plan and how long we keep it. Adds Resend and RevenueCat, and the

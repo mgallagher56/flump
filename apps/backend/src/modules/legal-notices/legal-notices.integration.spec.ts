@@ -44,7 +44,7 @@ const user = (name: string) => ["user", "notice", name, run].join("_");
 const A = user("a");
 const B = user("b");
 const C = user("c");
-/** Two weeks before terms 0.3, the newest, applies (3 January 2027). */
+/** Before terms 0.4 and privacy 0.10, the newest, apply (5 January 2027). */
 const NOW = new Date("2026-12-20T10:00:00Z");
 const TERMS = legalPage("terms").history[0];
 const PRIVACY = legalPage("privacy").history[0];
@@ -87,7 +87,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
   /** A claim left open, as a crash between the send and the mark would leave it. */
   const openClaim = (userId: string) =>
     ds.query(
-      `INSERT INTO "legal_notices" ("user_id", "document", "version") VALUES ($1, 'terms', '0.3')`,
+      `INSERT INTO "legal_notices" ("user_id", "document", "version") VALUES ($1, 'terms', '0.4')`,
       [userId],
     );
   const tombstone = (userId: string) =>
@@ -133,7 +133,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
 
   it("counts on a dry run: agreed people, minus those emailed or already on this version", async () => {
     // A agreed to terms 0.1 and was shown privacy 0.7; B the same, twice; C already agreed to
-    // terms 0.3 and was shown privacy 0.9 (the newest of each).
+    // terms 0.4 and was shown privacy 0.10 (the newest of each).
     await agree(A, "0.1", "0.7");
     await agree(B, "0.1", "0.7");
     await agree(B, "0.1", "0.6");
@@ -143,23 +143,23 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
     const terms = await service.run({ document: "terms", dryRun: true });
     expect(terms).toEqual({
       document: "terms",
-      version: "0.3",
-      effectiveFrom: "2027-01-03",
+      version: "0.4",
+      effectiveFrom: "2027-01-05",
       summary:
-        "Adds Flump Plus, the paid plan. The free plan now has limits on invoices and receipts, and the AI connection becomes part of Flump Plus. Removes the line that Flump takes no payment details.",
+        "Adds AI answers, which are general ideas and not advice, and how many questions each plan includes.",
       mailConfigured: true,
       dryRun: true,
-      // A and B (once each); C already agreed to 0.3.
+      // A and B (once each); C already agreed to 0.4.
       pending: 2,
       sent: 0,
       skipped: 0,
       failed: 0,
       remaining: 2,
     });
-    // A and B were shown 0.7 or older; C was shown 0.9.
+    // A and B were shown 0.7 or older; C was shown 0.10.
     expect(await service.run({ document: "privacy", dryRun: true })).toMatchObject({
-      version: "0.9",
-      summary: expect.stringMatching(/^Adds Flump Plus payments through Stripe/),
+      version: "0.10",
+      summary: expect.stringMatching(/^Adds AI answers, what we send Anthropic/),
       pending: 2,
     });
     expect(mailer.sent).toEqual([]);
@@ -175,16 +175,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
     // A sent; B has no address at WorkOS, so is recorded as skipped and leaves the count.
     expect(first).toMatchObject({ pending: 2, sent: 1, skipped: 1, failed: 0, remaining: 0 });
     expect(await noticeRows()).toEqual([
-      [A, "terms", "0.3", "sent"],
-      [B, "terms", "0.3", "no_address"],
+      [A, "terms", "0.4", "sent"],
+      [B, "terms", "0.4", "no_address"],
     ]);
     expect(mailer.sent).toHaveLength(1);
     const [message] = mailer.sent;
     expect(message?.to).toBe("a@example.invalid");
     expect(message?.subject).toBe("Changes to Flump's terms");
-    expect(message?.text).toContain("Version 0.3 applies from 3 January 2027.");
+    expect(message?.text).toContain("Version 0.4 applies from 5 January 2027.");
     expect(message?.text).not.toContain("a@example.invalid");
-    expect(message?.idempotencyKey).toBe(legalNoticeIdempotencyKey("terms", "0.3", A));
+    expect(message?.idempotencyKey).toBe(legalNoticeIdempotencyKey("terms", "0.4", A));
     expect(message?.idempotencyKey).not.toContain(A);
 
     const lookup = vi.spyOn(identity, "getUserContact");
@@ -234,7 +234,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
 
     expect(result).toMatchObject({ sent: 0, skipped: 0, failed: 1, remaining: 2 });
     expect(send).toHaveBeenCalledTimes(1);
-    expect(await noticeRows()).toEqual([[A, "terms", "0.3", "open"]]);
+    expect(await noticeRows()).toEqual([[A, "terms", "0.4", "open"]]);
   });
 
   it("records a refused address as failed, leaves it out of the count, and carries on", async () => {
@@ -252,8 +252,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
     // Pending people are read in user id order: A first (refused), then B.
     expect(result).toMatchObject({ sent: 1, failed: 1, remaining: 0 });
     expect(await noticeRows()).toEqual([
-      [A, "terms", "0.3", "address_rejected"],
-      [B, "terms", "0.3", "sent"],
+      [A, "terms", "0.4", "address_rejected"],
+      [B, "terms", "0.4", "sent"],
     ]);
   });
 
@@ -276,7 +276,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
     });
     // One call to Resend, not one per person; A's claim stays open for the next send.
     expect(send).toHaveBeenCalledTimes(1);
-    expect(await noticeRows()).toEqual([[A, "terms", "0.3", "open"]]);
+    expect(await noticeRows()).toEqual([[A, "terms", "0.4", "open"]]);
 
     mailer.failWith = null;
     expect(await service.run({ document: "terms", dryRun: false })).toMatchObject({
@@ -304,20 +304,20 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
         await eraser.rollbackTransaction();
         await eraser.release();
       }
-      expect(await noticeRows()).toEqual([[A, "terms", "0.3", "open"]]);
+      expect(await noticeRows()).toEqual([[A, "terms", "0.4", "open"]]);
       return realSend(message);
     });
 
     await service.run({ document: "terms", dryRun: false });
 
     expect(erasureCouldLock).toBe(true);
-    expect(await noticeRows()).toEqual([[A, "terms", "0.3", "sent"]]);
+    expect(await noticeRows()).toEqual([[A, "terms", "0.4", "sent"]]);
   });
 
   it("retries an open claim left by a crash with the same Idempotency-Key, sending nothing new", async () => {
     await agree(A, "0.1", "0.7");
     identity.emails.set(A, "a@example.invalid");
-    const key = legalNoticeIdempotencyKey("terms", "0.3", A);
+    const key = legalNoticeIdempotencyKey("terms", "0.4", A);
     // The crash: Resend took the email, then the process died before marking the row sent.
     await openClaim(A);
     await mailer.send({
@@ -337,7 +337,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
     expect(send.mock.calls[0]?.[0].idempotencyKey).toBe(key);
     // The provider saw the key again and sent nothing new.
     expect(mailer.sent).toHaveLength(1);
-    expect(await noticeRows()).toEqual([[A, "terms", "0.3", "sent"]]);
+    expect(await noticeRows()).toEqual([[A, "terms", "0.4", "sent"]]);
   });
 
   it("retries a send that failed after the claim, keeping the claim open until it goes", async () => {
@@ -350,7 +350,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
       failed: 1,
       remaining: 1,
     });
-    expect(await noticeRows()).toEqual([[A, "terms", "0.3", "open"]]);
+    expect(await noticeRows()).toEqual([[A, "terms", "0.4", "open"]]);
 
     mailer.failWith = null;
     expect(await service.run({ document: "terms", dryRun: false })).toMatchObject({
@@ -358,7 +358,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
       remaining: 0,
     });
     expect(mailer.sent.map((m) => m.idempotencyKey)).toEqual([
-      legalNoticeIdempotencyKey("terms", "0.3", A),
+      legalNoticeIdempotencyKey("terms", "0.4", A),
     ]);
   });
 
@@ -460,11 +460,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
     );
     service = new LegalNoticesService(ds, identity, mailer, { now: () => NOW, sleep }, lookup);
     expect(await service.run({ document: "terms", dryRun: true })).toMatchObject({
-      version: "0.3",
+      version: "0.4",
       summary: null,
       pending: 1,
     });
-    expect(lookup).toHaveBeenCalledWith("terms", "0.3");
+    expect(lookup).toHaveBeenCalledWith("terms", "0.4");
     const error = await service.run({ document: "terms", dryRun: false }).then(
       () => null,
       (error_: unknown) => error_,

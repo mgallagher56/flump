@@ -11,11 +11,19 @@ describe("legalChangeSummary", () => {
     expect(legalChangeSummary("privacy", "0.9")).toMatch(
       /^Adds Flump Plus payments through Stripe/,
     );
+    expect(legalChangeSummary("terms", "0.4")).toBe(
+      "Adds AI answers, which are general ideas and not advice, and how many questions each plan includes.",
+    );
+    expect(legalChangeSummary("privacy", "0.10")).toBe(
+      "Adds AI answers, what we send Anthropic to write them, and how long we keep answers and the log of AI questions. Adds Anthropic.",
+    );
   });
 
   it("returns undefined for a version with no summary, an unknown version or another page", () => {
     expect(legalChangeSummary("terms", "0.1")).toBeUndefined();
     expect(legalChangeSummary("privacy", "0.8")).toBeUndefined();
+    // "0.1" is not "0.10": no prefix or numeric match.
+    expect(legalChangeSummary("privacy", "0.1")).toBeUndefined();
     expect(legalChangeSummary("terms", "9.9")).toBeUndefined();
     expect(legalChangeSummary("cookies", "0.4")).toBeUndefined();
     // Not a version: an inherited object key must not count as one.
@@ -26,8 +34,8 @@ describe("legalChangeSummary", () => {
     for (const page of ["terms", "privacy"] as const) {
       const versions = legalPage(page).history.map((v) => v.version);
       const summarised = versions.filter((v) => legalChangeSummary(page, v) !== undefined);
-      // terms 0.2 and 0.3; privacy 0.9 (counted by hand from the table).
-      expect(summarised).toEqual(page === "terms" ? ["0.3", "0.2"] : ["0.9"]);
+      // terms 0.2, 0.3 and 0.4; privacy 0.9 and 0.10 (counted by hand from the table).
+      expect(summarised).toEqual(page === "terms" ? ["0.4", "0.3", "0.2"] : ["0.10", "0.9"]);
     }
   });
 });

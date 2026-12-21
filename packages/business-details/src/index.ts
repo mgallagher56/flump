@@ -59,15 +59,28 @@ export const BUSINESS_DETAILS: BusinessDetails = {
 };
 
 /**
- * The free plan's only limits (owner, 11 December 2026); Flump Plus has none. The backend enforces
- * them (apps/backend/src/billing/plan.service.ts) and the web app and marketing site quote them, all
- * from here.
+ * The free plan's limits on invoices and receipts (owner, 11 December 2026); Flump Plus has none.
+ * Both plans have a monthly allowance of AI answers (`AI_QUESTIONS_PER_MONTH`). The backend
+ * enforces them (apps/backend/src/billing/plan.service.ts) and the web app and marketing site quote
+ * them, all from here.
  */
 export const FREE_PLAN_LIMITS = {
   /** Invoices someone on the free plan can issue each calendar month (UK time). */
   invoicesPerMonth: 3,
   /** Receipts someone on the free plan can attach each UK tax year. */
   receiptsPerTaxYear: 20,
+} as const;
+
+/**
+ * AI answers ("Ask about this page") each calendar month (UK time), by plan. The backend enforces
+ * them (apps/backend/src/billing/plan.service.ts, where everyone gets the Flump Plus allowance while
+ * `plus` is not enforced) and the terms of use quote them, both from here.
+ */
+export const AI_QUESTIONS_PER_MONTH = {
+  /** The free plan. */
+  free: 3,
+  /** Flump Plus. */
+  plus: 30,
 } as const;
 
 /**
@@ -148,6 +161,16 @@ const TERMS_AI_CHANGES_EFFECTIVE_FROM = "2026-12-25";
 const TERMS_PLUS_EFFECTIVE_FROM = "2027-01-03";
 
 /**
+ * When privacy notice 0.10 and terms 0.4 (AI answers) apply: 5 January 2027 for both (owner, 21
+ * December 2026). Terms 0.4 was written on 21 December 2026, so this gives the 14 days' notice the
+ * terms promise. The privacy notice applies on the same day, so the two new versions ask a person
+ * to agree again once, together, not on two separate days. Until then terms 0.3 (from 3 January) or earlier and privacy
+ * 0.9 stay in force, and people may agree to the new pair early. The terms page's version line
+ * states this date too.
+ */
+const AI_ANSWERS_EFFECTIVE_FROM = "2027-01-05";
+
+/**
  * The legal pages (E19). Both apps' footers and the pages themselves read paths, names and version
  * lines from here, and the backend reads the terms and privacy versions people must agree to or be
  * shown (terms acceptance). Change a page's wording and add a version at the top of its `history`
@@ -161,6 +184,13 @@ export const LEGAL_PAGES: ReadonlyArray<LegalPage> = [
     label: "Privacy",
     title: "Privacy notice",
     history: [
+      // 0.10 (AI answers, Anthropic) applies with terms 0.4, not the day it was written: one date
+      // for both, so the pair is one re-agreement (owner, 21 December 2026).
+      {
+        version: "0.10",
+        updated: "21 December 2026",
+        effectiveFrom: AI_ANSWERS_EFFECTIVE_FROM,
+      },
       // 0.9 (Flump Plus payments through Stripe) applies the day it was written, as earlier notice
       // versions did. If it deploys later, the date moves to the deploy day here and on the page.
       {
@@ -190,6 +220,11 @@ export const LEGAL_PAGES: ReadonlyArray<LegalPage> = [
     label: "Terms",
     title: "Terms of use",
     history: [
+      {
+        version: "0.4",
+        updated: "21 December 2026",
+        effectiveFrom: AI_ANSWERS_EFFECTIVE_FROM,
+      },
       {
         version: "0.3",
         updated: "20 December 2026",

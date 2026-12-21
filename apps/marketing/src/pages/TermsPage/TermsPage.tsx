@@ -1,4 +1,9 @@
-import { BUSINESS_DETAILS, FREE_PLAN_LIMITS, formatPrice } from "@flump/business-details";
+import {
+  AI_QUESTIONS_PER_MONTH,
+  BUSINESS_DETAILS,
+  FREE_PLAN_LIMITS,
+  formatPrice,
+} from "@flump/business-details";
 import { PROJECTION_NOTICE } from "@flump/finance-engine/disclaimers";
 import type { FC } from "react";
 import {
@@ -143,6 +148,33 @@ export const TermsPage: FC = () => (
       </ul>
     </LegalSection>
 
+    <LegalSection id="ai-answers" title="AI answers (preview)">
+      <ul>
+        <li>
+          If you turn on AI answers, an AI model writes answers to Flump&apos;s questions from your
+          figures.
+        </li>
+        <li>
+          Answers are general ideas, not advice. They can be wrong or leave things out. What you
+          change is up to you.
+        </li>
+        <li>
+          Flump checks each answer and shows none that fails a check. Amounts in an answer come from
+          your own figures, not from the AI model.
+        </li>
+        <li>
+          The free plan includes {AI_QUESTIONS_PER_MONTH.free} questions a calendar month and Flump
+          Plus includes {AI_QUESTIONS_PER_MONTH.plus}. A question we could not answer does not
+          count.
+        </li>
+        <li>We may pause questions for a while, for example when demand is high.</li>
+        <li>
+          You can turn AI answers off in Settings at any time. The{" "}
+          <LegalLink to="/privacy">privacy notice</LegalLink> says what we send and keep.
+        </li>
+      </ul>
+    </LegalSection>
+
     <LegalSection id="plus" title="Flump Plus">
       <p>
         Flump is free to use. The free plan lets you issue {FREE_PLAN_LIMITS.invoicesPerMonth}{" "}
@@ -150,7 +182,10 @@ export const TermsPage: FC = () => (
         year.
       </p>
       <ul>
-        <li>Flump Plus removes those limits and includes the AI connection.</li>
+        <li>
+          Flump Plus removes those limits, includes the AI connection and gives you{" "}
+          {AI_QUESTIONS_PER_MONTH.plus} AI answers a calendar month.
+        </li>
         <li>
           Prices include VAT if any applies. Monthly is {formatPrice(PRICE.monthly)} a month and
           annual is {formatPrice(PRICE.annual)} a year. Both renew until you cancel.
@@ -312,6 +347,10 @@ export const TermsPage: FC = () => (
         you can delete your account before it applies.
       </p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.4, 21 December 2026, applying from 5 January 2027: adds AI answers, which are
+          general ideas and not advice, and how many questions each plan includes.
+        </li>
         <li>
           Version 0.3, 20 December 2026, applying from 3 January 2027: adds Flump Plus, the paid
           plan. The free plan now has limits on invoices and receipts, and the AI connection becomes
