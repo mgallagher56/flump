@@ -133,6 +133,7 @@ export default defineConfig(({ command }) => ({
       // The calculator pages left the marketing site (E42 PR 2); the redirects still read the
       // shared catalogue's slugs.
       "@repo/ui/tools": path.resolve(__dirname, "../../packages/ui/src/tools/index.ts"),
+      "@repo/ui/analytics": path.resolve(__dirname, "../../packages/ui/src/analytics/umami.ts"),
       "@repo/ui/fonts.css": path.resolve(__dirname, "../../packages/ui/src/fonts/fonts.css"),
       "@repo/ui": path.resolve(__dirname, "../../packages/ui/src/index.tsx"),
     },

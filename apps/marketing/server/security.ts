@@ -28,25 +28,34 @@ interface CspOptions {
    * production mode (server/staticSite.ts). Used when there is no nonce.
    */
   scriptHashes?: ReadonlyArray<string>;
+  /**
+   * The Umami origin (server/umami.ts), when counting visits is on: added to `script-src` (its
+   * `/script.js`) and `connect-src` (its `/api/send`), and nowhere else.
+   */
+  umamiOrigin?: string | null;
 }
 
 /**
  * Production: all scripts are same-origin or carry the nonce (server) or match a build-time hash
  * (static site), and the marketing site makes no cross-origin fetches, so script-src and
  * connect-src are tight. Neither production form allows 'unsafe-inline' scripts. Development keeps
- * the relaxed policy Vite HMR needs (inline and eval scripts, websockets).
+ * the relaxed policy Vite HMR needs (inline and eval scripts, websockets). With counting visits on,
+ * exactly the Umami origin joins script-src and connect-src.
  */
-export function buildCsp({ isProd, nonce, scriptHashes }: CspOptions): string {
+export function buildCsp({ isProd, nonce, scriptHashes, umamiOrigin }: CspOptions): string {
   if (isProd && !nonce && !scriptHashes) {
     throw new Error("A production CSP needs a nonce or the inline script hashes");
   }
   const inlineSources = nonce
     ? [`'nonce-${nonce}'`]
     : (scriptHashes ?? []).map((hash) => `'${hash}'`);
+  const umami = umamiOrigin ? [umamiOrigin] : [];
   const scriptSrc = isProd
-    ? ["script-src 'self'", ...inlineSources].join(" ")
+    ? ["script-src 'self'", ...umami, ...inlineSources].join(" ")
     : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:";
-  const connectSrc = isProd ? "connect-src 'self'" : "connect-src 'self' https: ws:";
+  const connectSrc = isProd
+    ? ["connect-src 'self'", ...umami].join(" ")
+    : "connect-src 'self' https: ws:";
   return [
     "default-src 'self'",
     scriptSrc,

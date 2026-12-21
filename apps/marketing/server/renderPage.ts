@@ -23,6 +23,8 @@ export interface PageDocumentInput {
   pagePreload: string;
   /** ` nonce="..."` on the server in production; "" for the static build, whose CSP lists hashes. */
   nonceAttr: string;
+  /** The Umami script tag when counting visits is on, else "" (server/umami.ts umamiScriptTag). */
+  umamiScript?: string;
 }
 
 /**
@@ -39,6 +41,7 @@ export function pageDocument({
   fontPreload,
   pagePreload,
   nonceAttr,
+  umamiScript = "",
 }: PageDocumentInput): string {
   const { hoisted, rest: appHtml } = splitHoistables(rendered.html);
   // JSON.stringify leaves `<` as is, so `</script>` in the address would close the tag: escape it.
@@ -55,7 +58,7 @@ export function pageDocument({
   return injectThemeNonce(
     template
       .replace(`<!--app-html-->`, appHtml)
-      .replace(`<!--head-meta-->`, fontPreload + helmetMeta + pagePreload),
+      .replace(`<!--head-meta-->`, fontPreload + helmetMeta + pagePreload + umamiScript),
     nonceAttr,
   );
 }

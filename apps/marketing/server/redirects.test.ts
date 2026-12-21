@@ -161,21 +161,19 @@ describe("redirectMiddleware", () => {
 });
 
 describe("server.ts", () => {
-  it("mounts the redirects after the security headers and ops routes, before analytics and SSR", () => {
+  it("mounts the redirects after the security headers and ops routes, before SSR", () => {
     const source = readFileSync(fileURLToPath(new URL("../server.ts", import.meta.url)), "utf8");
     const at = (needle: string) => {
       const index = source.indexOf(needle);
       expect(index, needle).toBeGreaterThan(-1);
       return index;
     };
-    const headers = at("securityHeaders(buildCsp(");
+    const headers = at("buildCsp({ isProd, nonce, umamiOrigin");
     const ops = at("registerOps(app);");
     const redirects = at("app.use(redirectMiddleware());");
-    const analytics = at("app.use(analyticsMiddleware());");
     const ssr = at("app.use(async (req, res) => {");
     expect(headers).toBeLessThan(ops);
     expect(ops).toBeLessThan(redirects);
-    expect(redirects).toBeLessThan(analytics);
-    expect(analytics).toBeLessThan(ssr);
+    expect(redirects).toBeLessThan(ssr);
   });
 });

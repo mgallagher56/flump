@@ -1880,7 +1880,6 @@
     "apps/e2e/tests/marketing-fonts.spec.ts": 1,
     "apps/e2e/tests/marketing-home.spec.ts": 6,
     "apps/e2e/tests/phone-chrome.spec.ts": 1,
-    "apps/marketing/server/analytics.test.ts": 1,
     "apps/marketing/src/components/HomeHero/HomeHero.test.tsx": 1,
     "apps/marketing/src/components/HomeJourney/HomeJourney.test.tsx": 2,
     "apps/marketing/src/components/HomeStopControl/HomeStopControl.test.tsx": 1,

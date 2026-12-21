@@ -19,6 +19,9 @@ const directive = (csp: string, name: string) =>
     ?.split(" ")
     .slice(1) ?? [];
 
+/** A policy without its script-src and connect-src, to compare the rest. */
+const stripScriptAndConnect = (csp: string) => csp.replaceAll(/(script|connect)-src [^;]*/g, "");
+
 describe("buildCsp", () => {
   const prod = buildCsp({ isProd: true, nonce: "abc123" });
 
@@ -54,6 +57,22 @@ describe("buildCsp", () => {
     expect(directive(buildCsp({ isProd: true, scriptHashes: [] }), "script-src")).toEqual([
       "'self'",
     ]);
+  });
+
+  it("with counting visits on, adds exactly the Umami origin to script-src and connect-src", () => {
+    const umami = "https://stats.flump.io";
+    const hashed = buildCsp({ isProd: true, scriptHashes: ["sha256-a"], umamiOrigin: umami });
+    expect(directive(hashed, "script-src")).toEqual(["'self'", umami, "'sha256-a'"]);
+    expect(directive(hashed, "connect-src")).toEqual(["'self'", umami]);
+    const nonced = buildCsp({ isProd: true, nonce: "abc123", umamiOrigin: umami });
+    expect(directive(nonced, "script-src")).toEqual(["'self'", umami, "'nonce-abc123'"]);
+    // Nothing else widens: every other directive is the policy without Umami.
+    expect(stripScriptAndConnect(nonced)).toBe(stripScriptAndConnect(prod));
+    expect(nonced.split(umami)).toHaveLength(3);
+  });
+
+  it("with counting visits off (null), the policy is the one without Umami", () => {
+    expect(buildCsp({ isProd: true, nonce: "abc123", umamiOrigin: null })).toBe(prod);
   });
 
   it("refuses a production policy with neither a nonce nor hashes, so inline scripts never fail silently", () => {
