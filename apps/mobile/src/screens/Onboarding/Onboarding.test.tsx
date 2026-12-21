@@ -72,8 +72,11 @@ const profileSaves = (api: ReturnType<typeof fakeApi>) =>
   writes(api).filter((c) => c.path === "/user-profile");
 
 beforeAll(async () => {
+  // open() settles by advancing Jest's clock, so the warm-up runs on fake timers as the tests do.
+  jest.useFakeTimers();
   await open(backend());
   await screen.unmount();
+  jest.useRealTimers();
 }, 30_000);
 
 describe("Onboarding", () => {

@@ -884,11 +884,16 @@ describe("Budget", () => {
 
     it("adds to a category: POST with web's fields only, Saved", async () => {
       const h = renterHousehold();
-      const post = jest.fn((body: unknown) => ({
-        ...(h.budgetEntries[2] as object),
-        ...(body as object),
-        id: "6f1c2a8e-0000-4000-8000-000000000001",
-      }));
+      // As the server does, each add gets an id of its own (the test adds two).
+      let added = 0;
+      const post = jest.fn((body: unknown) => {
+        added += 1;
+        return {
+          ...(h.budgetEntries[2] as object),
+          ...(body as object),
+          id: `6f1c2a8e-0000-4000-8000-${String(added).padStart(12, "0")}`,
+        };
+      });
       const api = fakeApi(routes(h, { "POST /budget-entries": post }));
       await budget(api);
       await screen.findByLabelText(HERO);
@@ -1489,6 +1494,14 @@ describe("Budget setup wizard (S15)", () => {
 });
 
 describe("the Add an expense quick action (?add=)", () => {
+  // user() and settle() advance Jest's clock, so these tests run on fake timers like the rest.
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it("opens the add sheet on everyday expenses once per request, and says it took it", async () => {
     const onAddHandled = jest.fn();
     await budget(fakeApi(routes(renterHousehold())), NOW, {
@@ -1584,6 +1597,14 @@ async function offlineBudget(api: Api, saved: ReadonlyArray<QueuedEdit> = []) {
 }
 
 describe("budget edits kept on this phone while offline (11 December 2026)", () => {
+  // user() and settle() advance Jest's clock, so these tests run on fake timers like the rest.
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it("an entry's change saves on the phone: nothing sent, the note and toast say so, the figures follow", async () => {
     const h = renterHousehold();
     const rent = h.budgetEntries.find((r) => r.name === "Rent");

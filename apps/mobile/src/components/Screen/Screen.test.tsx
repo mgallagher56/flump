@@ -1821,7 +1821,7 @@ describe("Screen", () => {
       expectBottomEdge("additive", "sheet");
       // The page's title, and the sheet's own; the pane draws none.
       expect(screen.getAllByTestId("page-title")).toHaveLength(2);
-      setScrollingTitle("tools-1", null);
+      await act(async () => setScrollingTitle("tools-1", null));
     });
 
     it("a low field in the pane scrolls above the keyboard", async () => {
@@ -1874,7 +1874,7 @@ describe("Screen", () => {
       const { result } = await renderHook(() => useRouteWideSide("tools-1"));
       await view.rerender(panes(null));
       expect(result.current).toBe(88);
-      setScrollingTitle("tools-1", null);
+      await act(async () => setScrollingTitle("tools-1", null));
     });
   });
 });

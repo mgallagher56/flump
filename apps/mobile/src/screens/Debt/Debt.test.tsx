@@ -364,7 +364,7 @@ describe("Debt", () => {
         .mockImplementation(() => {});
       await debt(fakeApi(routes(ownerHousehold())));
       expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
-      fireEvent(screen.getByTestId("debt-list-section"), "layout", {
+      await fireEvent(screen.getByTestId("debt-list-section"), "layout", {
         nativeEvent: { layout: { x: 0, y: 640, width: 358, height: 300 } },
       });
       const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});

@@ -131,6 +131,12 @@ describe("SettingsSecurity", () => {
     });
     const { ui } = withApi(<SettingsSecurity offline={false} changePassword={LINK} />, api.client);
     await render(ui);
+    // The email read settles first, so the page is checked as it ends up.
+    await waitFor(() =>
+      expect(screen.getByTestId("settings-email")).toHaveTextContent(
+        "Your email cannot be shown here right now.",
+      ),
+    );
     expect(screen.getByRole("link", { name: "Change password" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Connect AI" })).toBeNull();
     expect(screen.queryByTestId("settings-row-connect-ai")).toBeNull();
@@ -216,6 +222,12 @@ describe("SettingsSecurity", () => {
       );
       await render(ui);
       await waitFor(() => expect(api.calls.some((c) => c.path === "/features")).toBe(true));
+      // The email read settles too, so the page is checked as it ends up.
+      await waitFor(() =>
+        expect(screen.getByTestId("settings-email")).toHaveTextContent(
+          "Your email cannot be shown here right now.",
+        ),
+      );
       await act(async () => {});
       expect(screen.queryByTestId("settings-plan")).toBeNull();
       expect(api.calls.some((c) => c.path === "/me/entitlements")).toBe(false);

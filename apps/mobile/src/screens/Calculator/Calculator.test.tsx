@@ -386,7 +386,7 @@ describe("Calculator", () => {
           screen.getByTestId("calculator-outcome"),
         ]);
       } finally {
-        setScrollingTitle(routeKey, null);
+        await act(async () => setScrollingTitle(routeKey, null));
       }
     });
 

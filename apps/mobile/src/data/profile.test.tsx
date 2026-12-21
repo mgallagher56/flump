@@ -224,6 +224,8 @@ describe("useSaveProfile", () => {
       netWorthCountsProperty: false,
       updatedAt: UPDATED_AT,
     });
+    // And the screen reading the profile shows the value read again.
+    await waitFor(() => expect(screen.getByTestId("counts")).toHaveTextContent("false"));
     expect(api.calls.filter((c) => c.method === "PATCH")).toHaveLength(1);
   });
 
