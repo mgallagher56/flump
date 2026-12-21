@@ -58,7 +58,9 @@ describe("LastActiveInterceptor", () => {
     expect(await interceptor.touch("user_a")).toBe(false);
     expect(await interceptor.touch("user_a", Date.now() + 5 * 60 * 1000 + 1)).toBe(true);
     expect(query).toHaveBeenCalledTimes(2);
-    expect(warn.mock.calls.map((call) => call[0])).toEqual(["last_active_write_failed: Error"]);
+    expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
+      "last_active_write_failed: Error",
+    ]);
   });
 
   it("waits the full five minutes after a failed write before trying again", async () => {
@@ -67,7 +69,9 @@ describe("LastActiveInterceptor", () => {
     const FIVE_MIN = 5 * 60 * 1000; // 300,000 ms
     const warn = watchWarnings();
     expect(await interceptor.touch("user_a", 0)).toBe(false);
-    expect(warn.mock.calls.map((call) => call[0])).toEqual(["last_active_write_failed: Error"]);
+    expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
+      "last_active_write_failed: Error",
+    ]);
     // Failed at t=0: no retry at 299,999 ms, a retry at 300,000 ms.
     expect(await interceptor.touch("user_a", FIVE_MIN - 1)).toBe(false);
     expect(await interceptor.touch("user_a", FIVE_MIN)).toBe(true);

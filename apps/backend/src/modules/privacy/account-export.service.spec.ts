@@ -280,7 +280,7 @@ describe("AccountExportService receipts in object storage", () => {
     expect(other.first).toMatchObject({ receiptData: null });
     // Each is logged once, with no key or record id in the line.
     const line = "export: a receipt object was missing or unreadable; exported as null";
-    expect(warn.mock.calls.map((call) => call[0])).toEqual([line, line]);
+    expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([line, line]);
     warn.mockRestore();
   });
 

@@ -590,7 +590,7 @@ describe("AskService.ask", () => {
         reason: "error",
       });
       // Logged by the error's name only.
-      expect(warn.mock.calls.map((call) => call[0])).toEqual([
+      expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
         "ask budget-improve not settled Error",
       ]);
     } finally {
@@ -612,7 +612,7 @@ describe("AskService.ask", () => {
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     try {
       expect(await ask()).toMatchObject({ status: "fallback", reason: "error" });
-      expect(warn.mock.calls.map((call) => call[0])).toEqual([
+      expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
         "ask budget-improve not settled Error",
         "ask budget-improve left pending Error",
       ]);

@@ -333,7 +333,7 @@ describe("McpService dev token wiring", () => {
       vi.stubEnv("MCP_OPEN_ACCESS", undefined);
       vi.stubEnv("MCP_AUDIT_HMAC_KEY", undefined);
       build("workos");
-      expect(warn.mock.calls.map((call) => call[0])).toEqual([
+      expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
         "MCP is open to every user because MCP_OPEN_ACCESS is not set; set it explicitly (true or false).",
         "MCP_AUDIT_HMAC_KEY is not set: MCP audit rows will have no argument fingerprint.",
       ]);
@@ -465,7 +465,7 @@ describe("McpService dev token wiring", () => {
         await expect(options.oauth?.verifyAccessToken("a.b.c")).rejects.toThrow(
           "This sign-in has expired or is not valid. Connect again.",
         );
-        expect(warn.mock.calls.map((call) => call[0])).toEqual([
+        expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
           "mcp oauth token refused: ERR_JWS_INVALID",
         ]);
       } finally {
@@ -480,7 +480,7 @@ describe("McpService dev token wiring", () => {
       const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
       try {
         withEnv({ ...OAUTH_ENV, MCP_OAUTH_ISSUER: undefined }, () => buildWithConnections());
-        expect(warn.mock.calls.map((call) => call[0])).toEqual([
+        expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
           "MCP_OAUTH_ENABLED is true but OAuth stays off: MCP_OAUTH_ISSUER must be the AuthKit domain as an https URL.",
         ]);
       } finally {
