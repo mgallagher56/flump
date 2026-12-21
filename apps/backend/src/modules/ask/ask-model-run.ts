@@ -85,11 +85,17 @@ interface AskModelStopped {
 }
 
 /**
- * A repair try's answer gets at least this long, after the full ASK_REVIEW_TIMEOUT_MS is set aside
- * for its review; with less of the budget left the question falls back without one. An answer
- * usually takes four to eight seconds (the eval's latency column).
+ * A repair try's answer gets at least this long, after ASK_REPAIR_MIN_REVIEW_MS is set aside for
+ * its review; with less of the budget left the question falls back without one. A whole answer
+ * and review take up to about ten seconds (the eval's latency column).
  */
-export const ASK_REPAIR_MIN_ANSWER_MS = 10_000;
+export const ASK_REPAIR_MIN_ANSWER_MS = 8000;
+/**
+ * A repair try's review gets at least this long: what is set aside for it when the repair's
+ * answer is timed. A review alone takes one to two seconds (the eval's latency column), so a
+ * repair runs when the first try took 18 seconds or less.
+ */
+export const ASK_REPAIR_MIN_REVIEW_MS = 4000;
 
 /** One try's end: shown, broke a rule a repair may fix, or ended some other way. */
 type AskTry =
@@ -148,13 +154,17 @@ export async function askModelAndReview(
   if (first.kind === "ended") {
     return { ...first.ended, repair: null };
   }
-  if (deadline - clock() - ASK_REVIEW_TIMEOUT_MS < ASK_REPAIR_MIN_ANSWER_MS) {
+  if (deadline - clock() - ASK_REPAIR_MIN_REVIEW_MS < ASK_REPAIR_MIN_ANSWER_MS) {
     return { ...checkFailed(first.rule), repair: { kind: "skipped" } };
   }
   const repair: AskRepair = { kind: "tried", firstReason: first.rule };
   const second = await tryOnce(model, pack, forModel, calls, clock, deadline, first.rule);
   if (second.kind === "shown") {
     return { outcome: "shown", answer: second.answer, repair };
+  }
+  if (second.kind === "ended" && second.ended.outcome !== "check_failed") {
+    // Busy, refused or cut off: the repair's own outcome and display code, as a first call's.
+    return { ...second.ended, repair };
   }
   // Shown as the first try ended (check_failed), logged by the repair's own reason.
   return {
@@ -174,10 +184,11 @@ async function tryOnce(
   repair: AskRepairRule | null,
 ): Promise<AskTry> {
   let calling: AskModelId = ASK_ANSWER_MODEL;
+  const reviewReserveMs = repair === null ? ASK_REVIEW_TIMEOUT_MS : ASK_REPAIR_MIN_REVIEW_MS;
   try {
     const written = await model.answer(forModel, {
-      // The review's full timeout stays free after the answer's.
-      timeoutMs: Math.min(ASK_ANSWER_TIMEOUT_MS, deadline - clock() - ASK_REVIEW_TIMEOUT_MS),
+      // The review's time stays free after the answer's: its full timeout, or on a repair the least it needs.
+      timeoutMs: Math.min(ASK_ANSWER_TIMEOUT_MS, deadline - clock() - reviewReserveMs),
       repair,
     });
     calls.push(billed(written));

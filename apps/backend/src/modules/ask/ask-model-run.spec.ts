@@ -9,7 +9,12 @@ import {
   ASK_WORST_CALL_USAGE,
 } from "./ask-cost";
 import type { AskModelId, AskTokenUsage } from "./ask-cost";
-import { ASK_REPAIR_MIN_ANSWER_MS, askModelAndReview, askUsageReason } from "./ask-model-run";
+import {
+  ASK_REPAIR_MIN_ANSWER_MS,
+  ASK_REPAIR_MIN_REVIEW_MS,
+  askModelAndReview,
+  askUsageReason,
+} from "./ask-model-run";
 import type { AskBilled, AskModelEnded } from "./ask-model-run";
 import { AskModelBusyError } from "./ask-model.client";
 import type { AskAnswerOptions, AskModelCall, AskModelClient } from "./ask-model.client";
@@ -221,13 +226,38 @@ describe("askModelAndReview: one repair try", () => {
     expect(f.model.review).toHaveBeenCalledTimes(2);
   });
 
-  it("shows the first try's fallback when the repair call itself fails", async () => {
+  it("ends as a busy model when the repair call is busy, as a first call would", async () => {
     const f = fake({ answers: [answer({ text: "hello" }), new AskModelBusyError()] });
     const { ended, reason, cost } = await run(f);
-    expect(ended).toMatchObject({ outcome: "check_failed", show: "check_failed" });
+    expect(ended).toEqual({
+      outcome: "fallback",
+      reason: "busy",
+      show: "busy",
+      repair: { kind: "tried", firstReason: "shape" },
+    });
     expect(reason).toBe("repair:busy");
     // Busy is refused before the model runs: only the first answer is billed.
     expect(cost).toBe(11_000);
+  });
+
+  it("ends as a refusal when the repair is refused", async () => {
+    const refused: AskModelCall = { kind: "refused", model: ASK_ANSWER_MODEL, usage: ANSWER_USAGE };
+    const f = fake({ answers: [answer({ text: "hello" }), refused] });
+    const { ended, reason } = await run(f);
+    expect(ended).toEqual({
+      outcome: "refused",
+      reason: "refusal",
+      show: "refused",
+      repair: { kind: "tried", firstReason: "shape" },
+    });
+    expect(reason).toBe("repair:refusal");
+  });
+
+  it("ends as a cut-off when the repair is cut off", async () => {
+    const cut: AskModelCall = { kind: "max_tokens", model: ASK_ANSWER_MODEL, usage: ANSWER_USAGE };
+    const f = fake({ answers: [answer({ text: "hello" }), cut] });
+    const { ended } = await run(f);
+    expect(ended).toMatchObject({ outcome: "fallback", reason: "max_tokens", show: "error" });
   });
 
   it.each<[string, Step, string, number]>([
@@ -292,29 +322,39 @@ describe("askModelAndReview: one repair try", () => {
 describe("askModelAndReview: the time budget", () => {
   const digits = { blocks: [para({ text: "You take home 2130 a month." })] };
 
-  it("repairs with exactly enough time left, giving the repair what is left less the review's time", async () => {
-    // Budget 30,000. The first answer takes 10,000: 20,000 left, less the review's 10,000 is
-    // 10,000 for the repair's answer, the least it may have (ASK_REPAIR_MIN_ANSWER_MS).
-    expect(ASK_REPAIR_MIN_ANSWER_MS).toBe(10_000);
-    const f = fake({ answers: [answer(digits), answer(GOOD)], answerTakesMs: [10_000, 4000] });
+  it("repairs with exactly enough time left, giving the repair what is left less the review's minimum", async () => {
+    // Budget 30,000. The first answer takes 18,000: 12,000 left, less the review's minimum of
+    // 4,000 is 8,000 for the repair's answer, the least it may have (ASK_REPAIR_MIN_ANSWER_MS).
+    expect(ASK_REPAIR_MIN_ANSWER_MS).toBe(8000);
+    expect(ASK_REPAIR_MIN_REVIEW_MS).toBe(4000);
+    const f = fake({ answers: [answer(digits), answer(GOOD)], answerTakesMs: [18_000, 8000] });
     const { ended } = await run(f);
     expect(ended).toMatchObject({ outcome: "shown", repair: { kind: "tried" } });
-    expect(f.model.answer.mock.calls.map((c) => c[1].timeoutMs)).toEqual([20_000, 10_000]);
-    // 30,000 - 10,000 - 4,000 = 16,000 left: the review gets its own 10,000.
+    expect(f.model.answer.mock.calls.map((c) => c[1].timeoutMs)).toEqual([20_000, 8000]);
+    // 30,000 - 18,000 - 8,000 = 4,000 left: the review gets that.
+    expect(f.model.review.mock.calls[0]?.[2]).toEqual({ timeoutMs: 4000 });
+  });
+
+  it("gives the repair's answer up to its own timeout, and its review up to its own, when time is plentiful", async () => {
+    // First answer 1,000: 29,000 left. Answer min(20,000, 29,000 - 4,000) = 20,000.
+    const f = fake({ answers: [answer(digits), answer(GOOD)], answerTakesMs: [1000, 1000] });
+    await run(f);
+    expect(f.model.answer.mock.calls.map((c) => c[1].timeoutMs)).toEqual([20_000, 20_000]);
+    // 30,000 - 2,000 = 28,000 left: the review gets its own 10,000.
     expect(f.model.review.mock.calls[0]?.[2]).toEqual({ timeoutMs: 10_000 });
   });
 
   it("cuts the repair's review to what is left when the repair's answer came back late", async () => {
-    // First answer 10,000, then a repair given 10,000 that returns 5 ms past it: 30,000 -
-    // 10,000 - 10,005 = 9,995 left for the review.
-    const f = fake({ answers: [answer(digits), answer(GOOD)], answerTakesMs: [10_000, 10_005] });
+    // First answer 18,000, then a repair given 8,000 that returns 5 ms past it: 30,000 -
+    // 18,000 - 8,005 = 3,995 left for the review.
+    const f = fake({ answers: [answer(digits), answer(GOOD)], answerTakesMs: [18_000, 8005] });
     await run(f);
-    expect(f.model.review.mock.calls[0]?.[2]).toEqual({ timeoutMs: 9995 });
+    expect(f.model.review.mock.calls[0]?.[2]).toEqual({ timeoutMs: 3995 });
   });
 
   it("skips the repair and falls back when a millisecond less is left", async () => {
-    // 30,000 - 10,001 = 19,999 left, less 10,000 for the review: 9,999, under 10,000.
-    const f = fake({ answers: [answer(digits), answer(GOOD)], answerTakesMs: [10_001] });
+    // 30,000 - 18,001 = 11,999 left, less 4,000 for the review: 7,999, under 8,000.
+    const f = fake({ answers: [answer(digits), answer(GOOD)], answerTakesMs: [18_001] });
     const { ended, reason } = await run(f);
     expect(ended).toEqual({
       outcome: "check_failed",
@@ -327,11 +367,11 @@ describe("askModelAndReview: the time budget", () => {
   });
 
   it("counts the first review's time too", async () => {
-    // Answer 6,000 and a vetoing review 4,001: 10,001 used, so no repair.
+    // Answer 14,000 and a vetoing review 4,001: 18,001 used, so no repair.
     const f = fake({
       answers: [answer(GOOD), answer(GOOD)],
       reviews: [verdict("veto", "advice")],
-      answerTakesMs: [6000],
+      answerTakesMs: [14_000],
       reviewTakesMs: [4001],
     });
     expect((await run(f)).reason).toBe("no_repair:veto_advice");
@@ -356,7 +396,8 @@ describe("askModelAndReview: the time budget", () => {
     };
     const ended = await askModelAndReview(model, PACK, FOR_MODEL, [], () => t);
     expect(ended).toMatchObject({ outcome: "check_failed", repair: { kind: "tried" } });
-    // First answer and review may end by 20,000 and 10,000; the repair's by 20,000 and 30,000.
+    // First answer and review may end by 20,000 and 10,000; the repair's answer is given 20,000
+    // (30,000 less the review's 4,000 minimum is 26,000) and its review what is left, to 30,000.
     expect(ends).toEqual([20_000, 10_000, 20_000, 30_000]);
   });
 });
