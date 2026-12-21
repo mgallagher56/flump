@@ -1,5 +1,5 @@
 # E12 S15: the app's own setup. A person who has not finished setting up opens it from the
-# not-set-up screen, picks a salary and where they pay tax, skips housing and savings, sees the
+# not-set-up screen, goes through the tour, picks a salary and where they pay tax, skips housing and savings, sees the
 # review and finishes: Home, and setup is not offered again. Jest covers each answer's save, the
 # partial save, Save and exit and the offline states (Onboarding.test.tsx).
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
@@ -16,6 +16,69 @@ appId: app.flump.mobile
       AFTER: "Finish setting up Flump"
 - tapOn:
     id: "not-set-up-open"
+# The tour comes first, once: welcome, the five areas, then the section switches, left off.
+- extendedWaitUntil:
+    visible:
+      id: "intro-tour"
+    timeout: 30000
+- assertVisible: "Step 1 of 7"
+- scrollUntilVisible:
+    element:
+      id: "intro-tour-next"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "intro-tour-next"
+- assertVisible: "Step 2 of 7"
+- scrollUntilVisible:
+    element:
+      id: "intro-tour-next"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "intro-tour-next"
+- assertVisible: "Step 3 of 7"
+- scrollUntilVisible:
+    element:
+      id: "intro-tour-next"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "intro-tour-next"
+- assertVisible: "Step 4 of 7"
+- scrollUntilVisible:
+    element:
+      id: "intro-tour-next"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "intro-tour-next"
+- assertVisible: "Step 5 of 7"
+- scrollUntilVisible:
+    element:
+      id: "intro-tour-next"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "intro-tour-next"
+- assertVisible: "Step 6 of 7"
+- scrollUntilVisible:
+    element:
+      id: "intro-tour-next"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "intro-tour-next"
+- assertVisible: "Step 7 of 7"
+- assertVisible: "Switch on what you need"
+- takeScreenshot: onboarding-tour-switches-${THEME}
+- scrollUntilVisible:
+    element:
+      id: "intro-tour-next"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "intro-tour-next"
 - extendedWaitUntil:
     visible:
       id: "onboarding"

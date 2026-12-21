@@ -1,5 +1,5 @@
 # E12 S23: Work log and invoicing for the `self-employed` household (invoicing settings saved with
-# a £60 default rate, no work log and no invoices yet), opened from More. "Log billable work" adds
+# a £60 default rate, its section switched on, no work log and no invoices yet), opened from More. "Log billable work" adds
 # a one-hour entry at the saved rate (£60); the entry is selected and a draft invoice made for it
 # (INV-0001); the draft is issued, marked as paid (through the paid-date sheet, which starts on
 # today in London and names the tax year it counts in) and added to Self Assessment. Then the
@@ -27,6 +27,11 @@ appId: app.flump.mobile
     timeout: 15000
 - tapOn:
     id: "more-row-invoicing"
+# The first visit opens on the section's intro.
+- runFlow:
+    file: ../subflows/close-section-intro.yaml
+    env:
+      SECTION: "invoicing"
 - extendedWaitUntil:
     visible:
       id: "invoicing-strip"

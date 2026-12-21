@@ -24,13 +24,20 @@ appId: app.flump.mobile
     id: "more-row-connectAi"
 - extendedWaitUntil:
     visible:
-      id: "ai-connection-facts"
+      id: "ai-data-set-budget"
     timeout: 15000
-- assertVisible: "Flump calculates the figures it sends to the assistant."
+# The connection's facts sit below What AI can use and Connected apps (20 December 2026).
+- scrollUntilVisible:
+    element: "Flump calculates the figures it sends to the assistant."
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: "ai-connection-facts"
 # Nothing is shared with AI yet: Create token waits until a set is turned on and saved.
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: "token-needs-data"
+    direction: DOWN
     timeout: 15000
 - scrollUntilVisible:
     element:

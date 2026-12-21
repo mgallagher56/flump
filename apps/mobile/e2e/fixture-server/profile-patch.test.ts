@@ -107,7 +107,12 @@ describe("PATCH /v1/user-profile", () => {
     server.setScenario({ profile: "not-set-up" });
     const api = await signedIn();
     expect((await profileOf(api)).onboardingCompleted).toBe(false);
-    await api("/v1/user-profile", { method: "PATCH", body: { monthlyTakeHome: 2900 } });
+    // The save's own answer says so too: the app keeps it as the profile it has.
+    const early = await api("/v1/user-profile", {
+      method: "PATCH",
+      body: { monthlyTakeHome: 2900 },
+    });
+    expect(parseBody(UpdateProfileResponse, await early.json()).onboardingCompleted).toBe(false);
     expect((await profileOf(api)).onboardingCompleted).toBe(false);
     await api("/v1/user-profile", { method: "PATCH", body: { onboardingCompleted: true } });
     expect((await profileOf(api)).onboardingCompleted).toBe(true);
