@@ -11,6 +11,7 @@ const backendFetch =
   vi.fn<
     (
       endpoint: string,
+      opts?: { timeoutMs?: number },
     ) => Promise<
       | HouseholdResponse
       | HouseholdViewResponse
@@ -19,7 +20,7 @@ const backendFetch =
     >
   >();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (endpoint: string) => backendFetch(endpoint),
+  backendFetch: (endpoint: string, opts?: { timeoutMs?: number }) => backendFetch(endpoint, opts),
 }));
 
 import { BackendError } from "~/services/backend-error";
@@ -194,6 +195,14 @@ describe("loadHouseholdHigherIncome", () => {
       ]);
     },
   );
+
+  it("gives each read a 2 second limit, so a slow backend cannot hold the public page", async () => {
+    backendFetch
+      .mockResolvedValueOnce(MEMBER)
+      .mockResolvedValueOnce({ higherIncome: "you", taxYear: "2026/27" });
+    await loadHouseholdHigherIncome("token");
+    expect(backendFetch.mock.calls.map((c) => c[1]?.timeoutMs)).toEqual([2000, 2000]);
+  });
 
   it("returns null when GET /household/child-benefit-charge fails", async () => {
     backendFetch

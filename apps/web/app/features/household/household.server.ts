@@ -215,6 +215,12 @@ export async function loadHouseholdRetirement(
 }
 
 /**
+ * Each of the two reads behind the pay rise page's household line may take this long. The line is
+ * extra on a public page, so a slow backend drops it (fail closed) rather than holding the page.
+ */
+const HIGHER_INCOME_TIMEOUT_MS = 2000;
+
+/**
  * Whose saved income is higher in the person's household, for the Child Benefit charge in the pay
  * rise calculator (E34 C6): `you`, `other` or `equal`, never an amount. Null when the household
  * switch is off (404), the user is not in a household, either read fails (fail closed), or the
@@ -226,7 +232,12 @@ export async function loadHouseholdHigherIncome(
 ): Promise<HouseholdChildBenefitChargeResponse["higherIncome"]> {
   let state: HouseholdResponse;
   try {
-    state = await backendFetch("/household", { accessToken, signal, schema: HouseholdResponse });
+    state = await backendFetch("/household", {
+      accessToken,
+      signal,
+      timeoutMs: HIGHER_INCOME_TIMEOUT_MS,
+      schema: HouseholdResponse,
+    });
   } catch {
     return null;
   }
@@ -236,6 +247,7 @@ export async function loadHouseholdHigherIncome(
   return backendFetch("/household/child-benefit-charge", {
     accessToken,
     signal,
+    timeoutMs: HIGHER_INCOME_TIMEOUT_MS,
     schema: HouseholdChildBenefitChargeResponse,
   }).then(
     (result) => result.higherIncome,
