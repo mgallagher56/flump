@@ -143,6 +143,23 @@ const records = (taxYear: string, income: number, costs: number): Array<TaxRecor
   return [rec("self_employed_income", income, "income"), rec("office_costs", costs, "expense")];
 };
 const profit = (taxYear: string, p: number) => records(taxYear, p + 2000, 2000);
+const paye = (
+  taxYear: string,
+  category: string,
+  amount: number,
+  type: TaxRecordFields["type"],
+) => ({
+  id: `c4-${++n}`,
+  type,
+  source: "paye" as const,
+  category,
+  name: category,
+  amount,
+  frequency: "annual" as const,
+  date: `${taxYear.slice(0, 4)}-04-06`,
+  endDate: `${Number(taxYear.slice(0, 4)) + 1}-04-05`,
+  notes: null,
+});
 
 describe("Self Assessment estimate applies the Class 4 annual maximum (2025/26)", () => {
   const Y = "2025/26";
@@ -233,24 +250,6 @@ describe("Self Assessment estimate applies the Class 4 annual maximum (2025/26)"
     const r = calculateUKTax(Y, profit(Y, 40_000), 60_000, 100, { region: "SCOTLAND" });
     expect(r.class1AssumedAtMainRate).toBe(3016);
     expect(r.seClass4NIDue).toBe(548.6);
-  });
-
-  const paye = (
-    taxYear: string,
-    category: string,
-    amount: number,
-    type: TaxRecordFields["type"],
-  ) => ({
-    id: `c4-${++n}`,
-    type,
-    source: "paye" as const,
-    category,
-    name: category,
-    amount,
-    frequency: "annual" as const,
-    date: `${taxYear.slice(0, 4)}-04-06`,
-    endDate: `${Number(taxYear.slice(0, 4)) + 1}-04-05`,
-    notes: null,
   });
 
   it("a net-pay pension lowers the pay Income Tax is on, not Class 1: 35,000 salary, 1,750 pension", () => {
