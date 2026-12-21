@@ -1,6 +1,7 @@
 import { ASK_QUESTION_IDS as ENGINE_QUESTION_IDS } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import { routes, UNCONDITIONAL_UPDATE_ROUTES } from "../manifest.js";
+import { ACCOUNT_EXPORT_SCHEMA_VERSION, AccountExportDocument } from "./account-export.js";
 import {
   ASK_QUESTION_IDS,
   AskConsentRequest,
@@ -10,7 +11,6 @@ import {
   AskStatusResponse,
 } from "./ask.js";
 import { FEATURE_KEYS } from "./features.js";
-import { ACCOUNT_EXPORT_SCHEMA_VERSION, AccountExportDocument } from "./profile.js";
 
 describe("ask request", () => {
   it("lists the same questions as finance-engine, in the same order", () => {

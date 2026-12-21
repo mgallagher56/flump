@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { ERROR_CODES } from "../errors.js";
 import { routes, UNCONDITIONAL_UPDATE_ROUTES } from "../manifest.js";
+import { ACCOUNT_EXPORT_SECTIONS, AccountExportDocument } from "./account-export.js";
 import {
   AI_DATA_SET_AREA,
   AI_DATA_SET_DESCRIPTION,
@@ -15,7 +16,6 @@ import {
 } from "./ai-data-access.js";
 import { CHANGE_KINDS } from "./imports.js";
 import { ContextPackResponse } from "./mcp-tokens.js";
-import { ACCOUNT_EXPORT_SECTIONS, AccountExportDocument } from "./profile.js";
 
 describe("AI data sets", () => {
   it("names every set once, in the settings order", () => {

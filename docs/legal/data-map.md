@@ -137,7 +137,7 @@ test checks the catalogue's `user_id` tables against the registry.
 ### Export document (`GET /user-profile/export`)
 
 One JSON document, streamed as `flump-export-YYYY-MM-DD.json` with `Cache-Control: no-store`. Its
-shape is `AccountExportDocument` in `packages/api-contract/src/domains/profile.ts`
+shape is `AccountExportDocument` in `packages/api-contract/src/domains/account-export.ts`
 (`schemaVersion` 1):
 
 | Key                                              | Content                                                                                                     |

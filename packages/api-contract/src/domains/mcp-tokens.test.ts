@@ -1,12 +1,12 @@
 import { SUPPORTED_UK_TAX_YEARS } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
+import { ACCOUNT_EXPORT_SECTIONS, AccountExportDocument } from "./account-export.js";
 import {
   McpConnectionDto,
   McpTaxYear,
   OAuthProtectedResourceResponse,
   UpdateMcpConnectionRequest,
 } from "./mcp-tokens.js";
-import { ACCOUNT_EXPORT_SECTIONS, AccountExportDocument } from "./profile.js";
 
 describe("McpTaxYear", () => {
   it("lists exactly the engine's supported tax years, in order", () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { ACCOUNT_EXPORT_SCHEMA_VERSION, AccountExportDocument } from "./account-export.js";
 import {
   CreateFeedbackRequest,
   FEEDBACK_MESSAGE_MAX,
@@ -7,7 +8,6 @@ import {
   TrelloCardUrl,
   UpdateFeedbackReportRequest,
 } from "./feedback.js";
-import { ACCOUNT_EXPORT_SCHEMA_VERSION, AccountExportDocument } from "./profile.js";
 
 const valid = {
   kind: "bug",
