@@ -1,3 +1,4 @@
+import { MIN_FPS } from "@repo/ui";
 import type { OrbTone } from "../../components/GlassOrb/GlassOrb";
 import type { SceneVerdict } from "../../components/SceneStage/SceneStage";
 import { clamp01, colourMixAt, piecewise, smooth } from "./journeyRoute";
@@ -135,9 +136,26 @@ export function bubbleRise(
 /** What a frame does with the frame rate check's verdict. */
 export type FrameAction = "none" | "downgrade" | "report";
 
-/** A downgrade drops the pixel ratio in place; any other verdict goes to the stage. */
-export const frameAction = (verdict: SceneVerdict | null): FrameAction =>
-  verdict === null ? "none" : verdict.kind === "downgrade" ? "downgrade" : "report";
+/** The scene's sharpest pixel ratio. A downgrade draws at 1. */
+export const MAX_PIXEL_RATIO = 1.5;
+/**
+ * The frame rate no downgrade can rescue: it draws at most `MAX_PIXEL_RATIO` squared fewer pixels,
+ * so a scene under this would still be under `MIN_FPS` after it.
+ */
+export const HOPELESS_FPS = MIN_FPS / MAX_PIXEL_RATIO ** 2;
+
+/**
+ * A downgrade drops the pixel ratio in place; any other verdict goes to the stage. So does one a
+ * downgrade cannot help: at two seconds a frame, measuring again held the page for ten more (MK11:
+ * the still within the first seconds). Pass `hopelessFps` only where building the shaders is over
+ * before the first frame counted, or that one stall would read as a slow device.
+ */
+export const frameAction = (verdict: SceneVerdict | null, hopelessFps = 0): FrameAction => {
+  if (verdict === null) {
+    return "none";
+  }
+  return verdict.kind === "downgrade" && verdict.fps >= hopelessFps ? "downgrade" : "report";
+};
 
 /** The loop runs only on screen, with ambient motion on, in a visible tab. */
 export const shouldLoop = (state: {
