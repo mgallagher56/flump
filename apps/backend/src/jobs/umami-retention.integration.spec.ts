@@ -180,6 +180,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(await ids("session", "session_id")).toEqual([uuid(3), uuid(4)]);
     });
 
+    it("keeps an old visitor record while a recent row of an optional table points at it", async () => {
+      // Session 1 is old with only old rows, but give it a recent revenue row.
+      await db.query(`INSERT INTO revenue VALUES ($1, $2, $3)`, [uuid(43), uuid(1), RECENT]);
+      const report = await runUmamiRetention(db, NOW);
+      expect(report.rows.umami_session).toBe(0);
+      expect(await ids("session", "session_id")).toEqual([uuid(1), uuid(2), uuid(3), uuid(4)]);
+    });
+
     it("a dry run counts the rows due and deletes nothing", async () => {
       const report = await runUmamiRetention(db, NOW, { dryRun: true });
       expect(report.dryRun).toBe(true);

@@ -49,12 +49,15 @@ It is **off until the owner sets `UMAMI_DATABASE_URL` on the backend**. That mus
 
 ### Turn it on
 
-1. **Owner**: on the backend service, add `UMAMI_DATABASE_URL` as a reference to the Umami Postgres's private URL: `${{Postgres-kIJQ.DATABASE_URL}}` (the `*.railway.internal` one, never `DATABASE_PUBLIC_URL`). Use `--skip-deploys` if you want it to start with the next deploy instead.
+1. **Owner**: on the backend service, add `UMAMI_DATABASE_URL` as a reference to the Umami Postgres's private URL: `${{Postgres-kIJQ.DATABASE_URL}}` (the `*.railway.internal` one, never `DATABASE_PUBLIC_URL`). The backend reads it when it starts, so it takes effect on the next deploy.
 2. **Owner**: set `UMAMI_DB_SSL` to match the backend's own `DB_SSL` (Railway's Postgres has a self-signed certificate, so `no-verify` if that is what `DB_SSL` uses). Unset means TLS with a verified certificate, which a self-signed certificate fails.
-3. **Owner, optional, after step 2 with `--skip-deploys` and before the deploy**: see what the first run will delete, without deleting. The database is reachable only on Railway's private network, so run it inside the backend: `railway ssh -s backend`, then `bun dist/jobs/umami-retention-purge.js --dry-run` (in a checkout, `bun run --cwd apps/backend retention:umami -- --dry-run`). It prints counts only. On a new Umami every count is 0 until rows are 25 months old.
-4. Check: within about 20 minutes of the backend starting, its log has one `umami retention umami_<table> deleted=<n>` line per table. A line `umami retention run failed (...)` means it could not connect or Umami's tables have changed: see below. It retries every 15 minutes until it succeeds, then runs daily.
+3. Check: about 3 to 4 minutes after the backend starts, its log has one `umami retention umami_<table> deleted=<n>` line per table. A line `umami retention run failed (...)` means it could not connect or Umami's tables have changed: see below. It retries every 15 minutes until it succeeds, then runs daily.
 
-To stop it, unset `UMAMI_DATABASE_URL` (read at every check). `RETENTION_SCHEDULE_ENABLED=false` stops it together with Flump's own purge.
+Turning it on now deletes nothing: no row is 25 months old until early 2029 (counting starts with the release after 21 December 2026). The first run's log lines show it can reach the database.
+
+A dry run counts the rows due without deleting: `UMAMI_DATABASE_URL=... UMAMI_DB_SSL=... bun run --cwd apps/backend retention:umami -- --dry-run` (in the built image, `bun dist/jobs/umami-retention-purge.js --dry-run`). It needs a machine on Railway's private network with the variables in its environment, for example a backend deployed with them set. It counts a visitor record only once its rows are gone, so it shows fewer of those than a real run deletes.
+
+To stop it, unset `UMAMI_DATABASE_URL` and redeploy. `RETENTION_SCHEDULE_ENABLED=false` stops it together with Flump's own purge.
 
 ### Umami upgrades
 

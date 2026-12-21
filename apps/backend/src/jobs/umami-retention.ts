@@ -60,14 +60,35 @@ export const UMAMI_RETENTION_POLICIES: ReadonlyArray<UmamiPolicy> = [
   {
     name: "umami_session",
     table: "session",
-    // A visitor record goes once it is past the period and nothing still points at it. With the
-    // daily salt a session lasts a day at most, so in practice it goes a day after its events.
-    where: `${PAST_RETENTION}
-            AND NOT EXISTS (SELECT 1 FROM "website_event" e WHERE e."session_id" = "session"."session_id")
-            AND NOT EXISTS (SELECT 1 FROM "session_data" d WHERE d."session_id" = "session"."session_id")`,
+    // A visitor record goes once it is past the period and no row of any table above still points
+    // at it (`withSessionGuards` adds one NOT EXISTS per table present). With the daily salt a
+    // session lasts a day at most, so in practice it goes a day after its events.
+    where: PAST_RETENTION,
     reason: `a visitor record is kept ${UMAMI_RETENTION_MONTHS} months, and while any of its rows remain`,
   },
 ];
+
+/** Every table above with a session_id column, so a visitor record outlives all its rows. */
+const SESSION_CHILD_TABLES = [
+  "website_event",
+  "session_data",
+  "revenue",
+  "session_link",
+  "session_replay",
+  "heatmap_event",
+  "error_event",
+];
+
+/** The session policy with a NOT EXISTS for each child table this Umami has; others unchanged. */
+function withSessionGuards(policy: UmamiPolicy, tables: ReadonlySet<string>): UmamiPolicy {
+  if (policy.table !== "session") {
+    return policy;
+  }
+  const guards = SESSION_CHILD_TABLES.filter((t) => tables.has(t)).map(
+    (t) => `NOT EXISTS (SELECT 1 FROM "${t}" c WHERE c."session_id" = "session"."session_id")`,
+  );
+  return { ...policy, where: [policy.where, ...guards].join("\n            AND ") };
+}
 
 /**
  * Umami's own tables that hold set-up, not visits (accounts, websites, saved reports, error issue
@@ -104,7 +125,10 @@ export class UmamiSchemaChangedError extends Error {
 
 export interface UmamiRetentionReport {
   skipped: boolean;
-  /** Rows deleted per policy, or counted (not deleted) on a dry run. */
+  /**
+   * Rows deleted per policy, or counted (not deleted) on a dry run. A dry run counts a visitor
+   * record only once its rows are gone, so it shows fewer than a real run deletes.
+   */
   rows: Record<string, number>;
   dryRun: boolean;
   /** Tables in Umami's schema that are neither purged nor known set-up tables. */
@@ -168,7 +192,8 @@ export async function runUmamiRetention(
       .filter((t) => !purged.has(t) && !UMAMI_KNOWN_OTHER_TABLES.has(t))
       .sort();
     const rows: Record<string, number> = {};
-    for (const policy of UMAMI_RETENTION_POLICIES) {
+    for (const base of UMAMI_RETENTION_POLICIES) {
+      const policy = withSessionGuards(base, tables);
       if (!tables.has(policy.table)) {
         rows[policy.name] = 0;
       } else {
@@ -193,9 +218,13 @@ export function describeUmamiRetentionReport(report: UmamiRetentionReport): Arra
     return ["umami retention skipped: another run holds the lock"];
   }
   const verb = report.dryRun ? "due" : "deleted";
-  const lines = Object.entries(report.rows).map(
-    ([name, n]) => `umami retention ${name} ${verb}=${n}`,
-  );
+  const note = report.dryRun
+    ? ["umami retention dry run: umami_session counts only records with no rows left now"]
+    : [];
+  const lines = [
+    ...note,
+    ...Object.entries(report.rows).map(([name, n]) => `umami retention ${name} ${verb}=${n}`),
+  ];
   if (report.unknownTables.length > 0) {
     lines.push(
       `umami retention unknown tables (check docs/runbooks/umami.md): ${report.unknownTables.join(", ")}`,

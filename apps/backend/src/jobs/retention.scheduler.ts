@@ -132,7 +132,7 @@ export class RetentionScheduler implements OnApplicationBootstrap, OnModuleDestr
     try {
       const result = await runUmamiRetentionOnce(process.env, now);
       if (!result) {
-        // UMAMI_DATABASE_URL unset: the job is off. Checked each time, so setting it needs no restart.
+        // UMAMI_DATABASE_URL unset: the job is off. Read at each check, like the schedule switch.
         return;
       }
       for (const line of result.lines) {

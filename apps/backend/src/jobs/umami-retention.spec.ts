@@ -86,6 +86,18 @@ describe("runUmamiRetention", () => {
     expect(db.queries.at(-1)).toContain("pg_advisory_unlock");
   });
 
+  it("keeps a visitor record while a row of any present child table points at it", async () => {
+    const db = fakeDb([...REQUIRED, "revenue", "heatmap_event"]);
+    await runUmamiRetention(db, NOW);
+    const sessionDelete = db.queries.find((q) => q.includes('DELETE FROM "session"'));
+    for (const child of ["website_event", "session_data", "revenue", "heatmap_event"]) {
+      expect(sessionDelete).toContain(`NOT EXISTS (SELECT 1 FROM "${child}" c`);
+    }
+    // Absent optional tables are left out, or the statement would fail.
+    expect(sessionDelete).not.toContain('"session_link"');
+    expect(sessionDelete).not.toContain('"error_event"');
+  });
+
   it("a dry run counts and never deletes", async () => {
     const db = fakeDb(REQUIRED, { n: 7 });
     const report = await runUmamiRetention(db, NOW, { dryRun: true });
@@ -110,6 +122,7 @@ describe("describeUmamiRetentionReport", () => {
         unknownTables: ["visit_v4"],
       }),
     ).toEqual([
+      "umami retention dry run: umami_session counts only records with no rows left now",
       "umami retention umami_session due=2",
       "umami retention unknown tables (check docs/runbooks/umami.md): visit_v4",
     ]);
