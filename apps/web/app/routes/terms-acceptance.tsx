@@ -23,7 +23,7 @@ const NO_STORE = { "Cache-Control": "no-store" } as const;
 
 export const loader = async (args: LoaderFunctionArgs) => {
   const token = requireAccessToken(await getAuthSession(args, { ensureSignedIn: true }));
-  const next = safeNext(new URL(args.request.url).searchParams.get("next"));
+  const next = safeNext(args.url.searchParams.get("next"));
   let status: TermsStatusResponse;
   // Read alongside: whether "Download your data" is offered (a brand-new account has nothing).
   const offerDownload = offerDataDownload(token, args.request.signal);

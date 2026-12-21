@@ -137,10 +137,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
         loadRootProfile(args.context, accessToken, args.request.signal));
     } catch (error) {
       // An erased account (410) goes to the page that finishes the deletion, unless already there.
-      if (
-        isAccountErased(error) &&
-        !new URL(args.request.url).pathname.startsWith("/account-deleted")
-      ) {
+      if (isAccountErased(error) && !args.url.pathname.startsWith("/account-deleted")) {
         throw redirect(ACCOUNT_ERASED_PATH);
       }
       // An uninvited account gets the root "not invited" page, never the app shell. An invite link
@@ -149,7 +146,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       if (error instanceof BackendError && error.kind === "not-invited") {
         // A client navigation lands here rather than in the invite gate: the page offers
         // "Download your data" only when there is something to download, as the gate's does.
-        if (!isInvitePath(new URL(args.request.url).pathname)) {
+        if (!isInvitePath(args.url.pathname)) {
           throwRouteError(error, {
             offerDataDownload: await offerDataDownload(accessToken, args.request.signal),
           });
@@ -160,8 +157,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
       // works without agreeing (the acceptance page itself, sign-out, the export download). The
       // terms gate catches full page loads first; this catches client navigations.
       if (isTermsNotAccepted(error)) {
-        if (!isTermsExemptPath(new URL(args.request.url).pathname)) {
-          throw termsAcceptanceRedirect(args.request);
+        if (!isTermsExemptPath(args.url.pathname)) {
+          throw termsAcceptanceRedirect(args.url);
         }
       }
       // Keep the shell up without a profile; log only the kind and endpoint, never the token.
@@ -179,7 +176,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
   // person's rate limit). Best effort: a failed read shows no notice.
   let termsUpcoming: { terms: boolean; privacyNotice: boolean; effectiveFrom: string } | null =
     null;
-  const onHome = new URL(args.request.url).pathname === "/";
+  const onHome = args.url.pathname === "/";
   if (onHome && userProfile && accessToken && hasUpcomingAcceptanceChange(new Date())) {
     const status = await backendFetch("/user-profile/terms-acceptance", {
       accessToken,

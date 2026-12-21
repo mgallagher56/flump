@@ -3,7 +3,10 @@ import { describe, expect, test, vi } from "vite-plus/test";
 import { safeRedirect, useMatchesData, validateEmail } from "./utils";
 
 const matches = vi.hoisted(() => ({
-  current: [{ id: "home", data: { page: "first" } }] as Array<{ id: string; data: unknown }>,
+  current: [{ id: "home", loaderData: { page: "first" } }] as Array<{
+    id: string;
+    loaderData: unknown;
+  }>,
 }));
 
 vi.mock("react-router", () => ({ useMatches: () => matches.current }));
@@ -24,11 +27,11 @@ describe("validateEmail length", () => {
 
 describe("useMatchesData after navigation", () => {
   test("returns the new route data when the matches change", () => {
-    matches.current = [{ id: "home", data: { page: "first" } }];
+    matches.current = [{ id: "home", loaderData: { page: "first" } }];
     const { result, rerender } = renderHook(() => useMatchesData("home"));
     expect(result.current).toEqual({ page: "first" });
 
-    matches.current = [{ id: "home", data: { page: "second" } }];
+    matches.current = [{ id: "home", loaderData: { page: "second" } }];
     rerender();
     expect(result.current).toEqual({ page: "second" });
   });

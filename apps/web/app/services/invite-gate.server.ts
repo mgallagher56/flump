@@ -37,18 +37,16 @@ export function isUngatedPath(pathname: string): boolean {
 }
 
 /** The same page, always on this site: leading slashes collapse so `//host` is never a target. */
-function samePage(request: Request): string {
-  const url = new URL(request.url);
+function samePage(url: URL): string {
   return `/${url.pathname.replace(/^\/+/, "")}${url.search}`;
 }
 
-/** A full page load: a GET that is not a client navigation's `.data` request. */
-function isDocumentRequest(request: Request): boolean {
-  if (request.method !== "GET") {
-    return false;
-  }
-  const { pathname } = new URL(request.url);
-  return !pathname.endsWith(".data") && !isUngatedPath(pathname);
+/**
+ * A page read the gate checks: a GET of a gated page. `url` is React Router's `url` argument, the
+ * page's location, so a client navigation's `.data` read is checked as its page.
+ */
+function isGatedPageRead(request: Request, url: URL): boolean {
+  return request.method === "GET" && !isUngatedPath(url.pathname);
 }
 
 /**
@@ -58,12 +56,12 @@ function isDocumentRequest(request: Request): boolean {
  * never reaches the browser. The profile read is the root loader's own (shared per request), so
  * the check costs no extra call. While the beta is open the gate does nothing, as before.
  *
- * Client navigations (`.data`) are not checked here: the gated page has no links, and every
+ * Client navigations (`.data` reads) are checked as their page, so the same page shows; every
  * backend read refuses an uninvited caller anyway.
  */
 export const inviteGateMiddleware: MiddlewareFunction<Response> = async (args, next) => {
-  const { request, context } = args;
-  if (!isDocumentRequest(request) || !(await isInviteOnly())) {
+  const { request, url, context } = args;
+  if (!isGatedPageRead(request, url) || !(await isInviteOnly())) {
     return next();
   }
   const session = await getAuthSession(args, {
@@ -89,7 +87,7 @@ export const inviteGateMiddleware: MiddlewareFunction<Response> = async (args, n
         () => "busy" as const,
       );
       const hasAccess = outcome === "joined" || outcome === "already-member";
-      throw redirect(hasAccess ? "/app" : samePage(request), {
+      throw redirect(hasAccess ? "/app" : samePage(url), {
         headers: { "Set-Cookie": clearInviteCookie(request), "Cache-Control": "no-store" },
       });
     }

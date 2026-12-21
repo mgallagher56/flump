@@ -170,6 +170,7 @@ async function runLoader(
 ): Promise<Outcome> {
   const args = {
     request: new Request(url, { headers: { "x-flump-request": "1", origin: new URL(url).origin } }),
+    url: new URL(url),
     params: {
       account: "a1",
       id: "b0000000-0000-4000-8000-000000000001",

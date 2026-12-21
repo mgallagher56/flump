@@ -16,7 +16,7 @@ export const handle = FOCUSED_SHELL_HANDLE;
 export const loader = async (args: LoaderFunctionArgs) => {
   const { request } = args;
   let pending = false;
-  if (new URL(request.url).searchParams.get("state") === "pending") {
+  if (args.url.searchParams.get("state") === "pending") {
     const { accessToken } = await getAuthSession(args, { ensureSignedIn: false });
     pending = Boolean(accessToken);
   }
@@ -26,7 +26,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
   );
 };
 
-export const meta: MetaFunction<typeof loader> = ({ data: loaderData }) => [
+export const meta: MetaFunction<typeof loader> = ({ loaderData }) => [
   {
     title: loaderData?.pending ? "Finish deleting your account | Flump" : "Account deleted | Flump",
   },

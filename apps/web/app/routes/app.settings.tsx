@@ -127,7 +127,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
     // Chosen here so the first HTML already shows the tab `?tab=` names; unknown names and a
     // Household tab that is not there open General.
     const initialTab =
-      parseSettingsTab(new URL(args.request.url).search, {
+      parseSettingsTab(args.url.search, {
         householdAvailable: household !== null,
       }) ?? "general";
     return data({

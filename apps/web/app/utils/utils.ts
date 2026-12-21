@@ -38,7 +38,7 @@ export function useMatchesData(id: string): Record<string, unknown> | undefined 
     () => matchingRoutes.find((route) => route.id === id),
     [matchingRoutes, id],
   );
-  return route?.data as Record<string, unknown>;
+  return route?.loaderData as Record<string, unknown>;
 }
 
 export function validateEmail(email: unknown): email is string {

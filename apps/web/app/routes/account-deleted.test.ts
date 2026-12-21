@@ -15,6 +15,7 @@ type DataResult = { data: { homeUrl: string; pending: boolean }; init: ResponseI
 const run = (url: string) =>
   loader({
     request: new Request(url),
+    url: new URL(url),
     params: {},
     context: {},
   } as never) as unknown as Promise<DataResult>;

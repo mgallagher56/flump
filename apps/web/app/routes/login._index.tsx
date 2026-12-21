@@ -4,8 +4,7 @@ import { redirect } from "react-router";
 import { isAllowedReturnPath } from "~/features/settings/account";
 import { devSessionSetCookie, isDevSessionEnabled } from "~/utils/devSession.server";
 
-export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const reqUrl = new URL(request.url);
+export const loader = async ({ request, url: reqUrl }: LoaderFunctionArgs) => {
   // Only the settings "Sign in again" return path is honoured (never an open redirect).
   const requested = reqUrl.searchParams.get("returnTo");
   const returnTo = isAllowedReturnPath(requested) ? requested : "/app";

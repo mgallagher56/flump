@@ -13,7 +13,10 @@ const secret = randomBytes(16).toString("hex");
 const env = { WORKOS_COOKIE_PASSWORD: secret, WORKOS_COOKIE_NAME: "wos-session" };
 
 const cookieFor = async (data: Record<string, string>, name = "wos-session", key = secret) => {
-  const storage = createCookieSessionStorage({ cookie: { name, secrets: [key] } });
+  // A `__Host-` cookie must be Secure (as the app sets it in production).
+  const storage = createCookieSessionStorage({
+    cookie: { name, secrets: [key], secure: name.startsWith("__Host-") },
+  });
   const session = await storage.getSession();
   for (const [k, v] of Object.entries(data)) {
     session.set(k, v);

@@ -6,10 +6,10 @@ import { noop, safeRedirect, useMatchesData, validateEmail } from "./utils";
 // vi mock useMatches
 vi.mock("react-router", () => {
   return {
-    useMatches: (): Array<{ id: string; data: { foo: string } }> => [
+    useMatches: (): Array<{ id: string; loaderData: { foo: string } }> => [
       {
         id: "home",
-        data: { foo: "bar" },
+        loaderData: { foo: "bar" },
       },
     ],
   };

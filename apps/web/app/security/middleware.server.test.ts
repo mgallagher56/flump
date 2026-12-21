@@ -344,7 +344,7 @@ type ServerRoute = ServerBuild["routes"][string];
 const actionsRun: Array<string> = [];
 
 function recordAction(args: ActionFunctionArgs) {
-  actionsRun.push(new URL(args.request.url).pathname);
+  actionsRun.push(args.url.pathname);
   return { ok: true };
 }
 
@@ -372,12 +372,7 @@ const dataBuild: ServerBuild = {
   assets: { version: "test", entry: { module: "", imports: [] }, routes: {}, url: "" },
   publicPath: "/",
   assetsBuildDirectory: "",
-  // As apps/web/react-router.config.ts: middleware on, `.data` requests not passed through.
-  future: {
-    v8_middleware: true,
-    v8_passThroughRequests: false,
-    v8_trailingSlashAwareDataRequests: false,
-  },
+  future: {},
   ssr: true,
   isSpaMode: false,
   prerender: [],
@@ -385,16 +380,16 @@ const dataBuild: ServerBuild = {
 };
 
 /**
- * Through React Router's own request handler, as the server runs it (`future.v8_middleware`, no
- * `v8_passThroughRequests`): for a `.data` request React Router strips the suffix before the root
- * middleware runs, so a one-click POST to `/email/unsubscribe.data?token=...` reaches the
- * middleware as `/email/unsubscribe?token=...` and is let through to that route's action, the same
- * action the page's own POST reaches. Any other route's `.data` POST stays checked.
+ * Through React Router's own request handler, as the server runs it: a `.data` request reaches the
+ * root middleware raw, with its page's location in `url`, which the CSRF check reads. So a
+ * one-click POST to `/email/unsubscribe.data?token=...` is checked as `/email/unsubscribe?token=...`
+ * and let through to that route's action, the same action the page's own POST reaches. Any other
+ * route's `.data` POST stays checked.
  */
 describe("securityMiddleware behind React Router's handler: .data requests", () => {
   const handle = createRequestHandler(dataBuild, "production");
 
-  it("lets a one-click POST to /email/unsubscribe.data reach only that route's action, seen without .data", async () => {
+  it("lets a one-click POST to /email/unsubscribe.data reach only that route's action, as its page", async () => {
     actionsRun.length = 0;
     const res = await handle(oneClick("/email/unsubscribe.data?token=abc"));
     expect(res.status).toBe(200);

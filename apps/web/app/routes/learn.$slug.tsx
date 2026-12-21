@@ -28,9 +28,9 @@ export const guideMeta = (guide: LearnGuideEntry | undefined) =>
     ? [{ title: `${guide.title} | Flump` }, { name: "description", content: guide.description }]
     : [{ title: "Guide not found | Flump" }];
 
-export const meta: MetaFunction<typeof loader> = ({ data }) => guideMeta(data?.guide);
+export const meta: MetaFunction<typeof loader> = ({ loaderData }) => guideMeta(loaderData?.guide);
 
-export const loader = ({ params, request }: LoaderFunctionArgs) => {
+export const loader = ({ params, url }: LoaderFunctionArgs) => {
   const slug = params.slug || "";
   const lower = slug.toLowerCase();
   if (!isLearnSlug(lower)) {
@@ -38,7 +38,7 @@ export const loader = ({ params, request }: LoaderFunctionArgs) => {
   }
   // A mixed-case link moves permanently to the lowercase one, keeping the query string.
   if (lower !== slug) {
-    throw redirect(`/learn/${lower}${new URL(request.url).search}`, 301);
+    throw redirect(`/learn/${lower}${url.search}`, 301);
   }
   return { guide: getLearnGuide(lower) };
 };

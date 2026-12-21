@@ -34,9 +34,7 @@ const AREA_PAGES: ReadonlyArray<readonly [RegExp, FeatureKey]> = [
 
 /** The rollout flag a page path belongs to, or undefined for a page that belongs to none. */
 export function areaOfPath(pathname: string): FeatureKey | undefined {
-  // A client navigation reads `<page>.data`; the page is the same.
-  const page = pathname.replace(/\.data$/, "").replace(/\/_root$/, "");
-  return AREA_PAGES.find(([pattern]) => pattern.test(page))?.[1];
+  return AREA_PAGES.find(([pattern]) => pattern.test(pathname))?.[1];
 }
 
 /**
@@ -46,11 +44,12 @@ export function areaOfPath(pathname: string): FeatureKey | undefined {
  * page goes ahead: the backend still refuses an area that is off, so this is never the only lock.
  */
 export const areaGateMiddleware: MiddlewareFunction<Response> = async (args, next) => {
-  const { request } = args;
+  const { request, url } = args;
   if (request.method !== "GET") {
     return next();
   }
-  const area = areaOfPath(new URL(request.url).pathname);
+  // `url` is the page's location: a client navigation's `<page>.data` read is matched as its page.
+  const area = areaOfPath(url.pathname);
   if (area === undefined) {
     return next();
   }

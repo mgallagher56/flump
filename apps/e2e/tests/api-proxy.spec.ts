@@ -66,7 +66,7 @@ test.describe("/api proxy", () => {
     });
 
     test("does not serialise an access token into the root loader data", async ({ request }) => {
-      const response = await request.get("/_root.data");
+      const response = await request.get("/_.data");
       expect(response.status()).toBe(200);
       const payload = await response.text();
       expect(payload).not.toContain("accessToken");

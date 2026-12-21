@@ -103,7 +103,7 @@ For a granular breakdown of every live route, component, and user interaction, c
 
 ### 📱 Multi-platform ecosystem
 
-- **Web dashboard (`apps/web`)**: Server-rendered React Router 7 app styled with Panda CSS, supporting accessible UI primitives and full keyboard navigation.
+- **Web dashboard (`apps/web`)**: Server-rendered React Router 8 app styled with Panda CSS, supporting accessible UI primitives and full keyboard navigation.
 - **Marketing site (`apps/marketing`)**: Fast, SEO-optimised landing site powered by Express and Vite.
 
 ---
@@ -115,7 +115,7 @@ Flump is organized as a workspace monorepo managed by [Turborepo](https://turbo.
 ```
 flump/
 ├── apps/
-│   ├── web/                # React Router 7 + React 19 web app (Panda CSS, WorkOS AuthKit)
+│   ├── web/                # React Router 8 + React 19 web app (Panda CSS, WorkOS AuthKit)
 │   ├── backend/            # NestJS REST API with TypeORM & PostgreSQL
 │   └── marketing/          # SSR landing & marketing site (Express + Vite)
 │
@@ -141,7 +141,7 @@ flump/
 | Layer                    | Technologies                                                                                                                                 |
 | :----------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Monorepo & Build**     | [Bun](https://bun.sh/) (Workspace package manager), [Turborepo](https://turbo.build/repo) (Task orchestration)                               |
-| **Frontend Web**         | [React 19](https://react.dev/), [React Router 7](https://reactrouter.com/), [Panda CSS](https://panda-css.com/), [Jotai](https://jotai.org/) |
+| **Frontend Web**         | [React 19](https://react.dev/), [React Router 8](https://reactrouter.com/), [Panda CSS](https://panda-css.com/), [Jotai](https://jotai.org/) |
 | **Backend & API**        | [NestJS](https://nestjs.com/), [TypeORM](https://typeorm.io/), [PostgreSQL](https://www.postgresql.org/)                                     |
 | **Mobile App**           | [Expo](https://expo.dev/) (SDK 58), [React Native](https://reactnative.dev/), Expo Local Authentication                                      |
 | **Authentication**       | [WorkOS AuthKit](https://workos.com/authkit)                                                                                                 |

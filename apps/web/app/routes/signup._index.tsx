@@ -3,8 +3,8 @@ import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
 import { isInviteOnly } from "~/services/beta-mode.server";
 
-export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const reqUrl = new URL(request.url);
+export const loader = async ({ request, url: reqUrl }: LoaderFunctionArgs) => {
+  // `url` is the page's location: a client navigation's `/signup.data` read is `/signup` here.
   // Route matching is case-insensitive, so /signUp (the legacy marketing casing) lands here.
   // Canonical casing is /signup; send every other casing there so old links keep working.
   if (reqUrl.pathname !== "/signup") {
