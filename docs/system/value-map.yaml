@@ -1277,6 +1277,20 @@ facts:
           path: apps/mobile/src/features/retirement/useRetirementData.ts,
         }
       - { surface: mobile-home, path: apps/mobile/src/features/home/useHomeData.ts }
+      - {
+          surface: self-assessment,
+          path: apps/web/app/containers/tax/TaxContainer.tsx,
+          note: "salary sacrifice lowers the Class 1 pay the Class 4 annual maximum assumes",
+        }
+      - {
+          surface: self-assessment-source,
+          path: apps/web/app/containers/tax/TaxSourceContainer.tsx,
+        }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/features/tax/useSelfAssessmentData.ts,
+        }
+      - { surface: mcp-read, path: packages/mcp/src/tools/read/getTaxYearPosition.ts }
     links: [L27, L31, L37]
     verdict: duplicated
     findings: [PP-11]

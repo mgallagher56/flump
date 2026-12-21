@@ -711,6 +711,9 @@
 | `pension-rates`                   | `mobile.mobile-pension.tax-trap-note`                             | mobile/mobile-pension                | `/pension`                     |
 | `pension-rates`                   | `mobile.mobile-retirement.hero-and-kpis`                          | mobile/mobile-retirement             | `/retirement`                  |
 | `pension-rates`                   | `mobile.mobile-retirement.scenario-zone`                          | mobile/mobile-retirement             | `/retirement`                  |
+| `pension-rates`                   | `mobile.mobile-self-assessment-source.estimate-notice`            | mobile/mobile-self-assessment-source | `/self-assessment/:source`     |
+| `pension-rates`                   | `mobile.mobile-tax.calculation-sheet`                             | mobile/mobile-tax                    | `/tax`                         |
+| `pension-rates`                   | `mobile.mobile-tax.headline-or-empty`                             | mobile/mobile-tax                    | `/tax`                         |
 | `pension-rates`                   | `mobile.sign-in.kpis`                                             | mobile/sign-in                       | `/`                            |
 | `pension-rates`                   | `web.dashboard.kpis`                                              | web/dashboard                        | `/`                            |
 | `pension-rates`                   | `web.dashboard.sections-grid`                                     | web/dashboard                        | `/`                            |
@@ -724,6 +727,9 @@
 | `pension-rates`                   | `web.retirement.hero`                                             | web/retirement                       | `/app/retirement`              |
 | `pension-rates`                   | `web.retirement.what-if-zone`                                     | web/retirement                       | `/app/retirement`              |
 | `pension-rates`                   | `web.retirement.workplace-salary-notice`                          | web/retirement                       | `/app/retirement`              |
+| `pension-rates`                   | `web.self-assessment-source.allowance-comparison`                 | web/self-assessment-source           | `/app/self-assessment/:source` |
+| `pension-rates`                   | `web.self-assessment.calculation-dialog`                          | web/self-assessment                  | `/app/self-assessment`         |
+| `pension-rates`                   | `web.self-assessment.headline-or-empty`                           | web/self-assessment                  | `/app/self-assessment`         |
 | `pension-rates`                   | `web.take-home.breakdown`                                         | web/take-home                        | `/app/take-home`               |
 | `pension-rates`                   | `web.take-home.hero-and-kpis`                                     | web/take-home                        | `/app/take-home`               |
 | `pension-rates`                   | `web.take-home.scenario-zone`                                     | web/take-home                        | `/app/take-home`               |

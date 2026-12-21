@@ -36,6 +36,7 @@ sections:
       - tax-region
       - employment-type
       - rental-share-for-tax
+      - pension-rates
       - student-loan-plan
     figures_shown:
       - estimated-tax
@@ -46,6 +47,7 @@ sections:
       - tax-records
       - salary
       - rental-share-for-tax
+      - pension-rates
     figures_shown:
       - estimated-tax
       - finance-costs-carried-forward

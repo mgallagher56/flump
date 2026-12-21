@@ -26,6 +26,7 @@ sections:
       - tax-records
       - rental-share-for-tax
       - salary
+      - pension-rates
     figures_shown:
       - estimated-tax
 

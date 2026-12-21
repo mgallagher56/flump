@@ -17,6 +17,7 @@ sections:
     facts_read:
       - tax-records
       - salary
+      - pension-rates
       - tax-region
       - employment-type
       - rental-share-for-tax

@@ -25,6 +25,7 @@ flowchart LR
   s_retirement["Retirement plan"]
   s_take_home["Take-home"]
   s_self_assessment["Self Assessment"]
+  s_self_assessment_source["Self Assessment source page"]
   s_profile["Profile"]
   s_picture["Engine picture (headline figures)"]
   s_mcp_read["AI read tools"]
@@ -111,6 +112,10 @@ flowchart LR
   f_pension_rates -.-> s_mobile_pay
   f_pension_rates -.-> s_mobile_retirement
   f_pension_rates -.-> s_mobile_home
+  f_pension_rates -.-> s_self_assessment
+  f_pension_rates -.-> s_self_assessment_source
+  f_pension_rates -.-> s_mobile_self_assessment
+  f_pension_rates -.-> s_mcp_read
   f_birth_year(["Year of birth"])
   s_onboarding --> f_birth_year
   s_profile --> f_birth_year
