@@ -1,11 +1,12 @@
 import {
   CreateDebtPayoffGoalChangeRequest,
   etagFor,
+  IsoDate,
   UpdateDebtPayoffGoalChangeRequest,
   Uuid,
 } from "@flump/api-contract";
 import { canAccountTakePayoffGoal, isPayoffGoal, payoffGoalTitle } from "@flump/finance-engine";
-import type { z } from "zod";
+import { z } from "zod";
 import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/change-handler";
 import { dryRunRefusal } from "../../changes/dry-run";
 import { AccountGoal } from "../../entities/account-goal.entity";
@@ -21,6 +22,7 @@ import {
 } from "./goal-writes";
 import {
   accountTypeOf,
+  goalKindRefusal,
   goalSetRefusal,
   goalsWithTypes,
   goalWithType,
@@ -41,6 +43,12 @@ import {
 
 type Add = z.infer<typeof CreateDebtPayoffGoalChangeRequest>;
 type Edit = z.infer<typeof UpdateDebtPayoffGoalChangeRequest>;
+
+/**
+ * An edit's undo snapshot: the month as it was, any day of it (a goal saved before the month-only
+ * form can sit on any day), which the edit's own schema (the first of a month) would refuse.
+ */
+const PayoffEditSnapshot = z.strictObject({ targetDate: IsoDate });
 
 const toPrior = (row: AccountGoal): JsonObject => ({
   accountId: row.accountId,
@@ -113,6 +121,10 @@ export const debtPayoffGoalHandler: ChangeHandler<Add, Edit, SavingsGoalSnapshot
     );
   },
 
+  async recheck(em, userId, change, scope) {
+    return goalKindRefusal(em, userId, change, scope, true);
+  },
+
   async checkSet(em, userId, change, scope) {
     if (change.action !== "add") {
       return null;
@@ -161,13 +173,7 @@ export const debtPayoffGoalHandler: ChangeHandler<Add, Edit, SavingsGoalSnapshot
   },
 
   async undoEdit(em, userId, id, raw, expected) {
-    const saved = await updateGoalIn(
-      em,
-      userId,
-      id,
-      UpdateDebtPayoffGoalChangeRequest.parse(raw),
-      expected,
-    );
+    const saved = await updateGoalIn(em, userId, id, PayoffEditSnapshot.parse(raw), expected);
     return { updatedAt: saved.updatedAt };
   },
 
