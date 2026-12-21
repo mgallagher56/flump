@@ -58,9 +58,9 @@ describe("parseArgs", () => {
 });
 
 describe("runDry", () => {
-  test("oracle transcripts pass all 32 golden tasks", () => {
+  test("oracle transcripts pass all 34 golden tasks", () => {
     const summary = runDry(GOLDEN_TASKS);
-    expect(summary.total).toBe(32);
+    expect(summary.total).toBe(34);
     expect(summary.failed).toBe(0);
   });
 });
@@ -165,7 +165,7 @@ describe("main", () => {
     const code = await main([], {}, { log: (m) => out.push(m) });
     expect(code).toBe(0);
     expect(out.join("\n")).toContain("dry run");
-    expect(out.join("\n")).toContain("32/32");
+    expect(out.join("\n")).toContain("34/34");
   });
 
   test("a bad cap exits non-zero", async () => {
