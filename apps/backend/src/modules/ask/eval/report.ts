@@ -1,3 +1,4 @@
+import { ASK_EVAL_DEFAULT_MIN_COUNTED } from "./run";
 import type { AskEvalAttempt, AskEvalTokens } from "./run";
 
 /**
@@ -110,15 +111,23 @@ export interface AskEvalGate {
   failures: Array<string>;
 }
 
+/** Whether counted answers are under `minPercent` of those asked, compared in whole numbers. */
+function countedShareBelow(s: AskEvalSummary, minPercent: number): boolean {
+  return s.asked > 0 && s.counted * 100 < minPercent * s.asked;
+}
+
 /**
  * Whether the prompts may go to testers. Fails when any shown answer has a digit or a forbidden
  * topic in the model's own text (the checks should have stopped it), when a persona's pack was
  * built or not built against what it expects, when nothing was counted, or when the pass rate,
- * overall or for any one question, is below `thresholdPercent`.
+ * overall or for any one question, is below `thresholdPercent`, or when the counted answers (not `busy`)
+ * are under `minCountedPercent` of those asked, overall or for any one question: a pass rate over
+ * a few counted answers proves little.
  */
 export function askEvalGate(
   attempts: ReadonlyArray<AskEvalAttempt>,
   thresholdPercent: number,
+  minCountedPercent: number = ASK_EVAL_DEFAULT_MIN_COUNTED,
 ): AskEvalGate {
   const failures: Array<string> = [];
   for (const a of attempts) {
@@ -143,11 +152,22 @@ export function askEvalGate(
       `overall pass rate ${formatPercent(overall.passRatePercent)} is below ${thresholdPercent}%`,
     );
   }
+  if (countedShareBelow(overall, minCountedPercent)) {
+    failures.push(
+      `overall counted ${overall.counted}/${overall.asked} answers is below ${minCountedPercent}% (the rest were rate limited)`,
+    );
+  }
   const questions = [...new Set(attempts.map((a) => a.questionId))];
   for (const q of questions) {
-    const rate = summariseAskEval(attempts.filter((a) => a.questionId === q)).passRatePercent;
+    const summary = summariseAskEval(attempts.filter((a) => a.questionId === q));
+    const rate = summary.passRatePercent;
     if (rate !== null && rate < thresholdPercent) {
       failures.push(`${q} pass rate ${formatPercent(rate)} is below ${thresholdPercent}%`);
+    }
+    if (countedShareBelow(summary, minCountedPercent)) {
+      failures.push(
+        `${q} counted ${summary.counted}/${summary.asked} answers is below ${minCountedPercent}% (the rest were rate limited)`,
+      );
     }
   }
   return { ok: failures.length === 0, failures };
@@ -209,6 +229,7 @@ export function renderAskEvalMarkdown(input: {
   models: { answer: string; review: string };
   runs: number;
   thresholdPercent: number;
+  minCountedPercent: number;
 }): string {
   const { attempts, gate } = input;
   const header =
@@ -218,7 +239,7 @@ export function renderAskEvalMarkdown(input: {
     "# Ask eval",
     "",
     `Prompt version ${input.promptVersion}. Answer model ${input.models.answer}, review model ${input.models.review}.`,
-    `${input.runs} runs per persona and question. Pass threshold ${input.thresholdPercent}%.`,
+    `${input.runs} runs per persona and question. Pass threshold ${input.thresholdPercent}%. Minimum counted share ${input.minCountedPercent}%.`,
     "",
     header,
     rule,

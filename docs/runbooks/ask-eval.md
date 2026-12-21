@@ -21,7 +21,8 @@ Flags:
 - `--confirm-spend` is required. Without it, or without `ANTHROPIC_API_KEY`, the eval prints its estimated maximum cost and stops before any call.
 - `--runs N` asks each persona and question N times (default 3, at most 20).
 - `--threshold P` is the lowest pass rate, in percent, that passes the gate (default 90).
-- `--out FILE` is where the JSON report goes (default `.ask-eval/ask-eval-<time>.json` at the repo root, which is gitignored).
+- `--min-counted P` is the lowest share, in percent, of asked answers that must be counted, that is not rate limited (`busy`), overall and for each question (default 80). Below it the gate fails, since a pass rate over a few counted answers proves little.
+- `--out FILE` is where the JSON report goes (default `.ask-eval/ask-eval-<time>.json` at the repo root, which is gitignored). A relative path resolves against `apps/backend`, because the script runs through `bun run --cwd`, not against where you typed the command.
 
 The estimated maximum holds every question at both calls' worst cost (`ASK_QUESTION_MAX_COST_MICRO_USD`, about 6 cents). With the defaults that is 42 questions, about 2.64 US dollars; a real run usually costs a small part of that.
 
