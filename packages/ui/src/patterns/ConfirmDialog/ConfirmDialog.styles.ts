@@ -3,7 +3,7 @@ import {
   modalEnterTiming,
   modalExitTiming,
   modalOverlayMotion,
-} from "../../primitives/Dialog/Dialog.styles";
+} from "../../primitives/Dialog/modalMotion";
 
 export const confirmOverlay = cva({
   base: {
