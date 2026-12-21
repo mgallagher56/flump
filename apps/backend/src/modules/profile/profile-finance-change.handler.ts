@@ -443,9 +443,9 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
   },
 
   async settleUndo(em, userId, entry) {
-    // Defensive: profile changes are applied last, so nothing in the commit saves the profile
-    // after its edit, and versions do not move within one transaction. Were one ever to, the undo
-    // checks the version the commit ended with, as the invoicing settings do.
+    // The hours log (pay_hours_entry, commitOrder 2) saves the profile after its edit, so the
+    // version the commit ended with can be later than the one the edit wrote. The undo checks that
+    // version, as the invoicing settings do.
     const row = await storedProfile(em, userId);
     const written = parseEtag(entry.writtenEtag ?? "");
     if (!row || !written || row.updatedAt.getTime() === written.getTime()) {
