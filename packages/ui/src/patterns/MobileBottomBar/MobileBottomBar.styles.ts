@@ -27,7 +27,8 @@ export const mobileBottomBarRoot = cva({
     borderTopWidth: "1px",
     borderTopStyle: "solid",
     borderTopColor: "border",
-    paddingTop: "1.5",
+    // 8px over the items and 10px under them (owner answer 4B, 21 Dec 2026).
+    paddingTop: "2",
     // Tight sides and no slot gap so every label fits whole at 320px (about 62px a slot); labels
     // are never truncated (owner ruling 2026-11-14).
     // The side insets keep the end items clear of the notch on a phone held sideways (P15).
@@ -36,7 +37,7 @@ export const mobileBottomBarRoot = cva({
     // text-size change re-check LARGE_TEXT_PHONE (phone sweep 4).
     paddingLeft: "max(0.25rem, env(safe-area-inset-left))",
     paddingRight: "max(0.25rem, env(safe-area-inset-right))",
-    paddingBottom: "calc(6px + env(safe-area-inset-bottom))",
+    paddingBottom: "calc(10px + env(safe-area-inset-bottom))",
   },
 });
 
@@ -58,8 +59,8 @@ export const mobileBottomBarLink = cva({
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    gap: "0.5",
-    minH: "12",
+    gap: "1",
+    minH: "14",
     // Every item fills its slot, the "More" button too: a <button> shrinks to its content where a
     // link fills the cell, so More was 30px wide beside 73px links. About 62px at 320, 73px at 375.
     width: "100%",
@@ -71,7 +72,7 @@ export const mobileBottomBarLink = cva({
     backgroundColor: "transparent",
     fontFamily: "inherit",
     cursor: "pointer",
-    borderRadius: "full",
+    borderRadius: "md",
     color: "text.secondary",
     textStyle: "label.sm",
     fontWeight: "semibold",
@@ -94,15 +95,14 @@ export const mobileBottomBarLink = cva({
       outlineColor: "border.focusRing",
       outlineOffset: "-2px",
     },
-    // The current page: the raised pill (spec 2.11, shared with the top bar), a lit top rim, a
-    // faint primary edge and a soft drop. Forced colours drop the gradient and shadows.
-    '&[aria-current="page"]': {
+    // The current page: primary ink on the icon and the label, and a flat pill behind the icon
+    // alone, not behind the label (owner answer 4B, 21 Dec 2026). Primary on primary.subtle is
+    // 5.0:1 in light and 7.1:1 in dark, primary on the bar 6.2:1 and 8.8:1 (contrast matrix).
+    // Forced colours drop the fill, so the pill keeps a Highlight edge there.
+    '&[aria-current="page"]': { color: "primary" },
+    '&[aria-current="page"] > [data-nav-icon]': {
       backgroundColor: "primary.subtle",
-      color: "primary",
-      // Tokens (gradients.bottomBarPill, shadows.bottomBarPill), so they ship once as CSS (G11).
-      backgroundImage: "token(gradients.bottomBarPill)",
-      boxShadow: "bottomBarPill",
-      _highContrast: { backgroundImage: "none", boxShadow: "none" },
+      _highContrast: { outline: "1px solid", outlineColor: "Highlight" },
     },
     // Anything after the label (the sandbox's lock icon) sits beside the item icon as a badge,
     // not in a row under the label, so every label shares one baseline (RESCORE B7). The label
@@ -123,12 +123,10 @@ export const mobileBottomBarLink = cva({
 });
 
 /**
- * Each item's icon as the full stamp (spec 2.12): a 32px paper seal with a pressed ring in the
- * item's ink (currentColor: text.secondary, primary on the current page, so the current page reads
- * as the mint seal), the ring at 40% light, 50% dark. The glyph is drawn 20px at 0.82 scale, stroke
- * 2.1, with the themed glint above and a faint press below (the prototype hard-coded the light
- * glint in both themes; dark takes the dark glint here). Forced colours (R9): a plain system ring,
- * the glyph in CanvasText (ButtonText on the More button). Print: plain.
+ * Each item's icon: a plain glyph in the item's ink (currentColor: text.secondary, primary on the
+ * current page), no stamp, ring or shadow (owner answer 4B, 21 Dec 2026). The wrapper is the
+ * current page's pill, 56 by 30px, drawn by the link's current-page rule. Forced colours: the
+ * glyph in CanvasText (ButtonText on the More button). Print: plain.
  */
 export const mobileBottomBarIcon = cva({
   base: {
@@ -136,38 +134,18 @@ export const mobileBottomBarIcon = cva({
     alignItems: "center",
     justifyContent: "center",
     flexShrink: "0",
-    width: "32px",
-    height: "32px",
+    width: "14",
+    height: "30px",
     borderRadius: "full",
-    "--seal-press": {
-      base: "color-mix(in srgb, token(colors.text.primary) 25%, transparent)",
-      _dark: "color-mix(in srgb, token(colors.material.stamp.shade) 62.5%, transparent)",
-    },
-    // Tokens (gradients.stampSeal, shadows.stamp), so they ship once as CSS (G11).
-    background: "token(gradients.stampSeal)",
-    boxShadow: "stamp",
+    background: "none",
+    boxShadow: "none",
     "& svg": {
-      width: "20px",
-      height: "20px",
-      scale: "0.82",
-      strokeWidth: "2.1",
-      filter:
-        "drop-shadow(0 1px 0 token(colors.material.stamp.glint)) drop-shadow(0 -0.5px 0 var(--seal-press))",
+      width: "22px",
+      height: "22px",
     },
     _highContrast: {
-      background: "none",
-      boxShadow: "none",
-      borderWidth: "1px",
-      borderStyle: "solid",
-      borderColor: "CanvasText",
       color: "CanvasText",
-      "button &": { color: "ButtonText", borderColor: "ButtonText" },
-      "& svg": { filter: "none" },
-    },
-    _print: {
-      background: "none",
-      boxShadow: "none",
-      "& svg": { filter: "none" },
+      "button &": { color: "ButtonText" },
     },
   },
 });

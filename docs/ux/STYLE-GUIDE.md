@@ -320,7 +320,7 @@ A domain's icon sits on an `IconTile`, drawn as a stamp: a round paper seal, a p
 | Sizes    | 16, 20, 24 and 40px, with a ring at every size (coordinator, 2 Dec 2026: the reference draws one at 16 and 20 too). The glyph at the stamp sheet's sizes: 12px in a 16 stamp, 16px in a 20, 14px in a 24 and 23px in a 40. App screens use 40px tiles                                                              |
 | Tokens   | `material.stamp.{paper, highlight, edge, press, shade, glint}`, light and dark: the approved round four values, one set everywhere (coordinator, 2 Dec 2026). No raw hex in a component: the prototype's Midnight paper and highlight hexes are these tokens                                                       |
 
-**The phone bottom bar.** Each item's icon is drawn as the stamp in a 32px box, its ring and glyph in the item's text colour. The current page is the seal in mint ink: ring and glyph in `primary` (teal in light, mint in Midnight), on the raised current-page pill. The glyph's light under it takes the theme's `glint`, in Midnight too.
+**The phone bottom bar.** Each item's icon is a plain 22px glyph in the item's text colour, with no stamp, ring or shadow (owner answer 4B, 21 Dec 2026). The current page's icon and label are `primary`, and a flat `primary.subtle` pill (56 by 30px, fully rounded) sits behind the icon only, never behind the label. Items are at least 56px tall with 4px between icon and label; the bar has 8px above the items and 10px below.
 
 ### 7.2 The small stamp (inline icons)
 

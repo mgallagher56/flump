@@ -25,6 +25,10 @@ const meta: Meta<typeof MobileBottomBar> = {
 export default meta;
 type Story = StoryObj<typeof MobileBottomBar>;
 
+/** True when an element draws a background fill. */
+const filled = (el: Element | null): boolean =>
+  el !== null && getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)";
+
 const play: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await expect(canvas.getByRole("navigation", { name: "Primary mobile" })).toBeInTheDocument();
@@ -34,14 +38,21 @@ const play: Story["play"] = async ({ canvasElement }) => {
   for (const label of canvasElement.querySelectorAll<HTMLElement>("[data-nav-label]")) {
     await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 1);
   }
-  // Each icon in a decorative 32px stamp; the current page's is the seal (spec 2.12).
-  const stamps = canvasElement.querySelectorAll<HTMLElement>("[data-nav-icon]");
-  await expect(stamps).toHaveLength(5);
-  for (const stamp of stamps) {
-    await expect(stamp).toHaveAttribute("aria-hidden", "true");
-    await expect(stamp.getBoundingClientRect().width).toBe(32);
+  // Each icon plain in a decorative 56 by 30px wrapper; only the current page's wrapper is filled,
+  // and the label under it is not (owner answer 4B).
+  const icons = canvasElement.querySelectorAll<HTMLElement>("[data-nav-icon]");
+  await expect(icons).toHaveLength(5);
+  for (const icon of icons) {
+    await expect(icon).toHaveAttribute("aria-hidden", "true");
+    await expect(icon.getBoundingClientRect().width).toBe(56);
+    await expect(icon.getBoundingClientRect().height).toBe(30);
   }
-  await expect(canvasElement.querySelectorAll('[data-seal="current"]')).toHaveLength(1);
+  const home = canvas.getByRole("link", { name: "Home" });
+  await expect(filled(home)).toBe(false);
+  await expect(filled(home.querySelector("[data-nav-icon]"))).toBe(true);
+  await expect(
+    filled(canvas.getByRole("link", { name: "Debt" }).querySelector("[data-nav-icon]")),
+  ).toBe(false);
   // Every item keeps its 44px target.
   for (const link of canvas.getAllByRole("link")) {
     await expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
