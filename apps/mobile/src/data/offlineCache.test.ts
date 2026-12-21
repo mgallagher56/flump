@@ -81,6 +81,15 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+describe("what the sealed file may hold", () => {
+  it("never the household reads: the other member's figures stay off the phone (E34 C7)", () => {
+    const held = Object.values(CACHED_READS).map((read) => JSON.stringify(read.key));
+    expect(held).not.toContain(JSON.stringify(queryKeys.household()));
+    expect(held).not.toContain(JSON.stringify(queryKeys.householdRetirement()));
+    expect(held.some((key) => key.includes("household"))).toBe(false);
+  });
+});
+
 describe("saving", () => {
   it("saves every read after it succeeds, with the time Flump sent it", async () => {
     const store = memoryStore();
