@@ -43,7 +43,7 @@ const START_STEPS: ReadonlyArray<{
   {
     id: "enter",
     title: "Enter ballpark figures",
-    body: "Type in ballpark figures for what you own, what you owe, what comes in and what goes out. You do not need to log in to a bank.",
+    body: "Type in ballpark figures for what comes in, what goes out, what you own and what you owe. You do not need to log in to a bank.",
     try: "fields",
   },
   {

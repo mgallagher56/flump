@@ -51,25 +51,26 @@ export const mainContent = cva({
     // calendar page. The fields and figures set the band's height at every width: one field to a
     // line below 48rem (more as a phone widens past 390px, so the band shortens), two groups side
     // by side from 60rem, larger step titles from 80rem (xl) and step bodies from 96rem (2xl).
-    // Content height (less the band's padding), measured on the production build with reduced
-    // motion, every band laid out: 1931.0px at 390; 1175.9 at 768 (1107.4 at 959); 991.8 to
-    // 992.3 from 960 to 1000; 973.0 to 975.1 from 1024 to 1279; 995.9 from 1280 to 1535; 1047.1
-    // at 1600 and 1920.
+    // Content height (less the band's padding), measured with reduced motion, every band laid
+    // out, after the yearly salary and its estimate notice came in (owner, 20 Dec 2026): 2129.0px
+    // at 390; 1289.9 at 768; 1107.2 to 1107.7 from 960 to 1000; 1068.1 to 1087.0 from 1024 to
+    // 1279; 1088.9 from 1280 to 1535; 1140.1 at 1600. From 60rem the reserve is the measure plus
+    // the 29px it carried before this change.
     "& > #start": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1931px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 2129px" },
       "@media (min-width: 48rem) and (max-width: 59.99rem)": {
-        containIntrinsicSize: "auto 1176px",
+        containIntrinsicSize: "auto 1290px",
       },
       "@media (min-width: 60rem) and (max-width: 63.99rem)": {
-        containIntrinsicSize: "auto 1021px",
+        containIntrinsicSize: "auto 1136px",
       },
       "@media (min-width: 64rem) and (max-width: 79.99rem)": {
-        containIntrinsicSize: "auto 1003px",
+        containIntrinsicSize: "auto 1110px",
       },
       "@media (min-width: 80rem) and (max-width: 95.99rem)": {
-        containIntrinsicSize: "auto 1025px",
+        containIntrinsicSize: "auto 1118px",
       },
-      "@media (min-width: 96rem)": { containIntrinsicSize: "auto 1076px" },
+      "@media (min-width: 96rem)": { containIntrinsicSize: "auto 1169px" },
     },
     // The mobile app (9 Dec 2026; the real app in a phone, 11 Dec 2026): stacked below 48rem, the
     // phone beside the words from there. Content height (less the band's padding), measured on the

@@ -218,7 +218,7 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     );
   });
 
-  it("tries ballpark figures in Start in minutes with no tax and no estimate notice, links Budget, and no calculator page", () => {
+  it("tries ballpark figures in Start in minutes with its one short notice, links Budget, and no calculator page", () => {
     const { container } = renderHome();
     // One band: "Try it with ballpark figures" merged into Start in minutes (owner, 16 Dec 2026).
     expect(screen.queryByRole("region", { name: "Try it with ballpark figures" })).toBeNull();
@@ -229,10 +229,12 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     expect(tryIt.getByRole("link", { name: "About budget in Flump" }).getAttribute("href")).toBe(
       "/features/budget",
     );
-    // The pay rise tool moved to the Pay page (owner, 4 Dec 2026): no tax figure, so no notice.
+    // The pay rise tool moved to the Pay page (owner, 4 Dec 2026). Take-home pay is worked out from
+    // the ballpark salary (owner, 20 Dec 2026), so the page carries that one notice, in this band.
     expect(container.querySelector("#pay-rise")).toBeNull();
-    expect(main().querySelector('[role="note"]')).toBeNull();
-    expect(tryIt.queryByText(/Income Tax|National Insurance|Unverified/)).toBeNull();
+    const notes = main().querySelectorAll('[role="note"]');
+    expect(notes).toHaveLength(1);
+    expect(notes[0]?.closest("#start")).not.toBeNull();
     expect(container.querySelector('a[href^="/tools"], a[href^="/mcp"]')).toBeNull();
   });
 
@@ -246,7 +248,8 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       ...JOURNEY_STOPS,
       "Start in minutes",
       "Enter ballpark figures",
-      "What you have",
+      "Comes in and goes out",
+      "What you own and owe",
       "See where you stand",
       "Net worth",
       "Check in once a month",

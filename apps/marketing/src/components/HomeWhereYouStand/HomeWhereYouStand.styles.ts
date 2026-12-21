@@ -1,11 +1,11 @@
 import { css } from "@repo/ui/styled-system/css";
 
-/** The two groups stacked, then from 60rem side by side: three fields beside two. */
+/** The two groups stacked, then from 60rem side by side: two fields beside three. */
 export const demoControls = css({
   display: "grid",
   gridTemplateColumns: "minmax(0, 1fr)",
   gap: "6",
-  "@media (min-width: 60rem)": { gridTemplateColumns: "minmax(0, 3fr) minmax(0, 2fr)" },
+  "@media (min-width: 60rem)": { gridTemplateColumns: "minmax(0, 2fr) minmax(0, 3fr)" },
 });
 
 /** A group's fields, as many to a line as fit, and from 60rem one column each. */
@@ -75,3 +75,11 @@ export const demoNote = css({
 });
 
 export const demoActions = css({ display: "flex", flexWrap: "wrap", gap: "3" });
+
+/** The "Unverified estimate" label with its info tip, in the notice's lead. */
+export const unverifiedLabel = css({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "1",
+  fontWeight: "medium",
+});

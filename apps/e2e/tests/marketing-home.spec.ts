@@ -864,7 +864,7 @@ test.describe("marketing home: controls", () => {
         .toBeLessThan(120);
       await expect(page.getByTestId("stop-control-label")).toContainText("Start in minutes");
       await page.keyboard.press("Tab");
-      await expect(page.getByTestId("where-input-cash")).toBeFocused();
+      await expect(page.getByTestId("where-input-salary")).toBeFocused();
       await page.context().close();
     });
   }

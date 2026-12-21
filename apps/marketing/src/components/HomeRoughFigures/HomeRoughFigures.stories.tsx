@@ -33,7 +33,7 @@ const assertSteps: Story["play"] = async ({ canvasElement }) => {
   await expect(canvas.getByText("Check in once a month")).toBeVisible();
   // The first two steps are done here: the five fields, then the three figures.
   await expect(canvas.getAllByRole("textbox")).toHaveLength(5);
-  await expect(canvas.getByTestId("where-net-worth")).toHaveTextContent("£14,000");
+  await expect(canvas.getByTestId("where-net-worth")).toHaveTextContent("£22,000");
 };
 
 export const Light: Story = { globals: { theme: "light" }, play: assertSteps };
