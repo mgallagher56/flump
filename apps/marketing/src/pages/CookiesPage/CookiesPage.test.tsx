@@ -199,7 +199,11 @@ describe("CookiesPage", () => {
     expect(text).toContain("a visitor code that changes every day");
     expect(text).toContain("Your internet address is not kept.");
     expect(text).toContain("hosted by Railway in the Netherlands");
-    expect(text).toContain("kept for 25 months");
+    expect(text).toContain("The counts are shared with no one else and kept for 25 months.");
+    expect(text).toContain("so the tool does not link your visits from one day to the next");
+    expect(text).toContain(
+      "the site you came from, if your browser says, kept only as that site's address without the page",
+    );
     expect(text).toContain("Do Not Track or Global Privacy Control");
     const button = within(section).getByRole("button", { name: "Don't count my visits" });
     fireEvent.click(button);

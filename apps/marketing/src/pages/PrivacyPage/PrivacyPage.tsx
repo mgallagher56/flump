@@ -234,7 +234,10 @@ export const PrivacyPage: FC = () => (
       </p>
       <ul>
         <li>the page address, without anything after a question mark</li>
-        <li>the site you came from, if your browser says</li>
+        <li>
+          the site you came from, if your browser says, kept only as that site&apos;s address
+          without the page
+        </li>
         <li>your browser, operating system, type of device, screen size and language</li>
         <li>your country, region and city, worked out from your internet address</li>
         <li>
@@ -243,10 +246,10 @@ export const PrivacyPage: FC = () => (
       </ul>
       <p>
         Your internet address is not kept. A visitor code made from your internet address and
-        browser changes every day, so visits cannot be linked from one day to the next. It never
-        records your figures, your name or your email address, and it is not linked to your account.
-        Lawful basis: our legitimate interest in knowing which parts of Flump are used, so that we
-        can improve them.
+        browser changes every day, so the tool does not link your visits from one day to the next.
+        It never records your figures, your name or your email address, and it is not linked to your
+        account. Lawful basis: our legitimate interest in knowing which parts of Flump are used, so
+        that we can improve them.
       </p>
       <p>
         You can stop your visits being counted at any time, for free. On our website, press

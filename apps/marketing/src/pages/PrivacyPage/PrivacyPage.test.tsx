@@ -231,7 +231,10 @@ describe("PrivacyPage", () => {
     expect(what).toContain("We use our own copy of a counting tool, Umami, which sets no cookie.");
     expect(what).toContain("Your internet address is not kept.");
     expect(what).toContain(
-      "changes every day, so visits cannot be linked from one day to the next",
+      "changes every day, so the tool does not link your visits from one day to the next",
+    );
+    expect(what).toContain(
+      "the site you came from, if your browser says, kept only as that site's address without the page",
     );
     expect(what).toContain(
       "Lawful basis: our legitimate interest in knowing which parts of Flump are used, so that we can improve them.",
