@@ -10,10 +10,11 @@ One Umami service serves the tracker (`/script.js`), the collector (`/api/send`)
 
 The code is off unless both of an app's variables are valid (`packages/ui/src/analytics/umami.ts` `parseUmamiConfig`): no script tag, no CSP change and nothing sent.
 
-| App       | Variables                    | Read                                           | Code                                                                 |
-| --------- | ---------------------------- | ---------------------------------------------- | -------------------------------------------------------------------- |
-| Marketing | `UMAMI_URL`, `UMAMI_SITE_ID` | At build time (static site), or at server boot | `apps/marketing/server/umami.ts`, `src/utils/visitCounting.ts`       |
-| Web app   | `UMAMI_URL`, `UMAMI_APP_ID`  | Per request (root loader and CSP middleware)   | `apps/web/app/services/umami.server.ts`, `app/services/analytics.ts` |
+| App       | Variables                                           | Read                                           | Code                                                                 |
+| --------- | --------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------- |
+| Marketing | `UMAMI_URL`, `UMAMI_SITE_ID`                        | At build time (static site), or at server boot | `apps/marketing/server/umami.ts`, `src/utils/visitCounting.ts`       |
+| Web app   | `UMAMI_URL`, `UMAMI_APP_ID`                         | Per request (root loader and CSP middleware)   | `apps/web/app/services/umami.server.ts`, `app/services/analytics.ts` |
+| Phone app | `EXPO_PUBLIC_UMAMI_URL`, `EXPO_PUBLIC_UMAMI_APP_ID` | At bundle time (Expo inlines them)             | `apps/mobile/src/config.ts`, `src/data/visitCounting.ts`             |
 
 `UMAMI_URL` is the service's https origin with no path (`https://stats.example`). Each id is the UUID Umami gives the website.
 
@@ -29,6 +30,7 @@ The code is off unless both of an app's variables are valid (`packages/ui/src/an
 4. **Owner**: sign in to the dashboard as `admin` with the default password `umami`, and change the password at once. Then add two websites: the marketing site (domain `flump.io`) and the app (domain `app.flump.io`). Copy each website id.
 5. **Owner**: in each website's settings, leave data sharing and share links off.
 6. **Owner**: set on the marketing service `UMAMI_URL` and `UMAMI_SITE_ID`, and on the web service `UMAMI_URL` and `UMAMI_APP_ID`. The marketing site is rebuilt when a variable changes.
+7. **Owner**, for the phone app (see "The phone app" below): add a third website, "Flump phone app", with the domain `phone-app.flump.io` (a label: the app files every view under that host name). Copy its id.
 
 ## Check it works
 
@@ -37,9 +39,25 @@ The code is off unless both of an app's variables are valid (`packages/ui/src/an
 - Opening a page shows a view in the dashboard within a minute. In the app, an address such as `/app/accounts/<uuid>` shows as `/app/accounts/:id`, and the page title is empty.
 - After pressing "Don't count my visits" on `/cookies` (or the Settings switch in the app), new page views are not sent: the browser's network panel shows no request to `/api/send`.
 
+## The phone app
+
+The phone app has no tracker script. `apps/mobile/src/data/visitCounting.ts` posts Umami's own payload to `{EXPO_PUBLIC_UMAMI_URL}/api/send`: one view per screen (the route's name from Expo Router, such as `/budget` or `/accounts/:id`, never its params), and the same fixed named events as the web app where the phone has the feature (`@repo/ui/analytics/app-events`). Each payload has the website id, the host name `phone-app.flump.io`, a blank title, no referrer, the phone's language and a device type (`mobile`, or `tablet` for an iPad or a large Android screen). No screen size, no install or app-made id, no cookie, and Umami's `x-umami-cache` token is never read or sent back. A send is given up after 5 seconds and never retried.
+
+User agent: Umami drops a request whose user agent its bot check (`isbot`) matches. React Native's own on Android (`okhttp/4.x`) matches, so every Android view would be lost; the iOS one (`Flump/1 CFNetwork/... Darwin/...`) passes but names no system Umami can read. The app sends a fixed one instead, in the header and in the payload's `userAgent` (which Umami prefers): `Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) FlumpApp`, `Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) FlumpApp` or `Mozilla/5.0 (Linux; Android 15) FlumpApp`, with only the system's major version, the same for every phone on it. Checked on 21 December 2026 against `isbot` 5.2.6, `detect-browser` 5 and `ua-parser-js` 2 (Umami's versions): none is a bot, and each reads as iOS or Android.
+
+Set up:
+
+1. **Owner**: add the "Flump phone app" website (step 7 above). Until its id is in the build, counting in the app is off.
+2. **Owner**: before setting the variables, the privacy notice and cookies statement must name the phone app (draft in `docs/legal/legal-pages-review.md`, round 18, waiting for Fable sign-off).
+3. **Owner**: set `EXPO_PUBLIC_UMAMI_URL` (the same https origin as `UMAMI_URL`) and `EXPO_PUBLIC_UMAMI_APP_ID` (the new website's id) in the EAS environment of the release profile. Both are public: Expo puts every `EXPO_PUBLIC_*` value in the bundle. A missing or invalid value turns counting off; it never stops the build or sign-in. A new build is needed for a change to reach phones.
+
+Check it works: in a build with both set, open a few screens and see the views in the "Flump phone app" website within a minute, with Android and iOS listed under operating systems. Switch off "Count my visits" on Settings, Data, and no further request goes to `/api/send` (a proxy such as Charles or mitmproxy shows none).
+
+The person's choice is `flump.visit-counting-off` in the phone's secure store, kept through sign-out and cleared by the iOS reinstall wipe (an Android uninstall clears it too).
+
 ## Switch off
 
-Unset the variables on the marketing and web services. The marketing site rebuilds without the tag and the CSP entry; the app stops adding them on its next request. Stopping the Umami service alone also stops collection, but leaves the script tag on the pages.
+Unset the variables on the marketing and web services, and the two `EXPO_PUBLIC_UMAMI_*` values in EAS (phones keep counting until they have a build without them; stopping the Umami service stops collection at once). The marketing site rebuilds without the tag and the CSP entry; the app stops adding them on its next request. Stopping the Umami service alone also stops collection, but leaves the script tag on the pages.
 
 ## Retention: 25 months
 

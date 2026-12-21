@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 86 | Sections: 564 | Excluded routes: 24
+Mapped pages: 86 | Sections: 565 | Excluded routes: 24
 
 ## web
 
@@ -1121,14 +1121,15 @@ Mapped pages: 86 | Sections: 564 | Excluded routes: 24
 ### mobile-settings-data: Data
 
 - Route: `/settings/data` (auth: `required`, file: `apps/mobile/app/(app)/settings/data.tsx`)
-- Purpose: Web's Data tab on a phone, less its browser storage switch (E12 S9, S15). Download your data hands the JSON export to the system share sheet and deletes the app's copy when the sheet closes; Delete your financial data and Delete your account each open their own page; the AI answers switch (in-app AI questions on or off; off deletes saved answers) shows only while the ask rollout flag, Off by default, is on; the four legal pages open in the system browser. Restored offline the actions wait for a connection. The Not invited and Terms screens offer the same two actions.
+- Purpose: Web's Data tab on a phone, less its browser storage switch (E12 S9, S15). Download your data hands the JSON export to the system share sheet and deletes the app's copy when the sheet closes; Delete your financial data and Delete your account each open their own page; the "Count my visits" switch, on by default, stops Flump's own Umami counting from this phone (kept on this phone, with a link to the cookies page's section on counting visits); the AI answers switch (in-app AI questions on or off; off deletes saved answers) shows only while the ask rollout flag, Off by default, is on; the four legal pages open in the system browser. Restored offline the actions wait for a connection. The Not invited and Terms screens offer the same two actions.
 
-| Section      | Component                                                            | Facts read | Figures |
-| ------------ | -------------------------------------------------------------------- | ---------- | ------- |
-| `export`     | `apps/mobile/src/components/ExportDataSection/ExportDataSection.tsx` | -          | -       |
-| `delete`     | `apps/mobile/src/screens/AccountDataActions/AccountDataActions.tsx`  | -          | -       |
-| `ai-answers` | `apps/mobile/src/components/AiAnswersSetting/AiAnswersSetting.tsx`   | -          | -       |
-| `legal`      | `apps/mobile/src/screens/DataSettings/DataSettings.tsx`              | -          | -       |
+| Section       | Component                                                            | Facts read | Figures |
+| ------------- | -------------------------------------------------------------------- | ---------- | ------- |
+| `export`      | `apps/mobile/src/components/ExportDataSection/ExportDataSection.tsx` | -          | -       |
+| `delete`      | `apps/mobile/src/screens/AccountDataActions/AccountDataActions.tsx`  | -          | -       |
+| `visit-count` | `apps/mobile/src/components/VisitCountSetting/VisitCountSetting.tsx` | -          | -       |
+| `ai-answers`  | `apps/mobile/src/components/AiAnswersSetting/AiAnswersSetting.tsx`   | -          | -       |
+| `legal`       | `apps/mobile/src/screens/DataSettings/DataSettings.tsx`              | -          | -       |
 
 ### mobile-settings-delete-account: Delete your account
 
