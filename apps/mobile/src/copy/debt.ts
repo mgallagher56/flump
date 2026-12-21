@@ -37,13 +37,13 @@ export const DEBT_EMPTY = {
 } as const;
 
 /**
- * Web's sentence under "No debts added" when a current account is below zero: Home counts it in
- * "What you owe", so the page says where that figure comes from.
+ * Web's sentence under "No debts added" when a current account is below zero: it lowers the net
+ * worth on Home (web Home no longer shows "What you owe", 21 Dec 2026), so the page says where.
  */
 export function overdrawnCurrentSentence(count: number, amount: number): string {
   return count === 1
-    ? `Your current account is ${pounds(amount)} below zero. That is counted in "What you owe" on Home.`
-    : `Your current accounts are ${pounds(amount)} below zero in total. That is counted in "What you owe" on Home.`;
+    ? `Your current account is ${pounds(amount)} below zero. That is counted in your net worth on Home.`
+    : `Your current accounts are ${pounds(amount)} below zero in total. That is counted in your net worth on Home.`;
 }
 
 /** Web's `DebtSummary`: the hero and the strip of two. */

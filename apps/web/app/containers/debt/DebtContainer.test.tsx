@@ -768,7 +768,7 @@ describe("DebtContainer saved figures and loader data", () => {
     expect(screen.getByRole("heading", { level: 2, name: "No debts added" })).toBeDefined();
     expect(
       screen.getByText(
-        'Your current account is £300 below zero. That is counted in "What you owe" on Home.',
+        "Your current account is £300 below zero. That is counted in your net worth on Home.",
       ),
     ).toBeDefined();
   });
@@ -787,7 +787,7 @@ describe("DebtContainer saved figures and loader data", () => {
     render(<DebtContainer />);
     expect(
       screen.getByText(
-        'Your current accounts are £425 below zero in total. That is counted in "What you owe" on Home.',
+        "Your current accounts are £425 below zero in total. That is counted in your net worth on Home.",
       ),
     ).toBeDefined();
   });

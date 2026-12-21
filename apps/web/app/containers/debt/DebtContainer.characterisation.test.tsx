@@ -412,7 +412,7 @@ describe("the debt page's first view (characterisation)", () => {
     expect(
       firstView({ accounts: [{ id: "cur", name: "Current", type: "Current", balance: -250.5 }] })
         .overdrawn,
-    ).toBe('Your current account is £251 below zero. That is counted in "What you owe" on Home.');
+    ).toBe("Your current account is £251 below zero. That is counted in your net worth on Home.");
   });
 
   it("no debts, two current accounts overdrawn: the plural sentence with the total", () => {
@@ -426,7 +426,7 @@ describe("the debt page's first view (characterisation)", () => {
         ],
       }).overdrawn,
     ).toBe(
-      'Your current accounts are £375 below zero in total. That is counted in "What you owe" on Home.',
+      "Your current accounts are £375 below zero in total. That is counted in your net worth on Home.",
     );
   });
 

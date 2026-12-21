@@ -273,7 +273,7 @@ describe("Debt", () => {
       );
       expect(await screen.findByText("No debts added")).toBeOnTheScreen();
       expect(screen.getByTestId("debt-overdrawn-current").props.children).toBe(
-        'Your current account is £350 below zero. That is counted in "What you owe" on Home.',
+        "Your current account is £350 below zero. That is counted in your net worth on Home.",
       );
     });
 
