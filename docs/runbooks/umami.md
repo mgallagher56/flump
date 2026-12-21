@@ -32,7 +32,7 @@ The code is off unless both of an app's variables are valid (`packages/ui/src/an
 
 ## Check it works
 
-- A page on each site has a `<script defer src="<UMAMI_URL>/script.js" ...>` tag with `data-before-send="flumpUmamiBeforeSend"`.
+- A page on each site has a `<script defer src="<UMAMI_URL>/script.js" ...>` tag with `data-auto-track="false"` and `data-before-send="flumpUmamiBeforeSend"`. The tracker sends nothing by itself: each page view comes from the site's own code after it has installed the hook (`trackUmamiPageView`), so a page whose bundle does not load sends nothing.
 - The `Content-Security-Policy` of each site lists the Umami origin in `script-src` and `connect-src` and nowhere else. On the static site, read `_headers` in the build output.
 - Opening a page shows a view in the dashboard within a minute. In the app, an address such as `/app/accounts/<uuid>` shows as `/app/accounts/:id`, and the page title is empty.
 - After pressing "Don't count my visits" on `/cookies` (or the Settings switch in the app), new page views are not sent: the browser's network panel shows no request to `/api/send`.
@@ -43,7 +43,7 @@ Unset the variables on the marketing and web services. The marketing site rebuil
 
 ## Retention: 25 months
 
-The notice promises 25 months. Umami does not delete old rows itself, so schedule this monthly (a Railway cron service running `psql "$DATABASE_URL" -f`, or the database's own scheduler). This is not in place yet: it is an owner step, due before the first rows are 25 months old. Table names are from Umami's `prisma/schema.prisma` (checked 21 December 2026); check them against the version you run before scheduling.
+The notice promises 25 months. Umami does not delete old rows itself, so schedule this monthly (a Railway cron service running `psql "$DATABASE_URL" -f`, or the database's own scheduler). This is not in place yet: it is an owner step, and the retention clean-up must be scheduled within 30 days of switching counting on (the Fable decider's condition, round 17 of `docs/legal/legal-pages-review.md`), well before the first rows are 25 months old. Table names are from Umami's `prisma/schema.prisma` (checked 21 December 2026); check them against the version you run before scheduling.
 
 ```sql
 BEGIN;
