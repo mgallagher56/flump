@@ -132,7 +132,7 @@ export const HouseholdChargeOnYou: Story = {
   play: async ({ canvasElement }) => {
     const canvas = await openOptions(canvasElement);
     await expect(canvas.getByTestId("explorer-household-child-benefit")).toHaveTextContent(
-      "Based on both saved incomes, the Child Benefit charge falls on you.",
+      "Based on both saved incomes, any Child Benefit charge falls on you.",
     );
     // By hand: £1,000 less £400 tax, £20 NI and £72 more charge.
     await expect(canvas.getByTestId("explorer-outcomes")).toHaveTextContent("£508");

@@ -619,7 +619,7 @@ describe("MarginalRateExplorer with the household's Child Benefit answer (E34 C6
     );
   const ALWAYS = [
     "Uses saved salaries, not the change you are trying here.",
-    "This applies if you are partners living together.",
+    "This applies if you are married or civil partners and not separated, or living together as a couple.",
   ];
 
   it("with no answer, the page is exactly as today: the charge is included and no line shows", () => {
@@ -640,7 +640,7 @@ describe("MarginalRateExplorer with the household's Child Benefit answer (E34 C6
       (p) => p.textContent,
     );
     expect(lines).toEqual([
-      "Based on both saved incomes, the Child Benefit charge falls on you.",
+      "Based on both saved incomes, any Child Benefit charge falls on you.",
       ...ALWAYS,
     ]);
     expect(screen.queryByRole("switch", { name: "I claim it" })).toBeNull();
