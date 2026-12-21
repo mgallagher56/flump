@@ -52,7 +52,9 @@ export const ASK_IDEAS_FORBIDDEN: ReadonlyArray<RegExp> = [
   // exemptions and deferrals. The list is one for every country, so it holds the Irish names too.
   /(?<!\b(council|property|car|road|vehicle|motor) )\btax\b/i,
   /\btax(es|ed|able|ation|payers?)\b/i,
-  /\b(council|property|car|road|vehicle|motor) tax (bands?|reductions?|support|rebates?|discounts?|relief|exemptions?|deferrals?|refunds?|returns?|valuations?)\b/i,
+  /\b(council|property|car|road|vehicle|motor) tax (bands?|reductions?|support|rebates?|discounts?|relief|exemptions?|deferrals?|refunds?|valuations?)\b/i,
+  // Not council tax, which has no return: "council tax returns in April" is a bill coming back.
+  /\b(property|car|road|vehicle|motor) tax returns?\b/i,
   /\bstamp duty\b/i,
   /\bHMRC\b/i,
   /\brevenue\b/i,
@@ -98,10 +100,14 @@ export const ASK_IDEAS_FORBIDDEN: ReadonlyArray<RegExp> = [
   /\bChild Benefit\b/i,
   /\bsocial (welfare|protection|insurance)\b/i,
   /\bjobseeker['\u2019]?s?\b/i,
-  /\b(carer['\u2019]?s|carers['\u2019]|disability|jobseeker['\u2019]?s) allowance\b/i,
-  // Only the payments' own names, capitals and all: "a weekly fuel allowance" is an ordinary idea.
-  /\b(Child|Children['\u2019]s|Fuel) Allowance\b/,
-  /\b(illness|jobseeker['\u2019]?s) benefit\b/i,
+  /\b(carer['\u2019]?s|carers['\u2019]|carers|disability|jobseeker['\u2019]?s) allowances?\b/i,
+  /\b(child|children['\u2019]?s) allowances?\b/i,
+  // "A weekly fuel allowance" is an ordinary idea, so the Fuel Allowance is refused by its own name
+  // in capitals, and in any case where someone claims it, gets it or is paid it.
+  /\bFuel Allowance\b/,
+  /\b(get|gets|getting|claim|claims|claiming|receiv(e|es|ing)|(apply|applying|qualify|eligible) for|entitled to)( \w+)? fuel allowance\b/i,
+  /\bfuel allowance( \w+)? (paid|from the (state|government))\b/i,
+  /\b(illness|jobseeker['\u2019]?s) benefits?\b/i,
   /\bworking family payments?\b/i,
   /\brent supplements?\b/i,
   /\bhousing assistance payments?\b/i,
