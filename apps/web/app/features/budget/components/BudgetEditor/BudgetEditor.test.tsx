@@ -1,5 +1,5 @@
 import { ToastProvider } from "@repo/ui";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { BudgetEntry } from "~/types/budget";
 import { BudgetEditor } from "./BudgetEditor";
@@ -378,7 +378,7 @@ describe("BudgetEditor", () => {
     expect(screen.queryByTestId("budget-editor-new-essential-income")).toBeNull();
   });
 
-  it("offers the Essential switch on a saved savings row (item 28)", () => {
+  it("offers the Essential switch on a saved savings row (item 28)", async () => {
     const { onUpdate } = setup({
       entries: [
         ...entries,
@@ -387,7 +387,8 @@ describe("BudgetEditor", () => {
     });
     const toggle = screen.getByTestId("budget-editor-essential-s-1") as HTMLInputElement;
     expect(toggle.checked).toBe(false);
-    fireEvent.click(toggle);
+    // The row saves, then settles: let it finish.
+    await act(async () => fireEvent.click(toggle));
     expect(onUpdate).toHaveBeenCalledWith("s-1", { isEssential: true });
   });
 

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { CheckInSummary as Summary } from "../../checkInModel";
@@ -209,6 +209,8 @@ const picture = () => screen.getByTestId("checkin-summary-scene").parentElement;
 
 describe("CheckInSummary picture motion", () => {
   afterEach(() => {
+    // Unmount first: the picture watches the page's motion attribute.
+    cleanup();
     vi.restoreAllMocks();
     document.documentElement.removeAttribute("data-motion");
   });

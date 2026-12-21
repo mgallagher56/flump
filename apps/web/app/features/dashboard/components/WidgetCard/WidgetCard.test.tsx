@@ -1,6 +1,6 @@
 import { PiggyBank } from "@flump/icons/web";
 import { appLookRule } from "@repo/ui/testing/app-look";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -71,6 +71,8 @@ describe("WidgetCard", () => {
   });
 
   afterEach(() => {
+    // Unmount first: the card watches the page's motion attribute.
+    cleanup();
     document.documentElement.removeAttribute("data-motion");
     vi.useRealTimers();
     vi.restoreAllMocks();

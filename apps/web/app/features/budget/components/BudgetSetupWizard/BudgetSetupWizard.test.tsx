@@ -1,5 +1,5 @@
 import { PortfolioSnapshot } from "@flump/finance-engine";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { NavigationType } from "react-router";
 import type { BlockerFunction, Location } from "react-router";
@@ -185,7 +185,9 @@ describe("BudgetSetupWizard: take-home from the profile (owner item 7)", () => {
       await screen.findByRole("heading", { name: new RegExp(step, "i") });
       fireEvent.click(screen.getByRole("button", { name: /next/i }));
     }
-    fireEvent.click(await screen.findByText("Add savings entry"));
+    const addSavings = await screen.findByText("Add savings entry");
+    // Opening the add form brings it into view after the click: let that finish.
+    await act(async () => fireEvent.click(addSavings));
     const essential = screen.getByRole("switch", {
       name: "Essential spending",
     });
@@ -695,9 +697,13 @@ describe("BudgetSetupWizard", () => {
     // Back to the defaults step with the six now saved, and click again.
     rerender(<BudgetSetupWizard entries={added} {...props} />);
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    fireEvent.click(await screen.findByRole("button", { name: /add common entries/i }));
-    await new Promise((r) => {
-      setTimeout(r, 50);
+    const addCommon = await screen.findByRole("button", { name: /add common entries/i });
+    // The second click's own work finishes inside act, so whatever it would add is counted.
+    await act(async () => {
+      fireEvent.click(addCommon);
+      await new Promise((r) => {
+        setTimeout(r, 50);
+      });
     });
     expect(onAddEntry).toHaveBeenCalledTimes(6);
   });

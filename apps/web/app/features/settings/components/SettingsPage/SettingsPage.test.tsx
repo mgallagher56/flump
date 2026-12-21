@@ -1,5 +1,5 @@
 import { expectPageRules } from "@repo/ui/testing";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { createMemoryRouter, MemoryRouter, RouterProvider, useNavigate } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -37,10 +37,13 @@ const GoToSecurity = () => {
   );
 };
 
-const pressTab = (name: string) => {
+/** Opens a tab, then lets the panels finish their own updates (each re-checks its tab stop). */
+const pressTab = async (name: string) => {
   const tab = screen.getByRole("tab", { name });
-  fireEvent.pointerDown(tab, { button: 0 });
-  fireEvent.keyDown(tab, { key: "Enter", code: "Enter" });
+  await act(async () => {
+    fireEvent.pointerDown(tab, { button: 0 });
+    fireEvent.keyDown(tab, { key: "Enter", code: "Enter" });
+  });
 };
 
 const profile = { ...DEFAULT_PROFILE, firstName: "Jane", lastName: "Doe" };
@@ -80,10 +83,10 @@ describe("<SettingsPage />", () => {
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
   });
 
-  it("shows the email once, on the Security tab", () => {
+  it("shows the email once, on the Security tab", async () => {
     render(<SettingsPage initialProfile={profile} user={{ email: "j@example.com" }} />);
     expect(screen.queryAllByText("j@example.com")).toHaveLength(0);
-    pressTab("Security");
+    await pressTab("Security");
     expect(screen.getAllByText("j@example.com")).toHaveLength(1);
   });
 
@@ -139,10 +142,10 @@ describe("<SettingsPage />", () => {
     );
   });
 
-  it("renders no bare native <select>: every select is the @repo/ui Select", () => {
+  it("renders no bare native <select>: every select is the @repo/ui Select", async () => {
     const { container } = render(<SettingsPage initialProfile={profile} />);
     for (const tab of ["General", "Security", "Connect AI", "Data"]) {
-      pressTab(tab);
+      await pressTab(tab);
       for (const select of Array.from(container.querySelectorAll("select"))) {
         // The @repo/ui Select wraps its control with a chevron icon; a bare <select> has none.
         expect(select.parentElement?.querySelector("svg")).not.toBeNull();
@@ -163,26 +166,26 @@ describe("<SettingsPage />", () => {
     expect(screen.queryByTestId("first-name-input")).toBeNull();
   });
 
-  it("switches to the Security, Connect AI and Data tabs", () => {
+  it("switches to the Security, Connect AI and Data tabs", async () => {
     render(<SettingsPage initialProfile={profile} />);
-    pressTab("Security");
+    await pressTab("Security");
     expect(screen.getByTestId("settings-security-tab")).toBeDefined();
     expect(screen.queryByTestId("offline-context-pack-card")).toBeNull();
-    pressTab("Connect AI");
+    await pressTab("Connect AI");
     expect(screen.getByTestId("settings-connect-ai-tab")).toBeDefined();
     expect(screen.getByTestId("offline-context-pack-card")).toBeDefined();
-    pressTab("Data");
+    await pressTab("Data");
     expect(screen.getByTestId("reset-financial-data-trigger")).toBeDefined();
   });
 
-  it("counts opening the Connect AI tab, and not the other tabs", () => {
+  it("counts opening the Connect AI tab, and not the other tabs", async () => {
     const track = vi.fn();
     Object.assign(window, { umami: { track } });
     try {
       render(<SettingsPage initialProfile={profile} />);
-      pressTab("Security");
+      await pressTab("Security");
       expect(track).not.toHaveBeenCalled();
-      pressTab("Connect AI");
+      await pressTab("Connect AI");
       expect(track.mock.calls).toEqual([["connect-ai-open"]]);
     } finally {
       Reflect.deleteProperty(window, "umami");
@@ -320,7 +323,7 @@ describe("<SettingsPage />", () => {
     );
   });
 
-  it("follows a changed search string while on the page", () => {
+  it("follows a changed search string while on the page", async () => {
     render(
       <MemoryRouter initialEntries={["/app/settings"]}>
         <GoToSecurity />
@@ -330,7 +333,10 @@ describe("<SettingsPage />", () => {
     expect(screen.getByRole("tab", { name: "Security" }).getAttribute("aria-selected")).toBe(
       "false",
     );
-    fireEvent.click(screen.getByText("go"));
+    // The panels re-check their tab stop once the new one is in: let them finish.
+    await act(async () => {
+      fireEvent.click(screen.getByText("go"));
+    });
     expect(screen.getByRole("tab", { name: "Security" }).getAttribute("aria-selected")).toBe(
       "true",
     );
@@ -339,17 +345,17 @@ describe("<SettingsPage />", () => {
   it("uses manual activation: arrow keys move focus without changing tab", () => {
     render(<SettingsPage initialProfile={profile} />);
     const generalTab = screen.getByRole("tab", { name: "General" });
-    generalTab.focus();
+    act(() => generalTab.focus());
     fireEvent.keyDown(generalTab, { key: "ArrowRight" });
     expect(screen.getByRole("tab", { name: "General" }).getAttribute("aria-selected")).toBe("true");
   });
 
-  it("shows the Motion setting on the General tab only, 24px under the section grid", () => {
+  it("shows the Motion setting on the General tab only, 24px under the section grid", async () => {
     render(<SettingsPage initialProfile={profile} user={{ email: "j@example.com" }} />);
     expect(screen.getByTestId("settings-motion")).toBeDefined();
     expect(screen.getByTestId("settings-general-tab").className.split(" ")).toContain("gap_6");
     for (const tab of ["Security", "Connect AI", "Data"]) {
-      pressTab(tab);
+      await pressTab(tab);
       expect(screen.queryByTestId("settings-motion")).toBeNull();
     }
   });

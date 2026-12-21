@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createRoutesStub, data } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { RouteErrorBoundary, routeKeyFor } from "./RouteErrorBoundary";
@@ -101,7 +101,7 @@ describe("RouteErrorBoundary", () => {
       return null;
     });
     const button = await screen.findByRole("button", { name: "Try again" });
-    button.click();
+    fireEvent.click(button);
     await waitFor(() => expect(screen.getByText("Route content")).toBeDefined());
     expect(calls).toBe(2);
   });
