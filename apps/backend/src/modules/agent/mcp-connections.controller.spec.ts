@@ -1,6 +1,10 @@
 import "reflect-metadata";
 import { OAUTH_SCOPES_SUPPORTED } from "@flump/mcp";
-import { NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  NotFoundException,
+  PreconditionFailedException,
+} from "@nestjs/common";
 import { GUARDS_METADATA } from "@nestjs/common/constants";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { AuthGuard } from "../../auth/auth.guard";
@@ -14,11 +18,24 @@ const METADATA = {
   scopes_supported: [...OAUTH_SCOPES_SUPPORTED],
 };
 
-const controllerWith = (metadata: typeof METADATA | null) =>
-  new McpConnectionsController(
-    { getOAuthMetadata: () => metadata },
-    { listPage: vi.fn(), revoke: vi.fn() },
-  );
+const CONNECTION = {
+  id: "0b6f4e1a-9c2d-4e3f-a1b2-c3d4e5f60712",
+  updatedAt: new Date("2026-12-21T09:00:00.123Z"),
+};
+
+const serviceStub = () => ({
+  listPage: vi.fn(),
+  revoke: vi.fn(),
+  approve: vi.fn().mockResolvedValue(CONNECTION),
+  setAllowProposals: vi.fn().mockResolvedValue(CONNECTION),
+});
+
+const controllerWith = (
+  metadata: typeof METADATA | null,
+  connections: ReturnType<typeof serviceStub> = serviceStub(),
+) => new McpConnectionsController({ getOAuthMetadata: () => metadata }, connections);
+
+const req = { user: { id: "user_1" } } as never;
 
 /** The route's guards: "session" for exactly the AuthGuard, "none" for no guard, else "other". */
 const guardsOf = (name: keyof McpConnectionsController): "session" | "none" | "other" => {
@@ -53,8 +70,70 @@ describe("McpConnectionsController", () => {
     }
   });
 
-  it("puts the list and revoke behind the session AuthGuard, and discovery behind none", () => {
+  it("approves for the signed-in person only, with the ETag of the result", async () => {
+    const connections = serviceStub();
+    const setHeader = vi.fn();
+    await expect(
+      controllerWith(METADATA, connections).approve(req, CONNECTION.id, {}, {
+        setHeader,
+      } as never),
+    ).resolves.toBe(CONNECTION);
+    expect(connections.approve).toHaveBeenCalledWith("user_1", CONNECTION.id);
+    expect(setHeader).toHaveBeenCalledWith("ETag", '"2026-12-21T09:00:00.123Z"');
+  });
+
+  it("refuses an approval that carries a setting, before the service is asked", async () => {
+    const connections = serviceStub();
+    await caught(
+      controllerWith(METADATA, connections).approve(req, CONNECTION.id, { allowProposals: true }),
+      BadRequestException,
+    );
+    expect(connections.approve).not.toHaveBeenCalled();
+  });
+
+  it("passes the proposals switch and the If-Match version to the service", async () => {
+    const connections = serviceStub();
+    await controllerWith(METADATA, connections).update(
+      req,
+      CONNECTION.id,
+      { allowProposals: true },
+      '"2026-12-21T09:00:00.123Z"',
+    );
+    expect(connections.setAllowProposals).toHaveBeenCalledWith(
+      "user_1",
+      CONNECTION.id,
+      true,
+      new Date("2026-12-21T09:00:00.123Z"),
+    );
+    await controllerWith(METADATA, connections).update(req, CONNECTION.id, {
+      allowProposals: false,
+    });
+    expect(connections.setAllowProposals).toHaveBeenLastCalledWith(
+      "user_1",
+      CONNECTION.id,
+      false,
+      undefined,
+    );
+  });
+
+  it("refuses a bad body (400) and an unreadable If-Match (412) before the service is asked", async () => {
+    const connections = serviceStub();
+    const controller = controllerWith(METADATA, connections);
+    await caught(
+      controller.update(req, CONNECTION.id, { allowProposals: "yes" }),
+      BadRequestException,
+    );
+    await caught(
+      controller.update(req, CONNECTION.id, { allowProposals: true }, "not-an-etag"),
+      PreconditionFailedException,
+    );
+    expect(connections.setAllowProposals).not.toHaveBeenCalled();
+  });
+
+  it("puts the list, approve, update and revoke behind the session AuthGuard, and discovery behind none", () => {
     expect(guardsOf("list")).toBe("session");
+    expect(guardsOf("approve")).toBe("session");
+    expect(guardsOf("update")).toBe("session");
     expect(guardsOf("revoke")).toBe("session");
     expect(guardsOf("getProtectedResourceMetadata")).toBe("none");
     expect(guardsOf("getProtectedResourceMetadataForMcp")).toBe("none");

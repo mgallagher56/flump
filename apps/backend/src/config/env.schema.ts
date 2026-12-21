@@ -158,6 +158,8 @@ const backendEnvSchema = z.looseObject({
   MCP_OAUTH_ENABLED: bool(),
   MCP_OAUTH_ISSUER: url(["https:"]),
   MCP_RESOURCE_URL: url(HTTP),
+  // Optional host allow-list for OAuth clients (readMcpOAuthClientHosts), e.g. claude.ai,chatgpt.com.
+  MCP_OAUTH_CLIENT_HOSTS: text(),
   // Ignored since BE-06 (the purge moved to the retention cron); still accepted so an old value
   // left in Railway does not fail boot.
   AGENT_AUDIT_PURGE_ENABLED: bool(),

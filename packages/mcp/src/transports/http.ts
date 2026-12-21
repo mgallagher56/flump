@@ -4,8 +4,14 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { FailedAuthLimiter } from "../auth/failed-auth-limiter.js";
 import type { LimitStore } from "../auth/limit-store.js";
 import { McpRateLimiter } from "../auth/rate-limiter.js";
-import { AuthenticationError, AuthorizationError, TokenVerifier } from "../auth/token-verifier.js";
-import type { TokenVerifierOptions, VerifiedToken } from "../auth/token-verifier.js";
+import {
+  AuthenticationError,
+  AuthorizationError,
+  CONNECTION_NOT_APPROVED_RPC_CODE,
+  ConnectionNotApprovedError,
+  TokenVerifier,
+} from "../auth/token-verifier.js";
+import type { TokenVerifierOptions, VerifiedToken, VerifyOptions } from "../auth/token-verifier.js";
 import { NO_DATA_ACCESS } from "../data-access.js";
 import type { McpDataAccess } from "../data-access.js";
 import { errorName, stderrLogger } from "../logger.js";
@@ -124,6 +130,32 @@ export function wwwAuthenticateFor(resourceMetadataUrl: string | undefined): str
   }
   return `${WWW_AUTHENTICATE}, resource_metadata="${resourceMetadataUrl.replaceAll('"', "%22")}"`;
 }
+/** The JSON-RPC id of a single request body, else null (a batch, a notification, unreadable). */
+function jsonRpcId(body: unknown): string | number | null {
+  if (typeof body !== "object" || body === null || Array.isArray(body) || !("id" in body)) {
+    return null;
+  }
+  const { id } = body;
+  return typeof id === "string" || typeof id === "number" ? id : null;
+}
+
+/**
+ * The answer for a connection waiting for the person's approval in Flump: HTTP 403 (not 401, so
+ * the AI app does not send the person to sign in again) with a JSON-RPC error response, which MCP
+ * clients show as the request's error. `data.code` names the refusal for a program.
+ */
+export function connectionNotApprovedBody(error: ConnectionNotApprovedError, body: unknown) {
+  return {
+    jsonrpc: "2.0" as const,
+    id: jsonRpcId(body),
+    error: {
+      code: CONNECTION_NOT_APPROVED_RPC_CODE,
+      message: error.message,
+      data: { code: error.code },
+    },
+  };
+}
+
 const GENERIC_BAD_REQUEST = {
   error: "bad_request",
   message: "Flump could not handle this request. Try again.",
@@ -175,6 +207,16 @@ const limiterKey = (v: VerifiedToken) => {
   }
   return v.connectionId ? `conn:${v.connectionId}` : `usr:${v.userId}`;
 };
+
+/** The request body as JSON for an error's id, or undefined: never fails, never reads past the cap. */
+async function readJsonQuietly(request: Request): Promise<unknown> {
+  try {
+    const text = await readLimited(request.clone().body, MAX_BODY_BYTES);
+    return text === null ? undefined : JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
 
 function payloadTooLarge() {
   return new Response(
@@ -288,7 +330,11 @@ export class HttpMcpHandler {
    * limit, then the usage write. `/mcp` and the backend's `GET /mcp/input` both go through here,
    * so a token is limited and counted the same way whichever route it calls.
    */
-  async authenticateExpress(req: ExpressLikeRequest, usageBody?: unknown): Promise<McpAuthOutcome> {
+  async authenticateExpress(
+    req: ExpressLikeRequest,
+    usageBody?: unknown,
+    verifyOptions: VerifyOptions = {},
+  ): Promise<McpAuthOutcome> {
     const rejected = this.gate(req.headers?.origin);
     if (rejected) {
       return { ok: false, ...rejected };
@@ -313,7 +359,10 @@ export class HttpMcpHandler {
     let verifiedOk = false;
     try {
       // 1. Verify Authentication (a flump_pat_... personal access token, or an OAuth access token)
-      const verified = await this.verifier.verifyAuthorizationHeader(req.headers?.authorization);
+      const verified = await this.verifier.verifyAuthorizationHeader(
+        req.headers?.authorization,
+        verifyOptions,
+      );
       verifiedOk = true;
       await this.failedAuthLimiter.recordSuccess(ip);
 
@@ -338,6 +387,9 @@ export class HttpMcpHandler {
       if (error instanceof AuthorizationError) {
         if (!verifiedOk) {
           await this.failedAuthLimiter.forgive(ip);
+        }
+        if (error instanceof ConnectionNotApprovedError) {
+          return { ok: false, status: 403, body: connectionNotApprovedBody(error, usageBody) };
         }
         return {
           ok: false,
@@ -480,6 +532,15 @@ export class HttpMcpHandler {
 
       return await transport.handleRequest(request);
     } catch (error) {
+      if (error instanceof ConnectionNotApprovedError) {
+        if (!verifiedOk) {
+          await this.failedAuthLimiter.forgive(ip);
+        }
+        return new Response(
+          JSON.stringify(connectionNotApprovedBody(error, await readJsonQuietly(request))),
+          { status: 403, headers: { "Content-Type": "application/json" } },
+        );
+      }
       if (error instanceof AuthorizationError) {
         if (!verifiedOk) {
           await this.failedAuthLimiter.forgive(ip);

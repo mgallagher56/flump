@@ -25,6 +25,8 @@ export const AUDIT_ACTIONS = [
   "ai_data_access.changed",
   "mcp_connection.connected",
   "mcp_connection.revoked",
+  "mcp_connection.approved",
+  "mcp_connection.proposals_changed",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

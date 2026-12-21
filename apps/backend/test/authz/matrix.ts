@@ -189,6 +189,8 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   // AI apps connected through Flump sign-in (OAuth): web and phone sessions only.
   "GET /mcp-connections": mcpConnections,
   "DELETE /mcp-connections/:id": mcpConnections,
+  "POST /mcp-connections/:id/approve": mcpConnections,
+  "PATCH /mcp-connections/:id": mcpConnections,
 
   // Invite links for the invite-only beta. Redeem is any signed-in caller (AllowUninvited); the
   // admin routes are BETA_ADMIN_USER_IDS only, the 404 of an unknown route for anyone else.

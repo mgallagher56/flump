@@ -13,13 +13,17 @@ export interface McpOAuthClaims {
   clientId: string;
   /** SHA-256 of `sid`, the AuthKit authorization the token was issued under. */
   sessionKey: string;
-  grantedScopes: Array<string>;
+  /** The scopes the token claims: kept on a new connection as a record only, never read for access. */
+  claimedScopes: Array<string>;
 }
 
 /** The algorithms AuthKit signs with. `none` and every HMAC algorithm are never accepted. */
 const MCP_OAUTH_ALGORITHMS = ["RS256", "ES256"];
 
 const MAX_CLIENT_ID = 512;
+
+/** Seconds of clock drift allowed on `exp` and `nbf`. */
+export const MCP_OAUTH_CLOCK_TOLERANCE_SECONDS = 30;
 
 /**
  * The AuthKit key set while OAuth is on (null while off). A provider of its own so a test can put
@@ -34,7 +38,7 @@ export function mcpOAuthKeysFor(env: Record<string, string | undefined>): JWTVer
 }
 
 /** The scopes in `scope` (a space-separated string, RFC 9068) or `scp` (an array of strings). */
-function grantedScopes(payload: JWTPayload): Array<string> {
+function claimedScopes(payload: JWTPayload): Array<string> {
   if (typeof payload.scope === "string") {
     return payload.scope.split(" ").filter(Boolean);
   }
@@ -90,6 +94,8 @@ export class McpOAuthJwtVerifier {
         audience: this.opts.audience,
         algorithms: MCP_OAUTH_ALGORITHMS,
         requiredClaims: ["exp", "sub", "sid"],
+        // A little give for clock drift between AuthKit and this server on exp and nbf.
+        clockTolerance: MCP_OAUTH_CLOCK_TOLERANCE_SECONDS,
       });
       if (typeof payload.sub !== "string" || payload.sub.length === 0) {
         throw new ClaimRefused("sub");
@@ -111,7 +117,7 @@ export class McpOAuthJwtVerifier {
         userId: payload.sub,
         clientId,
         sessionKey: createHash("sha256").update(payload.sid).digest("hex"),
-        grantedScopes: grantedScopes(payload),
+        claimedScopes: claimedScopes(payload),
       };
     } catch (error) {
       const code =

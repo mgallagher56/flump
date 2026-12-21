@@ -109,3 +109,50 @@ export function mcpOAuthBootWarning(env: Env): string | null {
   }
   return `MCP_OAUTH_ENABLED is true but OAuth stays off: ${problems.join("; ")}.`;
 }
+
+/**
+ * `MCP_OAUTH_CLIENT_HOSTS` (security review, 21 Dec 2026): an optional comma-separated list of the
+ * hosts whose AI apps may connect, for example `claude.ai,chatgpt.com`. Unset or empty: null, and
+ * any app may ask (every new connection still waits for the person's approval in Flump). Each entry
+ * is a bare host name, matched exactly and case-insensitively; anything else in the list is dropped.
+ */
+export function readMcpOAuthClientHosts(env: Env): ReadonlySet<string> | null {
+  const hosts = (env.MCP_OAUTH_CLIENT_HOSTS ?? "")
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter((h) =>
+      /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(h),
+    );
+  return hosts.length > 0 ? new Set(hosts) : null;
+}
+
+/**
+ * The host of a client id metadata document URL (CIMD, for example `claude.ai`), or null for any
+ * other client id (a dynamically registered client's id says nothing about where it is from).
+ */
+export function cimdHostOf(clientId: string): string | null {
+  try {
+    const url = new URL(clientId);
+    return url.protocol === "https:" && !url.username && !url.password
+      ? url.hostname.toLowerCase()
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether an OAuth client may connect under the host allow-list. With no list, every client may.
+ * With one, only a CIMD client whose id host is on it: a dynamically registered client's redirect
+ * host is not in the access token, so it cannot be checked here and is refused (fail closed).
+ */
+export function isMcpOAuthClientAllowed(
+  clientId: string,
+  hosts: ReadonlySet<string> | null,
+): boolean {
+  if (!hosts) {
+    return true;
+  }
+  const host = cimdHostOf(clientId);
+  return host !== null && hosts.has(host);
+}

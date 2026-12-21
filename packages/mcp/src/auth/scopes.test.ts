@@ -8,6 +8,7 @@ import {
   INSUFFICIENT_SCOPE,
   MCP_SCOPES,
   mcpScopesFromOAuth,
+  OAUTH_SCOPES_SUPPORTED,
   insufficientScopeMessage,
   PROMPT_SCOPES,
   RESOURCE_SCOPES,
@@ -309,21 +310,17 @@ describe("insufficientScopeMessage", () => {
 });
 
 describe("mcpScopesFromOAuth", () => {
-  it("grants read for any OAuth token, whatever it was granted", () => {
-    expect(mcpScopesFromOAuth([])).toEqual(["mcp:read:anonymized"]);
-    expect(mcpScopesFromOAuth(["openid", "profile", "email", "offline_access"])).toEqual([
-      "mcp:read:anonymized",
-    ]);
+  it("grants read only while the person has not let the connection propose changes", () => {
+    expect(mcpScopesFromOAuth(false)).toEqual(["mcp:read:anonymized"]);
   });
 
-  it("maps flump:propose, and only that, to write:stage", () => {
-    expect(mcpScopesFromOAuth(["offline_access", "flump:propose"])).toEqual([
-      "mcp:read:anonymized",
-      "write:stage",
-    ]);
-    // A token cannot name an internal scope directly.
-    expect(mcpScopesFromOAuth(["write:stage", "mcp:read:full", "flump:propose:extra"])).toEqual([
-      "mcp:read:anonymized",
-    ]);
+  it("adds write:stage when the person turned proposals on in Flump", () => {
+    expect(mcpScopesFromOAuth(true)).toEqual(["mcp:read:anonymized", "write:stage"]);
+  });
+});
+
+describe("OAUTH_SCOPES_SUPPORTED", () => {
+  it("advertises no scope beyond offline_access, so no scope can claim more than reading", () => {
+    expect([...OAUTH_SCOPES_SUPPORTED]).toEqual(["offline_access"]);
   });
 });

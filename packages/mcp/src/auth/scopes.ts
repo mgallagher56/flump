@@ -31,31 +31,21 @@ export const WRITE_STAGE_SCOPE = "write:stage" satisfies McpScope;
 export type McpScope = (typeof MCP_SCOPES)[number];
 
 /**
- * The custom OAuth scope (owner, 20 Dec 2026) that lets an AI app connected through Flump sign-in
- * propose changes for the person to review. It is added in the WorkOS dashboard as an MCP custom
- * scope (docs/runbooks/mcp-oauth-workos.md) and maps to `write:stage` here; without it an OAuth
- * connection can only read. It never lets the AI save anything.
- */
-export const OAUTH_PROPOSE_SCOPE = "flump:propose";
-
-/**
  * The scopes the protected resource metadata lists. `offline_access` lets the AI app refresh its
- * five-minute access tokens without asking the person again.
+ * five-minute access tokens without asking the person again. No scope grants anything more than
+ * reading (security review, 21 Dec 2026): whether an app connected through Flump sign-in may
+ * propose changes is the connection's own switch in Flump, off by default.
  */
-export const OAUTH_SCOPES_SUPPORTED = ["offline_access", OAUTH_PROPOSE_SCOPE] as const;
+export const OAUTH_SCOPES_SUPPORTED = ["offline_access"] as const;
 
 /**
- * The MCP scopes an OAuth access token gets from the scopes it was granted: always the read scope,
- * since reading is what connecting is for (what is read is then governed by the person's AI data
- * access), and `write:stage` only when `flump:propose` was granted. Every other granted scope
- * (openid, profile, email, offline_access, anything unknown) adds nothing.
+ * The MCP scopes an OAuth connection gets: always the read scope, since reading is what connecting
+ * is for (what is read is then governed by the person's AI data access), and `write:stage` only
+ * when the person turned on "Let this app propose changes for you to review" for the connection in
+ * Flump. The scopes the access token claims are never read: no claimed scope adds anything.
  */
-export function mcpScopesFromOAuth(granted: ReadonlyArray<string>): Array<McpScope> {
-  const scopes: Array<McpScope> = ["mcp:read:anonymized"];
-  if (granted.includes(OAUTH_PROPOSE_SCOPE)) {
-    scopes.push("write:stage");
-  }
-  return scopes;
+export function mcpScopesFromOAuth(allowProposals: boolean): Array<McpScope> {
+  return allowProposals ? ["mcp:read:anonymized", WRITE_STAGE_SCOPE] : ["mcp:read:anonymized"];
 }
 
 export const INSUFFICIENT_SCOPE = "INSUFFICIENT_SCOPE";

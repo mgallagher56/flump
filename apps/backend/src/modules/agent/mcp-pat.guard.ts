@@ -22,7 +22,11 @@ export class McpPatGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const http = context.switchToHttp();
     const req = http.getRequest<Request & { mcpToken?: VerifiedToken }>();
-    const outcome = await this.mcpService.getHttpHandler().authenticateExpress(req);
+    // PAT only: a JWT is refused before the OAuth adapter sees it, so a call here never makes an
+    // OAuth connection row, consent or audit event.
+    const outcome = await this.mcpService
+      .getHttpHandler()
+      .authenticateExpress(req, undefined, { patOnly: true });
     if (!outcome.ok) {
       const res = http.getResponse<Response>();
       for (const [name, value] of Object.entries(outcome.headers ?? {})) {
@@ -34,8 +38,7 @@ export class McpPatGuard implements CanActivate {
       const named = [400, 401, 429].includes(outcome.status) ? {} : { error };
       throw new HttpException({ statusCode: outcome.status, message, ...named }, outcome.status);
     }
-    // The local (stdio) server's routes take a personal access token only: an OAuth access token
-    // (an AI app connected through Flump sign-in) is for the remote /mcp transport alone.
+    // Belt and braces: patOnly already refused every OAuth access token above.
     if (outcome.token.type === "oauth") {
       throw new HttpException(
         {

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import { configuredMcpResource, mcpOAuthBootWarning, readMcpOAuthConfig } from "./mcp-oauth.config";
+import {
+  cimdHostOf,
+  configuredMcpResource,
+  isMcpOAuthClientAllowed,
+  mcpOAuthBootWarning,
+  readMcpOAuthClientHosts,
+  readMcpOAuthConfig,
+} from "./mcp-oauth.config";
 
 const ON = {
   MCP_OAUTH_ENABLED: "true",
@@ -97,5 +104,43 @@ describe("configuredMcpResource", () => {
     );
     expect(configuredMcpResource({ MCP_RESOURCE_URL: "" })).toBeUndefined();
     expect(configuredMcpResource({})).toBeUndefined();
+  });
+});
+
+describe("the OAuth client host allow-list", () => {
+  it("is null (any client) when unset, empty or holding nothing valid", () => {
+    expect(readMcpOAuthClientHosts({})).toBeNull();
+    expect(readMcpOAuthClientHosts({ MCP_OAUTH_CLIENT_HOSTS: " , " })).toBeNull();
+    expect(
+      readMcpOAuthClientHosts({ MCP_OAUTH_CLIENT_HOSTS: "https://claude.ai,localhost,*.x.com" }),
+    ).toBeNull();
+  });
+
+  it("reads bare host names, trimmed and lower-cased", () => {
+    expect([
+      ...(readMcpOAuthClientHosts({ MCP_OAUTH_CLIENT_HOSTS: " Claude.ai , chatgpt.com" }) ?? []),
+    ]).toEqual(["claude.ai", "chatgpt.com"]);
+  });
+
+  it("names the host of an https CIMD client id only", () => {
+    expect(cimdHostOf("https://Claude.ai/oauth/client.json")).toBe("claude.ai");
+    expect(cimdHostOf("http://claude.ai/oauth/client.json")).toBeNull();
+    expect(cimdHostOf("https://user:pw@claude.ai/c.json")).toBeNull();
+    expect(cimdHostOf("client_01ABC")).toBeNull();
+  });
+
+  it("lets every client through with no list", () => {
+    expect(isMcpOAuthClientAllowed("client_01ABC", null)).toBe(true);
+    expect(isMcpOAuthClientAllowed("https://evil.example/c.json", null)).toBe(true);
+  });
+
+  it("with a list, allows a CIMD client on it and refuses everything else", () => {
+    const hosts = new Set(["claude.ai"]);
+    expect(isMcpOAuthClientAllowed("https://claude.ai/oauth/client.json", hosts)).toBe(true);
+    // Exact host only: neither a subdomain nor a look-alike passes.
+    expect(isMcpOAuthClientAllowed("https://evil.claude.ai/c.json", hosts)).toBe(false);
+    expect(isMcpOAuthClientAllowed("https://claude.ai.evil.example/c.json", hosts)).toBe(false);
+    // A dynamically registered client cannot show its redirect host here: refused.
+    expect(isMcpOAuthClientAllowed("client_01ABC", hosts)).toBe(false);
   });
 });

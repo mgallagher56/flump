@@ -161,7 +161,7 @@ describe("TokenVerifier", () => {
       },
     }).getOAuthProtectedResourceMetadata();
     expect(meta?.resource).toBe("https://mcp.example.test/mcp");
-    expect(meta?.scopes_supported).toContain("flump:propose");
+    expect(meta?.scopes_supported).toEqual(["offline_access"]);
     expect(meta?.scopes_supported).not.toContain("mcp:simulate");
   });
 });

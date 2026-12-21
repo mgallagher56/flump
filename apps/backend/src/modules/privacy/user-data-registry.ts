@@ -1148,6 +1148,8 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "scopes",
         "lastUsedAt",
         "totalToolCalls",
+        "approvedAt",
+        "allowProposals",
         "revokedAt",
         "createdAt",
       ],
@@ -1155,13 +1157,14 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         userId: USER_ID_IN_ENVELOPE,
         sessionKey:
           "a hash of the AuthKit authorization id, used only to match tokens to the connection",
+        updatedAt: "the version an edit is checked against, not a fact about the connection",
       },
       orderBy: ["id"],
       batchSize: 500,
     },
     reset: {
       // Not deleted: the AI app's sign-in stays valid at WorkOS, so a deleted row would be made
-      // again, with a new consent, on its next call. resetFinancialData revokes every row instead,
+      // again on its next call. resetFinancialData revokes every row instead (approved and waiting),
       // which refuses that sign-in for good.
       kind: "keep",
       reason:
@@ -1179,8 +1182,11 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "scopes",
         "lastUsedAt",
         "totalToolCalls",
+        "approvedAt",
+        "allowProposals",
         "revokedAt",
         "createdAt",
+        "updatedAt",
       ],
     },
   }),

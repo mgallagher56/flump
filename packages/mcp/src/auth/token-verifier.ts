@@ -43,16 +43,20 @@ export interface McpTokenStoreAdapter {
 export interface VerifiedOAuthAccess {
   userId: string;
   connectionId: string;
-  /** The scopes the token was granted, as the authorization server wrote them. */
-  grantedScopes: ReadonlyArray<string>;
+  /**
+   * Whether the person let this connection propose changes for them to review (a switch in Flump,
+   * off by default). The scopes the token claims are never read.
+   */
+  allowProposals: boolean;
 }
 
 /**
  * OAuth access tokens (owner, 20 Dec 2026: sign in with Flump from ChatGPT and Claude). The host
  * verifies the JWT (signature against the authorization server's keys, issuer, audience, expiry)
  * and resolves the connection, refusing a disconnected one. It throws AuthenticationError for a
- * token it does not accept and AuthorizationError for a refusal of a valid one; any other error
- * fails the request (fail closed).
+ * token it does not accept (or a connection the person disconnected), ConnectionNotApprovedError for
+ * a connection waiting for the person's approval in Flump, and AuthorizationError for any other
+ * refusal of a valid one; any other error fails the request (fail closed).
  */
 export interface McpOAuthAdapter {
   /** The protected resource: the public MCP URL, which every accepted token's audience names. */
@@ -98,6 +102,34 @@ export class AuthorizationError extends Error {
     this.name = "AuthorizationError";
   }
 }
+
+/**
+ * A valid OAuth access token whose connection the person has not approved in Flump yet (security
+ * review, 21 Dec 2026). The transport answers 403 with a JSON-RPC error, so the AI app shows the
+ * message and does not send the person to sign in again.
+ */
+export class ConnectionNotApprovedError extends AuthorizationError {
+  constructor(message: string) {
+    super(CONNECTION_NOT_APPROVED, message);
+    this.name = "ConnectionNotApprovedError";
+  }
+}
+
+export const CONNECTION_NOT_APPROVED = "connection_not_approved";
+
+/** The JSON-RPC error code for a connection waiting for approval (the server error range). */
+export const CONNECTION_NOT_APPROVED_RPC_CODE = -32_001;
+
+/** Options for one verification. */
+export interface VerifyOptions {
+  /**
+   * Personal access tokens only (the local server's REST routes): a JWT is refused before the
+   * OAuth adapter is asked, so it records no connection, consent or audit row.
+   */
+  patOnly?: boolean;
+}
+
+export const PAT_ONLY_MESSAGE = "This route takes a token created in Flump under AI connections.";
 
 /** Three base64url parts: the compact JWS form an OAuth access token takes. */
 const JWT_SHAPE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -147,7 +179,10 @@ export class TokenVerifier {
   /**
    * Verifies an Authorization header: "Bearer flump_pat_..." or "Bearer <jwt>"
    */
-  async verifyAuthorizationHeader(authHeader?: string): Promise<VerifiedToken> {
+  async verifyAuthorizationHeader(
+    authHeader?: string,
+    options: VerifyOptions = {},
+  ): Promise<VerifiedToken> {
     // Checks the scheme, then slices: one regex with \s+ then (.*) is slow on a long run of
     // spaces (CodeQL js/polynomial-redos).
     if (!authHeader || !/^bearer\s/i.test(authHeader)) {
@@ -176,6 +211,11 @@ export class TokenVerifier {
       };
     }
 
+    // A route for personal access tokens alone refuses a JWT before anything resolves it.
+    if (options.patOnly) {
+      throw new AuthenticationError(PAT_ONLY_MESSAGE);
+    }
+
     // 3. OAuth access token (a JWT), verified by the host only when OAuth is on. Off, every JWT
     // is refused: nothing here ever reads a JWT without its signature checked.
     if (this.oauth && JWT_SHAPE.test(token)) {
@@ -183,7 +223,7 @@ export class TokenVerifier {
       return {
         userId: access.userId,
         connectionId: access.connectionId,
-        scopes: mcpScopesFromOAuth(access.grantedScopes),
+        scopes: mcpScopesFromOAuth(access.allowProposals === true),
         // As for a PAT: the server sets it per request from the user's AI data access.
         anonymizeInstitutions: true,
         type: "oauth",
