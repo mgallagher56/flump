@@ -636,12 +636,11 @@ export interface TaxCalculationResult {
   /** Class 4 on the profit before the annual maximum: the profit's own 6% and 2%. */
   class4BeforeAnnualMaximum: number;
   /**
-   * The Class 1 at the main rate the annual maximum assumes: the standard amount on
-   * `effectivePayeSalary` (annual method, category A, one job). The Class 1 actually taken is
-   * not an input. 0 with no salary. Known limits, which matter only with salary under the upper
-   * earnings limit: logged net-pay pension comes off `effectivePayeSalary` but not off Class 1
-   * pay (Class 1 assumed too low, Class 4 too high), and benefit records add to it but carry no
-   * primary Class 1 (Class 1 assumed too high, Class 4 too low).
+   * The Class 1 at the main rate the annual maximum assumes: the standard amount (annual method,
+   * category A, one job) on the salary with bonus, commission and overtime. A logged net-pay
+   * pension does not lower it (it lowers the pay Income Tax is on, not Class 1 pay), and benefit
+   * records do not add to it (they carry no primary Class 1). The Class 1 actually taken is not an
+   * input. 0 with no salary.
    */
   class1AssumedAtMainRate: number;
   /** True when the annual maximum lowered Class 4 (`seClass4NIDue` below `class4BeforeAnnualMaximum`). */
@@ -817,6 +816,8 @@ export function calculateUKTax(
   // the extras add to the salary instead of replacing it (C-10).
   let payeSalaryRecords = 0;
   let payeExtrasRecords = 0;
+  // Benefits in kind are taxable pay but carry no employee Class 1 (the employer pays Class 1A).
+  let payeBenefitRecords = 0;
   for (const [catId, arr] of payeRecordValues) {
     const sum = arr.reduce((a, b) => a + b, 0);
     if (catId === "paye_pension") {
@@ -825,6 +826,9 @@ export function calculateUKTax(
       payeSalaryRecords += sum;
     } else {
       payeExtrasRecords += sum;
+      if (catId === "paye_benefit") {
+        payeBenefitRecords += sum;
+      }
     }
   }
   payeIncomeGross = payeSalaryRecords + payeExtrasRecords;
@@ -881,6 +885,10 @@ export function calculateUKTax(
     ? payeSalaryRecords
     : payeSalaryRecords + (payeSalary * monthsWithoutPayslip) / months.length;
   const effectivePayeSalary = Math.max(0, basePayeSalary + payeExtrasRecords - payeExpenses);
+  // The pay Class 1 is on: salary, bonus, commission and overtime. A net-pay pension lowers the
+  // pay Income Tax is on but not the pay Class 1 is on, and benefits in kind carry no employee
+  // Class 1, so neither comes into it.
+  const class1Pay = Math.max(0, basePayeSalary + payeExtrasRecords - payeBenefitRecords);
 
   // Profits as recorded (for profit and loss reporting; no allowance).
   const rentalProfitBeforeInterest = Math.max(0, rentalIncomeGross - rentalExpensesExclInterest);
@@ -1146,10 +1154,7 @@ export function calculateUKTax(
     // counts Class 2, assumed paid for 52 weeks: it only matters with profit above the lower
     // profits limit, which is above the threshold for Class 2 in every such year.
     const class4BeforeAnnualMaximum = calculateClass4Ni(seProfit, yearRules);
-    const class1AssumedAtMainRate = calculateClass1AtMainRate(
-      effectivePayeSalary,
-      yearRules.ni.class1,
-    );
+    const class1AssumedAtMainRate = calculateClass1AtMainRate(class1Pay, yearRules.ni.class1);
     const { class2 } = yearRules.ni;
     // With no Class 1 the maximum is never below the Class 4 on the profits, so it needs no guard.
     const class4AnnualMaximum = calculateClass4AnnualMaximum({

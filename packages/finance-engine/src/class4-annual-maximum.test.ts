@@ -234,6 +234,56 @@ describe("Self Assessment estimate applies the Class 4 annual maximum (2025/26)"
     expect(r.class1AssumedAtMainRate).toBe(3016);
     expect(r.seClass4NIDue).toBe(548.6);
   });
+
+  const paye = (
+    taxYear: string,
+    category: string,
+    amount: number,
+    type: TaxRecordFields["type"],
+  ) => ({
+    id: `c4-${++n}`,
+    type,
+    source: "paye" as const,
+    category,
+    name: category,
+    amount,
+    frequency: "annual" as const,
+    date: `${taxYear.slice(0, 4)}-04-06`,
+    endDate: `${Number(taxYear.slice(0, 4)) + 1}-04-05`,
+    notes: null,
+  });
+
+  it("a net-pay pension lowers the pay Income Tax is on, not Class 1: 35,000 salary, 1,750 pension", () => {
+    // Class 1 pay stays 35,000: 22,430 x 8% = 1,794.40. Step 4: 2,262 - 1,794.40 = 467.60, not
+    // more than 1,794.40 + 13,430 x 6% (805.80): Case 2. Step 5: 467.60 x 100/6 = 7,793.33;
+    // Step 6: 26,000 - 12,570 = 13,430; Step 7: 5,636.67; Step 8: 112.73. 467.60 + 112.73 = 580.33.
+    // (On the pay after the pension, 33,250, Class 1 would be 1,654.40 and Class 4 673.67.)
+    // Income Tax: the pension takes taxable pay to 33,250, leaving 37,700 - 20,680 = 17,020 of
+    // the basic rate band: 17,020 x 20% + 8,980 x 40% = 3,404 + 3,592 = 6,996.
+    const r = calculateUKTax(
+      Y,
+      [...profit(Y, 26_000), paye(Y, "paye_pension", 1750, "expense")],
+      35_000,
+      100,
+    );
+    expect(r.class1AssumedAtMainRate).toBe(1794.4);
+    expect(r.seClass4NIDue).toBe(580.33);
+    expect(r.seTaxDue).toBe(6996);
+    expect(r.netAdditionalTaxToPay).toBe(7576.33);
+  });
+
+  it("benefits in kind carry no employee Class 1: 30,000 salary, 5,000 benefits, 30,000 profit", () => {
+    // Class 1 pay 30,000, not 35,000: 17,430 x 8% = 1,394.40, as with no benefits. Class 4 927.00,
+    // the same as the 30,000 salary case above.
+    const r = calculateUKTax(
+      Y,
+      [...profit(Y, 30_000), paye(Y, "paye_benefit", 5000, "income")],
+      30_000,
+      100,
+    );
+    expect(r.class1AssumedAtMainRate).toBe(1394.4);
+    expect(r.seClass4NIDue).toBe(927);
+  });
 });
 
 describe("Self Assessment estimate applies the Class 4 annual maximum (2023/24, with Class 2)", () => {
