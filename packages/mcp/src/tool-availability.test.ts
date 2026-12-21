@@ -5,6 +5,14 @@ import { connectTestClient, TEST_TOKEN } from "./testing/client.js";
 import type { TestHarness } from "./testing/client.js";
 import { emptyUser } from "./testing/personas.js";
 
+/** The tools built on Flump's UK rules, written out so a change to the list is seen here. */
+const UK_TOOLS = new Set([
+  "list_tax_records",
+  "get_tax_year_position",
+  "get_retirement_picture",
+  "list_hours_log",
+]);
+
 // Every tool that reads the retirement plan, as a host hiding retirement would hide
 // them: the schema resource must then carry no trace of retirement at all.
 const HIDDEN = new Set(["get_retirement_picture", "get_profile_and_plan"]);
@@ -23,6 +31,32 @@ const schemaTools = async (h: TestHarness) => {
   };
   return Object.keys(doc.tools).sort();
 };
+
+describe("ukRules: the tools built on UK rules", () => {
+  let h: TestHarness | undefined;
+  afterEach(async () => {
+    await h?.close();
+    h = undefined;
+  });
+
+  it("are left out, with nothing else, where the rules do not apply", async () => {
+    h = await connectTestClient(emptyUser, { token: FULL, ukRules: false });
+    const names = (await h.client.listTools()).tools.map((t) => t.name).sort();
+    expect(names).toEqual(
+      FLUMP_TOOLS.map((t) => t.name)
+        .filter((n) => !UK_TOOLS.has(n))
+        .sort(),
+    );
+    expect(await schemaTools(h)).toEqual(names);
+    expect((await callText(h, "get_tax_year_position")).isError).toBe(true);
+  });
+
+  it("are listed in the UK", async () => {
+    h = await connectTestClient(emptyUser, { token: FULL, ukRules: true });
+    const names = (await h.client.listTools()).tools.map((t) => t.name);
+    expect(names).toEqual(expect.arrayContaining([...UK_TOOLS]));
+  });
+});
 
 describe("isToolAvailable: the host hides tools per caller", () => {
   let h: TestHarness | undefined;

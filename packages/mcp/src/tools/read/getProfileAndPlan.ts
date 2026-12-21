@@ -124,6 +124,35 @@ function profileOut(p: McpProfileDetails) {
   };
 }
 
+/**
+ * The profile as sent where the UK rules do not apply: the answers only they read are null (false
+ * where the field takes no null), as the Profile page leaves them out. They stay saved.
+ */
+function withoutUkAnswers(p: ReturnType<typeof profileOut>): ReturnType<typeof profileOut> {
+  return {
+    ...p,
+    annualSalaryGbp: null,
+    hourlyRateGbp: null,
+    usualHoursAWeek: null,
+    loggedHoursAWeek: null,
+    pensionPercent: null,
+    pensionEmployerPercent: null,
+    isSalarySacrifice: null,
+    isSalarySacrificeEmployerNi: false,
+    taxRegion: null,
+    studentLoanPlans: null,
+  };
+}
+
+/** Why the UK answers are null, with no question to ask: there is nothing for the user to add. */
+const OUTSIDE_UK_ASSUMPTION = {
+  field: "profile",
+  value: "outside_uk",
+  source: "default" as const,
+  reason:
+    "The user is outside the UK, so the salary, pension, tax region and student loan answers and the retirement plan are left out. Flump works out none of these outside the UK.",
+};
+
 function planOut(r: McpRetirementPlanDetails, key: string) {
   return {
     version: r.updatedAt === null ? null : etagFor(r.updatedAt),
@@ -167,9 +196,20 @@ export const getProfileAndPlan = defineFlumpTool({
     const details = await ctx.dataProvider.getEditableDetails(ctx.token.userId);
     // The plan is the Retirement page's: left out while that set is not shared.
     const planShared = dataSetOn(ctx, "retirement");
+    const ukRules = ctx.ukRules ?? true;
+    const profile = details.profile === null ? null : profileOut(details.profile);
+    if (!ukRules) {
+      return {
+        result: { profile: profile && withoutUkAnswers(profile), retirementPlan: null },
+        provenance: { profile: "user_profiles", retirementPlan: "not_available" },
+        assumptions: [OUTSIDE_UK_ASSUMPTION],
+        missing: [],
+        notice: MCP_NOTICE,
+      };
+    }
     return {
       result: {
-        profile: details.profile === null ? null : profileOut(details.profile),
+        profile,
         retirementPlan: planShared ? planOut(details.retirementPlan, shortIdKey(ctx.token)) : null,
       },
       provenance: {

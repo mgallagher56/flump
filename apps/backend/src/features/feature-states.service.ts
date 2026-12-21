@@ -5,6 +5,7 @@ import {
   FeatureState,
   isFeatureKey,
   UK_ONLY_FEATURES,
+  usesUkRules,
 } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
@@ -76,6 +77,11 @@ export class FeatureStatesService {
     return (
       !UK_ONLY_FEATURES.includes(key) || featureAllowedInCountry(key, await this.countryOf(userId))
     );
+  }
+
+  /** Whether Flump's UK rules apply to this caller, from the same read of their country. */
+  async ukRulesFor(userId: string): Promise<boolean> {
+    return usesUkRules(await this.countryOf(userId));
   }
 
   /**

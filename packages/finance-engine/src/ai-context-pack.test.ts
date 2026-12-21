@@ -1301,6 +1301,81 @@ describe("PR 785 review: the pack follows the one estimate rule (estimateInputsF
     expect(formatAiContextPackMarkdown(saved)).not.toContain("**Assumption:**");
   });
 
+  it("leaves every UK figure and the answers behind it out where the UK rules do not apply", () => {
+    // Everything the UK parts need is saved: a salary, a loan plan and balance, an ISA, tax records.
+    const saved = {
+      employmentType: "employed" as const,
+      annualSalary: 60_000,
+      monthlyTakeHome: 3500,
+      pensionPercent: 5,
+      isSalarySacrifice: true,
+      taxRegion: "SCOTLAND" as const,
+      studentLoanPlans: ["PLAN_2" as const],
+    };
+    const packFor = (country: string) =>
+      buildFlumpAiContextPack(
+        {
+          netWorthBasis: DEFAULT_NET_WORTH_BASIS,
+          baseline: userProfileToSavedBaseline(saved),
+          profileFacts: profileFactsFromProfile({ ...saved, country }),
+          accounts: [
+            { id: "i1", name: "Cash ISA", type: "Saving", balance: 6000, monthlyContribution: 500 },
+            { id: "s1", name: "Student loan", type: "Student Loan", balance: 20_000 },
+          ],
+          taxRecords: [
+            {
+              id: "t1",
+              type: "income",
+              source: "rental",
+              category: "rental_income",
+              name: "Rent",
+              amount: 9000,
+              frequency: "one-off",
+              date: "2026-06-01",
+              endDate: null,
+              notes: null,
+            },
+          ],
+        },
+        { asOf: new Date(2026, 10, 19, 12) },
+      );
+
+    const uk = packFor("GB");
+    expect(uk.debtSummary.studentLoanEvaluation).toBeDefined();
+    expect(uk.taxSummary.selfAssessmentLedgerSummary).toBeDefined();
+    expect(uk.isaAllowance).toEqual({
+      allowanceGbp: 20_000,
+      usedGbp: 4000,
+      remainingGbp: 16_000,
+    });
+    expect(uk.baseline.annualGrossSalary).toBe(60_000);
+    expect(formatAiContextPackMarkdown(uk)).toContain("## 5. Tax");
+
+    const abroad = packFor("IE");
+    expect(abroad.taxSummary.ukTaxCalculation).toEqual({ notApplicable: "outsideUk" });
+    expect(abroad.taxSummary.selfAssessmentLedgerSummary).toBeUndefined();
+    expect(abroad.debtSummary.studentLoanEvaluation).toBeUndefined();
+    expect(abroad.isaAllowance).toEqual({ allowanceGbp: 0, usedGbp: null, remainingGbp: null });
+    for (const field of [
+      "taxYear",
+      "ukRegion",
+      "ukRegionAssumed",
+      "annualGrossSalary",
+      "pensionContributionPct",
+      "employerPensionMatchPct",
+      "isSalarySacrifice",
+      "studentLoanPlan",
+    ]) {
+      expect(abroad.baseline).not.toHaveProperty(field);
+    }
+    // The figures that are not the UK's stay: balances, and the take-home pay they typed.
+    expect(abroad.portfolio.totalStudentLoans).toBe(uk.portfolio.totalStudentLoans);
+    expect(abroad.baseline.monthlyTakeHomeOverride).toBe(uk.baseline.monthlyTakeHomeOverride);
+    const md = formatAiContextPackMarkdown(abroad, { leaveOut: ["salaryTax", "isa"] });
+    expect(md).toContain("## 4. Budget");
+    expect(md).not.toMatch(/## 5|ISA allowance|Self Assessment|Tax region|PLAN_2|Not shared/);
+  });
+
   it("works no salary tax for a self-employed person: their salary is not PAYE pay (item 6)", () => {
     // Before: computeUkTax took the 40,000 as employment income (adjusted net income 40,000).
     const pack = buildFlumpAiContextPack({

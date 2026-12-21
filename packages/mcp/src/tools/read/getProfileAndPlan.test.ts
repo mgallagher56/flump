@@ -80,6 +80,33 @@ const call = async (dataset: InMemoryDataSet, token: VerifiedToken = TEST_TOKEN)
 };
 
 describe("get_profile_and_plan", () => {
+  it("leaves the UK answers and the plan out where the UK rules do not apply", async () => {
+    const h = await connectTestClient(data, { ukRules: false });
+    const out = await callResult(getProfileAndPlanResult, h, "get_profile_and_plan", {});
+    expect(out.result.retirementPlan).toBeNull();
+    expect(out.result.profile).toMatchObject({
+      version: etagFor(PROFILE_UPDATED),
+      birthYear: 1988,
+      secondIncomeMonthlyGbp: 250,
+      monthlyHousingCostGbp: 950,
+      annualSalaryGbp: null,
+      hourlyRateGbp: null,
+      usualHoursAWeek: null,
+      loggedHoursAWeek: null,
+      pensionPercent: null,
+      pensionEmployerPercent: null,
+      isSalarySacrifice: null,
+      isSalarySacrificeEmployerNi: false,
+      taxRegion: null,
+      studentLoanPlans: null,
+    });
+    expect(out.missing).toEqual([]);
+    expect(out.assumptions).toEqual([
+      expect.objectContaining({ field: "profile", value: "outside_uk" }),
+    ]);
+    await h.close();
+  });
+
   it("returns the editable values with the versions stage_changes sends back", async () => {
     const out = await call(data);
     const key = shortIdKey(TEST_TOKEN);

@@ -76,6 +76,23 @@ export const MCP_TOOL_DATA_SETS = {
 } as const satisfies Readonly<Record<string, ToolDataSet>>;
 
 /**
+ * The tools whose figures or records rest on Flump's UK rules: tax, the retirement plan and State
+ * Pension, and the hours log that sets a salary. Not registered for a person in a country where
+ * those rules do not apply (`ukRules` false), so stage_changes refuses their kinds too.
+ */
+const UK_RULES_TOOLS: ReadonlySet<string> = new Set([
+  "list_tax_records",
+  "get_tax_year_position",
+  "get_retirement_picture",
+  "list_hours_log",
+] satisfies ReadonlyArray<keyof typeof MCP_TOOL_DATA_SETS>);
+
+/** Whether a tool needs Flump's UK rules to mean anything. */
+export function isUkRulesTool(toolName: string): boolean {
+  return UK_RULES_TOOLS.has(toolName);
+}
+
+/**
  * The import prompts drive stage_import (accounts and balances). Setting up from a spreadsheet
  * starts with accounts and balances too; each change it then proposes is checked against its own
  * set by stage_changes. Logging work proposes work log entries.

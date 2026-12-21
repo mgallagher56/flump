@@ -990,6 +990,25 @@ describe("isToolAvailable per verified caller", () => {
     expect(new Set(seen)).toEqual(new Set(["stranger"]));
   });
 
+  it("asks whether the UK rules apply to the verified caller and leaves the UK tools out", async () => {
+    const seen: Array<string> = [];
+    const handlerFor = (ukRules: boolean) =>
+      new HttpMcpHandler({
+        dataProvider: noDataProvider,
+        tokenStore: { findTokenByHash: async () => record("u-ie"), recordRequest: async () => {} },
+        dataAccessFor: async () => allDataSets(false),
+        ukRulesFor: async (v) => {
+          seen.push(v.userId);
+          return ukRules;
+        },
+      });
+    const abroad = await listTools(handlerFor(false));
+    expect(abroad).toContain('"list_accounts"');
+    expect(abroad).not.toContain('"name":"get_tax_year_position"');
+    expect(await listTools(handlerFor(true))).toContain('"name":"get_tax_year_position"');
+    expect(new Set(seen)).toEqual(new Set(["u-ie"]));
+  });
+
   it("keeps a tool only when both filters keep it", async () => {
     const handler = lookedUp(
       "stranger",

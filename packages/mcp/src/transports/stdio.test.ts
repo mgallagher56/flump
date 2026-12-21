@@ -363,6 +363,20 @@ describe("runStdio", () => {
     expect(allowed).toContain("get_retirement_picture");
   }, 20_000);
 
+  it("leaves the UK tax and retirement tools out for a person outside the UK", async () => {
+    const abroad = {
+      ...okInput,
+      input: {
+        ...okInput.input,
+        profileFacts: { ...okInput.input.profileFacts, ukRules: false },
+      },
+    };
+    const listed = await names(abroad);
+    expect(listed).toContain("list_accounts");
+    expect(listed).not.toContain("get_tax_year_position");
+    expect(listed).not.toContain("get_retirement_picture");
+  }, 20_000);
+
   it("applies the token's own scopes: a token without a read scope reads nothing", async () => {
     const { client } = await connectClient({
       ...okInput,

@@ -164,8 +164,10 @@ export async function runStdio(
     // which is the user's own setting (showPersonalDetails), never the token's.
     dataAccess: allDataSets(!initial.token.anonymizeInstitutions),
     logger,
-    // Every tool, the retirement ones included: Retirement is open to everyone the beta lets in
-    // (owner, 20 Nov 2026, superseding RD9). `retirementAvailable` in the input is ignored.
+    // Every tool in the UK, the retirement ones included: Retirement is open to everyone the beta
+    // lets in (owner, 20 Nov 2026, superseding RD9). `retirementAvailable` in the input is ignored.
+    // Fixed at start, like the token's rules.
+    ukRules: initial.input.profileFacts.ukRules !== false,
   });
   await connect(server);
 }
