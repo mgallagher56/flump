@@ -31,7 +31,7 @@ describe("createVisitCountingStore", () => {
     expect(createVisitCountingStore(store, 7).read()).toBe("off");
   });
 
-  it("answers unknown, not off, when the store cannot be read when the store cannot be read", () => {
+  it("answers unknown, not off, when the store cannot be read", () => {
     const { store } = fakeStore();
     store.getItem.mockImplementation(() => {
       throw new Error("Keychain locked");
