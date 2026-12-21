@@ -5,6 +5,11 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vite-plus/test";
 import { AI_DATA_ACCESS_COPY } from "./components/AiDataAccessCard/AiDataAccessCard";
 import {
+  approveTitle,
+  CONNECTED_APPS_COPY,
+  disconnectTitle,
+} from "./components/McpConnectedAppsCard/McpConnectedAppsCard";
+import {
   CREATE_FAILED,
   DATA_ACCESS_REQUIRED,
   EXPORT_FAILED,
@@ -35,6 +40,9 @@ interface MobileConnectAiCopy {
   EXPORT_NEEDS_DATA: string;
   GO_TO_DATA_ACCESS: string;
   AI_DATA_ACCESS: Record<string, string>;
+  CONNECTED_APPS: Record<string, string>;
+  connectedAppApproveTitle: (name: string) => string;
+  connectedAppDisconnectTitle: (name: string) => string;
   TOKEN_EXPIRY_OPTIONS: ReadonlyArray<{ value: string; label: string }>;
   AI_CONNECTIONS: {
     title: string;
@@ -141,6 +149,13 @@ describe("the mobile Connect AI copy matches web's McpConnectionCard and Connect
     expect(mobile.DATA_ACCESS_REQUIRED).toBe(DATA_ACCESS_REQUIRED);
     expect(mobile.EXPORT_NEEDS_DATA).toBe(EXPORT_NEEDS_DATA);
     expect(mobile.GO_TO_DATA_ACCESS).toBe(GO_TO_DATA_ACCESS);
+  });
+
+  it("shares Connected apps, word for word, and its confirm titles", async () => {
+    const mobile = await load();
+    expect(mobile.CONNECTED_APPS).toEqual(CONNECTED_APPS_COPY);
+    expect(mobile.connectedAppApproveTitle("Claude")).toBe(approveTitle("Claude"));
+    expect(mobile.connectedAppDisconnectTitle("Claude")).toBe(disconnectTitle("Claude"));
   });
 
   it("shares the How to connect title, steps and link", async () => {
