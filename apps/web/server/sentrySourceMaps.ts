@@ -1,5 +1,5 @@
 import { sentryVitePlugin } from "@sentry/vite-plugin";
-import type { PluginOption } from "vite";
+import type { Plugin, PluginOption } from "vite";
 
 type Env = Record<string, string | undefined>;
 
@@ -7,9 +7,33 @@ type Env = Record<string, string | undefined>;
 const CLIENT_BUILD_DIR = "build/client";
 
 export interface SentrySourceMapSettings {
-  /** Vite `build.sourcemap` for this build. */
+  /** Vite `build.sourcemap` for the client environment only. */
   sourcemap: boolean | "hidden";
-  plugins: Array<PluginOption>;
+  /** Plugins that run in the client environment only. */
+  plugins: Array<Plugin>;
+}
+
+const isPlugin = (option: unknown): option is Plugin =>
+  typeof option === "object" && option !== null && "name" in option;
+
+/** Every plugin in a (possibly nested) plugin option. */
+const pluginsIn = (option: unknown): Array<Plugin> =>
+  Array.isArray(option) ? option.flatMap(pluginsIn) : isPlugin(option) ? [option] : [];
+
+/** The browser build's Vite environment (React Router names the server one `ssr`). */
+export const isClientEnvironment = (environment: { name: string }): boolean =>
+  environment.name === "client";
+
+/**
+ * The plugins with Vite's `applyToEnvironment` set to the client environment. React Router 8 builds
+ * the client and the server in one Vite build (the Environment API), so the config no longer runs
+ * once per build and a plugin left unscoped would also run in the server environment.
+ */
+function onlyInClientBuild(option: PluginOption): Array<Plugin> {
+  return pluginsIn(option).map((plugin) => ({
+    ...plugin,
+    applyToEnvironment: isClientEnvironment,
+  }));
 }
 
 /**
@@ -24,22 +48,23 @@ export function sentryUploadConfigured(env: Env): boolean {
 
 /**
  * Browser source maps for Sentry (BE-07, audit L14), never shipped publicly:
- * - only the client build (React Router builds client then server; the server bundle is not
- *   uploaded), and only when `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` are all set;
+ * - only the client environment (React Router 8 builds client and server in one Vite build; the
+ *   vite config sets the maps on `environments.client` and the plugins apply to it alone, so the
+ *   server bundle gets no maps and no upload), and only when `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` are all set;
  * - maps are `hidden` (no `//# sourceMappingURL` comment in the shipped JS), uploaded by the
  *   Sentry plugin, and never written to `build/client` (`sourcemaps.delete`), so they never reach
  *   the image or the server;
  * - `server/noSourceMaps.ts` refuses any `*.map` request as a backstop.
  * Otherwise no maps are generated and no plugin runs.
  */
-export function sentrySourceMaps(env: Env, isSsrBuild: boolean): SentrySourceMapSettings {
-  if (isSsrBuild || !sentryUploadConfigured(env)) {
+export function sentrySourceMaps(env: Env): SentrySourceMapSettings {
+  if (!sentryUploadConfigured(env)) {
     return { sourcemap: false, plugins: [] };
   }
   const release = env.SENTRY_RELEASE?.trim();
   return {
     sourcemap: "hidden",
-    plugins: [
+    plugins: onlyInClientBuild(
       sentryVitePlugin({
         authToken: env.SENTRY_AUTH_TOKEN?.trim(),
         org: env.SENTRY_ORG?.trim(),
@@ -63,6 +88,6 @@ export function sentrySourceMaps(env: Env, isSsrBuild: boolean): SentrySourceMap
           delete: true,
         },
       }),
-    ],
+    ),
   };
 }
