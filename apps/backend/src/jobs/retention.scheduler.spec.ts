@@ -168,7 +168,7 @@ describe("RetentionScheduler (D5 revised)", () => {
       expect(umamiRun).toHaveBeenCalledTimes(2);
     });
 
-    it("while off (no URL) it asks again at every check, so setting the URL needs no restart", async () => {
+    it("while off (no URL) it reads the variable again at every check", async () => {
       const { ds } = fakeDataSource();
       const scheduler = new RetentionScheduler(ds as never);
       vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
