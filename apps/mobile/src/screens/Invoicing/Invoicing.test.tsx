@@ -2482,6 +2482,8 @@ describe("Invoicing screen on a tablet (tablet plan, piece 3)", () => {
     await user().press(screen.getByTestId("work-timer-stop"));
     await settle();
     expect(stop).toHaveBeenCalledTimes(1);
+    // The stop names the timer shown, so one started since on another device is left running.
+    expect(api.calls.find((c) => c.path === "/work-timer/stop")?.body).toEqual({ id: timer.id });
     expect(screen.getByText("Saved 1.25 hours to Backend contract wiring.")).toBeOnTheScreen();
     expect(await screen.findByTestId("work-timer-start")).toBeOnTheScreen();
     expect(workLogReads()).toBeGreaterThan(before);

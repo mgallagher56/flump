@@ -5,9 +5,21 @@ import type {
   StopWorkTimerResponse,
   WorkTimerResponse,
 } from "@flump/api-contract";
-import { Body, Controller, Delete, Get, HttpCode, Post, Req, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
 import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
+import { RateLimit } from "../../security/rate-limit.decorator";
 import { WorkTimerService } from "./work-timer.service";
 
 /** The work timer: read the running timer, start one, stop it (saving the time) or discard it. */
@@ -40,9 +52,13 @@ export class WorkTimerController {
     return this.timers.stop(req.user.id, body);
   }
 
-  @Delete("work-timer")
+  @Delete("work-timer/:id")
   @HttpCode(200)
-  discard(@Req() req: AuthenticatedRequest): Promise<DiscardWorkTimerResponse> {
-    return this.timers.discard(req.user.id);
+  @RateLimit("destructive")
+  discard(
+    @Req() req: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ): Promise<DiscardWorkTimerResponse> {
+    return this.timers.discard(req.user.id, id);
   }
 }

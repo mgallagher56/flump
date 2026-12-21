@@ -483,6 +483,8 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
     expect(actionErrorFromFetcher("idle", undefined)).toBeNull();
   });
 
+  const TIMER_ID = "22222222-2222-4222-8222-2222222222aa";
+
   it("starts, stops and discards the work timer through the timer routes", async () => {
     const entryId = "22222222-2222-4222-8222-222222222201";
     backendFetch.mockResolvedValueOnce({ timer: { id: "t1" } });
@@ -499,20 +501,20 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
       hoursAdded: 1.25,
       savedAs: "added",
     });
-    const stopped = await action(actionArgs("stop-work-timer", {}));
+    const stopped = await action(actionArgs("stop-work-timer", { id: TIMER_ID }));
     expect(backendFetch).toHaveBeenLastCalledWith(
       "/work-timer/stop",
-      expect.objectContaining({ method: "POST", body: {} }),
+      expect.objectContaining({ method: "POST", body: { id: TIMER_ID } }),
     );
     expect(stopped).toEqual({ ok: true, timerSaved: "Saved 1.25 hours to Logo design." });
     expect(timerSavedFromFetcher("idle", stopped)).toBe("Saved 1.25 hours to Logo design.");
     expect(timerSavedFromFetcher("loading", stopped)).toBeNull();
     expect(timerSavedFromFetcher("idle", { ok: true })).toBeNull();
 
-    backendFetch.mockResolvedValueOnce({ id: "t1" });
-    await action(actionArgs("discard-work-timer", {}));
+    backendFetch.mockResolvedValueOnce({ id: TIMER_ID });
+    await action(actionArgs("discard-work-timer", { id: TIMER_ID }));
     expect(backendFetch).toHaveBeenLastCalledWith(
-      "/work-timer",
+      `/work-timer/${TIMER_ID}`,
       expect.objectContaining({ method: "DELETE" }),
     );
   });
@@ -528,7 +530,7 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
   it("answers a timer changed elsewhere with its own line and a 409 that reloads the page", async () => {
     for (const intent of ["stop-work-timer", "discard-work-timer"]) {
       backendFetch.mockRejectedValueOnce(new BackendError("client", "/work-timer", 404, {}));
-      const gone = await action(actionArgs(intent, {})).then(settled);
+      const gone = await action(actionArgs(intent, { id: TIMER_ID })).then(settled);
       expect(gone).toEqual({
         status: 409,
         data: { success: false, error: WORK_TIMER_COPY.alreadyStopped },

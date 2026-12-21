@@ -38,6 +38,7 @@ import {
   timerElapsed,
   timerHeaderRow,
   timerTask,
+  timerSaved,
   timerText,
   timerTitle,
 } from "./WorkTimerCard.styles";
@@ -61,8 +62,10 @@ export interface WorkTimerCardProps {
   /** The clock the running time is read from (tests and stories fix it). */
   now?: () => Date;
   onStart: (payload: StartWorkTimerRequest) => void;
-  onStop: () => void;
-  onDiscard: () => void;
+  /** Stop the timer with this id (the one shown), saving its time. */
+  onStop: (timerId: string) => void;
+  /** Discard the timer with this id (the one shown). */
+  onDiscard: (timerId: string) => void;
 }
 
 const formatEntryDate = (iso: string) => formatDate(iso, { placeholder: iso });
@@ -85,9 +88,22 @@ export const WorkTimerCard: FC<WorkTimerCardProps> = ({
 }) => {
   const [startOpen, setStartOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const section = useRef<HTMLElement>(null);
+  const running = timer !== null;
+  const shownRunning = useRef(running);
+  // Starting, stopping or discarding takes away the button that was pressed: focus moves to the
+  // card's heading instead of dropping to the page.
+  useEffect(() => {
+    if (shownRunning.current === running) {
+      return;
+    }
+    shownRunning.current = running;
+    section.current?.querySelector<HTMLElement>("#work-timer-title")?.focus();
+  }, [running]);
 
   return (
     <section
+      ref={section}
       id="work-timer"
       className={timerCard()}
       aria-labelledby="work-timer-title"
@@ -99,14 +115,14 @@ export const WorkTimerCard: FC<WorkTimerCardProps> = ({
           entries={entries}
           pending={pending}
           now={now}
-          onStop={onStop}
+          onStop={() => onStop(timer.id)}
           onDiscard={() => setDiscardOpen(true)}
         />
       ) : (
         <div className={timerHeaderRow()}>
           <div>
-            <h2 id="work-timer-title" className={timerTitle()}>
-              Timer
+            <h2 id="work-timer-title" tabIndex={-1} className={timerTitle()}>
+              {C.title}
             </h2>
             <p className={timerText()}>{C.startDescription}</p>
           </div>
@@ -124,7 +140,7 @@ export const WorkTimerCard: FC<WorkTimerCardProps> = ({
       )}
       <p
         id="work-timer-saved"
-        className={timerText()}
+        className={timerSaved()}
         aria-live="polite"
         data-testid="work-timer-saved"
       >
@@ -142,7 +158,6 @@ export const WorkTimerCard: FC<WorkTimerCardProps> = ({
           <StartTimerForm
             entries={entries}
             defaultRateText={defaultRateText}
-            now={now}
             onCancel={() => setStartOpen(false)}
             onStart={(payload) => {
               setStartOpen(false);
@@ -163,7 +178,9 @@ export const WorkTimerCard: FC<WorkTimerCardProps> = ({
         onOpenChange={setDiscardOpen}
         onConfirm={() => {
           setDiscardOpen(false);
-          onDiscard();
+          if (timer) {
+            onDiscard(timer.id);
+          }
         }}
       />
     </section>
@@ -203,7 +220,7 @@ const RunningTimer: FC<RunningTimerProps> = ({
   return (
     <>
       <div className={timerHeaderRow()}>
-        <h2 id="work-timer-title" className={timerTitle()}>
+        <h2 id="work-timer-title" tabIndex={-1} className={timerTitle()}>
           {C.runningTitle}
         </h2>
         <p
@@ -254,7 +271,6 @@ const RunningTimer: FC<RunningTimerProps> = ({
 interface StartTimerFormProps {
   entries: ReadonlyArray<WorkTimerEntryChoice>;
   defaultRateText: string;
-  now: () => Date;
   onCancel: () => void;
   onStart: (payload: StartWorkTimerRequest) => void;
 }
@@ -262,7 +278,6 @@ interface StartTimerFormProps {
 const StartTimerForm: FC<StartTimerFormProps> = ({
   entries,
   defaultRateText,
-  now,
   onCancel,
   onStart,
 }) => {
@@ -284,7 +299,7 @@ const StartTimerForm: FC<StartTimerFormProps> = ({
       hourlyRateText: rateText,
       startedAgoMinutes: startedAgo,
     };
-    const payload = buildStartWorkTimerRequest(input, now());
+    const payload = buildStartWorkTimerRequest(input);
     if (payload === null) {
       setErrors(validateStartWorkTimerFields(input));
       return;

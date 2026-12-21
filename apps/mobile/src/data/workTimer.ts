@@ -76,19 +76,24 @@ export function useWorkTimerChanges() {
     onError: () => void reread(),
   });
   const stop = useMutation({
-    mutationFn: async () => {
+    // Each names the timer the screen showed, so a timer started since on another device is
+    // never stopped or discarded by mistake (the server answers 404 instead).
+    mutationFn: async (id: string) => {
       const answer = await need(api).request(`${ENDPOINT}/stop`, {
         method: "POST",
         schema: StopWorkTimerResponse,
-        body: {},
+        body: { id },
       });
       return workTimerSavedLine(answer.hoursAdded, answer.entry.description);
     },
     onSettled: () => void reread(),
   });
   const discard = useMutation({
-    mutationFn: () =>
-      need(api).request(ENDPOINT, { method: "DELETE", schema: DiscardWorkTimerResponse }),
+    mutationFn: (id: string) =>
+      need(api).request(`${ENDPOINT}/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        schema: DiscardWorkTimerResponse,
+      }),
     onSettled: () => void reread(),
   });
   return { start, stop, discard };

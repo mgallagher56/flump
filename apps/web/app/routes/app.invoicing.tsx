@@ -9,7 +9,6 @@ import {
   DiscardWorkTimerResponse,
   MarkInvoicePaidRequest,
   StartWorkTimerRequest,
-  StopWorkTimerRequest,
   StopWorkTimerResponse,
   UpdateInvoiceRequest,
   UpdateInvoicingSettingsRequest,
@@ -18,6 +17,7 @@ import {
   WorkLogEntryResponse,
   WorkTimerResponse,
 } from "@flump/api-contract";
+import type { StopWorkTimerRequest } from "@flump/api-contract";
 import {
   INVOICE_RESTORE_REFUSALS,
   WORK_TIMER_COPY,
@@ -25,7 +25,14 @@ import {
 } from "@flump/finance-engine/invoicing";
 import { useEffect } from "react";
 import type { ReactElement } from "react";
-import { data, useFetcher, useLoaderData, useLocation, useNavigate } from "react-router";
+import {
+  data,
+  useFetcher,
+  useLoaderData,
+  useLocation,
+  useNavigate,
+  useRevalidator,
+} from "react-router";
 import type {
   ActionFunctionArgs,
   LoaderFunctionArgs,
@@ -328,7 +335,7 @@ export const action = async (args: ActionFunctionArgs) => {
           schema: StopWorkTimerResponse,
           accessToken: token,
           method: "POST",
-          body: StopWorkTimerRequest.parse({}),
+          body: { id } satisfies StopWorkTimerRequest,
         });
         return {
           ok: true as const,
@@ -336,7 +343,7 @@ export const action = async (args: ActionFunctionArgs) => {
         };
       }
       case "discard-work-timer": {
-        const result = await backendFetch("/work-timer", {
+        const result = await backendFetch(`/work-timer/${encodeURIComponent(id)}`, {
           schema: DiscardWorkTimerResponse,
           accessToken: token,
           method: "DELETE",
@@ -398,6 +405,18 @@ export default function InvoicingRoute(): ReactElement {
       );
     }
   }, [startLogging, navigate, location.pathname, location.search]);
+  // The timer can be started or stopped on the phone: coming back to this tab reads it again,
+  // so the card never shows a timer that is no longer running.
+  const revalidator = useRevalidator();
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && revalidator.state === "idle") {
+        void revalidator.revalidate();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [revalidator]);
 
   const submitAction = (
     intent: string,
@@ -442,8 +461,8 @@ export default function InvoicingRoute(): ReactElement {
           timer: loaderData.timer,
           savedLine: timerSavedFromFetcher(fetcher.state, fetcher.data),
           onStart: (payload) => submitAction("start-work-timer", { payload }),
-          onStop: () => submitAction("stop-work-timer"),
-          onDiscard: () => submitAction("discard-work-timer"),
+          onStop: (timerId) => submitAction("stop-work-timer", { id: timerId }),
+          onDiscard: (timerId) => submitAction("discard-work-timer", { id: timerId }),
         }}
         isSubmitting={fetcher.state !== "idle"}
         onCreateWorkLog={(payload) => submitAction("create-work-log", { payload })}

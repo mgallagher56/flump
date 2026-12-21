@@ -1402,16 +1402,16 @@ function WorkTimerSection({
             onError: (cause) => fail("start", cause, WORK_TIMER_COPY.startFailed),
           });
         }}
-        onStop={() => {
+        onStop={(timerId) => {
           setError(null);
-          stop.mutate(undefined, {
+          stop.mutate(timerId, {
             onSuccess: say,
             onError: (cause) => fail("stop", cause, WORK_TIMER_COPY.stopFailed),
           });
         }}
-        onDiscard={() => {
+        onDiscard={(timerId) => {
           setError(null);
-          discard.mutate(undefined, {
+          discard.mutate(timerId, {
             onError: (cause) => fail("discard", cause, WORK_TIMER_COPY.discardFailed),
           });
         }}

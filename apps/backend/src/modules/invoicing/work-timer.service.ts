@@ -35,7 +35,34 @@ const timerAlreadyRunning = () =>
     message: "A timer is already running. Stop it before starting another.",
   });
 
-const badTime = (message: string) => new BadRequestException({ code: "validation", message });
+const badRequest = (message: string) => new BadRequestException({ code: "validation", message });
+
+/** The most hours one entry can hold (the contract's HoursWorked limit). */
+const MAX_ENTRY_HOURS = 10_000;
+
+/**
+ * A time from the body, refused when it is not a date. The contract refuses those first; this
+ * holds when contract checks are not enforcing (shadow mode), as the tax writes do.
+ */
+function bodyTime(value: string, label: string): Date {
+  const time = new Date(value);
+  if (Number.isNaN(time.getTime())) {
+    throw badRequest(`The ${label} time is not a date.`);
+  }
+  return time;
+}
+
+/** When the timer started: minutes back from the server's clock, a recorded time, or now. */
+function startTimeFrom(body: StartWorkTimerRequest, now: Date): Date {
+  if (body.startedMinutesAgo !== undefined) {
+    const minutes = body.startedMinutesAgo;
+    if (!Number.isInteger(minutes) || minutes < 0) {
+      throw badRequest("Minutes ago must be a whole number of minutes.");
+    }
+    return new Date(now.getTime() - minutes * 60_000);
+  }
+  return body.startedAt === undefined ? now : bodyTime(body.startedAt, "start");
+}
 
 function toWorkTimerDto(row: WorkTimer): WorkTimerDto {
   return {
@@ -70,12 +97,12 @@ export class WorkTimerService {
     body: StartWorkTimerRequest,
     now: Date = new Date(),
   ): Promise<WorkTimerResponse> {
-    const startedAt = body.startedAt === undefined ? now : new Date(body.startedAt);
+    const startedAt = startTimeFrom(body, now);
     if (startedAt.getTime() > now.getTime() + WORK_TIMER_CLOCK_SKEW_MS) {
-      throw badTime("The start time cannot be in the future.");
+      throw badRequest("The start time cannot be in the future.");
     }
     if (startedAt.getTime() < now.getTime() - WORK_TIMER_MAX_BACKDATE_MS) {
-      throw badTime("The start time can be at most 24 hours ago.");
+      throw badRequest("The start time can be at most 24 hours ago.");
     }
     try {
       return await this.dataSource.transaction(async (em) => {
@@ -98,31 +125,54 @@ export class WorkTimerService {
     }
   }
 
+  /**
+   * Stops the timer the caller named and saves its time. Locks are taken in the same order as
+   * deleting a work log entry (the entry, then the timer row its foreign key clears), so a stop
+   * and a delete of the chosen entry at once wait for each other instead of deadlocking.
+   */
   async stop(
     userId: string,
     body: StopWorkTimerRequest,
     now: Date = new Date(),
   ): Promise<StopWorkTimerResponse> {
+    const stoppedAt = body.stoppedAt === undefined ? now : bodyTime(body.stoppedAt, "stop");
+    if (stoppedAt.getTime() > now.getTime() + WORK_TIMER_CLOCK_SKEW_MS) {
+      throw badRequest("The stop time cannot be in the future.");
+    }
     return this.dataSource.transaction(async (em) => {
+      const seen = await em.getRepository(WorkTimer).findOne({ where: { id: body.id, userId } });
+      if (!seen) {
+        throw noTimerRunning();
+      }
+      // The entry first (locked), then the timer, read again under its lock: a delete of the
+      // entry that won the race has cleared the link by now.
+      const chosen = await openEntry(em, userId, seen.workLogEntryId);
       const timer = await em.getRepository(WorkTimer).findOne({
-        where: { userId },
+        where: { id: body.id, userId },
         lock: { mode: "pessimistic_write" },
       });
       if (!timer) {
         throw noTimerRunning();
       }
-      const stoppedAt = body.stoppedAt === undefined ? now : new Date(body.stoppedAt);
-      if (stoppedAt.getTime() > now.getTime() + WORK_TIMER_CLOCK_SKEW_MS) {
-        throw badTime("The stop time cannot be in the future.");
-      }
       if (stoppedAt.getTime() < timer.startedAt.getTime()) {
-        throw badTime("The stop time cannot be before the timer started.");
+        throw badRequest("The stop time cannot be before the timer started.");
       }
       const hoursAdded = workTimerHours(
         timer.startedAt.getTime(),
         Math.min(stoppedAt.getTime(), now.getTime()),
       );
-      const target = await openEntry(em, userId, timer.workLogEntryId);
+      if (hoursAdded > MAX_ENTRY_HOURS) {
+        throw new ConflictException({
+          code: "conflict",
+          message: "This timer has run too long to save. Discard it and log the time by hand.",
+        });
+      }
+      const target =
+        chosen !== null &&
+        chosen.id === timer.workLogEntryId &&
+        addWorkLogHours(Number(chosen.hoursWorked), hoursAdded) <= MAX_ENTRY_HOURS
+          ? chosen
+          : null;
       const entry = target
         ? await updateWorkLogIn(em, userId, target.id, {
             hoursWorked: addWorkLogHours(Number(target.hoursWorked), hoursAdded),
@@ -143,10 +193,11 @@ export class WorkTimerService {
     });
   }
 
-  async discard(userId: string): Promise<{ id: string }> {
+  /** Discards the timer the caller named (404 when it is no longer running). */
+  async discard(userId: string, id: string): Promise<{ id: string }> {
     return this.dataSource.transaction(async (em) => {
       const timer = await em.getRepository(WorkTimer).findOne({
-        where: { userId },
+        where: { id, userId },
         lock: { mode: "pessimistic_write" },
       });
       if (!timer) {
@@ -174,16 +225,25 @@ async function taskFor(
   body: StartWorkTimerRequest,
 ): Promise<Pick<WorkTimer, "description" | "clientName" | "hourlyRate" | "workLogEntryId">> {
   if (body.workLogEntryId === undefined) {
+    const description = body.description?.trim() ?? "";
+    const rate = body.hourlyRate;
+    // The contract requires both; checked again for when contract checks are not enforcing.
+    if (description === "" || rate === undefined || !Number.isFinite(rate) || rate < 0) {
+      throw badRequest("Send a description and an hourly rate, or a work log entry.");
+    }
     return {
-      description: (body.description ?? "").trim(),
+      description,
       clientName: body.clientName?.trim() || null,
-      hourlyRate: body.hourlyRate ?? 0,
+      hourlyRate: rate,
       workLogEntryId: null,
     };
   }
-  const entry = await em
-    .getRepository(WorkLogEntry)
-    .findOne({ where: { id: body.workLogEntryId, userId } });
+  // Shared lock, taken before the timer row as stop and an entry delete do: a delete of this entry
+  // at the same time waits, or wins first and this answers 404, never a foreign key failure.
+  const entry = await em.getRepository(WorkLogEntry).findOne({
+    where: { id: body.workLogEntryId, userId },
+    lock: { mode: "pessimistic_read" },
+  });
   if (!entry) {
     throw new NotFoundException({ code: "not_found", message: "Work log entry not found." });
   }

@@ -10,7 +10,6 @@ import {
 } from "./page.js";
 import type { StartWorkTimerFormInput } from "./page.js";
 
-const NOW = new Date("2026-12-21T10:00:00.000Z");
 const NEW_TASK: StartWorkTimerFormInput = {
   entryId: null,
   description: " Website copy ",
@@ -21,7 +20,7 @@ const NEW_TASK: StartWorkTimerFormInput = {
 
 describe("buildStartWorkTimerRequest", () => {
   it("sends a new task trimmed, with no start time when started now", () => {
-    expect(buildStartWorkTimerRequest(NEW_TASK, NOW)).toEqual({
+    expect(buildStartWorkTimerRequest(NEW_TASK)).toEqual({
       description: "Website copy",
       clientName: "Acme",
       hourlyRate: 36,
@@ -29,31 +28,30 @@ describe("buildStartWorkTimerRequest", () => {
   });
 
   it("sends a blank client as null", () => {
-    expect(buildStartWorkTimerRequest({ ...NEW_TASK, clientName: "  " }, NOW)).toMatchObject({
+    expect(buildStartWorkTimerRequest({ ...NEW_TASK, clientName: "  " })).toMatchObject({
       clientName: null,
     });
   });
 
-  it("sends an earlier start as the time that many minutes before now", () => {
-    // 10:00 less 15 minutes = 09:45; 10:00 less 60 minutes = 09:00.
-    expect(buildStartWorkTimerRequest({ ...NEW_TASK, startedAgoMinutes: 15 }, NOW)).toMatchObject({
-      startedAt: "2026-12-21T09:45:00.000Z",
+  it("sends an earlier start as minutes, for the server to count back from its own clock", () => {
+    expect(buildStartWorkTimerRequest({ ...NEW_TASK, startedAgoMinutes: 15 })).toMatchObject({
+      startedMinutesAgo: 15,
     });
     expect(
-      buildStartWorkTimerRequest({ ...NEW_TASK, entryId: "e1", startedAgoMinutes: 60 }, NOW),
-    ).toEqual({ workLogEntryId: "e1", startedAt: "2026-12-21T09:00:00.000Z" });
+      buildStartWorkTimerRequest({ ...NEW_TASK, entryId: "e1", startedAgoMinutes: 60 }),
+    ).toEqual({ workLogEntryId: "e1", startedMinutesAgo: 60 });
   });
 
   it("sends an entry's id alone, whatever the task fields hold", () => {
-    expect(
-      buildStartWorkTimerRequest({ ...NEW_TASK, entryId: "e1", description: "" }, NOW),
-    ).toEqual({ workLogEntryId: "e1" });
+    expect(buildStartWorkTimerRequest({ ...NEW_TASK, entryId: "e1", description: "" })).toEqual({
+      workLogEntryId: "e1",
+    });
   });
 
   it("sends nothing for a new task with no description or a bad rate", () => {
-    expect(buildStartWorkTimerRequest({ ...NEW_TASK, description: " " }, NOW)).toBeNull();
-    expect(buildStartWorkTimerRequest({ ...NEW_TASK, hourlyRateText: "-1" }, NOW)).toBeNull();
-    expect(buildStartWorkTimerRequest({ ...NEW_TASK, hourlyRateText: "1.005" }, NOW)).toBeNull();
+    expect(buildStartWorkTimerRequest({ ...NEW_TASK, description: " " })).toBeNull();
+    expect(buildStartWorkTimerRequest({ ...NEW_TASK, hourlyRateText: "-1" })).toBeNull();
+    expect(buildStartWorkTimerRequest({ ...NEW_TASK, hourlyRateText: "1.005" })).toBeNull();
   });
 });
 

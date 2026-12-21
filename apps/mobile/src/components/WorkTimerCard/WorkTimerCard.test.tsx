@@ -87,6 +87,7 @@ describe("WorkTimerCard", () => {
     const user = userEvent.setup();
     await user.press(screen.getByTestId("work-timer-stop"));
     expect(onStop).toHaveBeenCalledTimes(1);
+    expect(onStop).toHaveBeenCalledWith(workTimerCardStates.running.timer?.id);
     await user.press(screen.getByTestId("work-timer-discard"));
     expect(onDiscard).not.toHaveBeenCalled();
   });
