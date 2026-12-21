@@ -142,7 +142,9 @@ export function sampleFiguresFor(fixture: Fixture, pensionEmployerPercent: numbe
       },
     ];
     const net = gross - rows.reduce((total, row) => total + row.amount, 0);
-    return { salary, gross, rows, net };
+    // A net-pay pension: it comes off the pay Income Tax is on (the profile is not salary sacrifice).
+    const netPayPension = fixture.profile.isSalarySacrifice ? 0 : (takeHome?.pension ?? 0);
+    return { salary, gross, rows, net, netPayPension };
   })();
 
   /**
@@ -302,7 +304,10 @@ export const SAMPLE_PENSION = FIGURES.pension;
  */
 export const SAMPLE_SELF_EMPLOYED = sampleSelfEmployedFigures();
 /**
- * The same records for one person who also earns the payslip's salary (the "Both" view): the
- * engine counts the salary first, so the profit is taxed on top of it.
+ * The same records for one person who also has the payslip (the "Both" view): the engine counts
+ * the salary first, less the payslip's net-pay pension, so the profit is taxed on top of it.
  */
-export const SAMPLE_SELF_EMPLOYED_WITH_SALARY = sampleSelfEmployedFigures(SAMPLE_PAYSLIP.salary);
+export const SAMPLE_SELF_EMPLOYED_WITH_SALARY = sampleSelfEmployedFigures(
+  SAMPLE_PAYSLIP.salary,
+  SAMPLE_PAYSLIP.netPayPension,
+);
