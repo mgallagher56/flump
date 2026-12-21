@@ -35,6 +35,15 @@ const payoffAdd = (ref: string, accountId: string, targetDate: string) => ({
   fields: { accountId, targetDate },
 });
 
+const payoffEdit = (ref: string, targetId: string, version: string) => ({
+  ref,
+  kind: "debt_payoff_goal" as const,
+  action: "edit" as const,
+  targetId,
+  version,
+  fields: { targetDate: "2027-09-01" },
+});
+
 interface PayRow {
   payBasis: string;
   annualSalary: number | null;
@@ -472,6 +481,69 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(await goals(loan)).toEqual([]);
         await svc.revert(OWNER_ID, deleted.batchId, new Date());
         expect(await goals(loan)).toMatchObject([{ id: goal.id, targetDate: "2028-01-01" }]);
+      });
+
+      it("undoes an edit of a month saved on a day that is not the first", async () => {
+        const loan = await insertAccount("Loan");
+        const goal = await insertGoal(loan, null, "2027-03-15");
+        const staged = await stage("payoff-midmonth", [
+          {
+            ref: "e",
+            kind: "debt_payoff_goal",
+            action: "edit",
+            targetId: goal.id,
+            version: etagFor(goal.updatedAt),
+            fields: { targetDate: "2027-09-01" },
+          },
+        ]);
+        expect(staged.changeErrors).toEqual([]);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["e"] }, new Date());
+        expect(await goals(loan)).toMatchObject([{ id: goal.id, targetDate: "2027-09-01" }]);
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, new Date());
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        expect(await goals(loan)).toMatchObject([{ id: goal.id, targetDate: "2027-03-15" }]);
+      });
+
+      it("refuses at commit a month edit when its account is a saver by then, and one the set makes a saver", async () => {
+        const loan = await insertAccount("Loan");
+        const goal = await insertGoal(loan, null, "2028-01-01");
+        // Retyped after staging.
+        const staged = await stage("payoff-retyped-after", [
+          payoffEdit("e", goal.id, etagFor(goal.updatedAt)),
+        ]);
+        expect(staged.changeErrors).toEqual([]);
+        await ds.query(`UPDATE accounts SET type = 'Saving' WHERE id = $1`, [loan]);
+        const review = await svc.preview(OWNER_ID, staged.batchId, {}, new Date());
+        expect(review.changes.find((row) => row.ref === "e")).toMatchObject({
+          status: "conflict",
+          code: "target_not_found",
+        });
+        // Retyped by an account edit of the same set.
+        await ds.query(`UPDATE accounts SET type = 'Loan' WHERE id = $1`, [loan]);
+        const [fresh]: Array<{ updatedAt: Date }> = await ds.query(
+          `SELECT updated_at AS "updatedAt" FROM accounts WHERE id = $1`,
+          [loan],
+        );
+        const [freshGoal]: Array<{ updatedAt: Date }> = await ds.query(
+          `SELECT updated_at AS "updatedAt" FROM account_goals WHERE id = $1`,
+          [goal.id],
+        );
+        const together = await stage("payoff-retyped-set", [
+          {
+            ref: "t",
+            kind: "account",
+            action: "edit",
+            targetId: loan,
+            version: etagFor(must(fresh, "account").updatedAt),
+            fields: { type: "Saving" },
+          },
+          payoffEdit("e2", goal.id, etagFor(must(freshGoal, "goal").updatedAt)),
+        ]);
+        const review2 = await svc.preview(OWNER_ID, together.batchId, {}, new Date());
+        expect(review2.changes.find((row) => row.ref === "e2")).toMatchObject({
+          status: "conflict",
+          code: "retyped_in_set",
+        });
       });
 
       it("keeps a savings goal with an amount on a debt as a savings goal", async () => {

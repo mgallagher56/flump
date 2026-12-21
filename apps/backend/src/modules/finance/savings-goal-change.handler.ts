@@ -170,6 +170,37 @@ export function retypedInSet(
 }
 
 /**
+ * The recheck of a goal edit: whether the goal, with the edit's fields over it, is still of the
+ * edit's kind (`payoff`: a debt's paid-off-by month) on its account as the commit will find it,
+ * the account's type as an account edit of the set gives it or else as saved. An edit staged
+ * before the paid-off-by kinds existed, or on an account the set retypes (debt to saver, or the
+ * other way), is refused `retyped_in_set` rather than saved to the wrong page.
+ */
+export async function goalKindRefusal(
+  em: EntityManager,
+  userId: string,
+  change: StagedChange,
+  scope: ChangeScope,
+  payoff: boolean,
+): Promise<FieldsRefusal | null> {
+  if (change.action !== "edit" || !change.prior) {
+    return null;
+  }
+  const accountId = String(change.prior.accountId ?? "").toLowerCase();
+  const type =
+    readGoalSet(scope, change).memo.retyped.get(accountId) ??
+    (await accountTypeOf(em, userId, accountId));
+  const merged = { ...change.prior, ...change.fields };
+  const goal = {
+    targetAmount: typeof merged.targetAmount === "number" ? merged.targetAmount : null,
+    targetDate: typeof merged.targetDate === "string" ? merged.targetDate : null,
+  };
+  return isPayoffGoal(goal, type) === payoff
+    ? null
+    : { code: "retyped_in_set", field: "accountId" };
+}
+
+/**
  * The rules over the set for a goal add of either kind: a second paid-off-by month on one debt
  * waits (`dated`: the add is one), and the caps over every goal add before this one in the set,
  * with the goals saved now: each add alone fits, but the commit saves them one after another.
@@ -350,6 +381,10 @@ export const savingsGoalHandler: ChangeHandler<Add, Edit, SavingsGoalSnapshot> =
     return dryRunRefusal(em, sent, (sp) =>
       updateGoalIn(sp, userId, change.targetId, change.fields, change.expected),
     );
+  },
+
+  async recheck(em, userId, change, scope) {
+    return goalKindRefusal(em, userId, change, scope, false);
   },
 
   async checkSet(em, userId, change, scope) {
