@@ -279,6 +279,30 @@ describe("Tabs Primitive", () => {
       expect(panel.getAttribute("tabindex")).toBe("0");
     });
 
+    it("schedules no update for a change that leaves the panel's tab stop as it was", async () => {
+      // React reports a state update made outside act: a mutation that leaves the panel holding
+      // something focusable must not set state at all.
+      const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      try {
+        render(
+          <Tabs items={two} value="a" onValueChange={vi.fn()}>
+            <Tabs.Panel value="a">
+              <button type="button">Save</button>
+            </Tabs.Panel>
+          </Tabs>,
+        );
+        const panel = screen.getByRole("tabpanel", { name: "Controls" });
+        panel.append(document.createElement("button"));
+        await new Promise((resolve) => {
+          setTimeout(resolve, 0);
+        });
+        expect(error).not.toHaveBeenCalled();
+        expect(panel.hasAttribute("tabindex")).toBe(false);
+      } finally {
+        error.mockRestore();
+      }
+    });
+
     it("re-checks when the panel content changes", async () => {
       const { rerender } = render(
         <Tabs items={two} value="a" onValueChange={vi.fn()} panels={{ a: <p>Loading</p> }} />,
