@@ -2,6 +2,7 @@ import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine"
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
+import { isTransparentColour } from "../../testing";
 import { FigureWorking } from "./FigureWorking";
 
 const netWorthWorking: FigureWorkingModel = {
@@ -251,7 +252,7 @@ export const ForcedColours: Story = {
     const style = getComputedStyle(dialog);
     await expect(Number.parseFloat(style.borderTopWidth)).toBeGreaterThanOrEqual(1);
     if (window.matchMedia("(forced-colors: active)").matches) {
-      await expect(style.borderTopColor).not.toBe("rgba(0, 0, 0, 0)");
+      await expect(isTransparentColour(style.borderTopColor)).toBe(false);
     }
   },
 };

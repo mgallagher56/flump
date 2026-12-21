@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "@storybook/test";
+import { isTransparentColour } from "../../testing";
 import { AccentTokens } from "./AccentTokens";
 
 const meta: Meta<typeof AccentTokens> = {
@@ -18,7 +19,7 @@ const play: Story["play"] = async ({ canvasElement }) => {
   const background = (id: string) => getComputedStyle(canvas.getByTestId(id)).backgroundColor;
   // The tint resolves to a real colour and differs from a plain card in both themes.
   await expect(background("accent-sample-card")).not.toBe(background("accent-sample-plain"));
-  await expect(background("accent-sample-card")).not.toBe("rgba(0, 0, 0, 0)");
+  await expect(isTransparentColour(background("accent-sample-card"))).toBe(false);
 };
 
 export const Default: Story = { globals: { theme: "light" }, play };

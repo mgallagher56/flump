@@ -2,7 +2,7 @@ import { Lock } from "@flump/icons/web";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, waitFor, within } from "@storybook/test";
 import { Icon } from "../../primitives/Icon/Icon";
-import { domAs } from "../../testing";
+import { domAs, isTransparentColour } from "../../testing";
 import { sampleNavItems } from "../AppShell/AppShell.fixtures";
 import { MobileBottomBar } from "./MobileBottomBar";
 
@@ -27,7 +27,7 @@ type Story = StoryObj<typeof MobileBottomBar>;
 
 /** True when an element draws a background fill. */
 const filled = (el: Element | null): boolean =>
-  el !== null && getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)";
+  el !== null && !isTransparentColour(getComputedStyle(el).backgroundColor);
 
 const play: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
