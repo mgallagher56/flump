@@ -72,7 +72,7 @@ export const Default: Story = {
     await expect(Array.from(select.options).map((o) => o.value)).toEqual(["7", "30", "90", "365"]);
     await expect(select.value).toBe("90");
     await userEvent.click(canvas.getByTestId("confirm-generate-token"));
-    await expect(args.onGenerateToken).toHaveBeenCalledWith("Claude Desktop", true, 90, false);
+    await expect(args.onGenerateToken).toHaveBeenCalledWith("Claude Desktop", 90, false);
     await expect(await canvas.findByTestId("new-token-banner")).toBeInTheDocument();
   },
 };
@@ -137,12 +137,32 @@ export const StagingOptIn: Story = {
   },
 };
 
-/** The summary switch decides whether the export hides bank and provider names. */
+/** Nothing shared with AI yet: Create token and the summary wait, with a link to the choices. */
+export const NothingShared: Story = {
+  args: { sharesData: false },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByTestId("generate-token-trigger")).toBeNull();
+    await expect(canvas.getByTestId("token-needs-data")).toBeVisible();
+    await expect(canvas.getByTestId("copy-context-pack-btn")).toBeDisabled();
+  },
+};
+
+export const NothingSharedDark: Story = {
+  args: { sharesData: false },
+  globals: { theme: "dark" },
+};
+
+/**
+ * With names and details shown to AI, the summary offers a switch that starts on (hidden) and can
+ * only hide more.
+ */
 export const SummaryWithNamesShown: Story = {
+  args: { showPersonalDetails: true },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const toggle = canvas.getByRole("switch", {
-      name: "Hide bank and provider names in the summary",
+      name: "Hide names and details in the summary",
     }) as HTMLInputElement;
     await expect(toggle.checked).toBe(true);
     await userEvent.click(toggle);

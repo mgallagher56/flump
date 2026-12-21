@@ -59,15 +59,12 @@ export function McpTokenList({
               {tok.tokenPrefix}
             </Text>
 
-            <View style={styles.badges}>
-              <StatusBadge
-                label={tok.anonymizeInstitutions ? TOKEN_ROW.namesHidden : TOKEN_ROW.namesShown}
-                tone="neutral"
-              />
-              {tok.scopes.includes(WRITE_STAGE_SCOPE) ? (
+            {/* Names follow What AI can use, not the token, so no row says whether they show. */}
+            {tok.scopes.includes(WRITE_STAGE_SCOPE) ? (
+              <View style={styles.badges}>
                 <StatusBadge label={TOKEN_ROW.canPrepareImports} tone="neutral" />
-              ) : null}
-            </View>
+              </View>
+            ) : null}
 
             <View style={styles.usage}>
               <Text tabular textStyle="body.sm" color="muted">

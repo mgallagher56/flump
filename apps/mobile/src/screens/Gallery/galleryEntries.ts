@@ -9,6 +9,8 @@ import { AccountRow } from "../../components/AccountRow/AccountRow";
 import { accountRowStates } from "../../components/AccountRow/AccountRow.states";
 import { AiAnswersSetting } from "../../components/AiAnswersSetting/AiAnswersSetting";
 import { aiAnswersSettingStates } from "../../components/AiAnswersSetting/AiAnswersSetting.states";
+import { AiDataAccessSection } from "../../components/AiDataAccessSection/AiDataAccessSection";
+import { aiDataAccessSectionStates } from "../../components/AiDataAccessSection/AiDataAccessSection.states";
 import { AppHeader } from "../../components/AppHeader/AppHeader";
 import { appHeaderStates } from "../../components/AppHeader/AppHeader.states";
 import { AppLockSetting } from "../../components/AppLockSetting/AppLockSetting";
@@ -784,6 +786,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("ToolInputs", ToolInputs, toolInputsStates),
   entry("DebtRowsEditor", DebtRowsEditor, debtRowsEditorStates),
   entry("SignedOutAccountPrompt", SignedOutAccountPrompt, signedOutAccountPromptStates),
+  entry("AiDataAccessSection", AiDataAccessSection, aiDataAccessSectionStates),
   entry("McpTokenBanner", McpTokenBanner, mcpTokenBannerStates),
   entry("McpTokenForm", McpTokenForm, mcpTokenFormStates),
   entry("SendFeedbackForm", SendFeedbackForm, sendFeedbackFormStates),

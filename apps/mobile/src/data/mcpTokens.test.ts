@@ -185,6 +185,10 @@ describe("mcpTokens data door", () => {
     expect(mcpTokenErrorKind(new BackendError("client", "/mcp-tokens", 429))).toBe("rateLimited");
     expect(mcpTokenErrorKind(new BackendError("server", "/mcp-tokens", 500))).toBe("other");
     expect(mcpTokenErrorKind(new Error("raw internal error"))).toBe("other");
+    const nothingShared = new BackendError("client", "/mcp-tokens", 409);
+    nothingShared.code = "ai_data_access_required";
+    expect(mcpTokenErrorKind(nothingShared)).toBe("dataAccessRequired");
+    expect(mcpTokenErrorKind(new BackendError("client", "/mcp-tokens", 409))).toBe("other");
   });
 
   it("never registers MCP tokens in the offline cache", () => {

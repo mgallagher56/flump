@@ -10,7 +10,9 @@ import { NavigationContext } from "expo-router/react-navigation";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   CREATE_FAILED,
+  DATA_ACCESS_REQUIRED,
   EXPORT_FAILED,
+  EXPORT_NEEDS_DATA,
   RATE_LIMITED,
   REVOKE_FAILED,
   TOKENS_UNAVAILABLE,
@@ -37,6 +39,9 @@ function safeMessageFor(error: unknown, fallback: string): string {
   }
   if (kind === "rateLimited") {
     return RATE_LIMITED;
+  }
+  if (kind === "dataAccessRequired") {
+    return DATA_ACCESS_REQUIRED;
   }
   return fallback;
 }
@@ -276,9 +281,11 @@ export function useConnectAi(options: {
       try {
         const { markdown } = await fetchContextPack(api, anonymize);
         return unmountRef.current?.signal.aborted ? null : markdown;
-      } catch {
+      } catch (error) {
         if (!unmountRef.current?.signal.aborted) {
-          setActionError(EXPORT_FAILED);
+          setActionError(
+            mcpTokenErrorKind(error) === "dataAccessRequired" ? EXPORT_NEEDS_DATA : EXPORT_FAILED,
+          );
         }
         return null;
       } finally {
