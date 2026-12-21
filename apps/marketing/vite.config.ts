@@ -23,8 +23,42 @@ const openAreasFor = (command: string) =>
     ? fs.readFileSync(openAreasFile, "utf8").trim()
     : "";
 
+// One Panda runtime in the bundle. `@repo/ui` source imports its own generated `styled-system` by a
+// relative path, and the site's code imports the site's copy, so the browser got two copies of the
+// same `css()`, `cva` and helpers (about 7.5 KB gzip on every page, 21 Dec 2026). A file under the
+// package's `styled-system` that is byte for byte the same as the site's file at the same path
+// resolves to the site's file, so only one is bundled. A file that differs (the token values, as the
+// site's preset adds tokens) keeps the package's own copy, so behaviour cannot change.
+const uiStyledSystem = path.resolve(__dirname, "../../packages/ui/styled-system");
+const siteStyledSystem = path.resolve(__dirname, "./styled-system");
+const sameFile = new Map<string, boolean>();
+const isSameFile = (a: string, b: string) => {
+  const key = `${a}\0${b}`;
+  let same = sameFile.get(key);
+  if (same === undefined) {
+    same = fs.existsSync(b) && fs.readFileSync(a, "utf8") === fs.readFileSync(b, "utf8");
+    sameFile.set(key, same);
+  }
+  return same;
+};
+const oneStyledSystem = (): Plugin => ({
+  name: "flump-one-styled-system",
+  enforce: "pre",
+  async resolveId(source, importer, options) {
+    if (!source.includes("styled-system")) {
+      return null;
+    }
+    const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
+    if (!resolved || !resolved.id.startsWith(`${uiStyledSystem}${path.sep}`)) {
+      return null;
+    }
+    const site = path.join(siteStyledSystem, path.relative(uiStyledSystem, resolved.id));
+    return isSameFile(resolved.id, site) ? site : null;
+  },
+});
+
 export default defineConfig(({ command }) => ({
-  plugins: lazyPlugins(() => [react(), themeInitScript()]),
+  plugins: lazyPlugins(() => [oneStyledSystem(), react(), themeInitScript()]),
   define: {
     // The site never shows a working ("How this is worked out"), so the build drops the engine's
     // working builders and the FigureWorking trigger (packages/finance-engine
