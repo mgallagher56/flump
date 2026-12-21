@@ -10,7 +10,7 @@ import { fillCurrencySlots } from "~/testUtils/currencySlots";
  * The mobile Retirement screen says what web's Retirement page says (E12 S21, plan 9.10f). The
  * app keeps its words in `apps/mobile/src/copy/retirement.ts`; this test, run by web's suite so a
  * web-only change fails at once, pins them to web's own words in the page's components. The mobile
- * file sits outside this project, so it is loaded by path (as `pensionCopyParity.test.tsx`). Every
+ * file sits outside this project, so it is loaded by path (as `budgetCopyParity.test.tsx`). Every
  * sentence with a figure, a date or a rule in it is the engine's on both, so none is pinned here.
  * The mobile-only words (the loading and error lines, the typed-input errors, the read-only
  * description and the website link) are pinned to their own text, so a change to them is seen.

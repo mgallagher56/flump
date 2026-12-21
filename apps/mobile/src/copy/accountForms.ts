@@ -1,3 +1,5 @@
+import { PAST_POT_MONTHLY } from "@flump/copy/pension";
+
 /**
  * The words of adding, changing and deleting an account (E12 S8, plan 9.9b), copied from web so
  * both apps say the same: `AddEditAccountsDialog`, `JointOwnershipFields`, `QuickBalanceUpdate`,
@@ -11,9 +13,8 @@
  */
 import { currencyWords, formatCurrency } from "@flump/format";
 export const ACCOUNT_FORM = {
-  /** Web's Pension dialog: under the monthly amount of a past pot, which takes none (S12). */
-  pastPotMonthly:
-    "Past pots take no regular payments. Their value can still change with investment returns.",
+  /** Web's Pension dialog shows it too: under the monthly amount of a past pot (S12). */
+  pastPotMonthly: PAST_POT_MONTHLY,
   /** Web's `t("addAccount")`: the add form's title and its save button. */
   addTitle: "Add account",
   /** Web's `t("editAccount")`. */

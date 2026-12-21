@@ -1,3 +1,4 @@
+import { RULES } from "@flump/copy/pension";
 import { pensionRulesLines } from "@flump/finance-engine";
 import { CollapsibleDrawer } from "@repo/ui";
 import { useMemo, useState } from "react";
@@ -39,7 +40,7 @@ export const PensionRules: FC<PensionRulesProps> = ({
     [annualPaidIn, methodSet, isSalarySacrifice, passEmployerNi, today],
   );
   return (
-    <CollapsibleDrawer title="UK pension rules" variant="quiet">
+    <CollapsibleDrawer title={RULES.title} variant="quiet">
       <ul className={rulesList()} data-testid="pension-rules" id="pension-rules">
         {lines.map((line) => (
           <li key={line}>{line}</li>

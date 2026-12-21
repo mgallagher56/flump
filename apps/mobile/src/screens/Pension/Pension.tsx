@@ -1,4 +1,15 @@
 import {
+  contributionInputError,
+  inPots,
+  PENSION,
+  RETIREMENT,
+  SUMMARY,
+  TAKE_HOME,
+  takeHomeAnnouncement,
+  TRAP,
+  ZONE,
+} from "@flump/copy/pension";
+import {
   contributionChangeYearly,
   contributionInputMax,
   contributionMonthlyFromPercent,
@@ -32,17 +43,6 @@ import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
-import {
-  contributionInputError,
-  inPots,
-  PENSION,
-  RETIREMENT,
-  SUMMARY,
-  TAKE_HOME,
-  takeHomeAnnouncement,
-  TRAP,
-  ZONE,
-} from "../../copy/pension";
 import { useCheckInQueries } from "../../data/checkIn";
 import { PROFILE_ROW } from "../../data/outbox";
 import { useNotSentNote, useOutboxContext } from "../../data/OutboxProvider";

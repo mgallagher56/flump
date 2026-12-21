@@ -1,3 +1,4 @@
+import { ZONE } from "@flump/copy/pension";
 import { pensionZoneSummary } from "@flump/finance-engine";
 import type { ProfileFacts } from "@flump/finance-engine";
 import { fireEvent, render, screen, within } from "@testing-library/react";
@@ -5,11 +6,7 @@ import { useEffect } from "react";
 import type { FC } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { useScenarioState } from "~/hooks/useScenarioState";
-import {
-  PENSION_ZONE_SHOW_LABEL,
-  PENSION_ZONE_TITLE,
-  PensionContributionScenario,
-} from "./PensionContributionScenario";
+import { PensionContributionScenario } from "./PensionContributionScenario";
 import type { PensionContributionScenarioState } from "./PensionContributionScenario";
 
 vi.mock("react-router", () => ({
@@ -44,14 +41,13 @@ const Harness: FC<{ hasSalary?: boolean }> = ({ hasSalary = true }) => {
   );
 };
 
-const zone = () => screen.getByRole("region", { name: PENSION_ZONE_TITLE });
-const openZone = () =>
-  fireEvent.click(screen.getByRole("button", { name: PENSION_ZONE_SHOW_LABEL }));
+const zone = () => screen.getByRole("region", { name: ZONE.title });
+const openZone = () => fireEvent.click(screen.getByRole("button", { name: ZONE.show }));
 
 describe("<PensionContributionScenario />", () => {
   it("starts closed with the saved starting figures, then the last illustration once changed", () => {
     render(<Harness />);
-    const toggle = screen.getByRole("button", { name: PENSION_ZONE_SHOW_LABEL });
+    const toggle = screen.getByRole("button", { name: ZONE.show });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("slider")).toBeNull();
     // Saved: 5% of £60,000, which is 3,000 a year ÷ 12 = £250 a month.

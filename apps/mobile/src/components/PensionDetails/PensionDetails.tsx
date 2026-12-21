@@ -1,3 +1,4 @@
+import { DETAILS, DETAILS_FORM, NOT_SET, salaryYearly } from "@flump/copy/pension";
 import {
   contributionMonthlyFromPercent,
   contributionMonthlyHint,
@@ -9,7 +10,6 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import { FIELD_ERRORS } from "../../copy/accountForms";
 import { OFFLINE_EDITS } from "../../copy/offline";
-import { DETAILS, DETAILS_FORM, NOT_SET, salaryYearly } from "../../copy/pension";
 import { SAVE } from "../../copy/settings";
 import { factGridStyles } from "../../theme/factGrid";
 import { usePageLayout } from "../../theme/pageColumn";

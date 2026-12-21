@@ -16,6 +16,12 @@
       "bun": "./src/debt.ts",
       "import": "./dist/debt.js",
       "default": "./src/debt.ts"
+    },
+    "./pension": {
+      "types": "./dist/pension.d.ts",
+      "bun": "./src/pension.ts",
+      "import": "./dist/pension.js",
+      "default": "./src/pension.ts"
     }
   },
   "scripts": {

@@ -1,3 +1,4 @@
+import { DETAILS, editPot } from "@flump/copy/pension";
 import { Pencil } from "@flump/icons/web";
 import { Button, CollapsibleDrawer, ConfirmDialog, Icon, Money, VisuallyHidden } from "@repo/ui";
 import { useState } from "react";
@@ -66,7 +67,7 @@ export const PensionAccountsList: FC<PensionAccountsListProps> = ({ accounts }) 
               <span>{acc.name}</span>
             )}
             <span className={potMeta()}>
-              {acc.isCurrent === false ? "Past pot" : "Current pot"}
+              {acc.isCurrent === false ? DETAILS.pastPot : DETAILS.currentPot}
             </span>
           </span>
           {/* With one pot the hero already shows its balance, so the row does not repeat it. */}
@@ -78,7 +79,7 @@ export const PensionAccountsList: FC<PensionAccountsListProps> = ({ accounts }) 
           {/* One edit affordance per row: delete lives inside the pot's edit dialog. */}
           <span className={potActions()}>
             <Button
-              aria-label={`Edit ${acc.name}`}
+              aria-label={editPot(acc.name)}
               size="sm"
               type="button"
               variant="ghost"
@@ -86,7 +87,7 @@ export const PensionAccountsList: FC<PensionAccountsListProps> = ({ accounts }) 
             >
               <Icon icon={Pencil} size="sm" stamp="small" />
               {/* Icon only below sm, so long names keep one line; the aria-label names it. */}
-              <span className={editLabel()}>Edit</span>
+              <span className={editLabel()}>{DETAILS.edit}</span>
             </Button>
           </span>
         </li>
@@ -105,7 +106,7 @@ export const PensionAccountsList: FC<PensionAccountsListProps> = ({ accounts }) 
     >
       {/* Named for assistive tech; the card heading already says what this is. */}
       <VisuallyHidden>
-        <h2 id="pension-pots-heading">Your pots</h2>
+        <h2 id="pension-pots-heading">{DETAILS.pots}</h2>
       </VisuallyHidden>
       {renderRows(accounts.slice(0, VISIBLE_ROWS))}
       {rest.length > 0 && (
@@ -113,7 +114,7 @@ export const PensionAccountsList: FC<PensionAccountsListProps> = ({ accounts }) 
           <CollapsibleDrawer
             itemCount={rest.length}
             itemNoun={{ one: "more pot", other: "more pots" }}
-            title="Show all pots"
+            title={DETAILS.showAllPots}
             variant="quiet"
           >
             {renderRows(rest)}

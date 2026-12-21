@@ -1,3 +1,4 @@
+import { DETAILS, DETAILS_FORM, NOT_SET, salaryYearly } from "@flump/copy/pension";
 import {
   contributionMonthlyFromPercent,
   contributionMonthlyHint,
@@ -19,7 +20,6 @@ import type { PageAction } from "@repo/ui";
 import { Check, X } from "lucide-react";
 import { useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
-import { NOT_SET } from "~/features/pension/contribution";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import {
   buttonRow,
@@ -67,9 +67,6 @@ export interface PensionDetailsProps {
   /** The page's main action, on this section's heading from md (button placement option B). */
   pageActions?: ReadonlyArray<PageAction>;
 }
-
-/** Under the facts when a rate is missing: what that means, then the drawer's one Edit button. */
-const RATES_NOT_SET_NOTE = "Add your rates from your payslip to see what goes in each month.";
 
 type FormProps = Pick<
   PensionDetailsProps,
@@ -126,9 +123,9 @@ const DetailsForm: FC<FormProps> = ({
   };
 
   return (
-    <form aria-label="Edit your pension details" onSubmit={(event) => void submit(event)}>
+    <form aria-label={DETAILS_FORM.title} onSubmit={(event) => void submit(event)}>
       <div className={editGrid()}>
-        <FormField label="Yearly salary before tax">
+        <FormField label={DETAILS_FORM.salary}>
           {(field) => (
             <CurrencyInput
               {...controlProps(field)}
@@ -140,7 +137,7 @@ const DetailsForm: FC<FormProps> = ({
         </FormField>
         <FormField
           hint={contributionMonthlyHint(monthlyFor(employee), formatCurrency)}
-          label="Your contribution (% of salary)"
+          label={DETAILS_FORM.employee}
         >
           {(field) => (
             <PercentInput
@@ -154,7 +151,7 @@ const DetailsForm: FC<FormProps> = ({
         </FormField>
         <FormField
           hint={contributionMonthlyHint(monthlyFor(employer), formatCurrency)}
-          label="Employer contribution (% of salary)"
+          label={DETAILS_FORM.employer}
         >
           {(field) => (
             <PercentInput
@@ -169,9 +166,9 @@ const DetailsForm: FC<FormProps> = ({
         <div className={checkStack()}>
           <Checkbox
             checked={sacrifice}
-            hint="Taken from your pay before Income Tax and National Insurance."
+            hint={DETAILS_FORM.sacrificeHint}
             id="pension-salary-sacrifice-checkbox"
-            label="Paid by salary sacrifice"
+            label={DETAILS_FORM.sacrifice}
             onChange={(e) => {
               setMethodChanged(true);
               setSacrifice(e.target.checked);
@@ -183,13 +180,9 @@ const DetailsForm: FC<FormProps> = ({
           <Checkbox
             checked={sacrifice && employerNi}
             disabled={!sacrifice}
-            hint={
-              sacrifice
-                ? "Your employer adds the National Insurance it no longer pays to your pension."
-                : "Only with salary sacrifice"
-            }
+            hint={sacrifice ? DETAILS_FORM.employerNiHint : DETAILS_FORM.employerNiOff}
             id="pension-employer-ni-checkbox"
-            label="Employer adds its National Insurance"
+            label={DETAILS_FORM.employerNi}
             onChange={(e) => {
               setMethodChanged(true);
               setEmployerNi(e.target.checked);
@@ -200,11 +193,11 @@ const DetailsForm: FC<FormProps> = ({
       <div className={buttonRow()}>
         <Button size="sm" type="button" variant="ghost" onClick={() => onEditingChange(false)}>
           <Icon icon={X} size="sm" />
-          Cancel
+          {DETAILS_FORM.cancel}
         </Button>
         <Button disabled={saving} size="sm" type="submit">
           <Icon icon={Check} size="sm" />
-          {saving ? "Saving…" : "Save details"}
+          {saving ? "Saving…" : DETAILS_FORM.save}
         </Button>
       </div>
     </form>
@@ -253,19 +246,19 @@ export const PensionDetails: FC<PensionDetailsProps> = ({
     ? NOT_SET
     : isSalarySacrifice
       ? isSalarySacrificeEmployerNi
-        ? "Salary sacrifice, employer adds its National Insurance"
-        : "Salary sacrifice"
-      : "No salary sacrifice";
+        ? DETAILS.methodSacrificeNi
+        : DETAILS.methodSacrifice
+      : DETAILS.methodNone;
 
   return (
     <PageSection
-      description="Your pots and the salary and contributions you saved."
+      description={DETAILS.description}
       domain="pension"
       headingId="pension-details-title"
       pageActions={pageActions}
       icon={ClipboardList}
       id="pension-details"
-      title="Your details"
+      title={DETAILS.title}
     >
       <div className={detailsRoot()}>
         {children}
@@ -287,44 +280,44 @@ export const PensionDetails: FC<PensionDetailsProps> = ({
           <CollapsibleDrawer
             defaultOpen={factsOpen || reopenFacts}
             key={factsOpen ? "open" : "closed"}
-            title="Salary and contributions"
+            title={DETAILS.facts}
             variant="quiet"
           >
             <dl className={factList()}>
               <div className={factRow()}>
-                <dt>Salary</dt>
+                <dt>{DETAILS.salary}</dt>
                 <dd className={factValue({ unset: !hasSalary })}>
-                  {hasSalary ? `${formatCurrency(annualSalary)} a year` : NOT_SET}
+                  {hasSalary ? salaryYearly(annualSalary) : NOT_SET}
                 </dd>
               </div>
               <div className={factRow()}>
-                <dt>You pay</dt>
+                <dt>{DETAILS.youPay}</dt>
                 <dd className={factValue({ unset: employeePercent === null, wrap: true })}>
                   {rateText(employeePercent)}
                 </dd>
               </div>
               <div className={factRow()}>
-                <dt>Employer pays</dt>
+                <dt>{DETAILS.employerPays}</dt>
                 <dd className={factValue({ unset: employerPercent === null, wrap: true })}>
                   {rateText(employerPercent)}
                 </dd>
               </div>
               <div className={factRow()}>
-                <dt>Method</dt>
+                <dt>{DETAILS.method}</dt>
                 <dd className={factValue({ unset: !methodSet, wrap: true })}>{method}</dd>
               </div>
             </dl>
-            {ratesNotSet && <p className={mutedNote()}>{RATES_NOT_SET_NOTE}</p>}
+            {ratesNotSet && <p className={mutedNote()}>{DETAILS.ratesNotSetNote}</p>}
             <div className={editRow()}>
               <Button
-                aria-label="Edit salary and contributions"
+                aria-label={DETAILS.editFacts}
                 size="sm"
                 type="button"
                 variant="ghost"
                 onClick={startEditing}
               >
                 <Icon icon={Pencil} size="sm" stamp="small" />
-                Edit
+                {DETAILS.edit}
               </Button>
             </div>
           </CollapsibleDrawer>
