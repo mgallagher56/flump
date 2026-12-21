@@ -242,7 +242,7 @@ describe("Self Assessment characterisation: an employee with every source", () =
         ["Total income", "£116,160"],
         ["Personal Allowance", "£4,490"],
         ["Taxable income", "£111,670"],
-        // PAYE tax by hand on £60,000: £47,430 taxable, £7,540 + £9,730 at 40% = £11,432; the year's tax is the bill plus it.
+        // PAYE tax by hand on £60,000: £47,430 taxable, £7,540 + £9,730 at 40% = £11,432.
         ["Income Tax on salary", "£11,432"],
         ["Income Tax on self-employed profit", "£16,480"],
         ["Income Tax from Personal Allowance lost to savings and dividends", "£312"],
@@ -250,12 +250,19 @@ describe("Self Assessment characterisation: an employee with every source", () =
         ["Tax on rental profit", "£8,280"],
         ["Tax credit for mortgage interest (Section 24)", "-£1,308minus £1,308"],
         ["Tax on savings interest above the Personal Savings Allowance", "£184"],
+        // Dividends £600 less the £500 allowance: £100 at 35.75% = £35.75, shown as £36.
         ["Dividend tax", "£36"],
-        ["Income Tax and National Insurance for the year", "£35,980"],
+        // The year's tax by hand, unrounded: Income Tax on non-savings £110,110 taxable, £7,540 +
+        // £72,410 at 40% (£28,964) = £36,504; savings £184; dividends £35.75; less the £1,308
+        // credit; Class 4 at its maximum, £28,230 at 2% = £564.60. £35,980.35, so £35,980.
+        ["Income Tax and Class 4 National Insurance for the year", "£35,980"],
         ["Tax taken through PAYE (estimate)", "-£11,432minus £11,432"],
         ["Estimated tax bill", "£24,548"],
       ],
       lines: [
+        // The lines as shown, by hand: £11,432 + £16,480 + £312 + £565 + £8,280 - £1,308 + £184
+        // + £36 = £35,981, a pound over the £35,980 subtotal, so the workings say it is rounding.
+        "Each amount is rounded to the nearest pound, so the tax lines add up to £35,981 rather than £35,980.",
         "Class 4 is £565, not £1,694, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes £3,016 of Class 1 at the main rate on your salary, from one job.",
         "Total income in this estimate is £116,160, in the £100,000 to £125,140 band where the Personal Allowance reduces.",
       ],
@@ -289,7 +296,8 @@ describe("Self Assessment characterisation: an employee with every source", () =
         ["National Insurance on self-employed profit (Class 4)", "£0"],
         ["Tax on rental profit", "£0"],
         ["Tax credit for mortgage interest (Section 24)", "£0"],
-        ["Income Tax and National Insurance for the year", "£11,832"],
+        // £11,432 + £400 = £11,832.
+        ["Income Tax and Class 4 National Insurance for the year", "£11,832"],
         ["Tax taken through PAYE (estimate)", "-£11,432minus £11,432"],
         ["Estimated tax bill", "£400"],
       ],
@@ -368,7 +376,8 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
         ["National Insurance on self-employed profit (Class 4)", "£0"],
         ["Tax on rental profit", "£0"],
         ["Tax credit for mortgage interest (Section 24)", "£0"],
-        ["Income Tax and National Insurance for the year", "£11,432"],
+        // £11,432 alone: no other tax.
+        ["Income Tax and Class 4 National Insurance for the year", "£11,432"],
         ["Tax taken through PAYE (estimate)", "-£11,432minus £11,432"],
         ["Estimated tax bill", "£0"],
       ],
@@ -463,7 +472,8 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
         ["National Insurance on self-employed profit (Class 4)", "£0"],
         ["Tax on rental profit", "£0"],
         ["Tax credit for mortgage interest (Section 24)", "£0"],
-        ["Income Tax and National Insurance for the year", "£24,632"],
+        // £22,632 + £2,000 = £24,632.
+        ["Income Tax and Class 4 National Insurance for the year", "£24,632"],
         ["Tax taken through PAYE (estimate)", "-£22,632minus £22,632"],
         ["Estimated tax bill", "£2,000"],
       ],
@@ -515,7 +525,8 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
         ["Tax credit for mortgage interest (Section 24)", "£0"],
         ["Tax on savings interest above the Personal Savings Allowance", "£2,200"],
         ["Dividend tax", "£2,681"],
-        ["Income Tax and National Insurance for the year", "£41,113"],
+        // £33,432 + £2,800 + £2,200 + £2,681 = £41,113.
+        ["Income Tax and Class 4 National Insurance for the year", "£41,113"],
         ["Tax taken through PAYE (estimate)", "-£33,432minus £33,432"],
         ["Estimated tax bill", "£7,681"],
       ],
@@ -547,7 +558,8 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
         ["National Insurance on self-employed profit (Class 4)", "£0"],
         ["Tax on rental profit", "£0"],
         ["Tax credit for mortgage interest (Section 24)", "£0"],
-        ["Income Tax and National Insurance for the year", "£42,132"],
+        // £42,132 alone: no other tax.
+        ["Income Tax and Class 4 National Insurance for the year", "£42,132"],
         ["Tax taken through PAYE (estimate)", "-£42,132minus £42,132"],
         ["Estimated tax bill", "£0"],
       ],
@@ -649,7 +661,8 @@ describe("Self Assessment characterisation: rent and its shares", () => {
         ["National Insurance on self-employed profit (Class 4)", "£0"],
         ["Tax on rental profit", "£7,200"],
         ["Tax credit for mortgage interest (Section 24)", "-£2,160minus £2,160"],
-        ["Income Tax and National Insurance for the year", "£16,472"],
+        // £11,432 + £7,200 - £2,160 = £16,472.
+        ["Income Tax and Class 4 National Insurance for the year", "£16,472"],
         ["Tax taken through PAYE (estimate)", "-£11,432minus £11,432"],
         ["Estimated tax bill", "£5,040"],
       ],
@@ -679,7 +692,8 @@ describe("Self Assessment characterisation: rent and its shares", () => {
         ["National Insurance on self-employed profit (Class 4)", "£0"],
         ["Tax on rental profit", "£3,600"],
         ["Tax credit for mortgage interest (Section 24)", "-£1,080minus £1,080"],
-        ["Income Tax and National Insurance for the year", "£13,952"],
+        // £11,432 + £3,600 - £1,080 = £13,952.
+        ["Income Tax and Class 4 National Insurance for the year", "£13,952"],
         ["Tax taken through PAYE (estimate)", "-£11,432minus £11,432"],
         ["Estimated tax bill", "£2,520"],
       ],
@@ -729,7 +743,8 @@ describe("Self Assessment characterisation: rent and its shares", () => {
         ["National Insurance on self-employed profit (Class 4)", "£0"],
         ["Tax on rental profit", "£8,400"],
         ["Tax credit for mortgage interest (Section 24)", "-£2,160minus £2,160"],
-        ["Income Tax and National Insurance for the year", "£17,672"],
+        // £11,432 + £8,400 - £2,160 = £17,672.
+        ["Income Tax and Class 4 National Insurance for the year", "£17,672"],
         ["Tax taken through PAYE (estimate)", "-£11,432minus £11,432"],
         ["Estimated tax bill", "£6,240"],
       ],
@@ -776,7 +791,8 @@ describe("Self Assessment characterisation: rent and its shares", () => {
         ["National Insurance on self-employed profit (Class 4)", "£0"],
         ["Tax on rental profit", "£1,200"],
         ["Tax credit for mortgage interest (Section 24)", "-£600minus £600"],
-        ["Income Tax and National Insurance for the year", "£12,032"],
+        // £11,432 + £1,200 - £600 = £12,032.
+        ["Income Tax and Class 4 National Insurance for the year", "£12,032"],
         ["Tax taken through PAYE (estimate)", "-£11,432minus £11,432"],
         ["Estimated tax bill", "£600"],
       ],
@@ -827,7 +843,8 @@ describe("Self Assessment characterisation: rent and its shares", () => {
         ["National Insurance on self-employed profit (Class 4)", "£0"],
         ["Tax on rental profit", "£0"],
         ["Tax credit for mortgage interest (Section 24)", "£0"],
-        ["Income Tax and National Insurance for the year", "£1,486"],
+        // £1,486 alone: no other tax.
+        ["Income Tax and Class 4 National Insurance for the year", "£1,486"],
         ["Tax taken through PAYE (estimate)", "-£1,486minus £1,486"],
         ["Estimated tax bill", "£0"],
       ],

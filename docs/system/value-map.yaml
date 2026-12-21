@@ -4160,7 +4160,7 @@ figures:
           function: selfAssessmentWorkings,
           status: wrapper,
           path: packages/finance-engine/src/self-assessment-page.ts,
-          note: "payeTaxDue to the pound, as Income Tax on salary and Tax taken through PAYE (estimate), with the year's tax as the bill plus it",
+          note: "payeTaxDue to the pound, as Income Tax on salary and Tax taken through PAYE (estimate), with the year's tax as the bill plus it; `rounding` says when the tax lines, each to the pound, miss that figure",
         }
     inputs: [tax-records, salary, tax-region]
     shown_on:

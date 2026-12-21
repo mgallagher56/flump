@@ -66,13 +66,31 @@ describe("TaxWorkings", () => {
       "National Insurance on self-employed profit (Class 4), £0",
       "Tax on rental profit, £8,400",
       "Tax credit for mortgage interest (Section 24), minus £2,160",
-      "Income Tax and National Insurance for the year, £17,672",
+      "Income Tax and Class 4 National Insurance for the year, £17,672",
       "Tax taken through PAYE (estimate), minus £11,432",
       "Estimated tax bill, £6,240",
     ]);
     expect(screen.getByText("-£2,160")).toBeOnTheScreen();
     expect(screen.getByTestId(`tax-workings-note-share-${IDS.flatB}`)).toHaveTextContent(
       "Flat B. Your share: 25%, from Accounts",
+    );
+  });
+
+  it("says when the tax lines miss the year's tax by rounding, as web, and only then", async () => {
+    await draw(taxWorkingsStates.sharesDiffer);
+    // £11,432 + £8,400 - £2,160 = £17,672, the subtotal: no note.
+    expect(screen.queryByTestId("tax-workings-note-rounding")).toBeNull();
+    const { workings } = taxWorkingsStates.sharesDiffer;
+    if (!workings) {
+      throw new Error("the shares state has workings");
+    }
+    // Web's every-source case: the lines as shown add up to £35,981, the subtotal reads £35,980.
+    await draw({
+      ...taxWorkingsStates.sharesDiffer,
+      workings: { ...workings, rounding: { linesTotal: 35_981, shown: 35_980 } },
+    });
+    expect(screen.getByTestId("tax-workings-note-rounding")).toHaveTextContent(
+      "Each amount is rounded to the nearest pound, so the tax lines add up to £35,981 rather than £35,980.",
     );
   });
 

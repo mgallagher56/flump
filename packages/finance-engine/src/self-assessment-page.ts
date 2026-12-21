@@ -327,6 +327,40 @@ export interface SelfAssessmentWorkings {
   /** Mortgage interest carried forward to next year, when there is any. */
   financeCostsCarriedForward: number | null;
   taper: TaperNote | null;
+  /**
+   * When the tax lines, each shown to the whole pound, do not add up to the figure they lead to
+   * (the year's tax with a PAYE salary, otherwise the bill): what they add up to and that figure,
+   * both in whole pounds, so the page can say the gap is rounding. Null when they add up.
+   */
+  rounding: WorkingsRounding | null;
+}
+
+/** The tax lines as shown add up to `linesTotal`; the figure they lead to shows `shown`. */
+interface WorkingsRounding {
+  linesTotal: number;
+  shown: number;
+}
+
+/** Whole pounds as the pages show them: halves away from zero, as `Intl.NumberFormat` rounds. */
+function shownPounds(value: number): number {
+  const rounded = Math.round(Math.abs(value));
+  return value < 0 && rounded !== 0 ? -rounded : rounded;
+}
+
+/**
+ * The rounding gap between tax lines and the figure they lead to, or null when they add up as
+ * shown. Each line and the figure is rounded to the pound on its own, so they can miss by up to
+ * half a pound each: a gap over that is not rounding (a line the workings leave out), and is not
+ * called rounding either.
+ */
+function workingsRounding(lines: ReadonlyArray<number>, figure: number): WorkingsRounding | null {
+  const linesTotal = lines.reduce((sum, amount) => sum + shownPounds(amount), 0);
+  const shown = shownPounds(figure);
+  const gap = Math.abs(linesTotal - shown);
+  if (gap === 0 || gap > Math.floor((lines.length + 1) / 2)) {
+    return null;
+  }
+  return { linesTotal, shown };
 }
 
 /**
@@ -355,6 +389,7 @@ export function selfAssessmentWorkings(
     row("personalAllowance", result.personalAllowance),
     row("taxableIncome", result.totalTaxableIncome),
   ];
+  const firstTaxLine = rows.length;
   // With a PAYE salary the workings show the tax on it and take it off again as the tax PAYE took,
   // so the bill adds up on screen (Marc, 21 Dec 2026, A6): the bill is the year's tax less the
   // PAYE tax (`netAdditionalTaxToPay`), and each line below the salary's is the tax its income adds.
@@ -388,6 +423,9 @@ export function selfAssessmentWorkings(
     rows.push(row("taxForYear", taxForYear, "subtotal"), row("payeTaken", 0 - payeTax));
   }
   rows.push(row("bill", result.netAdditionalTaxToPay, "total"));
+  // The tax lines lead to the year's tax with a PAYE salary (the line after them), else the bill.
+  const leadsTo = withPaye ? rows.length - 3 : rows.length - 1;
+  const taxLines = rows.slice(firstTaxLine, leadsTo).map((line) => line.amount ?? 0);
   return {
     rows,
     repayment: result.estimatedRepayment > 0 ? result.estimatedRepayment : null,
@@ -397,6 +435,7 @@ export function selfAssessmentWorkings(
     financeCostsCarriedForward:
       result.financeCostsCarriedForward > 0 ? result.financeCostsCarriedForward : null,
     taper: personalAllowanceTaperNote(totalIncome),
+    rounding: workingsRounding(taxLines, rows[leadsTo]?.amount ?? 0),
   };
 }
 

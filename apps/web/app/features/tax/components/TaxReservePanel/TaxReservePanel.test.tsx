@@ -151,14 +151,14 @@ describe("TaxReservePanel", () => {
       ["National Insurance on self-employed profit (Class 4)", "£0"],
       ["Tax on rental profit", "£4,814"],
       ["Tax credit for mortgage interest (Section 24)", "£0"],
-      ["Income Tax and National Insurance for the year", "£26,726"],
+      ["Income Tax and Class 4 National Insurance for the year", "£26,726"],
       // Shown "-£17,032", and read out "minus £17,032".
       ["Tax taken through PAYE (estimate)", "-£17,032minus £17,032"],
       ["Estimated tax bill", "£9,694"],
     ]);
     // As read on screen: the tax lines add up to the year's tax, less PAYE is the bill.
     const year = lines.findIndex(
-      ([label]) => label === "Income Tax and National Insurance for the year",
+      ([label]) => label === "Income Tax and Class 4 National Insurance for the year",
     );
     const taxLines = lines.slice(from, year).reduce((sum, [, value]) => sum + pounds(value), 0);
     expect(taxLines).toBe(pounds(lines[year]?.[1]));
