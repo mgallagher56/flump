@@ -1,4 +1,11 @@
-import { FEATURE_KEYS, FeatureState, isFeatureKey } from "@flump/api-contract";
+import {
+  DEFAULT_COUNTRY,
+  FEATURE_KEYS,
+  featureAllowedInCountry,
+  FeatureState,
+  isFeatureKey,
+  UK_ONLY_FEATURES,
+} from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { DataSource } from "typeorm";
@@ -16,6 +23,10 @@ import { featuresOnFor, isOnFor, stateOf } from "./feature-flags";
 export const FEATURE_STATES_TTL_MS = 30_000;
 
 const StateRow = z.object({ key: z.string(), state: FeatureState });
+const CountryRow = z.object({ country: z.string() });
+
+/** The most people whose country is kept between reads; past it the oldest is dropped. */
+const COUNTRY_CACHE_LIMIT = 10_000;
 
 /**
  * The rollout flags (owner choice 12 Dec 2026). Reads the states the owner set, falls back to
@@ -27,6 +38,7 @@ export class FeatureStatesService {
   private readonly logger = new Logger(FeatureStatesService.name);
   private cached: { at: number; saved: ReadonlyMap<FeatureKey, FeatureState> } | null = null;
   private loading: Promise<ReadonlyMap<FeatureKey, FeatureState>> | null = null;
+  private readonly countries = new Map<string, { at: number; country: string }>();
 
   constructor(private readonly dataSource: DataSource) {}
 
@@ -41,18 +53,29 @@ export class FeatureStatesService {
   }
 
   /**
-   * The areas on for this caller, in `FEATURE_KEYS` order: the flag allows it and so does the
-   * area's older switch, if it has one (env-ceilings.ts).
+   * The areas on for this caller, in `FEATURE_KEYS` order: the flag allows it, so does the area's
+   * older switch, if it has one (env-ceilings.ts), and so does the caller's country (an area built
+   * on UK rules is closed outside the UK, UK_ONLY_FEATURES).
    */
   async enabledFor(userId: string): Promise<Array<FeatureKey>> {
     const flagged = featuresOnFor(await this.saved(), isBetaAdmin(process.env, userId));
-    return flagged.filter((key) => envAllows(key, process.env, userId));
+    const allowed = flagged.filter((key) => envAllows(key, process.env, userId));
+    if (!allowed.some((key) => UK_ONLY_FEATURES.includes(key))) {
+      return allowed;
+    }
+    const country = await this.countryOf(userId);
+    return allowed.filter((key) => featureAllowedInCountry(key, country));
   }
 
-  /** Whether one area is on for this caller, by the same two rules as `enabledFor`. */
+  /** Whether one area is on for this caller, by the same three rules as `enabledFor`. */
   async isEnabled(key: FeatureKey, userId: string): Promise<boolean> {
     const flagged = isOnFor(stateOf(key, await this.saved()), isBetaAdmin(process.env, userId));
-    return flagged && envAllows(key, process.env, userId);
+    if (!flagged || !envAllows(key, process.env, userId)) {
+      return false;
+    }
+    return (
+      !UK_ONLY_FEATURES.includes(key) || featureAllowedInCountry(key, await this.countryOf(userId))
+    );
   }
 
   /**
@@ -91,6 +114,44 @@ export class FeatureStatesService {
         { cause: error },
       );
     }
+  }
+
+  /**
+   * The caller's country, read at most once per FEATURE_STATES_TTL_MS, so a change of country
+   * reaches every instance within that time, as a change of state does. Someone with no profile yet is in the UK, as every new profile starts. A failed
+   * read is not guessed: the request is refused with 503, as for the states.
+   */
+  private async countryOf(userId: string): Promise<string> {
+    const kept = this.countries.get(userId);
+    if (kept && this.now() - kept.at < FEATURE_STATES_TTL_MS) {
+      return kept.country;
+    }
+    let rows: Array<{ country: string }>;
+    try {
+      rows = parseRows(
+        "features.country",
+        CountryRow,
+        await this.dataSource.query(
+          `SELECT "country" FROM "user_profiles" WHERE "user_id" = $1 LIMIT 1`,
+          [userId],
+        ),
+      );
+    } catch (error) {
+      throw new ServiceUnavailableException(
+        { code: "service_unavailable", message: "The service is busy. Please try again shortly." },
+        { cause: error },
+      );
+    }
+    const country = rows[0]?.country ?? DEFAULT_COUNTRY;
+    this.countries.delete(userId);
+    if (this.countries.size >= COUNTRY_CACHE_LIMIT) {
+      const oldest = this.countries.keys().next().value;
+      if (oldest !== undefined) {
+        this.countries.delete(oldest);
+      }
+    }
+    this.countries.set(userId, { at: this.now(), country });
+    return country;
   }
 
   private async read(): Promise<ReadonlyMap<FeatureKey, FeatureState>> {

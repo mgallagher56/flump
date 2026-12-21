@@ -201,7 +201,15 @@ export const UpdateProfileRequest = z.strictObject({
   firstName: ShortText.nullish(),
   lastName: ShortText.nullish(),
   avatarUrl: AvatarUrl.nullish(),
+  /**
+   * Follows the country (one currency per person): the server sets it from `country`, and refuses a
+   * currency that is not that country's. Kept so an older app that sends "GBP" is not refused.
+   */
   currency: z.string().length(3).optional(),
+  /**
+   * One of COUNTRY_CODES. Kept a two-letter string on the wire (an additive /v1 change); the server
+   * refuses a country that is not open (OPEN_COUNTRIES).
+   */
   country: z.string().min(2).max(2).optional(),
   employmentType: z.enum(["employed", "self-employed", "other"]).nullish(),
   annualSalary: Money.nullish(),

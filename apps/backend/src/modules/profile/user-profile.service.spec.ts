@@ -518,7 +518,7 @@ describe("UserProfileService (Deep Module)", () => {
     it("updateProfile creates a new profile with the pension answers not set", async () => {
       mockUserProfileRepo.findOne.mockResolvedValue(null);
 
-      const result = await service.updateProfile("user-123", { currency: "EUR" });
+      const result = await service.updateProfile("user-123", { employmentType: "employed" });
 
       expect(mockUserProfileRepo.create).toHaveBeenCalledWith(expect.objectContaining(UNANSWERED));
       expect(result).toMatchObject(UNANSWERED);
@@ -607,7 +607,7 @@ describe("UserProfileService (Deep Module)", () => {
 
     it("leaves the take-home alone when neither is sent", async () => {
       mockUserProfileRepo.findOne.mockResolvedValue(stored());
-      const result = await service.updateProfile("user-123", { currency: "EUR" });
+      const result = await service.updateProfile("user-123", { employmentType: "employed" });
       expect(result.monthlyTakeHome).toBe(2600);
     });
   });
@@ -656,7 +656,7 @@ describe("UserProfileService (Deep Module)", () => {
       });
       expect(saved.phoneTabs).toEqual(["tax", "accounts", "mortgage"]);
 
-      const untouched = await service.updateProfile("user-123", { currency: "EUR" });
+      const untouched = await service.updateProfile("user-123", { employmentType: "employed" });
       expect(untouched.phoneTabs).toEqual(["tax", "accounts", "mortgage"]);
 
       const cleared = await service.updateProfile("user-123", { phoneTabs: null });
@@ -707,7 +707,7 @@ describe("UserProfileService (Deep Module)", () => {
       });
       expect(saved.breathingRoomExcludedAccountIds).toEqual(["isa", "gia"]);
 
-      const untouched = await service.updateProfile("user-123", { currency: "EUR" });
+      const untouched = await service.updateProfile("user-123", { employmentType: "employed" });
       expect(untouched.breathingRoomKeptIncomeIds).toEqual(["linked:take_home"]);
 
       const cleared = await service.updateProfile("user-123", {
@@ -762,7 +762,7 @@ describe("UserProfileService (Deep Module)", () => {
       expect(at(mockUserProfileRepo.save.mock.calls, -1)[0]).toMatchObject({ quickActions: four });
       expect(saved.quickActions).toEqual(four);
 
-      const untouched = await service.updateProfile("user-123", { currency: "EUR" });
+      const untouched = await service.updateProfile("user-123", { employmentType: "employed" });
       expect(untouched.quickActions).toEqual(four);
 
       // An empty pick is a choice (show none), kept apart from null (the defaults).
@@ -877,10 +877,10 @@ describe("UserProfileService (Deep Module)", () => {
         .mockRejectedValueOnce(uniqueViolation())
         .mockImplementationOnce((entity: Record<string, unknown>) => Promise.resolve(entity));
 
-      const result = await service.updateProfile("user-123", { currency: "EUR" });
+      const result = await service.updateProfile("user-123", { employmentType: "employed" });
 
       expect(result.id).toBe("profile-9");
-      expect(result.currency).toBe("EUR");
+      expect(result.employmentType).toBe("employed");
     });
 
     it("updateChecklist recovers from a concurrent create", async () => {
@@ -1007,12 +1007,16 @@ describe("UserProfileService (Deep Module)", () => {
 
       const result = await service.updateProfile(
         "user-123",
-        { currency: "EUR" },
+        { employmentType: "employed" },
         undefined,
         new Date("2026-11-20T09:00:00.000Z"),
       );
 
-      expect(result).toMatchObject({ id: "profile-own", userId: "user-123", currency: "EUR" });
+      expect(result).toMatchObject({
+        id: "profile-own",
+        userId: "user-123",
+        employmentType: "employed",
+      });
       expect(table[0]).toEqual(theirs());
       // The version claim is an UPDATE: its owner filter is the tenancy contract.
       const [clause, params] = qb.where.mock.calls[0] ?? [];

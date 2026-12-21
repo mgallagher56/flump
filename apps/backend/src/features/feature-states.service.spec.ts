@@ -1,3 +1,4 @@
+import { UK_ONLY_FEATURES } from "@flump/api-contract";
 import { Logger, ServiceUnavailableException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -18,16 +19,31 @@ class TestService extends FeatureStatesService {
 /** A DataSource that never connects, whose `query` is the given stand-in. */
 type StateRows = Array<{ key: string; state: string }>;
 
-function dataSourceWith(query: (sql: string) => Promise<StateRows>) {
+type CountryRows = Array<{ country: string }>;
+
+/**
+ * `query` answers the `feature_states` read; the caller's country read answers `countries` (none:
+ * no profile yet, so the UK).
+ */
+function dataSourceWith(
+  query: (sql: string) => Promise<StateRows>,
+  countries: () => Promise<CountryRows> = async () => [],
+) {
   const spy = vi.fn(query);
+  const countrySpy = vi.fn(countries);
   const dataSource = new DataSource({ type: "postgres" });
-  vi.spyOn(dataSource, "query").mockImplementation(spy);
-  return { dataSource, spy };
+  vi.spyOn(dataSource, "query").mockImplementation(async (sql: string) =>
+    sql.includes(`"user_profiles"`) ? countrySpy() : spy(sql),
+  );
+  return { dataSource, spy, countrySpy };
 }
 
-function serviceWith(query: (sql: string) => Promise<StateRows>) {
-  const { dataSource, spy } = dataSourceWith(query);
-  return { service: new TestService(dataSource), query: spy };
+function serviceWith(
+  query: (sql: string) => Promise<StateRows>,
+  countries?: () => Promise<CountryRows>,
+) {
+  const { dataSource, spy, countrySpy } = dataSourceWith(query, countries);
+  return { service: new TestService(dataSource), query: spy, countryQuery: countrySpy };
 }
 
 describe("FeatureStatesService", () => {
@@ -202,6 +218,63 @@ describe("FeatureStatesService", () => {
     expect(failure.getResponse()).toMatchObject({
       code: "service_unavailable",
       message: "The service is busy. Please try again shortly.",
+    });
+  });
+  describe('country (plan "Opening Flump beyond the UK", 21 Dec 2026)', () => {
+    it("closes every UK-only area outside the UK and keeps the rest", async () => {
+      const { service } = serviceWith(
+        async () => [],
+        async () => [{ country: "IE" }],
+      );
+      const on = await service.enabledFor(MEMBER);
+      for (const key of UK_ONLY_FEATURES) {
+        expect(on).not.toContain(key);
+        expect(await service.isEnabled(key, MEMBER)).toBe(false);
+      }
+      expect(on).toEqual(
+        expect.arrayContaining(["pay", "budget", "checkIn", "savings", "accountsList", "debt"]),
+      );
+      expect(await service.isEnabled("budget", MEMBER)).toBe(true);
+    });
+
+    it("leaves the UK, a person with no profile and an unknown stored country as they were", async () => {
+      for (const rows of [[{ country: "GB" }], [], [{ country: "ZZ" }]]) {
+        const { service } = serviceWith(
+          async () => [],
+          async () => rows,
+        );
+        expect(await service.isEnabled("selfAssessment", MEMBER)).toBe(true);
+        expect(await service.enabledFor(MEMBER)).toContain("calculators");
+      }
+    });
+
+    it("never reads the country for an area that is not UK-only", async () => {
+      const { service, countryQuery } = serviceWith(async () => []);
+      expect(await service.isEnabled("budget", MEMBER)).toBe(true);
+      expect(countryQuery).not.toHaveBeenCalled();
+    });
+
+    it("reuses a country read within the TTL and reads again after it", async () => {
+      const { service, countryQuery } = serviceWith(
+        async () => [],
+        async () => [{ country: "IE" }],
+      );
+      await service.isEnabled("pension", MEMBER);
+      await service.isEnabled("retirement", MEMBER);
+      expect(countryQuery).toHaveBeenCalledTimes(1);
+      service.clock += FEATURE_STATES_TTL_MS;
+      await service.isEnabled("pension", MEMBER);
+      expect(countryQuery).toHaveBeenCalledTimes(2);
+    });
+
+    it("refuses with 503 rather than guessing when the country cannot be read", async () => {
+      const { service } = serviceWith(
+        async () => [],
+        async () => {
+          throw new Error("connection reset");
+        },
+      );
+      await caught(service.isEnabled("pension", MEMBER), ServiceUnavailableException);
     });
   });
 });

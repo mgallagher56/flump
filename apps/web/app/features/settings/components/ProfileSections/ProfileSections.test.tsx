@@ -131,7 +131,7 @@ describe("<ProfileSections />", () => {
     fireEvent.blur(first);
     await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
     const payload = mockUpdateProfile.mock.calls[0][0];
-    expect(payload).toEqual({ firstName: "Johnny", country: "GB", currency: "GBP" });
+    expect(payload).toEqual({ firstName: "Johnny" });
   });
 
   it("saves a name on Enter", async () => {
@@ -158,16 +158,15 @@ describe("<ProfileSections />", () => {
     expect(await screen.findByText(PROFILE_SAVED_MESSAGE)).toBeDefined();
   });
 
-  it("always saves country GB and currency GBP", async () => {
-    render(<ProfileSections profile={{ ...DEFAULT_PROFILE, country: "US", currency: "USD" }} />);
+  it("never resends the country or currency with another change", async () => {
+    render(<ProfileSections profile={{ ...DEFAULT_PROFILE, country: "IE", currency: "EUR" }} />);
     const first = screen.getByTestId("first-name-input");
     fireEvent.change(first, { target: { value: "A" } });
     fireEvent.blur(first);
-    await waitFor(() =>
-      expect(mockUpdateProfile).toHaveBeenCalledWith(
-        expect.objectContaining({ country: "GB", currency: "GBP" }),
-      ),
-    );
+    await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalled());
+    const [payload] = mockUpdateProfile.mock.calls[0] ?? [];
+    expect(payload).not.toHaveProperty("country");
+    expect(payload).not.toHaveProperty("currency");
   });
 
   it("puts the saved value back and says so on the card when a save fails", async () => {
