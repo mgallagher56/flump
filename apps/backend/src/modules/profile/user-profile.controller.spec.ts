@@ -328,6 +328,7 @@ describe("UserProfileController", () => {
         bankOAuthStates: 0,
         budgetEntries: 3,
         workLogEntries: 0,
+        workTimers: 0,
         payHours: 0,
         aiDataAccess: 0,
         askAnswers: 0,

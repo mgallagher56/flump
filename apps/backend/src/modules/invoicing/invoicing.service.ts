@@ -101,7 +101,7 @@ function toInvoicingSettingsDto(row: InvoicingSettings | null): InvoicingSetting
   };
 }
 
-function toWorkLogEntryDto(row: WorkLogEntry): WorkLogEntryDto {
+export function toWorkLogEntryDto(row: WorkLogEntry): WorkLogEntryDto {
   return {
     id: row.id,
     date: row.date,

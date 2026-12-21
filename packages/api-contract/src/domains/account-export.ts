@@ -460,6 +460,19 @@ export const AccountExportPayHoursEntry = z.strictObject({
 });
 export type AccountExportPayHoursEntry = z.infer<typeof AccountExportPayHoursEntry>;
 
+/** `workTimers`: the running work timer, if any (owner, 21 Dec 2026: one at a time). */
+export const AccountExportWorkTimer = z.strictObject({
+  id: Uuid,
+  startedAt: IsoDateTime,
+  description: z.string(),
+  clientName: z.string().nullable(),
+  hourlyRate: z.number(),
+  workLogEntryId: Uuid.nullable(),
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+});
+export type AccountExportWorkTimer = z.infer<typeof AccountExportWorkTimer>;
+
 export const AccountExportInvoice = z.strictObject({
   id: z.string().uuid(),
   invoiceNumber: z.string(),
@@ -604,6 +617,8 @@ export const AccountExportDocument = z.strictObject({
   aiDataAccess: AccountExportAiDataAccess.nullable().default(null),
   /** Added 20 Dec 2026 with OAuth sign-in for AI apps; empty against an older backend. */
   mcpOAuthConnections: z.array(AccountExportMcpOAuthConnection).default([]),
+  /** Added 21 Dec 2026 with the work timer; empty against an older backend. */
+  workTimers: z.array(AccountExportWorkTimer).default([]),
 });
 export type AccountExportDocument = z.infer<typeof AccountExportDocument>;
 
@@ -650,4 +665,5 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   checkInReminderSends: AccountExportCheckInReminderSend,
   aiDataAccess: AccountExportAiDataAccess,
   mcpOAuthConnections: AccountExportMcpOAuthConnection,
+  workTimers: AccountExportWorkTimer,
 } as const satisfies Record<AccountExportKey, z.ZodType>;

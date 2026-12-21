@@ -2630,6 +2630,30 @@ facts:
     verdict: holds
     note: "E37 S1: each entry links to an invoice through invoice_id; voiding an invoice sets invoice_id back to null in one transaction."
 
+  - id: work-timer
+    name: Running work timer (one per person; start time, task, client, rate and the entry it adds to)
+    area: tax
+    source_of_truth:
+      {
+        ref: "work_timers.started_at, description, client_name, hourly_rate, work_log_entry_id",
+        path: apps/backend/src/entities/work-timer.entity.ts,
+      }
+    writers:
+      - {
+          surface: invoicing,
+          path: apps/web/app/features/invoicing/components/WorkTimerCard/WorkTimerCard.tsx,
+          note: "the phone's Work log has the same card (apps/mobile/src/components/WorkTimerCard), online only and not in the offline cache",
+        }
+    readers:
+      - {
+          surface: invoicing,
+          path: apps/backend/src/modules/invoicing/work-timer.service.ts,
+          note: "a stop turns the timer into work_log_entries hours (workTimerHours in packages/finance-engine/src/invoicing/index.ts) and deletes the row",
+        }
+      - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+    verdict: holds
+    note: "Owner, 21 Dec 2026: one timer at a time (unique index on user_id). work_log_entry_id is ON DELETE SET NULL: a deleted entry leaves the timer saving a new entry."
+
   - id: invoices
     name: Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)
     area: tax

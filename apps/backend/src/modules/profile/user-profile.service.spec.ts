@@ -60,6 +60,7 @@ describe("UserProfileService (Deep Module)", () => {
   let mockRetirementPlanRepo: DeleteRepo;
   let mockWorkLogEntryRepo: DeleteRepo;
   let mockPayHoursRepo: DeleteRepo;
+  let mockWorkTimerRepo: DeleteRepo;
   let mockAskAnswerRepo: DeleteRepo;
   let mockAiDataAccessRepo: DeleteRepo;
   let mockInvoiceRepo: DeleteRepo;
@@ -137,6 +138,9 @@ describe("UserProfileService (Deep Module)", () => {
     mockPayHoursRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 2 }),
     };
+    mockWorkTimerRepo = {
+      delete: vi.fn().mockResolvedValue({ affected: 1 }),
+    };
     mockAiDataAccessRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 1 }),
     };
@@ -206,6 +210,9 @@ describe("UserProfileService (Deep Module)", () => {
             }
             if (entityClass.name === "PayHoursEntry") {
               return mockPayHoursRepo;
+            }
+            if (entityClass.name === "WorkTimer") {
+              return mockWorkTimerRepo;
             }
             if (entityClass.name === "AiDataAccess") {
               return mockAiDataAccessRepo;

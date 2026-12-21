@@ -45,6 +45,7 @@ import { TermsAcceptance } from "../../entities/terms-acceptance.entity";
 import { Transaction } from "../../entities/transaction.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
+import { WorkTimer } from "../../entities/work-timer.entity";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { ReceiptCleanup } from "../../receipts/receipt-cleanup";
 import { InMemoryReceiptObjectStore, newReceiptKey } from "../../receipts/receipt-object-store";
@@ -261,7 +262,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         total: 360,
       }),
     );
-    await m.save(
+    const workEntry = await m.save(
       m.create(WorkLogEntry, {
         userId,
         date: "2026-05-01",
@@ -272,6 +273,17 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         clientName: `${label} Client`,
         incomeSource: "self-employed",
         invoiceId: invoice.id,
+      }),
+    );
+    // A running work timer pointing at the entry: a reset clears it, erasure deletes it.
+    await m.save(
+      m.create(WorkTimer, {
+        userId,
+        startedAt: new Date("2026-05-02T09:00:00Z"),
+        description: `${label} consulting`,
+        clientName: null,
+        hourlyRate: 75,
+        workLogEntryId: workEntry.id,
       }),
     );
     await m.save(
@@ -1489,6 +1501,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       transactions: 0,
       user_profiles: 1,
       work_log_entries: 0,
+      work_timers: 0,
       pay_hours: 0,
       // A note sent about the app is not financial data: a reset keeps it.
       feedback_reports: 1,

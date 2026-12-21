@@ -107,6 +107,20 @@ describe.skipIf(dbMode === "skip")("authz: invoicing controller (real Postgres)"
         method: "delete",
         path: () => `/work-logs/${workLogId}`,
       },
+      { key: "GET /work-timer", method: "get", path: () => "/work-timer" },
+      {
+        key: "POST /work-timer",
+        method: "post",
+        path: () => "/work-timer",
+        body: () => ({ workLogEntryId: workLogId }),
+      },
+      {
+        key: "POST /work-timer/stop",
+        method: "post",
+        path: () => "/work-timer/stop",
+        body: () => ({}),
+      },
+      { key: "DELETE /work-timer", method: "delete", path: () => "/work-timer" },
       { key: "GET /invoices", method: "get", path: () => "/invoices" },
       { key: "GET /invoices/:id", method: "get", path: () => `/invoices/${invoiceId}` },
       {
@@ -230,6 +244,35 @@ describe.skipIf(dbMode === "skip")("authz: invoicing controller (real Postgres)"
     expect(sansRequestId(delB.body)).toEqual(sansRequestId(delMissing.body));
     expect((await workLogs().findOneBy({ id: workLogId }))?.userId).toBe(USER_A);
     ran("DELETE /work-logs/:id");
+  });
+
+  it("work timer: B cannot see, stop or discard A's timer, nor start one on A's entry", async () => {
+    const startA = await h.call("post", "/work-timer", h.tokens.a, { workLogEntryId: workLogId });
+    expect(startA.status).toBe(201);
+
+    const getB = await h.call("get", "/work-timer", h.tokens.b);
+    expect(getB.status).toBe(200);
+    expect(getB.body.timer).toBeNull();
+    ran("GET /work-timer");
+
+    // B starting from A's entry reads as a missing entry, and starts nothing.
+    const fromA = await h.call("post", "/work-timer", h.tokens.b, { workLogEntryId: workLogId });
+    const fromMissing = await h.call("post", "/work-timer", h.tokens.b, {
+      workLogEntryId: MISSING_ID,
+    });
+    expect(fromA.status).toBe(404);
+    expect(sansRequestId(fromA.body)).toEqual(sansRequestId(fromMissing.body));
+    expect((await h.call("get", "/work-timer", h.tokens.b)).body.timer).toBeNull();
+    ran("POST /work-timer");
+
+    // B has no timer: stop and discard answer 404 and leave A's running.
+    expect((await h.call("post", "/work-timer/stop", h.tokens.b, {})).status).toBe(404);
+    ran("POST /work-timer/stop");
+    expect((await h.call("delete", "/work-timer", h.tokens.b)).status).toBe(404);
+    ran("DELETE /work-timer");
+    const stillA = await h.call("get", "/work-timer", h.tokens.a);
+    expect(stillA.body.timer?.workLogEntryId).toBe(workLogId);
+    expect((await workLogs().findOneBy({ id: workLogId }))?.userId).toBe(USER_A);
   });
 
   it("invoices CRUD and transitions: B cannot read, link A's work logs, edit, delete, issue, mark-paid, void or restore A's invoice", async () => {

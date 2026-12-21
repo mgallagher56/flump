@@ -232,6 +232,7 @@ function routesFor({
       taxRecord({ id: "00000000-0000-4000-8000-000000000001", amount: 2000 }),
     ],
     "GET /accounts": () => [],
+    "GET /work-timer": () => ({ timer: null }),
     ...overrides,
   };
 }
@@ -2441,5 +2442,83 @@ describe("Invoicing screen on a tablet (tablet plan, piece 3)", () => {
     // The sheet's 720 column in the middle: (1024 - 720) / 2 = 152 either side, never the 40 of
     // a wide page.
     expect(sideIn("work-log-sheet")).toBe(152);
+  });
+
+  it("stops a running timer: the time is saved, said once, and the timer and work log read again", async () => {
+    let running = true;
+    const timer = {
+      id: "44444444-4444-4444-8444-444444444401",
+      startedAt: "2026-11-21T09:00:00.000Z",
+      description: "Backend contract wiring",
+      clientName: null,
+      hourlyRate: 80,
+      workLogEntryId: ENTRY_UNBILLED_2.id,
+      createdAt: "2026-11-21T09:00:00.000Z",
+      updatedAt: "2026-11-21T09:00:00.000Z",
+    };
+    const stop = jest.fn(() => {
+      running = false;
+      // 5.5 h + 1.25 h = 6.75 h; 6.75 x £80 = £540.
+      return {
+        entry: { ...ENTRY_UNBILLED_2, hoursWorked: 6.75, amount: 540 },
+        hoursAdded: 1.25,
+        savedAs: "added",
+      };
+    });
+    const api = fakeApi(
+      routesFor({
+        overrides: {
+          "GET /work-timer": () => ({ timer: running ? timer : null }),
+          "POST /work-timer/stop": stop,
+        },
+      }),
+    );
+    await renderInvoicing(api);
+    await screen.findByTestId("work-timer-stop");
+    expect(screen.getByText("Adds to the entry from 19 Nov 2026.")).toBeOnTheScreen();
+    const workLogReads = () => api.calls.filter((c) => c.path.startsWith("/work-logs")).length;
+    const before = workLogReads();
+
+    await user().press(screen.getByTestId("work-timer-stop"));
+    await settle();
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Saved 1.25 hours to Backend contract wiring.")).toBeOnTheScreen();
+    expect(await screen.findByTestId("work-timer-start")).toBeOnTheScreen();
+    expect(workLogReads()).toBeGreaterThan(before);
+  });
+
+  it("a stop of a timer already stopped elsewhere says so and shows the timer as stopped", async () => {
+    let running = true;
+    const api = fakeApi(
+      routesFor({
+        overrides: {
+          "GET /work-timer": () => ({
+            timer: running
+              ? {
+                  id: "44444444-4444-4444-8444-444444444402",
+                  startedAt: "2026-11-21T09:00:00.000Z",
+                  description: "Audit",
+                  clientName: null,
+                  hourlyRate: 80,
+                  workLogEntryId: null,
+                  createdAt: "2026-11-21T09:00:00.000Z",
+                  updatedAt: "2026-11-21T09:00:00.000Z",
+                }
+              : null,
+          }),
+          "POST /work-timer/stop": () => {
+            running = false;
+            return fail("client", 404);
+          },
+        },
+      }),
+    );
+    await renderInvoicing(api);
+    await user().press(await screen.findByTestId("work-timer-stop"));
+    await settle();
+    expect(screen.getByTestId("work-timer-error")).toHaveTextContent(
+      "This timer was already stopped or discarded, perhaps on another device.",
+    );
+    expect(await screen.findByTestId("work-timer-start")).toBeOnTheScreen();
   });
 });

@@ -86,6 +86,8 @@ import { downloadCsv } from "~/utils/downloadCsv";
 import { oneOf } from "~/utils/optionValue";
 import { InvoicePrintDialog } from "../InvoicePrintDialog/InvoicePrintDialog";
 import { MarkPaidDialog } from "../MarkPaidDialog/MarkPaidDialog";
+import { WorkTimerCard } from "../WorkTimerCard/WorkTimerCard";
+import type { WorkTimerCardProps } from "../WorkTimerCard/WorkTimerCard";
 import {
   actionRow,
   buttonGroup,
@@ -172,6 +174,8 @@ export interface InvoicingWorkspaceProps {
   plusPrompt?: PlusPromptKind | null;
   /** One quiet notice under the figures, such as the Making Tax Digital notice (E28). */
   notice?: ReactNode;
+  /** The work timer above the work log entries; left out, no timer shows. */
+  workTimer?: Pick<WorkTimerCardProps, "timer" | "savedLine" | "onStart" | "onStop" | "onDiscard">;
 }
 
 const STATUS_LABELS: Record<InvoiceDto["status"], string> = {
@@ -325,6 +329,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   actionError,
   plusPrompt = null,
   notice,
+  workTimer,
 }) => {
   const savedPage = useMemo(
     () => selectInvoicingPage(settings, workLogs, invoices, todayIso),
@@ -348,6 +353,14 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
   // Work log add form state
   const initialWorkLogDefaults = defaultWorkLogFormValues(settings);
+  // The timer can add time to any entry not on an invoice, newest first.
+  const timerEntries = useMemo(
+    () =>
+      workLogs
+        .filter((entry) => entry.invoiceId === null)
+        .toSorted((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
+    [workLogs],
+  );
   const [entryDate, setEntryDate] = useState<string>(todayIso);
   const [entryDescription, setEntryDescription] = useState<string>("");
   const [entryHours, setEntryHours] = useState<string>(initialWorkLogDefaults.hoursText);
@@ -1512,6 +1525,15 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     <div className={workspaceStack()}>
       {logWorkDialog}
       {createInvoiceDialog}
+      {workTimer ? (
+        <WorkTimerCard
+          {...workTimer}
+          entries={timerEntries}
+          defaultRateText={initialWorkLogDefaults.hourlyRateText}
+          pending={isSubmitting}
+          now={now}
+        />
+      ) : null}
       <section className={sectionCard()} aria-label="Recorded work log entries">
         <div className={sectionHeaderRow()}>
           <h2 className={sectionTitle()}>Recorded work log entries</h2>

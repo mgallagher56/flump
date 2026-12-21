@@ -4,16 +4,19 @@ import { BillingCoreModule } from "../../billing/billing-core.module";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
+import { WorkTimer } from "../../entities/work-timer.entity";
 import { InvoicingController } from "./invoicing.controller";
 import { InvoicingService } from "./invoicing.service";
+import { WorkTimerController } from "./work-timer.controller";
+import { WorkTimerService } from "./work-timer.service";
 
 @Module({
   imports: [
     BillingCoreModule,
-    TypeOrmModule.forFeature([InvoicingSettings, WorkLogEntry, Invoice]),
+    TypeOrmModule.forFeature([InvoicingSettings, WorkLogEntry, Invoice, WorkTimer]),
   ],
-  controllers: [InvoicingController],
-  providers: [InvoicingService],
+  controllers: [InvoicingController, WorkTimerController],
+  providers: [InvoicingService, WorkTimerService],
   exports: [InvoicingService],
 })
 export class InvoicingModule {}

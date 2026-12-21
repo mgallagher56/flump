@@ -300,3 +300,51 @@ export function formatInvoicesCsv(invoices: ReadonlyArray<InvoiceCsvRowInput>): 
   });
   return [header, ...rows].join("\r\n");
 }
+
+/** One hundredth of an hour in milliseconds: the work log keeps hours to 2 decimal places. */
+const HUNDREDTH_HOUR_MS = 36_000;
+
+/** How far back a timer may be started ("I started earlier"): 24 hours. */
+export const WORK_TIMER_MAX_BACKDATE_MS = 24 * 60 * 60 * 1000;
+
+/** How far ahead of the server's clock a device's start or stop time may be: one minute. */
+export const WORK_TIMER_CLOCK_SKEW_MS = 60 * 1000;
+
+/** After this long a running timer asks whether it was left on: 10 hours. */
+export const WORK_TIMER_LONG_RUN_MS = 10 * 60 * 60 * 1000;
+
+/**
+ * The hours a timer adds to the work log: the time between start and stop in hundredths of an
+ * hour (36 seconds each), half a hundredth up, and never less than 0.01 so a stopped timer always
+ * saves some time. Works in whole hundredths, so no float error reaches the stored figure.
+ */
+export function workTimerHours(startedAtMs: number, stoppedAtMs: number): number {
+  assertNonNegativeFinite(startedAtMs, "startedAtMs");
+  assertNonNegativeFinite(stoppedAtMs, "stoppedAtMs");
+  if (stoppedAtMs < startedAtMs) {
+    throw new RangeError("stoppedAtMs must not be before startedAtMs");
+  }
+  const hundredths = Math.floor(
+    (stoppedAtMs - startedAtMs + HUNDREDTH_HOUR_MS / 2) / HUNDREDTH_HOUR_MS,
+  );
+  return Math.max(1, hundredths) / 100;
+}
+
+/** Adds timed hours to an entry's hours, both to 2 decimal places, in whole hundredths. */
+export function addWorkLogHours(hoursWorked: number, hoursAdded: number): number {
+  assertNonNegativeFinite(hoursWorked, "hoursWorked");
+  assertNonNegativeFinite(hoursAdded, "hoursAdded");
+  return (Math.round(hoursWorked * 100) + Math.round(hoursAdded * 100)) / 100;
+}
+
+/**
+ * A running timer's time so far as H:MM:SS (or HH:MM:SS past 9 hours), for the timer bar on web
+ * and phone. A start in the future (a device clock behind the server's) shows 0:00:00.
+ */
+export function formatWorkTimerElapsed(startedAtMs: number, nowMs: number): string {
+  const totalSeconds = Math.max(0, Math.floor((nowMs - startedAtMs) / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}

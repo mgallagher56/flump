@@ -74,6 +74,6 @@ describe("OAuthProtectedResourceResponse", () => {
 describe("account export from an older backend", () => {
   it("an export without mcpOAuthConnections reads as no connections", () => {
     expect(AccountExportDocument.shape.mcpOAuthConnections.parse(undefined)).toEqual([]);
-    expect(Object.keys(ACCOUNT_EXPORT_SECTIONS).at(-1)).toBe("mcpOAuthConnections");
+    expect(Object.keys(ACCOUNT_EXPORT_SECTIONS)).toContain("mcpOAuthConnections");
   });
 });

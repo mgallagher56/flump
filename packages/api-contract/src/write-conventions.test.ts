@@ -122,6 +122,7 @@ describe("idempotency keys (BE-09, audit M7)", () => {
       "feedback.create",
       "invoicing.createInvoice",
       "invoicing.createWorkLog",
+      "invoicing.startWorkTimer",
       "profile.createPayHours",
       "tax.bulkCreate",
       "tax.create",
