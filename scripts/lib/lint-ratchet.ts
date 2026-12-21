@@ -69,11 +69,14 @@ const TYPE_AWARE: Array<RatchetRule> = [
   typed("no-unnecessary-type-assertion"),
 ];
 
-/** Group E in the rule table: large judgement rules with no autofix. */
+/**
+ * Group E in the rule table: large judgement rules with no autofix. The base turned
+ * quality/no-known-value-widening, quality/no-object-parameters and unicorn/prefer-top-level-await
+ * off in @cloudflare/oxlint-config 0.3.0, so they left the ratchet with it (21 Dec 2026).
+ */
 const JUDGEMENT: Array<RatchetRule> = [
   plain("unicorn/consistent-function-scoping", "unicorn(consistent-function-scoping)"),
   plain("quality/no-unsafe-dictionary-type", "quality(no-unsafe-dictionary-type)"),
-  plain("quality/no-known-value-widening", "quality(no-known-value-widening)"),
   plain("quality/no-chained-type-assertions", "quality(no-chained-type-assertions)"),
   plain(
     "quality/no-conditional-empty-object-spread",
@@ -92,7 +95,6 @@ const JUDGEMENT: Array<RatchetRule> = [
   plain("react/set-state-in-effect", "react(set-state-in-effect)"),
   plain("unicorn/prefer-single-call", "unicorn(prefer-single-call)"),
   plain("unicorn/prefer-at", "unicorn(prefer-at)"),
-  plain("quality/no-object-parameters", "quality(no-object-parameters)"),
 ];
 
 /**
@@ -110,8 +112,6 @@ const HAND_FIX_LEFT: Array<RatchetRule> = [
   plain("unicorn/prefer-set-has", "unicorn(prefer-set-has)"),
   // The JSON round trips copy the wire format on purpose: Dates become strings, undefined drops.
   plain("unicorn/prefer-structured-clone", "unicorn(prefer-structured-clone)"),
-  // CommonJS entry points (backend, mobile) and CLI entries where a top-level await would block.
-  plain("unicorn/prefer-top-level-await", "unicorn(prefer-top-level-await)"),
 ];
 
 /**

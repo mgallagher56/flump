@@ -149,7 +149,11 @@ function absolutePlugins(config: LintConfig): LintConfig {
 function lint(path: string, source: string): { exitCode: number; output: string } {
   const root = fixtureTree({ [path]: source });
   const [base] = viteConfig.lint.extends ?? [];
-  writeFileSync(join(root, "base.json"), JSON.stringify(absolutePlugins(base as LintConfig)));
+  // The base carries its own type-aware options since @cloudflare/oxlint-config 0.3.0: drop them
+  // with ours, as the temp tree has no node_modules to type-check against.
+  const baseConfig = absolutePlugins(base as LintConfig);
+  delete baseConfig.options;
+  writeFileSync(join(root, "base.json"), JSON.stringify(baseConfig));
   const config = absolutePlugins({ ...viteConfig.lint, extends: ["./base.json"] });
   delete config.options;
   writeFileSync(join(root, ".oxlintrc.json"), JSON.stringify(config));
