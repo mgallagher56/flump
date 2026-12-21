@@ -153,9 +153,10 @@ export interface McpConnectionCardProps {
 /** The in-place setup steps (owner ruling: the preview never ships without guidance). */
 export const HOW_TO_CONNECT_TITLE = "How to connect";
 export const HOW_TO_CONNECT_STEPS = [
-  "Create a token above and copy it. It is shown only once.",
-  "In your AI assistant, add Flump as a custom connector (an MCP server) at the address below.",
-  "Paste the token when the assistant asks for one.",
+  "Claude or ChatGPT: add Flump as a connector at the address below and sign in.",
+  "Then approve the app under Connected apps. It reads nothing until you do.",
+  "Other AI apps: create a token above and copy it. It is shown only once.",
+  "Add Flump as a custom connector (an MCP server) at the address below, and paste the token when asked.",
   "Ask about the figures you have saved. You can disconnect it here at any time.",
 ] as const;
 

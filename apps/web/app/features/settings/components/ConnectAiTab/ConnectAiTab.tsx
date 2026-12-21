@@ -3,11 +3,13 @@ import { Inbox } from "@flump/icons/web";
 import { Button, Card, PageSection } from "@repo/ui";
 import type { FC } from "react";
 import { AiDataAccessCard } from "~/features/ai-connections/components/AiDataAccessCard/AiDataAccessCard";
+import { McpConnectedAppsCard } from "~/features/ai-connections/components/McpConnectedAppsCard/McpConnectedAppsCard";
 import {
   McpConnectionCard,
   STAGE_SCOPE,
 } from "~/features/ai-connections/components/McpConnectionCard/McpConnectionCard";
 import { useAiDataAccess } from "~/features/ai-connections/useAiDataAccess";
+import { useMcpConnections } from "~/features/ai-connections/useMcpConnections";
 import { useMcpTokens } from "~/features/ai-connections/useMcpTokens";
 import { RouteErrorState } from "~/features/feedback/components/RouteErrorState/RouteErrorState";
 import { sectionCard, tabStack } from "~/features/settings/settings.styles";
@@ -24,8 +26,8 @@ export interface ConnectAiTabProps {
 
 /**
  * Connect AI (Settings): what AI can use (the data sets shared and whether names are shown), the
- * tokens an AI assistant connects with, the summary export, and the
- * Imports a connection has prepared for review.
+ * AI apps connected by signing in with Flump (each approved here first), the tokens an AI assistant
+ * connects with, the summary export, and the Imports a connection has prepared for review.
  */
 export const ConnectAiTab: FC<ConnectAiTabProps> = (props) => {
   const features = useRolloutFeatures();
@@ -54,6 +56,7 @@ export const ConnectAiTab: FC<ConnectAiTabProps> = (props) => {
 /** The open tab: what AI can use, the tokens, the setup guide and the Imports link. */
 const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
   const mcp = useMcpTokens();
+  const connected = useMcpConnections();
   const dataAccess = useAiDataAccess();
   const features = useRolloutFeatures();
   // A set whose area is not open to this person is not offered, as a closed area's pages are hidden.
@@ -64,7 +67,8 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
   // The link waits while Imports is not open to this person (rollout flags).
   const canStage =
     isFeatureOn(features, "imports") &&
-    (mcp.tokens ?? []).some((t) => t.scopes.includes(STAGE_SCOPE));
+    ((mcp.tokens ?? []).some((t) => t.scopes.includes(STAGE_SCOPE)) ||
+      (connected.apps ?? []).some((a) => a.status === "approved" && a.allowProposals));
 
   return (
     <div className={tabStack()} id="settings-connect-ai-tab" data-testid="settings-connect-ai-tab">
@@ -78,6 +82,14 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
         status={dataAccess.status}
         onReload={dataAccess.reload}
         onSave={dataAccess.save}
+      />
+
+      <McpConnectedAppsCard
+        apps={connected.apps}
+        sharesData={access ? access.dataSets.length > 0 : undefined}
+        onApprove={connected.approve}
+        onDisconnect={connected.disconnect}
+        onSetAllowProposals={connected.setAllowProposals}
       />
 
       <McpConnectionCard

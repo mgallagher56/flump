@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type { McpConnectedApp } from "~/features/ai-connections/components/McpConnectedAppsCard/McpConnectedAppsCard";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { ConnectAiTab } from "./ConnectAiTab";
 
@@ -9,7 +10,30 @@ const mcp = {
   revoke: vi.fn(),
   contextPack: vi.fn(),
 };
-const reads = { tokens: 0, access: 0 };
+const reads = { tokens: 0, access: 0, connections: 0 };
+const connected = {
+  apps: null as Array<McpConnectedApp & { updatedAt: string }> | null,
+  approve: vi.fn(),
+  disconnect: vi.fn(),
+  setAllowProposals: vi.fn(),
+};
+vi.mock("~/features/ai-connections/useMcpConnections", () => ({
+  useMcpConnections: () => {
+    reads.connections += 1;
+    return connected;
+  },
+}));
+const app = (over: Partial<McpConnectedApp> = {}): McpConnectedApp & { updatedAt: string } => ({
+  id: "c1",
+  clientId: "https://claude.example/c.json",
+  clientName: "claude.example",
+  status: "approved",
+  allowProposals: false,
+  createdAt: "2026-12-21T09:00:00.000Z",
+  lastUsedAt: null,
+  updatedAt: "2026-12-21T09:00:00.000Z",
+  ...over,
+});
 const dataAccess = {
   access: null as null | {
     dataSets: Array<string>;
@@ -45,8 +69,10 @@ describe("<ConnectAiTab />", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mcp.tokens = null;
+    connected.apps = null;
     reads.tokens = 0;
     reads.access = 0;
+    reads.connections = 0;
     dataAccess.access = { ...SHARING };
     dataAccess.status = "ready";
   });
@@ -54,7 +80,11 @@ describe("<ConnectAiTab />", () => {
   it("holds the Connect AI sections, one h2 each, What AI can use first", () => {
     render(<ConnectAiTab />);
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(headings.slice(0, 2)).toEqual(["What AI can use", "Connect AI (preview)"]);
+    expect(headings.slice(0, 3)).toEqual([
+      "What AI can use",
+      "Connected apps",
+      "Connect AI (preview)",
+    ]);
     expect(screen.getByTestId("offline-context-pack-card")).toBeDefined();
   });
 
@@ -144,6 +174,24 @@ describe("<ConnectAiTab />", () => {
     expect(screen.getByTestId("settings-imports-link").getAttribute("href")).toBe("/app/imports");
   });
 
+  it("links to Imports once an approved app may propose changes, not a waiting one", () => {
+    connected.apps = [app({ status: "pending", allowProposals: true })];
+    const { unmount } = render(<ConnectAiTab />);
+    expect(screen.queryByTestId("settings-imports-link")).toBeNull();
+    unmount();
+    connected.apps = [app({ allowProposals: true })];
+    render(<ConnectAiTab />);
+    expect(screen.getByTestId("settings-imports-link")).toBeDefined();
+  });
+
+  it("connects Connected apps to its API, holding back Approve while nothing is shared", () => {
+    connected.apps = [app({ status: "pending" })];
+    dataAccess.access = { ...SHARING, dataSets: [] };
+    render(<ConnectAiTab />);
+    expect(screen.getByTestId("approve-app-c1").hasAttribute("disabled")).toBe(true);
+    expect(screen.getByTestId("connected-apps-needs-data")).toBeDefined();
+  });
+
   it("leaves out the Imports link while Imports is not open", () => {
     mcp.tokens = [{ id: "t", name: "a", tokenPrefix: "p", scopes: ["write:stage"] }];
     render(
@@ -166,5 +214,6 @@ describe("<ConnectAiTab />", () => {
     expect(screen.queryByTestId("generate-token-trigger")).toBeNull();
     expect(reads.tokens).toBe(0);
     expect(reads.access).toBe(0);
+    expect(reads.connections).toBe(0);
   });
 });
