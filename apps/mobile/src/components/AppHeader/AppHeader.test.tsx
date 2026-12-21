@@ -2,7 +2,10 @@ import { dark, light, spacing } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, StyleSheet } from "react-native";
 import type { ViewStyle } from "react-native";
-import { SafeAreaInsetsContext } from "react-native-safe-area-context";
+import {
+  SafeAreaCornerAdaptedInsetsContext,
+  SafeAreaInsetsContext,
+} from "react-native-safe-area-context";
 import { memoryMotionPreferenceStore } from "../../device/motionPreference";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
 import { stringProp } from "../../testing/hostTree";
@@ -82,6 +85,28 @@ const layPageOut = async (width: number) =>
       nativeEvent: { layout: { x: 0, y: 0, width, height: 1000 } },
     });
   });
+
+const windowInsets = { top: 32, right: 0, bottom: 10, left: 0 };
+// As an iPad mini reports them: the buttons reach 66 points across, and 75 down.
+const withControls = {
+  vertical: { ...windowInsets, top: 75 },
+  horizontal: { ...windowInsets, left: 66, right: 9.5 },
+};
+const drawInWindow = (
+  adapted: typeof withControls,
+  props: Partial<Parameters<typeof AppHeader>[0]>,
+) =>
+  render(
+    <SafeAreaInsetsContext.Provider value={windowInsets}>
+      <SafeAreaCornerAdaptedInsetsContext.Provider value={adapted}>
+        <ThemeProvider scheme="light">
+          <AppHeader title="Money guides" {...props} />
+        </ThemeProvider>
+      </SafeAreaCornerAdaptedInsetsContext.Provider>
+    </SafeAreaInsetsContext.Provider>,
+  );
+const shellTop = () => viewStyle(screen.getByTestId("header-shell").props.style).paddingTop;
+const rowStart = () => viewStyle(screen.getByTestId("header-bar").props.style).marginLeft;
 
 describe("AppHeader", () => {
   it("names the screen as a header and has a named 48 point menu button that opens More", async () => {
@@ -558,6 +583,31 @@ describe("AppHeader", () => {
       expect(titleSide()).toBe(70);
       await layPageOut(840);
       expect(titleSide()).toBe(spacing["page.gutter.lg"]);
+    });
+  });
+
+  describe("a resized iPad window's own buttons (iPad device pass, 21 December 2026)", () => {
+    it("Back's row starts past them, and the header grows no taller", async () => {
+      await drawInWindow(withControls, { onBack: () => {} });
+      expect(rowStart()).toBe(66);
+      expect(shellTop()).toBeUndefined();
+    });
+
+    it("with no row of buttons the title starts under them", async () => {
+      await drawInWindow(withControls, {});
+      // 75 - 32: the safe area pads the first 32.
+      expect(shellTop()).toBe(43);
+    });
+
+    it("full screen, nothing moves", async () => {
+      await drawInWindow(
+        { vertical: windowInsets, horizontal: windowInsets },
+        { onBack: () => {} },
+      );
+      expect(rowStart()).toBe(0);
+      await screen.unmount();
+      await drawInWindow({ vertical: windowInsets, horizontal: windowInsets }, {});
+      expect(shellTop()).toBe(0);
     });
   });
 });

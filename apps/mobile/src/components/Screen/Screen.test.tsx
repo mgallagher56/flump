@@ -238,6 +238,15 @@ const layOutPage = (width: number) =>
     });
   });
 
+const drawWithEdges = (edges?: ReadonlyArray<"bottom">) =>
+  render(
+    <ThemeProvider scheme="light">
+      <Screen edges={edges} testID="page">
+        <Text>First line</Text>
+      </Screen>
+    </ThemeProvider>,
+  );
+
 describe("Screen", () => {
   it("fills the canvas colour of the theme", async () => {
     await render(
@@ -1876,5 +1885,13 @@ describe("Screen", () => {
       expect(result.current).toBe(88);
       setScrollingTitle("tools-1", null);
     });
+  });
+
+  it("a page with no header starts under a resized iPad window's own buttons; one under a header does not", async () => {
+    await drawWithEdges();
+    expect(screen.getByTestId("page").props.cornerAdaptation).toBe("vertical");
+    await screen.unmount();
+    await drawWithEdges(["bottom"]);
+    expect(screen.getByTestId("page").props.cornerAdaptation).toBeUndefined();
   });
 });

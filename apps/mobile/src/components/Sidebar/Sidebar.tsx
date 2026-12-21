@@ -449,7 +449,13 @@ export function Sidebar({
         testID="sidebar-frame"
       >
         {shown ? (
-          <SafeAreaView edges={["top", "bottom", "left"]} style={styles.sidebar} testID="sidebar">
+          // `vertical`: in a resized iPad window the list starts under the window's own buttons.
+          <SafeAreaView
+            edges={["top", "bottom", "left"]}
+            cornerAdaptation="vertical"
+            style={styles.sidebar}
+            testID="sidebar"
+          >
             <View
               style={[styles.column, columnWidth]}
               onLayout={onColumnLayout}

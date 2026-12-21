@@ -11,6 +11,7 @@ import { useWindowPageSides } from "../../theme/pageColumn";
 import { usePlainSurfaces } from "../../theme/plainSurfaces";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { LARGE_TEXT_SCALE, useTextScale } from "../../theme/useTextScale";
+import { useWindowControlsRoom } from "../../theme/windowControls";
 import { Icon } from "../Icon/Icon";
 import { OrbGroup } from "../OrbGroup/OrbGroup";
 import { orbsFit, showsOrbs } from "../OrbGroup/OrbGroup.styles";
@@ -128,15 +129,25 @@ export function AppHeader({
   // beside the tablet sidebar, once the theme button that filled it moved to the menu.
   const hasButtons =
     onBack !== undefined || onOpenMenu !== undefined || showPause || help !== undefined;
+  // A resized iPad window has its own buttons in this corner: the bar's row starts past them, as
+  // the platform's bars do; with no row, the title starts under them.
+  const windowControls = useWindowControlsRoom();
   return (
     <SafeAreaView
       edges={["top", "right", "left"]}
-      style={styles.bar}
+      style={[styles.bar, hasButtons ? null : { paddingTop: windowControls.top }]}
       onLayout={onLayout}
       testID="header-shell"
     >
       {hasButtons ? (
-        <View testID="header-bar" style={[styles.row, onBack ? styles.rowWithBack : null]}>
+        <View
+          testID="header-bar"
+          style={[
+            styles.row,
+            onBack ? styles.rowWithBack : null,
+            { marginLeft: windowControls.left },
+          ]}
+        >
           {onBack ? (
             <Pressable
               accessibilityRole="button"
