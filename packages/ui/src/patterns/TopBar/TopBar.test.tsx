@@ -344,7 +344,7 @@ describe("TopBar flyout edges", () => {
 });
 
 describe("TopBar surface (app redesign 2.11)", () => {
-  it("draws the standard grain over a card-coloured top light, keeping the blur", () => {
+  it("draws a card-coloured top light with no grain, keeping the blur", () => {
     const outer = topBarRoot.raw();
     // The marketing header keeps its plain bar; the layers are the web app's look.
     expect(outer.backgroundImage).toBeUndefined();
@@ -352,7 +352,7 @@ describe("TopBar surface (app redesign 2.11)", () => {
     expect(outer.backdropFilter).toBe("blur(14px)");
     const bar = ':where([data-look="app"]) header[data-top-bar]';
     expect(appLookRule(`${bar} {`)).toEqual({
-      "background-image": "var(--grain-standard, none), var(--gradients-top-bar)",
+      "background-image": "var(--gradients-top-bar)",
       "box-shadow": "var(--shadows-top-bar)",
     });
     expect(materialGradients.topBar.value.base).toBe(
