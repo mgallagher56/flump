@@ -38,7 +38,7 @@ vi.mock("react-router", () => ({
   ),
   useLoaderData: () => mockLoaderData,
   // The saved profile the country is read from (`useUkRules`).
-  useRouteLoaderData: () => mockLoaderData,
+  useRouteLoaderData: (): unknown => mockLoaderData,
   useNavigate: () => vi.fn(),
   // Saved writes reload saved data (audit slice 8).
   useRevalidator: () => ({ revalidate: mockRevalidate, state: "idle" }),

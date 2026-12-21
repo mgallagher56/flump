@@ -52,7 +52,7 @@ export const ASK_IDEAS_FORBIDDEN: ReadonlyArray<RegExp> = [
   // exemptions and deferrals. The list is one for every country, so it holds the Irish names too.
   /(?<!\b(council|property|car|road|vehicle|motor) )\btax\b/i,
   /\btax(es|ed|able|ation|payers?)\b/i,
-  /\b(council|property|car|road|vehicle|motor) tax (bands?|reductions?|support|rebates?|discounts?|relief|exemptions?|deferrals?)\b/i,
+  /\b(council|property|car|road|vehicle|motor) tax (bands?|reductions?|support|rebates?|discounts?|relief|exemptions?|deferrals?|refunds?|returns?|valuations?)\b/i,
   /\bstamp duty\b/i,
   /\bHMRC\b/i,
   /\brevenue\b/i,
@@ -98,7 +98,13 @@ export const ASK_IDEAS_FORBIDDEN: ReadonlyArray<RegExp> = [
   /\bChild Benefit\b/i,
   /\bsocial (welfare|protection|insurance)\b/i,
   /\bjobseeker['\u2019]?s?\b/i,
-  /\b(child(ren)?['\u2019]?s?|fuel|carer['\u2019]?s) allowance\b/i,
+  /\b(carer['\u2019]?s|carers['\u2019]|disability|jobseeker['\u2019]?s) allowance\b/i,
+  // Only the payments' own names, capitals and all: "a weekly fuel allowance" is an ordinary idea.
+  /\b(Child|Children['\u2019]s|Fuel) Allowance\b/,
+  /\b(illness|jobseeker['\u2019]?s) benefit\b/i,
+  /\bworking family payments?\b/i,
+  /\brent supplements?\b/i,
+  /\bhousing assistance payments?\b/i,
   /\bmedical card\b/i,
   /\bmeans[- ]tested\b/i,
   /\b(on|claim|claims|claiming) benefits\b/i,

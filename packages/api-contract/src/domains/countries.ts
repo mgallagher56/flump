@@ -1,4 +1,4 @@
-import { usesUkRules } from "@flump/finance-engine";
+import { usesUkRules } from "@flump/finance-engine/uk-rules";
 import { z } from "zod";
 import type { FeatureKey } from "./features.js";
 
