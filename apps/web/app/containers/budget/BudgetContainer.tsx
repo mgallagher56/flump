@@ -59,6 +59,7 @@ import {
 import type { HousingTenure } from "~/features/housing/components/HousingDetails/HousingDetails";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { useAddParam } from "~/hooks/useAddParam";
+import { useUkRules } from "~/hooks/useUkRules";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.budget";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
@@ -111,6 +112,7 @@ const BudgetContainer: FC = () => {
   } = useLoaderData<typeof loader>();
 
   const { updateProfile, markChecklistStep } = useUserProfile();
+  const ukRules = useUkRules();
 
   const [view, setView] = useState<BudgetView>("budget");
   /**
@@ -288,8 +290,8 @@ const BudgetContainer: FC = () => {
 
   // Common items the wizard can still add: none, and the "add" entry point is not offered.
   const hasMissingCommonItems = useMemo(
-    () => missingWizardCommonItems(pageEntries).length > 0,
-    [pageEntries],
+    () => missingWizardCommonItems(pageEntries, ukRules).length > 0,
+    [pageEntries, ukRules],
   );
 
   // ?setup=common opens the wizard once per visit, like the mortgage page's ?tool=, then is taken
@@ -664,6 +666,7 @@ const BudgetContainer: FC = () => {
         <BudgetSetupWizard
           entries={entries}
           mode={wizardMode}
+          ukRules={ukRules}
           monthlyTakeHome={
             picture.takeHome.status === "known" ? picture.takeHome.value.monthly : null
           }

@@ -36,7 +36,7 @@ import {
 const BAR_SWATCHES = {
   "Money paid in": "area",
   "Interest saved": "area",
-  "Interest earned after tax": "area",
+  "Interest earned": "area",
 } as const;
 
 export interface OverpayVsSaveCompareProps {
@@ -48,6 +48,11 @@ export interface OverpayVsSaveCompareProps {
   /** Sets the shared overpayment, so this tab and the Overpay tab always show one amount. */
   onOverpaymentChange: (value: number) => void;
   mortgageType?: "repayment" | "interest-only";
+  /**
+   * Whether the UK's tax rates on savings interest are offered: `useUkRules()`. Outside the UK the
+   * tool works out no tax, and says the savings side is before tax. The UK when left out.
+   */
+  ukRules?: boolean;
 }
 
 const TAX_OPTIONS = [
@@ -64,6 +69,7 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
   overpayment,
   onOverpaymentChange,
   mortgageType = "repayment",
+  ukRules = true,
 }) => {
   const { formatCurrency } = useFormatCurrency();
   const reducedMotion = usePrefersReducedMotion();
@@ -92,7 +98,8 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
     }
   }, [taxBracket]);
 
-  const netSavingsRate = savingsRate * taxMultiplier;
+  const netSavingsRate = ukRules ? savingsRate * taxMultiplier : savingsRate;
+  const earnedLabel = ukRules ? "Interest earned after tax" : "Interest earned before tax";
 
   // Comparison simulation via the finance engine
   const comparisonData = useMemo(
@@ -139,14 +146,14 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
     {
       name: "Save the money",
       "Money paid in": totalInvested,
-      "Interest earned after tax": Math.round(savingsInterestEarned),
+      "Interest earned": Math.round(savingsInterestEarned),
       Total: Math.round(savingsBalance),
     },
   ];
 
   // Two options side by side: sorting only, in the order shown until a header sorts them.
   const interestOf = (row: (typeof chartData)[number]) =>
-    "Interest saved" in row ? row["Interest saved"] : row["Interest earned after tax"];
+    "Interest saved" in row ? row["Interest saved"] : row["Interest earned"];
   const { sortedRows, getSortProps } = useTableSort({
     rows: chartData,
     columns: {
@@ -198,36 +205,38 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
         onChange={setSavingsRate}
       />
 
-      <FormField label="Tax on your savings interest">
-        {(field) => (
-          <>
-            <Select
-              {...controlProps(field)}
-              aria-describedby={
-                [field.describedBy, "overpay-compare-net-rate"].filter(Boolean).join(" ") ||
-                undefined
-              }
-              options={TAX_OPTIONS}
-              value={taxBracket}
-              onChange={(e) => setTaxBracket(e.target.value)}
-            />
-            {/* The tax choice's effect, kept beside it: a figure, not supporting text. */}
-            <p
-              className={netRateLine}
-              data-testid="overpay-compare-net-rate"
-              id="overpay-compare-net-rate"
-            >
-              After tax:{" "}
-              <Num
-                fractionDigits={rateFractionDigits(netSavingsRate)}
-                kind="percent"
-                size="sm"
-                value={netSavingsRate}
+      {ukRules ? (
+        <FormField label="Tax on your savings interest">
+          {(field) => (
+            <>
+              <Select
+                {...controlProps(field)}
+                aria-describedby={
+                  [field.describedBy, "overpay-compare-net-rate"].filter(Boolean).join(" ") ||
+                  undefined
+                }
+                options={TAX_OPTIONS}
+                value={taxBracket}
+                onChange={(e) => setTaxBracket(e.target.value)}
               />
-            </p>
-          </>
-        )}
-      </FormField>
+              {/* The tax choice's effect, kept beside it: a figure, not supporting text. */}
+              <p
+                className={netRateLine}
+                data-testid="overpay-compare-net-rate"
+                id="overpay-compare-net-rate"
+              >
+                After tax:{" "}
+                <Num
+                  fractionDigits={rateFractionDigits(netSavingsRate)}
+                  kind="percent"
+                  size="sm"
+                  value={netSavingsRate}
+                />
+              </p>
+            </>
+          )}
+        </FormField>
+      ) : null}
 
       <CollapsibleDrawer title="Show the years compared" variant="quiet">
         <SliderField
@@ -279,12 +288,13 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
             label={outcomeText}
             labelAddon={
               <InfoTip label="About this estimate" term="What this estimate assumes">
-                Interest you do not pay on the mortgage is not taxed, and savings interest is taxed
-                at the rate you chose. Money overpaid on a mortgage usually cannot be taken back
-                out.
+                {ukRules
+                  ? "Interest you do not pay on the mortgage is not taxed, and savings interest is taxed at the rate you chose."
+                  : "Savings interest is shown before any tax on it."}{" "}
+                Money overpaid on a mortgage usually cannot be taken back out.
               </InfoTip>
             }
-            note={`Saving is worth (estimate): ${formatCurrency(savingsBalance)}.`}
+            note={`Saving is worth (estimate): ${formatCurrency(savingsBalance)}${ukRules ? "" : ", before any tax on the interest"}.`}
             row={{
               label: "Overpaying is worth (estimate)",
               value: formatCurrency(debtReduction),
@@ -304,7 +314,9 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
                       Money paid in
                     </Th>
                     <Th bare scope="col" {...getSortProps("interest")}>
-                      Interest saved or earned after tax
+                      {ukRules
+                        ? "Interest saved or earned after tax"
+                        : "Interest saved, or earned before tax"}
                     </Th>
                     <Th bare scope="col" {...getSortProps("total")}>
                       Total
@@ -357,7 +369,8 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
                     stackId="a"
                   />
                   <Bar
-                    dataKey={isOverpayBetter ? "Interest saved" : "Interest earned after tax"}
+                    dataKey={isOverpayBetter ? "Interest saved" : "Interest earned"}
+                    name={isOverpayBetter ? "Interest saved" : earnedLabel}
                     fill={chartColor("wealth")}
                     isAnimationActive={!reducedMotion}
                     radius={[4, 4, 0, 0]}

@@ -679,6 +679,31 @@ describe("BudgetSetupWizard", () => {
     expect(names).not.toContain("Council Tax");
   });
 
+  it("outside the UK, neither names nor adds council tax", async () => {
+    const onAddEntry = vi.fn().mockResolvedValue(undefined);
+    render(
+      <BudgetSetupWizard
+        entries={[]}
+        monthlyTakeHome={2500}
+        ukRules={false}
+        onAddEntry={onAddEntry}
+        onCancel={vi.fn()}
+        onComplete={vi.fn()}
+        onDeleteEntry={vi.fn()}
+        onUpdateEntry={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /next/i }));
+    expect(document.body.textContent).toContain(
+      "Rent or mortgage, gas and electricity, water, broadband and groceries, with the amounts left",
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /add common entries/i }));
+    await waitFor(() => expect(onAddEntry).toHaveBeenCalledTimes(5));
+    expect(onAddEntry).not.toHaveBeenCalledWith(expect.objectContaining({ name: "Council Tax" }));
+    await stepTo("Bills");
+    expect(screen.getByText("Gas, electricity, water and broadband.")).toBeDefined();
+  });
+
   it("adds nothing the second time, when the first time's entries are already there", async () => {
     const onAddEntry = vi.fn().mockResolvedValue(undefined);
     const props = {

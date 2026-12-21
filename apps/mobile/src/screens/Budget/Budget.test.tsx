@@ -1293,6 +1293,23 @@ describe("Budget setup wizard (S15)", () => {
     expect(screen.getByTestId("budget-editor")).toBeOnTheScreen();
   });
 
+  it("a first budget in Ireland is not given council tax", async () => {
+    const h = renterHousehold([]);
+    const api = fakeApi({
+      ...wizardRoutes(h),
+      "GET /user-profile": () => ({ ...h.profile, country: "IE" }),
+    });
+    await budget(api);
+    const u = user();
+    await u.press(await screen.findByRole("link", { name: "Add common budget items" }));
+    await u.press(screen.getByRole("button", { name: "Next" }));
+    await u.press(screen.getByRole("button", { name: "Add common entries" }));
+    await settle();
+    expect(
+      api.calls.filter((c) => c.method === "POST").map((c) => bodyField(c.body, "name")),
+    ).toEqual(["Rent / Mortgage", "Gas & Electricity", "Water", "Broadband", "Groceries"]);
+  });
+
   it("a saved budget lacking common items: Add common budget items adds only those", async () => {
     const h = renterHousehold();
     const api = fakeApi(wizardRoutes(h));

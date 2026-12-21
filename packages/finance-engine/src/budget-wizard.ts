@@ -97,14 +97,28 @@ const commonItem = (
 export const WIZARD_COMMON_ITEMS: ReadonlyArray<{
   label: string;
   entry: WizardCommonEntryTemplate;
+  /** A bill only the UK has: left out for a person elsewhere (`wizardCommonItems`). */
+  ukOnly?: true;
 }> = [
   { label: "Rent or mortgage", entry: commonItem("Rent / Mortgage", "housing", true) },
-  { label: "Council tax", entry: commonItem("Council Tax", "bills", true) },
+  { label: "Council tax", entry: commonItem("Council Tax", "bills", true), ukOnly: true },
   { label: "Gas and electricity", entry: commonItem("Gas & Electricity", "bills", true) },
   { label: "Water", entry: commonItem("Water", "bills", true) },
   { label: "Broadband", entry: commonItem("Broadband", "bills", false) },
   { label: "Groceries", entry: commonItem("Groceries", "expenses", true) },
 ];
+
+/** The common entries offered to a person: all of them under UK rules, else those not UK only. */
+export const wizardCommonItems = (ukRules: boolean): typeof WIZARD_COMMON_ITEMS =>
+  WIZARD_COMMON_ITEMS.filter((item) => ukRules || !item.ukOnly);
+
+/** The offered entries as the wizard says them: "Rent or mortgage, water and groceries". */
+export function wizardCommonItemsInWords(ukRules: boolean): string {
+  const names = wizardCommonItems(ukRules).map((item, i) =>
+    i === 0 ? item.label : item.label.toLowerCase(),
+  );
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`;
+}
 
 /**
  * The common entries `entries` does not already have, by `hasCommonEntry` (same category and
@@ -113,8 +127,9 @@ export const WIZARD_COMMON_ITEMS: ReadonlyArray<{
  */
 export const missingWizardCommonItems = (
   entries: ReadonlyArray<CommonEntryKey>,
+  ukRules = true,
 ): Array<{ label: string; entry: WizardCommonEntryTemplate }> =>
-  WIZARD_COMMON_ITEMS.filter((item) => !hasCommonEntry(entries, item.entry));
+  wizardCommonItems(ukRules).filter((item) => !hasCommonEntry(entries, item.entry));
 
 /**
  * Builds the entry payload for adding a common item in the wizard, linking the housing item to

@@ -191,7 +191,7 @@ const AccountForm: FC<AccountFormProps> = ({
           <TextInput
             {...controlProps(field)}
             // Short enough to show whole in a 320px field (P44).
-            placeholder="For example, Cash ISA"
+            placeholder="For example, Easy access"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />

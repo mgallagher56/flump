@@ -8,6 +8,8 @@ import {
   selectBudgetWizardTotals,
   selectWizardAccountChoices,
   WIZARD_COMMON_ITEMS,
+  wizardCommonItems,
+  wizardCommonItemsInWords,
 } from "./budget-wizard.js";
 import { PortfolioSnapshot } from "./portfolio.js";
 
@@ -133,5 +135,29 @@ describe("budget-wizard helpers", () => {
     expect(selectWizardAccountChoices("debt", snapshot, [])).toEqual([
       { id: "d1", name: "Barclaycard", monthly: 40 },
     ]);
+  });
+});
+
+describe("common items by country", () => {
+  it("offers council tax under UK rules only, and says exactly what it offers", () => {
+    expect(wizardCommonItems(true)).toEqual(WIZARD_COMMON_ITEMS);
+    expect(wizardCommonItems(false).map((item) => item.entry.name)).toEqual([
+      "Rent / Mortgage",
+      "Gas & Electricity",
+      "Water",
+      "Broadband",
+      "Groceries",
+    ]);
+    expect(wizardCommonItemsInWords(true)).toBe(
+      "Rent or mortgage, council tax, gas and electricity, water, broadband and groceries",
+    );
+    expect(wizardCommonItemsInWords(false)).toBe(
+      "Rent or mortgage, gas and electricity, water, broadband and groceries",
+    );
+  });
+
+  it("never counts council tax as missing outside the UK", () => {
+    expect(missingWizardCommonItems([]).map((m) => m.label)).toContain("Council tax");
+    expect(missingWizardCommonItems([], false).map((m) => m.label)).not.toContain("Council tax");
   });
 });

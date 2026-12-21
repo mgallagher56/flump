@@ -69,6 +69,7 @@ import { useCheckInQueries } from "../../data/checkIn";
 import { isLocalRow } from "../../data/outbox";
 import { useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";
 import { useChecklistMutations } from "../../data/profile";
+import { useUkRules } from "../../data/ukRules";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import {
@@ -343,6 +344,7 @@ function Ready({
       ? "budget"
       : chosenView;
   const { markStep } = useChecklistMutations();
+  const ukRules = useUkRules({ enabled: !offline && !shellOffline });
   // What the wizard matches common items on; a row with no name matches none.
   const savedRows = useMemo(
     () =>
@@ -354,7 +356,7 @@ function Ready({
       })),
     [saved],
   );
-  const missingCommon = missingWizardCommonItems(savedRows).length > 0;
+  const missingCommon = missingWizardCommonItems(savedRows, ukRules).length > 0;
   // Web's header button "Add common budget items" (only while some common item is missing, never
   // offline) is the page's own action in the quick actions plus menu ("On this page").
   usePageActions(
@@ -428,6 +430,7 @@ function Ready({
       {view === "wizardSetup" || view === "wizardAdd" ? (
         <BudgetSetupWizard
           mode={view === "wizardSetup" ? "setup" : "add"}
+          ukRules={ukRules}
           entries={savedRows}
           housingPayment={wizardHousingPayment(page.rows)}
           // The contract's create fields: the template's own flags (`isDefault`) are web's only.

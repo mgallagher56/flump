@@ -1,3 +1,4 @@
+import { usesUkRules } from "@flump/finance-engine";
 import { z } from "zod";
 import type { FeatureKey } from "./features.js";
 
@@ -23,9 +24,11 @@ export interface CountryFacts {
 }
 
 export const COUNTRIES: Readonly<Record<CountryCode, CountryFacts>> = {
-  GB: { name: "United Kingdom", currency: "GBP", ukRules: true },
-  IE: { name: "Ireland", currency: "EUR", ukRules: false },
+  GB: { name: "United Kingdom", currency: "GBP", ukRules: usesUkRules("GB") },
+  IE: { name: "Ireland", currency: "EUR", ukRules: usesUkRules("IE") },
 };
+
+export { usesUkRules };
 
 /** The country of every person who has not chosen one, and of everyone before 21 Dec 2026. */
 export const DEFAULT_COUNTRY: CountryCode = "GB";
@@ -38,8 +41,9 @@ export function isCountryCode(value: unknown): value is CountryCode {
  * The areas closed to anyone whose country does not use UK rules, whatever their rollout state.
  * - Built on UK rules for good: selfAssessment, pension, retirement, mortgageEstimates,
  *   calculators, and bankSync (its providers are UK ones).
- * - Closed until its own step of the plan lands: ask (advice wording for each country, step 6).
- *   Take it out of this list then.
+ * - Closed until someone decides to open it: ask. Its prompts and word list fit every country, but
+ *   three things must be done first: the paid `eval:ask` re-run on them, a solicitor view that
+ *   covers the country, and a DPIA that does (docs/legal/dpia-ask.md rests on UK GDPR).
  * `plus` is never listed: a closed `plus` area means the free limits are not enforced
  * (PlanService), so closing it would lift the paywall rather than close Flump Plus. Prices and VAT
  * for a country (step 8) must exist before that country opens.

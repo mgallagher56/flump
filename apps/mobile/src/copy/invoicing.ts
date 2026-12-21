@@ -15,8 +15,7 @@ const countFormat = new Intl.NumberFormat("en-GB");
 
 export const INVOICING_PAGE = {
   title: "Work log and invoicing",
-  description:
-    "Log self-employed hours, build numbered invoices, and track payments by UK tax year.",
+  description: "Log self-employed hours, build numbered invoices, and track payments.",
   sectionsLabel: "Invoicing sections",
   /** Mobile only: spoken loading state. */
   loading: "Loading Work log and invoicing",
@@ -164,7 +163,7 @@ export const DRAFT_INVOICE_FORM = {
   clientEmailHint: "accounts@client.example",
   issueDateLabel: "Issue date",
   clientAddressLabel: "Client address (optional)",
-  clientAddressHint: "Client street address and postcode",
+  clientAddressHint: "Client's full address",
   vatRateLabel: "VAT rate (%)",
   vatRateHint: "Leave empty for no VAT.",
   notesLabel: "Payment notes (optional)",

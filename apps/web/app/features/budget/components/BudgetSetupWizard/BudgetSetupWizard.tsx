@@ -10,7 +10,8 @@ import {
   missingWizardCommonItems,
   selectBudgetWizardTotals,
   selectWizardAccountChoices,
-  WIZARD_COMMON_ITEMS,
+  wizardCommonItems,
+  wizardCommonItemsInWords,
 } from "@flump/finance-engine/budget";
 import { CheckCircle2, Circle, PiggyBank, Plus, Rocket } from "@flump/icons/web";
 import {
@@ -109,6 +110,8 @@ export interface BudgetSetupWizardProps {
    * as it is, then goes through each section.
    */
   mode?: "setup" | "edit" | "add";
+  /** Whether UK bills (council tax) are offered: `useUkRules()`. The UK when left out. */
+  ukRules?: boolean;
 }
 
 type WizardStep =
@@ -176,6 +179,9 @@ const STEP_DESCRIPTIONS: Record<WizardStep, string> = {
   summary: "Review your budget before finishing.",
 };
 
+/** The bills step where council tax does not exist. */
+const BILLS_DESCRIPTION_OUTSIDE_UK = "Gas, electricity, water and broadband.";
+
 const ADD_PLACEHOLDERS: Partial<Record<WizardStep, string>> = {
   income: "For example, freelance work",
   housing: "For example, service charge",
@@ -218,6 +224,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
   housingPayment = null,
   accounts = null,
   mode = "setup",
+  ukRules = true,
 }) => {
   const { formatCurrency } = useFormatCurrency();
   const isEdit = mode === "edit";
@@ -496,7 +503,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
     applyingDefaults.current = true;
     setSaving(true);
     try {
-      for (const item of missingWizardCommonItems(entries)) {
+      for (const item of missingWizardCommonItems(entries, ukRules)) {
         await onAddEntry(buildWizardCommonEntryPayload(item, housingPayment, entries));
       }
       void saveAllAndProceed();
@@ -723,10 +730,14 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
     );
   };
 
-  const missingCommon = missingWizardCommonItems(entries);
+  const missingCommon = missingWizardCommonItems(entries, ukRules);
   const headingTitle = isAdd && currentStep === "defaults" ? ADD_TITLE : STEP_TITLES[currentStep];
   const headingDescription =
-    isAdd && currentStep === "defaults" ? ADD_DESCRIPTION : STEP_DESCRIPTIONS[currentStep];
+    isAdd && currentStep === "defaults"
+      ? ADD_DESCRIPTION
+      : currentStep === "bills" && !ukRules
+        ? BILLS_DESCRIPTION_OUTSIDE_UK
+        : STEP_DESCRIPTIONS[currentStep];
 
   return (
     <div className={wizardRoot()}>
@@ -799,7 +810,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
             {currentStep === "defaults" && isAdd && (
               <div className={choiceCard({ featured: true })}>
                 <ul aria-label="Common budget items" className={pointList()}>
-                  {WIZARD_COMMON_ITEMS.map((item) => {
+                  {wizardCommonItems(ukRules).map((item) => {
                     const has = !missingCommon.includes(item);
                     return (
                       <li key={item.label} className={pointRow()}>
@@ -837,9 +848,8 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
                   <div>
                     <h3 className={choiceTitle()}>Common entries</h3>
                     <p className={choiceText()}>
-                      Rent or mortgage, council tax, gas and electricity, water, broadband and
-                      groceries, with the amounts left for you to fill in. You can change or remove
-                      each one in the next steps.
+                      {wizardCommonItemsInWords(ukRules)}, with the amounts left for you to fill in.
+                      You can change or remove each one in the next steps.
                     </p>
                   </div>
                   <Button disabled={saving} type="button" onClick={() => void applyDefaults()}>

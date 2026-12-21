@@ -42,6 +42,7 @@ export const AppProfile = UserProfileResponse.pick({
   email: true,
   enabledPages: true,
   dashboardWidgets: true,
+  country: true,
   updatedAt: true,
 })
   .partial()
