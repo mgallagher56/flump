@@ -242,8 +242,10 @@ function HouseholdView({
   return (
     <HouseholdRetirement
       withName={withName}
-      retirement={retirement.data ?? null}
-      failed={retirement.data === undefined && retirement.isError}
+      // Fail closed: a read that fails after an earlier one (the household ended, or the switch went
+      // off) drops the figures held from before, the other person's included.
+      retirement={retirement.isError ? null : (retirement.data ?? null)}
+      failed={retirement.isError}
       onRetry={() => void retirement.refetch()}
       sharesRetirementEstimate={sharesRetirementEstimate}
       onShareChange={(shares) => sharing.mutate(shares)}

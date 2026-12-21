@@ -1663,6 +1663,31 @@ describe("Retirement for two: the Me / Household switch (E34 C7)", () => {
     expect(await screen.findByTestId("retirement-household-member-you")).toBeOnTheScreen();
   });
 
+  it("a read that fails after an earlier one drops the figures held, the other person's too", async () => {
+    const h = ownerRetirementHousehold();
+    let ended = false;
+    const api = fakeApi(
+      planRoutes(h, {
+        "GET /household": () => membership(true),
+        // The household ended, or the backend's switch went off, after the first read.
+        "GET /household/retirement": () => (ended ? fail("not-found", 404) : bothSharing),
+        "POST /household/retirement-sharing": () => ({ sharesRetirementEstimate: false }),
+      }),
+    );
+    await retirement(api);
+    await showHousehold();
+    expect(await screen.findByTestId("retirement-household-member-other")).toBeOnTheScreen();
+
+    ended = true;
+    await fireEvent.press(shareToggle());
+    await settle();
+    await act(async () => jest.advanceTimersByTimeAsync(10_000));
+    expect(calls(api, "GET", "/household/retirement")).toHaveLength(2);
+    expect(screen.getByTestId("retirement-household-error")).toBeOnTheScreen();
+    expect(screen.queryByTestId("retirement-household-member-other")).toBeNull();
+    expect(screen.queryByTestId("retirement-household-member-you")).toBeNull();
+  });
+
   it("the sharing switch posts the person's choice and reads the household view again", async () => {
     const h = ownerRetirementHousehold();
     let shared = false;
