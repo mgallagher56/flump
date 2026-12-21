@@ -1,11 +1,10 @@
+import { DEPOSIT } from "@flump/copy/savings";
 import { defaultDepositTarget } from "@flump/finance-engine";
 import { sliderStops } from "@repo/ui";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
-  DEPOSIT_EMPTY_TEXT,
-  DEPOSIT_OUTCOME_LABEL,
   DepositTimeline,
   depositOutcomeText,
   depositRanges,
@@ -26,7 +25,7 @@ const values = (over: Partial<DepositTimelineValues> = {}): DepositTimelineValue
 
 describe("depositOutcomeText", () => {
   it("asks for a target when it is cleared", () => {
-    expect(depositOutcomeText(values())).toBe(DEPOSIT_EMPTY_TEXT);
+    expect(depositOutcomeText(values())).toBe(DEPOSIT.empty);
   });
 
   it("gives months, and years and months over 24 months", () => {
@@ -143,7 +142,7 @@ describe("<DepositTimeline />", () => {
     const onChange = vi.fn();
     render(<Harness initial={values({ targetDeposit: 6000 })} onChange={onChange} />);
     expect(screen.getByTestId("deposit-timeline-outcome").textContent).toBe("3 months");
-    expect(screen.getByText(DEPOSIT_OUTCOME_LABEL)).toBeDefined();
+    expect(screen.getByText(DEPOSIT.outcomeLabelWithInterest)).toBeDefined();
     expect(screen.getByText("Reached by").nextElementSibling?.textContent).toBe("Feb 2027");
     // No account rate: the note says no interest is included.
     expect(
@@ -167,7 +166,7 @@ describe("<DepositTimeline />", () => {
       screen.getByText("Still to save: £15,000. Includes interest at 4% a year."),
     ).toBeDefined();
     // The result card's info button sits in its top right corner, titled with the label.
-    const info = screen.getByRole("button", { name: `About ${DEPOSIT_OUTCOME_LABEL}` });
+    const info = screen.getByRole("button", { name: `About ${DEPOSIT.outcomeLabelWithInterest}` });
     expect(info.parentElement?.previousElementSibling?.textContent).toBe("Time to your target");
   });
 

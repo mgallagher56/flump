@@ -1,4 +1,5 @@
 import type { AccountGoalDto } from "@flump/api-contract";
+import { SAVINGS, SAVINGS_EMPTY, ZONE } from "@flump/copy/savings";
 import {
   DEFAULT_FORECAST_YEARS,
   defaultDepositTarget,
@@ -58,9 +59,6 @@ import { isFeatureOn } from "~/utils/rollout";
 import { emptyWrap, toolPanel, zoneSummary } from "./SavingsContainer.styles";
 
 type Tool = "forecast" | "deposit";
-
-/** The drawer and the zone share one name, so the drawer's button is named for what it opens. */
-const SCENARIO_TITLE = "Estimate a change";
 
 interface SavingsLoaderWorkings {
   savingsBalanceWorking?: FigureWorking | null;
@@ -204,7 +202,7 @@ const SavingsContainer: FC = () => {
   const pageActions: Array<PageAction> = [
     {
       id: "savings-add-account",
-      label: "Add account",
+      label: SAVINGS.addAccount,
       icon: Plus,
       onSelect: () => setIsAddModalOpen(true),
       quickAction: "addSavingsAccount",
@@ -217,10 +215,10 @@ const SavingsContainer: FC = () => {
       <PageHeader
         titleAside={<PageHelp page="savings" />}
         pageActions={hasAccounts ? pageActions : undefined}
-        description="Your balances, history, what you save each month and how it could grow."
+        description={SAVINGS.descriptionWithHistory}
         // The page icon, empty or filled in; the empty state below has none, so one is in view.
         illustration="empty-savings"
-        title="Your savings"
+        title={SAVINGS.title}
       />
 
       <TaxRatesStatusBanner {...ratesContext} />
@@ -275,27 +273,27 @@ const SavingsContainer: FC = () => {
             collapsible
             footer={
               tool === "deposit" ? (
-                <Link to="/app/mortgage-estimates">See mortgage estimates</Link>
+                <Link to="/app/mortgage-estimates">{ZONE.estimates}</Link>
               ) : undefined
             }
             // The anchor of /app/savings#forecast: the old Forecast page lands here.
             id="forecast"
             isModified={isModified}
-            intro="See how your savings could grow and how long a goal could take."
-            showLabel="Show estimate: grow your savings"
+            intro={ZONE.intro}
+            showLabel={ZONE.show}
             summary={
               <span className={zoneSummary()}>
                 {savingsZoneSummary(announcement, saved.total, saved.monthly, formatCurrency)}
               </span>
             }
             notice={<ProjectionNotice />}
-            title={SCENARIO_TITLE}
+            title={ZONE.title}
             tools={
               <Tabs
-                aria-label="Ways to model your savings"
+                aria-label={ZONE.tools}
                 items={[
-                  { value: "forecast", label: "How it could grow" },
-                  { value: "deposit", label: "Time to a target" },
+                  { value: "forecast", label: ZONE.forecast },
+                  { value: "deposit", label: ZONE.deposit },
                 ]}
                 panelClassName={toolPanel()}
                 panels={{
@@ -330,13 +328,13 @@ const SavingsContainer: FC = () => {
             action={
               <Button onClick={() => setIsAddModalOpen(true)}>
                 <Icon icon={Plus} size="sm" />
-                Add an account
+                {SAVINGS_EMPTY.addAccount}
               </Button>
             }
-            description="Add a savings account or investment to see your total, what you save each month and where it could get to."
+            description={SAVINGS_EMPTY.description}
             headingLevel="h2"
             id="savings-empty"
-            title="No savings accounts yet"
+            title={SAVINGS_EMPTY.title}
           />
         </div>
       )}

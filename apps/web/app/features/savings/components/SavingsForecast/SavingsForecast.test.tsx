@@ -1,3 +1,4 @@
+import { FORECAST } from "@flump/copy/savings";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { cloneElement, useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -15,7 +16,7 @@ vi.mock("recharts", async () => {
   };
 });
 
-import { FORECAST_PROMPT, forecastOutcomeText, SavingsForecast } from "./SavingsForecast";
+import { forecastOutcomeText, SavingsForecast } from "./SavingsForecast";
 import type { SavingsForecastValues } from "./SavingsForecast";
 
 const filled: SavingsForecastValues = {
@@ -49,7 +50,7 @@ describe("SavingsForecast", () => {
     const split = screen.getByTestId("savings-forecast-split");
     expect(split.textContent).toContain("You pay in£18,000");
     expect(split.textContent).toMatch(/Interest~£[\d,]+/);
-    expect(screen.queryByText(FORECAST_PROMPT)).toBeNull();
+    expect(screen.queryByText(FORECAST.prompt)).toBeNull();
   });
 
   it("explains the outcome figure from an info button in the card's corner (S7)", () => {
@@ -73,7 +74,7 @@ describe("SavingsForecast", () => {
   it("draws no chart and no outcome when nothing is paid in and there is no rate", () => {
     render(<Harness initial={{ ...filled, monthly: null, rate: null }} />);
     expect(screen.queryByTestId("savings-forecast-outcome")).toBeNull();
-    expect(screen.getByText(FORECAST_PROMPT)).toBeDefined();
+    expect(screen.getByText(FORECAST.prompt)).toBeDefined();
   });
 
   it("updates the outcome when the years change", () => {
@@ -118,7 +119,7 @@ describe("SavingsForecast", () => {
   it("builds the announcement text", () => {
     expect(forecastOutcomeText(filled, 21_000)).toMatch(/^~£[\d,]+ in 5 years$/);
     expect(forecastOutcomeText({ ...filled, monthly: null, rate: null }, 21_000)).toBe(
-      FORECAST_PROMPT,
+      FORECAST.prompt,
     );
   });
 });

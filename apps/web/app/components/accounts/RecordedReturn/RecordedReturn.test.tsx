@@ -1,7 +1,8 @@
+import { formatReturn, overallLabel, yearLabel } from "@flump/copy/savings";
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
-import RecordedReturn, { formatReturn, overallLabel, yearLabel } from "./RecordedReturn";
+import RecordedReturn from "./RecordedReturn";
 
 const HEADING = "Estimated return from your recorded balances";
 

@@ -1,3 +1,4 @@
+import { acrossAccounts, SUMMARY } from "@flump/copy/savings";
 import { selectSavingsStrip } from "@flump/finance-engine";
 import type { FigureWorking, SavingsInterestEstimate } from "@flump/finance-engine";
 import { HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
@@ -26,13 +27,6 @@ export interface SavingsSummaryCardsProps {
     isa?: FigureWorking | null;
   };
 }
-
-export const ISA_NONE = "None";
-
-export const INTEREST_LABEL = "Interest earned over the next year";
-
-export const KPI_PROMPT_TITLE =
-  "Add what you save each month and your interest rates to see more here";
 
 /**
  * The saved facts at the top of the page: the hero "Total savings", then a strip of up to 3 real
@@ -63,7 +57,7 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
         <KpiCard
           id="savings-monthly"
           key="monthly"
-          label="Saved each month"
+          label={SUMMARY.monthly}
           value={card.value}
           valueFormat={{ fractionDigits: 0 }}
           working={card.working ?? undefined}
@@ -75,7 +69,7 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
         <KpiCard
           id="savings-interest"
           key="interest"
-          label={INTEREST_LABEL}
+          label={SUMMARY.interestEarned}
           value={card.value}
           valueFormat={{ fractionDigits: 0 }}
           working={card.working ?? undefined}
@@ -86,8 +80,8 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
       <KpiCard
         id="savings-isa-used"
         key="isa"
-        label="Paid into ISAs this tax year"
-        value={card.value ?? <span className={kpiFigure()}>{ISA_NONE}</span>}
+        label={SUMMARY.isa}
+        value={card.value ?? <span className={kpiFigure()}>{SUMMARY.isaNone}</span>}
         valueFormat={{ fractionDigits: 0 }}
         working={card.working ?? undefined}
       />
@@ -97,8 +91,8 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
   return (
     <>
       <HeroFigure
-        label="Total savings"
-        subline={`Across ${accountCount === 1 ? "1 savings or investment account" : `${accountCount} savings and investment accounts`}`}
+        label={SUMMARY.total}
+        subline={acrossAccounts(accountCount)}
         value={totalSavingsBalance}
         valueFormat={{ fractionDigits: 0 }}
         working={workings?.total ?? undefined}
@@ -109,13 +103,13 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
       ) : (
         <KpiStrip
           emptyPrompt={{
-            title: KPI_PROMPT_TITLE,
-            description: "Edit an account in the list below to add them.",
+            title: SUMMARY.promptTitle,
+            description: SUMMARY.promptDescription,
             id: "savings-kpi-prompt",
           }}
         >
-          <KpiCard label="Saved each month" value={null} />
-          <KpiCard label={INTEREST_LABEL} value={null} />
+          <KpiCard label={SUMMARY.monthly} value={null} />
+          <KpiCard label={SUMMARY.interestEarned} value={null} />
         </KpiStrip>
       )}
     </>

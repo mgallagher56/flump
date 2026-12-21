@@ -1,15 +1,3 @@
-import { selectChartFractions } from "@flump/finance-engine/accounts";
-import { formatSavingsDuration } from "@flump/finance-engine/savings";
-import type {
-  CalendarMonth,
-  DepositOutcome,
-  DepositTimelineValues,
-  SavingsForecast,
-  SavingsForecastValues,
-} from "@flump/finance-engine/savings";
-import { useMemo } from "react";
-import { View } from "react-native";
-import { SHOW_DATA } from "../../copy/accounts";
 import {
   DEPOSIT,
   depositOutcomeText,
@@ -22,7 +10,19 @@ import {
   reachedByLabel,
   stillToSave,
   ZONE,
-} from "../../copy/savings";
+} from "@flump/copy/savings";
+import { selectChartFractions } from "@flump/finance-engine/accounts";
+import { formatSavingsDuration } from "@flump/finance-engine/savings";
+import type {
+  CalendarMonth,
+  DepositOutcome,
+  DepositTimelineValues,
+  SavingsForecast,
+  SavingsForecastValues,
+} from "@flump/finance-engine/savings";
+import { useMemo } from "react";
+import { View } from "react-native";
+import { SHOW_DATA } from "../../copy/accounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { ChartFigure } from "../ChartFigure/ChartFigure";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";

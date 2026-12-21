@@ -1,4 +1,16 @@
 import {
+  acrossAccounts,
+  depositOutcomeText,
+  forecastOutcomeText,
+  monthlyCaption,
+  SAVINGS,
+  SAVINGS_EMPTY,
+  savingsTypeLabel,
+  SUMMARY,
+  ZONE,
+  zoneSummary,
+} from "@flump/copy/savings";
+import {
   DEFAULT_FORECAST_YEARS,
   defaultDepositTarget,
   depositOutcome,
@@ -31,18 +43,6 @@ import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxR
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
-import {
-  acrossAccounts,
-  depositOutcomeText,
-  forecastOutcomeText,
-  monthlyCaption,
-  SAVINGS,
-  SAVINGS_EMPTY,
-  savingsTypeLabel,
-  SUMMARY,
-  ZONE,
-  zoneSummary,
-} from "../../copy/savings";
 import { useAccountGoalWrites, useRefreshAccountGoals } from "../../data/accountGoals";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";

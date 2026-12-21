@@ -1,13 +1,12 @@
+import { DEPOSIT, depositOutcomeText as outcomeSentence, stillToSave } from "@flump/copy/savings";
 import {
   defaultDepositTarget,
   depositOutcome,
   depositReachedBy,
   formatSavingsDuration as formatDuration,
   formatSavingsRate,
-  formatSavingsYears,
 } from "@flump/finance-engine";
 import {
-  formatMoney,
   formatMonthYear,
   niceStep,
   ResultBlock,
@@ -47,17 +46,12 @@ export interface DepositTimelineProps {
   annualRate?: number | null;
 }
 
-export const DEPOSIT_EMPTY_TEXT = "Enter a target amount to see an estimate.";
-
-/** The outcome label (owner, 20 December 2026: "not counting interest" left; interest counts). */
-export const DEPOSIT_OUTCOME_LABEL = "Time to your target";
-
 /** The result card's info button: what the figure is and how it is worked out. */
 const DEPOSIT_OUTCOME_EXPLAIN =
   "How long your savings could take to reach the target, starting from today's total and adding the monthly saving. Interest is added each month at your accounts' average rate.";
 
 /** The note's assumption, beside the result (copy guide 4.4): the rate the estimate uses. */
-export const depositRateNote = (rate: number | null): string =>
+const depositRateNote = (rate: number | null): string =>
   rate !== null && rate > 0
     ? `Includes interest at ${formatSavingsRate(rate)} a year.`
     : "No interest is included, as no account has a rate.";
@@ -111,20 +105,7 @@ export function depositOutcomeText(
   values: DepositTimelineValues,
   annualRate: number | null = null,
 ): string {
-  const outcome = outcomeOf(values, annualRate);
-  if (outcome.kind === "empty") {
-    return DEPOSIT_EMPTY_TEXT;
-  }
-  if (outcome.kind === "reached") {
-    return "Your starting amount already meets this target.";
-  }
-  if (outcome.kind === "not-reachable") {
-    return "With no monthly saving, this target is not reached in this estimate.";
-  }
-  if (outcome.kind === "not-within") {
-    return `This estimate does not reach your target within ${formatSavingsYears(outcome.years)}.`;
-  }
-  return `Estimated time to reach target: ${formatDuration(outcome.months)}`;
+  return outcomeSentence(outcomeOf(values, annualRate));
 }
 
 /**
@@ -138,8 +119,6 @@ export const reachedByMonth = (today: Date, months: number): string => {
   );
   return formatMonthYear(new Date(reached.year, reached.month - 1, 1));
 };
-
-const money = (n: number) => formatMoney(n, { fractionDigits: 0 }).text;
 
 /**
  * How long a target takes at a monthly saving (E32, R2-8): two sliders like "How it could
@@ -163,7 +142,7 @@ export const DepositTimeline: FC<DepositTimelineProps> = ({
         <div className={timelineControls()}>
           <SliderField
             format="currency"
-            label="Target amount"
+            label={DEPOSIT.target}
             bands={SAVINGS_TARGET_BANDS}
             max={ranges.target.max}
             min={0}
@@ -173,7 +152,7 @@ export const DepositTimeline: FC<DepositTimelineProps> = ({
           />
           <SliderField
             format="currency"
-            label="Monthly saving"
+            label={DEPOSIT.monthly}
             bands={SAVINGS_MONTHLY_BANDS}
             max={ranges.monthly.max}
             min={0}
@@ -204,15 +183,15 @@ export const DepositTimeline: FC<DepositTimelineProps> = ({
           explain={DEPOSIT_OUTCOME_EXPLAIN}
           hideLabel={outcome.kind !== "months"}
           id="deposit-timeline-result"
-          label={DEPOSIT_OUTCOME_LABEL}
+          label={DEPOSIT.outcomeLabelWithInterest}
           note={
             outcome.kind === "months"
-              ? `Still to save: ${money(outcome.stillToSave)}. ${depositRateNote(annualRate)}`
+              ? `${stillToSave(outcome.stillToSave)} ${depositRateNote(annualRate)}`
               : undefined
           }
           row={
             outcome.kind === "months"
-              ? { label: "Reached by", value: reachedByMonth(today, outcome.months) }
+              ? { label: DEPOSIT.reachedBy, value: reachedByMonth(today, outcome.months) }
               : undefined
           }
         />

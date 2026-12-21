@@ -27,7 +27,7 @@ import { describe, expect, it } from "vite-plus/test";
  * The mobile Calculators screens say what web's tools say (E12 S14, plan 9.10g). The app keeps its
  * words in `apps/mobile/src/copy/calculators.ts`; this test, run by web's suite so a web-only
  * change fails at once, pins each one to web's own `*_COPY` constant and announcement. The mobile
- * file sits outside this project, so it is loaded by path (as `savingsCopyParity.test.tsx`). The
+ * file sits outside this project, so it is loaded by path (as `budgetCopyParity.test.tsx`). The
  * mobile-only words are the website link to each tool's guide (ruling 3); the index line leaves out
  * "No account needed", since the app is signed in (ruling 1).
  */

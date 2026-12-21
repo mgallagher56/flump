@@ -1,7 +1,8 @@
+import { SUMMARY } from "@flump/copy/savings";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
-import { INTEREST_LABEL, KPI_PROMPT_TITLE, SavingsSummaryCards } from "./SavingsSummaryCards";
+import { SavingsSummaryCards } from "./SavingsSummaryCards";
 
 const interest = (isa: number, outsideIsa: number, accountsWithoutRate = 0) => ({
   total: isa + outsideIsa,
@@ -61,7 +62,7 @@ describe("SavingsSummaryCards", () => {
         totalSavingsBalance={5000}
       />,
     );
-    expect(screen.queryByText(INTEREST_LABEL)).toBeNull();
+    expect(screen.queryByText(SUMMARY.interestEarned)).toBeNull();
     // An ISA with no saving is stated as a fact in words, never as £0.
     expect(screen.getByText("Paid into ISAs this tax year")).toBeDefined();
     expect(screen.getByText("None")).toBeDefined();
@@ -98,7 +99,7 @@ describe("SavingsSummaryCards", () => {
         totalSavingsBalance={5000}
       />,
     );
-    expect(screen.getByText(KPI_PROMPT_TITLE)).toBeDefined();
+    expect(screen.getByText(SUMMARY.promptTitle)).toBeDefined();
     expect(screen.queryByText("Not set")).toBeNull();
   });
 
@@ -114,7 +115,7 @@ describe("SavingsSummaryCards", () => {
         totalSavingsBalance={50}
       />,
     );
-    expect(screen.queryByText(INTEREST_LABEL)).toBeNull();
+    expect(screen.queryByText(SUMMARY.interestEarned)).toBeNull();
     expect(container.textContent).not.toMatch(/£0(?![\d,])/);
   });
 

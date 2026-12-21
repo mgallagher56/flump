@@ -1,6 +1,6 @@
+import { editAccount, LIST } from "@flump/copy/savings";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { editAccount, LIST } from "../../copy/savings";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { AccountRow } from "../AccountRow/AccountRow";
 import { Card } from "../Card/Card";

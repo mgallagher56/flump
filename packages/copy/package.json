@@ -28,6 +28,12 @@
       "bun": "./src/retirement.ts",
       "import": "./dist/retirement.js",
       "default": "./src/retirement.ts"
+    },
+    "./savings": {
+      "types": "./dist/savings.d.ts",
+      "bun": "./src/savings.ts",
+      "import": "./dist/savings.js",
+      "default": "./src/savings.ts"
     }
   },
   "scripts": {
