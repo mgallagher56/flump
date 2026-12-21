@@ -112,7 +112,11 @@ describe("AreaPage samples (D6)", () => {
   it("adds the Retirement plan to Savings and retirement, with the MoneyHelper line word for word (D10)", () => {
     renderArea(byKey("savings-and-pension"));
     const section = screen.getByRole("region", { name: "Retirement plan" });
-    expect(within(section).getByText(/^Set a retirement target of your own\./)).toBeDefined();
+    expect(
+      within(section).getByText(
+        /^Set a target and see an estimate of your yearly income in retirement/,
+      ),
+    ).toBeDefined();
     expect(section.textContent).toContain(
       "MoneyHelper offers free, impartial guidance on pensions, backed by the government.",
     );
@@ -200,6 +204,27 @@ describe("AreaPage samples (D6)", () => {
       }
       unmount();
     }
+  });
+});
+
+describe("AreaPage More detail groups", () => {
+  it("splits Income's More detail into PAYE and self-employed, and keeps the others in one list", () => {
+    const income = MONEY_AREAS.find((area) => area.key === "pay");
+    const debt = MONEY_AREAS.find((area) => area.key === "debt-and-borrowing");
+    if (!income || !debt) {
+      throw new Error("Income and Debt and borrowing are areas.");
+    }
+    const { unmount } = renderArea(income);
+    const paye = within(screen.getByRole("region", { name: "PAYE" }));
+    expect(paye.getByText("Scottish Income Tax rates")).toBeDefined();
+    const selfEmployed = within(screen.getByRole("region", { name: "Self-employed" }));
+    expect(selfEmployed.getByText("Payments on account")).toBeDefined();
+    expect(selfEmployed.queryByText("Scottish Income Tax rates")).toBeNull();
+    unmount();
+    renderArea(debt);
+    expect(screen.queryByRole("region", { name: "PAYE" })).toBeNull();
+    // Not only for people with a mortgage (owner feedback, 20 Dec 2026): one mortgage item of three.
+    expect(debt.depth.filter((item) => /mortgage/i.test(item))).toHaveLength(1);
   });
 });
 

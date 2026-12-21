@@ -88,3 +88,13 @@ export const depthCard = css({
 });
 
 export const depthOrb = css({ "--orb-size": "18px" });
+
+/** Titled groups of "More detail" (Income: PAYE, then self-employed), one under the other. */
+export const depthGroups = css({ display: "grid", gap: "6" });
+
+export const depthGroupTitle = css({
+  margin: 0,
+  mb: "3",
+  textStyle: "heading.sm",
+  color: "text.primary",
+});
