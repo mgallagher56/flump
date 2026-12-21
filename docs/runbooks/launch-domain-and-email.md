@@ -50,7 +50,7 @@ Set these at launch, in the Railway environment for each service.
 - `SITE_URL`: the canonical origin, set at launch.
 - `ALLOW_INDEXING`: set to `true` at launch only (see [launch-day.md](./launch-day.md)).
 - `FLUMP_LAUNCH`: set to `true` at launch (planned, E24-T1; does not exist yet).
-- Analytics variables: `ANALYTICS_MODE` and `ANALYTICS_NOTICE_URL`, only after the notice is live (O4 and T9).
+- Counting visits: `UMAMI_URL` with `UMAMI_SITE_ID` (marketing) and `UMAMI_APP_ID` (web), only after cookies statement 0.5 is live (`docs/runbooks/umami.md`).
 
 **Web**
 

@@ -22,18 +22,18 @@ The marketing service is an Express server (`apps/marketing/server.ts`) that ren
 | Asset caching, `.ico` type, compression                                 | `_headers` rules; Railway compresses every file itself                                                                           |
 | `assertLaunchReady` at boot, launch placeholder scan after the build    | `assertLaunchReady` at the start of the static build, and the placeholder scan covers `dist/static`                              |
 | Per-IP page limit (`express-rate-limit`)                                | Not needed: a static file reads nothing per request. Railway's edge has its own rate limits                                      |
-| Cookieless page counts (`ANALYTICS_MODE=log`), off today                | Not possible without a server. The build warns if the variables are set. See "Page counts" below                                 |
+| Counting visits (self-hosted Umami, `UMAMI_URL` and `UMAMI_SITE_ID`)    | The Umami script tag on every page and its origin in the CSP, written at build time. See "Counting visits" below                 |
 
 Known differences:
 
 - Addresses in another letter case (`/Pricing`) render the page on the server and answer 404 on the static site, unless Railway's rule matching ignores case. Every link on the site and in the sitemap is lower case.
-- `SITE_URL`, `ALLOW_INDEXING`, `FLUMP_LAUNCH`, `VITE_APP_URL` (or `APP_URL`) and `SECURITY_CONTACT` are read at build time. A change needs a redeploy, which is automatic when a variable changes.
+- `SITE_URL`, `ALLOW_INDEXING`, `FLUMP_LAUNCH`, `VITE_APP_URL` (or `APP_URL`), `SECURITY_CONTACT`, `UMAMI_URL` and `UMAMI_SITE_ID` are read at build time. A change needs a redeploy, which is automatic when a variable changes.
 - `FLUMP_API_URL` (the backend's origin) is read at build time too: the build reads which areas are open to everyone from `GET /v1/features/public` and tags the others "Coming soon" (`apps/marketing/server/openAreas.ts`). Unset, every area shows as open. Set but unreachable, the build fails and the last good build keeps serving. The list is read at each deploy, so a flag moved on the rollout page reaches the site at the next deploy; a redeploy of the service picks it up sooner. A redeploy that reuses the cached build layer does not read the list again: set `NO_CACHE=1` on the service if that matters. A turbo cache hit (local or remote) replays the list from the cached build too, since the cache key covers `FLUMP_API_URL` but not the backend's answer.
 - Redirects: the server lowercases the path, collapses repeated slashes (`//mcp`), decodes escapes (`/%6Dcp`) and drops the query string before it looks up a 301. The static `_redirects` rules match the path literally, so `/MCP` or `//mcp` answers 404, and the host may append the query string to the target (`/mcp?x=1` to `/features/ai-connection?x=1`). The pages ignore the query string, so either target shows the same page.
 
-## Page counts
+## Counting visits
 
-The cookie page says Flump can count page views on its own server and that this is switched off today. That stays true: nothing counts views now, and the static site cannot. The text changes only if counts are switched on later. Railway's HTTP logs record each request's path, status and edge region, and may record the internet address, which the privacy notice already says hosting logs may hold. Counting pages from those logs would mean new wording on the cookie page (section "Counting page views": the count would come from the hosting provider's request logs, not our server, and without the referring site) and in `docs/legal/ropa.md` row 7 and the "Not done" line. That wording is the owner's to approve. Whether static websites write HTTP logs was not checked before this change.
+The server-side page counter (`ANALYTICS_MODE`) was removed on 21 December 2026: the static site could not run it. Visits are now counted in the browser by Flump's own self-hosted Umami (owner, 21 December 2026; `docs/runbooks/umami.md`). When `UMAMI_URL` and `UMAMI_SITE_ID` are both valid at build time, the build adds the Umami script tag to every page and exactly the Umami origin to `script-src` and `connect-src` in `_headers`; otherwise it adds nothing. The tag is an external script, so the inline script hashes do not change. The cookie page says what is counted (cookies statement 0.5).
 
 ## Steps
 
@@ -45,7 +45,7 @@ The cookie page says Flump can count page views on its own server and that this 
    - Website type: Static site.
    - Output directory: `apps/marketing/dist/static`.
    - Fallback file: empty. Railpack may set `index.html` for a Vite project: clear it, or every unknown address answers 200 with the home page.
-4. **Owner**: copy these variables from the current marketing service, as set there: `FLUMP_LAUNCH`, `ALLOW_INDEXING`, `SITE_URL`, `SECURITY_CONTACT`, and set `VITE_APP_URL` to the web app's address (without it the build uses the Railway default web address, as the server does). Do not set `ANALYTICS_MODE`.
+4. **Owner**: copy these variables from the current marketing service, as set there: `FLUMP_LAUNCH`, `ALLOW_INDEXING`, `SITE_URL`, `SECURITY_CONTACT`, `UMAMI_URL` and `UMAMI_SITE_ID` (once counting visits is set up, `docs/runbooks/umami.md`), and set `VITE_APP_URL` to the web app's address (without it the build uses the Railway default web address, as the server does).
 5. **Owner**: deploy and check on the website's Railway domain:
    - `curl -sI https://<website-domain>/` shows `content-security-policy` with `sha256-` entries and no `nonce-`, `strict-transport-security`, and `x-robots-tag: noindex, nofollow` until launch.
    - `/pricing` and `/pricing/` answer 200, `/no-such-page` answers 404 with the not-found page.
