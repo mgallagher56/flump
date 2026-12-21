@@ -3,7 +3,12 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { withPrimitiveAudit } from "./audit.js";
 import { hasScopes, withScopeEnforcement } from "./auth/scopes.js";
 import type { VerifiedToken } from "./auth/token-verifier.js";
-import { isPromptInDataAccess, isToolInDataAccess, toolDataSet } from "./data-access.js";
+import {
+  isPromptInDataAccess,
+  isToolInDataAccess,
+  isUkRulesTool,
+  toolDataSet,
+} from "./data-access.js";
 import type { McpDataAccess } from "./data-access.js";
 import type { DefinedFlumpTool } from "./define-tool.js";
 import type { McpLogger } from "./logger.js";
@@ -57,6 +62,11 @@ export interface CreateMcpServerOptions {
    * and a call to it is answered as for any unknown tool. Absent: every tool is available.
    */
   isToolAvailable?: (toolName: string) => boolean;
+  /**
+   * Whether Flump's UK rules apply to the user. False leaves out the tools built on them and the
+   * saved UK answers in get_profile_and_plan. Absent: they apply, as for an unknown country.
+   */
+  ukRules?: boolean;
 }
 
 /** Creates a Flump McpServer with its one resource, its tools and the two import prompts. */
@@ -73,8 +83,11 @@ export function createFlumpMcpServer(options: CreateMcpServerOptions): McpServer
     anonymizeInstitutions: !dataAccess.showPersonalDetails,
   };
   const hostFilter = options.isToolAvailable ?? (() => true);
+  const ukRules = options.ukRules ?? true;
   const available = (toolName: string) =>
-    isToolInDataAccess(dataAccess, toolName) && hostFilter(toolName);
+    isToolInDataAccess(dataAccess, toolName) &&
+    (ukRules || !isUkRulesTool(toolName)) &&
+    hostFilter(toolName);
 
   const server = new McpServer({
     name: "flump-finance-mcp",
@@ -91,6 +104,7 @@ export function createFlumpMcpServer(options: CreateMcpServerOptions): McpServer
     ...(options.fingerprintArgs && { fingerprintArgs: options.fingerprintArgs }),
     ...(options.logger && { logger: options.logger }),
     isToolAvailable: available,
+    ukRules,
     authorize: (requirement) => hasScopes(options.token.scopes, requirement),
   };
 

@@ -88,6 +88,12 @@ export interface HttpTransportOptions extends TokenVerifierOptions {
    */
   toolFilterFor?: (verified: VerifiedToken) => Promise<(toolName: string) => boolean>;
   /**
+   * Whether Flump's UK rules apply to the caller, from the country they chose, awaited once per
+   * request before the server is built. Absent: they apply. A rejection fails the request like any
+   * other server error.
+   */
+  ukRulesFor?: (verified: VerifiedToken) => Promise<boolean>;
+  /**
    * The user's AI data access (which data sets AI may read, and whether personal details are
    * shown), awaited once per request before the server is built, so a set switched off is gone
    * from the next request. Absent: nothing is shared (no data tool is listed) and personal details
@@ -273,11 +279,13 @@ export class HttpMcpHandler {
       fingerprintArgs,
       isToolAvailable,
       toolFilterFor,
+      ukRulesFor,
       dataAccessFor,
       currencyFor,
     } = this.options;
-    const [looked, dataAccess, currency] = await Promise.all([
+    const [looked, ukRules, dataAccess, currency] = await Promise.all([
       toolFilterFor ? toolFilterFor(verified) : undefined,
+      ukRulesFor ? ukRulesFor(verified) : true,
       dataAccessFor ? dataAccessFor(verified) : NO_DATA_ACCESS,
       currencyFor?.(verified),
     ]);
@@ -295,6 +303,7 @@ export class HttpMcpHandler {
       dataProvider: this.dataProvider,
       dataAccess,
       ...(currency && { currency }),
+      ukRules,
       ...(imports && { imports }),
       ...(audit && { audit: (event: McpAuditEvent) => audit(caller, event) }),
       ...(fingerprintArgs && { fingerprintArgs }),

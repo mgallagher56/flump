@@ -588,4 +588,6 @@ export interface McpServerContext {
    * refuses a kind whose read tool it hides. Absent: every tool is available.
    */
   isToolAvailable?: (toolName: string) => boolean;
+  /** Whether Flump's UK rules apply to the user (CreateMcpServerOptions.ukRules). Absent: they do. */
+  ukRules?: boolean;
 }

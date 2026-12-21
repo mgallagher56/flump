@@ -47,6 +47,8 @@ export async function connectTestClient(
     noImports?: boolean;
     /** Passed to the server: tools it rejects are not registered. */
     isToolAvailable?: (toolName: string) => boolean;
+    /** Passed to the server: false for a person outside the UK. */
+    ukRules?: boolean;
     /**
      * The user's AI data access. Default: every data set on and personal details hidden, so a
      * test that needs names turns them on itself.
@@ -67,6 +69,7 @@ export async function connectTestClient(
     ...(!options.noImports && { imports }),
     audit: (e) => void auditEvents.push(e),
     ...(options.isToolAvailable && { isToolAvailable: options.isToolAvailable }),
+    ...(options.ukRules !== undefined && { ukRules: options.ukRules }),
   });
   const client = new Client(
     { name: "flump-test-client", version: "0.0.0" },

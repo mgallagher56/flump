@@ -248,6 +248,21 @@ describe("FeatureStatesService", () => {
       }
     });
 
+    it("says whether the UK rules apply, and counts no country and an unknown one as the UK", async () => {
+      for (const [rows, applies] of [
+        [[{ country: "IE" }], false],
+        [[{ country: "GB" }], true],
+        [[], true],
+        [[{ country: "ZZ" }], true],
+      ] as const) {
+        const { service } = serviceWith(
+          async () => [],
+          async () => [...rows],
+        );
+        expect(await service.ukRulesFor(MEMBER)).toBe(applies);
+      }
+    });
+
     it("never reads the country for an area that is not UK-only", async () => {
       const { service, countryQuery } = serviceWith(async () => []);
       expect(await service.isEnabled("budget", MEMBER)).toBe(true);

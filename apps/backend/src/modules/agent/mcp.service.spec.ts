@@ -717,6 +717,20 @@ describe("McpService.getContextPack follows AI data access", () => {
     expect(agentData.getUserFinancialData).not.toHaveBeenCalled();
   });
 
+  it("carries no UK tax or ISA part outside the UK, with the profile shared or not", async () => {
+    const abroad = {
+      ...raw,
+      profileFacts: { ...profileFactsFromProfile(null), ukRules: false as const },
+    };
+    for (const sets of [AI_DATA_SETS, ["accounts", "budget"] as const]) {
+      const out = await contextPackService(abroad, sharing(sets)).service.getContextPack("u1");
+      expect(out.pack.isaAllowance.allowanceGbp).toBe(0);
+      expect(out.pack.baseline).not.toHaveProperty("annualGrossSalary");
+      expect(out.markdown).toContain("## 4. Budget");
+      expect(out.markdown).not.toMatch(/## 5|ISA allowance|Tax region/);
+    }
+  });
+
   it("leaves out the sets that are not shared, in the JSON and the Markdown", async () => {
     const { service } = make(sharing(["budget", "selfAssessment"]));
     const out = await service.getContextPack("u1");

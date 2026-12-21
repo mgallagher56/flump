@@ -105,6 +105,8 @@ export class McpService {
       // registered on their server (features/mcp-tool-areas.ts).
       toolFilterFor: async (verified) =>
         mcpToolFilter(await this.features.enabledFor(verified.userId)),
+      // Outside the UK the tools built on UK rules are left out, whatever the flags say.
+      ukRulesFor: (verified) => this.features.ukRulesFor(verified.userId),
       // AI data access (owner, 20 Dec 2026): the data sets the user shares and whether personal
       // details are shown, read from the database on every request (never cached), so a set
       // switched off is gone from the very next request.

@@ -18,6 +18,9 @@ export class FakeFeatureStates extends FeatureStatesService {
   override async enabledFor(userId: string): Promise<Array<FeatureKey>> {
     return FEATURE_KEYS.filter((key) => !this.off.has(key) && envAllows(key, process.env, userId));
   }
+  override async ukRulesFor(): Promise<boolean> {
+    return true;
+  }
 }
 
 /** Every area's flag on, as with no saved state. */

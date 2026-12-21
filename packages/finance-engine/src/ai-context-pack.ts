@@ -311,8 +311,33 @@ export function anonymiseContextPackInput(input: BuildContextPackInput): BuildCo
  * The saved baseline as the pack carries it: figures only, so no computed stage. Salary and
  * pension rates are absent when never saved, never a stand-in 0 (AI-1).
  */
-export type ContextPackBaseline = Omit<FinancialBaseline, "financialStage" | UnsavedBaselineField> &
-  Partial<Pick<FinancialBaseline, UnsavedBaselineField>>;
+export type ContextPackBaseline = Omit<
+  FinancialBaseline,
+  "financialStage" | UnsavedBaselineField | UkBaselineField
+> &
+  Partial<Pick<FinancialBaseline, UnsavedBaselineField | UkBaselineField>>;
+
+/** The baseline answers only Flump's UK rules read. */
+const UK_BASELINE_FIELDS = [
+  "taxYear",
+  "ukRegion",
+  "ukRegionAssumed",
+  "annualGrossSalary",
+  "pensionContributionPct",
+  "employerPensionMatchPct",
+  "isSalarySacrifice",
+  "studentLoanPlan",
+] as const satisfies ReadonlyArray<keyof FinancialBaseline>;
+type UkBaselineField = (typeof UK_BASELINE_FIELDS)[number];
+
+/** The baseline without the answers only the UK rules read: they stay saved, and are not sent. */
+function withoutUkFields(baseline: ContextPackBaseline): ContextPackBaseline {
+  const kept = { ...baseline };
+  for (const field of UK_BASELINE_FIELDS) {
+    delete kept[field];
+  }
+  return kept;
+}
 
 /** The salary tax calculation when no salary is saved: nothing worked out, only what is missing. */
 export interface UkTaxCalculationNotSet {
@@ -322,9 +347,10 @@ export interface UkTaxCalculationNotSet {
 /**
  * The salary tax calculation for a self-employed person: none. The salary field is pay from an
  * employer only (owner decision 15, option A); their income is in the Self Assessment records.
+ * `outsideUk`: the UK tax rules do not apply where the person lives, so nothing is worked out.
  */
 export interface UkTaxCalculationNotApplicable {
-  notApplicable: "selfEmployed";
+  notApplicable: "selfEmployed" | "outsideUk";
 }
 
 /** The salary tax calculation, with any assumption it makes in plain words. */
@@ -478,7 +504,8 @@ export interface FlumpAiContextPack {
     currentTaxYear: string;
     /**
      * `{ notSet: ["annualSalary"] }` when no salary is saved (AI-1), and
-     * `{ notApplicable: "selfEmployed" }` for a self-employed person (decision 15 option A), and
+     * `{ notApplicable: "selfEmployed" }` for a self-employed person (decision 15 option A),
+     * `{ notApplicable: "outsideUk" }` where the UK rules do not apply, and
      * `{ notAvailable, notice }` when the year's Scottish rates are not published. A student loan
      * plan with no published threshold is left out, with its notice in `assumptions`.
      */
@@ -493,7 +520,11 @@ export interface FlumpAiContextPack {
       | SelfAssessmentNotSet
       | PackFigureNotAvailable;
   };
-  /** The ISA allowance used and remaining, present whether or not a salary is saved. */
+  /**
+   * The ISA allowance used and remaining, present whether or not a salary is saved. Outside the UK
+   * the allowance is 0 with the rest null: nobody there has one. (Kept in the pack, because an app
+   * already installed refuses a pack without it.)
+   */
   isaAllowance: ContextPackIsaAllowance;
 }
 
@@ -543,6 +574,9 @@ export function buildFlumpAiContextPack(
     ...knownFigures
   } = baselineFigures;
   const methodKnown = !notSet.includes("isSalarySacrifice");
+  // Outside the UK every UK figure and the answers behind it are left out. Facts that were never
+  // sent count as the UK, as an unknown country does everywhere.
+  const ukRules = input.profileFacts?.ukRules !== false;
   const safeBaseline: ContextPackBaseline = {
     ...knownFigures,
     ...(salaryKnown ? { annualGrossSalary: annualSalary } : {}),
@@ -659,6 +693,7 @@ export function buildFlumpAiContextPack(
   const studentLoanBalance = picture.netWorth.studentLoans;
   let studentLoanEvaluation: StudentLoanEvaluationResult | PackFigureNotAvailable | undefined;
   if (
+    ukRules &&
     salaryKnown &&
     safeBaseline.studentLoanPlan &&
     safeBaseline.studentLoanPlan !== "NONE" &&
@@ -726,9 +761,9 @@ export function buildFlumpAiContextPack(
         isSalarySacrifice: facts.isSalarySacrifice,
       }
     : {
-        employmentType: safeBaseline.employmentStatus,
+        employmentType: baselineFigures.employmentStatus,
         annualSalary: salaryKnown ? annualSalary : null,
-        taxRegion: safeBaseline.ukRegionAssumed ? null : safeBaseline.ukRegion,
+        taxRegion: baselineFigures.ukRegionAssumed ? null : baselineFigures.ukRegion,
         accounts: input.accounts ?? [],
         isSalarySacrifice: methodKnown ? isSalarySacrifice : null,
       };
@@ -741,7 +776,7 @@ export function buildFlumpAiContextPack(
   const pensionAssumed = notSet.includes("pensionContributionPct");
   // Refused, never carried forward (owner decision): no Scottish rates for the year means no
   // salary tax figure; a plan with no published threshold is left out and the result says so.
-  const scottishRefusal = scottishRatesRefusal(currentRules, safeBaseline.ukRegion);
+  const scottishRefusal = scottishRatesRefusal(currentRules, baselineFigures.ukRegion);
   const salaryTaxAssumptions = [
     // Item 4: the assumption is stated, not left silent.
     ...(pensionAssumed
@@ -751,24 +786,33 @@ export function buildFlumpAiContextPack(
         : []),
     ...(loanRefusal ? [loanRefusal.notice] : []),
   ];
-  const ukTaxCalculation: PackUkTaxCalculation = isSelfEmployedType(taxFacts.employmentType)
-    ? { notApplicable: "selfEmployed" }
-    : payeSalary > 0
-      ? scottishRefusal
-        ? { notAvailable: "rates-not-published", notice: scottishRefusal.notice }
-        : withPictureIsa(
-            computeUkTax({
-              grossSalary: payeSalary,
-              pensionContributionPct,
-              isSalarySacrifice: methodKnown ? isSalarySacrifice : false,
-              studentLoanPlan: chargedPlan,
-              region: safeBaseline.ukRegion,
-              taxYear: currentTaxYear,
-            }),
-            isaAllowance,
-            salaryTaxAssumptions.length > 0 ? salaryTaxAssumptions : undefined,
-          )
-      : { notSet: ["annualSalary"] };
+  const salaryTax = (): PackUkTaxCalculation => {
+    if (!ukRules) {
+      return { notApplicable: "outsideUk" };
+    }
+    if (isSelfEmployedType(taxFacts.employmentType)) {
+      return { notApplicable: "selfEmployed" };
+    }
+    if (payeSalary <= 0) {
+      return { notSet: ["annualSalary"] };
+    }
+    if (scottishRefusal) {
+      return { notAvailable: "rates-not-published", notice: scottishRefusal.notice };
+    }
+    return withPictureIsa(
+      computeUkTax({
+        grossSalary: payeSalary,
+        pensionContributionPct,
+        isSalarySacrifice: methodKnown ? isSalarySacrifice : false,
+        studentLoanPlan: chargedPlan,
+        region: baselineFigures.ukRegion,
+        taxYear: currentTaxYear,
+      }),
+      isaAllowance,
+      salaryTaxAssumptions.length > 0 ? salaryTaxAssumptions : undefined,
+    );
+  };
+  const ukTaxCalculation = salaryTax();
 
   // The Self Assessment estimate follows the one rule every surface uses (estimateInputsFor).
   let selfAssessmentLedgerSummary:
@@ -776,7 +820,7 @@ export function buildFlumpAiContextPack(
     | SelfAssessmentNotSet
     | PackFigureNotAvailable
     | undefined;
-  if (taxRecords && taxRecords.length > 0) {
+  if (ukRules && taxRecords && taxRecords.length > 0) {
     const inputs = estimateInputsFor(taxFacts, taxRecords, currentTaxYear);
     selfAssessmentLedgerSummary =
       inputs.status === "known"
@@ -793,7 +837,7 @@ export function buildFlumpAiContextPack(
       isAnonymized,
       currency,
     },
-    baseline: safeBaseline,
+    baseline: ukRules ? safeBaseline : withoutUkFields(safeBaseline),
     observations,
     portfolio: {
       // From the picture, so the home estimate (D3) counts here exactly as on the web.
@@ -852,7 +896,7 @@ export function buildFlumpAiContextPack(
       ukTaxCalculation,
       selfAssessmentLedgerSummary,
     },
-    isaAllowance,
+    isaAllowance: ukRules ? isaAllowance : { allowanceGbp: 0, usedGbp: null, remainingGbp: null },
   };
   const neverSent = findNeverSentField(pack);
   if (neverSent !== null) {
@@ -1110,6 +1154,11 @@ ${part(
 `,
   "\n",
 )}`;
+  // An ISA allowance of 0 means the UK rules do not apply: there is no tax part, and no line saying one
+  // is not shared. (The salary tax marker is not read here: it goes when the profile is not shared.)
+  if (isa.allowanceGbp === 0) {
+    return title + summary + netWorth + debts + budget;
+  }
   const tax = `## 5. Tax, ${pack.taxSummary.currentTaxYear}
 ${part(
   "salaryTax",
