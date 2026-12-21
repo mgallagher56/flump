@@ -535,6 +535,21 @@ describe("supply chain (BE-01 L8, M17, E36 2(a))", () => {
     expect(renovateRaw).not.toContain('"3 days"');
   });
 
+  test("react-native-purchases stays on 11, the last major that installs with CocoaPods, and Renovate holds it there", () => {
+    // Version 12 left the iPhone app unable to build (docs/runbooks/revenuecat.md, 21 December 2026).
+    expect(readJson("apps/mobile/package.json")).toMatchObject({
+      dependencies: { "react-native-purchases": expect.stringMatching(/^11\.\d+\.\d+$/) },
+    });
+    expect(readJson("renovate.json")).toMatchObject({
+      packageRules: expect.arrayContaining([
+        expect.objectContaining({
+          matchPackageNames: ["react-native-purchases"],
+          allowedVersions: "<12",
+        }),
+      ]),
+    });
+  });
+
   test("no workspace package.json defines unapproved trustedDependencies (E36 2(a))", () => {
     const manifestPaths = [
       "package.json",

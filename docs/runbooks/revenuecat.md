@@ -35,6 +35,10 @@ Flump Plus is sold in the iPhone and Android apps through the App Store and Goog
 5. **App keys.** Copy the two public SDK keys (Project settings, API keys) into the EAS build environment: `EXPO_PUBLIC_REVENUECAT_IOS_KEY` (`appl_...`) and `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` (`goog_...`) (`docs/runbooks/staging.md` section 4.4). Never put a secret RevenueCat key (`sk_...`) in the app.
 6. **Check.** Send RevenueCat's test event from the webhook page: the backend answers 200 and records it. Then buy the monthly plan with a sandbox account in a development build signed in to a test account, and check that `GET /v1/me/entitlements` answers `plus: true` with source `app_store` (or `play`).
 
+## The app's RevenueCat version
+
+`react-native-purchases` stays on version 11. Version 12 dropped CocoaPods: on iPhone it installs through Swift Package Manager only, and RevenueCat's README says to use version 11 while any native module in the app still needs CocoaPods. The app's do, so with version 12 `pod install` fails (it asks for `PurchasesHybridCommon` 21, which is not published to CocoaPods) and the iPhone app does not build. `renovate.json` holds updates below 12 and `scripts/ci-config.test.ts` checks both. Lift them together when the iPhone app installs its native modules with Swift Package Manager.
+
 ## How the backend reads events
 
 `apps/backend/src/billing/revenuecat.ts` (`planRevenueCatEvent`) is the full list. In short:
