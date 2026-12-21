@@ -9,11 +9,16 @@ import type { LearnSlug } from "./learnGuides";
 const SLUGS: ReadonlyArray<LearnSlug> = [
   "money-habits",
   "reading-your-payslip",
+  "help-with-living-costs",
   "costs-that-build-up",
+  "spotting-scams",
   "understanding-debt",
+  "renting-a-home",
   "understanding-mortgages",
   "understanding-savings",
+  "understanding-investing",
   "understanding-pensions",
+  "working-for-yourself",
 ];
 
 /** True only for the slug of one of the money guides. */

@@ -24,6 +24,11 @@ export const LEARN_ICON = {
   house: "house",
   "piggy-bank": "piggy-bank",
   sprout: "sprout",
+  "hand-coins": "hand-coins",
+  "shield-check": "shield-check",
+  "building-2": "building-2",
+  "chart-line": "chart-line",
+  briefcase: "briefcase",
 } as const satisfies Record<LearnIconName, IconName>;
 
 /** One guide in the app, also opened by `flump://learn/<slug>`, as web's `/learn/<slug>`. */

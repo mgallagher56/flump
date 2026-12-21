@@ -8,18 +8,24 @@
  * or provider named as a suggestion (R3) and the same words for every reader (R4). No judgement of
  * anyone's situation (COPY-GUIDE 2.3): renting, owning, debt and savings are all described as
  * ordinary. A figure that changes with the rules carries the month it was checked (`checked`).
- * The legal and tax wording was signed off by an independent decider (fable-decider, 19 Dec 2026).
+ * The legal and tax wording was signed off by an independent decider (fable-decider, 19 Dec 2026;
+ * the five guides added on 21 Dec 2026 were signed the same way that day).
  */
 import type { ToolSlug } from "../tools/toolCatalog";
 
 export const LEARN_SLUGS = [
   "money-habits",
   "reading-your-payslip",
+  "help-with-living-costs",
   "costs-that-build-up",
+  "spotting-scams",
   "understanding-debt",
+  "renting-a-home",
   "understanding-mortgages",
   "understanding-savings",
+  "understanding-investing",
   "understanding-pensions",
+  "working-for-yourself",
 ] as const;
 
 export type LearnSlug = (typeof LEARN_SLUGS)[number];
@@ -35,7 +41,12 @@ export type LearnIconName =
   | "credit-card"
   | "house"
   | "piggy-bank"
-  | "sprout";
+  | "sprout"
+  | "hand-coins"
+  | "shield-check"
+  | "building-2"
+  | "chart-line"
+  | "briefcase";
 
 export interface LearnSection {
   /** The section's anchor on the page. */
@@ -75,7 +86,7 @@ export const LEARN_INDEX_TITLE = "Money guides";
 
 /** The line under that h1, and the index meta description. */
 export const LEARN_INDEX_DESCRIPTION =
-  "How everyday money, debt, mortgages, savings and pensions work in the UK, in plain words.";
+  "How everyday money, renting, debt, mortgages, savings, investing, pensions and self-employment work in the UK, in plain words.";
 
 /** Under every guide and the index: what these pages are and are not (advice boundary R6). */
 export const LEARN_NOTICE =
@@ -585,6 +596,419 @@ const ENTRIES: Readonly<Record<LearnSlug, Omit<LearnGuideEntry, "slug">>> = {
       },
     ],
   },
+  "help-with-living-costs": {
+    title: "Help with living costs",
+    description:
+      "The main kinds of benefits, discounts and tax allowances in the UK, and where to check what applies to you.",
+    domain: "pay",
+    icon: "hand-coins",
+    checked: "December 2026",
+    sections: [
+      {
+        id: "kinds-of-help",
+        heading: "Kinds of help",
+        body: [
+          "Help with living costs comes from benefits, discounts on bills and tax allowances. Much of it is for people in work as well as out of work.",
+          "Some help is paid automatically. Most of it is only paid once someone claims it.",
+        ],
+      },
+      {
+        id: "benefits",
+        heading: "Benefits",
+        body: ["These are some of the main benefits in the UK:"],
+        points: [
+          "Universal Credit: a regular payment for people of working age on a low income or out of work. It can include help with rent and childcare.",
+          "Child Benefit: paid for each child under 16, or under 20 in approved education or training.",
+          "Pension Credit: extra money for people over State Pension age on a low income.",
+          "Personal Independence Payment: help with the extra costs of a long-term health condition or disability. It does not depend on income. In Scotland, Adult Disability Payment replaces it.",
+          "Carer's Allowance: for people who care for someone for at least 35 hours a week. In Scotland, Carer Support Payment replaces it.",
+        ],
+      },
+      {
+        id: "council-tax",
+        heading: "Council Tax discounts",
+        body: [
+          "When only one adult lives in a home, the Council Tax bill is usually 25% lower.",
+          "Councils also give Council Tax Reduction to people on a low income. In England, each council sets its own scheme.",
+          "Northern Ireland has domestic rates instead of Council Tax, with its own help for people on a low income.",
+        ],
+      },
+      {
+        id: "bills",
+        heading: "Help with bills",
+        body: [
+          "Many broadband and mobile companies offer cheaper social tariffs to people on Universal Credit and some other benefits.",
+          "Water companies in England and Wales run schemes for households on a low income.",
+          "In Great Britain, the Warm Home Discount takes money off the electricity bill in winter for some households on a low income.",
+        ],
+      },
+      {
+        id: "health-costs",
+        heading: "Health costs",
+        body: [
+          "Prescriptions are free in Scotland, Wales and Northern Ireland. In England they are free for some people, such as those under 16 or aged 60 and over.",
+          "People on a low income can also get help with dental treatment, glasses and travel to hospital.",
+        ],
+      },
+      {
+        id: "tax-allowances",
+        heading: "Tax allowances",
+        body: [
+          "Marriage Allowance lets one partner pass £1,260 of their Personal Allowance to their husband, wife or civil partner. It usually applies when one has income below the Personal Allowance and the other pays basic rate tax. In Scotland, the starter, basic and intermediate rates count.",
+          "Employees can claim tax relief on some work costs that the employer does not pay back, such as professional fees or washing a uniform.",
+        ],
+      },
+      {
+        id: "checking",
+        heading: "Checking what applies to you",
+        body: [
+          "GOV.UK lists free, independent benefits calculators. They ask about income, savings, housing and family, then estimate which benefits could apply.",
+          "Flump does not estimate benefits. Whether a benefit is paid, and how much, is decided when it is claimed.",
+        ],
+      },
+    ],
+    tools: [],
+    links: [
+      {
+        label: "Find a benefits calculator on GOV.UK",
+        href: "https://www.gov.uk/benefits-calculators",
+      },
+      {
+        label: "Read about Marriage Allowance on GOV.UK",
+        href: "https://www.gov.uk/marriage-allowance",
+      },
+      {
+        label: "Read about Council Tax Reduction on GOV.UK",
+        href: "https://www.gov.uk/apply-council-tax-reduction",
+      },
+    ],
+  },
+  "spotting-scams": {
+    title: "Spotting scams and fraud",
+    description:
+      "Common kinds of scam in the UK, the signs they share, how to check a contact is real and what happens after a scam.",
+    domain: "budget",
+    icon: "shield-check",
+    checked: "December 2026",
+    sections: [
+      {
+        id: "signs",
+        heading: "Signs a contact may be a scam",
+        body: ["Scams often share the same signs:"],
+        points: [
+          "Pressure to act fast, such as a deadline, a threat or an offer that ends today.",
+          "A request to move money, share a security code or install an app that lets someone control your device.",
+          "A message that claims to be from a bank, HMRC, the police or a delivery company, from a number or address you do not know.",
+          "Returns that sound much higher than a savings account, with little or no risk.",
+          "A request to keep the payment secret from your bank or family.",
+        ],
+      },
+      {
+        id: "kinds-of-scam",
+        heading: "Common kinds of scam",
+        body: ["These are some of the scams reported most often in the UK:"],
+        points: [
+          "Impersonation: someone poses as your bank, the police or HMRC and asks you to move money to a safe account.",
+          "Purchase scams: goods, tickets or a deposit on a rental paid for by bank transfer, then nothing arrives.",
+          "Investment scams: offers of high returns, often in crypto or through adverts on social media.",
+          "Romance scams: someone builds a relationship online, then asks for money.",
+          "Upfront fee scams: a fee asked for before a job, a loan or a prize is given.",
+        ],
+      },
+      {
+        id: "checking",
+        heading: "Checking a contact is real",
+        body: [
+          "Banks, the police and HMRC do not ask anyone to move money to a safe account.",
+          "Calling 159 connects to many UK banks on a number known to be real. Phoning the number on the back of your card does the same.",
+          "Most firms that offer investments in the UK need to be authorised. The Financial Conduct Authority's online register shows whether a firm is.",
+        ],
+      },
+      {
+        id: "reporting-messages",
+        heading: "Reporting scam messages",
+        body: [
+          "Scam texts can be forwarded free to 7726. Scam emails can be forwarded to report@phishing.gov.uk.",
+          "Reports help phone networks and email services block the senders.",
+        ],
+      },
+      {
+        id: "after-a-scam",
+        heading: "If money has gone to a scam",
+        body: [
+          "Contacting your bank as soon as possible gives it the most time to try to stop or recover the payment.",
+          "Since October 2024, banks usually refund losses of up to £85,000 from bank transfer scams between UK accounts. Claims go through your own bank within 13 months of the last payment.",
+          "A bank can take off up to £100, and can refuse a claim in some cases, such as gross negligence.",
+          "Card payments have their own protections through the card provider, such as chargeback. Credit card purchases over £100 and up to £30,000 also have Section 75 protection.",
+          "Fraud can be reported to Report Fraud in England, Wales and Northern Ireland, or to Police Scotland on 101.",
+          "A complaint about how a bank handled a scam can go to the Financial Ombudsman Service.",
+        ],
+      },
+    ],
+    tools: [],
+    links: [
+      {
+        label: "Report a scam email, text or website on GOV.UK",
+        href: "https://www.gov.uk/report-suspicious-emails-websites-phishing",
+      },
+    ],
+  },
+  "renting-a-home": {
+    title: "Renting a home",
+    description:
+      "Deposits, rent increases, running costs and how private tenancies work in England, with notes on the other nations.",
+    domain: "mortgage",
+    icon: "building-2",
+    checked: "December 2026",
+    sections: [
+      {
+        id: "moving-in",
+        heading: "Costs before moving in",
+        body: [
+          "In England, most letting fees are banned. A landlord or agent can ask for a holding deposit, a tenancy deposit and rent in advance.",
+          "A holding deposit is capped at one week's rent. A tenancy deposit is capped at five weeks' rent when the yearly rent is under £50,000.",
+          "Since 1 May 2026, rent in advance is limited to one month in England, and offers above the advertised rent cannot be accepted.",
+        ],
+      },
+      {
+        id: "deposit-protection",
+        heading: "Deposit protection",
+        body: [
+          "In England and Wales, the landlord puts a tenancy deposit in a government-approved scheme within 30 days. Scotland and Northern Ireland have their own schemes and time limits.",
+          "At the end of a tenancy, the schemes offer free dispute resolution when tenant and landlord disagree about deductions.",
+        ],
+      },
+      {
+        id: "how-tenancies-work",
+        heading: "How tenancies work in England",
+        body: [
+          "Since 1 May 2026, most private tenancies in England roll on from month to month, with no fixed end date.",
+          "A tenant can end the tenancy with two months' notice. A landlord needs a legal reason, such as selling the home or rent arrears.",
+          "Section 21, which let a landlord end a tenancy without giving a reason, ended in England on 1 May 2026.",
+          "Scotland, Wales and Northern Ireland have their own tenancy rules.",
+        ],
+      },
+      {
+        id: "rent-increases",
+        heading: "Rent increases",
+        body: [
+          "In England, rent on most private tenancies can go up once a year, with at least two months' written notice.",
+          "A tenant who thinks a new rent is above the local market rate can ask a tribunal to decide before the increase starts.",
+        ],
+      },
+      {
+        id: "running-costs",
+        heading: "Running costs",
+        body: ["Besides rent, tenants usually pay:"],
+        points: [
+          "Council Tax, unless the tenancy agreement includes it.",
+          "Energy, water and broadband, unless the agreement includes them.",
+          "A TV Licence, where one is needed.",
+          "Contents insurance, if wanted. The landlord usually insures the building.",
+        ],
+      },
+      {
+        id: "repairs",
+        heading: "Repairs and safety",
+        body: [
+          "Most repairs to the building, heating, hot water, gas and wiring fall to the landlord.",
+          "Gas appliances are checked by a registered engineer every year, and the tenant gets a copy of the safety record.",
+        ],
+      },
+      {
+        id: "help-with-rent",
+        heading: "Help with rent",
+        body: [
+          "Universal Credit can include help with rent. Some people over State Pension age get Housing Benefit instead.",
+          "Councils, or the Housing Executive in Northern Ireland, can help when someone is at risk of losing their home. Contacting the council early usually opens up more options.",
+        ],
+      },
+    ],
+    tools: [],
+    links: [
+      {
+        label: "Read about private renting on GOV.UK",
+        href: "https://www.gov.uk/private-renting",
+      },
+      {
+        label: "Read about tenancy deposit protection on GOV.UK",
+        href: "https://www.gov.uk/tenancy-deposit-protection",
+      },
+    ],
+  },
+  "understanding-investing": {
+    title: "Understanding investing",
+    description:
+      "Shares, bonds and funds, risk and time, charges, stocks and shares ISAs, and how investments are taxed and protected.",
+    domain: "savings",
+    icon: "chart-line",
+    checked: "December 2026",
+    sections: [
+      {
+        id: "what-investing-is",
+        heading: "What investing means",
+        body: [
+          "Investing means buying something, such as shares in companies, that can grow in value or pay an income.",
+          "A savings balance does not fall. An investment's value can go down as well as up, so less can come back than was paid in.",
+        ],
+      },
+      {
+        id: "kinds-of-investment",
+        heading: "Shares, bonds and funds",
+        body: ["Most investments are one of these kinds:"],
+        points: [
+          "Shares: a small part of one company. Their price moves with the company's results and the wider market.",
+          "Bonds: loans to a government or a company that pay interest and repay the amount on a set date. UK government bonds are called gilts.",
+          "Funds: one investment that holds many shares, bonds or both. Some are run by a manager who picks them.",
+          "Index funds, also called trackers: funds that follow a market index, such as the FTSE 100, instead of picking companies.",
+        ],
+      },
+      {
+        id: "risk-and-time",
+        heading: "Risk and time",
+        body: [
+          "The prices of shares and funds go up and down, sometimes by a lot in a short time. Past performance does not show what will happen next.",
+          "Investing is usually described over five years or more. Over a short time, there is less time for a fall to recover, and recovery is not certain.",
+          "Spreading money across many companies and kinds of investment is called diversification. One fall then has a smaller effect on the whole.",
+        ],
+      },
+      {
+        id: "charges",
+        heading: "Charges",
+        body: [
+          "Investing usually has charges: a yearly platform or account fee, a fund's ongoing charge and sometimes a fee for each trade.",
+          "Charges are taken whether the value goes up or down, so they add up over the years. Example: a 1% yearly charge on £10,000 is £100.",
+        ],
+      },
+      {
+        id: "stocks-and-shares-isas",
+        heading: "Stocks and shares ISAs",
+        body: [
+          "A stocks and shares ISA holds investments with no UK tax on their growth or income.",
+          "It shares the yearly ISA allowance with any other ISAs. In the 2026 to 2027 tax year, the allowance is £20,000.",
+        ],
+      },
+      {
+        id: "tax",
+        heading: "Tax on investments outside an ISA",
+        body: [
+          "Outside an ISA or a pension, a profit from selling investments can be taxed as a capital gain. In 2026 to 2027, the first £3,000 of gains is tax-free.",
+          "Dividends, the income paid by shares, have a £500 tax-free allowance each year. Above it, the rate depends on your Income Tax band.",
+        ],
+      },
+      {
+        id: "protection",
+        heading: "How investments are protected",
+        body: [
+          "If an authorised UK investment firm fails and cannot return investments, the Financial Services Compensation Scheme (FSCS) can pay up to £85,000 per person. The limit is per firm.",
+          "The FSCS does not cover a fall in an investment's value.",
+          "Most firms that offer investments in the UK need to be authorised by the Financial Conduct Authority. Its online register shows whether a firm is.",
+          "Cryptocurrencies are not covered by the FSCS.",
+        ],
+      },
+    ],
+    tools: [
+      "mortgage-overpayment-vs-isa-calculator",
+      "uk-student-loan-overpay-or-invest-calculator",
+    ],
+    links: [
+      {
+        label: "Read about ISAs on GOV.UK",
+        href: "https://www.gov.uk/individual-savings-accounts",
+      },
+      {
+        label: "Read about Capital Gains Tax on GOV.UK",
+        href: "https://www.gov.uk/capital-gains-tax",
+      },
+    ],
+  },
+  "working-for-yourself": {
+    title: "Working for yourself",
+    description:
+      "Registering as self-employed, Self Assessment dates, allowable expenses, National Insurance, payments on account and records.",
+    domain: "pay",
+    icon: "briefcase",
+    checked: "December 2026",
+    sections: [
+      {
+        id: "registering",
+        heading: "Registering with HMRC",
+        body: [
+          "People who work for themselves as sole traders register for Self Assessment with HMRC.",
+          "Registration is due by 5 October after the end of the tax year in which the work started.",
+          "The trading allowance covers up to £1,000 a year of income from self-employment. Below that, there is usually nothing to report.",
+        ],
+      },
+      {
+        id: "self-assessment-dates",
+        heading: "Self Assessment dates",
+        body: [
+          "The tax year runs from 6 April to 5 April. An online tax return for it is due by 31 January the following year.",
+          "A paper return is due by 31 October. Any tax owed is due by 31 January.",
+          "Late returns and late payments bring penalties and interest.",
+        ],
+      },
+      {
+        id: "expenses",
+        heading: "Allowable expenses",
+        body: [
+          "Tax is worked out on profit: income from the work minus allowable expenses.",
+          "Allowable expenses are costs of running the business, such as stock, tools, work travel and software. For things used privately too, such as a phone, the business share counts.",
+          "Simplified expenses let some costs, such as working from home or using your own car, be worked out at flat rates.",
+        ],
+      },
+      {
+        id: "tax-and-national-insurance",
+        heading: "Income Tax and National Insurance",
+        body: [
+          "Profit is added to any other income, and Income Tax is worked out on the total in the usual bands.",
+          "In 2026 to 2027, Class 4 National Insurance is 6% on profits between £12,570 and £50,270, and 2% above that.",
+          "Class 2 National Insurance is no longer compulsory. Profits of £7,105 or more still count towards the State Pension, and below that it can be paid voluntarily.",
+        ],
+      },
+      {
+        id: "payments-on-account",
+        heading: "Payments on account",
+        body: [
+          "When a Self Assessment bill is over £1,000, HMRC usually asks for payments on account towards the next year's bill.",
+          "Each one is half of the previous year's bill, due on 31 January and 31 July. Anything still owed is due the next 31 January.",
+          "So in the first year, the January bill can include the year's tax and the first payment on account together.",
+          "Some people set aside part of each payment they receive towards the tax bill.",
+        ],
+      },
+      {
+        id: "records",
+        heading: "Keeping records",
+        body: [
+          "Records of income and expenses, such as invoices, receipts and bank statements, are kept for at least 5 years after the 31 January deadline.",
+          "From April 2026, sole traders and landlords with qualifying income over £50,000 keep digital records and send quarterly updates using software. This is Making Tax Digital for Income Tax.",
+          "GOV.UK says whether and when this applies to people with lower incomes.",
+        ],
+      },
+      {
+        id: "vat",
+        heading: "VAT",
+        body: [
+          "A business registers for VAT when its VAT-taxable turnover goes over £90,000 in any 12 months in a row. Below that, registering is a choice.",
+        ],
+      },
+    ],
+    tools: [],
+    links: [
+      {
+        label: "Register for Self Assessment on GOV.UK",
+        href: "https://www.gov.uk/register-for-self-assessment",
+      },
+      {
+        label: "Read about expenses if you're self-employed on GOV.UK",
+        href: "https://www.gov.uk/expenses-if-youre-self-employed",
+      },
+      {
+        label: "Check when Making Tax Digital applies on GOV.UK",
+        href: "https://www.gov.uk/guidance/find-out-if-and-when-you-need-to-use-making-tax-digital-for-income-tax",
+      },
+    ],
+  },
 };
 
 /** Every guide in display order: the one source for the index, the guide pages and the sitemap. */
@@ -596,4 +1020,7 @@ export const LEARN_GUIDES: ReadonlyArray<LearnGuideEntry> = LEARN_SLUGS.map((slu
 export const isLearnSlug = (slug: string | undefined): slug is LearnSlug =>
   !!slug && (LEARN_SLUGS as ReadonlyArray<string>).includes(slug);
 
-export const getLearnGuide = (slug: LearnSlug): LearnGuideEntry => ({ slug, ...ENTRIES[slug] });
+export const getLearnGuide = (slug: LearnSlug): LearnGuideEntry => ({
+  slug,
+  ...ENTRIES[slug],
+});
