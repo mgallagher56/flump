@@ -271,6 +271,8 @@ const noRouterPage = () => {
   expect(screen.queryByText(/Sitemap/)).toBeNull();
 };
 
+const backButton = () => screen.queryByRole("button", { name: "Back" });
+
 const ownPage = () =>
   expect(screen.getByText("The link may be old or mistyped.")).toBeOnTheScreen();
 
@@ -1924,6 +1926,21 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     await userEvent.setup().press(tab("More"));
     expect(router.getPathname()).toBe("/more");
     expect(await screen.findByTestId("more-groups")).toBeOnTheScreen();
+  });
+
+  it("a sidebar row's own page has no Back beside the sidebar; a page under it, or a narrow window, does", async () => {
+    const { router } = await openApp("/settings");
+    expect(await screen.findByTestId("settings-list-detail")).toBeOnTheScreen();
+    expect(backButton()).toBeNull();
+    // Without the sidebar the page was opened from More, so Back returns there.
+    await act(async () => windowOf(390, 844));
+    expect(router.getPathname()).toBe("/settings");
+    expect(backButton()).toBeOnTheScreen();
+    await screen.unmount();
+    windowOf(1180, 820);
+    await openApp("/settings/security");
+    expect(await screen.findByTestId("settings-security")).toBeOnTheScreen();
+    expect(backButton()).toBeOnTheScreen();
   });
 
   describe("Settings as list and detail (tablet plan, piece 3)", () => {
