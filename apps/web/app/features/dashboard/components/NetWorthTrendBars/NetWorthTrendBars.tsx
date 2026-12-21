@@ -275,18 +275,22 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
           const y = fitted ? round2(BASE - h) : round2(TOP + (bar.top / 100) * PLOT_HEIGHT);
           const x = round2(cx - BAR_WIDTH / 2);
           const isActive = bar.month === active;
+          // One bar carries the highlight: the selected month while one is selected, else the
+          // latest. Selecting an earlier month moves the highlight off the latest bar, so the two
+          // states never look the same (Marc, 20 Dec 2026, H9).
+          const highlighted = active === null ? bar.latest : isActive;
           return (
             <g key={bar.month}>
               {h === 0 ? null : (
                 <rect
-                  className={bar.latest ? slots.latest : slots.earlier}
+                  className={highlighted ? slots.latest : slots.earlier}
                   data-active={isActive ? "true" : "false"}
                   data-latest={bar.latest ? "true" : "false"}
                   data-month={bar.month}
                   data-today={bar.isToday ? "true" : "false"}
                   fill="currentColor"
                   height={h}
-                  opacity={bar.latest || isActive ? 1 : MARK_OPACITY}
+                  opacity={highlighted ? 1 : MARK_OPACITY}
                   rx={BAR_RADIUS}
                   width={BAR_WIDTH}
                   x={x}

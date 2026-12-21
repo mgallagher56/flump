@@ -4,19 +4,16 @@ import { sva } from "@repo/ui/styled-system/css";
  * The Home hero's trend bars, drawn on `surface.hero` only (A3, G7, R9). Colour comes from the
  * hero's own ink through `currentColor`, so each pair reaches 3:1 (non-text marks, WCAG 1.4.11):
  * - earlier months, zero line and gap dots: `text.onHero` at 60% opacity;
- * - the latest month: solid rounded bar in `text.heroFigure` at full opacity;
- * - the selected month (pointed, tapped or focused): its bar at full opacity and a dot above it in
- *   `text.heroFigure`, so it differs from the latest month at rest in both themes (H9).
+ * - the highlighted month: solid rounded bar in `text.heroFigure` at full opacity. At rest that is
+ *   the latest month; while a month is selected (pointed, tapped or focused) the highlight moves to
+ *   it, the latest drops to the earlier months' look, and a dot sits above the selected bar (H9).
  * Forced colours keep the fills in `CanvasText`.
  *
  * The readout (C8) names the pointed, tapped or focused month in `text.onHero`, the hero's own
- * text ink (AA in both themes). It is placed absolutely so it never moves the card: above the
- * plot when the hero is wide enough to sit the bars beside the figure (empty card space there),
- * under the plot in the card's end padding when the bars sit under the figure.
+ * text ink (AA in both themes). It is placed absolutely so it never moves the card, under the plot
+ * in the card's end padding at every width (above it, it met the corner buttons).
  */
 
-/** Same breakpoint as `HeroFigure`'s WIDE_CARD: the aside sits beside the figure. */
-const BESIDE_FIGURE = "@container hero-figure (min-width: 30rem)";
 export const trendBars = sva({
   slots: ["root", "plot", "earlier", "latest", "selected", "zero", "ring", "hit", "readout"],
   base: {
@@ -67,8 +64,8 @@ export const trendBars = sva({
       whiteSpace: "nowrap",
       color: "text.onHero",
       _highContrast: { color: "CanvasText" },
-      // Padding, not margin, so the pointer crosses no gap between the plot and the readout.
-      [BESIDE_FIGURE]: { top: "auto", bottom: "100%", pb: "1", textStyle: "label.md" },
+      // Under the plot at every width: above it, it ran into the info and pencil buttons now in
+      // the card's top right corner (H7).
     },
   },
 });
