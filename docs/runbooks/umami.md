@@ -43,17 +43,21 @@ The code is off unless both of an app's variables are valid (`packages/ui/src/an
 
 The phone app has no tracker script. `apps/mobile/src/data/visitCounting.ts` posts Umami's own payload to `{EXPO_PUBLIC_UMAMI_URL}/api/send`: one view per screen (the route's name from Expo Router, such as `/budget` or `/accounts/:id`, never its params), and the same fixed named events as the web app where the phone has the feature (`@repo/ui/analytics/app-events`). Each payload has the website id, the host name `phone-app.flump.io`, a blank title, no referrer, the phone's language and a device type (`mobile`, or `tablet` for an iPad or a large Android screen). No screen size, no install or app-made id, no cookie, and Umami's `x-umami-cache` token is never read or sent back. A send is given up after 5 seconds and never retried.
 
+Signed out, nothing is sent (the Fable decider's condition, round 18 of `docs/legal/legal-pages-review.md`): no screen view and no event until someone is signed in (`useCountScreenViews` reads the session), and never from the signed-out routes (`(signed-out)/tools`, `auth/callback`) or the development screens (`(dev)`, the gallery). The "Count my visits" switch on Settings, Data shows only in a build that counts.
+
 User agent: Umami drops a request whose user agent its bot check (`isbot`) matches. React Native's own on Android (`okhttp/4.x`) matches, so every Android view would be lost; the iOS one (`Flump/1 CFNetwork/... Darwin/...`) passes but names no system Umami can read. The app sends a fixed one instead, in the header and in the payload's `userAgent` (which Umami prefers): `Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) FlumpApp`, `Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) FlumpApp` or `Mozilla/5.0 (Linux; Android 15) FlumpApp`, with only the system's major version, the same for every phone on it. Checked on 21 December 2026 against `isbot` 5.2.6, `detect-browser` 5 and `ua-parser-js` 2 (Umami's versions): none is a bot, and each reads as iOS or Android.
+
+Visitor counts run low: Umami's visitor code is made from the internet address and the user agent, so phones on the same system version behind one address (a home or office network, a mobile carrier's shared address) count as one visitor. Views and events are still counted one by one.
 
 Set up:
 
 1. **Owner**: add the "Flump phone app" website (step 7 above). Until its id is in the build, counting in the app is off.
-2. **Owner**: before setting the variables, the privacy notice and cookies statement must name the phone app (draft in `docs/legal/legal-pages-review.md`, round 18, waiting for Fable sign-off).
+2. **Owner**: do not set the variables until the privacy notice 0.11 and cookies statement 0.5 wording that names the phone app (approved with changes, round 18 of `docs/legal/legal-pages-review.md`) is live in production, and until a build with this code (nothing sent while signed out) ships.
 3. **Owner**: set `EXPO_PUBLIC_UMAMI_URL` (the same https origin as `UMAMI_URL`) and `EXPO_PUBLIC_UMAMI_APP_ID` (the new website's id) in the EAS environment of the release profile. Both are public: Expo puts every `EXPO_PUBLIC_*` value in the bundle. A missing or invalid value turns counting off; it never stops the build or sign-in. A new build is needed for a change to reach phones.
 
-Check it works: in a build with both set, open a few screens and see the views in the "Flump phone app" website within a minute, with Android and iOS listed under operating systems. Switch off "Count my visits" on Settings, Data, and no further request goes to `/api/send` (a proxy such as Charles or mitmproxy shows none).
+Check it works: in a build with both set, check that the sign-in screen and the tools before sign-in send nothing, then sign in, open a few screens and see the views in the "Flump phone app" website within a minute, with Android and iOS listed under operating systems. Switch off "Count my visits" on Settings, Data, and no further request goes to `/api/send` (a proxy such as Charles or mitmproxy shows none).
 
-The person's choice is `flump.visit-counting-off` in the phone's secure store, kept through sign-out and cleared by the iOS reinstall wipe (an Android uninstall clears it too).
+The person's choice is `flump.visit-counting-off` in the phone's secure store, kept through sign-out. It is left out of the iOS reinstall wipe, so on iOS it also outlasts a reinstall; an Android uninstall clears it (the privacy notice asks people to switch it off again after a reinstall).
 
 ## Switch off
 

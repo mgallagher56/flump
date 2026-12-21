@@ -1,6 +1,6 @@
 # Legal pages: review record
 
-Status: version 0.1 of the terms and accessibility pages (25 November 2026), version 0.4 of the cookies page (9 December 2026, round 12; 0.5 awaits a decider, round 17), and the privacy notice at the version its latest round names.
+Status: version 0.1 of the terms and accessibility pages (25 November 2026), version 0.5 of the cookies page (21 December 2026, approved with changes in round 17 and, for the phone app, round 18), and the privacy notice at the version its latest round names.
 
 - **Written by:** Claude Fable (an AI model), from the code, the hosting settings and primary legal sources read that day.
 - **Approved by:** a separate Claude Fable reviewer that wrote none of the pages (owner decision, 25 November 2026: "use fable to write and approve the legal pages").
@@ -10,12 +10,12 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 
 ## The pages
 
-| Page                        | Route            | Source                                                             | Verdict                                                                                                 |
-| --------------------------- | ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 awaits a decider (round 17) |
-| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14)                                        |
-| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look; 0.5 awaits a decider (round 17)                                             |
-| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                                                             |
+| Page                        | Route            | Source                                                             | Verdict                                                                                                           |
+| --------------------------- | ---------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18) |
+| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14)                                                  |
+| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look; 0.5 approved with changes (rounds 17, 18)                                             |
+| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                                                                       |
 
 Names, paths and version lines live in `packages/business-details/src/index.ts` (`LEGAL_PAGES`). Change a page's wording and its version together, and add a row to "Review rounds".
 
@@ -147,24 +147,20 @@ Drafted by an agent on 21 December 2026 from the code on branch `claude/project-
 
 Fable decider sign-off: `fable-decider`, 21 December 2026: cookies 0.5 and privacy notice 0.11 approved with changes (referrer stripped to the site, "does not link", "no one else", round-17 corrections, DPIA screening line); counting stays off until the hook order is proven fail-closed (done: auto-track off, views sent from Flump's own code); retention job within 30 days of switch-on. Not legal advice.
 
-### Round 18 (draft, not live): counting visits in the phone app
+### Round 18: counting visits in the phone app (cookies 0.5 and privacy notice 0.11, edited in place)
 
-Status: waiting for Fable sign-off. Nothing below is on the site. The phone app's counting is built but off until `EXPO_PUBLIC_UMAMI_URL` and `EXPO_PUBLIC_UMAMI_APP_ID` are set, and the owner must not set them before this wording is live (`docs/runbooks/umami.md`, "The phone app").
+The phone app's counting is built but off until `EXPO_PUBLIC_UMAMI_URL` and `EXPO_PUBLIC_UMAMI_APP_ID` are set, and the owner must not set them until this wording is live in production and a build with the signed-out rule ships (`docs/runbooks/umami.md`, "The phone app").
 
-Why: privacy notice 0.11 and cookies 0.5 say Flump counts visits to "our website and the Flump app", and both pages call the phone app "our phone app" elsewhere (privacy 0.6, 0.9). Read that way, "the Flump app" is the web app, and the phone app is not covered.
+Why: privacy notice 0.11 and cookies 0.5 said Flump counts visits to "our website and the Flump app", and both pages call the phone app "our phone app" elsewhere (privacy 0.6, 0.9). Read that way, "the Flump app" is the web app, and the phone app was not covered.
 
-What the phone app sends, on the same basis as round 17 (legitimate interests; PECR Schedule A1 paragraph 5, first party, clear information, a simple free objection): per screen the route's name (such as `/budget` or `/accounts/:id`, never an id or a param), a blank title, no referrer, the phone's language, "mobile" or "tablet", and a fixed user agent naming only iOS or Android and the major system version. Fewer fields than the website: no screen size and no referring site. Same fixed named events as the web app. No install id, no device id, no cookie. On by default, as on the web; "Count my visits" on Settings, Data stops it at once, and the choice is kept on the phone.
+What the phone app sends, on the same basis as round 17 (legitimate interests; PECR Schedule A1 paragraph 5, first party, clear information, a simple free objection): per screen the route's name (such as `/budget` or `/accounts/:id`, never an id or a param), a blank title, no referrer, the phone's language, "mobile" or "tablet", and a fixed user agent naming only iOS or Android and the major system version. Umami works out the country, region and city from the internet address, which it does not keep. Fewer fields than the website: no screen size and no referring site. Same fixed named events as the web app. No install id, no device id, no cookie. On by default, as on the web; "Count my visits" on Settings, Data stops it at once, and the choice is kept on the phone. Nothing is sent while signed out, and nothing from the developer gallery.
 
-Proposed minimal changes (no new promise; the data, purpose, basis, processor and 25 months are unchanged):
+Neither cookies 0.5 nor privacy notice 0.11 had been released, so both are edited in place: no 0.12 or 0.6. The dates stay: 21 December 2026, with privacy 0.11 applying from 5 January 2027. The changes, verbatim from the decider:
 
-- Privacy notice, "Counting visits", first sentence: "We count visits to our website, to the Flump app and to our phone app, to know which pages and parts of Flump are used, so that we can improve them."
-- Privacy notice, "Counting visits", the objection paragraph, add one sentence after the app's: "In our phone app, switch off &quot;Count my visits&quot; in Settings, under &quot;Data&quot;."
-- Cookies statement, short version and "Counting visits" first sentence: "this site, the Flump app and our phone app" in place of "this site and the Flump app"; in the list of ways to stop it, add "in our phone app, switch off &quot;Count my visits&quot; in Settings, under &quot;Data&quot;".
-- A version line on each page (privacy 0.12, cookies 0.6), and `LEGAL_PAGE_HISTORY` and `legalChangeSummaries.ts` as usual.
+- Privacy notice, "Counting visits": the first sentence names "our website, to the Flump app and to our phone app"; a new paragraph after the list says what the phone app sends and that it "counts nothing until you sign in"; the objection paragraph names the Flump app, says the browser setting covers the website and the Flump app, and adds the phone app's switch, that the choice is kept on the phone and must be made again after a reinstall; the 0.11 version line and `legalChangeSummaries.ts` name "our website, the Flump app and our phone app".
+- Cookies statement: the short version bullet and the "Counting visits" first sentence name the phone app; a new paragraph after "codes in page addresses are removed before anything is sent." says what the phone app sends, "and nothing until you sign in"; the Do Not Track bullet "covers this site and the Flump app"; a fourth bullet gives the phone app's switch and the reinstall line; the 0.5 version line names the phone app.
 
-Question for Fable: does PECR regulation 6 reach the phone app's sends (it reads the system version and language from the device), and if so does paragraph 5 cover it on the same terms as the website? The agent's reading is yes to both, with the switch as the objection.
-
-Drafted by an agent on 21 December 2026 from the code on branch `claude/project-thread-7a5orr`. Not legal advice; Fable is not a solicitor.
+Fable decider sign-off: `fable-decider`, 21 December 2026, approved with changes (the wording above, applied verbatim). Engineering condition: the phone app sends nothing while signed out, neither screen views nor events; it counts only once signed in, and the signed-out routes (sign-in, `(signed-out)/tools`, `auth/callback`) never send. Met in `apps/mobile/src/navigation/useCountScreenViews.ts` and `apps/mobile/src/data/visitCounting.ts`, with tests. Store labels follow in `docs/legal/app-store-privacy-labels.md`. Not legal advice; Fable is not a solicitor.
 
 ## Judgement calls the reviewer made
 
