@@ -88,6 +88,21 @@ const NUMBER_FIELDS: ReadonlySet<string> = new Set([
 const PAY_FIELDS = ["annualSalary", "payBasis", "hourlyRate", "usualHoursAWeek"] as const;
 
 /**
+ * The answers only the UK rules read. An AI is told none of them for a person outside the UK
+ * (get_profile_and_plan), so an edit of one would write over a kept answer unseen.
+ */
+const UK_FIELDS = [
+  ...PAY_FIELDS,
+  "payFrequency",
+  "pensionPercent",
+  "pensionEmployerPercent",
+  "isSalarySacrifice",
+  "isSalarySacrificeEmployerNi",
+  "taxRegion",
+  "studentLoanPlans",
+] as const satisfies ReadonlyArray<ProfileFinanceField>;
+
+/**
  * The columns read for a change set: the financial fields, the hours log's average (read, never
  * edited here, so hourly pay works out the salary the write will save), the country (whether a
  * salary clears the typed take-home) and the version.
@@ -129,7 +144,8 @@ function toPrior(row: UserProfile): JsonObject {
     hasMortgage: Boolean(row.hasMortgage),
     propertyOwnershipShare: numberOrNull(row.propertyOwnershipShare) ?? 100,
     monthlyOtherOutgoings: numberOrNull(row.monthlyOtherOutgoings),
-    // Only outside the UK, where a saved salary leaves the typed take-home alone (profile-writes).
+    // Only outside the UK, where a saved salary leaves the typed take-home alone (profile-writes)
+    // and the UK answers take no edit (checkFields).
     ...(!usesUkRules(row.country) && { keepsTakeHome: true }),
   };
 }
@@ -382,6 +398,12 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
       return null;
     }
     const { fields, prior } = change;
+    // First, so no refusal below depends on a saved answer the AI is not told.
+    const ukField =
+      prior.keepsTakeHome === true ? UK_FIELDS.find((key) => fields[key] !== undefined) : undefined;
+    if (ukField) {
+      return { field: ukField };
+    }
     // The pension details form: the employer adds its National Insurance only with salary
     // sacrifice (unticking salary sacrifice unticks it). Checked only when the edit sends one of
     // the two, so an edit of another field never fails on a pair saved before this rule.
