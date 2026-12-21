@@ -143,6 +143,8 @@ Owner decision, 19 December 2026: on projection surfaces the always-visible part
 
 Owner decision, 20 December 2026 (Home and Self Assessment): a tax lead may sit behind its badge. The "Unverified estimate" badge stays visible and opens the tax sentence (`DELTA_PANEL_COPY.unverifiedBanner`) word for word in a popover; "Guidance, not advice." and "About these estimates" stay visible beside it. On Income the hero's tag reads "Estimated", and the page keeps the full unverified sentence in its notice. Signed by `fable-decider`, 21 December 2026.
 
+Owner decision, 20 December 2026, in the owner's words: "shorten \"Unverified estimate\" or put it behind a tooltip". Scope: the marketing site's short sample tools only (`PayRiseTeaser` and the self-employed example in the Income page's set piece, `JourneySample`). There the label "Unverified estimate" (`DELTA_PANEL_COPY.unverifiedBadge`) is always visible, and the fixed sentences of `DELTA_PANEL_COPY.unverifiedBanner` after it are unchanged and one tap away in the info tip beside the label. The label is never hidden or reworded, and the sentences are never edited or dropped. Every other tax output, in the app, the marketing site's full calculators and MCP, keeps the full notice.
+
 Notices state facts about the service. They never state regulatory status. Statements about FCA authorisation are owner-only wording (E7) and are held by the claims guard.
 
 A notice never excuses a rule break. Copy that breaks R2 stays broken beside a notice.

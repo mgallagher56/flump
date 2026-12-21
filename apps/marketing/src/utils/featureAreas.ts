@@ -300,9 +300,10 @@ export const RETIREMENT_SECTION = {
 } as const;
 
 /**
- * "Try it with your own numbers" (D9, plan section 4.4): the three kept calculators, each in a short
- * form on its area page. The names are the marketing site's own; the shared catalogue's do not
- * change. Each says in one line where the app does the same job with saved figures.
+ * "Try it with your own numbers" (D9, plan section 4.4): the section's title and subtitle, and the
+ * copy for the two debt calculators on Debt and borrowing (debt payoff and ISA or overpay mortgage),
+ * one shown at a time under a toggle. The pay rise teaser on Income carries its own copy. The names
+ * are the marketing site's own; the shared catalogue's do not change.
  */
 export const TRY_IT = {
   title: "Try it with your own numbers",

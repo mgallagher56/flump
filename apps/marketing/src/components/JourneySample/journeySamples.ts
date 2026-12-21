@@ -297,7 +297,12 @@ export const SAMPLE_DEBT = FIGURES.debt;
 /** The pension pot, what is paid in each month and an example estimate of the pot in 30 years. */
 export const SAMPLE_PENSION = FIGURES.pension;
 /**
- * The small self-employed example the Pay set piece shows beside or instead of the payslip: the
- * engine's own Self Assessment estimate over its sample records (income 30,000, costs 4,000).
+ * The small self-employed example the Pay set piece shows instead of the payslip: the engine's own
+ * Self Assessment estimate over its sample records (income 30,000, costs 4,000), with no salary.
  */
 export const SAMPLE_SELF_EMPLOYED = sampleSelfEmployedFigures();
+/**
+ * The same records for one person who also earns the payslip's salary (the "Both" view): the
+ * engine counts the salary first, so the profit is taxed on top of it.
+ */
+export const SAMPLE_SELF_EMPLOYED_WITH_SALARY = sampleSelfEmployedFigures(SAMPLE_PAYSLIP.salary);

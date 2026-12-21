@@ -5,6 +5,7 @@ import {
   ExampleTag,
   InfoTip,
   LEFT_OVER_DESCRIPTION,
+  ProjectionNotice,
   SegmentedControl,
   VisuallyHidden,
 } from "@repo/ui";
@@ -31,6 +32,7 @@ import {
   SAMPLE_PENSION,
   SAMPLE_SAVINGS,
   SAMPLE_SELF_EMPLOYED,
+  SAMPLE_SELF_EMPLOYED_WITH_SALARY,
 } from "./journeySamples";
 import type { ChartPoint } from "./journeySamples";
 
@@ -311,6 +313,11 @@ const SavingsSample: FC<SampleProps> = ({ setPiece = false }) => (
         )}
       </dl>
     )}
+    {/*
+     * The estimate of the pot is a projection, so the page's one notice sits at the foot of the
+     * region that shows it (advice-boundary policy R6): the short line, the rest one tap away.
+     */}
+    {setPiece && SAMPLE_PENSION.estimate !== null && <ProjectionNotice />}
     <VisuallyHidden as="div">
       <ol aria-label="Example monthly balances">
         {SAMPLE_SAVINGS.points.map((p) => (
@@ -454,50 +461,61 @@ const UNVERIFIED_DETAIL = DELTA_PANEL_COPY.unverifiedBanner
   .slice(`${UNVERIFIED_LABEL}.`.length)
   .trim();
 
+interface SelfEmployedSampleProps {
+  /** True beside the payslip: the same person also earns its salary, counted first. */
+  withSalary?: boolean;
+}
+
 /**
  * A small self-employed example for the Pay set piece: a year's income and allowable costs, and the
  * engine's Self Assessment estimate of the Income Tax, Class 4 National Insurance and the bill.
+ * Beside the payslip it is one person with both incomes, so the salary is counted first.
  */
-const SelfEmployedSample: FC = () => (
-  <article
-    aria-label="Example self-employed tax bill"
-    className={`${s.panel} ${s.seSlip}`}
-    data-self-employed=""
-  >
-    <p className={s.seHead}>
-      <span>Self-employed, one year</span>
-      <ExampleTag variant="paper" />
-    </p>
-    <dl className={s.seRows}>
-      <div>
-        <dt>Income</dt>
-        <dd>{formatGbpPence(SAMPLE_SELF_EMPLOYED.income)}</dd>
-      </div>
-      <div>
-        <dt>Allowable costs</dt>
-        <dd>{formatGbpPence(SAMPLE_SELF_EMPLOYED.allowableCosts)}</dd>
-      </div>
-      <div>
-        <dt>Income Tax</dt>
-        <dd>{formatGbpPence(SAMPLE_SELF_EMPLOYED.incomeTax)}</dd>
-      </div>
-      <div>
-        <dt>National Insurance</dt>
-        <dd>{formatGbpPence(SAMPLE_SELF_EMPLOYED.nationalInsurance)}</dd>
-      </div>
-    </dl>
-    <p className={s.seBill}>
-      <span>Estimated tax bill</span>
-      <strong data-testid="journey-self-employed-bill">
-        {formatGbpPence(SAMPLE_SELF_EMPLOYED.taxBill)}
-      </strong>
-    </p>
-    <span className={s.seNotice}>
-      {UNVERIFIED_LABEL}
-      <InfoTip term={UNVERIFIED_LABEL}>{UNVERIFIED_DETAIL}</InfoTip>
-    </span>
-  </article>
-);
+const SelfEmployedSample: FC<SelfEmployedSampleProps> = ({ withSalary = false }) => {
+  const figures = withSalary ? SAMPLE_SELF_EMPLOYED_WITH_SALARY : SAMPLE_SELF_EMPLOYED;
+  return (
+    <article
+      aria-label="Example self-employed tax bill"
+      className={`${s.panel} ${s.seSlip}`}
+      data-self-employed=""
+    >
+      <p className={s.seHead}>
+        <span>
+          {withSalary
+            ? `Self-employed, one year, with the ${formatGbp(figures.payeSalary)} salary`
+            : "Self-employed, one year"}
+        </span>
+        <ExampleTag variant="paper" />
+      </p>
+      <dl className={s.seRows}>
+        <div>
+          <dt>Income</dt>
+          <dd>{formatGbpPence(figures.income)}</dd>
+        </div>
+        <div>
+          <dt>Allowable costs</dt>
+          <dd>{formatGbpPence(figures.allowableCosts)}</dd>
+        </div>
+        <div>
+          <dt>Income Tax</dt>
+          <dd>{formatGbpPence(figures.incomeTax)}</dd>
+        </div>
+        <div>
+          <dt>National Insurance</dt>
+          <dd>{formatGbpPence(figures.nationalInsurance)}</dd>
+        </div>
+      </dl>
+      <p className={s.seBill}>
+        <span>Estimated tax bill</span>
+        <strong data-testid="journey-self-employed-bill">{formatGbpPence(figures.taxBill)}</strong>
+      </p>
+      <span className={s.seNotice}>
+        {UNVERIFIED_LABEL}
+        <InfoTip term={UNVERIFIED_LABEL}>{UNVERIFIED_DETAIL}</InfoTip>
+      </span>
+    </article>
+  );
+};
 
 type PayView = "paye" | "self-employed" | "both";
 
@@ -525,6 +543,7 @@ const PaySample: FC<SampleProps> = ({ setPiece = false }) => {
     <div className={s.payViews} data-sample="pay">
       <SegmentedControl
         data-testid="journey-pay-view"
+        id="journey-pay-view"
         hideLegend
         legend="Show pay for"
         onValueChange={setView}
@@ -532,7 +551,7 @@ const PaySample: FC<SampleProps> = ({ setPiece = false }) => {
         value={view}
       />
       {view !== "self-employed" && <PayslipSample setPiece />}
-      {view !== "paye" && <SelfEmployedSample />}
+      {view !== "paye" && <SelfEmployedSample withSalary={view === "both"} />}
     </div>
   );
 };
