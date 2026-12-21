@@ -365,6 +365,27 @@ describe("SavingsContainer", () => {
       expect(screen.queryByText("Overall, over 2 months")).toBeNull();
     });
 
+    it("says Budget's breathing room under the figures and links to it (owner answer 2C)", () => {
+      loader.overrides = { breathingRoomMonths: 33 };
+      render(<SavingsContainer />);
+      const line = screen.getByTestId("savings-breathing-room");
+      // 33 months is 2 years 9 months, as Budget words it.
+      expect(line.textContent).toContain("Breathing room: about 2 years 9 months.");
+      expect(
+        screen.getByRole("link", { name: "See how long your money lasts" }).getAttribute("href"),
+      ).toBe("/app/budget#breathing-room");
+      // After the hero and its cards, before the accounts list.
+      const hero = screen.getByTestId("hero-figure");
+      expect(hero.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    });
+
+    it("shows no breathing room line while the loader has none", () => {
+      render(<SavingsContainer />);
+      expect(screen.queryByTestId("savings-breathing-room")).toBeNull();
+    });
+
     it("shows the ISA allowance used that the loader sends", () => {
       loader.overrides = { isaAllowanceUsed: 2400 };
       render(<SavingsContainer />);

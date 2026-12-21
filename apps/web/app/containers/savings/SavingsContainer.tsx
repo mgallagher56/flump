@@ -29,6 +29,7 @@ import type { Account } from "~/containers/accounts/types";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { AddSavingsAccountDialog } from "~/features/savings/components/AddSavingsAccountDialog/AddSavingsAccountDialog";
+import { BreathingRoomLine } from "~/features/savings/components/BreathingRoomLine/BreathingRoomLine";
 import {
   DepositTimeline,
   depositOutcomeText,
@@ -61,6 +62,8 @@ const SCENARIO_TITLE = "Estimate a change";
 interface SavingsLoaderWorkings {
   savingsBalanceWorking?: FigureWorking | null;
   isaAllowanceWorking?: FigureWorking | null;
+  /** Breathing room from the loader's picture, as Budget shows it (owner answer 2C). */
+  breathingRoomMonths?: number | null;
   goals?: Array<AccountGoalDto>;
 }
 
@@ -74,6 +77,7 @@ const SavingsContainer: FC = () => {
   const {
     savingsBalanceWorking = null,
     isaAllowanceWorking = null,
+    breathingRoomMonths = null,
     goals: goalRecords = NO_GOALS,
   } = useLoaderData<SavingsLoaderWorkings>() ?? {};
   const { formatCurrency } = useFormatCurrency();
@@ -229,6 +233,9 @@ const SavingsContainer: FC = () => {
               isa: saved.isaWorking,
             }}
           />
+
+          {/* Breathing room belongs to Budget; Savings says it once and links there (2C). */}
+          <BreathingRoomLine months={breathingRoomMonths} />
 
           <SavingsAccountsList
             accounts={saved.accounts}

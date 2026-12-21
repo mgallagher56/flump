@@ -13,6 +13,7 @@ import { backendFetch, loadWorkspacePicture } from "~/services/backend-client.se
 import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
 import { actionErrorResponse } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
+import { knownOrNull } from "~/utils/financialPicture";
 import { roundTo2dp } from "~/utils/roundTo2dp";
 
 /** Ownership and share, as the shared account form reads them: a sole account clears the share. */
@@ -139,6 +140,9 @@ export const loader = async (args: LoaderFunctionArgs) => {
     savingsBalanceWorking: picture?.savings.working ?? null,
     isaAllowanceUsed: picture?.isaAllowanceUsed ?? null,
     isaAllowanceWorking: picture?.isaAllowanceWorking ?? null,
+    // Breathing room as Budget shows it (owner answer 2C): the same engine figure, worked out with
+    // the person's saved breathing room choices. Null while there are no essentials to cover.
+    breathingRoomMonths: picture ? (knownOrNull(picture.monthsOfCover)?.months ?? null) : null,
     goals,
   });
 };
