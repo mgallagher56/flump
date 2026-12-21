@@ -113,7 +113,11 @@ export interface LegalPageVersion {
   effectiveFrom: string;
 }
 
-export interface LegalPage {
+/**
+ * A legal page's place and names, without its versions: all that links to it need. The web app's
+ * first load reads only these (`LEGAL_PAGE_LINKS`), so the version history stays out of it.
+ */
+export interface LegalPageLink {
   key: LegalPageKey;
   /** Path on the marketing site, which is the one home of the legal pages. */
   path: string;
@@ -121,6 +125,9 @@ export interface LegalPage {
   label: string;
   /** The page's h1. */
   title: string;
+}
+
+export interface LegalPage extends LegalPageLink {
   /** The newest version: the one the page shows. Always `history[0].version`. */
   version: string;
   /** The day the newest version was written. Always `history[0].updated`. */
@@ -177,88 +184,100 @@ const AI_ANSWERS_EFFECTIVE_FROM = "2027-01-05";
  * shown (terms acceptance). Change a page's wording and add a version at the top of its `history`
  * in the same commit, and its change summary for the legal change notice email in
  * `legalChangeSummaries.ts` (a separate entry point, so the marketing site does not bundle it).
+ *
+ * The pages' places and names are `LEGAL_PAGE_LINKS` and their versions `LEGAL_PAGE_HISTORY`;
+ * `LEGAL_PAGES` puts the two together. A module that only links to the pages reads
+ * `LEGAL_PAGE_LINKS`, so a bundle for the browser leaves the history out (the web weight check).
  */
-export const LEGAL_PAGES: ReadonlyArray<LegalPage> = [
-  withVersion({
-    key: "privacy",
-    path: "/privacy",
-    label: "Privacy",
-    title: "Privacy notice",
-    history: [
-      // 0.10 (AI answers, Anthropic) applies with terms 0.4, not the day it was written: one date
-      // for both, so the pair is one re-agreement (owner, 21 December 2026).
-      {
-        version: "0.10",
-        updated: "21 December 2026",
-        effectiveFrom: AI_ANSWERS_EFFECTIVE_FROM,
-      },
-      // 0.9 (Flump Plus payments through Stripe) applies the day it was written, as earlier notice
-      // versions did. If it deploys later, the date moves to the deploy day here and on the page.
-      {
-        version: "0.9",
-        updated: "20 December 2026",
-        effectiveFrom: "2026-12-20",
-      },
-      // 0.8 ("Send feedback" notes) applies the day it was written, as earlier notice versions
-      // did. If it deploys later, the date moves to the deploy day here and on the privacy page.
-      { version: "0.8", updated: "11 December 2026", effectiveFrom: "2026-12-11" },
-      {
-        version: "0.7",
-        updated: "11 December 2026",
-        effectiveFrom: PRIVACY_AI_CHANGES_EFFECTIVE_FROM,
-      },
-      { version: "0.6", updated: "10 December 2026", effectiveFrom: "2026-12-10" },
-      { version: "0.5", updated: "2 December 2026", effectiveFrom: "2026-12-02" },
-      { version: "0.4", updated: "26 November 2026", effectiveFrom: "2026-11-26" },
-      { version: "0.3", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
-      { version: "0.2", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
-      { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
-    ],
-  }),
-  withVersion({
-    key: "terms",
-    path: "/terms",
-    label: "Terms",
-    title: "Terms of use",
-    history: [
-      {
-        version: "0.4",
-        updated: "21 December 2026",
-        effectiveFrom: AI_ANSWERS_EFFECTIVE_FROM,
-      },
-      {
-        version: "0.3",
-        updated: "20 December 2026",
-        effectiveFrom: TERMS_PLUS_EFFECTIVE_FROM,
-      },
-      {
-        version: "0.2",
-        updated: "11 December 2026",
-        effectiveFrom: TERMS_AI_CHANGES_EFFECTIVE_FROM,
-      },
-      { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
-    ],
-  }),
-  withVersion({
+export const LEGAL_PAGE_LINKS: ReadonlyArray<LegalPageLink> = [
+  { key: "privacy", path: "/privacy", label: "Privacy", title: "Privacy notice" },
+  { key: "terms", path: "/terms", label: "Terms", title: "Terms of use" },
+  {
     key: "cookies",
     path: "/cookies",
     label: "Cookies and storage",
     title: "Cookies and browser storage",
-    history: [
-      { version: "0.4", updated: "9 December 2026", effectiveFrom: "2026-12-09" },
-      { version: "0.3", updated: "2 December 2026", effectiveFrom: "2026-12-02" },
-      { version: "0.2", updated: "28 November 2026", effectiveFrom: "2026-11-28" },
-      { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
-    ],
-  }),
-  withVersion({
+  },
+  {
     key: "accessibility",
     path: "/accessibility",
     label: "Accessibility",
     title: "Accessibility statement",
-    history: [{ version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" }],
-  }),
+  },
 ];
+
+/** Every version of each legal page, newest first. */
+const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageVersion>>> = {
+  privacy: [
+    // 0.10 (AI answers, Anthropic) applies with terms 0.4, not the day it was written: one date
+    // for both, so the pair is one re-agreement (owner, 21 December 2026).
+    {
+      version: "0.10",
+      updated: "21 December 2026",
+      effectiveFrom: AI_ANSWERS_EFFECTIVE_FROM,
+    },
+    // 0.9 (Flump Plus payments through Stripe) applies the day it was written, as earlier notice
+    // versions did. If it deploys later, the date moves to the deploy day here and on the page.
+    {
+      version: "0.9",
+      updated: "20 December 2026",
+      effectiveFrom: "2026-12-20",
+    },
+    // 0.8 ("Send feedback" notes) applies the day it was written, as earlier notice versions
+    // did. If it deploys later, the date moves to the deploy day here and on the privacy page.
+    { version: "0.8", updated: "11 December 2026", effectiveFrom: "2026-12-11" },
+    {
+      version: "0.7",
+      updated: "11 December 2026",
+      effectiveFrom: PRIVACY_AI_CHANGES_EFFECTIVE_FROM,
+    },
+    { version: "0.6", updated: "10 December 2026", effectiveFrom: "2026-12-10" },
+    { version: "0.5", updated: "2 December 2026", effectiveFrom: "2026-12-02" },
+    { version: "0.4", updated: "26 November 2026", effectiveFrom: "2026-11-26" },
+    { version: "0.3", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
+    { version: "0.2", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
+    { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
+  ],
+  terms: [
+    {
+      version: "0.4",
+      updated: "21 December 2026",
+      effectiveFrom: AI_ANSWERS_EFFECTIVE_FROM,
+    },
+    {
+      version: "0.3",
+      updated: "20 December 2026",
+      effectiveFrom: TERMS_PLUS_EFFECTIVE_FROM,
+    },
+    {
+      version: "0.2",
+      updated: "11 December 2026",
+      effectiveFrom: TERMS_AI_CHANGES_EFFECTIVE_FROM,
+    },
+    { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
+  ],
+  cookies: [
+    { version: "0.4", updated: "9 December 2026", effectiveFrom: "2026-12-09" },
+    { version: "0.3", updated: "2 December 2026", effectiveFrom: "2026-12-02" },
+    { version: "0.2", updated: "28 November 2026", effectiveFrom: "2026-11-28" },
+    { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
+  ],
+  accessibility: [{ version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" }],
+};
+
+/** Each legal page with its versions, in `LEGAL_PAGE_LINKS` order. */
+export const LEGAL_PAGES: ReadonlyArray<LegalPage> = /* @__PURE__ */ LEGAL_PAGE_LINKS.map((link) =>
+  withVersion({ ...link, history: LEGAL_PAGE_HISTORY[link.key] }),
+);
+
+/** A legal page's place and names, without its versions (see `LEGAL_PAGE_LINKS`). */
+export function legalPageLink(key: LegalPageKey): LegalPageLink {
+  const link = LEGAL_PAGE_LINKS.find((candidate) => candidate.key === key);
+  if (!link) {
+    throw new Error(`Unknown legal page: ${key}`);
+  }
+  return link;
+}
 
 export function legalPage(key: LegalPageKey): LegalPage {
   const page = LEGAL_PAGES.find((candidate) => candidate.key === key);

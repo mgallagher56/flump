@@ -1,4 +1,4 @@
-import { LEGAL_PAGES } from "@flump/business-details";
+import { LEGAL_PAGE_LINKS } from "@flump/business-details";
 import { FileText } from "@flump/icons/web";
 import { Card, PageSection, StoragePreference } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
@@ -34,7 +34,7 @@ export const PrivacyChoicesSection: FC<PrivacyChoicesSectionProps> = ({ compact 
         <StoragePreference id="app-storage-preference" />
         <AiAnswersSetting />
         <ul aria-label="Legal pages" className={legalList()}>
-          {LEGAL_PAGES.map((page) => (
+          {LEGAL_PAGE_LINKS.map((page) => (
             <li key={page.key}>
               <a className={legalLink()} href={legalHref(page.key, marketingOrigin)}>
                 {page.title}
