@@ -238,3 +238,43 @@ export const PHONE_TABS = {
   switchedOffNote:
     "A page you have switched off is not shown on the bar. Another page takes its place until you switch it on.",
 } as const;
+
+/**
+ * "Count my visits" on each device, written out whole, as Hide amounts' hint: web's
+ * `VisitCountSetting` words with "this browser" made the device in the person's hand.
+ */
+const VISIT_COUNT_HINT: Readonly<Record<DeviceNoun, string>> = {
+  phone:
+    "Flump counts which pages are used, without cookies, and never sends your figures. This choice is for this phone only.",
+  iPad: "Flump counts which pages are used, without cookies, and never sends your figures. This choice is for this iPad only.",
+  device:
+    "Flump counts which pages are used, without cookies, and never sends your figures. This choice is for this device only.",
+};
+const VISIT_COUNT_ON: Readonly<Record<DeviceNoun, string>> = {
+  phone: "On. Your visits on this phone are counted.",
+  iPad: "On. Your visits on this iPad are counted.",
+  device: "On. Your visits on this device are counted.",
+};
+const VISIT_COUNT_OFF: Readonly<Record<DeviceNoun, string>> = {
+  phone: "Off. Your visits on this phone are not counted.",
+  iPad: "Off. Your visits on this iPad are not counted.",
+  device: "Off. Your visits on this device are not counted.",
+};
+
+/**
+ * Counting visits on Settings, Data (privacy notice 0.11), as web's `VisitCountSetting` in its
+ * privacy choices: the switch's label and link are web's own words.
+ */
+export const VISIT_COUNT = {
+  label: "Count my visits",
+  get hint() {
+    return VISIT_COUNT_HINT[deviceNoun()];
+  },
+  get on() {
+    return VISIT_COUNT_ON[deviceNoun()];
+  },
+  get off() {
+    return VISIT_COUNT_OFF[deviceNoun()];
+  },
+  link: "How counting visits works",
+} as const;

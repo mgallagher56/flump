@@ -2,8 +2,10 @@ import type { EntitlementsResponse } from "@flump/api-contract";
 import { router } from "expo-router";
 import { AiAnswersSetting } from "../components/AiAnswersSetting/AiAnswersSetting";
 import { PlanAction } from "../components/PlanAction/PlanAction";
+import { VisitCountSetting } from "../components/VisitCountSetting/VisitCountSetting";
 import { useAskClient } from "../data/ask";
 import { useFeatures } from "../data/features";
+import { useVisitCountingOff } from "../device/visitCounting";
 import { usePlusPurchase } from "../features/plus/usePlusPurchase";
 import { DataSettings } from "../screens/DataSettings/DataSettings";
 import { SettingsPreferences } from "../screens/SettingsPreferences/SettingsPreferences";
@@ -81,14 +83,25 @@ function StorePlanAction({ entitlements }: { entitlements: EntitlementsResponse 
   return <PlanAction entitlements={entitlements} store={store} />;
 }
 
-/** Data: download, delete your financial data, delete your account, each on a page of its own. */
+/**
+ * Data: download, delete your financial data, delete your account, each on a page of its own, then
+ * the Count my visits and AI answers switches and the legal pages.
+ */
 export function DataSettingsPage() {
   const shell = useShell();
   const features = useFeatures({ enabled: !shell.offline });
   const askClient = useAskClient();
+  const [visitsOff, setVisitsOff] = useVisitCountingOff();
   return (
     <DataSettings
       offline={shell.offline}
+      visitCount={
+        <VisitCountSetting
+          off={visitsOff}
+          onChange={setVisitsOff}
+          marketingOrigin={shell.marketingOrigin}
+        />
+      }
       aiAnswers={
         <AiAnswersSetting client={askClient} features={features} offline={shell.offline} />
       }
