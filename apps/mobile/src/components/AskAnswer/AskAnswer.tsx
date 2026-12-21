@@ -2,6 +2,7 @@ import { ASK_COPY, slotLabel } from "@flump/api-contract";
 import type { AskShownBlock, AskShownPiece } from "@flump/api-contract";
 import { formatPercent } from "@flump/format";
 import { useMemo, useState } from "react";
+import type { Ref } from "react";
 import { View } from "react-native";
 import { HIDE_AMOUNTS } from "../../copy/settings";
 import { useAmountsHidden } from "../../theme/hideAmounts";
@@ -9,6 +10,7 @@ import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { formatPounds } from "../Money/Money";
 import { Text } from "../Text/Text";
+import type { TextRef } from "../Text/Text";
 import { createStyles } from "./AskAnswer.styles";
 
 type SlotPiece = Extract<AskShownPiece, { slot: string }>;
@@ -96,17 +98,20 @@ function Pieces({
   hidden,
   textStyle,
   header = false,
+  focusRef,
 }: {
   pieces: ReadonlyArray<AskShownPiece>;
   hidden: boolean;
   textStyle: "body.md" | "heading.sm";
   header?: boolean;
+  focusRef?: Ref<TextRef>;
 }) {
   const shown = pieces.map((piece) =>
     "slot" in piece ? slotText(piece, hidden) : { text: piece.text, spoken: piece.text },
   );
   return (
     <Text
+      ref={focusRef}
       textStyle={textStyle}
       accessibilityRole={header ? "header" : undefined}
       accessibilityLabel={shown.map((s) => s.spoken).join("")}
@@ -128,6 +133,8 @@ export interface AskAnswerProps {
   blocks: ReadonlyArray<AskShownBlock>;
   /** Back to the page's questions. */
   onAskAnother: () => void;
+  /** Takes the first line, so a screen reader's focus can be moved to the answer when it arrives. */
+  focusRef?: Ref<TextRef>;
 }
 
 /**
@@ -135,7 +142,7 @@ export interface AskAnswerProps {
  * in on the phone, the fixed AI footer, then what was sent (the rounded values the model was given,
  * behind a toggle) and a way back to the questions.
  */
-export function AskAnswer({ blocks, onAskAnother }: AskAnswerProps) {
+export function AskAnswer({ blocks, onAskAnother, focusRef }: AskAnswerProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const hidden = useAmountsHidden();
@@ -146,7 +153,14 @@ export function AskAnswer({ blocks, onAskAnother }: AskAnswerProps) {
       {blocks.map((block, i) => {
         if (block.kind === "heading") {
           return (
-            <Pieces key={i} header hidden={hidden} pieces={block.pieces} textStyle="heading.sm" />
+            <Pieces
+              key={i}
+              header
+              focusRef={i === 0 ? focusRef : undefined}
+              hidden={hidden}
+              pieces={block.pieces}
+              textStyle="heading.sm"
+            />
           );
         }
         if (block.kind === "list") {
@@ -165,7 +179,15 @@ export function AskAnswer({ blocks, onAskAnother }: AskAnswerProps) {
             </View>
           );
         }
-        return <Pieces key={i} hidden={hidden} pieces={block.pieces} textStyle="body.md" />;
+        return (
+          <Pieces
+            key={i}
+            focusRef={i === 0 ? focusRef : undefined}
+            hidden={hidden}
+            pieces={block.pieces}
+            textStyle="body.md"
+          />
+        );
       })}
       <Text textStyle="body.sm" color="secondary" testID="ask-answer-footer">
         {ASK_COPY.answerFooter}

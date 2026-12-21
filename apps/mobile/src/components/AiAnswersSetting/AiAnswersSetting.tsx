@@ -2,9 +2,10 @@ import { AI_ANSWERS_COPY } from "@flump/api-contract";
 import type { AskStatusResponse } from "@flump/api-contract";
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
-import { askFlagOn } from "../../data/ask";
+import { askFlagOn, isAskClosed } from "../../data/ask";
 import type { AskClient } from "../../data/ask";
 import type { RolloutFeatures } from "../../data/features";
+import { useAnnounceOnIos } from "../../device/announceOnIos";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
@@ -33,6 +34,9 @@ export function AiAnswersSetting({ client, features, offline = false }: AiAnswer
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
+  // Read out on iOS; the line's live region reaches Android only.
+  useAnnounceOnIos(message);
+
   useEffect(() => {
     if (!flagOn || offline || status) {
       return;
@@ -59,8 +63,13 @@ export function AiAnswersSetting({ client, features, offline = false }: AiAnswer
     try {
       setStatus(await client.setConsent(enabled));
       setMessage(enabled ? AI_ANSWERS_COPY.turnedOn : AI_ANSWERS_COPY.turnedOff);
-    } catch {
-      setMessage(AI_ANSWERS_COPY.failed);
+    } catch (error) {
+      if (isAskClosed(error)) {
+        // The area closed since the status was read: the switch goes, as on the page help.
+        setStatus((s) => s && { ...s, enabled: false });
+      } else {
+        setMessage(AI_ANSWERS_COPY.failed);
+      }
     } finally {
       setSaving(false);
     }

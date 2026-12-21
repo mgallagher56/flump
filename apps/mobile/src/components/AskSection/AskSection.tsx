@@ -11,7 +11,8 @@ import { askQuestionsForPage } from "@flump/finance-engine";
 import type { AskPage, AskQuestion } from "@flump/finance-engine";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import type { ComponentRef } from "react";
+import { AccessibilityInfo, findNodeHandle, View } from "react-native";
 import {
   askFailure,
   askFlagOn,
@@ -22,11 +23,13 @@ import {
 import type { AskClient, AskFailure } from "../../data/ask";
 import { isFeatureOn, useFeatures } from "../../data/features";
 import type { RolloutFeatures } from "../../data/features";
+import { useAnnounceOnIos } from "../../device/announceOnIos";
 import { ShellContext } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { AskAnswer } from "../AskAnswer/AskAnswer";
 import { Button } from "../Button/Button";
 import { Text } from "../Text/Text";
+import type { TextRef } from "../Text/Text";
 import { createStyles } from "./AskSection.styles";
 
 type MissingResponse = Extract<AskResponse, { status: "missing" }>;
@@ -45,6 +48,19 @@ const FAILURE_LINE: Readonly<Record<AskFailure, string>> = {
   rateLimited: ASK_COPY.failed.rateLimited,
   noReply: ASK_COPY.failed.noReply,
 };
+
+/** Moves a screen reader's focus to `view`, or sends the focus event where there is no handle. */
+function focus(view: TextRef | null | undefined) {
+  if (!view) {
+    return;
+  }
+  const node = findNodeHandle(view);
+  if (node != null) {
+    AccessibilityInfo.setAccessibilityFocus(node);
+  } else {
+    AccessibilityInfo.sendAccessibilityEvent(view, "focus");
+  }
+}
 
 /** The questions a page offers, less any whose own area is off for this person. */
 function openQuestions(page: AskPage, features: RolloutFeatures): Array<AskQuestion> {
@@ -88,6 +104,28 @@ export function AskSection({ page, client: calls, features, offline = false }: A
   const [view, setView] = useState<AskView>({ kind: "list" });
   // Set synchronously on a press, so a second press in the same frame is refused too.
   const inFlight = useRef(false);
+  // Where a screen reader's focus goes: the answer when it arrives, and the question that was
+  // asked when the questions come back.
+  const answerRef = useRef<TextRef>(null);
+  const questionRefs = useRef(new Map<AskQuestionId, ComponentRef<typeof View> | null>());
+  const returnTo = useRef<AskQuestionId | null>(null);
+  const asked = useRef<AskQuestionId | null>(null);
+  const viewKind = view.kind;
+
+  useEffect(() => {
+    if (viewKind === "answer") {
+      focus(answerRef.current);
+    } else if (viewKind === "list" && returnTo.current) {
+      focus(questionRefs.current.get(returnTo.current));
+      returnTo.current = null;
+    }
+  }, [viewKind]);
+
+  /** Back to the questions, with focus on the one that was asked. */
+  const backToList = () => {
+    returnTo.current = asked.current;
+    setView({ kind: "list" });
+  };
 
   // The allowance and the opt-in, read when the help opens, and again on reconnecting while it
   // has not been read (an earlier read failed or the phone was offline).
@@ -111,6 +149,7 @@ export function AskSection({ page, client: calls, features, offline = false }: A
   const close = () => setStatus((s) => s && { ...s, enabled: false });
 
   const ask = async (questionId: AskQuestionId) => {
+    asked.current = questionId;
     setView({ kind: "writing", questionId });
     try {
       const response = await calls.ask(questionId);
@@ -145,6 +184,7 @@ export function AskSection({ page, client: calls, features, offline = false }: A
       return;
     }
     if (status && !status.optedIn) {
+      asked.current = questionId;
       setView({ kind: "consent", questionId, saving: false, failed: false });
       return;
     }
@@ -157,6 +197,7 @@ export function AskSection({ page, client: calls, features, offline = false }: A
       return;
     }
     inFlight.current = true;
+    asked.current = questionId;
     setView({ kind: "consent", questionId, saving: true, failed: false });
     try {
       setStatus(await calls.setConsent(true));
@@ -206,16 +247,7 @@ export function AskSection({ page, client: calls, features, offline = false }: A
               {ASK_COPY.consent.who}
             </Text>
           </View>
-          {view.failed ? (
-            <Text
-              textStyle="body.sm"
-              color="danger"
-              accessibilityLiveRegion="polite"
-              testID="ask-consent-failed"
-            >
-              {ASK_COPY.consent.failed}
-            </Text>
-          ) : null}
+          {view.failed ? <ConsentFailed /> : null}
           {offline ? <Line testID="ask-offline" text={ASK_COPY.offline} /> : null}
           <View style={styles.buttons}>
             <Button
@@ -232,12 +264,12 @@ export function AskSection({ page, client: calls, features, offline = false }: A
               variant="ghost"
               disabled={view.saving}
               testID="ask-consent-not-now"
-              onPress={() => setView({ kind: "list" })}
+              onPress={backToList}
             />
           </View>
         </View>
       ) : view.kind === "answer" ? (
-        <AskAnswer blocks={view.response.blocks} onAskAnother={() => setView({ kind: "list" })} />
+        <AskAnswer blocks={view.response.blocks} focusRef={answerRef} onAskAnother={backToList} />
       ) : (
         <View style={styles.group}>
           <View accessibilityLabel={ASK_COPY.questionsLabel} style={styles.questions}>
@@ -253,6 +285,9 @@ export function AskSection({ page, client: calls, features, offline = false }: A
                   disabled={offline || limitResetsOn !== null || (writing && !pressed)}
                   pending={pressed}
                   testID={`ask-question-${q.id}`}
+                  ref={(node) => {
+                    questionRefs.current.set(q.id, node);
+                  }}
                   style={styles.question}
                   onPress={() => press(q.id)}
                 />
@@ -290,8 +325,35 @@ function AppAskSection({ page }: { page: AskPage }) {
 /** `AppAskSection` for a page, as `PageHelpAskContext` takes it. */
 export const renderAppAskSection = (page: AskPage): ReactNode => <AppAskSection page={page} />;
 
-/** One line under the questions, read out once when it appears or changes. */
-function Line({ text, testID }: { text: string; testID: string }) {
+/** The consent save's failure: read out on Android by its live region, on iOS by the hook. */
+function ConsentFailed() {
+  useAnnounceOnIos(ASK_COPY.consent.failed);
+  return (
+    <Text
+      textStyle="body.sm"
+      color="danger"
+      accessibilityLiveRegion="polite"
+      testID="ask-consent-failed"
+    >
+      {ASK_COPY.consent.failed}
+    </Text>
+  );
+}
+
+/**
+ * One line under the questions, read out once when it appears or changes: on Android by its live
+ * region, and on iOS (`announce`) by an announcement, for the lines that arrive after a press.
+ */
+function Line({
+  text,
+  testID,
+  announce = false,
+}: {
+  text: string;
+  testID: string;
+  announce?: boolean;
+}) {
+  useAnnounceOnIos(announce ? text : null);
   return (
     <Text textStyle="body.sm" color="secondary" accessibilityLiveRegion="polite" testID={testID}>
       {text}
@@ -314,20 +376,26 @@ function ViewLine({
   view: AskView;
 }) {
   if (view.kind === "writing") {
-    return <Line testID="ask-writing" text={ASK_COPY.writing} />;
+    return <Line announce testID="ask-writing" text={ASK_COPY.writing} />;
   }
   if (offline) {
     return <Line testID="ask-offline" text={ASK_COPY.offline} />;
   }
   if (view.kind === "missing") {
     // The phone's help sits on the Budget page itself, so the line names the figure, no link.
-    return <Line testID="ask-missing" text={missingText(view.response)} />;
+    return <Line announce testID="ask-missing" text={missingText(view.response)} />;
   }
   if (view.kind === "failed") {
-    return <Line testID="ask-fallback" text={view.line} />;
+    return <Line announce testID="ask-fallback" text={view.line} />;
   }
   if (limitResetsOn !== null) {
-    return <Line testID="ask-limit" text={limitLine(limit, limitResetsOn)} />;
+    return (
+      <Line
+        announce={view.kind === "limit"}
+        testID="ask-limit"
+        text={limitLine(limit, limitResetsOn)}
+      />
+    );
   }
   return <Line testID="ask-allowance" text={allowanceLine(left, limit)} />;
 }
