@@ -599,14 +599,15 @@ describe("AppHeader", () => {
       expect(shellTop()).toBe(43);
     });
 
-    it("full screen, nothing moves", async () => {
-      await drawInWindow(
-        { vertical: windowInsets, horizontal: windowInsets },
-        { onBack: () => {} },
-      );
+    it("full screen, nothing moves: rounded corners reach in at the sides only", async () => {
+      const fullScreen = {
+        vertical: windowInsets,
+        horizontal: { ...windowInsets, left: 9.5, right: 9.5 },
+      };
+      await drawInWindow(fullScreen, { onBack: () => {} });
       expect(rowStart()).toBe(0);
       await screen.unmount();
-      await drawInWindow({ vertical: windowInsets, horizontal: windowInsets }, {});
+      await drawInWindow(fullScreen, {});
       expect(shellTop()).toBe(0);
     });
   });

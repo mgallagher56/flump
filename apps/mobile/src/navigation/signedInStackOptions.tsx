@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useWindowDimensions } from "react-native";
 import { AppHeader } from "../components/AppHeader/AppHeader";
 import { orbAreaFor } from "./orbArea";
 import { pageHelpFor } from "./pageHelp";
@@ -28,14 +29,23 @@ function routePath(name: string, params: { key?: unknown } | undefined): string 
 /**
  * Pages whose title scrolls with the page at every text size, by path: pinned, it takes room the
  * page needs above the keyboard. Mortgage estimates' title wraps to two lines beside its orbs and
- * hid the tools' results (S22 device check). On an iPad mini on its side, Send feedback's left 171
- * points above the keyboard for a message box and Send button that need 212, so Send was half
- * covered (iPad device pass, 21 December 2026).
+ * hid the tools' results (S22 device check).
  */
-const TITLE_ALWAYS_SCROLLS: ReadonlySet<string> = new Set([
-  "/page/mortgage-estimates",
-  "/feedback",
-]);
+const TITLE_ALWAYS_SCROLLS: ReadonlySet<string> = new Set(["/page/mortgage-estimates"]);
+
+/**
+ * Pages whose title scrolls only in a window wider than it is tall, where the keyboard leaves the
+ * least room. On an iPad mini on its side, Send feedback's pinned title left 171 points above the
+ * keyboard for a message box and Send button that need 212, so Send was half covered (iPad device
+ * pass, 21 December 2026).
+ */
+const TITLE_SCROLLS_IN_LANDSCAPE: ReadonlySet<string> = new Set(["/feedback"]);
+
+/** Whether the page was opened straight from the tabs, as the sidebar opens it, not from another page. */
+function isRightOverTabs({ navigation, route }: StackHeaderProps): boolean {
+  const { routes } = navigation.getState();
+  return routes[routes.findIndex(({ key }) => key === route.key) - 1]?.name === "(tabs)";
+}
 
 /**
  * The signed-in pages stacked over the tabs draw the tabs' own header, with Back, not the
@@ -47,26 +57,33 @@ export function useSignedInStackOptions() {
   // Beside the tablet sidebar a row is a place, not a page you came from: its own page (Settings,
   // Calculators, Profile) has no Back, since the sidebar is how you move between places. A page under
   // it keeps Back to it. Pushed over the tabs, those pages would otherwise show a Back arrow to
-  // whichever tab was underneath (device pass, 20 December 2026).
+  // whichever tab was underneath (device pass, 20 December 2026). Opened from another page
+  // (Settings' Profile row), it has Back to that page, as the rows beside it do.
   const sidebar = useSidebarNav();
+  const { width, height } = useWindowDimensions();
+  const landscape = width > height;
   return useMemo(
     () => ({
       ...base,
-      header: ({ options, navigation, route, back }: StackHeaderProps) => (
-        <AppHeader
-          title={typeof options.title === "string" ? options.title : ""}
-          onBack={
-            back && !(sidebar && sidebarPlace(routePath(route.name, route.params))?.atRoot)
-              ? () => navigation.goBack()
-              : undefined
-          }
-          orbArea={orbAreaFor(route.name, pageKey(route.params))}
-          help={pageHelpFor(route.name, pageKey(route.params))}
-          routeKey={route.key}
-          titleAlwaysScrolls={TITLE_ALWAYS_SCROLLS.has(routePath(route.name, route.params))}
-        />
-      ),
+      header: (props: StackHeaderProps) => {
+        const { options, navigation, route, back } = props;
+        const path = routePath(route.name, route.params);
+        const isSidebarPlace =
+          sidebar && sidebarPlace(path)?.atRoot === true && isRightOverTabs(props);
+        return (
+          <AppHeader
+            title={typeof options.title === "string" ? options.title : ""}
+            onBack={back && !isSidebarPlace ? () => navigation.goBack() : undefined}
+            orbArea={orbAreaFor(route.name, pageKey(route.params))}
+            help={pageHelpFor(route.name, pageKey(route.params))}
+            routeKey={route.key}
+            titleAlwaysScrolls={
+              TITLE_ALWAYS_SCROLLS.has(path) || (landscape && TITLE_SCROLLS_IN_LANDSCAPE.has(path))
+            }
+          />
+        );
+      },
     }),
-    [base, sidebar],
+    [base, sidebar, landscape],
   );
 }

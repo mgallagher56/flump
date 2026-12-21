@@ -1,5 +1,6 @@
 import { renderHook } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
+import { Dimensions } from "react-native";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 import { SidebarModeContext } from "./sidebarMode";
 import { useSignedInStackOptions } from "./signedInStackOptions";
@@ -14,7 +15,7 @@ const headerFor = async (key: string) => {
   const { result } = await renderHook(() => useSignedInStackOptions(), { wrapper });
   return result.current.header({
     options: { title: "A page" },
-    navigation: { goBack: () => {} },
+    navigation: { goBack: () => {}, getState: () => ({ routes: [] }) },
     route: { key: `page-${key}`, name: "page/[key]", params: { key } },
     back: {},
   }) as ReactElement<{ titleAlwaysScrolls: boolean; routeKey: string }>;
@@ -31,20 +32,19 @@ describe("useSignedInStackOptions", () => {
 });
 
 describe("useSignedInStackOptions Send feedback", () => {
-  it("its title scrolls with the form, so the message and Send fit above a landscape keyboard", async () => {
-    const { result } = await renderHook(() => useSignedInStackOptions(), { wrapper });
-    const titleScrolls = (name: string) =>
-      (
-        result.current.header({
-          options: { title: "A page" },
-          navigation: { goBack: () => {} },
-          route: { key: name, name },
-          back: {},
-        }) as ReactElement<{ titleAlwaysScrolls: boolean }>
-      ).props.titleAlwaysScrolls;
-    expect(titleScrolls("feedback")).toBe(true);
-    expect(titleScrolls("profile")).toBe(false);
-  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([
+    ["on its side", { width: 1133, height: 744 }, true],
+    ["upright", { width: 744, height: 1133 }, false],
+  ])(
+    "an iPad mini %s: whether its title scrolls, so the message and Send fit above the keyboard",
+    async (_, size, scrolls) => {
+      jest.spyOn(Dimensions, "get").mockReturnValue({ ...size, scale: 2, fontScale: 1 });
+      expect((await headerAt(false, "feedback")).props.titleAlwaysScrolls).toBe(scrolls);
+      expect((await headerAt(false, "profile")).props.titleAlwaysScrolls).toBe(false);
+    },
+  );
 });
 
 describe("useStackScreenOptions status bar", () => {
@@ -64,7 +64,8 @@ describe("useStackScreenOptions status bar", () => {
   );
 });
 
-const headerAt = async (sidebar: boolean, name: string, key?: string) => {
+/** The header of a page opened over `under`: the tabs, or another page over them. */
+const headerAt = async (sidebar: boolean, name: string, key?: string, under = "(tabs)") => {
   const { result } = await renderHook(() => useSignedInStackOptions(), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <SidebarModeContext.Provider value={sidebar}>
@@ -74,10 +75,18 @@ const headerAt = async (sidebar: boolean, name: string, key?: string) => {
   });
   return result.current.header({
     options: { title: "A page" },
-    navigation: { goBack: () => {} },
+    navigation: {
+      goBack: () => {},
+      getState: () => ({
+        routes: [
+          { key: under, name: under },
+          { key: name, name },
+        ],
+      }),
+    },
     route: { key: name, name, params: key ? { key } : undefined },
     back: {},
-  }) as ReactElement<{ onBack?: () => void }>;
+  }) as ReactElement<{ onBack?: () => void; titleAlwaysScrolls: boolean }>;
 };
 
 describe("useSignedInStackOptions Back beside the sidebar", () => {
@@ -92,6 +101,13 @@ describe("useSignedInStackOptions Back beside the sidebar", () => {
       expect((await headerAt(false, name, key)).props.onBack).toBeDefined();
     },
   );
+
+  it.each([
+    ["profile", undefined],
+    ["page/[key]", "connectAi"],
+  ])("%s %s opened from Settings keeps Back to Settings", async (name, key) => {
+    expect((await headerAt(true, name, key, "settings/index")).props.onBack).toBeDefined();
+  });
 
   it.each([
     ["settings/data", undefined],

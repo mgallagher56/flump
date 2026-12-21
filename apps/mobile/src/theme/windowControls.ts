@@ -21,7 +21,8 @@ const NONE: WindowControlsRoom = { top: 0, left: 0 };
  *
  * None on a phone, in a full-screen iPad app, or for pages beside the sidebar, which sits under the
  * buttons itself. The horizontal inset also counts the bottom corners, so it is read only while the
- * vertical one says that something is in a top corner.
+ * vertical one says that something is in a top corner, and only where it reaches further in than on
+ * the right: the buttons do, a rounded corner is the same on both sides.
  */
 export function useWindowControlsRoom(): WindowControlsRoom {
   const insets = useContext(SafeAreaInsetsContext);
@@ -31,5 +32,6 @@ export function useWindowControlsRoom(): WindowControlsRoom {
   }
   const top = adapted.vertical.top - insets.top;
   const left = adapted.horizontal.left - insets.left;
-  return top > 0 && left > 0 ? { top, left } : NONE;
+  const right = adapted.horizontal.right - insets.right;
+  return top > 0 && left > Math.max(right, 0) ? { top, left } : NONE;
 }

@@ -9,6 +9,7 @@ import {
 import { Text } from "../components/Text/Text";
 import { PageAreaWidthContext } from "../theme/pageColumn";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
+import { useWindowControlsRoom } from "../theme/windowControls";
 import { ShellContext } from "./shell";
 import type { Shell } from "./shell";
 import { SidebarFrame } from "./sidebarFrame";
@@ -79,6 +80,11 @@ async function frameIn(
   return screen.getByTestId("probe");
 }
 
+/** Says the room a page here leaves for the window's buttons. */
+function Room() {
+  return <Text testID="room">{JSON.stringify(useWindowControlsRoom())}</Text>;
+}
+
 describe("SidebarFrame", () => {
   beforeEach(() => {
     mockPathname = "/";
@@ -92,6 +98,36 @@ describe("SidebarFrame", () => {
     expect(seen).toHaveTextContent(
       told(1180 - 264 - StyleSheet.hairlineWidth, 0, 0, 264 + StyleSheet.hairlineWidth, true),
     );
+  });
+
+  it("with no sidebar, the pages' first frame knows a resized iPad window's own buttons", async () => {
+    const insets = { top: 32, right: 0, bottom: 10, left: 0 };
+    const metrics = {
+      insets,
+      verticalCornerAdaptedInsets: { ...insets, top: 75 },
+      horizontalCornerAdaptedInsets: { ...insets, left: 66 },
+    };
+    const drawAt = async (width: number) => {
+      jest.spyOn(Dimensions, "get").mockReturnValue({ width, height: 820, scale: 2, fontScale: 1 });
+      const frame = { x: 0, y: 0, width, height: 820 };
+      await render(
+        <SafeAreaProvider initialMetrics={{ ...metrics, frame }}>
+          <ThemeProvider scheme="light">
+            <ShellContext.Provider value={shell}>
+              <SidebarFrame>
+                <Room />
+              </SidebarFrame>
+            </ShellContext.Provider>
+          </ThemeProvider>
+        </SafeAreaProvider>,
+      );
+    };
+    await drawAt(375);
+    expect(screen.getByTestId("room")).toHaveTextContent('{"top":43,"left":66}');
+    await screen.unmount();
+    // Beside the sidebar, which sits under the buttons, the pages have none.
+    await drawAt(1180);
+    expect(screen.getByTestId("room")).toHaveTextContent('{"top":0,"left":0}');
   });
 
   it("with a left safe area, the sidebar takes it: the pages start past both, with no left inset", async () => {

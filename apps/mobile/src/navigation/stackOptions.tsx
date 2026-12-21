@@ -28,7 +28,10 @@ export function useStackScreenOptions() {
 /** What the stack hands its `header`, as far as the header reads it. */
 export interface StackHeaderProps {
   options: { title?: string };
-  navigation: { goBack(): void };
+  navigation: {
+    goBack(): void;
+    getState(): { routes: ReadonlyArray<{ key: string; name: string }> };
+  };
   route: { key: string; name: string; params?: { key?: unknown } };
   back?: unknown;
 }

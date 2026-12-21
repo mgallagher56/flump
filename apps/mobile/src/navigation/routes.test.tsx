@@ -1959,6 +1959,16 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
       expect(screen.getByTestId("sidebar-row-settings")).toBeSelected();
     });
 
+    it("in portrait, Profile opened from the list has Back to it, as the rows beside it do", async () => {
+      windowOf(820, 1180);
+      const { router } = await openApp("/settings");
+      expect(backButton()).toBeNull();
+      await userEvent.setup().press(await screen.findByRole("link", { name: "Profile" }));
+      expect(router.getPathname()).toBe("/profile");
+      await userEvent.setup().press(screen.getByRole("button", { name: "Back" }));
+      expect(router.getPathname()).toBe("/settings");
+    });
+
     it("flump://settings/security still opens its own page", async () => {
       const { router } = await openApp("/settings/security");
       expect(await screen.findByTestId("settings-security")).toBeOnTheScreen();
