@@ -11,8 +11,9 @@ export default defineConfig({
   // Where to look for your css declarations
   include: ["./src/**/*.{js,jsx,ts,tsx}"],
 
-  // Files to exclude
-  exclude: [],
+  // Files to exclude: tests ship no styles, and a recipe built from variants picked at run time
+  // cannot be extracted, which Panda warns about.
+  exclude: ["./src/**/*.test.{ts,tsx}"],
 
   // Utilize the shared preset
   presets: ["@pandacss/preset-base", "@pandacss/preset-panda", flumpPreset],

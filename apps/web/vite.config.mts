@@ -14,7 +14,6 @@ import { visualizer } from "rollup-plugin-visualizer";
 import checker from "vite-plugin-checker";
 import { defineConfig, loadEnv, lazyPlugins } from "vite-plus";
 import { defineBrowserCommand, playwright } from "vite-plus/test/browser-playwright";
-import tsconfigPaths from "vite-tsconfig-paths";
 import { resolveAppVersion } from "../../scripts/lib/app-version";
 import { sentrySourceMaps } from "./server/sentrySourceMaps";
 
@@ -132,7 +131,6 @@ export default defineConfig(({ mode, isSsrBuild }) => {
             }),
           ]
         : []),
-      tsconfigPaths(),
       ...sentry.plugins,
     ]),
     build: {
@@ -144,9 +142,12 @@ export default defineConfig(({ mode, isSsrBuild }) => {
       assetsInlineLimit: (filePath: string) =>
         /\.(woff2?|ttf|otf|eot)$/i.test(filePath) ? false : undefined,
     },
+    // tsconfig `paths` (`~/*`), resolved by Vite itself (the vite-tsconfig-paths plugin before).
+    resolve: { tsconfigPaths: true },
+    // Dependencies are pre-bundled by Rolldown: Vite 8 ignores `esbuildOptions.target`.
     optimizeDeps: {
-      esbuildOptions: {
-        target: "esnext",
+      rolldownOptions: {
+        transform: { target: "esnext" },
       },
     },
     ssr: {
