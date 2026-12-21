@@ -10,7 +10,7 @@ import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { must } from "../../src/testing/must";
 import { parseBody } from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
-import { bootAuthzHarness, truncateAll, USER_A, USER_B } from "./support";
+import { bootAuthzHarness, shareWithAi, truncateAll, USER_A, USER_B } from "./support";
 import type { AuthzHarness } from "./support";
 
 // Migrations run on boot; see support.ts.
@@ -49,6 +49,8 @@ describe.skipIf(dbMode === "skip")("authz: check-in reminders (real Postgres)", 
 
   beforeEach(async () => {
     await truncateAll(h.dataSource);
+    // Minting an AI connection needs at least one data set shared with AI.
+    await shareWithAi(h.dataSource, [USER_A, USER_B]);
     await h.resetRateLimits();
     process.env.CHECK_IN_REMINDERS_ENABLED = "true";
   });
