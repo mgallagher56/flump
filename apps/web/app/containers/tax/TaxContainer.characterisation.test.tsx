@@ -37,7 +37,11 @@ vi.mock("react-router", () => ({
   useInRouterContext: () => false,
   useSearchParams: () => [new URLSearchParams(mockSearch), vi.fn()],
   useRevalidator: () => ({ revalidate: vi.fn(), state: "idle" }),
-  useLoaderData: () => ({ records: mockRecords, userProfile: mockProfile, accounts: mockAccounts }),
+  useLoaderData: () => ({
+    records: mockRecords,
+    userProfile: mockProfile,
+    accounts: mockAccounts,
+  }),
   useFetcher: () => ({ submit: vi.fn(), state: "idle", data: null }),
 }));
 
@@ -89,7 +93,12 @@ const MIXED: Array<TaxRecord> = [
     frequency: "one-off",
     date: "2026-06-02",
   }),
-  rec({ id: "rent", source: "rental", category: "rental_income", amount: 1150 }),
+  rec({
+    id: "rent",
+    source: "rental",
+    category: "rental_income",
+    amount: 1150,
+  }),
   rec({
     id: "interest",
     source: "rental",
@@ -97,7 +106,12 @@ const MIXED: Array<TaxRecord> = [
     category: "mortgage_interest",
     amount: "545.00",
   }),
-  rec({ id: "sav", source: "savings", category: "savings_interest", amount: 80 }),
+  rec({
+    id: "sav",
+    source: "savings",
+    category: "savings_interest",
+    amount: 80,
+  }),
   rec({
     id: "div",
     source: "savings",
@@ -126,7 +140,10 @@ const show = (
 
 const years = () => {
   const select = screen.getByLabelText<HTMLSelectElement>("Tax year");
-  return { options: [...select.options].map((o) => o.value), selected: select.value };
+  return {
+    options: [...select.options].map((o) => o.value),
+    selected: select.value,
+  };
 };
 
 const hero = (c: HTMLElement) =>
@@ -144,7 +161,9 @@ const sources = (c: HTMLElement) =>
  */
 const workings = () => {
   fireEvent.click(screen.getByRole("button", { name: /How the estimate is worked out/ }));
-  const c = screen.getByRole("dialog", { name: "How the estimate is worked out" });
+  const c = screen.getByRole("dialog", {
+    name: "How the estimate is worked out",
+  });
   const dl = c.querySelector("dl");
   const card = dl?.parentElement;
   return {
@@ -169,7 +188,10 @@ afterEach(() => vi.useRealTimers());
 describe("Self Assessment characterisation: the years", () => {
   test("the current year and each supported year with records, sorted; the current year first shown", () => {
     show(MIXED);
-    expect(years()).toEqual({ options: ["2024/25", "2026/27"], selected: "2026/27" });
+    expect(years()).toEqual({
+      options: ["2024/25", "2026/27"],
+      selected: "2026/27",
+    });
   });
 
   test("a ?year= param on offer opens that year", () => {
@@ -220,6 +242,8 @@ describe("Self Assessment characterisation: an employee with every source", () =
         ["Total income", "£116,160"],
         ["Personal Allowance", "£4,490"],
         ["Taxable income", "£111,670"],
+        // PAYE tax by hand on £60,000: £47,430 taxable, £7,540 + £9,730 at 40% = £11,432; the year's tax is the bill plus it.
+        ["Income Tax on salary", "£11,432"],
         ["Income Tax on self-employed profit", "£16,480"],
         ["Income Tax from Personal Allowance lost to savings and dividends", "£312"],
         ["National Insurance on self-employed profit (Class 4)", "£565"],
@@ -227,6 +251,8 @@ describe("Self Assessment characterisation: an employee with every source", () =
         ["Tax credit for mortgage interest (Section 24)", "-£1,308minus £1,308"],
         ["Tax on savings interest above the Personal Savings Allowance", "£184"],
         ["Dividend tax", "£36"],
+        ["Income Tax and National Insurance for the year", "£35,980"],
+        ["Tax taken through PAYE (estimate)", "-£11,432minus £11,432"],
         ["Estimated tax bill", "£24,548"],
       ],
       lines: [
@@ -258,10 +284,13 @@ describe("Self Assessment characterisation: an employee with every source", () =
         ["Total income", "£61,000"],
         ["Personal Allowance", "£12,570"],
         ["Taxable income", "£48,430"],
+        ["Income Tax on salary", "£11,432"],
         ["Income Tax on self-employed profit", "£400"],
         ["National Insurance on self-employed profit (Class 4)", "£0"],
         ["Tax on rental profit", "£0"],
         ["Tax credit for mortgage interest (Section 24)", "£0"],
+        ["Income Tax and National Insurance for the year", "£11,832"],
+        ["Tax taken through PAYE (estimate)", "-£11,432minus £11,432"],
         ["Estimated tax bill", "£400"],
       ],
       lines: [],
@@ -334,10 +363,13 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
         ["Total income", "£60,000"],
         ["Personal Allowance", "£12,570"],
         ["Taxable income", "£47,430"],
+        ["Income Tax on salary", "£11,432"],
         ["Income Tax on self-employed profit", "£0"],
         ["National Insurance on self-employed profit (Class 4)", "£0"],
         ["Tax on rental profit", "£0"],
         ["Tax credit for mortgage interest (Section 24)", "£0"],
+        ["Income Tax and National Insurance for the year", "£11,432"],
+        ["Tax taken through PAYE (estimate)", "-£11,432minus £11,432"],
         ["Estimated tax bill", "£0"],
       ],
       lines: [],
@@ -385,7 +417,10 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
 
   /** A £1,000 one-off of self-employed income: the trading allowance makes its profit £0. */
   const atSalary = (annualSalary: number) =>
-    show([rec({ id: "s", amount: 1000, frequency: "one-off" })], { ...EMPLOYED, annualSalary });
+    show([rec({ id: "s", amount: 1000, frequency: "one-off" })], {
+      ...EMPLOYED,
+      annualSalary,
+    });
 
   test("the taper lines on each edge: £89,999, £90,000, £99,999, £100,000, £125,140, £125,141", () => {
     const lines = [89_999, 90_000, 99_999, 100_000, 125_140, 125_141].map((salary) => {
@@ -422,10 +457,14 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
         ["Total income", "£93,000"],
         ["Personal Allowance", "£12,570"],
         ["Taxable income", "£80,430"],
+        // PAYE tax by hand on £88,000: £75,430 taxable, £7,540 + £37,730 at 40% = £22,632.
+        ["Income Tax on salary", "£22,632"],
         ["Income Tax on self-employed profit", "£2,000"],
         ["National Insurance on self-employed profit (Class 4)", "£0"],
         ["Tax on rental profit", "£0"],
         ["Tax credit for mortgage interest (Section 24)", "£0"],
+        ["Income Tax and National Insurance for the year", "£24,632"],
+        ["Tax taken through PAYE (estimate)", "-£22,632minus £22,632"],
         ["Estimated tax bill", "£2,000"],
       ],
       lines: [
@@ -439,7 +478,12 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
   test("income in the band, taper tax on savings and dividends", () => {
     const { container } = show(
       [
-        rec({ id: "sav", source: "savings", category: "savings_interest", amount: 500 }),
+        rec({
+          id: "sav",
+          source: "savings",
+          category: "savings_interest",
+          amount: 500,
+        }),
         rec({
           id: "div",
           source: "savings",
@@ -462,6 +506,8 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
         ["Total income", "£124,000"],
         ["Personal Allowance", "£570"],
         ["Taxable income", "£123,430"],
+        // PAYE tax by hand on £110,000: allowance £7,570, £102,430 taxable, £7,540 + £64,730 at 40% = £33,432.
+        ["Income Tax on salary", "£33,432"],
         ["Income Tax on self-employed profit", "£0"],
         ["Income Tax from Personal Allowance lost to savings and dividends", "£2,800"],
         ["National Insurance on self-employed profit (Class 4)", "£0"],
@@ -469,6 +515,8 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
         ["Tax credit for mortgage interest (Section 24)", "£0"],
         ["Tax on savings interest above the Personal Savings Allowance", "£2,200"],
         ["Dividend tax", "£2,681"],
+        ["Income Tax and National Insurance for the year", "£41,113"],
+        ["Tax taken through PAYE (estimate)", "-£33,432minus £33,432"],
         ["Estimated tax bill", "£7,681"],
       ],
       lines: [
@@ -493,10 +541,14 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
         ["Total income", "£124,500"],
         ["Personal Allowance", "£320"],
         ["Taxable income", "£124,180"],
+        // PAYE tax by hand on £124,500: allowance £320, £124,180 taxable, £7,540 + £86,480 at 40% = £42,132.
+        ["Income Tax on salary", "£42,132"],
         ["Income Tax on self-employed profit", "£0"],
         ["National Insurance on self-employed profit (Class 4)", "£0"],
         ["Tax on rental profit", "£0"],
         ["Tax credit for mortgage interest (Section 24)", "£0"],
+        ["Income Tax and National Insurance for the year", "£42,132"],
+        ["Tax taken through PAYE (estimate)", "-£42,132minus £42,132"],
         ["Estimated tax bill", "£0"],
       ],
       lines: [
@@ -544,7 +596,12 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
 
 describe("Self Assessment characterisation: rent and its shares", () => {
   const RENT = [
-    rec({ id: "rent", source: "rental", category: "rental_income", amount: 1500 }),
+    rec({
+      id: "rent",
+      source: "rental",
+      category: "rental_income",
+      amount: 1500,
+    }),
     rec({
       id: "mi",
       source: "rental",
@@ -587,10 +644,13 @@ describe("Self Assessment characterisation: rent and its shares", () => {
         ["Total income", "£78,000"],
         ["Personal Allowance", "£12,570"],
         ["Taxable income", "£65,430"],
+        ["Income Tax on salary", "£11,432"],
         ["Income Tax on self-employed profit", "£0"],
         ["National Insurance on self-employed profit (Class 4)", "£0"],
         ["Tax on rental profit", "£7,200"],
         ["Tax credit for mortgage interest (Section 24)", "-£2,160minus £2,160"],
+        ["Income Tax and National Insurance for the year", "£16,472"],
+        ["Tax taken through PAYE (estimate)", "-£11,432minus £11,432"],
         ["Estimated tax bill", "£5,040"],
       ],
       lines: [],
@@ -614,10 +674,13 @@ describe("Self Assessment characterisation: rent and its shares", () => {
         ["Total income", "£69,000"],
         ["Personal Allowance", "£12,570"],
         ["Taxable income", "£56,430"],
+        ["Income Tax on salary", "£11,432"],
         ["Income Tax on self-employed profit", "£0"],
         ["National Insurance on self-employed profit (Class 4)", "£0"],
         ["Tax on rental profit", "£3,600"],
         ["Tax credit for mortgage interest (Section 24)", "-£1,080minus £1,080"],
+        ["Income Tax and National Insurance for the year", "£13,952"],
+        ["Tax taken through PAYE (estimate)", "-£11,432minus £11,432"],
         ["Estimated tax bill", "£2,520"],
       ],
       lines: [],
@@ -661,10 +724,13 @@ describe("Self Assessment characterisation: rent and its shares", () => {
         ["Total income", "£81,000"],
         ["Personal Allowance", "£12,570"],
         ["Taxable income", "£68,430"],
+        ["Income Tax on salary", "£11,432"],
         ["Income Tax on self-employed profit", "£0"],
         ["National Insurance on self-employed profit (Class 4)", "£0"],
         ["Tax on rental profit", "£8,400"],
         ["Tax credit for mortgage interest (Section 24)", "-£2,160minus £2,160"],
+        ["Income Tax and National Insurance for the year", "£17,672"],
+        ["Tax taken through PAYE (estimate)", "-£11,432minus £11,432"],
         ["Estimated tax bill", "£6,240"],
       ],
       lines: [],
@@ -676,7 +742,12 @@ describe("Self Assessment characterisation: rent and its shares", () => {
   test("mortgage interest above the rent: finance costs carried forward", () => {
     const { container } = show(
       [
-        rec({ id: "rent", source: "rental", category: "rental_income", amount: 500 }),
+        rec({
+          id: "rent",
+          source: "rental",
+          category: "rental_income",
+          amount: 500,
+        }),
         rec({
           id: "mi",
           source: "rental",
@@ -700,10 +771,13 @@ describe("Self Assessment characterisation: rent and its shares", () => {
         ["Total income", "£63,000"],
         ["Personal Allowance", "£12,570"],
         ["Taxable income", "£50,430"],
+        ["Income Tax on salary", "£11,432"],
         ["Income Tax on self-employed profit", "£0"],
         ["National Insurance on self-employed profit (Class 4)", "£0"],
         ["Tax on rental profit", "£1,200"],
         ["Tax credit for mortgage interest (Section 24)", "-£600minus £600"],
+        ["Income Tax and National Insurance for the year", "£12,032"],
+        ["Tax taken through PAYE (estimate)", "-£11,432minus £11,432"],
         ["Estimated tax bill", "£600"],
       ],
       lines: [
@@ -747,10 +821,14 @@ describe("Self Assessment characterisation: rent and its shares", () => {
         ["Total income", "£20,000"],
         ["Personal Allowance", "£12,570"],
         ["Taxable income", "£7,430"],
+        // PAYE tax by hand on £20,000: £7,430 at 20% = £1,486.
+        ["Income Tax on salary", "£1,486"],
         ["Income Tax on self-employed profit", "£0"],
         ["National Insurance on self-employed profit (Class 4)", "£0"],
         ["Tax on rental profit", "£0"],
         ["Tax credit for mortgage interest (Section 24)", "£0"],
+        ["Income Tax and National Insurance for the year", "£1,486"],
+        ["Tax taken through PAYE (estimate)", "-£1,486minus £1,486"],
         ["Estimated tax bill", "£0"],
       ],
       lines: [],

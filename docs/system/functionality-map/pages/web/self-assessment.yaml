@@ -51,6 +51,7 @@ sections:
     figures_shown:
       - estimated-tax
       - finance-costs-carried-forward
+      - paye-tax-estimate
 
   - id: payments-on-account
     component: apps/web/app/features/tax/components/PaymentsOnAccountCard/PaymentsOnAccountCard.tsx

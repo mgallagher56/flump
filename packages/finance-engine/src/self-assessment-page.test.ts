@@ -62,6 +62,15 @@ const result = (over: Partial<TaxCalculationResult>): TaxCalculationResult => ({
 const salaryLine = (effective: number, held: number | null) =>
   selfAssessmentWorkings(result({ effectivePayeSalary: effective }), held, 0).rows[0]?.amount;
 
+/** Each tax line from the PAYE salary's down to the year's tax, and the year's tax to the bill. */
+const taxLines = (w: ReturnType<typeof selfAssessmentWorkings>) => {
+  const from = w.rows.findIndex((r) => r.key === "salaryTax");
+  const to = w.rows.findIndex((r) => r.key === "taxForYear");
+  return { lines: w.rows.slice(from, to), rest: w.rows.slice(to) };
+};
+/** A line's amount as shown, to the pound. */
+const pounds = (n: number | null) => Math.round(n ?? Number.NaN);
+
 describe("tax years", () => {
   it("offers the current year and each supported year with records, oldest first", () => {
     // 2019 is before the first supported year (2020/21), so it is left out.
@@ -218,7 +227,10 @@ describe("the Personal Allowance taper line", () => {
       totalIncome: 90_000,
     });
     expect(personalAllowanceTaperNote(99_999)?.kind).toBe("approaching");
-    expect(personalAllowanceTaperNote(100_000)).toEqual({ kind: "in-band", totalIncome: 100_000 });
+    expect(personalAllowanceTaperNote(100_000)).toEqual({
+      kind: "in-band",
+      totalIncome: 100_000,
+    });
     // £125,140 = £100,000 + 2 x £12,570, where the allowance is gone.
     expect(personalAllowanceTaperNote(125_140)?.kind).toBe("in-band");
     expect(personalAllowanceTaperNote(125_141)).toBeNull();
@@ -253,7 +265,11 @@ describe("the headline", () => {
   });
 
   it("never shows a bill below £0, and has no after-expenses figure when costs round to £0", () => {
-    const r = result({ seIncomeGross: 500, seExpenses: 0.4, netAdditionalTaxToPay: -20 });
+    const r = result({
+      seIncomeGross: 500,
+      seExpenses: 0.4,
+      netAdditionalTaxToPay: -20,
+    });
     const h = selfAssessmentHeadline(r, "2026/27");
     expect(h.bill).toBe(0);
     expect(h.incomeAfterExpenses).toBeNull();
@@ -273,7 +289,10 @@ describe("the headline", () => {
   });
 
   it("reads which allowances the estimate used", () => {
-    expect(allowancesUsed(undefined)).toEqual({ trading: false, property: false });
+    expect(allowancesUsed(undefined)).toEqual({
+      trading: false,
+      property: false,
+    });
     expect(
       allowancesUsed(result({ tradingAllowanceUsed: 1000, propertyAllowanceUsed: 600 })),
     ).toEqual({ trading: true, property: true });
@@ -286,7 +305,13 @@ describe("income sources", () => {
   const records = [
     monthly,
     // A £250 expense: 1,200 - 250 = £950.
-    rec({ id: "b", type: "expense", category: "office_costs", amount: 250, frequency: "one-off" }),
+    rec({
+      id: "b",
+      type: "expense",
+      category: "office_costs",
+      amount: 250,
+      frequency: "one-off",
+    }),
     // Rent of £500 a month: £6,000.
     rec({ id: "c", source: "rental", category: "rental_income", amount: 500 }),
     // In 2025/26 only: left out of 2026/27.
@@ -314,7 +339,13 @@ describe("income sources", () => {
   it("leaves the figure to the strip with one source outside PAYE, and always shows PAYE's", () => {
     const one = [
       monthly,
-      rec({ id: "p", source: "paye", category: "bonus", amount: 3000, frequency: "one-off" }),
+      rec({
+        id: "p",
+        source: "paye",
+        category: "bonus",
+        amount: 3000,
+        frequency: "one-off",
+      }),
     ];
     expect(selfAssessmentSourceRows(one, "2026/27")).toEqual([
       { source: "self-employed", count: 1, net: 1200, showTotal: false },
@@ -332,6 +363,7 @@ describe("the workings", () => {
         savingsInterestGross: 120.5,
         dividendIncomeGross: 300,
         rentalPropertyTaxCredit: 180,
+        payeTaxDue: 3486,
         netAdditionalTaxToPay: 50,
       }),
       30_000,
@@ -346,10 +378,14 @@ describe("the workings", () => {
       // The empty estimate's Personal Allowance, read through unchanged.
       ["personalAllowance", 12_570, "none"],
       ["taxableIncome", 0, "none"],
+      ["salaryTax", 3486, "none"],
       ["selfEmployedTax", 0, "none"],
       ["class4", 0, "none"],
       ["rentalTax", 0, "none"],
       ["section24Credit", -180, "none"],
+      // The bill £50 plus the PAYE tax £3,486 = £3,536; less the PAYE tax is the bill again.
+      ["taxForYear", 3536, "subtotal"],
+      ["payeTaken", -3486, "none"],
       ["bill", 50, "total"],
     ]);
     expect(w).toMatchObject({
@@ -384,6 +420,130 @@ describe("the workings", () => {
       "dividendTax",
       "bill",
     ]);
+  });
+
+  it("salary, profit and rent: the PAYE tax is shown and taken off, to the pound", () => {
+    // By hand, 2026/27 England: salary £74,000; self-employed £14,000 less £1,800 expenses =
+    // £12,200 profit; rent £14,000 less £1,964 expenses = £12,036 profit. Total income £98,236,
+    // Personal Allowance £12,570 (under £100,000), taxable £85,666.
+    // PAYE tax on the salary alone: £74,000 - £12,570 = £61,430 taxable; £37,700 at 20% = £7,540,
+    // £23,730 at 40% = £9,492; £17,032.
+    // Salary and profit £86,200: £73,630 taxable; £7,540 + £35,930 at 40% (£14,372) = £21,912;
+    // less £17,032 = £4,880 on the profit (£12,200 at 40%).
+    // Class 4: the profit £12,200 is under the £12,570 lower profits limit, £0.
+    // Rent: £12,036 at 40% = £4,814.40; no mortgage interest, so no credit.
+    // Year's tax £17,032 + £4,880 + £4,814.40 = £26,726.40; bill £26,726.40 - £17,032 = £9,694.40.
+    // To the pound: £9,694 + £17,032 = £26,726 for the year.
+    const records = [
+      rec({ id: "se", amount: 14_000, frequency: "annual" }),
+      rec({
+        id: "se-x",
+        type: "expense",
+        category: "office_costs",
+        amount: 1800,
+        frequency: "annual",
+      }),
+      rec({
+        id: "r",
+        source: "rental",
+        category: "rental_income",
+        amount: 14_000,
+        frequency: "annual",
+      }),
+      rec({
+        id: "r-x",
+        source: "rental",
+        type: "expense",
+        category: "repairs_maintenance",
+        amount: 1964,
+        frequency: "annual",
+      }),
+    ];
+    const r = calculateUKTax("2026/27", records, 74_000, 100);
+    const w = selfAssessmentWorkings(r, 74_000, 98_236);
+    expect(w.rows.map((row) => [row.key, row.amount])).toEqual([
+      ["salary", 74_000],
+      ["selfEmployedProfit", 12_200],
+      ["rentalProfitShare", 12_036],
+      ["savingsAndDividends", 0],
+      ["totalIncome", 98_236],
+      ["personalAllowance", 12_570],
+      ["taxableIncome", 85_666],
+      ["salaryTax", 17_032],
+      ["selfEmployedTax", 4880],
+      ["class4", 0],
+      ["rentalTax", expect.closeTo(4814.4, 6)],
+      ["section24Credit", -0],
+      ["taxForYear", 26_726],
+      ["payeTaken", -17_032],
+      ["bill", expect.closeTo(9694.4, 6)],
+    ]);
+    // On screen, in whole pounds: the tax lines add up to the year's tax, and the year's tax less
+    // the PAYE tax is the bill.
+    const { lines, rest } = taxLines(w);
+    expect(lines.reduce((sum, l) => sum + pounds(l.amount), 0)).toBe(26_726);
+    expect(pounds(rest[0]?.amount ?? null) + pounds(rest[1]?.amount ?? null)).toBe(9694);
+    expect(pounds(rest[2]?.amount ?? null)).toBe(9694);
+  });
+
+  it("the year's tax counts Class 4 National Insurance, as the bill does", () => {
+    // By hand, 2026/27 England: salary £30,000; self-employed £21,500 less £1,500 = £20,000 profit.
+    // PAYE tax: £30,000 - £12,570 = £17,430 at 20% = £3,486.
+    // Salary and profit £50,000: £37,430 at 20% = £7,486; less £3,486 = £4,000 on the profit.
+    // Class 4: £20,000 - £12,570 = £7,430 at 6% = £445.80 (under the annual maximum).
+    // Year's tax £3,486 + £4,000 + £445.80 = £7,931.80; bill £4,445.80, £4,446 to the pound;
+    // £4,446 + £3,486 = £7,932 for the year.
+    const records = [
+      rec({ id: "se", amount: 21_500, frequency: "annual" }),
+      rec({
+        id: "se-x",
+        type: "expense",
+        category: "office_costs",
+        amount: 1500,
+        frequency: "annual",
+      }),
+    ];
+    const r = calculateUKTax("2026/27", records, 30_000, 100);
+    expect(r.class4AnnualMaximumApplied).toBe(false);
+    const w = selfAssessmentWorkings(r, 30_000, 50_000);
+    const amount = (key: string) => w.rows.find((row) => row.key === key)?.amount;
+    expect(amount("salaryTax")).toBe(3486);
+    expect(amount("selfEmployedTax")).toBeCloseTo(4000, 6);
+    expect(amount("class4")).toBeCloseTo(445.8, 6);
+    expect(amount("taxForYear")).toBe(7932);
+    expect(amount("payeTaken")).toBe(-3486);
+    expect(amount("bill")).toBeCloseTo(4445.8, 6);
+    const { lines } = taxLines(w);
+    // £3,486 + £4,000 + £446 + £0 + £0 = £7,932.
+    expect(lines.reduce((sum, l) => sum + pounds(l.amount), 0)).toBe(7932);
+  });
+
+  it("has no PAYE lines without a PAYE salary: the tax lines are the bill", () => {
+    const w = selfAssessmentWorkings(result({ netAdditionalTaxToPay: 2712 }), null, 0);
+    const keys = w.rows.map((r) => r.key);
+    expect(keys).not.toContain("salaryTax");
+    expect(keys).not.toContain("taxForYear");
+    expect(keys).not.toContain("payeTaken");
+  });
+
+  it("with a repayment, the year's tax is the PAYE tax less the repayment", () => {
+    // PAYE tax £2,000, the year's tax £1,760 after the credit: £240 repaid, a bill of £0.
+    const w = selfAssessmentWorkings(
+      result({
+        effectivePayeSalary: 20_000,
+        payeTaxDue: 2000,
+        totalTaxDue: 1760,
+        netAdditionalTaxToPay: 0,
+        estimatedRepayment: 240,
+      }),
+      20_000,
+      20_000,
+    );
+    const amount = (key: string) => w.rows.find((row) => row.key === key)?.amount;
+    expect(amount("taxForYear")).toBe(1760);
+    expect(amount("payeTaken")).toBe(-2000);
+    expect(amount("bill")).toBe(0);
+    expect(w.repayment).toBe(240);
   });
 
   it("shows the salary as not set only when none is held and the estimate used none", () => {
@@ -434,7 +594,12 @@ describe("rental shares", () => {
     ownership: "joint",
     sharePercent: 25,
   };
-  const unlinked = rec({ id: "u", source: "rental", category: "rental_income", amount: 1000 });
+  const unlinked = rec({
+    id: "u",
+    source: "rental",
+    category: "rental_income",
+    amount: 1000,
+  });
   const linkedB = rec({
     id: "l",
     source: "rental",
@@ -454,7 +619,11 @@ describe("rental shares", () => {
     const page = selectSelfAssessmentPage({
       records: [unlinked, linkedB],
       accounts: [flatA, flatB],
-      facts: { employmentType: "employed", annualSalary: 30_000, taxRegion: "ENGLAND" },
+      facts: {
+        employmentType: "employed",
+        annualSalary: 30_000,
+        taxRegion: "ENGLAND",
+      },
       chosenYear: null,
       currentTaxYear: "2026/27",
     });
@@ -487,7 +656,11 @@ describe("each year's estimate", () => {
   it("works out known years, names missing facts and keeps refused years apart", () => {
     const records = [rec({ amount: 1000 }), rec({ id: "y", amount: 1000, date: "2027-04-06" })];
     const scot = selfAssessmentEstimates(
-      { employmentType: "employed", annualSalary: 30_000, taxRegion: "SCOTLAND" },
+      {
+        employmentType: "employed",
+        annualSalary: 30_000,
+        taxRegion: "SCOTLAND",
+      },
       records,
       ["2019/20", "2026/27", "2027/28"],
     );
@@ -517,7 +690,11 @@ describe("the list page", () => {
     const page = selectSelfAssessmentPage({
       records: [rec({ amount: 2000 }), rec({ id: "o", frequency: "one-off", date: "2018-05-01" })],
       accounts: [],
-      facts: { employmentType: "self-employed", annualSalary: 0, taxRegion: "ENGLAND" },
+      facts: {
+        employmentType: "self-employed",
+        annualSalary: 0,
+        taxRegion: "ENGLAND",
+      },
       chosenYear: "2026/27",
       currentTaxYear: "2026/27",
     });
@@ -578,7 +755,10 @@ describe("the list page", () => {
     });
     expect(page.result?.totalGrossIncome).toBe(0);
     expect(page.workingsTotalIncome).toBe(95_000);
-    expect(page.workings?.taper).toEqual({ kind: "approaching", totalIncome: 95_000 });
+    expect(page.workings?.taper).toEqual({
+      kind: "approaching",
+      totalIncome: 95_000,
+    });
   });
 
   it("has no workings or payments without an estimate", () => {
@@ -611,7 +791,13 @@ describe("a source page", () => {
   const rent = [
     // £1,000 a month: £12,000; £300 a month interest: £3,600; £50 a month costs: £600.
     rec({ id: "r", source: "rental", category: "rental_income", amount: 1000 }),
-    rec({ id: "i", source: "rental", type: "expense", category: "mortgage_interest", amount: 300 }),
+    rec({
+      id: "i",
+      source: "rental",
+      type: "expense",
+      category: "mortgage_interest",
+      amount: 300,
+    }),
     rec({
       id: "c",
       source: "rental",
@@ -626,7 +812,11 @@ describe("a source page", () => {
       source: "rental",
       records: rent,
       accounts: [flat],
-      facts: { employmentType: "employed", annualSalary: 40_000, taxRegion: "ENGLAND" },
+      facts: {
+        employmentType: "employed",
+        annualSalary: 40_000,
+        taxRegion: "ENGLAND",
+      },
       yearParam: "2026-27",
       currentTaxYear: "2026/27",
     });
@@ -652,7 +842,11 @@ describe("a source page", () => {
       source: "rental",
       records: rent,
       accounts,
-      facts: { employmentType: "self-employed", annualSalary: 40_000, taxRegion: "SCOTLAND" },
+      facts: {
+        employmentType: "self-employed",
+        annualSalary: 40_000,
+        taxRegion: "SCOTLAND",
+      },
       yearParam: null,
       currentTaxYear: "2026/27",
     });
@@ -675,7 +869,11 @@ describe("a source page", () => {
       source: "rental",
       records: later,
       accounts: [flat],
-      facts: { employmentType: "employed", annualSalary: 40_000, taxRegion: "SCOTLAND" },
+      facts: {
+        employmentType: "employed",
+        annualSalary: 40_000,
+        taxRegion: "SCOTLAND",
+      },
       yearParam: "2027-28",
       currentTaxYear: "2026/27",
     });

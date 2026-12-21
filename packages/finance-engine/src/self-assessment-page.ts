@@ -244,7 +244,11 @@ export function selfAssessmentSourceRows(
   for (const source of SELF_ASSESSMENT_SOURCE_ORDER) {
     const summary = selfAssessmentSourceSummary(records, source, taxYear);
     if (summary.count > 0) {
-      rows.push({ source, ...summary, showTotal: source === "paye" || nonPayeSources.size > 1 });
+      rows.push({
+        source,
+        ...summary,
+        showTotal: source === "paye" || nonPayeSources.size > 1,
+      });
     }
   }
   return rows;
@@ -262,6 +266,7 @@ export type SelfAssessmentWorkingKey =
   | "totalIncome"
   | "personalAllowance"
   | "taxableIncome"
+  | "salaryTax"
   | "selfEmployedTax"
   | "allowanceTaperTax"
   | "class4"
@@ -269,11 +274,16 @@ export type SelfAssessmentWorkingKey =
   | "section24Credit"
   | "savingsTax"
   | "dividendTax"
+  | "taxForYear"
+  | "payeTaken"
   | "bill";
 
 export interface SelfAssessmentWorkingRow {
   key: SelfAssessmentWorkingKey;
-  /** Pounds as the engine gives them, shown to the whole pound; null when the salary is not set. */
+  /**
+   * Pounds as the engine gives them, shown to the whole pound; null when the salary is not set.
+   * The PAYE lines (`salaryTax`, `taxForYear`, `payeTaken`) are already whole pounds.
+   */
   amount: number | null;
   emphasis: "none" | "subtotal" | "total";
 }
@@ -344,8 +354,16 @@ export function selfAssessmentWorkings(
     row("totalIncome", result.totalGrossIncome, "subtotal"),
     row("personalAllowance", result.personalAllowance),
     row("taxableIncome", result.totalTaxableIncome),
-    row("selfEmployedTax", result.seTaxDue),
   ];
+  // With a PAYE salary the workings show the tax on it and take it off again as the tax PAYE took,
+  // so the bill adds up on screen (Marc, 21 Dec 2026, A6): the bill is the year's tax less the
+  // PAYE tax (`netAdditionalTaxToPay`), and each line below the salary's is the tax its income adds.
+  const withPaye = result.effectivePayeSalary > 0;
+  const payeTax = Math.round(result.payeTaxDue);
+  if (withPaye) {
+    rows.push(row("salaryTax", payeTax));
+  }
+  rows.push(row("selfEmployedTax", result.seTaxDue));
   if (result.allowanceTaperTaxDue > 0) {
     rows.push(row("allowanceTaperTax", result.allowanceTaperTaxDue));
   }
@@ -359,6 +377,15 @@ export function selfAssessmentWorkings(
   }
   if (result.dividendTaxDue > 0) {
     rows.push(row("dividendTax", result.dividendTaxDue));
+  }
+  if (withPaye) {
+    // In whole pounds, so the year's tax less the PAYE tax is the bill as shown, to the pound.
+    // With a repayment the bill is £0 and the year's tax is below the PAYE tax, by the repayment.
+    const taxForYear =
+      result.estimatedRepayment > 0
+        ? Math.round(result.totalTaxDue)
+        : Math.round(result.netAdditionalTaxToPay) + payeTax;
+    rows.push(row("taxForYear", taxForYear, "subtotal"), row("payeTaken", 0 - payeTax));
   }
   rows.push(row("bill", result.netAdditionalTaxToPay, "total"));
   return {
@@ -401,7 +428,11 @@ export function selfAssessmentPaymentDates(
   if (bill <= 0 || !isSupportedUkTaxYear(taxYear)) {
     return null;
   }
-  const payments = calculateSelfAssessmentPayments({ taxYear, bill, taxDeductedAtSource });
+  const payments = calculateSelfAssessmentPayments({
+    taxYear,
+    bill,
+    taxDeductedAtSource,
+  });
   return {
     january: payments.january,
     july: {
@@ -451,7 +482,11 @@ export function selfAssessmentPaymentPlans(
   if (bill <= 0 || !isSupportedUkTaxYear(taxYear)) {
     return null;
   }
-  const schedule = calculateSelfAssessmentPayments({ taxYear, bill, taxDeductedAtSource });
+  const schedule = calculateSelfAssessmentPayments({
+    taxYear,
+    bill,
+    taxDeductedAtSource,
+  });
   const half = roundPence(bill / 2);
   const january = schedule.january.date;
   return {
@@ -540,7 +575,11 @@ export function rentalShareLines(
     // Every account used has a share: a linked record's, or a rental property's.
     const sharePercent = hasId(a) ? shares.byAccountId[a.id] : undefined;
     if (hasId(a) && used.has(a.id) && sharePercent !== undefined) {
-      lines.push({ accountId: a.id, name: a.name?.trim() || "Rental property", sharePercent });
+      lines.push({
+        accountId: a.id,
+        name: a.name?.trim() || "Rental property",
+        sharePercent,
+      });
     }
   }
   return lines;
