@@ -1,6 +1,6 @@
 import { AI_DATA_SETS } from "@flump/api-contract";
 import type { AiDataSet } from "@flump/api-contract";
-import { DEFAULT_FINANCIAL_BASELINE } from "@flump/finance-engine";
+import { DEFAULT_FINANCIAL_BASELINE, profileFactsFromProfile } from "@flump/finance-engine";
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import type { HttpTransportOptions, McpAuditCaller, McpScope } from "@flump/mcp";
 import { ConflictException, Logger } from "@nestjs/common";
@@ -416,6 +416,48 @@ describe("McpService.getInput (GET /mcp/input) anonymises as the remote tools do
     });
   });
 
+  it("sends no budget or tax note even with personal details on (H1)", async () => {
+    const withNotes: BuildContextPackInput = {
+      ...raw,
+      budgetEntries: [
+        {
+          id: "b1",
+          category: "bills",
+          name: "Rent",
+          amount: 900,
+          frequency: "monthly",
+          isIncome: false,
+          isEssential: true,
+          notes: "Landlord is J Smith",
+        },
+      ],
+      taxRecords: [
+        {
+          id: "t1",
+          type: "income",
+          source: "rental",
+          category: "rental_income",
+          name: "Flat 2",
+          amount: 800,
+          frequency: "monthly",
+          date: "2026-04-06",
+          endDate: null,
+          notes: "tenant K Jones",
+        },
+      ],
+    };
+    const { service, agentData } = make(sharing(AI_DATA_SETS, true));
+    agentData.getUserFinancialData.mockResolvedValue(withNotes);
+    const body = await service.getInput(caller(true, ["mcp:read:full"]));
+    expect(body.token.anonymizeInstitutions).toBe(false);
+    expect(body.input.budgetEntries[0]?.name).toBe("Rent");
+    expect("notes" in (body.input.budgetEntries[0] ?? {})).toBe(false);
+    expect(body.input.taxRecords[0]?.notes).toBeNull();
+    const text = JSON.stringify(body);
+    expect(text).not.toContain("J Smith");
+    expect(text).not.toContain("K Jones");
+  });
+
   it("is refused with 409 ai_data_access_required unless every data set is shared, audited as denied", async () => {
     const { service, agentData, audit } = make(
       sharing(AI_DATA_SETS.filter((set) => set !== "workLog")),
@@ -460,6 +502,26 @@ describe("McpService.getInput (GET /mcp/input) anonymises as the remote tools do
   });
 });
 
+/** The service alone, for tests that do not read the provider mock. */
+const packService = (raw: BuildContextPackInput, access: McpAiDataAccess) =>
+  contextPackService(raw, access).service;
+
+/** The service over this raw input, for the context pack tests. */
+function contextPackService(raw: BuildContextPackInput, access: McpAiDataAccess) {
+  const agentData = { getUserFinancialData: vi.fn().mockResolvedValue(raw) };
+  const service = new McpService(
+    {} as never,
+    agentData as never,
+    { get: vi.fn().mockReturnValue(undefined) } as never,
+    "workos",
+    {} as never,
+    {} as never,
+    ALL_AREAS_ON,
+    access,
+  );
+  return { service, agentData };
+}
+
 describe("McpService.getContextPack follows AI data access", () => {
   const raw: BuildContextPackInput = {
     baseline: { ...DEFAULT_FINANCIAL_BASELINE, userId: "u1", annualGrossSalary: 40_000 },
@@ -469,20 +531,7 @@ describe("McpService.getContextPack follows AI data access", () => {
     budgetEntries: [],
     taxRecords: [],
   };
-  const make = (access: McpAiDataAccess) => {
-    const agentData = { getUserFinancialData: vi.fn().mockResolvedValue(raw) };
-    const service = new McpService(
-      {} as never,
-      agentData as never,
-      { get: vi.fn().mockReturnValue(undefined) } as never,
-      "workos",
-      {} as never,
-      {} as never,
-      ALL_AREAS_ON,
-      access,
-    );
-    return { service, agentData };
-  };
+  const make = (access: McpAiDataAccess) => contextPackService(raw, access);
 
   it("asks for anonymised institutions when the caller does not say", async () => {
     const { service, agentData } = make(ALL_SHARED);
@@ -536,6 +585,105 @@ describe("McpService.getContextPack follows AI data access", () => {
     expect(out.markdown).not.toContain("40,000");
     // The budget is shared: its section reads as usual.
     expect(out.markdown).toContain("**Breathing room:**");
+  });
+});
+
+describe("McpService.getContextPack: notes, the salary and the Markdown (security review)", () => {
+  const food = {
+    id: "food",
+    category: "expenses",
+    name: "Food shop",
+    amount: 300,
+    frequency: "monthly",
+    isIncome: false,
+    isEssential: true,
+  };
+  // A typed take-home pay of £2,400 a month and no income entry: the budget's income is the
+  // linked take-home line (2,400), and left over is 2,400 - 300 = 2,100.
+  const takeHome: BuildContextPackInput = {
+    baseline: { ...DEFAULT_FINANCIAL_BASELINE, userId: "u1" },
+    profileFacts: { ...profileFactsFromProfile(null), monthlyTakeHome: 2400 },
+    netWorthBasis: { countProperty: true, countStudentLoan: false, countPension: true },
+    accounts: [{ id: "acc-1", name: "Saver", type: "Saving", balance: "2500.00" }],
+    accountDetails: [],
+    budgetEntries: [{ ...food, notes: "Landlord is J Smith" }],
+    taxRecords: [
+      {
+        id: "t1",
+        type: "income",
+        source: "rental",
+        category: "rental_income",
+        name: "Flat 2",
+        amount: 800,
+        frequency: "monthly",
+        date: "2026-04-06",
+        endDate: null,
+        notes: "tenant K Jones",
+      },
+    ],
+  };
+
+  it("sends no budget or tax note with personal details on, in the JSON or the Markdown (M1)", async () => {
+    const out = await packService(takeHome, sharing(AI_DATA_SETS, true)).getContextPack(
+      "u1",
+      false,
+    );
+    expect(out.pack.metadata.isAnonymized).toBe(false);
+    // Names may show with personal details on.
+    expect(out.pack.budgetSummary.entries.map((e) => e.name)).toContain("Food shop");
+    const text = JSON.stringify(out);
+    for (const note of ["J Smith", "K Jones", '"notes"']) {
+      expect(text, note).not.toContain(note);
+    }
+    expect(out.pack.budgetSummary.entries.every((e) => !("notes" in e))).toBe(true);
+  });
+
+  it("with the budget shared but not the profile, leaves out the take-home line and figures from it (M2)", async () => {
+    const shared = await packService(takeHome, sharing(["budget", "profile"])).getContextPack("u1");
+    expect(shared.pack.budgetSummary.monthlyIncome).toBe(2400);
+    expect(shared.pack.budgetSummary.monthlySurplus).toBe(2100);
+
+    const off = await packService(takeHome, sharing(["budget"])).getContextPack("u1");
+    const bg = off.pack.budgetSummary;
+    expect(bg.monthlyIncome).toBeNull();
+    expect(bg.monthlySurplus).toBeNull();
+    expect(bg.safeToSpend).toBeNull();
+    expect(bg.essentialBillsMonthly).toBe(300);
+    // Anonymised, so the food line is a neutral label; the take-home line is gone.
+    expect(bg.entries.map((e) => e.name)).toEqual(["Expenses 1"]);
+    expect(off.markdown).not.toContain("2,400");
+    expect(off.markdown).not.toContain("2,100");
+  });
+
+  it("needs the profile for the Self Assessment estimate, which adds the salary (M2)", async () => {
+    const off = await packService(takeHome, sharing(["selfAssessment"])).getContextPack("u1");
+    expect("selfAssessmentLedgerSummary" in off.pack.taxSummary).toBe(false);
+    const on = await packService(takeHome, sharing(["selfAssessment", "profile"])).getContextPack(
+      "u1",
+    );
+    expect("selfAssessmentLedgerSummary" in on.pack.taxSummary).toBe(true);
+  });
+
+  it("builds the Markdown from the redacted pack: profile on, accounts off (L2)", async () => {
+    const raw: BuildContextPackInput = {
+      ...takeHome,
+      baseline: { ...DEFAULT_FINANCIAL_BASELINE, userId: "u1", annualGrossSalary: 40_000 },
+      profileFacts: { ...profileFactsFromProfile(null), annualSalary: 40_000 },
+    };
+    const out = await packService(raw, sharing(["profile"])).getContextPack("u1");
+    // The salary is the profile set's own: in the JSON baseline and the Markdown alike.
+    expect(out.pack.baseline).toMatchObject({ annualGrossSalary: 40_000 });
+    expect(out.markdown).toContain("40,000");
+    // Account totals are not: gone from both.
+    for (const key of ["totalCashSavings", "totalPensionPot", "propertyValue", "mortgageBalance"]) {
+      expect(key in out.pack.baseline, key).toBe(false);
+    }
+    expect(out.markdown).not.toContain("2,500");
+    // The ISA allowance used is account data, so the salary tax carries none.
+    expect(out.pack.taxSummary.ukTaxCalculation.allowances).toMatchObject({
+      isaAllowanceUsedGbp: null,
+      isaAllowanceRemainingGbp: null,
+    });
   });
 });
 

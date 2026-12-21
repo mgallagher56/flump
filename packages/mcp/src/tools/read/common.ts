@@ -17,6 +17,7 @@ import type {
   NetWorthLeftOut,
   ResolvedAccount,
 } from "@flump/finance-engine";
+import { dataSetOn } from "../../data-access.js";
 import type { ToolOutput } from "../../envelope.js";
 import { resolveShortId, shortId, shortIdKey } from "../../short-ids.js";
 import type { McpFinancialData, McpServerContext } from "../../types.js";
@@ -356,6 +357,32 @@ export function budgetLeavesOutAssumptions(
     source: "derived" as const,
     reason,
   }));
+}
+
+/** True for a budget line or saved fact that reads the take-home pay worked out from the salary. */
+const readsTakeHome = (line: { linked?: unknown; link?: unknown }): boolean =>
+  line.linked === "take_home" || line.link === "take_home";
+
+/**
+ * The budget as a tool may show it under AI data access. The take-home pay line, and the offer to
+ * add one, read the saved salary or take-home pay ("Income and profile details"). While that set
+ * is off they are taken out. `takeHomeHidden` is true when a take-home line was counted in the
+ * budget: income and left over must then be null with `notSharedMissing("profile", ...)` (fail
+ * closed, never a partial income). An offer is counted nowhere, so dropping it changes no total.
+ */
+export function budgetWithoutUnsharedTakeHome(
+  ctx: Pick<McpServerContext, "dataAccess">,
+  rows: ReadonlyArray<BudgetEntryItem>,
+  offers: ReadonlyArray<BudgetLinkOffer>,
+) {
+  if (dataSetOn(ctx, "profile")) {
+    return { rows: [...rows], offers: [...offers], takeHomeHidden: false };
+  }
+  return {
+    rows: rows.filter((row) => !readsTakeHome(row)),
+    offers: offers.filter((offer) => !readsTakeHome(offer)),
+    takeHomeHidden: rows.some(readsTakeHome),
+  };
 }
 
 export const MISSING_INCOME: Missing = {

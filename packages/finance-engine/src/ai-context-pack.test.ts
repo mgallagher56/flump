@@ -8,6 +8,7 @@ import {
   isSelfAssessmentEstimated,
   isPackFigureNotAvailable,
   isUkTaxCalculated,
+  findNeverSentField,
 } from "./ai-context-pack.js";
 import type {
   BudgetEntryItem,
@@ -173,16 +174,36 @@ describe("budget notes anonymisation (E17-N4)", () => {
     expect(JSON.stringify(pack)).not.toContain("Rent via");
   });
 
-  it("keeps notes when not anonymised", () => {
+  it("drops notes when not anonymised too: notes never go to an AI (privacy policy)", () => {
     const pack = buildFlumpAiContextPack(
       {
         netWorthBasis: DEFAULT_NET_WORTH_BASIS,
         baseline: DEFAULT_FINANCIAL_BASELINE,
         budgetEntries: [entry],
+        taxRecords: [
+          {
+            id: "t1",
+            type: "income",
+            source: "rental",
+            category: "rent",
+            name: "Flat 2",
+            amount: 900,
+            frequency: "monthly",
+            date: "2026-04-06",
+            endDate: null,
+            notes: "Tenant is K Jones, 07700 900123",
+          },
+        ],
       },
       { anonymizeInstitutions: false },
     );
-    expect(pack.budgetSummary.entries[0]?.notes).toBe(entry.notes);
+    // Names may show with personal details on; notes never do.
+    expect(pack.budgetSummary.entries[0]?.name).toBe("Rent via Starling");
+    expect("notes" in (pack.budgetSummary.entries[0] ?? {})).toBe(false);
+    const json = JSON.stringify(pack);
+    expect(json).not.toContain("Landlord");
+    expect(json).not.toContain("K Jones");
+    expect(json).not.toContain('"notes"');
   });
 
   it("never carries the picture's budget rows, so typed names stay out when anonymised", () => {
@@ -226,6 +247,58 @@ describe("budget notes anonymisation (E17-N4)", () => {
       { anonymizeInstitutions: false },
     );
     expect("notes" in (pack.budgetSummary.entries[0] ?? {})).toBe(false);
+  });
+});
+
+describe("findNeverSentField", () => {
+  it("names the path of a notes, receipt or client contact key at any depth", () => {
+    expect(findNeverSentField({ kept: 1, list: [{ name: "Flat 2" }] })).toBeNull();
+    expect(findNeverSentField({ notes: null })).toBe("pack.notes");
+    expect(findNeverSentField({ a: { receiptData: "x" } })).toBe("pack.a.receiptData");
+    expect(findNeverSentField({ a: [{ amount: 2 }, { clientEmail: "e" }] })).toBe(
+      "pack.a[1].clientEmail",
+    );
+    for (const key of ["receipt", "receiptFilename", "receiptMimeType", "clientAddress"]) {
+      expect(findNeverSentField({ [key]: "x" }), key).toBe(`pack.${key}`);
+    }
+  });
+
+  it("finds no such key in a pack built with every kind of row, notes included", () => {
+    const pack = buildFlumpAiContextPack(
+      {
+        netWorthBasis: DEFAULT_NET_WORTH_BASIS,
+        baseline: { ...DEFAULT_FINANCIAL_BASELINE, annualGrossSalary: 30_000 },
+        accounts: [{ id: "a1", name: "Saver", type: "Saving", balance: "100.00" }],
+        budgetEntries: [
+          {
+            id: "b1",
+            category: "bills",
+            name: "Rent",
+            amount: 900,
+            frequency: "monthly",
+            isIncome: false,
+            isEssential: true,
+            notes: "note",
+          },
+        ],
+        taxRecords: [
+          {
+            id: "t1",
+            type: "income",
+            source: "self-employed",
+            category: "self_employed_income",
+            name: "Job",
+            amount: 1000,
+            frequency: "one-off",
+            date: "2026-05-01",
+            endDate: null,
+            notes: "note",
+          },
+        ],
+      },
+      { anonymizeInstitutions: false },
+    );
+    expect(findNeverSentField(pack)).toBeNull();
   });
 });
 

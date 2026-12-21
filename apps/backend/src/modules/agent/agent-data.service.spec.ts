@@ -52,6 +52,22 @@ function agentData(
   );
 }
 
+/** The service over these saved budget and tax rows, with no accounts, profile or plan. */
+function serviceWithRows(budgetRows: ReadonlyArray<object>, taxRows: ReadonlyArray<object>) {
+  const taxFind = vi.fn(async () => [...taxRows]);
+  const service = agentData(
+    { find: vi.fn(async () => [...budgetRows]) } as never,
+    { find: taxFind } as never,
+    {} as never,
+    { getAccounts: async () => [], getAccountDetails: async () => [] } as never,
+    { getProfile: async () => ({}) } as never,
+    {} as never,
+    {} as never,
+    { findOne: async () => null } as never,
+  );
+  return { service, taxFind };
+}
+
 describe("AgentDataService.getUserFinancialData never exposes receipts (E20-N16, E17-N7)", () => {
   const record = {
     id: "t1",
@@ -70,23 +86,7 @@ describe("AgentDataService.getUserFinancialData never exposes receipts (E20-N16,
     receiptData: "BASE64BLOB",
   };
 
-  function build() {
-    const taxFind = vi.fn(async () => [record]);
-    const service = agentData(
-      { find: vi.fn(async () => []) } as never,
-      { find: taxFind } as never,
-      {} as never,
-      {
-        getAccounts: async () => [],
-        getAccountDetails: async () => [],
-      } as never,
-      { getProfile: async () => ({}) } as never,
-      {} as never,
-      {} as never,
-      { findOne: async () => null } as never,
-    );
-    return { service, taxFind };
-  }
+  const build = () => serviceWithRows([], [record]);
 
   it("has no receipt* key in the provider output", async () => {
     const data = await build().service.getUserFinancialData("u1");
@@ -108,6 +108,43 @@ describe("AgentDataService.getUserFinancialData never exposes receipts (E20-N16,
     const opts = (taxFind.mock.calls[0] as unknown as [{ select: Record<string, boolean> }])[0];
     expect(opts.select.id).toBe(true);
     expect(Object.keys(opts.select).filter((c) => c.startsWith("receipt"))).toEqual([]);
+  });
+});
+
+describe("AgentDataService.getUserFinancialData never reads notes into the AI input (H1)", () => {
+  it("drops budget and tax notes at the source, whatever the personal details setting", async () => {
+    const budgetRow = {
+      id: "b1",
+      userId: "u1",
+      category: "housing",
+      name: "Rent",
+      amount: "900.00",
+      frequency: "monthly",
+      isIncome: false,
+      isEssential: true,
+      notes: "Landlord is J Smith",
+    };
+    const taxRow = {
+      id: "t1",
+      userId: "u1",
+      type: "income",
+      source: "rental",
+      category: "rental_income",
+      name: "Flat 2",
+      amount: 800,
+      frequency: "monthly",
+      date: "2026-04-06",
+      endDate: null,
+      notes: "tenant K Jones",
+    };
+    const data = await serviceWithRows([budgetRow], [taxRow]).service.getUserFinancialData("u1");
+    expect(data.budgetEntries).toHaveLength(1);
+    expect(data.budgetEntries?.[0]?.name).toBe("Rent");
+    expect("notes" in (data.budgetEntries?.[0] ?? {})).toBe(false);
+    expect(data.taxRecords?.[0]).toMatchObject({ name: "Flat 2", notes: null });
+    const json = JSON.stringify(data);
+    expect(json).not.toContain("J Smith");
+    expect(json).not.toContain("K Jones");
   });
 });
 

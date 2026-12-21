@@ -194,6 +194,51 @@ export interface BuildContextPackInput {
 export const ANONYMOUS_USER_ID = "anonymous-user";
 
 /**
+ * Keys never sent to an AI, whatever the user's settings (privacy policy): free-text notes,
+ * receipts and a client's email and postal address. The builder drops the notes it reads, and
+ * then checks the whole pack, engine results included, at every depth: a pack that still carries
+ * one of these keys is refused (fail closed), never sent.
+ */
+const NEVER_SENT_TO_AI_KEYS: ReadonlySet<string> = new Set([
+  "notes",
+  "receipt",
+  "receiptData",
+  "receiptFilename",
+  "receiptMimeType",
+  "clientEmail",
+  "clientAddress",
+]);
+
+/**
+ * The path of the first `NEVER_SENT_TO_AI_KEYS` key at any depth of `value`, or null when there is
+ * none. Only the path is returned, never the value, so a caller can name the fault without
+ * repeating the text.
+ */
+export function findNeverSentField(value: unknown, path = "pack"): string | null {
+  if (Array.isArray(value)) {
+    for (const [index, item] of value.entries()) {
+      const found = findNeverSentField(item, `${path}[${index}]`);
+      if (found !== null) {
+        return found;
+      }
+    }
+    return null;
+  }
+  if (typeof value === "object" && value !== null) {
+    for (const [key, item] of Object.entries(value)) {
+      if (NEVER_SENT_TO_AI_KEYS.has(key)) {
+        return `${path}.${key}`;
+      }
+      const found = findNeverSentField(item, `${path}.${key}`);
+      if (found !== null) {
+        return found;
+      }
+    }
+  }
+  return null;
+}
+
+/**
  * Budget entries with every user-typed text replaced (ruling 7): the name becomes a neutral label
  * by group ("Bills 1"), a category the user typed becomes "Custom category 1" (built-in categories
  * stay, so totals are unchanged) and notes are dropped. Amounts, frequencies and flags stay.
@@ -538,22 +583,21 @@ export function buildFlumpAiContextPack(
     .map((a) => ({ ...a, netWorthBalance: snapshot.netWorthBalanceOf(a, input.netWorthBasis) }));
 
   // 4. Budget & Runway Evaluation
-  // M-PRIV4 and ruling 7: anonymised, no user-typed entry or category name and no note leaves.
-  // Entries become neutral labels by group ("Bills 1", "Income 2") and typed categories
-  // "Custom category 1", as the MCP budget tool does. Built-in categories stay, so totals match.
+  // M-PRIV4 and ruling 7: anonymised, no user-typed entry or category name leaves. Entries become
+  // neutral labels by group ("Bills 1", "Income 2") and typed categories "Custom category 1", as
+  // the MCP budget tool does. Built-in categories stay, so totals match. Notes never leave, with
+  // or without anonymising (privacy policy: free-text notes are never sent to an AI).
   const rawBudgetEntries = input.budgetEntries ?? [];
   const budgetEntries = (
     isAnonymized ? anonymiseBudgetEntries(rawBudgetEntries) : rawBudgetEntries
   ).map((entry, idx) => {
-    const { notes, ...rest } = entry;
-    return {
-      ...rest,
-      ...(notes === undefined ? {} : { notes }),
-      id: entry.id || `b_${idx}`,
-    };
+    const { notes: _notes, ...rest } = entry;
+    return { ...rest, id: entry.id || `b_${idx}` };
   });
-  const taxRecords =
-    isAnonymized && input.taxRecords ? anonymiseTaxRecords(input.taxRecords) : input.taxRecords;
+  // Notes are read by no tax figure, so they are dropped here whatever the anonymising.
+  const taxRecords = (
+    isAnonymized && input.taxRecords ? anonymiseTaxRecords(input.taxRecords) : input.taxRecords
+  )?.map((record) => ({ ...record, notes: null }));
 
   // Every shared figure comes from the one financial picture, so the pack equals the pages (E23,
   // audit slice 3). The provider's picture is used when it sent one; otherwise it is built here
@@ -738,7 +782,7 @@ export function buildFlumpAiContextPack(
           : { notSet: inputs.missing };
   }
 
-  return {
+  const pack: FlumpAiContextPack = {
     metadata: {
       generatedAt: new Date().toISOString(),
       schemaVersion: "1.0.0",
@@ -806,6 +850,11 @@ export function buildFlumpAiContextPack(
     },
     isaAllowance,
   };
+  const neverSent = findNeverSentField(pack);
+  if (neverSent !== null) {
+    throw new Error(`The context pack carries a field never sent to AI, at ${neverSent}.`);
+  }
+  return pack;
 }
 
 /** How many months of net worth history the pack carries. */
@@ -950,7 +999,7 @@ export type ContextPackMarkdownPart =
 
 /** What a left-out part says instead of its figures. */
 export const CONTEXT_PACK_NOT_SHARED_LINE =
-  "- Not shared with AI. You can turn this on in Settings, under AI data access.\n";
+  '- Not shared with AI. You can turn this on in Flump, in Connect AI under "What AI can use".\n';
 
 export interface ContextPackMarkdownOptions {
   /** Parts the person has not shared: each says so instead of showing its figures. */

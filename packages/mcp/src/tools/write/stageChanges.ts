@@ -85,7 +85,7 @@ function refuseKindsNotShared(
       "INVALID_ARGUMENT",
       `The user has not shared "${AI_DATA_SET_NAME[set]}" with AI, so this kind of record cannot be changed.`,
       {
-        hint: "Stage only kinds from data sets the user has shared. They can turn one on in Flump, in Settings under AI data access.",
+        hint: 'Stage only kinds from data sets the user has shared. They can turn one on in Flump, in Connect AI under "What AI can use".',
         field: `changes.${index}.kind`,
       },
     );

@@ -100,7 +100,10 @@ describe("isToolInDataAccess", () => {
     const entry = notSharedMissing("budget", "monthlyIncomeGbp");
     expect(entry.field).toBe("monthlyIncomeGbp");
     expect(entry.why).toContain('"Budget"');
-    expect(entry.askUser).toContain("AI data access");
+    // The section's name on web (Settings > Connect AI) and phone (Connect AI).
+    expect(entry.askUser).toBe(
+      'Would you like to share "Budget" with AI? You can turn it on in Flump, in Connect AI under "What AI can use".',
+    );
   });
 });
 

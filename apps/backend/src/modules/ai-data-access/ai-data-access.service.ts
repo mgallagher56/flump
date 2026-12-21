@@ -13,7 +13,7 @@ import { AiDataAccess } from "../../entities/ai-data-access.entity";
 export const aiDataAccessRequiredException = () =>
   new ConflictException({
     code: "ai_data_access_required",
-    message: "Choose at least one set of data AI may use, in Settings under AI data access.",
+    message: 'Choose at least one set of data AI may use, in Connect AI under "What AI can use".',
   });
 
 /** 409 for a save made against a version that is no longer the latest. */

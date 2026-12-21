@@ -25,7 +25,12 @@ import { webOriginBootWarning } from "../imports/review-url";
 import { runAsUserRequest } from "../privacy/user-data-lock";
 import { AgentAuditService } from "./agent-audit.service";
 import { AgentDataService } from "./agent-data.service";
-import { contextPackPartsLeftOut, notSharedSets, redactContextPack } from "./context-pack-access";
+import {
+  contextPackPartsLeftOut,
+  keepsEnginePackShape,
+  notSharedSets,
+  redactContextPack,
+} from "./context-pack-access";
 import { McpImportsAdapter } from "./mcp-imports.adapter";
 import { toMcpInputToken, toMcpInputWire } from "./mcp-input";
 import { McpTokenService } from "./mcp-token.service";
@@ -172,7 +177,7 @@ export class McpService {
         throw new ConflictException({
           code: "ai_data_access_required",
           message:
-            "The local AI connection reads every kind of data. Share every data set in Settings, under AI data access, or use the remote connection.",
+            'The local AI connection reads every kind of data. Share every data set in Connect AI under "What AI can use", or use the remote connection.',
         });
       }
       const anonymise = !access.showPersonalDetails;
@@ -214,10 +219,17 @@ export class McpService {
     }
     const anonymizeInstitutions = anonymize || !access.showPersonalDetails;
     const rawData = await this.agentData.getUserFinancialData(userId, { anonymizeInstitutions });
-    const built = buildFlumpAiContextPack(rawData, { anonymizeInstitutions });
+    const pack = redactContextPack(
+      buildFlumpAiContextPack(rawData, { anonymizeInstitutions }),
+      access.dataSets,
+    );
+    if (!keepsEnginePackShape(pack)) {
+      throw new Error("The redacted context pack has an unknown schema version.");
+    }
     return {
-      pack: redactContextPack(built, access.dataSets),
-      markdown: formatAiContextPackMarkdown(built, {
+      pack,
+      // From the same redacted pack as the JSON, so the two can never differ.
+      markdown: formatAiContextPackMarkdown(pack, {
         leaveOut: contextPackPartsLeftOut(access.dataSets),
       }),
       notShared: notSharedSets(access.dataSets),

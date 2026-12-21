@@ -10,6 +10,7 @@ import {
   isSelfEmployedType,
   MCP_NOTICE,
   payeSalaryForTax,
+  profileFactsFromProfile,
   propertyRatesFor,
   scottishRatesRefusal,
 } from "@flump/finance-engine";
@@ -20,33 +21,46 @@ import type {
   UkTaxYearRules,
 } from "@flump/finance-engine";
 import { z } from "zod";
+import { dataSetOn, notSharedMissing } from "../../data-access.js";
 import { defineFlumpTool } from "../../define-tool.js";
 import { refusalMissing, round2 } from "./common.js";
 import type { Missing } from "./common.js";
 import { loadTaxYearRecords, resolveTaxYear, taxYearInput } from "./tax-common.js";
 
+/**
+ * Figures that are null while the user has not shared "Income and profile details": the saved
+ * salary, the saved tax region, and every figure that needs total income, which the salary is
+ * part of (AI data access, fail closed). missing[] then says which set to share.
+ */
 const result = z.object({
-  region: z.enum(["ENGLAND_NI_WALES", "SCOTLAND"]),
+  /** null when the user has not shared their profile details, which hold the tax region. */
+  region: z.enum(["ENGLAND_NI_WALES", "SCOTLAND"]).nullable(),
   regionAssumed: z.boolean(),
   income: z.object({
-    payeSalaryGbp: z.number(),
+    /** null when the user has not shared their income and profile details. */
+    payeSalaryGbp: z.number().nullable(),
     selfEmployedProfitGbp: z.number(),
     /** The user's share of rental profit before finance costs (Section 24 basis). */
     rentalProfitShareGbp: z.number(),
     savingsInterestGbp: z.number(),
     dividendsGbp: z.number(),
-    totalGbp: z.number(),
+    /** null when the salary is not shared, as it is part of total income. */
+    totalGbp: z.number().nullable(),
   }),
   personalAllowance: z.object({
     standardGbp: z.number(),
-    effectiveGbp: z.number(),
-    reducedByGbp: z.number(),
+    /** This figure, reducedByGbp and position are null when the salary is not shared. */
+    effectiveGbp: z.number().nullable(),
+    reducedByGbp: z.number().nullable(),
     taperStartGbp: z.number(),
     taperEndGbp: z.number(),
     /** Where total income sits against the taper: below it, inside it, or past the point it is fully lost. */
-    position: z.enum(["below_taper", "in_taper", "above_taper"]),
+    position: z.enum(["below_taper", "in_taper", "above_taper"]).nullable(),
   }),
-  /** null when the year's rates for this person are not published (missing[] says why). */
+  /**
+   * null when the year's rates for this person are not published, or when the salary is not
+   * shared (missing[] says why).
+   */
   incomeTaxBands: z
     .object({
       /** Taxable non-savings income (salary, self-employment and rental profit after the allowance). */
@@ -72,21 +86,21 @@ const result = z.object({
     thresholdGbp: z.number(),
     /** Income at which the charge reaches 100% of Child Benefit. */
     fullChargeAtGbp: z.number(),
-    /** Whole per cent of any Child Benefit that would be charged at this income. */
-    chargePctAtThisIncome: z.number(),
+    /** Whole per cent of any Child Benefit that would be charged at this income; null when the salary is not shared. */
+    chargePctAtThisIncome: z.number().nullable(),
   }),
   section24: z.object({
     financeCostsShareGbp: z.number(),
-    /** Basic-rate tax credit on finance costs. The three tax figures are null when the year's rates for this person are not published. */
+    /** Basic-rate tax credit on finance costs. The three tax figures are null when the year's rates for this person are not published or the salary is not shared. */
     taxCreditGbp: z.number().nullable(),
     rentalTaxBeforeCreditGbp: z.number().nullable(),
     rentalTaxAfterCreditGbp: z.number().nullable(),
-    /** Finance costs not used this year, which carry forward to the next (ITTOIA 2005 s.274AA(4)). */
-    financeCostsCarriedForwardGbp: z.number(),
+    /** Finance costs not used this year, which carry forward to the next (ITTOIA 2005 s.274AA(4)); null when the salary is not shared. */
+    financeCostsCarriedForwardGbp: z.number().nullable(),
   }),
   /**
    * null when a fact the estimate depends on is not saved (the same rule as the Dashboard and the
-   * Tax page); `missing` names it. Never a figure from a stand-in £0.
+   * Tax page), or the salary is not shared; `missing` names it. Never a figure from a stand-in £0.
    */
   estimate: z
     .object({
@@ -137,7 +151,13 @@ export const getTaxYearPosition = defineFlumpTool({
   maxTokens: 3000,
   async handler(input, ctx) {
     const { taxYear, assumptions } = resolveTaxYear(input.taxYear);
-    const facts = await ctx.dataProvider.getProfileFacts(ctx.token.userId);
+    // The salary, employment type and tax region are "Income and profile details". Not shared,
+    // none is read: the figures below then count the tax records alone, and every figure that
+    // needs total income is nulled before it leaves (fail closed).
+    const salaryShared = dataSetOn(ctx, "profile");
+    const facts = salaryShared
+      ? await ctx.dataProvider.getProfileFacts(ctx.token.userId)
+      : profileFactsFromProfile(null);
     const { records } = await loadTaxYearRecords(ctx, taxYear);
     // The engine's one rule (SA-1): a self-employed person's salary is not PAYE pay.
     const selfEmployed = isSelfEmployedType(facts.employmentType);
@@ -247,19 +267,20 @@ export const getTaxYearPosition = defineFlumpTool({
       askUser: "Does anyone in your household receive Child Benefit, and for how many children?",
     });
 
-    const regionAssumption = regionAssumed
-      ? [
-          {
-            field: "region",
-            value: region,
-            source: "default" as const,
-            reason:
-              "No tax region is saved, so England, Wales and Northern Ireland rates are used.",
-          },
-        ]
-      : [];
+    const regionAssumption =
+      salaryShared && regionAssumed
+        ? [
+            {
+              field: "region",
+              value: region,
+              source: "default" as const,
+              reason:
+                "No tax region is saved, so England, Wales and Northern Ireland rates are used.",
+            },
+          ]
+        : [];
 
-    return {
+    const shown = {
       taxYear,
       result: {
         region,
@@ -326,8 +347,64 @@ export const getTaxYearPosition = defineFlumpTool({
       verification: getTaxYearVerification(taxYear),
       notice: MCP_NOTICE,
     };
+    return salaryShared ? shown : withoutSalaryFigures(shown);
   },
 });
+
+/** The fields this tool nulls while "Income and profile details" is not shared. */
+const PROFILE_FIELDS = [
+  "region",
+  "income.payeSalaryGbp",
+  "income.totalGbp",
+  "personalAllowance",
+  "incomeTaxBands",
+  "childBenefitCharge.chargePctAtThisIncome",
+  "section24",
+  "estimate",
+] as const;
+
+/**
+ * The answer with the salary, the region and every figure that needs total income nulled. The
+ * income from the tax records stays: it is the Self Assessment set's own. missing[] names the
+ * set to share in place of the salary questions, which the user may not want to answer here.
+ */
+function withoutSalaryFigures<
+  T extends { result: z.infer<typeof result>; missing: Array<Missing>; provenance: object },
+>(shown: T): T {
+  const r = shown.result;
+  return {
+    ...shown,
+    result: {
+      ...r,
+      region: null,
+      regionAssumed: false,
+      income: { ...r.income, payeSalaryGbp: null, totalGbp: null },
+      personalAllowance: {
+        ...r.personalAllowance,
+        effectiveGbp: null,
+        reducedByGbp: null,
+        position: null,
+      },
+      incomeTaxBands: null,
+      childBenefitCharge: { ...r.childBenefitCharge, chargePctAtThisIncome: null },
+      section24: {
+        ...r.section24,
+        taxCreditGbp: null,
+        rentalTaxBeforeCreditGbp: null,
+        rentalTaxAfterCreditGbp: null,
+        financeCostsCarriedForwardGbp: null,
+      },
+      estimate: null,
+      // The Scottish rates note reads the region, which is not shared.
+      notes: r.notes.filter((note) => !note.startsWith("The bands use Scottish rates.")),
+    },
+    provenance: { income: "tax_records", estimate: "not_shared" },
+    missing: [
+      notSharedMissing("profile", PROFILE_FIELDS.join(",")),
+      ...shown.missing.filter((m) => m.field === "childBenefit"),
+    ],
+  };
+}
 
 /** The `result` schema inside this tool's output envelope, exported for typed test reads. */
 export { result as getTaxYearPositionResult };

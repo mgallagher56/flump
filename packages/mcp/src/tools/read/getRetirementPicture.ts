@@ -15,6 +15,7 @@ import type {
   RetirementStatePensionMissingField,
 } from "@flump/finance-engine";
 import { z } from "zod";
+import { dataSetOn, notSharedMissing } from "../../data-access.js";
 import { defineFlumpTool } from "../../define-tool.js";
 import type { ToolOutput } from "../../envelope.js";
 import {
@@ -146,7 +147,11 @@ export async function runRetirementPlan(
   now: Date = new Date(),
 ) {
   const m = await loadReadModel(ctx);
-  const built = buildRetirementPlanInput(retirementArgsFromContextInput(m.raw, now));
+  // The workplace contributions are worked out from the saved salary ("Income and profile
+  // details"). While that set is not shared they are left out of the estimate (fail closed).
+  const salaryShared = dataSetOn(ctx, "profile");
+  const raw = salaryShared ? m.raw : { ...m.raw, workplacePension: null };
+  const built = buildRetirementPlanInput(retirementArgsFromContextInput(raw, now));
   const missing: Array<Missing> = [];
   const assumptions: Array<Assumption> = [];
   if (m.accounts.length === 0) {
@@ -155,8 +160,13 @@ export async function runRetirementPlan(
   // A saved workplace rate with no salary: the contribution is left out of the estimate, and the
   // agent is told so, never a silent £0 (system audit leftovers, item 1).
   const salaryAsk = askSalaryForPension(m.raw);
-  if (salaryAsk) {
-    missing.push(salaryAsk);
+  const contributionsAsk = salaryShared
+    ? salaryAsk
+    : m.raw.workplacePension || salaryAsk
+      ? notSharedMissing("profile", "workplacePensionContributions")
+      : null;
+  if (contributionsAsk) {
+    missing.push(contributionsAsk);
   }
 
   const counted = built.accounts.filter((a) => doesAccountCountTowardsRetirement(a));

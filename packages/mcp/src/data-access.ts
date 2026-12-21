@@ -121,7 +121,7 @@ export function notSharedMissing(set: AiDataSet, field: string) {
   return {
     field,
     why: `The user has not shared "${name}" with AI, so these figures are left out.`,
-    askUser: `Would you like to share "${name}" with AI? You can turn it on in Flump, in Settings under AI data access.`,
+    askUser: `Would you like to share "${name}" with AI? You can turn it on in Flump, in Connect AI under "What AI can use".`,
   };
 }
 

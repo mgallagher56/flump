@@ -724,7 +724,7 @@ describe("query reads (re-plan PR B)", () => {
         // investment fees is not taken off, so 2,000 (it was 1,700 before slice 7).
         expect(i.savingsInterestGbp).toBe(2000);
         expect(
-          i.payeSalaryGbp +
+          (i.payeSalaryGbp ?? Number.NaN) +
             i.selfEmployedProfitGbp +
             i.rentalProfitShareGbp +
             i.savingsInterestGbp +
