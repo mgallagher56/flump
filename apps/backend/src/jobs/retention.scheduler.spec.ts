@@ -7,6 +7,15 @@ import {
   RetentionScheduler,
   retentionScheduleEnabled,
 } from "./retention.scheduler";
+import { runUmamiRetentionOnce } from "./umami-retention.run";
+
+// Umami's retention is off (null) unless a test says otherwise.
+vi.mock("./umami-retention.run", () => ({ runUmamiRetentionOnce: vi.fn(async () => null) }));
+const umamiRun = vi.mocked(runUmamiRetentionOnce);
+const umamiDone = (unknownTables: Array<string> = []) => ({
+  report: { skipped: false, dryRun: false, rows: { umami_session: 1 }, unknownTables },
+  lines: ["umami retention umami_session deleted=1"],
+});
 
 /** A DataSource whose query runner fails to connect with `error`, or answers like an empty DB. */
 function fakeDataSource(error?: Error) {
@@ -131,5 +140,91 @@ describe("RetentionScheduler (D5 revised)", () => {
     expect(vi.getTimerCount()).toBe(0);
     await vi.advanceTimersByTimeAsync(CHECK_INTERVAL_MS * 4);
     expect(ds.createQueryRunner).toHaveBeenCalledTimes(2);
+  });
+
+  describe("Umami retention", () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const t0 = new Date("2026-12-21T03:15:00Z");
+    const at = (ms: number) => new Date(t0.getTime() + ms);
+    afterEach(() => {
+      umamiRun.mockReset();
+      umamiRun.mockImplementation(async () => null);
+    });
+
+    it("runs at the first check, not again within a day, and again once a day has passed", async () => {
+      const logs: Array<string> = [];
+      vi.spyOn(Logger.prototype, "log").mockImplementation((m: unknown) => {
+        logs.push(String(m));
+      });
+      umamiRun.mockImplementation(async () => umamiDone());
+      const { ds } = fakeDataSource();
+      const scheduler = new RetentionScheduler(ds as never);
+      await scheduler.check(t0);
+      await scheduler.check(at(DAY - 1));
+      expect(umamiRun).toHaveBeenCalledTimes(1);
+      expect(umamiRun.mock.calls[0]?.[1]).toEqual(t0);
+      expect(logs).toContain("umami retention umami_session deleted=1");
+      await scheduler.check(at(DAY));
+      expect(umamiRun).toHaveBeenCalledTimes(2);
+    });
+
+    it("while off (no URL) it asks again at every check, so setting the URL needs no restart", async () => {
+      const { ds } = fakeDataSource();
+      const scheduler = new RetentionScheduler(ds as never);
+      vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
+      await scheduler.check(t0);
+      await scheduler.check(at(CHECK_INTERVAL_MS));
+      expect(umamiRun).toHaveBeenCalledTimes(2);
+    });
+
+    it("a failure logs the error name only and retries at the next check", async () => {
+      const errors: Array<string> = [];
+      vi.spyOn(Logger.prototype, "error").mockImplementation((m: unknown) => {
+        errors.push(String(m));
+      });
+      vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
+      umamiRun.mockRejectedValueOnce(
+        Object.assign(new Error("no pg_hba entry for postgres://u:secret@db"), {
+          name: "DatabaseError",
+        }),
+      );
+      umamiRun.mockImplementation(async () => umamiDone());
+      const { ds } = fakeDataSource();
+      const scheduler = new RetentionScheduler(ds as never);
+      await expect(scheduler.check(t0)).resolves.toBeUndefined();
+      expect(errors).toEqual([
+        "umami retention run failed (DatabaseError); retrying at the next check",
+      ]);
+      await scheduler.check(at(CHECK_INTERVAL_MS));
+      expect(umamiRun).toHaveBeenCalledTimes(2);
+    });
+
+    it("still runs when Flump's own purge fails", async () => {
+      vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+      vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
+      umamiRun.mockImplementation(async () => umamiDone());
+      const { ds } = fakeDataSource(new Error("connect failed"));
+      await new RetentionScheduler(ds as never).check(t0);
+      expect(umamiRun).toHaveBeenCalledTimes(1);
+    });
+
+    it("warns when Umami has tables the job does not know", async () => {
+      const warnings: Array<string> = [];
+      vi.spyOn(Logger.prototype, "warn").mockImplementation((m: unknown) => {
+        warnings.push(String(m));
+      });
+      vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
+      umamiRun.mockImplementation(async () => umamiDone(["visit_v4"]));
+      const { ds } = fakeDataSource();
+      await new RetentionScheduler(ds as never).check(t0);
+      expect(warnings).toEqual(["umami retention found tables it does not know; see the runbook"]);
+    });
+
+    it("does not run while the retention schedule is switched off", async () => {
+      process.env.RETENTION_SCHEDULE_ENABLED = "false";
+      const { ds } = fakeDataSource();
+      await new RetentionScheduler(ds as never).check(t0);
+      expect(umamiRun).not.toHaveBeenCalled();
+    });
   });
 });

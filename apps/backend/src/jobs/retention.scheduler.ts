@@ -11,6 +11,7 @@ import {
   RetentionLockNotReleasedError,
   runRetentionPurge,
 } from "./retention";
+import { runUmamiRetentionOnce } from "./umami-retention.run";
 
 /** The first check waits this long after boot, plus up to a minute of jitter (D5 revised). */
 export const FIRST_CHECK_DELAY_MS = 3 * 60 * 1000;
@@ -41,6 +42,8 @@ export class RetentionScheduler implements OnApplicationBootstrap, OnModuleDestr
   private timer: ReturnType<typeof setTimeout> | undefined;
   private running: Promise<void> | undefined;
   private stopped = false;
+  /** When this instance last finished an Umami retention run (in memory: a restart runs it again). */
+  private umamiLastSuccess: Date | undefined;
 
   constructor(private readonly dataSource: DataSource) {}
 
@@ -113,6 +116,37 @@ export class RetentionScheduler implements OnApplicationBootstrap, OnModuleDestr
       // A connection that may still hold the lock is closed, never pooled.
       const done = leaked ? discardConnection(runner, leaked) : runner.release();
       await done.catch(() => undefined);
+    }
+    await this.checkUmami(now);
+  }
+
+  /**
+   * Umami's retention (umami-retention.ts), on its own clock so a failed Flump purge never stops
+   * it, and the other way round. Daily per instance; extra runs from other instances or restarts
+   * find nothing to delete. A failure is retried at the next check. Never throws.
+   */
+  private async checkUmami(now: Date): Promise<void> {
+    if (this.umamiLastSuccess && now.getTime() - this.umamiLastSuccess.getTime() < RUN_EVERY_MS) {
+      return;
+    }
+    try {
+      const result = await runUmamiRetentionOnce(process.env, now);
+      if (!result) {
+        // UMAMI_DATABASE_URL unset: the job is off. Checked each time, so setting it needs no restart.
+        return;
+      }
+      for (const line of result.lines) {
+        this.logger.log(line);
+      }
+      if (result.report.unknownTables.length > 0) {
+        this.logger.warn("umami retention found tables it does not know; see the runbook");
+      }
+      this.umamiLastSuccess = now;
+    } catch (error) {
+      // The error name only: a database error can quote values. UmamiSchemaChangedError means a
+      // table the run must purge is missing (runbook: "Umami upgrades").
+      const name = error instanceof Error ? error.name : "error";
+      this.logger.error(`umami retention run failed (${name}); retrying at the next check`);
     }
   }
 }
