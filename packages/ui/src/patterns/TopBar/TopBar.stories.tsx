@@ -88,20 +88,20 @@ export const TabletMenuOnly: Story = {
 
 export const TabletMenuOnlyDark: Story = { ...TabletMenuOnly, globals: { theme: "dark" } };
 
-/** App redesign 2.11: the standard grain over a top light, the blur kept, a lit lower edge. */
+/** App redesign 2.11: a top light with no grain, the blur kept, a lit lower edge. */
 const surfacePlay =
-  (base: Story, theme: "light" | "dark"): Story["play"] =>
+  (base: Story): Story["play"] =>
   async (ctx) => {
     await base.play?.(ctx);
     const bar = domAs(ctx.canvasElement.querySelector("header"), HTMLElement);
     const style = getComputedStyle(bar);
-    await expect(style.backgroundImage).toContain(`grain-standard-${theme}`);
+    await expect(style.backgroundImage).not.toContain("grain");
     await expect(style.backdropFilter).toBe("blur(14px)");
     await expect(style.boxShadow).toContain("inset");
   };
 
-export const SurfaceLight: Story = { ...Light, play: surfacePlay(Light, "light") };
-export const SurfaceDark: Story = { ...Dark, play: surfacePlay(Dark, "dark") };
+export const SurfaceLight: Story = { ...Light, play: surfacePlay(Light) };
+export const SurfaceDark: Story = { ...Dark, play: surfacePlay(Dark) };
 
 /** The Plan flyout open with Pension still to come (rollout flags): its tag sits inside the link. */
 const comingSoonItems = sampleNavItems.map((item) =>

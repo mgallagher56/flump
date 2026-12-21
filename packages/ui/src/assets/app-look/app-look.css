@@ -148,9 +148,9 @@
     box-shadow: var(--shadows-input-inset);
   }
 
-  /* ---- Top bar: the grained bar and the current page's pill (spec 2.11). ---- */
+  /* ---- Top bar: the lit bar (no grain) and the current page's pill (spec 2.11). ---- */
   :where([data-look="app"]) header[data-top-bar] {
-    background-image: var(--grain-standard, none), var(--gradients-top-bar);
+    background-image: var(--gradients-top-bar);
     box-shadow: var(--shadows-top-bar);
   }
   :where([data-look="app"] [data-top-bar] li) :is(a, button)[aria-current="page"] {
