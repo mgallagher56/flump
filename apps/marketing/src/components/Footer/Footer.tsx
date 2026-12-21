@@ -3,7 +3,7 @@ import { TAGLINE } from "@flump/copy/brand";
 import { SiteFooter, siteFooterLink } from "@repo/ui";
 import type { SiteFooterRenderLink } from "@repo/ui";
 import type { FC } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { FEATURES, FEATURES_INDEX } from "../../utils/featureAreas";
 import { MOBILE_APP } from "../../utils/mobileApp";
 import { mailto } from "../../utils/site";

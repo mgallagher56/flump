@@ -2,7 +2,7 @@ import { BUSINESS_DETAILS } from "@flump/business-details";
 import { expectPageRules } from "@repo/ui/testing";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vite-plus/test";
 import { ContactPage } from "./ContactPage";
 

@@ -1,7 +1,7 @@
 import { DocumentIllustration } from "@repo/ui";
 import { useRef } from "react";
 import type { FC, ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { DisclosurePolicySection } from "../../components/DisclosurePolicySection/DisclosurePolicySection";
 import { Footer } from "../../components/Footer/Footer";
 import { GlassOrb } from "../../components/GlassOrb/GlassOrb";

@@ -1,5 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
-import { MemoryRouter, NavigationType, Route, Routes, useNavigate } from "react-router-dom";
+import { MemoryRouter, NavigationType, Route, Routes, useNavigate } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { applyScroll, positionKey, SCROLL_STORAGE_KEY, ScrollManager } from "./ScrollManager";
 

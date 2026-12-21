@@ -2,7 +2,7 @@ import type React from "react";
 import ReactDOMServer from "react-dom/server";
 import { HelmetProvider } from "react-helmet-async";
 import type { HelmetServerState } from "react-helmet-async";
-import { StaticRouter } from "react-router-dom";
+import { StaticRouter } from "react-router";
 
 export interface ServerEntryConfig {
   App: React.ComponentType;

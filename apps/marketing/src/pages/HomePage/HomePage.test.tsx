@@ -2,7 +2,7 @@ import { documentDefinitions } from "@repo/ui";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { HelmetProvider } from "react-helmet-async";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vite-plus/test";
 import { HOME_FAQS } from "../../components/HomeFAQ/HomeFAQ";
 import { HomePage } from "./HomePage";

@@ -1,7 +1,7 @@
 import { Button, Card, formatMoney, ProjectionNotice, SliderField } from "@repo/ui";
 import { useMemo, useState } from "react";
 import type { FC } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { signupCta } from "../../utils/site";
 import { MarketingSection } from "../MarketingSection/MarketingSection";
 import { UnverifiedLabel } from "../UnverifiedLabel/UnverifiedLabel";

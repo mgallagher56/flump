@@ -11,7 +11,7 @@ import {
 } from "@repo/ui";
 import { useMemo, useState } from "react";
 import type { FC, ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { UnverifiedLabel } from "../UnverifiedLabel/UnverifiedLabel";
 import {
   demoActions,

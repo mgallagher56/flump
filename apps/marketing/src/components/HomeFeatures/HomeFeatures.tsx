@@ -9,7 +9,7 @@ import {
 import type { DocumentScene } from "@repo/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FC, RefObject } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import {

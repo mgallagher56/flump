@@ -6,7 +6,7 @@ import {
 } from "@flump/business-details";
 import type { LegalPageKey } from "@flump/business-details";
 import type { FC, ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { mailto, SUPPORT_EMAIL } from "../../utils/site";
 import { Footer } from "../Footer/Footer";
 import { GlassOrb } from "../GlassOrb/GlassOrb";

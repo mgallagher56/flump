@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
 import { act, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { ScrollManager } from "../../app-shell/ScrollManager";
 import { StillMotionProvider } from "../../context/StillMotionContext";

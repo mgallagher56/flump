@@ -2,7 +2,7 @@ import { Button, DocumentIllustration } from "@repo/ui";
 import { useRef } from "react";
 import type { FC } from "react";
 import { Helmet } from "react-helmet-async";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { Footer } from "../../components/Footer/Footer";
 import { GlassOrb } from "../../components/GlassOrb/GlassOrb";
 import { Header } from "../../components/Header/Header";

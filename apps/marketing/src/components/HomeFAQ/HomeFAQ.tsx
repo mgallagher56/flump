@@ -2,7 +2,7 @@ import { Icon } from "@repo/ui";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { unstackMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { isComingSoon, isPlusOpen } from "../../utils/openAreas";

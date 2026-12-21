@@ -1,7 +1,7 @@
 import { CollapsibleDrawer, DocumentIllustration, StatusBadge } from "@repo/ui";
 import { useRef } from "react";
 import type { FC } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { AreaPills } from "../../components/AreaPills/AreaPills";
 import { ComingSoonBadge } from "../../components/ComingSoonBadge/ComingSoonBadge";
 import { Footer } from "../../components/Footer/Footer";

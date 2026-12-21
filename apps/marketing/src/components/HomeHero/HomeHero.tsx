@@ -17,7 +17,7 @@ import { cx } from "@repo/ui/styled-system/css";
 import { ArrowDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router";
 import { useStillMotion } from "../../context/StillMotionContext";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { useMoveToSectionClick } from "../../motion/useMoveToSectionClick";
