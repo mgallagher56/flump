@@ -18,7 +18,7 @@ export const APP_PHONE_CAPTION = "Shown with example figures.";
  * caption that says the figures are an example. The page's theme picks the capture; the other is
  * not drawn, so it is not read out. Both load at low priority rather than lazily, so the screen is
  * never blank in a capture of the page (no inline style for a background: D13, the CSP). Retake
- * both when Home's look or the sample household changes (last taken 17 Dec 2026).
+ * both when Home's look or the sample household changes (last taken 21 Dec 2026).
  */
 export const AppPhone: FC<{ className?: string }> = ({ className }) => (
   <figure className={className ? `${figure} ${className}` : figure} data-app-phone="">
