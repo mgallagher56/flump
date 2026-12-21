@@ -1,3 +1,13 @@
+import {
+  creditLimitLabel,
+  debtTypeLabel,
+  editDebt,
+  LIST,
+  OVERDRAWN_ROW,
+  overdraftLimitLabel,
+  promoUntil,
+  viewAccount,
+} from "@flump/copy/debt";
 import { payoffGoalTitle } from "@flump/finance-engine";
 import type { DebtItem, OverdrawnCurrentAccount } from "@flump/finance-engine";
 import { CreditCard, Pencil } from "@flump/icons/web";
@@ -55,31 +65,6 @@ export interface DebtAccountsListProps {
 /** Law 3: a list over eight rows keeps the rest behind a drawer. */
 const VISIBLE_ROWS = 8;
 
-const TYPE_LABELS: Record<string, string> = {
-  credit_card: "Credit card",
-  loan: "Personal loan",
-  overdraft: "Overdraft",
-  bnpl: "Buy now, pay later",
-  car_finance: "Car finance or HP",
-  other: "Other",
-};
-
-const typeLabel = (type: DebtItem["type"] | undefined): string =>
-  (type && TYPE_LABELS[type]) || "Other";
-
-const formatPromoDate = (iso: string): string => {
-  const parsed = new Date(`${iso}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) {
-    return iso;
-  }
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(parsed);
-};
-
 /**
  * "Your debts" (E16 PR 6, R2-7): one figure per row, the balance owed (always shown as a positive
  * amount, though liabilities are stored negative). The row detail is the type label, plus "Rate
@@ -115,23 +100,23 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
           <div className={rowMain}>
             <span className={rowName}>{debt.name}</span>
             <span className={rowDetail}>
-              {typeLabel(debt.type)}
+              {debtTypeLabel(debt.type)}
               {debt.aprKnown === false ? (
                 <>
                   {" · "}
-                  <span>Rate not added</span>
+                  <span>{LIST.rateNotAdded}</span>
                 </>
               ) : null}
               {debt.creditLimitGbp !== undefined && debt.creditLimitGbp > 0 ? (
                 <>
                   {" · "}
-                  <span>{`Limit ${formatCurrency(debt.creditLimitGbp, { maximumFractionDigits: 0 })}`}</span>
+                  <span>{creditLimitLabel(debt.creditLimitGbp)}</span>
                 </>
               ) : null}
               {debt.promoAprExpiryDate ? (
                 <>
                   {" · "}
-                  <span>{`0% until ${formatPromoDate(debt.promoAprExpiryDate)}`}</span>
+                  <span>{promoUntil(debt.promoAprExpiryDate)}</span>
                 </>
               ) : null}
             </span>
@@ -153,7 +138,7 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
           <div className={rowFigures}>
             <span className={balanceFigure}>{formatCurrency(Math.abs(debt.balance ?? 0))}</span>
             <Button
-              aria-label={`Edit ${debt.name}`}
+              aria-label={editDebt(debt.name)}
               data-debt-edit={debt.id}
               size="sm"
               type="button"
@@ -161,7 +146,7 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
               onClick={() => setEditingId(debt.id)}
             >
               <Icon icon={Pencil} size="sm" stamp="small" />
-              <span className={editLabel()}>Edit</span>
+              <span className={editLabel()}>{LIST.edit}</span>
             </Button>
           </div>
         </li>
@@ -181,11 +166,11 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
           <div className={rowMain}>
             <span className={rowName}>{account.name}</span>
             <span className={rowDetail}>
-              Current account below zero
+              {OVERDRAWN_ROW}
               {account.limit !== null ? (
                 <>
                   {" · "}
-                  <span>{`Overdraft limit ${formatCurrency(account.limit, { maximumFractionDigits: 0 })}`}</span>
+                  <span>{overdraftLimitLabel(account.limit)}</span>
                 </>
               ) : null}
             </span>
@@ -193,8 +178,8 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
           <div className={rowFigures}>
             <span className={balanceFigure}>{formatCurrency(account.overdrawn)}</span>
             <Button asChild size="sm" variant="ghost">
-              <Link aria-label={`View ${account.name}`} to={`/app/accounts/${account.id}`}>
-                View
+              <Link aria-label={viewAccount(account.name)} to={`/app/accounts/${account.id}`}>
+                {LIST.view}
               </Link>
             </Button>
           </div>
@@ -214,35 +199,35 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
   return (
     <PageSection
       className={className}
-      description="Select edit on a debt to see or change its rate and minimum payment."
+      description={LIST.descriptionWithEdit}
       domain="debt"
       headingId="debt-accounts-heading"
       pageActions={pageActions}
       icon={CreditCard}
       id="debt-accounts"
-      title="Your debts"
+      title={LIST.title}
     >
       <div className={listCard()}>
         {debts.length === 0 && overdrawnAccounts.length === 0 ? (
-          <p className={listSubtitle}>No debts added</p>
+          <p className={listSubtitle}>{LIST.empty}</p>
         ) : (
           <>
-            {visible.length > 0 ? renderRows(visible, "Your debts") : null}
+            {visible.length > 0 ? renderRows(visible, LIST.title) : null}
             {visibleOverdrawn.length > 0
-              ? renderOverdrawn(visibleOverdrawn, "Overdrawn current accounts")
+              ? renderOverdrawn(visibleOverdrawn, LIST.overdrawnRows)
               : null}
             {hiddenCount > 0 ? (
               <div className={drawerWrap}>
                 <CollapsibleDrawer
-                  closedLabel="Show all debts"
+                  closedLabel={LIST.showAll}
                   itemCount={hiddenCount}
                   itemNoun={{ one: "more debt", other: "more debts" }}
-                  openLabel="Hide the rest"
-                  title="More debts"
+                  openLabel={LIST.hideRest}
+                  title={LIST.moreDebts}
                 >
-                  {rest.length > 0 ? renderRows(rest, "More debts") : null}
+                  {rest.length > 0 ? renderRows(rest, LIST.moreDebts) : null}
                   {restOverdrawn.length > 0
-                    ? renderOverdrawn(restOverdrawn, "More overdrawn current accounts")
+                    ? renderOverdrawn(restOverdrawn, LIST.moreOverdrawnRows)
                     : null}
                 </CollapsibleDrawer>
               </div>

@@ -1,7 +1,7 @@
+import { editDebt, LIST, viewAccount } from "@flump/copy/debt";
 import { useMemo } from "react";
 import type { Ref } from "react";
 import { View } from "react-native";
-import { editDebt, LIST, viewAccount } from "../../copy/debt";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { AccountRow } from "../AccountRow/AccountRow";
 import { Card } from "../Card/Card";

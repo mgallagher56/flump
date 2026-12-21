@@ -1,4 +1,22 @@
 import {
+  acrossDebts,
+  addRatePrompt,
+  DEBT,
+  DEBT_EMPTY,
+  DEBT_LINKS,
+  debtHeadline,
+  debtRowDetail,
+  overdrawnCurrentSentence,
+  overdrawnRowDetail,
+  PROMO_REVERT_ASSUMED_LINE,
+  payingCaption,
+  SUMMARY,
+  ZONE,
+  zoneNoticeLead,
+  zoneSummaryModified,
+  zoneSummarySaved,
+} from "@flump/copy/debt";
+import {
   compareAvalancheAndSnowball,
   debtScenarioOutcome,
   isPayoffGoal,
@@ -23,24 +41,6 @@ import { Text } from "../../components/Text/Text";
 import type { TextRef } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
-import {
-  acrossDebts,
-  addRatePrompt,
-  DEBT,
-  DEBT_EMPTY,
-  DEBT_LINKS,
-  debtHeadline,
-  debtRowDetail,
-  overdrawnCurrentSentence,
-  overdrawnRowDetail,
-  PROMO_REVERT_ASSUMED_LINE,
-  payingCaption,
-  SUMMARY,
-  ZONE,
-  zoneNoticeLead,
-  zoneSummaryModified,
-  zoneSummarySaved,
-} from "../../copy/debt";
 import { useAccountGoalsQuery } from "../../data/accountGoals";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";

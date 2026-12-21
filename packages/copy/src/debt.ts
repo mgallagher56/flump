@@ -1,8 +1,7 @@
 /**
- * The Debt screen's words (E12 S11, plan 9.10c), copied from web's Debt page so both apps say the
- * same: `DebtContainer`, `DebtSummary`, `DebtAccountsList` and `PayExtraTool`. Web's
- * `debtCopyParity.test.tsx` pins each one to web's own. Where a web link opens a page the app does
- * not have, the words say "on the website" after web's own.
+ * The Debt page's words, read by web's Debt page (`DebtContainer`, `DebtSummary`,
+ * `DebtAccountsList`, `PayExtraTool`) and the phone's Debt screen, so one edit here changes both.
+ * Words only one app shows say so on their line.
  *
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks or em dashes. Facts only: an
  * amount owed is shown as a positive figure, and nothing grades the figures or the person (advice
@@ -13,12 +12,12 @@ import type { DebtType, PayExtraOutcome } from "@flump/finance-engine/debt";
 import { ASSUMED_PROMO_REVERT_APR_PCT, formatPayoffDuration } from "@flump/finance-engine/debt";
 import { formatCurrency } from "@flump/format";
 
-/** Whole pounds, as web's `formatCurrency`: "£1,960". */
+/** Whole pounds: "£1,960". */
 const pounds = (value: number) => formatCurrency(value);
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
-/** Web's `PageHeader` on the Debt page. */
+/** The page header. */
 export const DEBT = {
   title: "Cards and loans",
   description: "What you owe, and an estimate of when it would be paid off at minimum payments.",
@@ -29,7 +28,7 @@ export const DEBT = {
   loadErrorHeading: "We could not show your debts",
 } as const;
 
-/** Web's empty state. */
+/** The empty state. */
 export const DEBT_EMPTY = {
   title: "No debts added",
   description:
@@ -37,7 +36,7 @@ export const DEBT_EMPTY = {
 } as const;
 
 /**
- * Web's sentence under "No debts added" when a current account is below zero: it lowers the net
+ * The sentence under "No debts added" when a current account is below zero: it lowers the net
  * worth on Home (web Home no longer shows "What you owe", 21 Dec 2026), so the page says where.
  */
 export function overdrawnCurrentSentence(count: number, amount: number): string {
@@ -46,7 +45,7 @@ export function overdrawnCurrentSentence(count: number, amount: number): string 
     : `Your current accounts are ${pounds(amount)} below zero in total. That is counted in your net worth on Home.`;
 }
 
-/** Web's `DebtSummary`: the hero and the strip of two. */
+/** The summary: the hero and the strip of two. */
 export const SUMMARY = {
   total: "Total you owe",
   debtFree: "Debt-free date",
@@ -75,25 +74,34 @@ export function addRatePrompt(missing: number, debts: number): string {
     : `Add the rate for ${missing} ${plural(missing, "debt", "debts")} to see your debt-free date`;
 }
 
-/** Web's quiet line when the rate after a 0% deal is the engine's assumption (24.9%). */
+/** The quiet line when the rate after a 0% deal is the engine's assumption (24.9%). */
 export const PROMO_REVERT_ASSUMED_LINE = `After a 0% deal ends we assume ${new Intl.NumberFormat(
   "en-GB",
   { maximumFractionDigits: 2 },
 ).format(ASSUMED_PROMO_REVERT_APR_PCT)}% APR, as no rate for after the deal is saved.`;
 
 /**
- * Web's `DebtAccountsList`. The sentence differs on purpose: the whole row is the edit link on
- * mobile, with no Edit control to select (coordinator, 3 Dec 2026; CROSS-PLATFORM, deviation C4).
+ * "Your debts". The sentence differs on purpose: the whole row is the edit link on the phone, with
+ * no Edit control to select (coordinator, 3 Dec 2026; CROSS-PLATFORM, deviation C4).
  */
 export const LIST = {
   title: "Your debts",
+  /** Phone. */
   description: "Select a debt to see or change its rate and minimum payment.",
+  /** Web, where each row has an Edit button. */
+  descriptionWithEdit: "Select edit on a debt to see or change its rate and minimum payment.",
+  empty: "No debts added",
+  overdrawnRows: "Overdrawn current accounts",
+  moreDebts: "More debts",
+  moreOverdrawnRows: "More overdrawn current accounts",
+  edit: "Edit",
+  view: "View",
   rateNotAdded: "Rate not added",
   showAll: "Show all debts",
   hideRest: "Hide the rest",
 } as const;
 
-/** Web's `TYPE_LABELS`; any other type reads "Other", as web's. */
+/** Each debt type's name; any other type reads "Other". */
 const TYPE_LABELS: Partial<Record<DebtType, string>> = {
   credit_card: "Credit card",
   loan: "Personal loan",
@@ -103,10 +111,10 @@ const TYPE_LABELS: Partial<Record<DebtType, string>> = {
   other: "Other",
 };
 
-const debtTypeLabel = (type: DebtType | undefined): string =>
+export const debtTypeLabel = (type: DebtType | undefined): string =>
   (type && TYPE_LABELS[type]) || "Other";
 
-/** "1 Jan 2027" for a stored ISO date, read in UTC as web's `formatPromoDate`. */
+/** "1 Jan 2027" for a stored ISO date, read in UTC. */
 function promoDate(iso: string): string {
   const parsed = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(parsed.getTime())) {
@@ -120,7 +128,13 @@ function promoDate(iso: string): string {
   }).format(parsed);
 }
 
-/** A row's detail line, as web's: the type, then "Rate not added", the limit and the 0% date. */
+/** "Limit £3,000" on a card's row. */
+export const creditLimitLabel = (limit: number) => `Limit ${pounds(limit)}`;
+
+/** "0% until 1 Jan 2027" on a row with a 0% deal. */
+export const promoUntil = (iso: string) => `0% until ${promoDate(iso)}`;
+
+/** A row's detail line: the type, then "Rate not added", the limit and the 0% date. */
 export function debtRowDetail(debt: {
   type?: DebtType;
   aprKnown?: boolean;
@@ -131,34 +145,39 @@ export function debtRowDetail(debt: {
     debtTypeLabel(debt.type),
     debt.aprKnown === false ? LIST.rateNotAdded : null,
     debt.creditLimitGbp !== undefined && debt.creditLimitGbp > 0
-      ? `Limit ${pounds(debt.creditLimitGbp)}`
+      ? creditLimitLabel(debt.creditLimitGbp)
       : null,
-    debt.promoAprExpiryDate ? `0% until ${promoDate(debt.promoAprExpiryDate)}` : null,
+    debt.promoAprExpiryDate ? promoUntil(debt.promoAprExpiryDate) : null,
   ]
     .filter(Boolean)
     .join(" · ");
 }
 
-/** "Edit Credit card": the row's name for a screen reader, as web's edit button. */
+/** "Edit Credit card": the row's name for a screen reader. */
 export const editDebt = (name: string) => `Edit ${name}`;
 
+export const OVERDRAWN_ROW = "Current account below zero";
+
+/** "Overdraft limit £500" on an overdrawn row with a limit set. */
+export const overdraftLimitLabel = (limit: number) => `Overdraft limit ${pounds(limit)}`;
+
 /**
- * An overdrawn current account's row after the debts, as web's: "Current account below zero", then
+ * An overdrawn current account's row after the debts: "Current account below zero", then
  * "Overdraft limit £500" when a limit is set. Read-only: the row opens the account.
  */
 export function overdrawnRowDetail(limit: number | null): string {
-  return ["Current account below zero", limit !== null ? `Overdraft limit ${pounds(limit)}` : null]
+  return [OVERDRAWN_ROW, limit !== null ? overdraftLimitLabel(limit) : null]
     .filter(Boolean)
     .join(" · ");
 }
 
-/** "View Everyday": an overdrawn row's name for a screen reader, as web's link. */
+/** "View Everyday": an overdrawn row's name for a screen reader. */
 export const viewAccount = (name: string) => `View ${name}`;
 
-/** Web's `ScenarioZone` on the Debt page. */
+/** The what-if zone. */
 export const ZONE = {
   title: "Estimate a change",
-  /** Web's zone `intro`: the invitation under the heading, open or closed. */
+  /** The invitation under the heading, open or closed. */
   intro: "See how it would change your debt-free date.",
   show: "Show estimate: pay more each month",
   noBudgetLead:
@@ -186,21 +205,29 @@ export const zoneSummaryModified = (extra: number, headline: string) =>
 export const zoneSummarySaved = (total: number, minimums: number) =>
   `Starting from your debts of ${pounds(total)} and minimum payments of ${pounds(minimums)} a month.`;
 
-/** Web's `PayExtraTool`, with a typed amount in place of the slider. */
+/** "Pay extra each month": a slider on web, a typed amount on the phone. */
 export const PAY_EXTRA = {
+  /** The tool's name for its controls. */
+  controlsLabel: "Pay extra each month",
+  /** The tool's name for its result. */
+  contentLabel: "Your result",
   extra: "Extra payment each month",
   extraInfo: "On top of your minimum payments.",
-  /** Web links to its Budget page; the app has the Budget tab. */
+  /** A link to the Budget page. */
   setUpBudget: "Set up your budget to see what you have left over each month",
   order: "Payoff order",
   sameResult: "Both orders give the same result for your debts.",
   withExtra: "With the extra payment",
   atMinimum: "At minimum payments",
   /**
-   * Web's "Move the slider to see what changes": the app has a typed amount in place of the slider
-   * (coordinator, S11), so the prompt names that. Mobile only.
+   * The phone has a typed amount in place of web's slider (coordinator, S11), so its prompt names
+   * that. Phone.
    */
   emptyPrompt: "Type an amount to see what changes",
+  /** Web. */
+  emptyPromptSlider: "Move the slider to see what changes",
+  /** The chart's marker where the debts are paid off. Web. */
+  paidOffMarker: "Paid off",
   notPaidOff: "Not paid off in this estimate",
   paidOffIn: "Paid off in",
   debtFree: "Debt-free",
@@ -216,7 +243,7 @@ export const PAY_EXTRA = {
   notPaidOffCell: "Not paid off",
 } as const;
 
-/** Web's two orders: the same fields and verbs for both (R1). */
+/** The two payoff orders: the same fields and verbs for both (R1). */
 export const ORDERS = [
   {
     value: "snowball",
@@ -256,14 +283,13 @@ export function payExtraFigure(outcome: PayExtraOutcome): PayExtraFigure {
 export const interestCompared = (less: number) =>
   `Interest compared with minimum payments only: ${less > 0 ? `${pounds(less)} less` : "no change"}.`;
 
-/** The chart's summary, which the app shows under the table since it draws no chart. */
+/** The chart's summary, for screen readers on web; the phone shows it under the table, as it draws no chart. */
 export const payExtraSummary = (months: number, interest: number, orderLabel: string) =>
   `Illustration: paid off in ${formatPayoffDuration(months)}, ${pounds(interest)} interest, paying the ${orderLabel.toLowerCase()}.`;
 
-/** Both links open in the app; `calculatorsOnWebsite` is kept while web's `debtCopyParity` pins it. */
+/** The two links under the what-if zone. */
 export const DEBT_LINKS = {
-  /** The app's overpay or save calculator (S14 device check). */
+  /** The overpay or save calculator. */
   compare: "Compare paying off early with saving",
   calculators: "UK debt calculators",
-  calculatorsOnWebsite: "UK debt calculators on the website",
 } as const;
