@@ -34,8 +34,34 @@ describe("PaymentsOnAccountCard", () => {
     expect(screen.getByText("£4,800")).not.toBeNull();
     expect(screen.queryByText("Due 31 July 2028")).toBeNull();
     expect(container.textContent).not.toContain("£7,200");
-    // The reason still names the plan the engine expects.
-    expect(screen.getByText(/so this estimate expects them/)).not.toBeNull();
+    // Not an opt-out: the note says when HMRC asks for payments on account (A8 review).
+    expect(
+      screen.getByText(
+        "HMRC asks for payments on account when the bill is £1,000 or more and less than 80% of your tax for the year was taken at source.",
+      ),
+    ).not.toBeNull();
+    expect(container.textContent).not.toContain("so this estimate expects them");
+  });
+
+  it("says the January amount assumes no payments on account were made for the year", async () => {
+    const user = userEvent.setup();
+    render(<PaymentsOnAccountCard annualSelfAssessmentTax={4800} taxYear="2026/27" />);
+    const assumption = "Assumes you made no payments on account for 2026/27.";
+    expect(screen.getByText(assumption)).not.toBeNull();
+    await user.click(option(/^All at once$/));
+    expect(screen.getByText(assumption)).not.toBeNull();
+  });
+
+  it("names the card's own tax year in the assumption", () => {
+    render(<PaymentsOnAccountCard annualSelfAssessmentTax={800} taxYear="2025/26" />);
+    expect(screen.getByText("Assumes you made no payments on account for 2025/26.")).not.toBeNull();
+  });
+
+  it("keeps the expected reason when payments on account are chosen but one payment is expected", async () => {
+    const user = userEvent.setup();
+    render(<PaymentsOnAccountCard annualSelfAssessmentTax={800} taxYear="2026/27" />);
+    await user.click(option(/^Payments on account$/));
+    expect(screen.getByText(/when the bill is under £1,000/)).not.toBeNull();
   });
 
   it("expects payments on account at exactly £1,000", () => {

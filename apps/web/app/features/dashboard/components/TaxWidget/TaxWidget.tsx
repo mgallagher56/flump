@@ -1,7 +1,7 @@
 import type { FigureWorking } from "@flump/finance-engine";
-import { Info } from "@flump/icons/web";
-import { DELTA_PANEL_COPY, Icon, Money, Popover, StatusBadge } from "@repo/ui";
+import { Money } from "@repo/ui";
 import type { FC } from "react";
+import { UnverifiedEstimateBadge } from "~/features/tax/components/UnverifiedEstimateBadge/UnverifiedEstimateBadge";
 import { sourcePagePath } from "~/features/tax/source-pages";
 import {
   addableEstimateFact,
@@ -10,7 +10,7 @@ import {
 } from "~/features/tax/tax-labels";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import { WidgetCard } from "../WidgetCard/WidgetCard";
-import { taxBadgeButton, taxFigure, taxNoticeText } from "./TaxWidget.styles";
+import { taxFigure } from "./TaxWidget.styles";
 
 export interface TaxWidgetProps {
   data: {
@@ -61,26 +61,7 @@ export const TaxWidget: FC<TaxWidgetProps> = ({ data }) => {
             </span>
             {/* The badge opens the full fixed sentence, so it is plain which figure it is about
                 (Marc, 20 Dec 2026, H3). The words are the fixed wording, unchanged. */}
-            <Popover
-              aria-label={DELTA_PANEL_COPY.unverifiedBadge}
-              id="tax-unverified-notice"
-              size="sm"
-              trigger={
-                <button
-                  className={taxBadgeButton()}
-                  data-figure-aside=""
-                  data-testid="tax-unverified-badge"
-                  id="tax-unverified-badge"
-                  type="button"
-                >
-                  <StatusBadge icon={<Icon icon={Info} size="sm" />} size="sm" variant="neutral">
-                    {DELTA_PANEL_COPY.unverifiedBadge}
-                  </StatusBadge>
-                </button>
-              }
-            >
-              <p className={taxNoticeText()}>{DELTA_PANEL_COPY.unverifiedBanner}</p>
-            </Popover>
+            <UnverifiedEstimateBadge figureAside id="tax-unverified" />
           </span>
         ) : null
       }

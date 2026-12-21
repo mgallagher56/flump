@@ -187,7 +187,6 @@ vi.mock("~/hooks/useUserProfile", async (importOriginal) => ({
 }));
 
 import { expectPageRules } from "@repo/ui/testing";
-import { TAX_UNVERIFIED_LEAD } from "~/features/tax/components/TaxEstimateNotice/TaxEstimateNotice";
 import { SCOTTISH_BANDS_NOTE } from "~/features/tax/tax-labels";
 import TaxContainer from "./TaxContainer";
 
@@ -208,23 +207,25 @@ const pickFromMenu = async (
 };
 
 /**
+ * The notice's two text buttons: the "Unverified estimate" badge, which opens the fixed tax
+ * sentence (A12), and the "About these estimates" disclosure.
+ */
+const noticeButtons = (b: HTMLElement) =>
+  b.textContent === "Unverified estimate" || b.textContent === "About these estimates";
+
+/**
  * The page's own buttons a person can reach without opening a drawer, menu or dialog. The one
  * "How this page works" button every page has is not a page action and is left out of the count
  * (owner, 16 Dec 2026); exactly one is expected, so a second help button would still count. The
- * notice's "About these estimates" disclosure shows text and is no page action, so it is left out
- * the same way (exactly one expected; owner decision on the notice, 19 Dec 2026).
+ * notice's badge and its "About these estimates" disclosure show text and are no page actions, so
+ * they are left out the same way (exactly two expected; owner decision on the notice, 19 Dec 2026).
  */
 const firstViewButtons = () => {
   const buttons = screen.getAllByRole("button");
   expect(buttons.filter((b) => b.getAttribute("aria-label") === PAGE_HELP_BUTTON)).toHaveLength(1);
-  // The notice's info button, which holds the fixed caveat (A12).
-  expect(
-    buttons.filter((b) => b.getAttribute("aria-label") === "About this estimate"),
-  ).toHaveLength(1);
+  expect(buttons.filter(noticeButtons)).toHaveLength(2);
   return buttons.filter(
-    (b) =>
-      b.getAttribute("aria-label") !== PAGE_HELP_BUTTON &&
-      b.getAttribute("aria-label") !== "About this estimate",
+    (b) => b.getAttribute("aria-label") !== PAGE_HELP_BUTTON && !noticeButtons(b),
   );
 };
 
@@ -268,18 +269,20 @@ describe("TaxContainer, opted in", () => {
     expect(screen.queryByText(/^Copy from \d{4}/)).toBeNull();
   });
 
-  it("keeps the Unverified estimate sentence behind the notice's info button, and labels the hero", () => {
+  it("keeps the Unverified estimate sentence behind the notice's badge, and labels the hero", () => {
     const { container } = render(<TaxContainer />);
-    // Twice in all: the label inside the hero and the notice's short lead (A12).
+    // Twice in all: the label inside the hero and the notice's badge (A12).
     expect(container.textContent?.match(/Unverified estimate/g)).toHaveLength(2);
     expect(container.querySelectorAll("[data-estimate-label]")).toHaveLength(1);
-    const notice = screen.getByRole("note", { name: "Unverified estimate" });
-    expect(notice.textContent).toBe("Unverified estimate");
-    expect(container.textContent).not.toContain(TAX_UNVERIFIED_LEAD);
-    expect(container.textContent).not.toContain("Guidance, not advice.");
-    fireEvent.click(within(notice).getByRole("button", { name: "About this estimate" }));
-    expect(document.getElementById("tax-estimate-notice-detail")?.textContent).toContain(
-      `${TAX_UNVERIFIED_LEAD} Guidance, not advice.`,
+    // The standard notice, "Guidance, not advice." always in view (owner, 19 Dec 2026, R6).
+    const notice = screen.getByRole("note", { name: "Guidance, not advice" });
+    expect(notice.textContent).toBe(
+      "Unverified estimate Guidance, not advice. About these estimates",
+    );
+    expect(container.textContent).not.toContain("These tax figures have not yet been checked");
+    fireEvent.click(within(notice).getByRole("button", { name: "Unverified estimate" }));
+    expect(screen.getByTestId("tax-estimate-unverified-notice").textContent).toBe(
+      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them.",
     );
     expect(container.textContent).not.toMatch(/Figures are estimates for guidance only/);
   });

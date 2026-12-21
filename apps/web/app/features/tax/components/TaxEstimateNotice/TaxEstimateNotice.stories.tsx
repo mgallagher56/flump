@@ -17,20 +17,20 @@ export const Light: Story = {
   globals: { theme: "light" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("note", { name: "Unverified estimate" })).toBeTruthy();
+    await expect(canvas.getByText("Guidance, not advice.", { exact: false })).toBeTruthy();
   },
 };
 
 export const Dark: Story = { globals: { theme: "dark" } };
 
-/** The popover open: the fixed caveat and the full guidance notice. */
+/** The badge's popover open on the fixed tax sentence. */
 export const DetailOpen: Story = {
   globals: { theme: "light" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "About this estimate" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Unverified estimate" }));
     await expect(
-      within(canvasElement.ownerDocument.body).getByText(/Guidance, not advice\./),
+      within(canvasElement.ownerDocument.body).getByText(/These tax figures have not yet/),
     ).toBeTruthy();
   },
 };

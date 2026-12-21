@@ -1,9 +1,8 @@
-import { PROJECTION_NOTICE_TEXT } from "@repo/ui";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vite-plus/test";
 import { SCOTTISH_BANDS_NOTE } from "../../tax-labels";
-import { TAX_UNVERIFIED_LEAD, TaxEstimateNotice } from "./TaxEstimateNotice";
+import { TaxEstimateNotice } from "./TaxEstimateNotice";
 
 const draw = (props: Parameters<typeof TaxEstimateNotice>[0]) =>
   render(
@@ -12,32 +11,40 @@ const draw = (props: Parameters<typeof TaxEstimateNotice>[0]) =>
     </MemoryRouter>,
   );
 
+/** COPY-GUIDE 7.3 fixed wording, typed out here rather than read from the code under test. */
+const UNVERIFIED_SENTENCE =
+  "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them.";
+
 describe("TaxEstimateNotice", () => {
-  it("shows only the short lead on the page, with the fixed sentences one tap away", () => {
+  it("is the standard projection notice, led by the badge, with Guidance, not advice in view", () => {
     draw({ scottish: false, shareNotice: null });
-    const notice = screen.getByRole("note", { name: "Unverified estimate" });
-    // The visible words are the lead alone, not the caveat or "Guidance, not advice".
-    expect(notice.textContent).toBe("Unverified estimate");
-    fireEvent.click(screen.getByRole("button", { name: "About this estimate" }));
-    const detail = document.getElementById("tax-estimate-notice-detail");
-    // Both fixed sentences, word for word (COPY-GUIDE 7.3).
-    expect(detail?.textContent).toContain(
-      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them.",
+    const notice = screen.getByRole("note", { name: "Guidance, not advice" });
+    expect(notice.getAttribute("data-notice")).toBe("projection");
+    // The badge leads; the short line is always visible, never hidden (owner, 19 Dec 2026, R6).
+    expect(notice.textContent).toBe(
+      "Unverified estimate Guidance, not advice. About these estimates",
     );
-    expect(detail?.textContent).toContain(TAX_UNVERIFIED_LEAD);
-    expect(detail?.textContent).toContain(PROJECTION_NOTICE_TEXT);
-    expect(detail?.textContent).toContain("Guidance, not advice.");
+    expect(notice.textContent).not.toContain(UNVERIFIED_SENTENCE);
+    expect(within(notice).getByRole("button", { name: "About these estimates" })).toBeTruthy();
   });
 
-  it("keeps the Scottish rates note and the share note in view", () => {
+  it("opens only the tax sentence from the badge, word for word", () => {
+    draw({ scottish: false, shareNotice: null });
+    fireEvent.click(screen.getByRole("button", { name: "Unverified estimate" }));
+    const popover = screen.getByTestId("tax-estimate-unverified-notice");
+    expect(popover.textContent).toBe(UNVERIFIED_SENTENCE);
+    expect(popover.textContent).not.toContain("Guidance, not advice.");
+  });
+
+  it("keeps the Scottish rates note and the share note in the lead", () => {
     draw({ scottish: true, shareNotice: "no-rental-property" });
-    const notice = screen.getByRole("note", { name: "Unverified estimate" });
+    const notice = screen.getByRole("note", { name: "Guidance, not advice" });
     expect(notice.textContent).toContain(SCOTTISH_BANDS_NOTE);
     // The unit setup draws a router Link as its text.
     expect(screen.getByTestId("rental-share-notice").textContent).toBe(
       "Rental records are counted in full. Add the property in Accounts to set your share.",
     );
-    expect(notice.textContent).not.toContain("Guidance, not advice.");
+    expect(notice.textContent).toContain("Guidance, not advice.");
   });
 
   it("names a different share note without a link", () => {

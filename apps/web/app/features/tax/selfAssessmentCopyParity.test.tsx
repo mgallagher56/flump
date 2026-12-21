@@ -23,7 +23,6 @@ const MOBILE_SRC = new URL("../../../../mobile/src/", import.meta.url);
 
 interface MobileSelfAssessment {
   RECEIPT: { plusNote: string };
-  WORKINGS: { salaryHint: string };
   receiptTitle(name: string): string;
   HERO: { estimateLabel: string };
   WEBSITE: { deleteYear(taxYear: string): string };
@@ -144,7 +143,8 @@ const WEB_AHEAD_OF_PHONE = new Set([
   "STRIP.billDue",
   "STRIP.billDueWithPayment",
   "STRIP.billDuePaid",
-  // A5: the salary field's hint.
+  // A5: the salary field's hint, which also leads the phone's saved salary line (decision 4);
+  // web's field is now named by its "PAYE salary before tax" heading.
   "WORKINGS.salaryHint",
   // A8: the payment dates now offer a choice of plan, with the reason for the expected one.
   "PAYMENT_DATES.intro",
@@ -204,22 +204,23 @@ describe("the mobile Self Assessment pages say what web's say", () => {
 
   it("every label and sentence is web's own, word for word, except the app's own words", async () => {
     const copy = await load();
-    const all = strings(
+    const every = strings(
       Object.fromEntries(Object.entries(copy).filter(([, v]) => typeof v !== "function")),
       "",
       [],
-    ).filter(
+    );
+    const all = every.filter(
       ([path, words]) => words !== "" && !MOBILE_ONLY.has(path) && !WEB_AHEAD_OF_PHONE.has(path),
     );
     expect(all.length).toBeGreaterThan(100);
     const missing = all.filter(([, words]) => !WEB.includes(words)).map(([path]) => path);
     expect(missing).toEqual([]);
-    // The list only holds what web really dropped: a phone string web still has is taken off it.
-    const stillOnWeb = strings(
-      Object.fromEntries(Object.entries(copy).filter(([, v]) => typeof v !== "function")),
-      "",
-      [],
-    )
+    // Each entry names a phone string, so a mistyped path cannot pass for one web dropped.
+    const phonePaths = new Set(every.filter(([, words]) => words !== "").map(([path]) => path));
+    expect([...WEB_AHEAD_OF_PHONE].filter((path) => !phonePaths.has(path))).toEqual([]);
+    // The list only holds what web really dropped: a phone string web shows again fails here
+    // and is taken off it.
+    const stillOnWeb = every
       .filter(([path, words]) => WEB_AHEAD_OF_PHONE.has(path) && WEB.includes(words))
       .map(([path]) => path);
     expect(stillOnWeb).toEqual([]);
@@ -261,20 +262,6 @@ describe("the mobile Self Assessment pages say what web's say", () => {
         expect(copy.categoryShortLabel(category)).toBe(categoryShortLabel(category));
       }
     }
-  });
-
-  it("the saved salary line leads with the phone's salary hint", async () => {
-    const m = await load();
-    // Web dropped this hint on 20 Dec 2026 (A5); the phone keeps it until its own change, so the
-    // line is pinned to the phone's words here (WEB_AHEAD_OF_PHONE).
-    const hint = "The salary your employer pays through PAYE";
-    expect(m.WORKINGS.salaryHint).toBe(hint);
-    expect(m.savedSalaryLine(null)).toBe(
-      `${hint}: not saved. The estimate reads it from your pay details.`,
-    );
-    expect(m.savedSalaryLine(60_000)).toBe(
-      `${hint}: £60,000 a year before tax. The estimate reads it from your pay details.`,
-    );
   });
 
   it("the words built from a figure or a date are web's", async () => {
