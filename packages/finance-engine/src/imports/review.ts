@@ -1,3 +1,4 @@
+import { moneyFormat } from "@flump/format";
 /**
  * Staged import review (E17 re-plan PR E), shared by web and the phone through
  * `@flump/finance-engine/imports` (E12 Imports PR 2a). Shapes mirror `packages/api-contract`
@@ -657,12 +658,7 @@ export function formatReviewValue(
     return value ? "Yes" : "No";
   }
   if (format === "money" && typeof value === "number") {
-    return new Intl.NumberFormat("en-GB", {
-      style: "currency",
-      currency: "GBP",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(value);
+    return moneyFormat(2).format(value);
   }
   if (format === "number" && typeof value === "number") {
     // Up to 4 places: rates are sent as percentages to 4 places (3.2206), and rounding them to 2

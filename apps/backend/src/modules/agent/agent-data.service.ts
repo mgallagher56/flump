@@ -8,6 +8,7 @@ import {
 } from "@flump/finance-engine";
 import type { NetWorthBasis, ProfileFacts, RawAccount } from "@flump/finance-engine";
 import { calculateInvoiceTotals } from "@flump/finance-engine/invoicing";
+import { DEFAULT_CURRENCY } from "@flump/format";
 import {
   MAX_BALANCE_ROWS,
   MAX_BUDGET_ENTRY_ROWS,
@@ -42,6 +43,7 @@ import { Between, Brackets, In, IsNull, LessThanOrEqual, MoreThanOrEqual, Not } 
 import type { FindOptionsSelect, FindOptionsWhere, Repository } from "typeorm";
 import { z } from "zod";
 import { parseRows } from "../../common/parse-rows";
+import { personCurrency } from "../../common/person-currency";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
@@ -884,6 +886,11 @@ export class AgentDataService implements McpUserDataProvider {
     return { entries, total };
   }
 
+  /** The currency every amount of the user is in, for the words written about them. */
+  getCurrency(userId: string): Promise<string> {
+    return personCurrency(this.userProfileRepository, userId);
+  }
+
   async getUserFinancialData(
     userId: string,
     // Kept for the McpUserDataProvider interface: the raw input is the same either way, and
@@ -904,6 +911,7 @@ export class AgentDataService implements McpUserDataProvider {
     });
 
     return {
+      currency: loaded.rows.profile?.currency || DEFAULT_CURRENCY,
       baseline,
       // Saved facts without defaults: safe to spend needs real take-home, not the baseline's.
       profileFacts: profileFactsFromProfile(profile),

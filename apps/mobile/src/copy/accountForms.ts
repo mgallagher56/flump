@@ -9,6 +9,7 @@
  * typed, so web never needs to say so; the phone's boxes take any text, so the form says what to
  * change, plainly, under the field.
  */
+import { currencyWords, formatCurrency } from "@flump/format";
 export const ACCOUNT_FORM = {
   /** Web's Pension dialog: under the monthly amount of a past pot, which takes none (S12). */
   pastPotMonthly:
@@ -50,7 +51,9 @@ export const ACCOUNT_FORM = {
     "Your own estimate. We add it as your home, so you do not need a separate property account.",
   propertyValueHint: "Your own estimate. We add it as a rental property, linked to this mortgage.",
   creditLimit: "Credit limit (optional)",
-  creditLimitHint: "Your card or overdraft limit, even if the balance is £0.",
+  get creditLimitHint() {
+    return `Your card or overdraft limit, even if the balance is ${formatCurrency(0)}.`;
+  },
   promoEnds: "0% interest period ends (optional)",
   promoEndsHint: "When any 0% promotional interest period ends.",
   /** Web's `MORTGAGE_NOT_LINKED_NOTICE`. */
@@ -106,11 +109,19 @@ export const FIELD_ERRORS = {
   name: "Enter a name for this account.",
   balance: "Enter the balance. Use 0 if it is empty.",
   owed: "Enter the amount owed. Use 0 if nothing is owed.",
-  amount: "Enter an amount in pounds, such as 250 or 250.50.",
+  get amount() {
+    return `Enter an amount in ${currencyWords()}, such as 250 or 250.50.`;
+  },
   /** The contract's money limit, the same as the backend's and web's. */
-  tooLarge: "Enter an amount below £10,000,000,000.",
-  owedBelowZero: "An amount owed cannot be below £0. Enter it without a minus sign.",
-  belowZero: "This amount cannot be below £0. Enter it without a minus sign.",
+  get tooLarge() {
+    return `Enter an amount below ${formatCurrency(10_000_000_000)}.`;
+  },
+  get owedBelowZero() {
+    return `An amount owed cannot be below ${formatCurrency(0)}. Enter it without a minus sign.`;
+  },
+  get belowZero() {
+    return `This amount cannot be below ${formatCurrency(0)}. Enter it without a minus sign.`;
+  },
   rate: "Enter a percentage from 0 to 100.",
   share: "Enter your share as a whole percentage from 1 to 99.",
   years: "Enter a number of years from 0 to 50.",

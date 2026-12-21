@@ -416,7 +416,7 @@ export const lowerLabel = (rate: number, delta: number) =>
 export const higherValue = (payment: number, change: number) =>
   `${pounds(payment)} (+${pounds(change)})`;
 export const lowerValue = (payment: number, change: number, same: boolean) =>
-  `${pounds(payment)} (${same ? "£0" : `−${pounds(change)}`})`;
+  `${pounds(payment)} (${same ? pounds(0) : `−${pounds(change)}`})`;
 
 /** Web's `MortgageTracker`, behind "Show cost details". */
 export const COST = {

@@ -1,5 +1,5 @@
 import type { HouseholdRetirementMember } from "@flump/api-contract";
-import { formatCurrency } from "@flump/format";
+import { currencyWords, formatCurrency } from "@flump/format";
 
 /**
  * Retirement for two on the phone (E34 C7, E33 S9): the Retirement screen's Me / Household switch
@@ -53,8 +53,12 @@ export const HOUSEHOLD_RETIREMENT = {
   targetTitle: "Household target",
   targetDescription:
     "A shared yearly spending target after tax, in today's prices. Either member can set or clear it.",
-  targetLabel: "Yearly target after tax, in pounds",
-  targetInvalid: "Enter a yearly target of £0 or more.",
+  get targetLabel() {
+    return `Yearly target after tax, in ${currencyWords()}`;
+  },
+  get targetInvalid() {
+    return `Enter a yearly target of ${pounds(0)} or more.`;
+  },
   saveTarget: "Save target",
   clearTarget: "Clear target",
   targetSaved: "Household target saved.",
@@ -78,7 +82,7 @@ export const HOUSEHOLD_SHARING = {
   failed: "We could not change this. Nothing has changed. Try again.",
 } as const;
 
-const pounds = (value: number) => formatCurrency(value, "GBP", { fractionDigits: 0 });
+const pounds = (value: number) => formatCurrency(value, undefined, { fractionDigits: 0 });
 
 /** "£18,500 a year". */
 export const yearlyPounds = (value: number) => `${pounds(value)} a year`;

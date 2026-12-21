@@ -1,6 +1,8 @@
 import { AI_DATA_SETS } from "@flump/api-contract";
 import type { ContextPackResponse, McpInputResponse } from "@flump/api-contract";
 import { buildFlumpAiContextPack, formatAiContextPackMarkdown } from "@flump/finance-engine";
+import { DEFAULT_CURRENCY } from "@flump/format";
+import { withDisplayCurrency } from "@flump/format/server";
 import { HttpMcpHandler, RAW_INPUT_AUDIT_NAME, RAW_INPUT_SCOPES } from "@flump/mcp";
 import type { McpAuditCaller, McpAuditEvent } from "@flump/mcp";
 import { ConflictException, Inject, Injectable, Logger } from "@nestjs/common";
@@ -107,6 +109,7 @@ export class McpService {
       // details are shown, read from the database on every request (never cached), so a set
       // switched off is gone from the very next request.
       dataAccessFor: (verified) => this.aiDataAccess.forMcp(verified.userId),
+      currencyFor: (verified) => this.agentData.getCurrency(verified.userId),
       fingerprintArgs: (args) => this.audit.fingerprint(args),
       // E20-N18: the kill switch is read per request; origins are read once at boot.
       isEnabled: () => readMcpAccessConfig(process.env).enabled,
@@ -240,6 +243,7 @@ export class McpService {
         // Still sent: a local MCP server released before then hides the retirement tools unless
         // this says they are available.
         retirementAvailable: true,
+        currency: raw.currency ?? DEFAULT_CURRENCY,
         input: toMcpInputWire(raw, anonymise),
       };
       await this.recordInputRead(caller, {
@@ -271,20 +275,22 @@ export class McpService {
     }
     const anonymizeInstitutions = anonymize || !access.showPersonalDetails;
     const rawData = await this.agentData.getUserFinancialData(userId, { anonymizeInstitutions });
-    const pack = redactContextPack(
-      buildFlumpAiContextPack(rawData, { anonymizeInstitutions }),
-      access.dataSets,
-    );
-    if (!keepsEnginePackShape(pack)) {
-      throw new Error("The redacted context pack has an unknown schema version.");
-    }
-    return {
-      pack,
-      // From the same redacted pack as the JSON, so the two can never differ.
-      markdown: formatAiContextPackMarkdown(pack, {
-        leaveOut: contextPackPartsLeftOut(access.dataSets),
-      }),
-      notShared: notSharedSets(access.dataSets),
-    };
+    return withDisplayCurrency(rawData.currency, () => {
+      const pack = redactContextPack(
+        buildFlumpAiContextPack(rawData, { anonymizeInstitutions }),
+        access.dataSets,
+      );
+      if (!keepsEnginePackShape(pack)) {
+        throw new Error("The redacted context pack has an unknown schema version.");
+      }
+      return {
+        pack,
+        // From the same redacted pack as the JSON, so the two can never differ.
+        markdown: formatAiContextPackMarkdown(pack, {
+          leaveOut: contextPackPartsLeftOut(access.dataSets),
+        }),
+        notShared: notSharedSets(access.dataSets),
+      };
+    });
   }
 }

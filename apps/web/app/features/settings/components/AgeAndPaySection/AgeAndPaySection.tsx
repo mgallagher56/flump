@@ -12,6 +12,7 @@ import {
   savedPensionRate,
 } from "@flump/finance-engine";
 import type { PayBasis, PayFrequency } from "@flump/finance-engine";
+import { currencySymbol } from "@flump/format";
 import { CalendarDays } from "@flump/icons/web";
 import {
   ButtonLink,
@@ -32,9 +33,9 @@ import { useRef, useState } from "react";
 import type { FC, FocusEvent, KeyboardEvent } from "react";
 import { Link, useInRouterContext } from "react-router";
 import {
-  CONTRIBUTION_UNIT_ITEMS,
+  contributionUnitItems,
   CONTRIBUTION_UNIT_LABEL,
-  NO_SALARY_FOR_MONTHLY,
+  noSalaryForMonthly,
   NOT_SET,
 } from "~/features/pension/contribution";
 import type { ContributionUnit } from "~/features/pension/contribution";
@@ -395,7 +396,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
     return monthly === null ? null : Math.round(monthly * 100) / 100;
   };
   const switchUnit = (next: string) => {
-    const nextUnit = optionValue(CONTRIBUTION_UNIT_ITEMS, next);
+    const nextUnit = optionValue(contributionUnitItems(), next);
     if (!nextUnit) {
       return;
     }
@@ -454,7 +455,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
         }}
       />
     );
-  const unitLabel = unit === "monthly" ? "£ a month" : "% of salary";
+  const unitLabel = unit === "monthly" ? `${currencySymbol()} a month` : "% of salary";
 
   return (
     <PageSection
@@ -600,7 +601,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
             </p>
             <Tabs
               aria-label={CONTRIBUTION_UNIT_LABEL}
-              items={CONTRIBUTION_UNIT_ITEMS.map((item) => ({
+              items={contributionUnitItems().map((item) => ({
                 ...item,
                 disabled: item.value === "monthly" && !canUseMonthly,
               }))}
@@ -614,7 +615,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
                 data-testid="pension-unit-note"
                 id="pension-unit-note"
               >
-                {NO_SALARY_FOR_MONTHLY}
+                {noSalaryForMonthly()}
               </p>
             )}
           </div>

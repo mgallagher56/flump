@@ -36,6 +36,7 @@
     "@flump/api-client": "workspace:*",
     "@flump/api-contract": "workspace:*",
     "@flump/finance-engine": "workspace:*",
+    "@flump/format": "workspace:*",
     "@modelcontextprotocol/sdk": "1.32.2",
     "zod": "4.6.7"
   },

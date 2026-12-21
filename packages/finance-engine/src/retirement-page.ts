@@ -1,3 +1,4 @@
+import { currencySymbol, currencyWords, moneyFormat } from "@flump/format";
 /**
  * The Retirement plan page's sums, rounding, choices and sentences (E12 S21 PR A), moved from web's
  * page unchanged: the loader's mapping into `buildRetirementPlanInput`, the saved figures (header
@@ -75,25 +76,12 @@ export type PoundsFormatter = (value: number) => string;
 // ---------------------------------------------------------------------------------------------
 // Formatting, en-GB, made on first use (a module-level `new` is a side effect bundlers keep)
 
-let wholePoundsFormatter: Intl.NumberFormat | undefined;
-let pencePoundsFormatter: Intl.NumberFormat | undefined;
 let percentFormatter: Intl.NumberFormat | undefined;
 let monthFormatter: Intl.DateTimeFormat | undefined;
 let ruleDateFormatter: Intl.DateTimeFormat | undefined;
 
-const wholePoundsFormat = () =>
-  (wholePoundsFormatter ??= new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
-    maximumFractionDigits: 0,
-  }));
-const pencePoundsFormat = () =>
-  (pencePoundsFormatter ??= new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }));
+const wholePoundsFormat = () => moneyFormat(0);
+const pencePoundsFormat = () => moneyFormat(2);
 const percentFormat = () =>
   (percentFormatter ??= new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }));
 const monthFormat = () =>
@@ -1047,7 +1035,9 @@ const ORDINALS = [
 
 /** "£2,000,000" as "£2 million" when it is whole millions. */
 function millions(amount: number): string {
-  return amount % 1_000_000 === 0 ? `£${amount / 1_000_000} million` : rulePounds(amount);
+  return amount % 1_000_000 === 0
+    ? `${currencySymbol()}${amount / 1_000_000} million`
+    : rulePounds(amount);
 }
 
 /** Every line of "What happens to unused pension savings", built from the engine's rules. */
@@ -1070,7 +1060,7 @@ export function unusedPensionSavingsLines(rules: UkPensionInheritanceRules) {
     thresholds: [
       `Inheritance tax is usually charged at ${Math.round(rules.rate * 100)}% on the part of an estate above its tax-free thresholds.`,
       `The standard threshold is ${gbp(rules.nilRateBandGbp)}. A further ${gbp(rules.residenceNilRateBandGbp)} can apply when a home passes to children or grandchildren.`,
-      `The further threshold reduces by £1 for every £${rules.residenceTaperDivisor} of estate above ${millions(rules.residenceTaperThresholdGbp)}.`,
+      `The further threshold reduces by ${currencySymbol()}1 for every ${currencySymbol()}${rules.residenceTaperDivisor} of estate above ${millions(rules.residenceTaperThresholdGbp)}.`,
       `Unused thresholds can pass to a surviving spouse or civil partner. These figures are fixed until ${formatRuleDate(rules.thresholdsFixedUntil)}.`,
     ],
     incomeTax: [
@@ -1143,7 +1133,7 @@ export function parseRetirementWhole(text: string): number | null {
 
 /** Pounds from typed text ("£1,200"): null when empty, NaN when not a number of 0 or more. */
 export function parseRetirementAmount(text: string): number | null {
-  const trimmed = text.trim().replaceAll(/[£,]/g, "");
+  const trimmed = text.trim().replaceAll(/[\p{Sc},]/gu, "");
   if (trimmed === "") {
     return null;
   }
@@ -1256,7 +1246,7 @@ export function retirementPlanSaveBody(
     return { ok: false, error: "Ages and qualifying years need to be whole numbers." };
   }
   if (Number.isNaN(forecast) || Number.isNaN(typedTarget)) {
-    return { ok: false, error: "Amounts need to be numbers in pounds." };
+    return { ok: false, error: `Amounts need to be numbers in ${currencyWords()}.` };
   }
   if (retirementAge !== null && planToAge !== null && planToAge <= retirementAge) {
     return {

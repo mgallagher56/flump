@@ -1,3 +1,4 @@
+import { moneyFormat } from "@flump/format";
 import type { BudgetEntryItem } from "./ai-context-pack.js";
 import { takeHomeTaxYearOn } from "./budget-page.js";
 import {
@@ -907,12 +908,7 @@ export const formatLongDate = (iso: string): string => {
 
 /** The engine's figure as returned: whole pounds stay whole, pence stay (SDLT is floored by the engine). */
 export const formatTax = (value: number): string =>
-  new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
-    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
-    maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
-  }).format(value);
+  moneyFormat(Number.isInteger(value) ? 0 : 2).format(value);
 
 /** "stamp duty" in England and Northern Ireland; the tax's own name in Scotland and Wales (MA7). */
 export const taxLabel = (result: PropertyTransactionTaxResult): string =>

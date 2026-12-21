@@ -1,3 +1,4 @@
+import { currencySymbol, displayCurrency } from "@flump/format";
 import {
   anonymousAccountType,
   createBudgetCategoryAnonymiser,
@@ -526,7 +527,7 @@ export function buildFlumpAiContextPack(
   options: AnonymizationOptions = {},
 ): FlumpAiContextPack {
   const isAnonymized = options.anonymizeInstitutions ?? true;
-  const currency = "GBP";
+  const currency = displayCurrency();
 
   // 1. Scrub baseline of any direct PII identifier. The stage is dropped: figures only.
   // Figures never saved (`notSet`) are left out, not passed on as 0 (AI-1). A salary of 0 is the
@@ -898,7 +899,7 @@ function toHistoryPoint(p: NetWorthPoint): MonthlyPortfolioHistoryPoint {
 
 /** Whole pounds, en-GB. */
 function gbp(value: number): string {
-  return `£${Math.round(value).toLocaleString("en-GB")}`;
+  return `${currencySymbol()}${Math.round(value).toLocaleString("en-GB")}`;
 }
 
 /**
@@ -934,10 +935,13 @@ function gbpOrNotSet(value: number | null): string {
   return value === null ? "Not set" : formatSignedGbp(value);
 }
 
+/** A limit UK law sets: always in pounds, whatever the person's own currency. */
+const ukLimit = (amount: number): string => `£${amount.toLocaleString("en-GB")}`;
+
 /** en-GB currency with the sign before the symbol: -£120, never £-120. */
 function formatSignedGbp(value: number): string {
   const abs = Math.abs(value).toLocaleString("en-GB");
-  return value < 0 ? `-£${abs}` : `£${abs}`;
+  return value < 0 ? `-${currencySymbol()}${abs}` : `${currencySymbol()}${abs}`;
 }
 
 /** The debt lines from the picture's minimum-only schedule; nothing when there is no debt. */
@@ -946,11 +950,11 @@ function formatDebtSchedule(d: FlumpAiContextPack["debtSummary"]): string {
     return "";
   }
   const lines = [
-    `\n- **Minimum payments, a month:** £${d.monthlyMinimumsGbp.toLocaleString("en-GB")}${d.monthlyMinimumsEstimated ? " (some are estimates)" : ""}`,
+    `\n- **Minimum payments, a month:** ${currencySymbol()}${d.monthlyMinimumsGbp.toLocaleString("en-GB")}${d.monthlyMinimumsEstimated ? " (some are estimates)" : ""}`,
   ];
   if (d.debtFreeDate !== null) {
     lines.push(
-      `\n- **Debt-free date on minimum payments (highest rate first):** ${d.debtFreeDate}, total interest £${(d.totalInterestGbp ?? 0).toLocaleString("en-GB")}`,
+      `\n- **Debt-free date on minimum payments (highest rate first):** ${d.debtFreeDate}, total interest ${currencySymbol()}${(d.totalInterestGbp ?? 0).toLocaleString("en-GB")}`,
     );
   } else if (d.debtFreeDateUnknownReason === "aprUnknown") {
     lines.push(
@@ -964,7 +968,7 @@ function formatDebtSchedule(d: FlumpAiContextPack["debtSummary"]): string {
   const snowball = d.avalancheVsSnowballComparison?.snowball;
   if (snowball) {
     lines.push(
-      `\n- **Smallest balance first, on minimum payments:** debt-free date ${snowball.debtFreeDate}, total interest £${snowball.totalInterest.toLocaleString("en-GB")}`,
+      `\n- **Smallest balance first, on minimum payments:** debt-free date ${snowball.debtFreeDate}, total interest ${currencySymbol()}${snowball.totalInterest.toLocaleString("en-GB")}`,
     );
   }
   return lines.join("");
@@ -1044,9 +1048,9 @@ ${pack.observations.map((o) => `  * ${o}`).join("\n") || "  * None."}
 ${part(
   "netWorth",
   () => `- **Net worth:** ${formatSignedGbp(p.netWorth)}${formatLeavesOut(p)}
-- **What you own:** £${p.totalAssets.toLocaleString("en-GB")} (cash you can get at quickly: £${p.totalLiquidCash.toLocaleString("en-GB")}, investments: £${p.totalInvestments.toLocaleString("en-GB")}${countPension ? `, pensions: £${p.totalPensions.toLocaleString("en-GB")}` : ""}${countProperty && p.homeEstimate > 0 ? `, Home (your estimate): £${p.homeEstimate.toLocaleString("en-GB")}` : ""})
-- **What you owe:** £${p.totalLiabilities.toLocaleString("en-GB")} (debts: £${p.totalConsumerDebt.toLocaleString("en-GB")}${countProperty ? `, mortgages: £${p.totalMortgageBalance.toLocaleString("en-GB")}` : ""}${countStudentLoan ? `, student loans: £${studentLoans.toLocaleString("en-GB")}` : ""})
-- **Savings and investments:** £${p.totalSavings.toLocaleString("en-GB")}, with £${p.monthlySavingsContributions.toLocaleString("en-GB")} a month going in\n- **Average savings rate:** ${p.weightedSavingsRate === null ? "not set" : `${p.weightedSavingsRate}% AER`}
+- **What you own:** ${currencySymbol()}${p.totalAssets.toLocaleString("en-GB")} (cash you can get at quickly: ${currencySymbol()}${p.totalLiquidCash.toLocaleString("en-GB")}, investments: ${currencySymbol()}${p.totalInvestments.toLocaleString("en-GB")}${countPension ? `, pensions: ${currencySymbol()}${p.totalPensions.toLocaleString("en-GB")}` : ""}${countProperty && p.homeEstimate > 0 ? `, Home (your estimate): ${currencySymbol()}${p.homeEstimate.toLocaleString("en-GB")}` : ""})
+- **What you owe:** ${currencySymbol()}${p.totalLiabilities.toLocaleString("en-GB")} (debts: ${currencySymbol()}${p.totalConsumerDebt.toLocaleString("en-GB")}${countProperty ? `, mortgages: ${currencySymbol()}${p.totalMortgageBalance.toLocaleString("en-GB")}` : ""}${countStudentLoan ? `, student loans: ${currencySymbol()}${studentLoans.toLocaleString("en-GB")}` : ""})
+- **Savings and investments:** ${currencySymbol()}${p.totalSavings.toLocaleString("en-GB")}, with ${currencySymbol()}${p.monthlySavingsContributions.toLocaleString("en-GB")} a month going in\n- **Average savings rate:** ${p.weightedSavingsRate === null ? "not set" : `${p.weightedSavingsRate}% AER`}
 
 ### Accounts:
 ${p.accounts
@@ -1070,22 +1074,22 @@ ${p.accounts
   const debts = `## 3. Debts
 ${part(
   "debts",
-  () => `- **Debt balance:** £${d.totalStartingDebtGbp.toLocaleString("en-GB")}${formatDebtSchedule(d)}
+  () => `- **Debt balance:** ${currencySymbol()}${d.totalStartingDebtGbp.toLocaleString("en-GB")}${formatDebtSchedule(d)}
 ${
   d.promoCliffAlerts.length > 0
     ? `\n### When the 0% deal ends:\n${d.promoCliffAlerts
         .map(
           (c) =>
-            `- ${c.debtName}: the 0% deal ends ${c.promoExpiryDate}, then ${c.revertApr}% APR${c.revertAprAssumed ? " (assumed: no rate for after the deal is saved)" : ""}. Monthly payment that pays it off before then: £${c.requiredMonthlyToClearBeforeCliff}`,
+            `- ${c.debtName}: the 0% deal ends ${c.promoExpiryDate}, then ${c.revertApr}% APR${c.revertAprAssumed ? " (assumed: no rate for after the deal is saved)" : ""}. Monthly payment that pays it off before then: ${currencySymbol()}${c.requiredMonthlyToClearBeforeCliff}`,
         )
         .join("\n")}`
     : ""
 }
 ${
   isPackFigureNotAvailable(d.studentLoanEvaluation)
-    ? `\n### Student loan:\n- Balance saved: £${studentLoans.toLocaleString("en-GB")}\n- Plan: ${String(b.studentLoanPlan).toUpperCase()} | ${d.studentLoanEvaluation.notice}`
+    ? `\n### Student loan:\n- Balance saved: ${currencySymbol()}${studentLoans.toLocaleString("en-GB")}\n- Plan: ${String(b.studentLoanPlan).toUpperCase()} | ${d.studentLoanEvaluation.notice}`
     : d.studentLoanEvaluation
-      ? `\n### Student loan:\n- Balance saved: £${studentLoans.toLocaleString("en-GB")}\n- Plan: ${d.studentLoanEvaluation.plan.toUpperCase()} | Projected outcome: ${d.studentLoanEvaluation.projectedOutcome}\n- Detail: ${d.studentLoanEvaluation.reasoning}`
+      ? `\n### Student loan:\n- Balance saved: ${currencySymbol()}${studentLoans.toLocaleString("en-GB")}\n- Plan: ${d.studentLoanEvaluation.plan.toUpperCase()} | Projected outcome: ${d.studentLoanEvaluation.projectedOutcome}\n- Detail: ${d.studentLoanEvaluation.reasoning}`
       : b.studentLoanPlan && b.studentLoanPlan !== "NONE"
         ? `\n### Student loan:\n- Plan: ${String(b.studentLoanPlan).toUpperCase()} | No student loan balance is saved, so no repayment estimate is shown.`
         : ""
@@ -1114,7 +1118,7 @@ ${part(
       b.annualGrossSalary !== undefined && isUkTaxCalculated(tx)
         ? formatSalaryTax(b.annualGrossSalary, b, tx)
         : isPackFigureNotAvailable(tx)
-          ? `- **Salary before tax:** ${b.annualGrossSalary === undefined ? "Not set" : `£${b.annualGrossSalary.toLocaleString("en-GB")}`}\n- **Tax region:** ${b.ukRegion}\n- **Income tax and take-home pay:** ${tx.notice}\n`
+          ? `- **Salary before tax:** ${b.annualGrossSalary === undefined ? "Not set" : `${currencySymbol()}${b.annualGrossSalary.toLocaleString("en-GB")}`}\n- **Tax region:** ${b.ukRegion}\n- **Income tax and take-home pay:** ${tx.notice}\n`
           : "notApplicable" in tx
             ? `- **Salary before tax:** Not used. Self-employed income comes from the Self Assessment records.\n- **Tax region:** ${b.ukRegion}\n`
             : `- **Salary before tax:** Not set\n- **Tax region:** ${b.ukRegion}\n`
@@ -1124,7 +1128,7 @@ ${part(
     () => `- **ISA allowance used this tax year:** ${
       isa.usedGbp === null
         ? "Not set (no monthly amount is saved into an ISA)"
-        : `£${isa.usedGbp.toLocaleString("en-GB")} of £${isa.allowanceGbp.toLocaleString("en-GB")} (an estimate from the monthly amount saved; lump sums are not counted)`
+        : `${currencySymbol()}${isa.usedGbp.toLocaleString("en-GB")} of ${ukLimit(isa.allowanceGbp)} (an estimate from the monthly amount saved; lump sums are not counted)`
     }
 `,
   )}${part("selfAssessment", () => formatSelfAssessment(pack.taxSummary.selfAssessmentLedgerSummary))}`;
@@ -1183,16 +1187,16 @@ function formatSalaryTax(
   tx: ContextPackUkTaxResult,
 ): string {
   const allowances = tx.allowances;
-  return `- **Salary before tax:** £${salary.toLocaleString("en-GB")}
+  return `- **Salary before tax:** ${currencySymbol()}${salary.toLocaleString("en-GB")}
 - **Tax region:** ${b.ukRegion}
-${(tx.assumptions ?? []).map((a) => `- **Assumption:** ${a}\n`).join("")}- **Adjusted net income:** £${tx.adjustedNetIncomeGbp.toLocaleString("en-GB")}
+${(tx.assumptions ?? []).map((a) => `- **Assumption:** ${a}\n`).join("")}- **Adjusted net income:** ${currencySymbol()}${tx.adjustedNetIncomeGbp.toLocaleString("en-GB")}
 - **Adjusted net income in the £100,000 to £125,140 band:** ${tx.taxTrap.isInTaxTrap ? "Yes (the Personal Allowance reduces in this band)" : "No"}
 ${
   tx.taxTrap.isInTaxTrap
-    ? `- **Contribution that brings adjusted net income to £100,000:** £${tx.taxTrap.contributionRequiredToEscapeGbp.toLocaleString("en-GB")}\n- **Estimated tax difference at that contribution:** £${tx.taxTrap.estimatedTaxSavedByEscapingGbp.toLocaleString("en-GB")}`
+    ? `- **Contribution that brings adjusted net income to £100,000:** ${currencySymbol()}${tx.taxTrap.contributionRequiredToEscapeGbp.toLocaleString("en-GB")}\n- **Estimated tax difference at that contribution:** ${currencySymbol()}${tx.taxTrap.estimatedTaxSavedByEscapingGbp.toLocaleString("en-GB")}`
     : ""
 }
-- **Pension annual allowance unused this tax year:** £${allowances.pensionAllowanceRemainingGbp.toLocaleString("en-GB")} of £${allowances.pensionAnnualAllowanceGbp.toLocaleString("en-GB")}
-- **Personal Savings Allowance:** £${allowances.personalSavingsAllowanceGbp.toLocaleString("en-GB")} (${allowances.marginalIncomeTaxBand} band)
+- **Pension annual allowance unused this tax year:** ${ukLimit(allowances.pensionAllowanceRemainingGbp)} of ${ukLimit(allowances.pensionAnnualAllowanceGbp)}
+- **Personal Savings Allowance:** ${ukLimit(allowances.personalSavingsAllowanceGbp)} (${allowances.marginalIncomeTaxBand} band)
 `;
 }

@@ -49,7 +49,9 @@ export const GOAL_FORM = {
   remove: "Remove goal",
   needLabelOrAmount: "Enter what you are saving for or an amount.",
   labelTooLong: "Use 120 characters or fewer.",
-  amountNegative: "Enter an amount of £0 or more.",
+  get amountNegative() {
+    return `Enter an amount of ${formatCurrency(0)} or more.`;
+  },
   /** Mobile only: three date boxes that do not make a date (the accounts forms' words). */
   dateInvalid: "Enter a real date, such as 31 3 2027.",
   needAccount: "Choose the account you are saving in.",

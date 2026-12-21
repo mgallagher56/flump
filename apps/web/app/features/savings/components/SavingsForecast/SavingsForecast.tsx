@@ -5,6 +5,7 @@ import {
   TODAYS_MONEY_INFLATION,
 } from "@flump/finance-engine";
 import type { SavingsForecastValues as EngineForecastValues } from "@flump/finance-engine";
+import { moneyFormat } from "@flump/format";
 import {
   CHART_AXIS_DEFAULTS,
   ChartFigure,
@@ -89,11 +90,7 @@ export interface SavingsForecastProps {
   startYear?: number;
 }
 
-const pounds = new Intl.NumberFormat("en-GB", {
-  style: "currency",
-  currency: "GBP",
-  maximumFractionDigits: 0,
-});
+const pounds = () => moneyFormat(0);
 
 /** Chip geometry for the end label, in SVG units (one unit per CSS pixel). */
 const CHIP_HEIGHT = 22;
@@ -104,7 +101,7 @@ const CHIP_ANCHOR_X = 5;
 const CHIP_ANCHOR_GAP = 9;
 
 /** Whole pounds, en-GB (P8). */
-const money = (n: number): string => pounds.format(Math.round(n));
+const money = (n: number): string => pounds().format(Math.round(n));
 
 /** The engine's forecast (E12 S12) at the typed monthly amount. */
 const runForecast = (values: EngineForecastValues, starting: number) =>

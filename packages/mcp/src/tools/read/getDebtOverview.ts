@@ -8,6 +8,7 @@ import {
   payoffGoalLines,
   selectPayoffGoal,
 } from "@flump/finance-engine";
+import { moneyFormat } from "@flump/format";
 import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
 import { shortId, shortIdKey } from "../../short-ids.js";
@@ -76,13 +77,7 @@ const result = z.object({
 });
 
 /** Whole pounds as the account page shows them: £1,234. */
-const POUNDS = new Intl.NumberFormat("en-GB", {
-  style: "currency",
-  currency: "GBP",
-  maximumFractionDigits: 0,
-  minimumFractionDigits: 0,
-});
-const pounds = (value: number) => POUNDS.format(value);
+const pounds = (value: number) => moneyFormat(0).format(value);
 const monthOf = (m: { year: number; month: number }) =>
   `${m.year}-${String(m.month).padStart(2, "0")}`;
 
@@ -154,7 +149,9 @@ export const getDebtOverview = defineFlumpTool({
         ? ["The average rate (weightedAprPct) covers debts with a known APR only."]
         : []),
       ...(hasEstimated
-        ? ["Some minimum payments are estimates: the greater of £25 or 2.5% of the balance."]
+        ? [
+            `Some minimum payments are estimates: the greater of ${pounds(25)} or 2.5% of the balance.`,
+          ]
         : []),
       ...(summary?.debtFreeDate === null
         ? [

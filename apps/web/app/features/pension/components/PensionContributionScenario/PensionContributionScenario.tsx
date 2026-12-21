@@ -7,6 +7,7 @@ import {
   selectContributionChange,
 } from "@flump/finance-engine";
 import type { ProfileFacts } from "@flump/finance-engine";
+import { moneyFormat } from "@flump/format";
 import {
   DELTA_PANEL_COPY,
   ProjectionNotice,
@@ -63,11 +64,7 @@ export const PENSION_ZONE_INTRO =
 // Formats the pounds in the slider's helper text. The zone summary (from the engine) sits in
 // ScenarioZone's summary line, which sets tabular-nums. SliderField's helper text does not set
 // tabular-nums yet: a gap from before the S12 engine move, left for a packages/ui change.
-const wholePounds = new Intl.NumberFormat("en-GB", {
-  style: "currency",
-  currency: "GBP",
-  maximumFractionDigits: 0,
-});
+const wholePounds = () => moneyFormat(0);
 
 /**
  * The Pension page's one ScenarioZone (decision RD6): the effect of changing your contribution on
@@ -151,7 +148,7 @@ export const PensionContributionScenario: FC<PensionContributionScenarioProps> =
             helperText={contributionSliderHelper(
               contributionMonthlyFromPercent(values.contributionPercent, { annualSalary: salary }),
               scenario.isEdited("contributionPercent"),
-              wholePounds.format,
+              wholePounds().format,
             )}
             label="Your contribution"
             max={contributionInputMax(savedEmployeePercent)}

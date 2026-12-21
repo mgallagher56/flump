@@ -10,6 +10,7 @@
  */
 
 import { invoiceVatRateLabel } from "@flump/finance-engine/invoicing";
+import { currencySymbol } from "@flump/format";
 
 const countFormat = new Intl.NumberFormat("en-GB");
 
@@ -66,7 +67,9 @@ export const WORK_LOG_FORM = {
   notesLabel: "Extra detail (optional)",
   notesHint: "For your own records. It only shows on an invoice if you choose Show extra detail.",
   hoursLabel: "Hours worked",
-  rateLabel: "Hourly rate (£)",
+  get rateLabel() {
+    return `Hourly rate (${currencySymbol()})`;
+  },
   defaultRateNotSet: "Default rate: Not set.",
   incomeSource: "Income source: Self-employed",
   addSubmit: "Add work entry",
@@ -344,7 +347,9 @@ export const restoreToDraftLabel = (invoiceNumber: string) => `Restore ${invoice
 
 /** The Invoicing settings section's form (S23 PR D): web's eight fields and its save button. */
 export const INVOICING_SETTINGS_FORM = {
-  defaultHourlyRateLabel: "Default hourly rate (£)",
+  get defaultHourlyRateLabel() {
+    return `Default hourly rate (${currencySymbol()})`;
+  },
   businessNameLabel: "Business name",
   businessEmailLabel: "Business email",
   businessAddressLabel: "Business address",

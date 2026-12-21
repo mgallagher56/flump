@@ -1,3 +1,4 @@
+import { displayCurrency } from "@flump/format";
 import {
   categorizeAccountType,
   countsTowardBreathingRoom,
@@ -264,7 +265,7 @@ export class PortfolioSnapshot {
       const monthlyContribution = monthlyContributionKnown
         ? applyAccountShare(rawMonthlyContribution, shareInput)
         : 0;
-      const currency = acc.currency || "GBP";
+      const currency = acc.currency || displayCurrency();
 
       return {
         id: accId,

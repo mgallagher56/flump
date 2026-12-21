@@ -4,6 +4,7 @@ import {
   doneKind,
 } from "@flump/finance-engine/check-in";
 import type { CheckInStep } from "@flump/finance-engine/check-in";
+import { currencyWords } from "@flump/format";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { Button } from "../../components/Button/Button";
@@ -429,7 +430,7 @@ function StepCard({
             <CurrencyInput
               value={draft}
               onValueChange={(v) => flow.setDraft(id, v)}
-              accessibilityLabel={`${fieldLabel} in pounds, ${step.name}`}
+              accessibilityLabel={`${fieldLabel} in ${currencyWords()}, ${step.name}`}
               editable={!saving}
               onSubmitEditing={offline ? undefined : update}
               testID="check-in-input"

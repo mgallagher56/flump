@@ -1,4 +1,5 @@
 import { ACCOUNT_FORM_TYPES, accountFieldSet } from "@flump/finance-engine/account-form";
+import { setDisplayCurrency } from "@flump/format";
 import { spacing } from "@flump/tokens/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert } from "react-native";
@@ -355,6 +356,22 @@ describe("AccountForm: add", () => {
     await form(withPages(["accounts", "mortgage", "landlord"]), { kind: "add", type: "Property" });
     await press("home-form-kind");
     expect(shown("home-form-kind-option-rental")).toBe(true);
+  });
+
+  it("an unreadable home figure is explained in the person's own currency", async () => {
+    setDisplayCurrency("EUR");
+    try {
+      const api = fakeApi(routes(household(), { "POST /accounts": created }));
+      await form(api, { kind: "add", type: "Property" });
+      await type("home-form-name", "Flat");
+      await type("home-form-value", "abc");
+      await save();
+      expect(screen.getByText(/in euros/)).toBeOnTheScreen();
+      expect(screen.queryByText(/in pounds/)).toBeNull();
+      expect(posts(api)).toHaveLength(0);
+    } finally {
+      setDisplayCurrency(null);
+    }
   });
 
   it("Home or property with the mortgage switch off adds the property alone", async () => {

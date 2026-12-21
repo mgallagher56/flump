@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  Currency,
   ENCRYPTED_NAME_LOOKALIKE_MESSAGE,
   IsoDate,
   IsoDateTime,
@@ -526,6 +527,8 @@ export const McpInputResponse = z.strictObject({
    * hides the retirement tools unless this is true, so the backend still sends it.
    */
   retirementAvailable: z.boolean().optional(),
+  /** The currency every amount is in. A backend released before it was sent knew only pounds. */
+  currency: Currency.default("GBP"),
   input: z.strictObject({
     baseline: McpInputBaseline,
     profileFacts: McpInputProfileFacts,

@@ -118,6 +118,8 @@ const managerWith = (opts: { replayId?: string; open?: number } = {}) => {
       saved.push(row);
       return row;
     }),
+    // The profile lock, taken before any account.
+    getRepository: () => ({ findOne: async () => ({ currency: "GBP" }) }),
     query: vi.fn(async (sql: string) => {
       queries.push(sql);
       return sql.includes('SELECT "id" FROM "import_batches"') && opts.replayId

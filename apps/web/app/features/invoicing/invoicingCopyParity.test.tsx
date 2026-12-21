@@ -9,6 +9,7 @@ import {
   paidDateTaxYearLine,
 } from "@flump/finance-engine/invoicing";
 import { describe, expect, it } from "vite-plus/test";
+import { fillCurrencySlots } from "~/testUtils/currencySlots";
 import { CONFLICT_MESSAGE } from "../../services/conflict";
 
 /**
@@ -75,7 +76,8 @@ const load = async (): Promise<MobileInvoicingCopy> => {
   return copy;
 };
 
-const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+const source = (path: string) =>
+  fillCurrencySlots(readFileSync(new URL(path, import.meta.url), "utf8"));
 
 const WEB = [
   "./components/InvoicingWorkspace/InvoicingWorkspace.tsx",

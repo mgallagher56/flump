@@ -4,6 +4,7 @@ import type {
   TaperNote,
   TaxCalculationResult,
 } from "@flump/finance-engine";
+import { moneyFormat } from "@flump/format";
 import { Button, Card, CurrencyInput, Money, section24CarriedForward } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { NotSet } from "~/features/feedback/components/NotSet/NotSet";
@@ -79,11 +80,7 @@ const Line: FC<{
 );
 
 const gbp = (value: number) => <Money fractionDigits={0} size="sm" value={value} />;
-const pounds = new Intl.NumberFormat("en-GB", {
-  style: "currency",
-  currency: "GBP",
-  maximumFractionDigits: 0,
-});
+const pounds = () => moneyFormat(0);
 
 /**
  * Each line is shown to the pound, so the tax lines can add up to a pound or two more or less than
@@ -91,15 +88,15 @@ const pounds = new Intl.NumberFormat("en-GB", {
  * rounding).
  */
 const roundingSentence = (rounding: { linesTotal: number; shown: number }): string =>
-  `Each amount is rounded to the nearest pound, so the tax lines add up to ${pounds.format(rounding.linesTotal)} rather than ${pounds.format(rounding.shown)}.`;
+  `Each amount is rounded to the nearest pound, so the tax lines add up to ${pounds().format(rounding.linesTotal)} rather than ${pounds().format(rounding.shown)}.`;
 
 /** The Personal Allowance taper line (copy audit ruling 6); the engine says which applies. */
 const taperSentence = (note: TaperNote | null): string | null =>
   note === null
     ? null
     : note.kind === "in-band"
-      ? `Total income in this estimate is ${pounds.format(note.totalIncome)}, in the £100,000 to £125,140 band where the Personal Allowance reduces.`
-      : `Total income in this estimate is ${pounds.format(note.totalIncome)}. The Personal Allowance reduces above £100,000.`;
+      ? `Total income in this estimate is ${pounds().format(note.totalIncome)}, in the £100,000 to £125,140 band where the Personal Allowance reduces.`
+      : `Total income in this estimate is ${pounds().format(note.totalIncome)}. The Personal Allowance reduces above £100,000.`;
 
 /**
  * "How the estimate is worked out": the PAYE salary the estimate uses (editable, saved only on
@@ -182,7 +179,7 @@ export const TaxReservePanel: FC<TaxReservePanelProps> = ({
               {/* A line in the workings, not a banner: the bill above stays at £0. */}
               {workings.repayment !== null ? (
                 <p className={taperLine()}>
-                  {`The mortgage interest credit is more than the tax on your rent, so this estimate expects ${pounds.format(workings.repayment)} of PAYE tax to be repaid.`}
+                  {`The mortgage interest credit is more than the tax on your rent, so this estimate expects ${pounds().format(workings.repayment)} of PAYE tax to be repaid.`}
                 </p>
               ) : null}
               {/* The Class 4 annual maximum, and the Class 1 it assumes (engine sentence). */}
@@ -192,7 +189,7 @@ export const TaxReservePanel: FC<TaxReservePanelProps> = ({
               ) : null}
               {workings.financeCostsCarriedForward !== null ? (
                 <p className={taperLine()}>
-                  {section24CarriedForward(pounds.format(workings.financeCostsCarriedForward))}
+                  {section24CarriedForward(pounds().format(workings.financeCostsCarriedForward))}
                 </p>
               ) : null}
               {taperNote ? <p className={taperLine()}>{taperNote}</p> : null}

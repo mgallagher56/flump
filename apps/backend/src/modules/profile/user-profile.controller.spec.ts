@@ -25,6 +25,7 @@ import type { SharedRateLimitStore } from "../../security/rate-limit.store";
 import { SecurityModule } from "../../security/security.module";
 import { SHARED_RATE_LIMIT_STORE } from "../../security/shared-rate-limit";
 import { at } from "../../testing/must";
+import { withProfileManager } from "../../testing/profile-manager";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
 import { AccountExportService } from "../privacy/account-export.service";
 import { TermsAcceptanceService, TermsVersionMismatchError } from "./terms-acceptance.service";
@@ -53,6 +54,7 @@ describe("UserProfileController", () => {
       // Raw queries clear the profile's migration before-images on reset (every table exists here).
       query: vi.fn().mockResolvedValue([{ t: "exists" }]),
     };
+    withProfileManager(mockUserProfileRepo);
     mockAccountRepo = {
       find: vi.fn().mockResolvedValue([{ id: "acc-1", userId: "user-123" }]),
       delete: vi.fn().mockResolvedValue({ affected: 1 }),

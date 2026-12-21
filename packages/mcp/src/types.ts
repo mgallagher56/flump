@@ -319,6 +319,8 @@ export interface McpEditableDetails {
  */
 export type McpFinancialData = BuildContextPackInput & {
   picture: FinancialPicture;
+  /** The currency every amount is in. Absent from a host that knows only pounds. */
+  currency?: string;
 };
 
 /**
@@ -559,6 +561,8 @@ export interface McpServerContext {
   /** The verified token, with `anonymizeInstitutions` set from the user's AI data access. */
   token: VerifiedToken;
   dataProvider: McpUserDataProvider;
+  /** The currency every amount of the user is in. Absent: pounds. */
+  currency?: string;
   /**
    * What the user lets AI read, for tools that null figures from a set that is off. Absent only in
    * unit tests that call a handler directly: read it through `dataSetOn`, which then answers off.

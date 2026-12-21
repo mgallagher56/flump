@@ -34,6 +34,7 @@
         "@flump/banking": "workspace:*",
         "@flump/business-details": "workspace:*",
         "@flump/finance-engine": "workspace:*",
+        "@flump/format": "workspace:*",
         "@flump/mcp": "workspace:*",
         "@flump/observability": "workspace:*",
         "@nestjs/common": "12.6.3",
@@ -187,6 +188,7 @@
         "@flump/business-details": "workspace:*",
         "@flump/copy": "workspace:*",
         "@flump/finance-engine": "workspace:*",
+        "@flump/format": "workspace:*",
         "@flump/icons": "workspace:*",
         "@flump/observability": "workspace:*",
         "@react-router/express": "8.5.4",
@@ -313,6 +315,9 @@
     "packages/finance-engine": {
       "name": "@flump/finance-engine",
       "version": "1.0.0",
+      "dependencies": {
+        "@flump/format": "workspace:*",
+      },
       "devDependencies": {
         "@repo/typescript-config": "workspace:*",
         "@types/node": "26.6.12",
@@ -358,6 +363,7 @@
         "@flump/api-client": "workspace:*",
         "@flump/api-contract": "workspace:*",
         "@flump/finance-engine": "workspace:*",
+        "@flump/format": "workspace:*",
         "@modelcontextprotocol/sdk": "1.32.2",
         "zod": "4.6.7",
       },

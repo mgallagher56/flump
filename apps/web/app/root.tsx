@@ -1,3 +1,4 @@
+import { displayCurrency, setDisplayCurrency } from "@flump/format";
 import {
   MOTION_INIT_SCRIPT,
   OrbAreaProvider,
@@ -65,6 +66,7 @@ import { useNonce } from "./security/nonce";
 import { areaGateMiddleware } from "./services/area-gate.server";
 import { ACCOUNT_ERASED_PATH, BackendError, isAccountErased } from "./services/backend-error";
 import { isInviteOnly } from "./services/beta-mode.server";
+import { displayCurrencyMiddleware } from "./services/display-currency.server";
 import { inviteGateMiddleware } from "./services/invite-gate.server";
 import { loadRootFeatures } from "./services/root-features.server";
 import { loadRootProfile } from "./services/root-profile.server";
@@ -100,8 +102,10 @@ export const links = () => [
 
 // The invite and terms gates run inside the security middleware, so their answers get the same
 // headers. The terms gate runs after the invite gate: "not invited" comes before the terms.
+// The display currency comes first, so everything after it runs inside the request's own.
 // The area gate runs last: a page of an area not open yet (rollout flags) is a missing page.
 export const middleware = [
+  displayCurrencyMiddleware,
   securityMiddleware,
   inviteGateMiddleware,
   termsGateMiddleware,
@@ -376,7 +380,15 @@ export default function App() {
     shareImage,
     features,
     umamiScript,
+    userProfile,
   } = useLoaderData<typeof loader>();
+  // Every amount below is written in this currency. Set while rendering, before any child renders,
+  // and the shell is keyed on it, so a change of country draws every figure again. A signed-in
+  // person whose profile could not be read this time keeps the currency already set.
+  if (userProfile || !user) {
+    setDisplayCurrency(userProfile?.currency);
+  }
+  const currency = displayCurrency();
   const location = useLocation();
   const nonce = useNonce();
   const { theme, preference, setPreference, toggleTheme } = useThemePreference();
@@ -439,7 +451,7 @@ export default function App() {
         <ThemeContext.Provider value={{ theme, preference, setPreference, toggleTheme }}>
           <RolloutFeaturesContext.Provider value={features ?? null}>
             <ResponsiveProvider serverIsMobile={isMobileClient}>
-              <AppShell focused={focused} user={user}>
+              <AppShell key={currency} focused={focused} user={user}>
                 <RouteOutlet />
                 {/* Below the page, never above its h1 (UX-GUIDELINES E8). */}
                 {termsUpcoming && !focused ? (

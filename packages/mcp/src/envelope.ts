@@ -1,3 +1,4 @@
+import { displayCurrency } from "@flump/format";
 import { z } from "zod";
 
 export const ENVELOPE_SCHEMA_VERSION = "2.0";
@@ -38,7 +39,7 @@ export function envelopeSchema<R extends z.ZodType>(result: R) {
   return z.object({
     schemaVersion: z.literal(ENVELOPE_SCHEMA_VERSION),
     asOf: z.iso.datetime(),
-    currency: z.literal("GBP"),
+    currency: z.string(),
     taxYear: z.string().optional(),
     result,
     provenance: z.record(z.string(), z.string()),
@@ -54,7 +55,8 @@ export function envelopeSchema<R extends z.ZodType>(result: R) {
 export interface Envelope<R> {
   schemaVersion: typeof ENVELOPE_SCHEMA_VERSION;
   asOf: string;
-  currency: "GBP";
+  /** The person's own currency, which every amount in `result` is in. */
+  currency: string;
   taxYear?: string;
   result: R;
   provenance: Record<string, string>;
@@ -86,7 +88,7 @@ export function buildEnvelope<R>(output: ToolOutput<R>, now: Date = new Date()):
   return {
     schemaVersion: ENVELOPE_SCHEMA_VERSION,
     asOf: output.asOf ?? now.toISOString(),
-    currency: "GBP",
+    currency: displayCurrency(),
     ...(output.taxYear !== undefined && { taxYear: output.taxYear }),
     result: output.result,
     provenance: {

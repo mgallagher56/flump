@@ -1,3 +1,4 @@
+import { setDisplayCurrency } from "@flump/format";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   ANONYMOUS_USER_ID,
@@ -115,6 +116,24 @@ describe("FlumpAiContextPack Builder & Markdown Formatter", () => {
     expect(pack.budgetSummary.entries).toEqual([]);
     const md = formatAiContextPackMarkdown(pack);
     expect(md).toBeDefined();
+  });
+
+  it("shows the person's own currency, with UK limits still in pounds", () => {
+    const pack = buildFlumpAiContextPack({
+      netWorthBasis: DEFAULT_NET_WORTH_BASIS,
+      baseline: userProfileToSavedBaseline({ annualSalary: 45_000 }),
+    });
+    setDisplayCurrency("EUR");
+    try {
+      const md = formatAiContextPackMarkdown(pack);
+      expect(md).toContain("**Salary before tax:** €45,000");
+      expect(md).toMatch(
+        /\*\*Pension annual allowance unused this tax year:\*\* £[\d,]+ of £60,000/,
+      );
+      expect(md).toContain("**Personal Savings Allowance:** £1,000");
+    } finally {
+      setDisplayCurrency(null);
+    }
   });
 
   it("says a part is not shared instead of its figures, and leaves the other parts as they were", () => {

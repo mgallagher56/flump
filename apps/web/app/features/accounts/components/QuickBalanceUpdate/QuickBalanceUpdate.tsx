@@ -1,3 +1,4 @@
+import { zeroAmount } from "@flump/format";
 import { Button, CurrencyInput, controlProps, FormField, InlineAlert } from "@repo/ui";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FC, FormEvent, KeyboardEvent } from "react";
@@ -30,7 +31,9 @@ export const QUICK_BALANCE_COPY = {
   save: "Save",
   saving: "Saving…",
   cancel: "Cancel",
-  owedBelowZero: "Enter an amount owed of £0 or more.",
+  get owedBelowZero() {
+    return `Enter an amount owed of ${zeroAmount()} or more.`;
+  },
 } as const;
 
 /**

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { Mock } from "vite-plus/test";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { at } from "../../testing/must";
+import { withProfileManager } from "../../testing/profile-manager";
 import { DATA_LOCK_STATEMENT } from "../privacy/user-data-lock";
 import { EMAIL_LOOKUP_TIMEOUT_MS, UserProfileService } from "./user-profile.service";
 
@@ -91,6 +92,7 @@ describe("UserProfileService (Deep Module)", () => {
       // Raw queries clear the profile's migration before-images on reset (every table exists here).
       query: vi.fn().mockResolvedValue([{ t: "exists" }]),
     };
+    withProfileManager(mockUserProfileRepo);
     mockAccountRepo = {
       find: vi.fn().mockResolvedValue([{ id: "acc-1", userId: "user-123" }]),
       delete: vi.fn().mockResolvedValue({ affected: 1 }),

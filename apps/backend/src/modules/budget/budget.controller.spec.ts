@@ -6,6 +6,7 @@ import {
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { createInMemoryRepository } from "../../testing/in-memory-repository";
+import { withManager } from "../../testing/with-manager";
 import { BudgetController } from "./budget.controller";
 import {
   BudgetService,
@@ -17,11 +18,11 @@ import {
 /** Test wiring (BE-13): the controller takes the service; the service takes the repositories. */
 const budgetController = (
   budgetRepo: unknown,
-  profileRepo: unknown,
+  profileRepo: object,
   accountRepo: unknown = createInMemoryRepository(),
 ) =>
   new BudgetController(
-    new BudgetService(budgetRepo as never, profileRepo as never, accountRepo as never),
+    new BudgetService(budgetRepo as never, withManager(profileRepo) as never, accountRepo as never),
   );
 
 // Ids built at runtime: sample values, never real ones.

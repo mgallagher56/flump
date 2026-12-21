@@ -72,7 +72,7 @@ function shownSet(field: string, value: FieldValue): string | null {
   if (field === "target") {
     const yearly = group.get("yearlyAmount");
     if (group.get("kind") === "typed" && typeof yearly === "number") {
-      return formatCurrency(yearly, "GBP", { fractionDigits: 0 });
+      return formatCurrency(yearly, undefined, { fractionDigits: 0 });
     }
     return group.get("kind") === "budget" ? OFFLINE_EDITS.targetFromBudget : null;
   }
@@ -104,7 +104,7 @@ export function shownValue(field: string, value: FieldValue | undefined): string
   }
   const number = typeof value === "number" ? value : Number(value);
   if (MONEY_FIELDS.has(field) && Number.isFinite(number)) {
-    return formatCurrency(number, "GBP", { fractionDigits: 2 });
+    return formatCurrency(number, undefined, { fractionDigits: 2 });
   }
   if (PERCENT_FIELDS.has(field) && Number.isFinite(number)) {
     return formatPercent(number, { fractionDigits: 2 });

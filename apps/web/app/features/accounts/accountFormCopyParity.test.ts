@@ -7,6 +7,7 @@ import { MORTGAGE_NOT_LINKED_NOTICE } from "~/routes/app.accounts._index";
 import type { BackendErrorKind } from "~/services/backend-error";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
 import { stringRecord } from "~/test/parse-body";
+import { fillCurrencySlots } from "~/testUtils/currencySlots";
 import { QUICK_BALANCE_COPY } from "./components/QuickBalanceUpdate/QuickBalanceUpdate";
 
 /**
@@ -36,7 +37,7 @@ const load = async () =>
 
 /** A web source file with its whitespace collapsed, so a string split over lines still matches. */
 const source = (path: string) =>
-  readFileSync(new URL(path, import.meta.url), "utf8").replaceAll(/\s+/g, " ");
+  fillCurrencySlots(readFileSync(new URL(path, import.meta.url), "utf8")).replaceAll(/\s+/g, " ");
 
 const DIALOG = source("../../components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx");
 const JOINT = source("./components/JointOwnershipFields/JointOwnershipFields.tsx");

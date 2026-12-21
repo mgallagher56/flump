@@ -29,8 +29,8 @@ export interface PayChangeToolProps {
   testID?: string;
 }
 
-/** A minus typed alone, hyphen or true minus, with or without the pound sign. */
-const LONE_MINUS = /^\s*£?\s*[-\u2212]\s*£?\s*$/;
+/** A minus typed alone, hyphen or true minus, with or without a currency sign. */
+const LONE_MINUS = /^\s*\p{Sc}?\s*[-\u2212]\s*\p{Sc}?\s*$/u;
 
 /** "+£283", read as "plus £283". */
 const signedRow = (id: string, label: string, value: number, total?: boolean) => ({

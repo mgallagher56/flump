@@ -38,6 +38,8 @@ export interface CreateMcpServerOptions {
    * unless `showPersonalDetails` is true (the token's own flag no longer decides it).
    */
   dataAccess: McpDataAccess;
+  /** The currency every amount of the user is in (their profile's). Absent: pounds. */
+  currency?: string;
   /** Staging access (re-plan PR D). Without it the staging tools refuse. */
   imports?: McpImportProvider;
   /**
@@ -83,6 +85,7 @@ export function createFlumpMcpServer(options: CreateMcpServerOptions): McpServer
     token,
     dataProvider: options.dataProvider,
     dataAccess,
+    ...(options.currency && { currency: options.currency }),
     ...(options.imports && { imports: options.imports }),
     ...(options.audit && { audit: options.audit }),
     ...(options.fingerprintArgs && { fingerprintArgs: options.fingerprintArgs }),

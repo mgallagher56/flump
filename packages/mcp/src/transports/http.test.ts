@@ -15,6 +15,8 @@ import {
 import type { VerifiedToken } from "../auth/token-verifier.js";
 import { allDataSets } from "../data-access.js";
 import { createFakeImports, SEEDED_BATCH_ID } from "../testing/fake-imports.js";
+import { createFakeProvider } from "../testing/fake-provider.js";
+import { emptyUser } from "../testing/personas.js";
 import type { McpUserDataProvider } from "../types.js";
 import { countToolCalls, HttpMcpHandler, MAX_BATCH_COUNTED, MAX_BODY_BYTES } from "./http.js";
 import type { HttpTransportOptions } from "./http.js";
@@ -835,6 +837,8 @@ describe("authenticateExpress (the checks every PAT route shares)", () => {
 const onlyFriends = (name: string, v: { userId: string }) =>
   name !== "get_retirement_picture" || v.userId === "friend";
 
+const currencyFor = async (v: { userId: string }) => (v.userId === "in-ireland" ? "EUR" : "GBP");
+
 describe("isToolAvailable per verified caller", () => {
   const record = (userId: string) => ({
     id: `tok-${userId}`,
@@ -919,6 +923,31 @@ describe("isToolAvailable per verified caller", () => {
     expect(after).toContain('"name":"list_accounts"');
     // initialize and tools/list, twice: one look-up per request, never cached.
     expect(seen).toEqual(["u7", "u7", "u7", "u7"]);
+  });
+
+  /** What list_accounts answers this person over HTTP. */
+  const answerFor = async (userId: string) => {
+    const handler = new HttpMcpHandler({
+      dataProvider: createFakeProvider(emptyUser),
+      tokenStore: { findTokenByHash: async () => record(userId), recordRequest: async () => {} },
+      dataAccessFor: async () => allDataSets(false),
+      currencyFor,
+    });
+    const res = await handler.handleWebRequest(
+      post({
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/call",
+        params: { name: "list_accounts", arguments: {} },
+      }),
+    );
+    return res.text();
+  };
+
+  it("answers each caller in their own currency", async () => {
+    const [ireland, uk] = await Promise.all([answerFor("in-ireland"), answerFor("in-the-uk")]);
+    expect(ireland).toContain('"currency":"EUR"');
+    expect(uk).toContain('"currency":"GBP"');
   });
 
   it("asks per tool with the verified caller, and leaves rejected tools out", async () => {

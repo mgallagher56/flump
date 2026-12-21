@@ -159,7 +159,7 @@ export function calculatedExplain(c: CalculatedFigure): string {
   const r = c.interestRate;
   const digits = Number.isInteger(r) ? 0 : Number.isInteger(Math.round(r * 1000) / 100) ? 1 : 2;
   const pct = formatPercent(r, { fractionDigits: digits });
-  const pay = formatCurrency(c.monthlyPayment, "GBP", {
+  const pay = formatCurrency(c.monthlyPayment, undefined, {
     fractionDigits: Math.round(c.monthlyPayment * 100) % 100 === 0 ? 0 : 2,
   });
   return `From your interest rate of ${pct} and monthly payment of ${pay} since ${monthLabel(c.baseMonth)}.`;
@@ -232,7 +232,7 @@ export function netWorthChangeText(change: number | null, since: CheckInMonth): 
 function signedChange(change: number): string {
   const rounded = Math.round(change);
   if (rounded === 0) {
-    return "£0";
+    return formatCurrency(0);
   }
   const body = formatCurrency(Math.abs(rounded));
   return rounded > 0 ? `+${body}` : `−${body}`;

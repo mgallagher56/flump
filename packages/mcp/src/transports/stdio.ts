@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { BackendError, callBackend } from "@flump/api-client";
 import { McpInputResponse } from "@flump/api-contract";
 import type { BuildContextPackInput } from "@flump/finance-engine";
+import { setDisplayCurrency } from "@flump/format";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { filterKnownScopes, WRITE_STAGE_SCOPE } from "../auth/scopes.js";
 import type { McpScope } from "../auth/scopes.js";
@@ -135,7 +136,12 @@ export async function runStdio(
 
   // Tool calls read data at most INPUT_REUSE_MS old. The token's rules are fixed at start: a
   // token whose scopes change (or that is revoked) fails its next read and the tool call with it.
-  const getUserFinancialData = async () => toEngineInput((await readInput()).input);
+  const getUserFinancialData = async () => {
+    const { currency, input } = await readInput();
+    // This call's answer is in the currency the figures came with, which a change of country moves.
+    setDisplayCurrency(currency);
+    return toEngineInput(input);
+  };
   const dataProvider: McpUserDataProvider = {
     // The picture is built here from the same input, by the engine's one assembler.
     getUserFinancialData: async () => withFinancialPicture(await getUserFinancialData()),
@@ -152,6 +158,7 @@ export async function runStdio(
       type: "pat",
     },
     dataProvider,
+    currency: initial.currency,
     // The backend serves GET /mcp/input only while the user shares every data set (the raw input
     // crosses all of them), so every set is on here. Personal details follow the flag it sends,
     // which is the user's own setting (showPersonalDetails), never the token's.

@@ -4,6 +4,7 @@
  * live in the engine's Pension page (`pension-page.ts`, E12 S12), so the mobile app gives the same
  * answers.
  */
+import { currencySymbol, currencyWords } from "@flump/format";
 
 /** Shown wherever a pension answer has not been given (owner decision 3). Never 0 or 5%. */
 export const NOT_SET = "Not set";
@@ -17,10 +18,10 @@ export type ContributionUnit = "percent" | "monthly";
 
 /** The one switch between the two forms (the shared Tabs), on the Profile page. */
 export const CONTRIBUTION_UNIT_LABEL = "Enter pension contributions as";
-export const CONTRIBUTION_UNIT_ITEMS: Array<{ value: ContributionUnit; label: string }> = [
+export const contributionUnitItems = (): Array<{ value: ContributionUnit; label: string }> => [
   { value: "percent", label: "% of salary" },
-  { value: "monthly", label: "£ a month" },
+  { value: "monthly", label: `${currencySymbol()} a month` },
 ];
 
 /** Why "£ a month" is off: pounds turn into the stored percentage only with a saved salary. */
-export const NO_SALARY_FOR_MONTHLY = "Add your salary to enter pounds a month.";
+export const noSalaryForMonthly = () => `Add your salary to enter ${currencyWords()} a month.`;

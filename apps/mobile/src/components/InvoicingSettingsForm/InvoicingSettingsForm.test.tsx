@@ -1,4 +1,5 @@
 import { INVOICING_FIELD_MESSAGES } from "@flump/finance-engine/invoicing";
+import { setDisplayCurrency } from "@flump/format";
 import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { useState } from "react";
@@ -53,6 +54,17 @@ describe("InvoicingSettingsForm", () => {
       );
       expect(field("business-name")).toBe(name);
       expect(name.props.value).toBe("Ada Works");
+    }
+  });
+
+  it("names the hourly rate in the person's own currency", async () => {
+    setDisplayCurrency("EUR");
+    try {
+      await renderForm(invoicingSettingsFormStates.saved);
+      expect(screen.getByText("Default hourly rate (€)")).toBeOnTheScreen();
+      expect(screen.queryByText("Default hourly rate (£)")).toBeNull();
+    } finally {
+      setDisplayCurrency(null);
     }
   });
 

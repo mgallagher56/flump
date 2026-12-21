@@ -1,4 +1,4 @@
-import { formatCurrency } from "@flump/format";
+import { currencySymbol, formatCurrency } from "@flump/format";
 import { useEffect, useMemo, useRef, useState } from "react";
 // Raw React Native inputs are allowed in src/components (no-restricted-imports, .oxlintrc.json).
 import { Platform, TextInput, View } from "react-native";
@@ -45,8 +45,8 @@ export interface CurrencyInputProps {
   keepTextWhileFocused?: boolean;
 }
 
-/** Characters a typed amount may carry that are not part of the number. */
-const IGNORED = new Set(["£", ",", " ", "\t", "\n", "\r", "\u00a0"]);
+/** Characters a typed amount may carry that are not part of the number, besides the currency symbol. */
+const IGNORED = new Set([",", " ", "\t", "\n", "\r", "\u00a0"]);
 /** A leading minus, or the typographic one. */
 const MINUS = new Set(["-", "\u2212"]);
 const isDigit = (c: string) => c >= "0" && c <= "9";
@@ -76,7 +76,8 @@ function isAmount(digits: string): boolean {
  * negative amount unless `allowNegative` is set.
  */
 export function parseMoneyInput(text: string, allowNegative = false): number | null {
-  const plain = [...text].filter((c) => !IGNORED.has(c)).join("");
+  const symbol = currencySymbol();
+  const plain = [...text].filter((c) => !IGNORED.has(c) && c !== symbol).join("");
   const negative = plain.length > 0 && MINUS.has(plain.charAt(0));
   if (negative && !allowNegative) {
     return null;
@@ -92,7 +93,10 @@ export function parseMoneyInput(text: string, allowNegative = false): number | n
 /** The amount as the field shows it after editing: "1,204.50" or "1,204". The prefix shows the "£". */
 function display(value: number): string {
   const hasPence = Math.round(value * 100) % 100 !== 0;
-  return formatCurrency(value, "GBP", { fractionDigits: hasPence ? 2 : 0 }).replace("£", "");
+  return formatCurrency(value, undefined, { fractionDigits: hasPence ? 2 : 0 }).replace(
+    currencySymbol(),
+    "",
+  );
 }
 
 /**
@@ -196,7 +200,7 @@ export function CurrencyInput({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        £
+        {currencySymbol()}
       </Text>
       <TextInput
         ref={input}

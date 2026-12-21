@@ -131,7 +131,7 @@ export * from "./primitives/CurrencyInput/CurrencyInput.styles";
 export {
   formatCurrencyInput,
   formatEnGbNumber,
-  MONEY_CHARS,
+  moneyChars,
   PERCENT_CHARS,
   parseCurrencyInput,
   parseEnGbNumber,
@@ -286,7 +286,7 @@ export {
 // Page-rules test helpers are not exported here: import them from "@repo/ui/testing".
 
 // Short dates ("31 Jan 2028", "Jan 2027") with hand-built three-letter months (copy guide 4.3).
-// The web app does not depend on `@flump/format` directly, so it takes them from here.
+// Re-exported so a page takes its dates and its components from one place.
 export { formatDate, formatMonthYear, ordinalDay } from "@flump/format";
 // Export Tokens
 export * from "@flump/tokens";

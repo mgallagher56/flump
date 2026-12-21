@@ -25,6 +25,7 @@ import type {
   RetirementStripCard,
   RetirementYearRow,
 } from "@flump/finance-engine/retirement";
+import { currencyWords } from "@flump/format";
 import { Calendar, ClipboardList } from "@flump/icons/web";
 import {
   Button,
@@ -510,7 +511,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                 />
                 {targetMode === "typed" ? (
                   <CurrencyInput
-                    aria-label="Yearly target, spending after tax, in pounds"
+                    aria-label={`Yearly target, spending after tax, in ${currencyWords()}`}
                     aria-describedby="retirement-target-after-tax-note"
                     min={0}
                     value={parseRetirementAmount(typedTargetInput)}

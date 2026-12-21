@@ -10,7 +10,7 @@
  * what each one does and never suggest which is better (advice policy R1).
  */
 import type { SectionSwitchKey } from "@flump/api-contract";
-import { ordinalDay } from "@flump/format";
+import { currencySymbol, ordinalDay } from "@flump/format";
 import type { ThemePreference } from "../device/themePreference";
 import { deviceNoun, thisDevice, thisDeviceStart, yourDevices } from "./device";
 import type { DeviceNoun } from "./device";
@@ -172,7 +172,9 @@ export const HIDE_AMOUNTS = {
   /** Android only: the guard sets FLAG_SECURE while hide amounts is on. */
   screenshotsOff: "While this is on, screenshots are off and the app switcher shows a blank card.",
   /** Drawn in place of every amount on Home and the Accounts list while hidden. */
-  mask: "£••••",
+  get mask() {
+    return `${currencySymbol()}••••`;
+  },
   /** What a screen reader hears in place of an amount, and the trend bars' summary. */
   spoken: "Hidden",
 } as const;

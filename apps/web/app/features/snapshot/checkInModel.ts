@@ -1,4 +1,5 @@
 import type { CalculatedFigure, StatementPrompt } from "@flump/finance-engine";
+import { moneyFormat } from "@flump/format";
 import { formatMonth } from "./snapshotModel";
 
 /**
@@ -37,12 +38,7 @@ export const CHECK_IN_SENDS_SOURCE = true;
 /** "From your interest rate of 4.5% and monthly payment of £1,250 since October 2026." */
 export function calculatedExplain(c: CalculatedFigure): string {
   const pct = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }).format(c.interestRate);
-  const pay = new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(c.monthlyPayment);
+  const pay = moneyFormat(0, 2).format(c.monthlyPayment);
   return `From your interest rate of ${pct}% and monthly payment of ${pay} since ${formatMonth(c.baseMonth)}.`;
 }
 

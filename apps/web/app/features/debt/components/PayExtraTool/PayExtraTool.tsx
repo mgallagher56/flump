@@ -110,7 +110,7 @@ const sliderMax = (leftOver: number, extraPayment: number): number =>
 /**
  * "Sep 2029" for the month `offset` months from now. Built from a "YYYY-MM" key so the month never
  * shifts with the time zone, and through `formatMonthTick`, which never writes "Sept". Ticks, the
- * tooltip and the data table all use it. (The web app does not depend on `@flump/format`.)
+ * tooltip and the data table all use it.
  */
 /**
  * The chart's data table, a row a year. It keeps month order until a header sorts it; a debt not

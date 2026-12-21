@@ -554,6 +554,7 @@ describe("AccountIntakeService (Deep Module)", () => {
       );
       expect(mockAccountRepo.findOne).toHaveBeenCalledWith({
         where: { id: "a1", userId: "userB" },
+        lock: { mode: "for_no_key_update" },
       });
       expect(mockAccountRepo.save).not.toHaveBeenCalled();
     });
@@ -1761,7 +1762,7 @@ describe("account writes: bounds, links and conditional updates", () => {
   });
 
   it("leaves the balance out of a new account's fields when none is sent", () => {
-    const fields = newAccountFields({ name: "Saver", type: "Saving" } as never);
+    const fields = newAccountFields({ name: "Saver", type: "Saving" } as never, "GBP");
     expect(fields).not.toHaveProperty("balance");
   });
 

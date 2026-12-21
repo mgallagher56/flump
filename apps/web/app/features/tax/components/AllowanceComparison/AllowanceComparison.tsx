@@ -3,6 +3,7 @@ import type {
   PropertyAllowanceExclusion,
   TradingAllowanceExclusion,
 } from "@flump/finance-engine";
+import { moneyFormat } from "@flump/format";
 import { Scale } from "@flump/icons/web";
 import { CollapsibleDrawer, CollapsibleSection, Money, VisuallyHidden } from "@repo/ui";
 import type { FC, ReactNode } from "react";
@@ -33,11 +34,7 @@ const ALLOWANCE_EXCLUSION_TEXT: Record<
 };
 
 const percentFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
-const poundsFormat = new Intl.NumberFormat("en-GB", {
-  style: "currency",
-  currency: "GBP",
-  maximumFractionDigits: 0,
-});
+const poundsFormat = () => moneyFormat(0);
 
 export interface AllowanceComparisonProps {
   /** The engine's comparison for one source and tax year (`compareExpensesWithAllowance`). */
@@ -163,7 +160,7 @@ export const AllowanceComparison: FC<AllowanceComparisonProps> = ({
           {/* Only when it is true of the estimate: the allowance was used, not the expenses. */}
           {comparison.withinFullRelief && usesAllowance ? (
             <p className={line()}>
-              {`Income of ${poundsFormat.format(comparison.allowance)} or less is covered in full by the allowance. You usually do not need to report it. HMRC still asks you to keep records.`}
+              {`Income of ${poundsFormat().format(comparison.allowance)} or less is covered in full by the allowance. You usually do not need to report it. HMRC still asks you to keep records.`}
             </p>
           ) : null}
           {comparison.financeCostsExcluded ? (

@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY, displayCurrency } from "@flump/format";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
@@ -37,7 +38,7 @@ const safeCurrency = (currency: string): string => {
     }
     validCurrencies.set(currency, ok);
   }
-  return ok ? currency : "GBP";
+  return ok ? currency : DEFAULT_CURRENCY;
 };
 
 /**
@@ -123,7 +124,7 @@ const formatCompact = (
 export const formatMoney = (
   value: number,
   {
-    currency = "GBP",
+    currency = displayCurrency(),
     signDisplay = "auto",
     fractionDigits = 0,
     compact = false,
@@ -217,6 +218,7 @@ const Known: FC<{
 
 export interface MoneyProps {
   value: number | null | undefined;
+  /** Defaults to the person's own currency (`displayCurrency` in @flump/format). */
   currency?: string;
   signDisplay?: SignDisplay;
   fractionDigits?: 0 | 2;
@@ -235,7 +237,7 @@ export interface MoneyProps {
 
 export const Money: FC<MoneyProps> = ({
   value,
-  currency = "GBP",
+  currency = displayCurrency(),
   signDisplay = "auto",
   fractionDigits = 0,
   compact = false,

@@ -30,6 +30,7 @@
     "@flump/banking": "workspace:*",
     "@flump/business-details": "workspace:*",
     "@flump/finance-engine": "workspace:*",
+    "@flump/format": "workspace:*",
     "@flump/mcp": "workspace:*",
     "@flump/observability": "workspace:*",
     "@nestjs/common": "12.6.3",

@@ -9,6 +9,7 @@ import { useCheckInReminderSync } from "../../src/features/check-in/useCheckInRe
 import { PageHelpAskContext } from "../../src/navigation/pageHelpAsk";
 import { SidebarFrame } from "../../src/navigation/sidebarFrame";
 import { useSignedInStackOptions } from "../../src/navigation/signedInStackOptions";
+import { DisplayCurrencyProvider } from "../../src/screens/DisplayCurrencyProvider/DisplayCurrencyProvider";
 import { HideAmountsProvider } from "../../src/screens/HideAmountsProvider/HideAmountsProvider";
 import { SessionGate } from "../../src/screens/SessionGate/SessionGate";
 
@@ -61,13 +62,15 @@ export default function SignedInLayout() {
   return (
     <SessionGate>
       <CheckInReminderBridge />
-      <HideAmountsProvider>
-        <PageHelpAskContext.Provider value={renderAppAskSection}>
-          <SidebarFrame>
-            <SignedInStack />
-          </SidebarFrame>
-        </PageHelpAskContext.Provider>
-      </HideAmountsProvider>
+      <DisplayCurrencyProvider>
+        <HideAmountsProvider>
+          <PageHelpAskContext.Provider value={renderAppAskSection}>
+            <SidebarFrame>
+              <SignedInStack />
+            </SidebarFrame>
+          </PageHelpAskContext.Provider>
+        </HideAmountsProvider>
+      </DisplayCurrencyProvider>
     </SessionGate>
   );
 }

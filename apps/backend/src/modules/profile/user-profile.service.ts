@@ -29,7 +29,7 @@ const PROFILE_BEFORE_IMAGE_TABLES = Object.entries(CASCADE_ONLY_TABLES)
   .map(([table]) => table);
 
 import { writeOnboardingSnapshot } from "../snapshots/first-snapshot";
-import { applyProfileUpdate, updateProfileIn } from "./profile-writes";
+import { updateProfileIn } from "./profile-writes";
 
 import {
   clearFinancialProfileFields,
@@ -234,7 +234,7 @@ export class UserProfileService implements ProfileLifecycle {
    * `expectedVersion` (from If-Match, BE-09) makes the update conditional: the version claim, the
    * read and the write run in one transaction (updateProfileIn), so a stale ETag (or a profile
    * that does not exist yet) is a 412 and writes nothing, and a validation error after the claim
-   * rolls the claim back.
+   * rolls the claim back. Without it the same transaction updates the profile as it stands.
    */
   async updateProfile(
     userId: string,
@@ -242,18 +242,12 @@ export class UserProfileService implements ProfileLifecycle {
     email?: string,
     expectedVersion?: Date,
   ): Promise<ProfileView> {
-    let wasOnboarded: boolean;
-    let profile: UserProfile;
-    let saved: UserProfile;
-    if (expectedVersion) {
-      ({ profile, saved, wasOnboarded } = await this.userProfileRepository.manager.transaction(
-        (em) => updateProfileIn(em, userId, body, expectedVersion),
-      ));
-    } else {
-      profile = await this.findOrCreateProfile(userId, PROFILE_UPDATE_DEFAULTS(userId));
-      wasOnboarded = applyProfileUpdate(profile, body);
-      saved = await this.userProfileRepository.save(profile);
+    if (!expectedVersion) {
+      await this.findOrCreateProfile(userId, PROFILE_UPDATE_DEFAULTS(userId));
     }
+    const { profile, saved, wasOnboarded } = await this.userProfileRepository.manager.transaction(
+      (em) => updateProfileIn(em, userId, body, expectedVersion),
+    );
 
     // E30 D8: finishing onboarding records the first monthly snapshot of the user's accounts.
     if (!wasOnboarded && saved.onboardingCompleted) {
@@ -413,7 +407,7 @@ export class UserProfileService implements ProfileLifecycle {
     change: UpdateChecklistRequest,
     email?: string,
   ): Promise<ProfileView> {
-    const profile = await this.findOrCreateProfile(userId, {
+    await this.findOrCreateProfile(userId, {
       userId,
       displayName: null,
       currency: "GBP",
@@ -434,32 +428,26 @@ export class UserProfileService implements ProfileLifecycle {
       onboardingCompleted: false,
     });
 
-    if (change.dismissed !== undefined) {
-      profile.setupChecklistDismissed = change.dismissed;
-      const saved = await this.userProfileRepository.save(profile);
-      return { ...this.formatProfile(saved), email: email || null };
-    }
-
-    // The contract requires both when `dismissed` is absent.
-    const step = change.step ?? "";
-    const completed = change.completed === true;
-    const steps = Array.isArray(profile.setupChecklistCompletedSteps)
-      ? [...profile.setupChecklistCompletedSteps]
-      : [];
-
-    if (completed) {
-      if (!steps.includes(step)) {
-        steps.push(step);
+    // Read again under its lock: a save writes the whole row back, so one read earlier would undo
+    // a change of country (or any other edit) that landed in between.
+    const saved = await this.userProfileRepository.manager.transaction(async (em) => {
+      const profiles = em.getRepository(UserProfile);
+      const profile = await profiles.findOneOrFail({
+        where: { userId },
+        lock: { mode: "for_no_key_update" },
+      });
+      if (change.dismissed !== undefined) {
+        profile.setupChecklistDismissed = change.dismissed;
+      } else {
+        // The contract requires both when `dismissed` is absent.
+        const step = change.step ?? "";
+        const steps = profile.setupChecklistCompletedSteps ?? [];
+        const others = steps.filter((s) => s !== step);
+        const ticked = steps.includes(step) ? steps : [...steps, step];
+        profile.setupChecklistCompletedSteps = change.completed === true ? ticked : others;
       }
-    } else {
-      const idx = steps.indexOf(step);
-      if (idx !== -1) {
-        steps.splice(idx, 1);
-      }
-    }
-
-    profile.setupChecklistCompletedSteps = steps;
-    const saved = await this.userProfileRepository.save(profile);
+      return profiles.save(profile);
+    });
     // Same shape as GET /user-profile, email included (E21).
     return { ...this.formatProfile(saved), email: email || null };
   }

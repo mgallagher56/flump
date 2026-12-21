@@ -53,6 +53,7 @@ import type {
   WorkLogClientChoices,
   WorkLogFieldErrors,
 } from "@flump/finance-engine/invoicing";
+import { currencySymbol } from "@flump/format";
 import { Pencil, Plus, RotateCcw, Trash2 } from "@flump/icons/web";
 import {
   Button,
@@ -1435,7 +1436,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
           <FormField
             id="work-log-rate"
-            label="Hourly rate (£)"
+            label={`Hourly rate (${currencySymbol()})`}
             hint={
               settings.defaultHourlyRate !== null
                 ? `Default rate: ${money(settings.defaultHourlyRate)} per hour.`
@@ -1991,7 +1992,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
       <div className={formGrid()}>
         <FormField
           id="settings-default-rate"
-          label="Default hourly rate (£)"
+          label={`Default hourly rate (${currencySymbol()})`}
           error={settingsErrors.defaultHourlyRate}
         >
           {(field) => (

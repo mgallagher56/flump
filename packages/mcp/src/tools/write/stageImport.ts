@@ -67,7 +67,9 @@ export const stageImport = defineFlumpTool({
         z.object({
           accountRef: importRef,
           month: importMonth.describe("YYYY-MM, not after the current month"),
-          value: money.describe("The month-end balance as in the sheet, in pounds"),
+          value: money.describe(
+            "The month-end balance as in the sheet, in the user's own currency",
+          ),
         }),
       )
       .max(MAX_IMPORT_ROWS),

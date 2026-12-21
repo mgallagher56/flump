@@ -64,8 +64,8 @@ interface Start {
   openedRow: HomePairAccount | null;
 }
 
-/** What an unreadable figure says, by field: the account form's words. */
-const UNREAD_MESSAGE: Record<HomeFigureField, string> = {
+/** What an unreadable figure says, by field: read when shown, as the words name the currency. */
+const unreadMessages = (): Record<HomeFigureField, string> => ({
   value: FIELD_ERRORS.amount,
   owed: FIELD_ERRORS.amount,
   monthlyPayment: FIELD_ERRORS.amount,
@@ -75,7 +75,7 @@ const UNREAD_MESSAGE: Record<HomeFigureField, string> = {
   sharePercent: FIELD_ERRORS.share,
   mortgageSharePercent: FIELD_ERRORS.share,
   fixedRateEndDate: FIELD_ERRORS.date,
-};
+});
 
 const asPairAccounts = (accounts: ReadonlyArray<FormAccount>): Array<HomePairAccount> =>
   accounts.map((a) => ({ ...a, updatedAt: a.updatedAt ?? undefined }));
@@ -155,7 +155,7 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
       ...problems,
     };
     for (const key of unread) {
-      out[key] = UNREAD_MESSAGE[key];
+      out[key] = unreadMessages()[key];
     }
     return out;
   }, [tried, problems, unread]);

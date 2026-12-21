@@ -6,6 +6,7 @@ import type { PayDayFigures as PayDayFiguresValue, PayFrequency } from "@flump/f
 import { payFrequencyOrMonthly } from "@flump/finance-engine";
 import { DELTA_PANEL_COPY } from "@repo/ui";
 import { describe, expect, it } from "vite-plus/test";
+import { fillCurrencySlots } from "~/testUtils/currencySlots";
 import { PAY_PART_LABELS } from "./components/TakeHomeBreakdown/TakeHomeBreakdown";
 import {
   HOURS_KIND_OPTIONS,
@@ -79,7 +80,8 @@ const load = async (): Promise<MobilePay> => {
   return copy;
 };
 
-const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+const source = (path: string) =>
+  fillCurrencySlots(readFileSync(new URL(path, import.meta.url), "utf8"));
 const container = source("../../containers/takeHome/TakeHomeContainer.tsx");
 const calculator = source("./components/TakeHomeCalculator/TakeHomeCalculator.tsx");
 const breakdown = source("./components/TakeHomeBreakdown/TakeHomeBreakdown.tsx");

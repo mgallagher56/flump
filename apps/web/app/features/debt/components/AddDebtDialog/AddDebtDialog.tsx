@@ -5,6 +5,7 @@ import {
   resolveSharePercent,
 } from "@flump/finance-engine";
 import type { AccountOwnership, DebtItem } from "@flump/finance-engine";
+import { formatCurrency } from "@flump/format";
 import {
   Button,
   CurrencyInput,
@@ -155,14 +156,14 @@ const DebtForm: FC<DebtFormProps> = ({
   const nameError = !name.trim() ? "Enter a name for this debt." : undefined;
   const balanceError = isEdit
     ? balance !== null && balance < 0
-      ? "Enter the balance you owe, £0 or more."
+      ? `Enter the balance you owe, ${formatCurrency(0)} or more.`
       : undefined
     : supportsCreditFields
       ? balance === null || balance < 0
-        ? "Enter the balance you owe, £0 or more."
+        ? `Enter the balance you owe, ${formatCurrency(0)} or more.`
         : undefined
       : balance === null || balance <= 0
-        ? "Enter the balance you owe, more than £0."
+        ? `Enter the balance you owe, more than ${formatCurrency(0)}.`
         : undefined;
   const aprError = apr !== null && apr < 0 ? "APR cannot be negative." : undefined;
   const minimumError =
@@ -345,7 +346,7 @@ const DebtForm: FC<DebtFormProps> = ({
             label="Credit limit (optional)"
             labelAddon={
               <InfoTip descriptionId={CREDIT_LIMIT_INFO_ID} term="Credit limit">
-                Your card or overdraft limit, even if the balance is £0.
+                Your card or overdraft limit, even if the balance is {formatCurrency(0)}.
               </InfoTip>
             }
           >

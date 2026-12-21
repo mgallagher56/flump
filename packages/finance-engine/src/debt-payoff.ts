@@ -1,3 +1,4 @@
+import { currencySymbol } from "@flump/format";
 import { formatWorkingPounds } from "./figure-working.js";
 import type { FigureWorking, FigureWorkingPart } from "./figure-working.js";
 import { STUDENT_LOAN_WRITE_OFF_YEARS } from "./tax-rules.js";
@@ -860,8 +861,8 @@ export function evaluateUkStudentLoan(
     : nothingOwed
       ? "There is no balance left to repay."
       : willLikelyRepayBeforeWriteOff
-        ? `Estimate: repayments of £${Math.round(annualRepayment).toLocaleString("en-GB")} a year pay off the £${Math.round(currentBalance).toLocaleString("en-GB")} balance. That is before it would be written off after ${cfg.writeOffYears} years.`
-        : `Estimate: repayments of £${Math.round(annualRepayment).toLocaleString("en-GB")} a year do not pay off the £${Math.round(currentBalance).toLocaleString("en-GB")} balance. What is left is written off after ${cfg.writeOffYears} years.`;
+        ? `Estimate: repayments of ${currencySymbol()}${Math.round(annualRepayment).toLocaleString("en-GB")} a year pay off the ${currencySymbol()}${Math.round(currentBalance).toLocaleString("en-GB")} balance. That is before it would be written off after ${cfg.writeOffYears} years.`
+        : `Estimate: repayments of ${currencySymbol()}${Math.round(annualRepayment).toLocaleString("en-GB")} a year do not pay off the ${currencySymbol()}${Math.round(currentBalance).toLocaleString("en-GB")} balance. What is left is written off after ${cfg.writeOffYears} years.`;
 
   return {
     plan: key,

@@ -1,4 +1,5 @@
 import type { HouseholdRetirementBand, HouseholdRetirementMember } from "@flump/api-contract";
+import { currencyWords, formatCurrency } from "@flump/format";
 import { Calendar, ClipboardList, Users } from "@flump/icons/web";
 import {
   Button,
@@ -186,7 +187,7 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
     }
     const value = Number(trimmed);
     if (!Number.isFinite(value) || value < 0) {
-      setFormError("Enter a yearly target of £0 or more.");
+      setFormError(`Enter a yearly target of ${formatCurrency(0)} or more.`);
       return;
     }
     setFormError(null);
@@ -411,7 +412,7 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
             <form className={targetForm()} onSubmit={handleSubmit}>
               <div className={fieldGroup()}>
                 <label className={fieldLabel()} htmlFor="household-retirement-target-input">
-                  Yearly target after tax, in pounds
+                  Yearly target after tax, in {currencyWords()}
                 </label>
                 <CurrencyInput
                   id="household-retirement-target-input"
