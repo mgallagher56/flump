@@ -6,7 +6,7 @@ export type CimdFetch = (url: string, init: RequestInit) => Promise<Response>;
 /** The most of a client metadata document read: a real one is well under 2 KB. */
 export const CIMD_MAX_BYTES = 16_384;
 /** How long the fetch may take before the connection is named by its host instead. */
-export const CIMD_TIMEOUT_MS = 3000;
+const CIMD_TIMEOUT_MS = 3000;
 const MAX_NAME = 64;
 
 /** The first `max` bytes of a body as text, or null when it is longer (never reads past `max`). */

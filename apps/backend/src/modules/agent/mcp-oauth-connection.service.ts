@@ -41,7 +41,7 @@ type ConnectionRepo = Pick<
 >;
 
 /** The injection token for the fetch a CIMD client name is read with (tests put a stand-in). */
-export const CIMD_FETCH = "CIMD_FETCH";
+const CIMD_FETCH = "CIMD_FETCH";
 
 const REVOKED_MESSAGE =
   "This AI connection was disconnected in Flump. Connect again from your AI app, then approve it in Flump.";
@@ -52,9 +52,9 @@ const TOO_MANY_MESSAGE =
 const CLIENT_NOT_ALLOWED_MESSAGE = "This AI app cannot connect to Flump.";
 
 /** Connections not disconnected (waiting or approved) a person may have at once. */
-export const MAX_LIVE_CONNECTIONS_PER_USER = 10;
+const MAX_LIVE_CONNECTIONS_PER_USER = 10;
 /** The same for one AI app of one person (each sign-in from the app is its own connection). */
-export const MAX_LIVE_CONNECTIONS_PER_CLIENT = 3;
+const MAX_LIVE_CONNECTIONS_PER_CLIENT = 3;
 
 /** The status a connection shows: waiting for approval, approved, or disconnected. */
 export type McpConnectionStatus = "pending" | "approved" | "revoked";
@@ -459,7 +459,7 @@ const CONNECTION_ORDER: KeysetOrder = {
 };
 
 /** One row of GET /mcp-connections: never the session key. */
-export function toConnectionListItem(row: McpOAuthConnection) {
+function toConnectionListItem(row: McpOAuthConnection) {
   return {
     id: row.id,
     clientId: row.clientId,
