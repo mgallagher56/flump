@@ -304,7 +304,7 @@ Say what happened, in the reader's words, and what to do. Do not blame. Do not a
 
 ### 5.7 Notices
 
-- One notice per projection surface, from the canonical constant (R6). Never write a second disclaimer by hand, never reword one, and never shorten one. The one exception is the owner's 19 December 2026 decision for `ProjectionNotice`: the short line `PROJECTION_NOTICE_SHORT` shows, with the rest one tap away on "About these estimates" (advice-boundary policy R6). See section 7.3.
+- One notice per projection surface, from the canonical constant (R6). Never write a second disclaimer by hand, never reword one, and never shorten one. The one exception is the owner's 19 December 2026 decision for `ProjectionNotice`: the short line `PROJECTION_NOTICE_SHORT` shows, with the rest one tap away on "About these estimates" (advice-boundary policy R6). See section 7.3. Owner decision, 20 December 2026: a tax lead may sit in the popover of its visible "Unverified estimate" badge, word for word, with "Guidance, not advice." still on the page; Income's hero tag reads "Estimated" and its notice keeps the full sentence.
 - A notice states a fact about the service. It never states regulatory status (E7).
 - A sample-data surface says so, once, near the figures: "Sample data: illustrative figures, not yours."
 - Do not use a notice to excuse copy. Copy that breaks R2 stays broken beside a notice.
@@ -361,6 +361,19 @@ MCP text is read by a model first and a person second. The same rules apply (R7)
 - Use the glossary's words, so the model's answer uses them too: "debts", "what you own", "breathing room".
 - Result keys are neutral (`projectedOutcome`, `monthlySetAsideEstimateGbp`). Never `recommendation`, `best*`, `guaranteed*`, `favoursOption`.
 - Every result carries the notice and its assumptions. Parameter descriptions say the unit and the format: "Yearly amount in pounds", "Month in the form 2026-04".
+
+### 5.15 Themes from the owner's page reviews (20 December 2026)
+
+The owner's review of Home, Budget, Income, Savings and Self Assessment found the same faults again and again. Check new copy against them.
+
+- **Say a thing once.** A sub-line that repeats the label or the page ("Across your accounts", "Your saved salary, a month", "From your budget") goes. A card on a monthly page does not add "each month" to its label.
+- **No instructions for using a control.** If a control needs a sentence on how to use it ("Select edit on an account to see its details", "For less pay, use a minus", "Open one to see its entries"), fix the control or its label instead. Put a decrease in the label: "Increase or decrease in pay a year, before tax".
+- **One figure per card.** A second figure that competes with the headline on the same card (safe to spend beside left over) confuses both. Pick one.
+- **Short headings and intros.** "Regular spending by category", not a sentence about categories and one-off purchases. "Spending reduction", "Changes". A page intro lists what the page holds: "Your balances, history, what you save each month and how it could grow."
+- **No cross-promotion lines.** No "In the app, ..." or "Try this in the savings forecast" lines on a page that already does the job.
+- **Caveats one tap away, required notices in place.** A long explanation goes behind an info button. A required notice keeps its visible lead (5.7): the "Unverified estimate" badge opens the tax sentence word for word, and "Guidance, not advice." stays on the page.
+- **No badges that state the obvious.** The estimate zone's frame says it is an illustration: no "Illustration, not saved" badge. An estimate's tag on Income reads "Estimated" (owner, 20 December 2026).
+- **Assumptions stay visible.** When a figure assumes something the person may not know (no payments on account made yet), say it in one plain line beside the figure.
 
 ## 6. Glossary
 
