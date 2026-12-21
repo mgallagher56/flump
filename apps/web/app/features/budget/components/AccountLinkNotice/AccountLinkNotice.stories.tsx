@@ -38,7 +38,9 @@ export const Default: Story = {
     await expect(link).toHaveAttribute("data-variant", "outline");
     await userEvent.click(link);
     await expect(args.onLink).toHaveBeenCalled();
-    const keep = canvas.getAllByRole("button", { name: "Keep my own figure" })[0];
+    const keep = canvas.getAllByRole("button", {
+      name: "Keep my own figure",
+    })[0];
     if (!keep) {
       throw new Error("Keep button missing");
     }
@@ -81,7 +83,6 @@ export const Savings: Story = {
  * runs at the tablet viewport (834px), so the one-line check always runs.
  */
 export const LongName: Story = {
-  parameters: { viewport: { defaultViewport: "tablet" } },
   args: {
     offer: {
       rowId: ["row", "card"].join("-"),
@@ -110,4 +111,5 @@ export const LongName: Story = {
       Math.abs(link.getBoundingClientRect().top - keep.getBoundingClientRect().top),
     ).toBeLessThan(8);
   },
+  globals: { viewport: { value: "tablet" } },
 };

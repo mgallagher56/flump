@@ -39,7 +39,9 @@ export const Default: Story = { globals: { theme: "light" }, play: heroPlay };
 
 export const Dark: Story = { globals: { theme: "dark" }, play: heroPlay };
 
-const deltaArgs = { delta: { direction: "up" as const, text: "+£1,240 since last month" } };
+const deltaArgs = {
+  delta: { direction: "up" as const, text: "+£1,240 since last month" },
+};
 
 const deltaPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
@@ -48,7 +50,11 @@ const deltaPlay: Story["play"] = async ({ canvasElement }) => {
 };
 
 /** One delta under the value, as an arrow plus text so meaning never rests on colour. */
-export const WithDelta: Story = { args: deltaArgs, globals: { theme: "light" }, play: deltaPlay };
+export const WithDelta: Story = {
+  args: deltaArgs,
+  globals: { theme: "light" },
+  play: deltaPlay,
+};
 
 export const WithDeltaDark: Story = {
   args: deltaArgs,
@@ -88,16 +94,26 @@ const unsetPlay: Story["play"] = async ({ canvasElement }) => {
 };
 
 /** Unknown value: no hero; a plain block with "Not set" and one setup prompt (P2.3, P3). */
-export const NotSet: Story = { args: unsetArgs, globals: { theme: "light" }, play: unsetPlay };
+export const NotSet: Story = {
+  args: unsetArgs,
+  globals: { theme: "light" },
+  play: unsetPlay,
+};
 
-export const NotSetDark: Story = { args: unsetArgs, globals: { theme: "dark" }, play: unsetPlay };
+export const NotSetDark: Story = {
+  args: unsetArgs,
+  globals: { theme: "dark" },
+  play: unsetPlay,
+};
 
 /** At 375px the fluid figure stays on one line with no horizontal overflow. */
 export const Phone: Story = {
+  globals: { viewport: { value: "mobile1" } },
   args: { value: -1_234_567, ...deltaArgs },
-  parameters: { viewport: { defaultViewport: "mobile1" } },
   play: async ({ canvasElement }) => {
-    const group = within(canvasElement).getByRole("group", { name: "Net worth" });
+    const group = within(canvasElement).getByRole("group", {
+      name: "Net worth",
+    });
     await expect(group.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     // The figure sits on one line: never "£1,234,56 / 7" (phone audit P43).
@@ -107,21 +123,26 @@ export const Phone: Story = {
   },
 };
 
-export const PhoneDark: Story = { ...Phone, globals: { theme: "dark" } };
+export const PhoneDark: Story = {
+  ...Phone,
+  globals: { ...Phone.globals, theme: "dark" },
+};
 
 /**
  * At 200% text (the root font size doubled, as the phone sweep and browser text zoom do) the figure
  * steps down so it stays inside its card on one line (phone sweep 4).
  */
 export const PhoneLargeText: Story = {
+  globals: { viewport: { value: "mobile1" } },
   args: { value: 641_700, ...deltaArgs },
-  parameters: { viewport: { defaultViewport: "mobile1" } },
   play: async ({ canvasElement }) => {
     const root = document.documentElement;
     const before = root.style.fontSize;
     root.style.fontSize = "200%";
     try {
-      const group = within(canvasElement).getByRole("group", { name: "Net worth" });
+      const group = within(canvasElement).getByRole("group", {
+        name: "Net worth",
+      });
       const figure = group.querySelector("[class*='numeric.hero']") as HTMLElement;
       await waitFor(() =>
         expect(figure.getBoundingClientRect().right).toBeLessThanOrEqual(
@@ -137,7 +158,10 @@ export const PhoneLargeText: Story = {
   },
 };
 
-export const PhoneLargeTextDark: Story = { ...PhoneLargeText, globals: { theme: "dark" } };
+export const PhoneLargeTextDark: Story = {
+  ...PhoneLargeText,
+  globals: { ...PhoneLargeText.globals, theme: "dark" },
+};
 
 /**
  * A page whose answer is an estimate (take-home pay, an estimated tax bill) names it inside the
@@ -178,7 +202,10 @@ export const WithExplain: Story = {
     );
   },
 };
-export const WithExplainDark: Story = { ...WithExplain, globals: { theme: "dark" } };
+export const WithExplainDark: Story = {
+  ...WithExplain,
+  globals: { theme: "dark" },
+};
 
 /** A small drawing beside the figure (the Home trend bars): beside it on a wide card. */
 const asideArgs = {
@@ -208,7 +235,11 @@ const asidePlay: Story["play"] = async ({ canvasElement }) => {
   );
 };
 
-export const WithAside: Story = { args: asideArgs, globals: { theme: "light" }, play: asidePlay };
+export const WithAside: Story = {
+  args: asideArgs,
+  globals: { theme: "light" },
+  play: asidePlay,
+};
 
 export const WithAsideDark: Story = {
   args: asideArgs,
@@ -229,12 +260,14 @@ const asidePhonePlay: Story["play"] = async ({ canvasElement }) => {
 /** At 375px the aside goes under the figure. */
 export const WithAsidePhone: Story = {
   args: asideArgs,
-  parameters: { viewport: { defaultViewport: "mobile1" } },
-  globals: { theme: "light" },
+  globals: { viewport: { value: "mobile1" }, theme: "light" },
   play: asidePhonePlay,
 };
 
-export const WithAsidePhoneDark: Story = { ...WithAsidePhone, globals: { theme: "dark" } };
+export const WithAsidePhoneDark: Story = {
+  ...WithAsidePhone,
+  globals: { ...WithAsidePhone.globals, theme: "dark" },
+};
 
 /** App redesign 2.3: the hero at 24px, the figure grain over lit corners, the primary glow. */
 const surfacePlay =
@@ -248,8 +281,14 @@ const surfacePlay =
     await expect(style.boxShadow).toContain("inset");
   };
 
-export const SurfaceLight: Story = { ...Default, play: surfacePlay(Default, "light", "figure") };
-export const SurfaceDark: Story = { ...Dark, play: surfacePlay(Dark, "dark", "figure") };
+export const SurfaceLight: Story = {
+  ...Default,
+  play: surfacePlay(Default, "light", "figure"),
+};
+export const SurfaceDark: Story = {
+  ...Dark,
+  play: surfacePlay(Dark, "dark", "figure"),
+};
 
 const heroWorking: FigureWorking = {
   kind: "sum",
@@ -264,10 +303,14 @@ const heroWorking: FigureWorking = {
 const workingPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   const body = within(canvasElement.ownerDocument.body);
-  const trigger = canvas.getByRole("button", { name: "How net worth is worked out" });
+  const trigger = canvas.getByRole("button", {
+    name: "How net worth is worked out",
+  });
   await expect(trigger).toHaveAttribute("data-working-id", "hero-figure-working");
   await userEvent.click(trigger);
-  const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
+  const dialog = await body.findByRole("dialog", {
+    name: "How this is worked out",
+  });
   await expect(dialog).toHaveTextContent("What you own £420,000");
   // Each row is the label then the amount. The text content includes the spoken "minus" and
   // "equals" beside each sign.
@@ -284,7 +327,10 @@ export const WithWorking: Story = {
   play: workingPlay,
 };
 
-export const WithWorkingDark: Story = { ...WithWorking, globals: { theme: "dark" } };
+export const WithWorkingDark: Story = {
+  ...WithWorking,
+  globals: { theme: "dark" },
+};
 export const NotSetSurfaceLight: Story = {
   ...NotSet,
   play: surfacePlay(NotSet, "light", "standard"),

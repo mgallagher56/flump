@@ -8,7 +8,11 @@ import { SliderField } from "../../primitives/SliderField/SliderField";
 import { PageHeader } from "../PageHeader/PageHeader";
 import { SimulatorSplitLayout } from "./SimulatorSplitLayout";
 
-const heading = css({ textStyle: "heading.sm", color: "text.primary", margin: "0" });
+const heading = css({
+  textStyle: "heading.sm",
+  color: "text.primary",
+  margin: "0",
+});
 const chartBox = css({
   height: "260px",
   display: "flex",
@@ -142,7 +146,6 @@ export const Dark: Story = {
 
 export const ControlsOpenUnderLg: Story = {
   render: () => <Demo />,
-  parameters: { viewport: { defaultViewport: "mobile1" } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const adjust = canvas.getByRole("button", { name: "Adjust" });
@@ -151,6 +154,7 @@ export const ControlsOpenUnderLg: Story = {
     await expect(adjust).toHaveAttribute("aria-expanded", "true");
     await expect(canvas.getByText(/Debt free in/)).toBeInTheDocument();
   },
+  globals: { viewport: { value: "mobile1" } },
 };
 
 const tallBlock = css({

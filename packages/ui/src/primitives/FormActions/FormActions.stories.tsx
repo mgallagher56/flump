@@ -54,13 +54,16 @@ export const NarrowWithLeadingAction: Story = {
   ),
 };
 
-export const Light: Story = { ...WithLeadingAction, globals: { theme: "light" } };
+export const Light: Story = {
+  ...WithLeadingAction,
+  globals: { theme: "light" },
+};
 export const Dark: Story = { ...WithLeadingAction, globals: { theme: "dark" } };
 
 /** A phone: everything stacks full width, the primary on top and the leading action last. */
 export const PhoneStack: Story = {
   args: WithLeadingAction.args,
-  globals: { theme: "light" },
+  globals: { theme: "light", viewport: { value: "phone375" } },
   parameters: {
     viewport: {
       viewports: {
@@ -70,7 +73,6 @@ export const PhoneStack: Story = {
           type: "mobile",
         },
       },
-      defaultViewport: "phone375",
     },
   },
   play: async ({ canvasElement }) => {

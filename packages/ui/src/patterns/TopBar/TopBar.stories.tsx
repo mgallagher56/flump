@@ -31,8 +31,7 @@ const play: Story["play"] = async ({ canvasElement }) => {
 };
 
 export const Light: Story = {
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "desktop" } },
+  globals: { viewport: { value: "desktop" }, theme: "light" },
   play,
 };
 
@@ -40,8 +39,7 @@ export const Dark: Story = { globals: { theme: "dark" }, play };
 
 export const Collapsed: Story = {
   args: { onMenuClick: () => undefined },
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1" }, theme: "light" },
 };
 
 /**
@@ -57,15 +55,17 @@ export const Tablet: Story = {
     menuBelow: "wide",
     onMenuClick: () => undefined,
   },
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "tablet" } },
+  globals: { viewport: { value: "tablet" }, theme: "light" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("button", { name: "Open menu" })).toBeInTheDocument();
   },
 };
 
-export const TabletDark: Story = { ...Tablet, globals: { theme: "dark" } };
+export const TabletDark: Story = {
+  ...Tablet,
+  globals: { ...Tablet.globals, theme: "dark" },
+};
 
 /**
  * Tablet with `linksFrom="wide"` as well: the menu button and no inline links, so the navigation
@@ -73,8 +73,7 @@ export const TabletDark: Story = { ...Tablet, globals: { theme: "dark" } };
  */
 export const TabletMenuOnly: Story = {
   args: { menuBelow: "wide", linksFrom: "wide", onMenuClick: () => undefined },
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "tablet" } },
+  globals: { viewport: { value: "tablet" }, theme: "light" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const wide = window.matchMedia("(min-width: 64rem)").matches;
@@ -86,7 +85,10 @@ export const TabletMenuOnly: Story = {
   },
 };
 
-export const TabletMenuOnlyDark: Story = { ...TabletMenuOnly, globals: { theme: "dark" } };
+export const TabletMenuOnlyDark: Story = {
+  ...TabletMenuOnly,
+  globals: { ...TabletMenuOnly.globals, theme: "dark" },
+};
 
 /** App redesign 2.11: a top light with no grain, the blur kept, a lit lower edge. */
 const surfacePlay =
@@ -123,9 +125,11 @@ const openPlan: Story["play"] = async ({ canvasElement }) => {
 
 export const FlyoutComingSoon: Story = {
   args: { items: comingSoonItems },
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "desktop" } },
+  globals: { viewport: { value: "desktop" }, theme: "light" },
   play: openPlan,
 };
 
-export const FlyoutComingSoonDark: Story = { ...FlyoutComingSoon, globals: { theme: "dark" } };
+export const FlyoutComingSoonDark: Story = {
+  ...FlyoutComingSoon,
+  globals: { ...FlyoutComingSoon.globals, theme: "dark" },
+};

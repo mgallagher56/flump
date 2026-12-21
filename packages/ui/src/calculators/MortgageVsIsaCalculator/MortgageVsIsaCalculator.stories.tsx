@@ -55,7 +55,7 @@ export const Embedded: Story = {
 };
 
 export const Mobile: Story = {
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1" } },
 };
 
 /**
@@ -73,7 +73,9 @@ const shortFormPlay: Story["play"] = async ({ canvasElement }) => {
     canvas.queryByRole("button", { name: MORTGAGE_ISA_COPY.moreOptions }),
   ).not.toBeInTheDocument();
 
-  const mortgage = canvas.getByRole("group", { name: MORTGAGE_ISA_COPY.mortgageGroup });
+  const mortgage = canvas.getByRole("group", {
+    name: MORTGAGE_ISA_COPY.mortgageGroup,
+  });
   const isa = canvas.getByRole("group", { name: MORTGAGE_ISA_COPY.isaGroup });
   await expect(within(mortgage).getAllByRole("slider")).toHaveLength(3);
   await expect(within(isa).getAllByRole("slider")).toHaveLength(1);

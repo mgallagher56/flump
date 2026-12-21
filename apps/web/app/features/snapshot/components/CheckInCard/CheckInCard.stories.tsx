@@ -20,8 +20,9 @@ const Demo: FC<{ onSave: SaveSnapshot }> = ({ onSave }) => {
 const meta: Meta<typeof Demo> = {
   title: "3. Patterns/Snapshot/CheckInCard",
   component: Demo,
-  parameters: { layout: "padded", viewport: { defaultViewport: "mobile1" } },
+  parameters: { layout: "padded" },
   args: { onSave: fn(async () => true) },
+  globals: { viewport: { value: "mobile1" } },
 };
 
 export default meta;
@@ -38,4 +39,7 @@ export const OneAccountAtATime: Story = {
   },
 };
 
-export const OneAccountAtATimeDark: Story = { ...OneAccountAtATime, globals: { theme: "dark" } };
+export const OneAccountAtATimeDark: Story = {
+  ...OneAccountAtATime,
+  globals: { theme: "dark" },
+};

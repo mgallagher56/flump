@@ -111,8 +111,8 @@ export const WithOrbsDark: Story = {
 
 /** At 375 the orbs sit at the h1's end and the h1 stops short of them. */
 export const WithOrbsPhone: Story = {
+  globals: { viewport: { value: "mobile1" } },
   args: withOrbsArgs,
-  parameters: { viewport: { defaultViewport: "mobile1" } },
   play: withOrbsPlay,
 };
 
@@ -125,7 +125,10 @@ export const WithOrbsForcedColours: Story = {
     const group = domAs(canvasElement.querySelector("[data-orb-group]"), HTMLElement);
     await expect(getComputedStyle(group).display === "none").toBe(forced);
     await expect(
-      within(canvasElement).getByRole("heading", { level: 1, name: "Your savings" }),
+      within(canvasElement).getByRole("heading", {
+        level: 1,
+        name: "Your savings",
+      }),
     ).toBeVisible();
   },
 };
@@ -177,7 +180,10 @@ export const TitleAside: Story = {
   },
 };
 
-export const TitleAsideDark: Story = { ...TitleAside, globals: { theme: "dark" } };
+export const TitleAsideDark: Story = {
+  ...TitleAside,
+  globals: { theme: "dark" },
+};
 
 export const TitleOnly: Story = {
   args: { description: undefined, actions: undefined },
@@ -216,12 +222,16 @@ const phonePlay: Story["play"] = async ({ canvasElement }) => {
 /** 375px wide: the h1, then the description, then the action on its own row. */
 const phone375 = {
   viewports: {
-    phone375: { name: "Phone 375", styles: { width: "375px", height: "812px" }, type: "mobile" },
+    phone375: {
+      name: "Phone 375",
+      styles: { width: "375px", height: "812px" },
+      type: "mobile",
+    },
   },
-  defaultViewport: "phone375",
 };
 
 export const PhoneTitleAndAction: Story = {
+  globals: { viewport: { value: "phone375" } },
   args: {
     title: "Your budget",
     description: "Your income, spending and how long your money lasts.",
@@ -233,7 +243,7 @@ export const PhoneTitleAndAction: Story = {
 
 export const PhoneTitleAndActionDark: Story = {
   ...PhoneTitleAndAction,
-  globals: { theme: "dark" },
+  globals: { ...PhoneTitleAndAction.globals, theme: "dark" },
 };
 
 /**
@@ -251,18 +261,18 @@ const phoneLongTitlePlay: Story["play"] = async ({ canvasElement }) => {
 };
 
 export const PhoneLongTitle: Story = {
+  globals: { viewport: { value: "mobile1" } },
   args: {
     title: "Pension contributions and income above £100,000",
     description: "How pension contributions change tax on income over £100,000.",
     actions: <Button variant="outline">Edit details</Button>,
   },
-  parameters: { viewport: { defaultViewport: "mobile1" } },
   play: phoneLongTitlePlay,
 };
 
 export const PhoneLongTitleDark: Story = {
   ...PhoneLongTitle,
-  globals: { theme: "dark" },
+  globals: { ...PhoneLongTitle.globals, theme: "dark" },
 };
 
 /**
@@ -285,6 +295,7 @@ const landscapePlay: Story["play"] = async ({ canvasElement }) => {
 };
 
 export const PhoneLandscape: Story = {
+  globals: { viewport: { value: "phoneLandscape" } },
   args: {
     title: "Your accounts",
     description: "Everything you own and owe, in one place.",
@@ -299,7 +310,6 @@ export const PhoneLandscape: Story = {
           type: "mobile",
         },
       },
-      defaultViewport: "phoneLandscape",
     },
   },
   play: landscapePlay,
@@ -307,11 +317,12 @@ export const PhoneLandscape: Story = {
 
 export const PhoneLandscapeDark: Story = {
   ...PhoneLandscape,
-  globals: { theme: "dark" },
+  globals: { ...PhoneLandscape.globals, theme: "dark" },
 };
 
 /** A phone with orbs and a title that wraps: the control stays on the first line, clear of the orbs. */
 export const TitleAsidePhoneWithOrbs: Story = {
+  globals: { viewport: { value: "phone375" } },
   args: {
     ...withOrbsArgs,
     title: "Your savings and retirement plan",

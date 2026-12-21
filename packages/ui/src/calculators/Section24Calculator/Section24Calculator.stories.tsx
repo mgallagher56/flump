@@ -30,7 +30,9 @@ const play: Story["play"] = async ({ canvasElement, args }) => {
   await expect(await outcomes.findByText("£9,600")).toBeInTheDocument();
 
   // Other allowable costs sit behind a quiet drawer button named for them.
-  const otherCosts = canvas.getByRole("button", { name: SECTION24_COPY.otherCosts });
+  const otherCosts = canvas.getByRole("button", {
+    name: SECTION24_COPY.otherCosts,
+  });
   await expect(otherCosts).toHaveAttribute("aria-expanded", "false");
   await userEvent.click(otherCosts);
   await expect(otherCosts).toHaveAttribute("aria-expanded", "true");
@@ -56,7 +58,9 @@ export const Embedded: Story = {
     await expect(canvas.queryByText(SECTION24_COPY.title)).not.toBeInTheDocument();
     // No heading is left to skip a level: the explainer is a quiet drawer, closed by default.
     await expect(canvas.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
-    const explainer = canvas.getByRole("button", { name: SECTION24_COPY.explainerTitle });
+    const explainer = canvas.getByRole("button", {
+      name: SECTION24_COPY.explainerTitle,
+    });
     await expect(explainer).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(explainer);
     await expect(explainer).toHaveAttribute("aria-expanded", "true");
@@ -112,8 +116,11 @@ export const CarriedForward: Story = {
   },
 };
 
-export const CarriedForwardDark: Story = { ...CarriedForward, globals: { theme: "dark" } };
+export const CarriedForwardDark: Story = {
+  ...CarriedForward,
+  globals: { theme: "dark" },
+};
 
 export const Mobile: Story = {
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1" } },
 };

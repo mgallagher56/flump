@@ -38,9 +38,11 @@ const currentPlay: Story["play"] = async ({ canvasElement }) => {
 /** On the home page: announced as current, with the mark drawn below the wide nav width. */
 export const Current: Story = {
   args: { current: true },
-  globals: { theme: "light" },
-  parameters: { viewport: { defaultViewport: "tablet" } },
+  globals: { theme: "light", viewport: { value: "tablet" } },
   play: currentPlay,
 };
 
-export const CurrentDark: Story = { ...Current, globals: { theme: "dark" } };
+export const CurrentDark: Story = {
+  ...Current,
+  globals: { ...Current.globals, theme: "dark" },
+};

@@ -5,8 +5,16 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, within } from "storybook/test";
 import { NetWorthTrendBars } from "./NetWorthTrendBars";
 
-const rec = (month: string, netWorth: number) => ({ month, netWorth, allCarried: false });
-const carried = (month: string, netWorth: number) => ({ month, netWorth, allCarried: true });
+const rec = (month: string, netWorth: number) => ({
+  month,
+  netWorth,
+  allCarried: false,
+});
+const carried = (month: string, netWorth: number) => ({
+  month,
+  netWorth,
+  allCarried: true,
+});
 
 const trendOf = (
   points: Parameters<typeof selectNetWorthTrend>[0],
@@ -216,7 +224,6 @@ export const AllNegative: Story = {
 };
 
 export const Phone: Story = {
-  parameters: { viewport: { defaultViewport: "mobile2" } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const plot = canvasElement.querySelector("svg[aria-hidden='true']") as SVGElement;
@@ -226,6 +233,7 @@ export const Phone: Story = {
     );
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   },
+  globals: { viewport: { value: "mobile2" } },
 };
 
 export const ForcedColours: Story = {
@@ -272,7 +280,6 @@ export const KeyboardSteps: Story = {
 /** On a phone the bars sit under the figure and the readout sits under the bars. */
 export const PhoneTapToRead: Story = {
   args: { trend: REAL },
-  parameters: { viewport: { defaultViewport: "mobile2" } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(hitArea(canvasElement, "2026-06"));
@@ -283,4 +290,5 @@ export const PhoneTapToRead: Story = {
       plot.getBoundingClientRect().bottom - 1,
     );
   },
+  globals: { viewport: { value: "mobile2" } },
 };

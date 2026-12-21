@@ -114,13 +114,13 @@ export const WithActiveTokensDark: Story = {
 /** At phone width the rows stack, so Disconnect stays on screen with no sideways scroll. */
 export const WithActiveTokensMobile: Story = {
   args: { initialTokens: withTokens },
-  parameters: { viewport: { defaultViewport: "mobile1" } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const list = canvas.getByTestId("active-tokens-table");
     await expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth);
     await expect(canvas.getByTestId("revoke-token-tok_existing_1")).toBeVisible();
   },
+  globals: { viewport: { value: "mobile1" } },
 };
 
 export const StagingOptIn: Story = {

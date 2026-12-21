@@ -52,17 +52,21 @@ type Story = StoryObj<typeof Dialog>;
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
-    const dialog = await body.findByRole("dialog", { name: "Add liability account" });
+    const dialog = await body.findByRole("dialog", {
+      name: "Add liability account",
+    });
     await expect(dialog).toHaveAttribute("aria-modal", "true");
   },
 };
 
 /** Under md every modal rises from the bottom (STYLE-GUIDE 12.3): full width, rounded at the top. */
 export const Phone: Story = {
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1" } },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
-    const dialog = await body.findByRole("dialog", { name: "Add liability account" });
+    const dialog = await body.findByRole("dialog", {
+      name: "Add liability account",
+    });
     // The slide-up starts off-screen; wait for it to finish.
     await waitFor(() => expect(dialog).toBeVisible(), { timeout: 3000 });
     // Under md (768px) the dialog is presented like Sheet: full width, resting on the bottom edge.

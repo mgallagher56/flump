@@ -8,7 +8,13 @@ import { QuickActionsButton } from "./QuickActionsButton";
 
 const onAddDebt = fn();
 const DEBT_PAGE: Array<PageAction> = [
-  { id: "debt-add", label: "Add a debt", icon: Plus, onSelect: onAddDebt, quickAction: "addDebt" },
+  {
+    id: "debt-add",
+    label: "Add a debt",
+    icon: Plus,
+    onSelect: onAddDebt,
+    quickAction: "addDebt",
+  },
 ];
 
 /** A page that registers its main actions, as `PageHeader` does in the app. */
@@ -20,10 +26,13 @@ const Page = ({ actions, children }: { actions: Array<PageAction>; children: Rea
 const meta: Meta<typeof QuickActionsButton> = {
   title: "3. Patterns/Navigation/QuickActionsButton",
   component: QuickActionsButton,
-  parameters: { layout: "fullscreen", viewport: { defaultViewport: "mobile1" } },
+  parameters: { layout: "fullscreen" },
   args: {
     user: { id: "1" },
-    profile: { quickActions: ["addDebt", "addExpense", "checkIn"], enabledPages: [] },
+    profile: {
+      quickActions: ["addDebt", "addExpense", "checkIn"],
+      enabledPages: [],
+    },
   },
   decorators: [
     (Story) => (
@@ -34,13 +43,16 @@ const meta: Meta<typeof QuickActionsButton> = {
       </PageActionsProvider>
     ),
   ],
+  globals: { viewport: { value: "mobile1" } },
 };
 export default meta;
 type Story = StoryObj<typeof QuickActionsButton>;
 
 /** Opens the menu: the page's own action, the person's others, and the Settings link. */
 const openMenu: Story["play"] = async ({ canvasElement }) => {
-  const plus = within(canvasElement).getByRole("button", { name: "Quick actions" });
+  const plus = within(canvasElement).getByRole("button", {
+    name: "Quick actions",
+  });
   await expect(plus).toHaveAttribute("aria-haspopup", "menu");
   await userEvent.click(plus);
   const body = within(document.body);
@@ -66,7 +78,9 @@ export const EscapeReturnsFocus: Story = {
   play: async (context) => {
     await openMenu(context);
     await userEvent.keyboard("{Escape}");
-    const plus = within(context.canvasElement).getByRole("button", { name: "Quick actions" });
+    const plus = within(context.canvasElement).getByRole("button", {
+      name: "Quick actions",
+    });
     await waitFor(() => expect(plus).toHaveFocus());
   },
 };

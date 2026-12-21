@@ -22,7 +22,9 @@ const play: Story["play"] = async ({ canvasElement, args }) => {
   await expect(outcomes.getByText("£2,131")).toBeInTheDocument();
 
   // Rate and minimum sit behind Edit.
-  const edit = canvas.getByRole("button", { name: DEBT_SNOWBALL_COPY.editLabel(1) });
+  const edit = canvas.getByRole("button", {
+    name: DEBT_SNOWBALL_COPY.editLabel(1),
+  });
   await userEvent.click(edit);
   await expect(edit).toHaveAttribute("aria-expanded", "true");
 
@@ -60,22 +62,27 @@ export const Embedded: Story = {
 
 /** Phone width: each debt's fields wrap, so nothing scrolls sideways (known #10). */
 export const Mobile: Story = {
-  parameters: { viewport: { defaultViewport: "mobile1" } },
   play: async ({ canvasElement }) => {
     const tool = within(canvasElement).getByTestId("debt-snowball-tool");
     await expect(tool.scrollWidth).toBeLessThanOrEqual(tool.clientWidth);
     // Below sm (40em) Edit and Remove sit under the debt name, which keeps the row's width (P75).
     if (window.matchMedia("(max-width: 39.99em)").matches) {
       const legend = domAs(canvasElement.querySelector("fieldset legend"), HTMLElement);
-      const edit = within(canvasElement).getAllByRole("button", { name: /^Edit debt/ })[0];
+      const edit = within(canvasElement).getAllByRole("button", {
+        name: /^Edit debt/,
+      })[0];
       await expect(edit?.getBoundingClientRect().top).toBeGreaterThanOrEqual(
         legend.getBoundingClientRect().bottom - 1,
       );
     }
   },
+  globals: { viewport: { value: "mobile1" } },
 };
 
-export const MobileDark: Story = { ...Mobile, globals: { theme: "dark" } };
+export const MobileDark: Story = {
+  ...Mobile,
+  globals: { ...Mobile.globals, theme: "dark" },
+};
 
 /**
  * Short form on a marketing page: four example balances and the extra payment first, the rest
@@ -102,7 +109,9 @@ const shortFormPlay: Story["play"] = async ({ canvasElement }) => {
   await expect(outcomes.getByText("Estimated interest £4,397")).toBeInTheDocument();
   await expect(outcomes.getByText("Estimated interest £4,959")).toBeInTheDocument();
 
-  const toggle = canvas.getByRole("button", { name: DEBT_SNOWBALL_COPY.changeDetails });
+  const toggle = canvas.getByRole("button", {
+    name: DEBT_SNOWBALL_COPY.changeDetails,
+  });
   await userEvent.click(toggle);
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(canvas.getAllByLabelText(DEBT_SNOWBALL_COPY.rate)).toHaveLength(4);

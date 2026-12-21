@@ -22,7 +22,11 @@ const page = css({
   gap: "page.section",
   maxWidth: "44rem",
 });
-const body = css({ margin: "0", textStyle: "body.md", color: "text.secondary" });
+const body = css({
+  margin: "0",
+  textStyle: "body.md",
+  color: "text.secondary",
+});
 const narrow = css({ maxWidth: "24rem" });
 
 /** Two saved sections 36px apart: a card of details, then a result in its own section. */
@@ -51,7 +55,10 @@ const TwoSections = () => (
         figure="1.5 months"
         label="Breathing room"
         leadIn="About"
-        row={{ label: "Money to draw on", value: <Money size="sm" value={4200} /> }}
+        row={{
+          label: "Money to draw on",
+          value: <Money size="sm" value={4200} />,
+        }}
       />
     </PageSection>
   </div>
@@ -75,5 +82,5 @@ export const Dark: Story = { ...Default, globals: { theme: "dark" } };
 
 export const Phone: Story = {
   ...Default,
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { ...Default.globals, viewport: { value: "mobile1" } },
 };

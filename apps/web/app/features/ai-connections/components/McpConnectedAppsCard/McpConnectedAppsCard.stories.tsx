@@ -101,19 +101,25 @@ export const NothingShared: Story = {
   },
 };
 
-export const NothingSharedDark: Story = { args: { sharesData: false }, globals: { theme: "dark" } };
+export const NothingSharedDark: Story = {
+  args: { sharesData: false },
+  globals: { theme: "dark" },
+};
 
 export const Empty: Story = { args: { apps: [] } };
 
-export const EmptyDark: Story = { args: { apps: [] }, globals: { theme: "dark" } };
+export const EmptyDark: Story = {
+  args: { apps: [] },
+  globals: { theme: "dark" },
+};
 
 /** At phone width the rows stack, so the buttons stay on screen with no sideways scroll. */
 export const Mobile: Story = {
-  parameters: { viewport: { defaultViewport: "mobile1" } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const list = canvas.getByTestId("connected-apps-list");
     await expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth);
     await expect(canvas.getByTestId("approve-app-conn_waiting")).toBeVisible();
   },
+  globals: { viewport: { value: "mobile1" } },
 };

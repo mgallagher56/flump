@@ -25,10 +25,23 @@ const meta: Meta<typeof TaxRecordDialog> = {
   component: TaxRecordDialog,
   parameters: {
     layout: "fullscreen",
-    viewport: { defaultViewport: "mobile1" },
-    router: { location: { pathname: "/app/tax", search: "", hash: "", state: null, key: "tax" } },
+    router: {
+      location: {
+        pathname: "/app/tax",
+        search: "",
+        hash: "",
+        state: null,
+        key: "tax",
+      },
+    },
   },
-  args: { open: true, mode: "add", initial: draft, onOpenChange: fn(), onSave: fn() },
+  args: {
+    open: true,
+    mode: "add",
+    initial: draft,
+    onOpenChange: fn(),
+    onSave: fn(),
+  },
   // The app's bottom bar sits under the dialog, as on a phone, so any overlap shows up here.
   render: (args) => (
     <>
@@ -36,6 +49,7 @@ const meta: Meta<typeof TaxRecordDialog> = {
       <TaxRecordDialog {...args} />
     </>
   ),
+  globals: { viewport: { value: "mobile1" } },
 };
 export default meta;
 type Story = StoryObj<typeof TaxRecordDialog>;
@@ -83,7 +97,12 @@ const linkedArgs = {
   },
   accounts: [
     { id: "p1", name: "Flat 2", type: "Property", accountSubtype: "rental" },
-    { id: "m1", name: "Flat 2 mortgage", type: "Mortgage", accountSubtype: "btl_mortgage" },
+    {
+      id: "m1",
+      name: "Flat 2 mortgage",
+      type: "Mortgage",
+      accountSubtype: "btl_mortgage",
+    },
   ],
 };
 

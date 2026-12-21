@@ -29,7 +29,10 @@ const play: Story["play"] = async ({ canvasElement, args }) => {
 
   await userEvent.click(canvas.getByRole("button", { name: /Continue to sign up/ }));
   await expect(args.onSaveAndContinue).toHaveBeenCalledWith(
-    expect.objectContaining({ annualIncome: 120_000, studentLoanPlan: "plan5" }),
+    expect.objectContaining({
+      annualIncome: 120_000,
+      studentLoanPlan: "plan5",
+    }),
   );
 };
 
@@ -47,7 +50,9 @@ export const Embedded: Story = {
     await expect(canvas.queryByText(STUDENT_LOAN_COPY.title)).not.toBeInTheDocument();
     // No heading is left to skip a level: the explainer is a quiet drawer, closed by default.
     await expect(canvas.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
-    const explainer = canvas.getByRole("button", { name: STUDENT_LOAN_COPY.explainerTitle });
+    const explainer = canvas.getByRole("button", {
+      name: STUDENT_LOAN_COPY.explainerTitle,
+    });
     await expect(explainer).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(explainer);
     await expect(explainer).toHaveAttribute("aria-expanded", "true");
@@ -55,5 +60,5 @@ export const Embedded: Story = {
 };
 
 export const Mobile: Story = {
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1" } },
 };

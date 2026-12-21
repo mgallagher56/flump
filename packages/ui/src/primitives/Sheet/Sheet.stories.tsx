@@ -115,7 +115,10 @@ const footerPinnedPlay: Story["play"] = async ({ canvasElement }) => {
   await expect(sheet.getBoundingClientRect().height).toBeGreaterThan(view.innerHeight - 2);
 };
 
-export const SideRight: Story = { args: { side: "right" }, play: footerPinnedPlay };
+export const SideRight: Story = {
+  args: { side: "right" },
+  play: footerPinnedPlay,
+};
 
 export const SideRightDark: Story = {
   ...SideRight,
@@ -141,13 +144,13 @@ const phoneFitPlay: Story["play"] = async ({ canvasElement }) => {
 };
 
 export const PhoneFitsContent: Story = {
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1" } },
   play: phoneFitPlay,
 };
 
 export const PhoneFitsContentDark: Story = {
   ...PhoneFitsContent,
-  globals: { theme: "dark" },
+  globals: { ...PhoneFitsContent.globals, theme: "dark" },
   decorators: [
     (Story) => (
       <DarkRoot>
@@ -285,5 +288,11 @@ const cornersPlay =
 
 export const CornersLight: Story = { ...Default, play: cornersPlay(Default) };
 export const CornersDark: Story = { ...Dark, play: cornersPlay(Dark) };
-export const CornersSideRight: Story = { ...SideRight, play: cornersPlay(SideRight) };
-export const CornersSideRightDark: Story = { ...SideRightDark, play: cornersPlay(SideRightDark) };
+export const CornersSideRight: Story = {
+  ...SideRight,
+  play: cornersPlay(SideRight),
+};
+export const CornersSideRightDark: Story = {
+  ...SideRightDark,
+  play: cornersPlay(SideRightDark),
+};
