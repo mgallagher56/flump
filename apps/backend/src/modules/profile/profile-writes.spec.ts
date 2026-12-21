@@ -151,3 +151,61 @@ describe("applyProfileUpdate: how the person is paid", () => {
     expect(profile.usualHoursAWeek).toBe(168);
   });
 });
+
+describe("applyProfileUpdate: country and currency (one currency per person, 21 Dec 2026)", () => {
+  const withOpen = (open: string | undefined, run: () => void) => {
+    const saved = process.env.OPEN_COUNTRIES;
+    if (open === undefined) {
+      delete process.env.OPEN_COUNTRIES;
+    } else {
+      process.env.OPEN_COUNTRIES = open;
+    }
+    try {
+      run();
+    } finally {
+      if (saved === undefined) {
+        delete process.env.OPEN_COUNTRIES;
+      } else {
+        process.env.OPEN_COUNTRIES = saved;
+      }
+    }
+  };
+
+  it("refuses a country that is not open, and leaves the profile in the UK", () => {
+    withOpen(undefined, () => {
+      const profile = profileWith({ country: "GB", currency: "GBP" });
+      expect(() => applyProfileUpdate(profile, { country: "IE" })).toThrow(BadRequestException);
+      expect(profile).toMatchObject({ country: "GB", currency: "GBP" });
+    });
+  });
+
+  it("moves to an open country and sets its currency", () => {
+    withOpen("IE", () => {
+      const profile = profileWith({ country: "GB", currency: "GBP" });
+      applyProfileUpdate(profile, { country: "IE" });
+      expect(profile).toMatchObject({ country: "IE", currency: "EUR" });
+    });
+  });
+
+  it("keeps a country that has since closed, and can move back to the UK", () => {
+    withOpen(undefined, () => {
+      const profile = profileWith({ country: "IE", currency: "EUR" });
+      applyProfileUpdate(profile, { country: "IE", employmentType: "employed" });
+      expect(profile).toMatchObject({ country: "IE", currency: "EUR" });
+      applyProfileUpdate(profile, { country: "GB" });
+      expect(profile).toMatchObject({ country: "GB", currency: "GBP" });
+    });
+  });
+
+  it("refuses a currency that is not the country's, and accepts the matching one", () => {
+    withOpen("IE", () => {
+      const profile = profileWith({ country: "GB", currency: "GBP" });
+      expect(() => applyProfileUpdate(profile, { currency: "EUR" })).toThrow(BadRequestException);
+      expect(() => applyProfileUpdate(profile, { country: "IE", currency: "GBP" })).toThrow(
+        BadRequestException,
+      );
+      applyProfileUpdate(profile, { country: "GB", currency: "GBP" });
+      expect(profile).toMatchObject({ country: "GB", currency: "GBP" });
+    });
+  });
+});

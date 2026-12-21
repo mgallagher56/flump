@@ -116,7 +116,8 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, user }) => 
     setForm((p) => ({ ...p, ...patch }));
     setError(area, null);
     try {
-      await updateProfile({ ...patch, country: "GB", currency: "GBP" } as UserProfileUpdate);
+      // Only the fields changed: the country (and the currency that follows it) is never resent.
+      await updateProfile(patch as UserProfileUpdate);
       toast?.({ title: PROFILE_SAVED_MESSAGE, tone: "positive" });
     } catch {
       savedForm.current = { ...savedForm.current, ...previous };

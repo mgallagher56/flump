@@ -1,4 +1,9 @@
-import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "@flump/api-contract";
+import {
+  COUNTRIES,
+  isCountryCode,
+  MAX_BUDGET_CATEGORY_NAME_LENGTH,
+  MAX_CUSTOM_BUDGET_CATEGORIES,
+} from "@flump/api-contract";
 import type { UpdateProfileRequest } from "@flump/api-contract";
 import {
   MAX_HOURLY_RATE,
@@ -9,6 +14,7 @@ import {
 } from "@flump/finance-engine";
 import { BadRequestException } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
+import { openCountries } from "../../config/countries.config";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { HOUSING_STATUSES, TAX_REGIONS, UserProfile } from "../../entities/user-profile.entity";
 import {
@@ -44,12 +50,7 @@ export function applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequ
   if (body.avatarUrl !== undefined) {
     profile.avatarUrl = body.avatarUrl ?? null;
   }
-  if (body.currency !== undefined) {
-    profile.currency = body.currency;
-  }
-  if (body.country !== undefined) {
-    profile.country = body.country;
-  }
+  applyCountry(profile, body);
   if (body.employmentType !== undefined) {
     profile.employmentType = body.employmentType ?? null;
   }
@@ -299,4 +300,34 @@ export async function updateProfileIn(
   const wasOnboarded = applyProfileUpdate(row, body);
   const saved = await repository.save(row);
   return { profile: row, saved, before, wasOnboarded };
+}
+
+/**
+ * The country, and the currency that follows from it (one currency per person, plan "Opening Flump
+ * beyond the UK", 21 Dec 2026). A person may move to a country that is open (OPEN_COUNTRIES) or
+ * keep the one they have; the currency is always the country's, never the caller's, so a currency
+ * that is not the country's is refused rather than saved beside it. The areas a country leaves out
+ * are closed by the rollout flags (FeatureStatesService); their data is kept.
+ */
+function applyCountry(profile: UserProfile, body: UpdateProfileRequest): void {
+  const country = body.country ?? profile.country;
+  if (body.country !== undefined && body.country !== profile.country) {
+    const open = openCountries(process.env);
+    if (!(open as ReadonlyArray<string>).includes(body.country)) {
+      throw new BadRequestException(`country must be one of ${open.join(", ")}`);
+    }
+  }
+  if (!isCountryCode(country)) {
+    // A stored country from before the list (only ever "GB" in practice): leave both as they are.
+    if (body.currency !== undefined && body.currency !== profile.currency) {
+      throw new BadRequestException(`currency must be ${profile.currency}`);
+    }
+    return;
+  }
+  const currency = COUNTRIES[country].currency;
+  if (body.currency !== undefined && body.currency !== currency) {
+    throw new BadRequestException(`currency must be ${currency}, the currency of ${country}`);
+  }
+  profile.country = country;
+  profile.currency = currency;
 }

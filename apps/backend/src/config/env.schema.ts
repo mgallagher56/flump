@@ -1,3 +1,4 @@
+import { COUNTRY_CODES } from "@flump/api-contract";
 import { resolveNameKeyring, resolveReceiptKeyring } from "@flump/banking/server";
 import { z } from "zod";
 import {
@@ -5,6 +6,7 @@ import {
   STRIPE_RESTRICTED_KEY_PATTERN,
   STRIPE_WEBHOOK_SIGNING_KEY_PATTERN,
 } from "../billing/billing.config";
+import { isValidOpenCountries } from "./countries.config";
 
 /**
  * The one schema for every environment variable the backend reads at runtime (M18).
@@ -194,6 +196,15 @@ const backendEnvSchema = z.looseObject({
   /** Households (E34 C3). Off unless exactly true; only the owner turns it on (household-gate.ts). */
   HOUSEHOLD_ENABLED: text(),
   STARLING_USE_SANDBOX: bool(),
+  /** Countries a person may choose besides the UK (config/countries.config.ts), e.g. "IE". */
+  OPEN_COUNTRIES: optional(
+    z
+      .string()
+      .refine(
+        isValidOpenCountries,
+        `must list only country codes Flump knows (${COUNTRY_CODES.join(", ")})`,
+      ),
+  ),
 
   // In-app AI questions (config/ask.config.ts): off unless ASK_ENABLED is true and a key is set.
   ASK_ENABLED: bool(),
