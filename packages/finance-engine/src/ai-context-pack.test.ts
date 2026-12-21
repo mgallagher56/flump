@@ -1473,3 +1473,87 @@ describe("the pack takes its shared figures from the financial picture (audit sl
     expect(build(accounts, { picture: given }).portfolio.netWorth).toBe(12_345);
   });
 });
+
+/** 2026/27: 42,000 trading income, 2,000 costs and 5,000 logged as employee pension. */
+const pensionMethodRecord = (
+  id: string,
+  source: "self-employed" | "paye",
+  type: "income" | "expense",
+  category: string,
+  amount: number,
+) => ({
+  id,
+  type,
+  source,
+  category,
+  name: category,
+  amount,
+  frequency: "annual" as const,
+  date: "2026-05-01",
+  endDate: null,
+  notes: null,
+});
+const PENSION_METHOD_RECORDS = [
+  pensionMethodRecord("se", "self-employed", "income", "self_employed_income", 42_000),
+  pensionMethodRecord("costs", "self-employed", "expense", "office_costs", 2000),
+  pensionMethodRecord("pension", "paye", "expense", "paye_pension", 5000),
+];
+const employeeFacts = (isSalarySacrifice: boolean) => ({
+  ...profileFactsFromProfile({
+    employmentType: "employed",
+    annualSalary: 35_000,
+    taxRegion: "ENGLAND",
+  }),
+  isSalarySacrifice,
+});
+const employeeBaseline = (isSalarySacrifice: boolean) =>
+  userProfileToSavedBaseline({
+    employmentType: "employed",
+    annualSalary: 35_000,
+    isSalarySacrifice,
+  });
+const pensionMethodLedger = (input: Partial<Parameters<typeof buildFlumpAiContextPack>[0]>) => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-11-19T12:00:00Z"));
+  const pack = buildFlumpAiContextPack({
+    netWorthBasis: DEFAULT_NET_WORTH_BASIS,
+    baseline: userProfileToSavedBaseline({ employmentType: "employed", annualSalary: 35_000 }),
+    taxRecords: PENSION_METHOD_RECORDS,
+    ...input,
+  });
+  const ledger = pack.taxSummary.selfAssessmentLedgerSummary;
+  if (!ledger || !isSelfAssessmentEstimated(ledger)) {
+    throw new Error("expected a ledger");
+  }
+  return ledger;
+};
+
+describe("the pack's Self Assessment ledger reads the saved pension method", () => {
+  afterEach(() => vi.useRealTimers());
+  // 2026/27: 35,000 saved salary (before any sacrifice), 5,000 logged as employee pension, 42,000
+  // trading income less 2,000 costs: profit 40,000. Class 1 PT 12,570, main rate 8%.
+  // Salary sacrifice: Class 1 pay 30,000, 17,430 x 8% = 1,394.40; Class 4 after the annual
+  // maximum 867.60 + (27,430 - 14,460) x 2% = 1,127.00.
+  // Net pay: Class 1 pay 35,000, 22,430 x 8% = 1,794.40; Class 4 467.60 + 392.73 = 860.33.
+
+  it("from the saved profile facts: salary sacrifice 1,127.00, net pay 860.33", () => {
+    const sacrifice = pensionMethodLedger({ profileFacts: employeeFacts(true) });
+    expect(sacrifice.class1AssumedAtMainRate).toBe(1394.4);
+    expect(sacrifice.seClass4NIDue).toBe(1127);
+    expect(pensionMethodLedger({ profileFacts: employeeFacts(false) }).seClass4NIDue).toBe(860.33);
+  });
+
+  it("from the saved baseline when there are no profile facts", () => {
+    expect(pensionMethodLedger({ baseline: employeeBaseline(true) }).seClass4NIDue).toBe(1127);
+    expect(pensionMethodLedger({ baseline: employeeBaseline(false) }).seClass4NIDue).toBe(860.33);
+  });
+
+  it("a method the baseline marks not set is net pay, whatever value it carries", () => {
+    const baseline = {
+      ...userProfileToSavedBaseline({ employmentType: "employed", annualSalary: 35_000 }),
+      isSalarySacrifice: true,
+    };
+    expect(baseline.notSet).toContain("isSalarySacrifice");
+    expect(pensionMethodLedger({ baseline }).seClass4NIDue).toBe(860.33);
+  });
+});

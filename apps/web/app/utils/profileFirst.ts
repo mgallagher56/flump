@@ -24,3 +24,15 @@ const toFinite = (value: unknown): number | null => {
  */
 export const salaryProfileFirst = (profile: ProfileFigures | null | undefined): number | null =>
   toFinite(profile?.annualSalary);
+
+/**
+ * The saved pension method: true for salary sacrifice, false for net pay, null when not answered
+ * or not a boolean. Takes the loader's untyped profile, so a page reads it without an unsafe
+ * member access.
+ */
+export const salarySacrificeProfileFirst = (profile: unknown): boolean | null => {
+  if (typeof profile !== "object" || profile === null || !("isSalarySacrifice" in profile)) {
+    return null;
+  }
+  return typeof profile.isSalarySacrifice === "boolean" ? profile.isSalarySacrifice : null;
+};

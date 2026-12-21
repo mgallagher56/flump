@@ -522,6 +522,11 @@ export interface SelfAssessmentFacts {
   employmentType?: string | null;
   annualSalary: number | null;
   taxRegion?: string | null;
+  /**
+   * The saved pension method (true salary sacrifice, false net pay, null not answered). Under
+   * salary sacrifice the logged pension lowers the Class 1 pay the Class 4 annual maximum assumes.
+   */
+  isSalarySacrifice?: boolean | null;
 }
 
 export interface SelfAssessmentPageInput<R extends TaxRecordFields> {
@@ -662,7 +667,11 @@ export function selectSelfAssessmentSource(input: SelfAssessmentSourceInput): Se
   if (inputs.status === "known") {
     ledger = calculateEstimatedTax(inputs);
   } else {
-    const options = estimateOptionsFor({ taxRegion: facts.taxRegion, accounts });
+    const options = estimateOptionsFor({
+      taxRegion: facts.taxRegion,
+      accounts,
+      isSalarySacrifice: facts.isSalarySacrifice,
+    });
     // Only the source's totals are read from this ledger, and they do not depend on the region.
     const scottishRefused =
       isSupportedUkTaxYear(taxYear) &&

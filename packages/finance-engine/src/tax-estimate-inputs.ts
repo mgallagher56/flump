@@ -44,6 +44,12 @@ export interface TaxEstimateFacts {
    * decision 6). The profile's single `property_ownership_share` is no longer read for tax.
    */
   accounts?: ReadonlyArray<RentalShareAccount> | null;
+  /**
+   * The saved pension method: true for salary sacrifice, false for net pay, null or undefined
+   * when not answered (taken as net pay). Under salary sacrifice the logged pension also lowers
+   * the Class 1 pay the Class 4 annual maximum assumes.
+   */
+  isSalarySacrifice?: boolean | null;
 }
 
 export type TaxEstimateInputs<R extends TaxRecordFields = TaxRecordFields> =
@@ -54,8 +60,10 @@ export type TaxEstimateInputs<R extends TaxRecordFields = TaxRecordFields> =
       records: Array<R>;
       /** The PAYE pay to pass to calculateUKTax (payeSalaryForTax). */
       payeSalary: number;
-      /** The region and the per-property shares to pass to calculateUKTax. */
-      options: Required<Pick<UkTaxCalculationOptions, "region" | "rentalShares">>;
+      /** The region, the per-property shares and the pension method to pass to calculateUKTax. */
+      options: Required<
+        Pick<UkTaxCalculationOptions, "region" | "rentalShares" | "isSalarySacrifice">
+      >;
     }
   | { status: "unknown"; missing: Array<TaxEstimateMissingFact> }
   /** The year's rates for this person are not published (Scottish 2027/28): no estimate. */
@@ -142,7 +150,7 @@ export function estimateInputsFor<R extends TaxRecordFields>(
   }
 
   // Refused, never carried forward: a Scottish taxpayer in a year with no Scottish rates.
-  const options = estimateOptionsFor(facts);
+  const options = estimateOptionsFor({ ...facts, isSalarySacrifice: facts.isSalarySacrifice });
   if (isSupportedUkTaxYear(taxYear)) {
     const refusal = scottishRatesRefusal(getUkTaxYearRules(taxYear), options.region);
     if (refusal) {
@@ -160,22 +168,27 @@ export function estimateInputsFor<R extends TaxRecordFields>(
 }
 
 /**
- * The region and per-property shares every Self Assessment surface passes to calculateUKTax.
- * The one place they are worked out, also for a surface that shows the year's figures when the
- * estimate itself cannot be worked out (the MCP tax tool, a source page).
+ * The region, per-property shares and pension method every Self Assessment surface passes to
+ * calculateUKTax. The one place they are worked out from the saved facts, also for a surface that
+ * shows the year's figures when the estimate itself cannot be worked out (the MCP tax tool, a
+ * source page). The pension method is a required key, so a caller cannot leave it out by
+ * accident; an unanswered method (null) is taken as net pay.
  */
 export function estimateOptionsFor(
-  facts: Pick<TaxEstimateFacts, "taxRegion" | "accounts">,
-): Required<Pick<UkTaxCalculationOptions, "region" | "rentalShares">> {
+  facts: Pick<TaxEstimateFacts, "taxRegion" | "accounts"> & {
+    isSalarySacrifice: boolean | null | undefined;
+  },
+): Required<Pick<UkTaxCalculationOptions, "region" | "rentalShares" | "isSalarySacrifice">> {
   return {
     region: facts.taxRegion === "SCOTLAND" ? "SCOTLAND" : "ENGLAND_NI_WALES",
     rentalShares: rentalSharesFromAccounts(facts.accounts ?? []),
+    isSalarySacrifice: facts.isSalarySacrifice === true,
   };
 }
 
 /**
- * The Self Assessment estimate from known inputs: calculateUKTax with the region and the
- * per-property shares, so no caller can leave them out. The share argument is unused once
+ * The Self Assessment estimate from known inputs: calculateUKTax with the region, the
+ * per-property shares and the pension method, so no caller can leave them out. The share argument is unused once
  * `rentalShares` is given.
  */
 export function calculateEstimatedTax(

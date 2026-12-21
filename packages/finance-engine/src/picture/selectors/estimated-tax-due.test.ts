@@ -399,3 +399,27 @@ describe("selectEstimatedTaxDue in a bundle that omits workings (the marketing s
     expect(due.value.amount).toBe(6872);
   });
 });
+
+describe("the saved pension method reaches the Dashboard estimate", () => {
+  // 2026/27: 35,000 saved salary (before any sacrifice), 5,000 logged as employee pension, 42,000
+  // trading income less 2,000 costs: profit 40,000. Income Tax on the profit, either method:
+  // taxable pay 30,000 uses 17,430 of the 37,700 basic band, so 20,270 x 20% + 19,730 x 40% =
+  // 4,054 + 7,892 = 11,946.
+  // Salary sacrifice: Class 1 pay 30,000, Class 1 1,394.40, Class 4 maximum 867.60 + 12,970 x 2%
+  // (259.40) = 1,127.00. Bill 11,946 + 1,127 = 13,073.
+  // Net pay: Class 1 pay 35,000, Class 1 1,794.40, Class 4 maximum 467.60 + 19,636.67 x 2%
+  // (392.73) = 860.33. Bill 11,946 + 860.33 = 12,806.33, 12,806 in whole pounds.
+  const records = [
+    annual("self-employed", "income", "self_employed_income", 42_000),
+    annual("self-employed", "expense", "office_costs", 2000),
+    annual("paye", "expense", "paye_pension", 5000),
+  ];
+
+  it("salary sacrifice: 13,073", () => {
+    expect(amount({ ...employee(35_000), isSalarySacrifice: true }, records)).toBe(13_073);
+  });
+
+  it("net pay: 12,806", () => {
+    expect(amount({ ...employee(35_000), isSalarySacrifice: false }, records)).toBe(12_806);
+  });
+});

@@ -290,3 +290,47 @@ describe("a source page on its edges", () => {
     expect(page.ledger.totalGrossIncome).toBe(12_000);
   });
 });
+
+describe("the saved pension method reaches the source page's ledger", () => {
+  // 2026/27, no saved salary (unknown estimate, so the ledger is worked out with no salary):
+  // 35,000 of bonus and 5,000 logged as employee pension. Class 1 PT 12,570, main rate 8%.
+  // Salary sacrifice: Class 1 pay 35,000 - 5,000 = 30,000; 17,430 x 8% = 1,394.40.
+  // Net pay: Class 1 pay 35,000; 22,430 x 8% = 1,794.40.
+  const records = [
+    rec({
+      id: "bonus",
+      source: "paye",
+      category: "paye_bonus",
+      amount: 35_000,
+      frequency: "annual",
+    }),
+    rec({
+      id: "pension",
+      source: "paye",
+      type: "expense",
+      category: "paye_pension",
+      amount: 5000,
+      frequency: "annual",
+    }),
+    rec({ id: "trade", amount: 40_000, frequency: "annual" }),
+  ];
+  const sourceFor = (isSalarySacrifice: boolean | null) =>
+    selectSelfAssessmentSource({
+      source: "self-employed",
+      records,
+      accounts: [],
+      facts: { employmentType: "employed", annualSalary: null, isSalarySacrifice },
+      yearParam: "2026-27",
+      currentTaxYear: "2026/27",
+    });
+
+  it("salary sacrifice: 1,394.40", () => {
+    const page = sourceFor(true);
+    expect(page.estimate).toBeUndefined();
+    expect(page.ledger.class1AssumedAtMainRate).toBe(1394.4);
+  });
+
+  it("not answered: net pay, 1,794.40", () => {
+    expect(sourceFor(null).ledger.class1AssumedAtMainRate).toBe(1794.4);
+  });
+});

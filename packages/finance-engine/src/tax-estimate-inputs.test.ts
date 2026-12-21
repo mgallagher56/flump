@@ -339,3 +339,45 @@ describe("estimateInputsFor: the facts that decide it", () => {
     expect(share("joint", 40)).toBe(40);
   });
 });
+
+describe("the saved pension method reaches the estimate", () => {
+  // 2026/27: 35,000 saved salary (before any sacrifice), 5,000 logged as employee pension,
+  // 42,000 trading income less 2,000 costs (more than the 1,000 trading allowance, so the costs
+  // are used): profit 40,000.
+  // Class 4 before the maximum: 27,430 x 6% = 1,645.80.
+  // Salary sacrifice: Class 1 pay 30,000, Class 1 17,430 x 8% = 1,394.40; Step 4 2,262 - 1,394.40
+  // = 867.60 (Case 2); Step 5 14,460; Step 7 27,430 - 14,460 = 12,970; Step 8 259.40. 1,127.00.
+  // Net pay: Class 1 pay 35,000, Class 1 1,794.40; Step 4 467.60; Step 5 7,793.33; Step 7
+  // 19,636.67; Step 8 392.73. 860.33.
+  const records = [
+    annual("self-employed", "income", "self_employed_income", 42_000),
+    annual("self-employed", "expense", "office_costs", 2000),
+    annual("paye", "expense", "paye_pension", 5000),
+  ];
+  const facts = { employmentType: "employed", annualSalary: 35_000 };
+  const class4For = (isSalarySacrifice: boolean | null | undefined) => {
+    const inputs = estimateInputsFor({ ...facts, isSalarySacrifice }, records, Y);
+    if (inputs.status !== "known") {
+      throw new Error(`expected a known estimate, got ${inputs.status}`);
+    }
+    return { inputs, result: calculateEstimatedTax(inputs) };
+  };
+
+  it("salary sacrifice: the option is set and Class 4 is 1,127.00", () => {
+    const { inputs, result } = class4For(true);
+    expect(inputs.options.isSalarySacrifice).toBe(true);
+    expect(result.class1AssumedAtMainRate).toBe(1394.4);
+    expect(result.seClass4NIDue).toBe(1127);
+  });
+
+  it.each([
+    ["net pay", false],
+    ["not answered (null)", null],
+    ["left out", undefined],
+  ])("%s: net pay, Class 4 is 860.33", (_label, method) => {
+    const { inputs, result } = class4For(method);
+    expect(inputs.options.isSalarySacrifice).toBe(false);
+    expect(result.class1AssumedAtMainRate).toBe(1794.4);
+    expect(result.seClass4NIDue).toBe(860.33);
+  });
+});

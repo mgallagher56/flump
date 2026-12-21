@@ -134,11 +134,15 @@ function useBase(online: boolean, now: () => Date): { state: BaseState; today: s
   });
 }
 
-/** The engine's facts from the saved profile: the saved salary, never a typed one (decision 4). */
+/**
+ * The engine's facts from the saved profile: the saved salary, never a typed one (decision 4), and
+ * the saved pension method.
+ */
 const engineFacts = (facts: PayProfile) => ({
   employmentType: facts.employmentType ?? null,
   annualSalary: facts.annualSalary ?? null,
   taxRegion: facts.taxRegion ?? null,
+  isSalarySacrifice: facts.isSalarySacrifice ?? null,
 });
 
 /** The list page for the year chosen on screen (web's `?year=` param, kept only on the screen). */

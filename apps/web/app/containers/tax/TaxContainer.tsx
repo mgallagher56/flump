@@ -65,7 +65,7 @@ import { DEFAULT_PROFILE, useUserProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.self-assessment";
 import { PROFILE_VERSION_FIELD, versionField } from "~/services/conflict";
 import { isPageEnabled } from "~/utils/pageConfig";
-import { salaryProfileFirst } from "~/utils/profileFirst";
+import { salaryProfileFirst, salarySacrificeProfileFirst } from "~/utils/profileFirst";
 import {
   drawers,
   errorText,
@@ -269,12 +269,14 @@ const SelfAssessmentPage: FC<{
   // not set has no figure; a year whose rates are not published is refused, never a zero.
   const employmentType = userProfile?.employmentType ?? null;
   const taxRegion = userProfile?.taxRegion ?? null;
+  // The saved pension method: salary sacrifice lowers the Class 1 pay the Class 4 maximum assumes.
+  const isSalarySacrifice = salarySacrificeProfileFirst(userProfile);
   const page = useMemo(
     () =>
       selectSelfAssessmentPage({
         records: initialRecords,
         accounts: taxAccounts,
-        facts: { employmentType, annualSalary: payeSalary, taxRegion },
+        facts: { employmentType, annualSalary: payeSalary, taxRegion, isSalarySacrifice },
         chosenYear,
         currentTaxYear,
       }),
@@ -284,6 +286,7 @@ const SelfAssessmentPage: FC<{
       employmentType,
       payeSalary,
       taxRegion,
+      isSalarySacrifice,
       chosenYear,
       currentTaxYear,
     ],
