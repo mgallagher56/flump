@@ -230,7 +230,11 @@ export const HeroFigure: FC<HeroFigureProps> = ({
       {info || cornerActions ? (
         <div className={slots.corner} data-hero-corner="">
           {cornerActions}
-          {info}
+          {info ? (
+            <span className={slots.info} data-hero-info="">
+              {info}
+            </span>
+          ) : null}
         </div>
       ) : null}
     </div>
