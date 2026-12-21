@@ -36,7 +36,11 @@ export const VisitCountToggle: FC<VisitCountToggleProps> = ({ className }) => {
   const statusId = useId();
   const status = off ? VISIT_COUNT_OFF : browserSaysNo ? VISIT_COUNT_BROWSER : VISIT_COUNT_ON;
   return (
-    <div className={cx(visitCountToggle(), className)} data-testid="visit-count-toggle">
+    <div
+      className={cx(visitCountToggle(), className)}
+      data-testid="visit-count-toggle"
+      id="visit-count-toggle"
+    >
       <Button
         aria-describedby={statusId}
         aria-pressed={off}

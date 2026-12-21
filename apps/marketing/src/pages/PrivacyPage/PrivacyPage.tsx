@@ -252,8 +252,8 @@ export const PrivacyPage: FC = () => (
         You can stop your visits being counted at any time, for free. On our website, press
         &quot;Don&apos;t count my visits&quot; on the{" "}
         <LegalLink to="/cookies">cookies page</LegalLink>. In the app, switch off &quot;Count my
-        visits anonymously&quot; in Settings. Or turn on your browser&apos;s setting that asks sites
-        not to track you.
+        visits&quot; in Settings. Or turn on your browser&apos;s setting that asks sites not to
+        track you.
       </p>
 
       <h3>What we do not hold</h3>

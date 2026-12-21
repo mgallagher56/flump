@@ -22,6 +22,7 @@ const checked = () => {
 describe("<VisitCountSetting />", () => {
   afterEach(() => {
     Reflect.deleteProperty(navigator, "doNotTrack");
+    Reflect.deleteProperty(navigator, "globalPrivacyControl");
     window.localStorage.clear();
   });
 
@@ -49,10 +50,34 @@ describe("<VisitCountSetting />", () => {
     expect(checked()).toBe(false);
   });
 
-  it("says when the browser's own setting already stops counting", () => {
-    Object.defineProperty(navigator, "doNotTrack", { value: "1", configurable: true });
+  it("names its status line as the switch's description", () => {
     render(<VisitCountSetting />);
-    expect(screen.getByText(VISIT_COUNT_SWITCH_BROWSER)).toBeDefined();
+    const statusId = screen.getByText(VISIT_COUNT_SWITCH_ON).id;
+    expect(statusId).toBe("visit-count-status");
+    expect(control().getAttribute("aria-describedby")?.split(" ")).toContain(statusId);
+  });
+
+  it.each([
+    ["Do Not Track", "doNotTrack", "1"],
+    ["Global Privacy Control", "globalPrivacyControl", true],
+  ])(
+    "under %s shows off and disabled, and says the browser setting stops counting",
+    (_n, key, value) => {
+      Object.defineProperty(navigator, key, { value, configurable: true });
+      render(<VisitCountSetting />);
+      expect(checked()).toBe(false);
+      expect(control().hasAttribute("disabled")).toBe(true);
+      expect(screen.getByText(VISIT_COUNT_SWITCH_BROWSER)).toBeDefined();
+      expect(window.localStorage.getItem(VISIT_COUNTING_STORAGE_KEY)).toBeNull();
+    },
+  );
+
+  it("pairs id and data-testid on the wrapper and the switch", () => {
+    render(<VisitCountSetting />);
+    const wrapper = screen.getByTestId("visit-count-setting");
+    expect(wrapper.getAttribute("data-testid")).toBe("visit-count-setting");
+    expect(control().id).toBe("visit-count-switch");
+    expect(control().getAttribute("data-testid")).toBe("visit-count-switch");
   });
 
   it("links to the cookies page's section on counting visits", () => {

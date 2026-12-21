@@ -207,7 +207,7 @@ describe("CookiesPage", () => {
     expect(button.getAttribute("aria-pressed")).toBe("true");
     const stored = NEEDED_ITEMS.find((i) => i.name === "umami.disabled");
     expect(stored?.purpose).toContain('"Don\'t count my visits"');
-    expect(stored?.purpose).toContain('"Count my visits anonymously" in the Flump app');
+    expect(stored?.purpose).toContain('"Count my visits" in the Flump app');
     expect(
       screen.getByText(/^Version 0\.5, 21 December 2026: adds counting visits to this site/),
     ).toBeDefined();

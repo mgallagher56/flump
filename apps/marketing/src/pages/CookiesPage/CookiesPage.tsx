@@ -67,7 +67,7 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
   {
     name: VISIT_COUNTING_STORAGE_KEY,
     kind: "Local storage, on this site and in the Flump app",
-    purpose: `Remembers that you pressed "${VISIT_COUNT_LABEL}" on this site or switched off "Count my visits anonymously" in the Flump app, so your visits are not counted. The site and the app each keep their own. Set only when you do.`,
+    purpose: `Remembers that you pressed "${VISIT_COUNT_LABEL}" on this site or switched off "Count my visits" in the Flump app, so your visits are not counted. The site and the app each keep their own. Set only when you do.`,
     lifetime: "Until you press the same button again or switch counting back on, which removes it.",
   },
   {
@@ -224,8 +224,8 @@ export const CookiesPage: FC = () => (
       <ul>
         <li>press &quot;{VISIT_COUNT_LABEL}&quot; below, for this site in this browser</li>
         <li>
-          in the Flump app, switch off &quot;Count my visits anonymously&quot; in Settings, under
-          &quot;Data and export&quot;
+          in the Flump app, switch off &quot;Count my visits&quot; in Settings, under &quot;Data and
+          export&quot;
         </li>
         <li>turn on Do Not Track or Global Privacy Control in your browser, which covers both</li>
       </ul>

@@ -30,6 +30,14 @@ const play: Story["play"] = async ({ canvasElement }) => {
   await expect(window.localStorage.getItem(VISIT_COUNTING_STORAGE_KEY)).toBe("1");
   await userEvent.click(control);
   await expect(window.localStorage.getItem(VISIT_COUNTING_STORAGE_KEY)).toBeNull();
+  // The keyboard: Space on the focused switch turns it off and on again.
+  control.focus();
+  await userEvent.keyboard(" ");
+  await expect(control).not.toBeChecked();
+  await expect(window.localStorage.getItem(VISIT_COUNTING_STORAGE_KEY)).toBe("1");
+  await userEvent.keyboard(" ");
+  await expect(control).toBeChecked();
+  await expect(window.localStorage.getItem(VISIT_COUNTING_STORAGE_KEY)).toBeNull();
 };
 
 export const Light: Story = { globals: { theme: "light" }, play };
