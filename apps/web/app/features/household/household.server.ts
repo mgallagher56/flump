@@ -2,6 +2,7 @@ import { callBackend } from "@flump/api-client";
 import {
   AccountOwnership,
   CreateHouseholdInvitationResponse,
+  HouseholdChildBenefitChargeResponse,
   HouseholdDoneResponse,
   HouseholdJointSummaryResponse,
   HouseholdResponse,
@@ -211,6 +212,35 @@ export async function loadHouseholdRetirement(
     withName: state.household.withName,
     retirement,
   };
+}
+
+/**
+ * Whose saved income is higher in the person's household, for the Child Benefit charge in the pay
+ * rise calculator (E34 C6): `you`, `other` or `equal`, never an amount. Null when the household
+ * switch is off (404), the user is not in a household, either read fails (fail closed), or the
+ * backend has no answer (a member has not shared their income). Signed-in callers only.
+ */
+export async function loadHouseholdHigherIncome(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<HouseholdChildBenefitChargeResponse["higherIncome"]> {
+  let state: HouseholdResponse;
+  try {
+    state = await backendFetch("/household", { accessToken, signal, schema: HouseholdResponse });
+  } catch {
+    return null;
+  }
+  if (!state.household) {
+    return null;
+  }
+  return backendFetch("/household/child-benefit-charge", {
+    accessToken,
+    signal,
+    schema: HouseholdChildBenefitChargeResponse,
+  }).then(
+    (result) => result.higherIncome,
+    (): null => null,
+  );
 }
 
 /** The household intents of the settings route action. */

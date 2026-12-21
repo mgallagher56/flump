@@ -4662,7 +4662,12 @@ figures:
       - {
           surface: household-child-benefit,
           path: apps/backend/src/modules/household/household.service.ts,
-          note: "GET /household/child-benefit-charge, one of three words or null (E34 C6, behind the household switch); no page reads it yet",
+          note: "GET /household/child-benefit-charge, one of three words or null (E34 C6, behind the household switch)",
+        }
+      - {
+          surface: public-tools,
+          path: apps/web/app/routes/tools.$slug.tsx,
+          note: "The pay rise calculator, signed in only (loadHouseholdHigherIncome); never read signed out",
         }
     verdict: not-checked
     note: "E34 C6: each member's adjusted net income from their own saved profile only (incomeScenarioFromFacts, then the take-home core), never Budget; only you, other or equal is sent, never an amount. Read only when both members switched it on (householdIncomeComparisonSources, apps/backend/src/modules/household/household-visibility.ts); the switch holds no fact about the person's money (user-data-registry.ts, noUserFacts). coupleHicbcLiableIsViewer (uk-hicbc.ts) turns it and the session-only claimant into whether the charge is the viewer's. Not shown to AI connections."

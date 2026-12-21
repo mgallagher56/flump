@@ -31,6 +31,7 @@ flowchart LR
   s_mcp_read["AI read tools"]
   s_mcp_write["AI write tools (stage an import)"]
   s_context_pack["AI context pack"]
+  s_public_tools["Public calculators"]
   s_export["Data export and erasure"]
   s_reset["Reset financial data"]
   s_household_child_benefit["Backend household Child Benefit income comparison (GET /household/child-benefit-charge)"]
@@ -191,6 +192,7 @@ flowchart LR
   f_tax_region ==> g_household_income_comparison
   f_student_loan_plan ==> g_household_income_comparison
   g_household_income_comparison -.-> s_household_child_benefit
+  g_household_income_comparison -.-> s_public_tools
   g_pay_page{{"Pay page (take-home breakdown and pay rise what-if)"}}
   f_salary ==> g_pay_page
   f_typed_take_home ==> g_pay_page

@@ -1,7 +1,12 @@
 import { ADVICE_PATTERNS } from "@flump/finance-engine";
 import { getToolGuide, TOOL_SLUGS } from "@repo/ui/tools";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { loader } from "./tools.$slug";
+
+// Signed out: the pay rise page reads the session (without redirecting) and nothing else.
+vi.mock("~/utils/auth.server", () => ({
+  getAuthSession: async () => ({ user: null, accessToken: null, headers: undefined }),
+}));
 
 /**
  * Guide copy on the public calculator pages (advice boundary policy R1, R2, R8 and the copy

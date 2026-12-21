@@ -536,7 +536,8 @@ Other code paths that compute it:
 
 Shown on:
 
-- Backend household Child Benefit income comparison (GET /household/child-benefit-charge): `apps/backend/src/modules/household/household.service.ts` (GET /household/child-benefit-charge, one of three words or null (E34 C6, behind the household switch); no page reads it yet)
+- Backend household Child Benefit income comparison (GET /household/child-benefit-charge): `apps/backend/src/modules/household/household.service.ts` (GET /household/child-benefit-charge, one of three words or null (E34 C6, behind the household switch))
+- Public calculators: `apps/web/app/routes/tools.$slug.tsx` (The pay rise calculator, signed in only (loadHouseholdHigherIncome); never read signed out)
 
 ### Pay page (take-home breakdown and pay rise what-if)
 

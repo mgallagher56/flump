@@ -370,7 +370,7 @@ What each page, tool and service writes, reads and shows.
 - Code: `apps/web/app/routes/tools.$slug.tsx`
 - Writes: none
 - Reads: none
-- Shows figures: [Estimated Self Assessment tax](by-fact.md#estimated-tax), [Mortgage interest carried forward to next year](by-fact.md#finance-costs-carried-forward)
+- Shows figures: [Estimated Self Assessment tax](by-fact.md#estimated-tax), [Mortgage interest carried forward to next year](by-fact.md#finance-costs-carried-forward), [Whose saved income is higher in a household, for the Child Benefit charge](by-fact.md#household-income-comparison)
 
 ## Data export and erasure
 

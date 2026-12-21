@@ -679,3 +679,34 @@ describe("MarginalRateExplorer with the household's Child Benefit answer (E34 C6
     expect(note()).toBeNull();
   });
 });
+
+describe("MarginalRateExplorerStandalone passes the household's answer through (E34 C6)", () => {
+  // The same case worked by hand above: £508 with the charge on the person, £580 without it.
+  const WITH_CHILD_BENEFIT = {
+    ...DEFAULTS_2026,
+    grossPay: 70_000,
+    childBenefit: true,
+    children: 1,
+  };
+
+  it("'other' leaves the charge out and shows the line", () => {
+    render(
+      <MarginalRateExplorerStandalone
+        householdHigherIncome="other"
+        initialValues={WITH_CHILD_BENEFIT}
+      />,
+    );
+    expect(outcome()).toContain("£580");
+    openMoreOptions();
+    expect(note()?.textContent).toContain(
+      "Based on both saved incomes, the Child Benefit charge falls on the other member, so it is not included.",
+    );
+  });
+
+  it("left out, the charge is included and no line shows", () => {
+    render(<MarginalRateExplorerStandalone initialValues={WITH_CHILD_BENEFIT} />);
+    expect(outcome()).toContain("£508");
+    openMoreOptions();
+    expect(note()).toBeNull();
+  });
+});
