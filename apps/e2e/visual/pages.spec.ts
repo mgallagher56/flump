@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page, TestInfo } from "@playwright/test";
 import { AUTH_STATE } from "../support/auth";
+import { defineColourHelpers } from "../support/colours";
 import { MARKETING_URL, WEB_URL } from "../support/env";
 import { horizontalOverflow, settle, syncBrowserClock } from "../support/page";
 import { RENTER_ROUTES, SHOT_ROUTE_NAMES, VISUAL_ROUTES } from "./routes";
@@ -180,14 +181,18 @@ for (const header of HEADER_CASES) {
         const scope = inMenu ? '[data-testid="mobile-nav-drawer"]' : "header";
         const current = page.locator(`${scope} [aria-current="page"]`).filter({ visible: true });
         await expect(current.first()).toBeVisible();
+        await defineColourHelpers(page);
         // Visible as well as announced: at least one current item draws its mark or fill.
         const marked = await current.evaluateAll((els) =>
           els.some((el) => {
+            const isTransparent = window.flumpIsTransparentColour;
+            if (!isTransparent) {
+              throw new Error("defineColourHelpers was not called on this page");
+            }
             const after = getComputedStyle(el, "::after");
             const own = getComputedStyle(el);
             const hasMark = after.content !== "none" && after.display !== "none";
-            const hasFill =
-              own.backgroundColor !== "rgba(0, 0, 0, 0)" && own.backgroundColor !== "transparent";
+            const hasFill = !isTransparent(own.backgroundColor);
             return hasMark || hasFill;
           }),
         );
