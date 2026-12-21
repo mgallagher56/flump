@@ -12,6 +12,7 @@ import {
   budgetGoingOut,
   budgetRowMonthly,
   DEBT_CATEGORY,
+  SAVINGS_CATEGORY,
 } from "./picture/selectors/budget-totals.js";
 import type { BudgetTotals } from "./picture/selectors/budget-totals.js";
 import {
@@ -107,6 +108,15 @@ export function budgetPageCategories(
   return Array.from(new Set([...STANDARD_BUDGET_CATEGORIES, ...customCategories, ...fromEntries]));
 }
 
+/**
+ * True for the savings category: money put by, not spent. "Where your money goes" shows it as its
+ * own line after the spending categories, with no share of going out (owner answer 3B). The same
+ * category `selectBudgetTotals` counts as savings.
+ */
+export function isSavingsCategory(category: string): boolean {
+  return category === SAVINGS_CATEGORY;
+}
+
 /** One category in "Where your money goes". */
 export interface BudgetCategoryRank {
   category: string;
@@ -161,9 +171,10 @@ function categoryTotals(
 }
 
 /**
- * Going out each month, as the "Going out" card shows it (`budgetGoingOut`), or null while the
- * budget is unknown (no rows, or a linked line not set: never a guess). Every share of going out
- * is a share of this figure, so the percentages and the card always agree.
+ * Going out each month, as the "Going out" card shows it (`budgetGoingOut`: spending only, savings
+ * left out), or null while the budget is unknown (no rows, or a linked line not set: never a
+ * guess). Every share of going out is a share of this figure, so the percentages and the card
+ * always agree; savings carry no share.
  */
 export function budgetGoingOutTotal(budget: Figure<BudgetTotals>): number | null {
   return isFigureKnown(budget) ? budgetGoingOut(budget.value) : null;
@@ -353,8 +364,13 @@ export interface BudgetOverviewFacts {
   /** The headline figure: left over, or how short, as a positive amount; null without income. */
   heroFigure: number | null;
   isShort: boolean;
-  /** Bills, spending and savings each month, or null when the budget is unknown. */
+  /** Bills and spending each month (savings left out), or null when the budget is unknown. */
   goingOut: number | null;
+  /**
+   * Saved each month: the budget's savings rows, its own figure beside going out (owner answer
+   * 3B). They still count against left over. Null when the budget is unknown.
+   */
+  saved: number | null;
   safeToSpendMonthly: number | null;
   /** True when safe to spend is unknown for want of a salary fact, not a budget one. */
   salaryMissing: boolean;
@@ -423,6 +439,7 @@ export function selectBudgetOverview(picture: {
     heroFigure: hasIncome ? Math.abs(surplus) : null,
     isShort,
     goingOut,
+    saved: budget ? budget.savings : null,
     safeToSpendMonthly: safeToSpend ? safeToSpend.monthly : null,
     salaryMissing,
     leavesOut,

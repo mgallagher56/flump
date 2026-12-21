@@ -4,8 +4,8 @@ import { BREATHING_ROOM_LABEL, breathingRoomPhrase } from "~/utils/breathingRoom
 import { breathingRoomLine } from "./BreathingRoomLine.styles";
 
 /** Budget's "How long your money lasts" section, which owns breathing room (owner answer 2C). */
-export const BREATHING_ROOM_HREF = "/app/budget#breathing-room";
-export const BREATHING_ROOM_LINK_TEXT = "See how long your money lasts";
+const BREATHING_ROOM_HREF = "/app/budget#breathing-room";
+const BREATHING_ROOM_LINK_TEXT = "See how long your money lasts";
 
 export interface BreathingRoomLineProps {
   /**

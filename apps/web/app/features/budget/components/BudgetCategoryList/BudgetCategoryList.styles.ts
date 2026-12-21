@@ -1,7 +1,20 @@
 import { cva, sva } from "@repo/ui/styled-system/css";
 
 export const categoryList = sva({
-  slots: ["header", "title", "list", "item", "row", "identity", "icon", "text", "name", "meta"],
+  slots: [
+    "header",
+    "title",
+    "list",
+    "item",
+    "row",
+    "identity",
+    "icon",
+    "text",
+    "name",
+    "meta",
+    "savings",
+    "groupLabel",
+  ],
   base: {
     header: {
       display: "flex",
@@ -13,6 +26,15 @@ export const categoryList = sva({
     },
     title: { margin: "0", textStyle: "heading.sm", color: "text.primary" },
     list: { listStyle: "none", margin: "0", p: "0" },
+    // Savings sit apart from the spending they are not part of (owner answer 3B).
+    savings: {
+      mt: "3",
+      pt: "3",
+      borderTopWidth: "1px",
+      borderTopStyle: "solid",
+      borderTopColor: "border",
+    },
+    groupLabel: { margin: "0", mb: "1", textStyle: "label.sm", color: "text.secondary" },
     item: {
       "&:not(:last-child)": {
         borderBottomWidth: "1px",

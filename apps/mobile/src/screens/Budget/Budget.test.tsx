@@ -183,20 +183,24 @@ describe("Budget", () => {
       await budget(fakeApi(routes(renterHousehold())));
       // By hand (personas.ts RENTER, as budget-page.parity.test.ts): money in 2,085; going out
       // essentials 950 + 115 + 80 + 40 + 250 + 120 + 60 = 1,615, other 90 + 25 + 80 = 195,
-      // savings 150, so 1,615 + 195 + 150 = 1,960; left over 2,085 - 1,960 = 125.
+      // so going out (spending only, owner answer 3B) is 1,615 + 195 = 1,810; saved 150; left over
+      // 2,085 - 1,810 - 150 = 125.
       expect(await screen.findByLabelText(HERO)).toBeOnTheScreen();
       expect(screen.getByLabelText("Money in each month, £2,085, After tax")).toBeOnTheScreen();
       expect(
-        screen.getByLabelText("Going out each month, £1,960, Bills, spending and savings"),
+        screen.getByLabelText("Going out each month, £1,810, Bills and spending"),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText("Saved each month, £150, Savings in your budget"),
       ).toBeOnTheScreen();
       // The equation line is gone (owner, 3 Dec 2026): its sum is the hero's working.
       expect(screen.queryByTestId("budget-equation")).toBeNull();
-      // Its working, from the same figures: 2,085 money in - 1,960 going out = 125.
+      // Its working, from the same figures: 2,085 money in - 1,810 going out - 150 saved = 125.
       await user().press(
         screen.getByRole("button", { name: "How left over each month is worked out" }),
       );
       expect(screen.getByTestId("budget-hero-working-body")).toHaveTextContent(
-        /^How this is worked outMoney in£2,085−Going out£1,960=Left over each month£125(?![\d.,])/,
+        /^How this is worked outMoney in£2,085−Going out£1,810−Saved£150=Left over each month£125(?![\d.,])/,
       );
       // Where the money goes, ranked: housing 950; expenses 250 + 120 + 90 + 25 + 80 = 565;
       // bills 115 + 80 + 40 + 60 = 295; savings 150. Income is not a spending category.
@@ -220,11 +224,12 @@ describe("Budget", () => {
           .map((b) => stringProp(b, "accessibilityLabel"))
           .filter((l: string | undefined) => l?.endsWith("worked out")),
       ).toEqual([
-        // W5's seven Budget workings, in the page's order.
+        // W5's Budget workings, in the page's order, with Saved's (owner answer 3B).
         "How left over each month is worked out",
         "How safe to spend is worked out",
         "How money in each month is worked out",
         "How going out each month is worked out",
+        "How saved each month is worked out",
         "How breathing room is worked out",
         "How money to draw on is worked out",
         "How essential spending each month is worked out",
@@ -512,10 +517,10 @@ describe("Budget", () => {
       await budget(fakeApi(routes(h)));
       // 2,085 - (1,960 + 200) = -75: short by £75, shown as £75 under "Short each month".
       expect(await screen.findByLabelText(/^Short each month, £75, /)).toBeOnTheScreen();
-      // Its working says the same: 2,160 going out - 2,085 money in = 75 short.
+      // Its working says the same: 2,010 going out + 150 saved - 2,085 money in = 75 short.
       await user().press(screen.getByRole("button", { name: /^How short each month/ }));
       expect(screen.getByTestId("budget-hero-working-body")).toHaveTextContent(
-        /^How this is worked outGoing out£2,160−Money in£2,085=Short each month£75(?![\d.,])/,
+        /^How this is worked outGoing out£2,010\+Saved£150−Money in£2,085=Short each month£75(?![\d.,])/,
       );
       expect(screen.queryByLabelText(/^Left over each month/)).toBeNull();
     });

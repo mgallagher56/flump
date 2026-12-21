@@ -77,8 +77,12 @@ describe("<BudgetOverview />", () => {
     expect(screen.queryByText(/each month$/)).toBeNull();
     expect(screen.queryByText("After tax")).toBeNull();
     expect(screen.queryByText("Bills, spending and savings")).toBeNull();
-    // 1,000 essentials + 500 flexible + 200 savings
-    expect(screen.getByText("£1,700")).toBeDefined();
+    // Going out is spending only (owner, 21 Dec 2026): 1,000 essentials + 500 flexible.
+    expect(screen.getByText("£1,500")).toBeDefined();
+    // The 200 of savings is its own figure, not part of going out.
+    expect(screen.getByText("Saved")).toBeDefined();
+    expect(screen.getByText("£200")).toBeDefined();
+    expect(screen.queryByText("£1,700")).toBeNull();
     expect(screen.queryByText("Months of cover")).toBeNull();
     // Spending categories live in the list below, not in the first view.
     expect(screen.queryByText("Bills and essentials")).toBeNull();
@@ -94,7 +98,7 @@ describe("<BudgetOverview />", () => {
     ).toBeDefined();
   });
 
-  it("shows 3 figures and no safe to spend, even when it is known (owner, 20 Dec 2026)", () => {
+  it("shows at most 4 figures and no safe to spend, even when it is known (owner, 20 Dec 2026)", () => {
     const picture = buildWorkspacePicture({
       userProfile: profile,
       accounts: [{ id: "s", name: "Saver", type: "Saving", balance: 6000, currency: "GBP" }],
@@ -109,11 +113,12 @@ describe("<BudgetOverview />", () => {
     expect(container.textContent).not.toMatch(/after essential spending/);
     expect(container.querySelector('[data-working-id="budget-safe-to-spend-working"]')).toBeNull();
     expect(container.querySelectorAll('[data-figure="budget.surplus"]')).toHaveLength(1);
-    // The other two are money in and going out.
+    // The others are money in, going out (spending only) and saved.
     expect(screen.getByText("£3,000")).toBeDefined();
-    expect(screen.getByText("£1,700")).toBeDefined();
-    // Two KPI cards, never more.
-    expect(screen.getAllByText(/^(Money in|Going out)$/)).toHaveLength(2);
+    expect(screen.getByText("£1,500")).toBeDefined();
+    expect(screen.getByText("£200")).toBeDefined();
+    // Three KPI cards, never more.
+    expect(screen.getAllByText(/^(Money in|Going out|Saved)$/)).toHaveLength(3);
     // The hero keeps one info button: its own working.
     const hero = container.querySelector('[data-tone="hero"]');
     expect(hero?.querySelectorAll("[data-figure-working-trigger]")).toHaveLength(1);
@@ -212,5 +217,22 @@ describe("<BudgetOverview /> with a refused Plan 1 in 2027/28", () => {
     expect(container.querySelector('[data-working-id="budget-left-over-working"]')).not.toBeNull();
     expect(container.querySelector('[data-working-id="budget-money-in-working"]')).not.toBeNull();
     expect(container.querySelector('[data-working-id="budget-going-out-working"]')).not.toBeNull();
+    expect(container.querySelector('[data-working-id="budget-saved-working"]')).not.toBeNull();
+  });
+
+  it("explains saved with its own working, row by row (owner, 21 Dec 2026)", () => {
+    customRender(<BudgetOverview entries={entries} />);
+    expect(
+      screen.getByRole("button", { name: "How saved each month is worked out" }),
+    ).toBeDefined();
+  });
+
+  it("shows no £0 Saved card when the budget has no savings rows", () => {
+    const noSavings = entries.filter((e) => e.category !== "savings");
+    const { container } = customRender(<BudgetOverview entries={noSavings} />);
+    expect(screen.queryByText("Saved")).toBeNull();
+    expect(container.querySelector('[data-working-id="budget-saved-working"]')).toBeNull();
+    // 3,000 - 1,000 - 500
+    expect(container.querySelector('[data-figure="budget.surplus"]')?.textContent).toBe("£1,500");
   });
 });

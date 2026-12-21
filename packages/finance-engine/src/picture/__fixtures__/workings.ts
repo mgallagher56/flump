@@ -27,6 +27,7 @@ export const UNREAD_BUDGET_WORKINGS: BudgetWorkings = {
   shortfall: null,
   income: null,
   goingOut: UNREAD_WORKING,
+  saved: null,
   outgoings: UNREAD_WORKING,
 };
 

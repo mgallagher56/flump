@@ -21,6 +21,8 @@ export const Default: Story = {
     await expect(canvas.getAllByText("Left over")[0]).toBeDefined();
     await expect(canvas.getAllByText("Money in")[0]).toBeDefined();
     await expect(canvas.getAllByText("Going out")[0]).toBeDefined();
+    // Savings are their own figure, not part of going out (owner, 21 Dec 2026).
+    await expect(canvas.getAllByText("Saved")[0]).toBeDefined();
     // No safe to spend line under the hero (owner, 20 Dec 2026).
     await expect(canvas.queryAllByText(/safe to spend/i)).toHaveLength(0);
   },

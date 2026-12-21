@@ -104,11 +104,83 @@ describe("selectBudgetTotals", () => {
       hasEssentials: true,
       workings: expect.objectContaining({
         surplus: expect.objectContaining({ total: 1260 }),
-        goingOut: expect.objectContaining({ total: 1240 }),
+        // Going out is spending only (owner answer 3B): 900 + 100 + 10 + 30 = 1,040.
+        goingOut: expect.objectContaining({ total: 1040 }),
         outgoings: expect.objectContaining({ total: 1040 }),
+        // Saved is its own figure: the ISA's 200.
+        saved: expect.objectContaining({ total: 200 }),
       }),
     });
     expect(fig.provenance).toBe("derived");
+  });
+
+  it("shows saved as its own line: left over is money in less going out less saved (3B)", () => {
+    // Money in 3,000; rent 1,200 (essential); food 400; ISA 250 and pension top-up 50 (savings).
+    // Going out: 1,200 + 400 = 1,600 (spending only). Saved: 250 + 50 = 300.
+    // Left over: 3,000 - 1,600 - 300 = 1,100, as before the change.
+    const fig = selectBudgetTotals([
+      row({ id: "pay", category: "income", name: "Pay", amount: 3000, isIncome: true }),
+      row({ id: "rent", category: "housing", name: "Rent", amount: 1200, isEssential: true }),
+      row({ id: "food", category: "expenses", name: "Food", amount: 400 }),
+      row({ id: "isa", category: "savings", name: "ISA", amount: 250 }),
+      row({ id: "top", category: "savings", name: "Top-up", amount: 50 }),
+    ]);
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
+    const { workings } = fig.value;
+    expect(fig.value.surplus).toBe(1100);
+    expect(workings.goingOut.total).toBe(1600);
+    expect(
+      workings.goingOut.kind === "sum" && workings.goingOut.parts.map((p) => p.labelKey),
+    ).toEqual(["essentials", "discretionary"]);
+    expect(workings.saved?.total).toBe(300);
+    expect(workings.saved?.kind === "sum" && workings.saved.parts.map((p) => p.label)).toEqual([
+      "ISA",
+      "Top-up",
+    ]);
+    // The left over working: £3,000 money in - £1,600 going out - £300 saved = £1,100.
+    expect(workings.surplus?.kind === "sum" && workings.surplus.parts).toEqual([
+      { labelKey: "moneyIn", label: "money in", sign: "+", amount: 3000 },
+      { labelKey: "goingOut", label: "going out", sign: "-", amount: 1600 },
+      { labelKey: "saved", label: "saved", sign: "-", amount: 300 },
+    ]);
+  });
+
+  it("shows a short budget's working with saved added to going out (3B)", () => {
+    // Money in 1,000; rent 1,100; savings 100. Going out 1,100, saved 100.
+    // Short: 1,100 + 100 - 1,000 = 200.
+    const fig = selectBudgetTotals([
+      row({ id: "pay", category: "income", name: "Pay", amount: 1000, isIncome: true }),
+      row({ id: "rent", category: "housing", name: "Rent", amount: 1100, isEssential: true }),
+      row({ id: "isa", category: "savings", name: "ISA", amount: 100 }),
+    ]);
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
+    const { shortfall } = fig.value.workings;
+    expect(shortfall?.total).toBe(200);
+    expect(shortfall?.kind === "sum" && shortfall.parts).toEqual([
+      { labelKey: "goingOut", label: "going out", sign: "+", amount: 1100 },
+      { labelKey: "saved", label: "saved", sign: "+", amount: 100 },
+      { labelKey: "moneyIn", label: "money in", sign: "-", amount: 1000 },
+    ]);
+  });
+
+  it("has no saved working without a savings row", () => {
+    const fig = selectBudgetTotals([
+      row({ id: "pay", category: "income", amount: 1000, isIncome: true }),
+      row({ id: "rent", category: "housing", amount: 500, isEssential: true }),
+    ]);
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
+    expect(fig.value.workings.saved).toBeNull();
+    // The left over working has no saved part: 1,000 - 500 = 500.
+    expect(
+      fig.value.workings.surplus?.kind === "sum" &&
+        fig.value.workings.surplus.parts.map((p) => p.labelKey),
+    ).toEqual(["moneyIn", "goingOut"]);
   });
 
   it("gives a negative surplus when spending is more than income", () => {

@@ -15,6 +15,8 @@ export interface BudgetWorkings {
   income: FigureWorking | null;
   goingOut: FigureWorking;
   outgoings: FigureWorking;
+  /** Saved each month: the savings rows. Null with no savings row above £0. */
+  saved: FigureWorking | null;
 }
 
 const OMITTED_BUDGET_WORKINGS: BudgetWorkings = {
@@ -23,6 +25,7 @@ const OMITTED_BUDGET_WORKINGS: BudgetWorkings = {
   income: OMITTED_FIGURE_WORKING,
   goingOut: OMITTED_FIGURE_WORKING,
   outgoings: OMITTED_FIGURE_WORKING,
+  saved: OMITTED_FIGURE_WORKING,
 };
 
 /** Monthly budget totals from saved budget rows. All amounts are pounds a month. */
@@ -64,13 +67,13 @@ function round2(n: number): number {
 }
 
 /**
- * Going out each month: bills and debt payments (essentials), other spending and savings. The one
- * sum of "Going out": the overview card, its working and every share of going out read it.
+ * Going out each month: spending only, bills and debt payments (essentials) and other spending.
+ * Savings are their own figure, "Saved", and still count against left over (owner answer 3B,
+ * 21 Dec 2026). The one sum of "Going out": the overview card, its working and every share of
+ * going out read it.
  */
-export function budgetGoingOut(
-  totals: Pick<BudgetTotals, "essentials" | "discretionary" | "savings">,
-): number {
-  return round2(totals.essentials + totals.discretionary + totals.savings);
+export function budgetGoingOut(totals: Pick<BudgetTotals, "essentials" | "discretionary">): number {
+  return round2(totals.essentials + totals.discretionary);
 }
 
 /**
@@ -103,7 +106,7 @@ const NOT_SET_LINK_MISSING: Record<NonNullable<BudgetEntryItem["linked"]>, Missi
 };
 
 const BUDGET_SURPLUS_NOTE =
-  "Money in is your income after tax. Going out is the bills, spending and savings in your budget.";
+  "Money in is your income after tax. Going out is the bills and spending in your budget. Saved is the savings in your budget.";
 
 const withNote = (notes: ReadonlyArray<string>, note: string | null): Array<string> =>
   note ? [...notes, note] : [...notes];
@@ -235,7 +238,6 @@ function budgetWorkings({
   const goingOutTotal = budgetGoingOut({
     essentials: roundedEssentials,
     discretionary: roundedDiscretionary,
-    savings: roundedSavings,
   });
   const incomeParts: Array<FigureWorkingPart> = [];
   let incomeHasJoint = false;
@@ -277,29 +279,45 @@ function budgetWorkings({
       amount: roundedDiscretionary,
     });
   }
-  if (roundedSavings > 0) {
-    goingOutParts.push({
-      labelKey: "savings",
-      label: "planned savings",
-      sign: "+",
-      amount: roundedSavings,
+  // Saved: each savings row by name, as money in lists each income row.
+  const savedParts: Array<FigureWorkingPart> = [];
+  for (const row of budget) {
+    const monthly = budgetRowMonthly(row);
+    if (row.isIncome || row.category !== SAVINGS_CATEGORY || monthly === 0) {
+      continue;
+    }
+    savedParts.push({
+      labelKey: row.id,
+      label: row.name,
+      sign: monthly > 0 ? "+" : "-",
+      amount: Math.abs(monthly),
     });
   }
 
-  const outgoingsParts: Array<FigureWorkingPart> = goingOutParts.filter(
-    (p) => p.labelKey !== "savings",
-  );
-
   const isShort = hasIncome && surplus < 0;
+  // Saved is its own line beside going out (owner answer 3B): left over is money in less going
+  // out less saved, so it is the figure it always was.
+  const savedOut: Array<FigureWorkingPart> =
+    roundedSavings === 0
+      ? []
+      : [
+          {
+            labelKey: "saved",
+            label: "saved",
+            sign: roundedSavings > 0 ? "-" : "+",
+            amount: Math.abs(roundedSavings),
+          },
+        ];
   // Each part is rounded to the penny on its own, but left over and spending are rounded once
   // from the rows, so the parts can miss by a penny or two: that gap is its own stated part.
-  // Left over and short: money in (1 rounding), going out (essentials, other spending and savings,
-  // each rounded: 3) and the total (1) are 5 roundings, so at most 2p (see withPenceRounding).
+  // Left over and short: money in (1 rounding), going out (essentials and other spending, each
+  // rounded: 2), saved (1) and the total (1) are 5 roundings, so at most 2p (withPenceRounding).
   const SURPLUS_ROUNDINGS = 5;
   const surplusSum = withPenceRounding(
     [
       { labelKey: "moneyIn", label: "money in", sign: "+", amount: roundedIncome },
       { labelKey: "goingOut", label: "going out", sign: "-", amount: goingOutTotal },
+      ...savedOut,
     ],
     surplus,
     SURPLUS_ROUNDINGS,
@@ -319,6 +337,7 @@ function budgetWorkings({
   const shortfallSum = withPenceRounding(
     [
       { labelKey: "goingOut", label: "going out", sign: "+", amount: goingOutTotal },
+      ...savedOut.map((p): FigureWorkingPart => ({ ...p, sign: p.sign === "-" ? "+" : "-" })),
       { labelKey: "moneyIn", label: "money in", sign: "-", amount: roundedIncome },
     ],
     Math.abs(surplus),
@@ -334,7 +353,8 @@ function budgetWorkings({
         notes: withNote([BUDGET_SURPLUS_NOTE, ...assumptionNotes], shortfallSum.note),
       }
     : null;
-  const outgoingsSum = withPenceRounding(outgoingsParts, outgoings);
+  const outgoingsSum = withPenceRounding(goingOutParts, outgoings);
+  const savedSum = withPenceRounding(savedParts, roundedSavings);
   const incomeSum = withPenceRounding(incomeParts, roundedIncome);
 
   const incomeNotes: Array<string> = [];
@@ -368,6 +388,7 @@ function budgetWorkings({
       parts: goingOutParts,
       total: goingOutTotal,
       resultLabel: "going out each month",
+      notes: ["The savings in your budget are shown on their own, as Saved."],
     },
     outgoings: {
       kind: "sum",
@@ -377,5 +398,19 @@ function budgetWorkings({
       resultLabel: "spending each month",
       notes: withNote(["Planned savings in your budget are not counted here."], outgoingsSum.note),
     },
+    saved:
+      savedParts.length > 0
+        ? {
+            kind: "sum",
+            figureLabel: "saved each month",
+            parts: savedSum.parts,
+            total: roundedSavings,
+            resultLabel: "saved each month",
+            notes: withNote(
+              ["The savings in your budget. They count against what is left over."],
+              savedSum.note,
+            ),
+          }
+        : null,
   };
 }

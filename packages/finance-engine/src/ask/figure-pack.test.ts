@@ -69,6 +69,7 @@ function budgetTotals(surplus: number): BudgetTotals {
       shortfall: NO_WORKING,
       income: NO_WORKING,
       goingOut: NO_WORKING,
+      saved: NO_WORKING,
       outgoings: NO_WORKING,
     },
   };

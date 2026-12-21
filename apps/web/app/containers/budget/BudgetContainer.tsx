@@ -9,6 +9,7 @@ import {
   BUDGET_HOUSING_CATEGORY,
   budgetCategoryEntries,
   budgetGoingOutTotal,
+  isSavingsCategory,
   budgetPageCategories,
   getUkTaxYearContext,
   HOUSING_ROW_NAME,
@@ -598,7 +599,8 @@ const BudgetContainer: FC = () => {
                 valueDisplay: (
                   <span className={goingOutShareWithAmount()}>
                     <GoingOutShareLabel
-                      goingOut={goingOut}
+                      // Savings are not going out, so they carry no share of it (3B).
+                      goingOut={isSavingsCategory(category) ? null : goingOut}
                       id={`budget-entry-share-${e.id}`}
                       monthly={figure.monthly}
                     />

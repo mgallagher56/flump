@@ -230,6 +230,48 @@ describe("<BudgetCategoryList />", () => {
     expect(screen.queryByTestId("budget-share-housing")).toBeNull();
   });
 
+  it("puts savings in their own Saved line after the spending, with no share (owner, 21 Dec 2026)", () => {
+    const withSavings = [
+      ...entries,
+      entry({ id: "isa", category: "savings", name: "ISA", amount: 200, isEssential: false }),
+    ];
+    const { container } = customRender(<BudgetCategoryList {...props} entries={withSavings} />);
+    const group = screen.getByTestId("budget-savings-group");
+    expect(within(group).getByText("Saved")).toBeDefined();
+    expect(within(group).getByRole("list", { name: "Saved" })).toBeDefined();
+    const savings = within(group).getByTestId("budget-category-savings");
+    expect(within(savings).getByText("£200")).toBeDefined();
+    // Savings are not going out, so the row has no share of it.
+    expect(screen.queryByTestId("budget-share-savings")).toBeNull();
+    // The savings line comes after every spending row, though 200 is more than bills' 40.
+    const rows = [...container.querySelectorAll("[data-list-row]")];
+    expect(
+      rows.map((row) => row.querySelector("[data-testid]")?.getAttribute("data-testid")),
+    ).toEqual([
+      "budget-category-housing",
+      "budget-category-expenses",
+      "budget-category-bills",
+      "budget-category-savings",
+    ]);
+  });
+
+  it("works spending shares against spending only, never the savings (owner, 21 Dec 2026)", () => {
+    const withSavings = [
+      ...entries,
+      entry({ id: "isa", category: "savings", name: "ISA", amount: 560, isEssential: false }),
+    ];
+    // Going out stays 1,440 with savings of 560 in the budget. Housing 1,000 / 1,440 = 69.4%, so
+    // 69%. Had savings counted, 1,000 / 2,000 = 50%.
+    customRender(<BudgetCategoryList {...props} entries={withSavings} />);
+    expect(screen.getByTestId("budget-share-housing").textContent).toBe("69% of going out, ");
+    expect(screen.getByTestId("budget-share-expenses").textContent).toBe("28% of going out, ");
+  });
+
+  it("shows no Saved line when no savings row has an amount", () => {
+    customRender(<BudgetCategoryList {...props} />);
+    expect(screen.queryByTestId("budget-savings-group")).toBeNull();
+  });
+
   it("makes a row a link with hrefFor, named in full, with no entries panel", () => {
     customRender(
       <BudgetCategoryList

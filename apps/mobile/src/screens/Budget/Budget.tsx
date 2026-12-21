@@ -647,6 +647,18 @@ function Overview({
                   caption: OVERVIEW.goingOutCaption,
                   working: o.goingOut === null ? null : workings?.goingOut,
                 },
+                // Web's "Saved" card, shown only when the budget has savings (no £0 card).
+                ...(o.saved !== null && o.saved > 0
+                  ? [
+                      {
+                        key: "saved",
+                        label: OVERVIEW.saved,
+                        value: o.saved,
+                        caption: OVERVIEW.savedCaption,
+                        working: workings?.saved,
+                      },
+                    ]
+                  : []),
               ]
         }
         emptyPrompt={OVERVIEW.supportingPrompt}

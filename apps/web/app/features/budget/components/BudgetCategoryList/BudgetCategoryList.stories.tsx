@@ -87,6 +87,15 @@ export const FewCategories: Story = {
   },
 };
 
+/** Savings in their own "Saved" line after the spending, with no share of going out. */
+export const SavingsOnTheirOwn: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByRole("list", { name: "Saved" })[0]).toBeDefined();
+    await expect(canvasElement.querySelector("#budget-share-savings")).toBeNull();
+  },
+};
+
 /** "Edit budget" on the section's heading row, the page's one edit action (owner item 30). */
 export const WithEditBudget: Story = {
   args: { onEditBudget: fn() },

@@ -3903,7 +3903,11 @@ figures:
     links: [L33, L34, L39]
     verdict: broken
     findings: [BU-1, BU-3, BU-6, AI-4]
-    note: Income here is the budget income row, not take-home from the saved salary.
+    note: >-
+      Income here is the budget income row, not take-home from the saved salary. Going out
+      (budgetGoingOut) is spending only, essentials and other spending, and Saved is the savings
+      rows on their own, each with its own working; left over is money in less going out less
+      saved, the same figure as before (owner answer 3B, 21 Dec 2026).
 
   - id: safe-to-spend
     name: Safe to spend

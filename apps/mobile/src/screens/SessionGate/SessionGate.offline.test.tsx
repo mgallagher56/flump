@@ -580,7 +580,8 @@ async function budgetPage(status: "restoredOffline" | "signedIn") {
       </SessionProvider>
     </ThemeProvider>,
   );
-  // The renter by hand (plan 9.8b): 2,085 in; 1,615 + 195 + 150 = 1,960 out; 125 left over.
+  // The renter by hand (plan 9.8b): 2,085 in; 1,615 + 195 = 1,810 going out (spending only, owner
+  // answer 3B); 150 saved; 125 left over.
   expect(await screen.findByLabelText(/^Left over each month, £125, /)).toBeOnTheScreen();
   return api;
 }
@@ -590,7 +591,10 @@ describe("the Budget from saved figures (E12 S10)", () => {
     const api = await budgetPage("restoredOffline");
     expect(screen.getByTestId("saved-figures-notice")).toBeOnTheScreen();
     expect(screen.getByText(/£2,085/)).toBeOnTheScreen();
-    expect(screen.getByText(/£1,960/)).toBeOnTheScreen();
+    expect(screen.getByText(/£1,810/)).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText("Saved each month, £150, Savings in your budget"),
+    ).toBeOnTheScreen();
     expect(screen.queryByTestId("budget-categories-edit")).toBeNull();
     expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "How long your money lasts" }));
