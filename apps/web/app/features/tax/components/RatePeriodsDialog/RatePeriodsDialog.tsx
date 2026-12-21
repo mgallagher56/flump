@@ -38,6 +38,8 @@ export interface RatePeriodsDialogProps {
   pending?: boolean;
   /** Why the last save failed, from the page. */
   saveError?: string | null;
+  /** The page's tax year ("2026/27"), to name the days to cover when the mortgage has no rate. */
+  taxYear: string;
 }
 
 const rateFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
@@ -102,6 +104,7 @@ export const RatePeriodsDialog: FC<RatePeriodsDialogProps> = ({
   onSave,
   pending = false,
   saveError = null,
+  taxYear,
 }) => {
   const [drafts, setDrafts] = useState<Array<RatePeriodDraft>>(() => draftsFrom(saved));
   const [nextKey, setNextKey] = useState(() => Math.max(saved.length, 1));
@@ -143,9 +146,12 @@ export const RatePeriodsDialog: FC<RatePeriodsDialogProps> = ({
     onSave(result.periods);
   };
 
+  // The estimate counts whole calendar months, April to March, so a mortgage with no rate of its
+  // own needs every day from 1 April to 31 March covered.
+  const firstYear = Number(taxYear.slice(0, 4));
   const otherDays =
     accountRatePct === null
-      ? "Cover every day of the year, as this mortgage has no rate saved for other days."
+      ? `This mortgage has no rate saved, so cover every day from 1 April ${firstYear} to 31 March ${firstYear + 1}.`
       : `On any other day, the estimate uses this mortgage's ${rateFormat.format(accountRatePct)}% rate.`;
   const alert = formError ?? saveError;
 

@@ -16,6 +16,7 @@ const renderDialog = (over: Partial<RatePeriodsDialogProps> = {}) => {
     accountName: "Flat 2 mortgage",
     accountRatePct: 5.1,
     saved,
+    taxYear: "2026/27",
     ...over,
   };
   return { props, ...render(<RatePeriodsDialog {...props} />) };
@@ -76,7 +77,11 @@ describe("RatePeriodsDialog", () => {
 
   it("asks for every day to be covered when the mortgage has no rate of its own", () => {
     renderDialog({ accountRatePct: null, saved: [] });
-    expect(screen.getByText(/Cover every day of the year/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /This mortgage has no rate saved, so cover every day from 1 April 2026 to 31 March 2027./,
+      ),
+    ).toBeTruthy();
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
   });
 

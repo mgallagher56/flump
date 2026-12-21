@@ -42,7 +42,7 @@ describe("calculatedMortgageInterest", () => {
         ratePct: 4.5,
         balances: everyMonth(-150_000),
       }),
-    ).toEqual({ amount: 6750, monthsCounted: 12, usesRatePeriods: false });
+    ).toEqual({ amount: 6750, monthsCounted: 12, usesRatePeriods: false, usesAccountRate: true });
   });
 
   it("a repayment loan counts only the interest on each month's falling balance", () => {
@@ -54,6 +54,7 @@ describe("calculatedMortgageInterest", () => {
       amount: 9862.5,
       monthsCounted: 12,
       usesRatePeriods: false,
+      usesAccountRate: true,
     });
   });
 
@@ -68,6 +69,7 @@ describe("calculatedMortgageInterest", () => {
       amount: 3600,
       monthsCounted: 6,
       usesRatePeriods: false,
+      usesAccountRate: true,
     });
   });
 
@@ -79,6 +81,7 @@ describe("calculatedMortgageInterest", () => {
       amount: 3600,
       monthsCounted: 6,
       usesRatePeriods: false,
+      usesAccountRate: true,
     });
   });
 
@@ -109,7 +112,12 @@ describe("calculatedMortgageInterest", () => {
           balances: everyMonth(-150_000),
           ratePeriods: [{ startDate: "2021-10-01", endDate: "2026-09-30", ratePct: 2 }],
         }),
-      ).toEqual({ amount: 5250, monthsCounted: 12, usesRatePeriods: true });
+      ).toEqual({
+        amount: 5250,
+        monthsCounted: 12,
+        usesRatePeriods: true,
+        usesAccountRate: true,
+      });
     });
 
     it("a change part-way through a month is prorated by days", () => {
@@ -124,11 +132,16 @@ describe("calculatedMortgageInterest", () => {
           balances: everyMonth(-120_000),
           ratePeriods: [{ startDate: "2026-06-01", endDate: "2026-06-10", ratePct: 4 }],
         }),
-      ).toEqual({ amount: 7133.33, monthsCounted: 12, usesRatePeriods: true });
+      ).toEqual({
+        amount: 7133.33,
+        monthsCounted: 12,
+        usesRatePeriods: true,
+        usesAccountRate: true,
+      });
     });
 
     it("two periods cover the whole year with no account rate", () => {
-      // 100,000. 3% from 6 April 2026 (the period starts before the year) to 31 December 2026,
+      // 100,000. 3% from 1 April 2026 (the first day of the first counted month) to 31 December 2026,
       // 4.8% from 1 January 2027. April to December: 9 x 100,000 x 3% / 12 = 9 x 250 = 2,250.
       // January to March: 3 x 100,000 x 4.8% / 12 = 3 x 400 = 1,200. Total 3,450.
       // April counts whole: the year's months run April to March (balances are monthly).
@@ -142,7 +155,12 @@ describe("calculatedMortgageInterest", () => {
             { startDate: "2027-01-01", endDate: "2030-01-01", ratePct: 4.8 },
           ],
         }),
-      ).toEqual({ amount: 3450, monthsCounted: 12, usesRatePeriods: true });
+      ).toEqual({
+        amount: 3450,
+        monthsCounted: 12,
+        usesRatePeriods: true,
+        usesAccountRate: false,
+      });
     });
 
     it("cannot be worked out when a counted day has no rate at all", () => {
@@ -166,7 +184,7 @@ describe("calculatedMortgageInterest", () => {
           balances: everyMonth(-150_000),
           ratePeriods: [{ startDate: "2020-01-01", endDate: "2020-12-31", ratePct: 1 }],
         }),
-      ).toEqual({ amount: 6750, monthsCounted: 12, usesRatePeriods: false });
+      ).toEqual({ amount: 6750, monthsCounted: 12, usesRatePeriods: false, usesAccountRate: true });
     });
 
     it("a period in a month before the loan was recorded is not counted", () => {
@@ -179,7 +197,7 @@ describe("calculatedMortgageInterest", () => {
           balances: [{ year: 2026, month: 10, value: -120_000 }],
           ratePeriods: [{ startDate: "2026-05-01", endDate: "2026-05-31", ratePct: 1 }],
         }),
-      ).toEqual({ amount: 3600, monthsCounted: 6, usesRatePeriods: false });
+      ).toEqual({ amount: 3600, monthsCounted: 6, usesRatePeriods: false, usesAccountRate: true });
     });
 
     it("counts both ends of a period: a one-day period on the last day of February 2028", () => {
@@ -192,7 +210,12 @@ describe("calculatedMortgageInterest", () => {
           balances: [{ year: 2027, month: 4, value: -100_000 }],
           ratePeriods: [{ startDate: "2028-02-29", endDate: "2028-02-29", ratePct: 29 }],
         }),
-      ).toEqual({ amount: 83.33, monthsCounted: 12, usesRatePeriods: true });
+      ).toEqual({
+        amount: 83.33,
+        monthsCounted: 12,
+        usesRatePeriods: true,
+        usesAccountRate: true,
+      });
     });
 
     it("refuses periods that break the saving rule", () => {

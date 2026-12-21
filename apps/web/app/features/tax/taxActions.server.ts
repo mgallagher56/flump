@@ -242,7 +242,15 @@ export const taxAction = async (args: ActionFunctionArgs) => {
       // A buy-to-let mortgage's rate dates: the whole list replaces the saved one. The backend
       // checks it by the contract's rule; the dialog checked the same rule before sending.
       const accountId = formData.get("accountId");
-      const ratePeriods: unknown = JSON.parse(String(formData.get("ratePeriods") ?? "[]"));
+      let ratePeriods: unknown;
+      try {
+        ratePeriods = JSON.parse(String(formData.get("ratePeriods") ?? "[]"));
+      } catch {
+        return data(
+          { success: false, error: "We could not read those rate dates. Nothing was saved." },
+          { status: 400 },
+        );
+      }
       await backendFetch(`/accounts/${encodeURIComponent(String(accountId ?? ""))}`, {
         schema: UpdateAccountResponse,
         accessToken: token,

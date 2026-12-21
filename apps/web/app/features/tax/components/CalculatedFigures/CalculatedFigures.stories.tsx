@@ -20,6 +20,8 @@ const meta: Meta<typeof CalculatedFigures> = {
         sharePercent: 100,
         ratePeriods: [],
         usesRatePeriods: false,
+        usesAccountRate: true,
+        accountRatePct: 4.5,
         accountVersion: null,
       },
       {
@@ -31,6 +33,8 @@ const meta: Meta<typeof CalculatedFigures> = {
         sharePercent: 50,
         ratePeriods: [],
         usesRatePeriods: false,
+        usesAccountRate: true,
+        accountRatePct: 4,
         accountVersion: null,
       },
     ],
@@ -66,5 +70,30 @@ export const Saving: Story = {
     for (const button of buttons) {
       await expect(button).toBeDisabled();
     }
+  },
+};
+
+/** A buy-to-let mortgage with no estimate this year keeps its rate dates button, with the reason. */
+export const RateDatesOnly: Story = {
+  args: {
+    offers: [],
+    rateDatesOnly: [
+      {
+        accountId: "m9",
+        accountName: "Flat 9 mortgage",
+        accountRatePct: null,
+        ratePeriods: [],
+        accountVersion: null,
+        reason: "noEstimate",
+      },
+    ],
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(/There is no interest estimate for 2026\/27 yet/)).toBeTruthy();
+    await userEvent.click(canvas.getByRole("button", { name: "Set rate dates: Flat 9 mortgage" }));
+    await expect(args.onEditRateDates).toHaveBeenCalledWith(
+      expect.objectContaining({ accountId: "m9" }),
+    );
   },
 };

@@ -12,6 +12,8 @@ const mortgage: CalculatedInterestOffer = {
   sharePercent: 100,
   ratePeriods: [],
   usesRatePeriods: false,
+  usesAccountRate: true,
+  accountRatePct: 4.5,
   accountVersion: null,
 };
 const savings: CalculatedInterestOffer = {
@@ -23,6 +25,8 @@ const savings: CalculatedInterestOffer = {
   sharePercent: 50,
   ratePeriods: [],
   usesRatePeriods: false,
+  usesAccountRate: true,
+  accountRatePct: 4,
   accountVersion: null,
 };
 
@@ -41,9 +45,18 @@ describe("CalculatedFigures", () => {
   });
 
   it("says the dated rates were used once rate periods cover the year", () => {
+    const periods = [{ startDate: "2026-04-01", endDate: "2027-03-31", ratePct: 3 }];
     render(
       <CalculatedFigures
-        offers={[{ ...mortgage, usesRatePeriods: true }]}
+        offers={[
+          {
+            ...mortgage,
+            ratePeriods: periods,
+            usesRatePeriods: true,
+            usesAccountRate: false,
+            accountRatePct: null,
+          },
+        ]}
         taxYear="2026/27"
         onAdd={vi.fn()}
         onEditRateDates={vi.fn()}
@@ -51,13 +64,78 @@ describe("CalculatedFigures", () => {
     );
     const card = screen.getByTestId("calculated-figure-m1");
     expect(card.textContent).toContain(
-      "An estimate from this mortgage's monthly balances and the rates you set for each date range.",
+      "An estimate from this mortgage's monthly balances and the rates you set for each date range. Check it against your lender's yearly statement.",
     );
-    expect(card.textContent).not.toContain("4.5% rate");
+    expect(card.textContent).not.toContain("4.5%");
     expect(card.textContent).not.toContain("set the dates of each rate");
     expect(within(card).getByRole("button", { name: "Edit rate dates: Flat 2 mortgage" })).toBe(
       within(card).getByText("Edit rate dates").closest("button"),
     );
+  });
+
+  it("names the mortgage's own rate for the days the dated rates leave out", () => {
+    render(
+      <CalculatedFigures
+        offers={[{ ...mortgage, usesRatePeriods: true, usesAccountRate: true }]}
+        taxYear="2026/27"
+        onAdd={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("calculated-figure-m1").textContent).toContain(
+      "An estimate from this mortgage's monthly balances, the rates you set for each date range and its 4.5% rate on other days.",
+    );
+  });
+
+  it("keeps rate dates reachable for a mortgage with no estimate card, saying why", () => {
+    const onEditRateDates = vi.fn();
+    const target = {
+      accountId: "m9",
+      accountName: "Flat 9 mortgage",
+      accountRatePct: null,
+      ratePeriods: [],
+      accountVersion: null,
+    };
+    render(
+      <CalculatedFigures
+        offers={[]}
+        rateDatesOnly={[
+          { ...target, reason: "noEstimate" },
+          { ...target, accountId: "m8", accountName: "Flat 8 mortgage", reason: "recorded" },
+        ]}
+        taxYear="2026/27"
+        onAdd={vi.fn()}
+        onEditRateDates={onEditRateDates}
+      />,
+    );
+    expect(screen.getByTestId("rate-dates-m9").textContent).toContain(
+      "There is no interest estimate for 2026/27 yet. It needs this mortgage's balance on Accounts and a rate for every day of the year.",
+    );
+    expect(screen.getByTestId("rate-dates-m8").textContent).toContain(
+      "Mortgage interest for 2026/27 is already recorded for this mortgage. Changing its rate dates does not change that record.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Set rate dates: Flat 9 mortgage" }));
+    expect(onEditRateDates).toHaveBeenCalledWith(expect.objectContaining({ accountId: "m9" }));
+  });
+
+  it("draws no rate-dates-only card when the page gives no way to open them", () => {
+    const { container } = render(
+      <CalculatedFigures
+        offers={[]}
+        rateDatesOnly={[
+          {
+            accountId: "m9",
+            accountName: "Flat 9 mortgage",
+            accountRatePct: 4,
+            ratePeriods: [],
+            accountVersion: null,
+            reason: "recorded",
+          },
+        ]}
+        taxYear="2026/27"
+        onAdd={vi.fn()}
+      />,
+    );
+    expect(container.textContent).toBe("");
   });
 
   it("opens the mortgage's rate dates, and offers none on a savings card", () => {
