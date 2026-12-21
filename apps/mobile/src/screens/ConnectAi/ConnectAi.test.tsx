@@ -778,9 +778,16 @@ describe("ConnectAi", () => {
   });
 
   it("drops the token on a real navigation blur and on unmount", async () => {
+    // It creates two tokens: as the server does, each gets an id of its own.
+    let created = 0;
     const api = fakeApi({
       "GET /mcp-tokens": () => [],
-      "POST /mcp-tokens": () => createdToken(),
+      "POST /mcp-tokens": () => {
+        created += 1;
+        return createdToken({
+          id: `00000000-0000-4000-8000-${String(719 + created).padStart(12, "0")}`,
+        });
+      },
     });
     routed = { api, queryClient: testQueryClient() };
     const router = await renderRouter(

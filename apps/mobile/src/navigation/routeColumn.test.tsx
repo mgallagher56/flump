@@ -29,10 +29,13 @@ describe("routeColumn", () => {
     releases.push(release);
     return release;
   };
-  afterEach(() => {
-    for (const release of releases.splice(0)) {
-      release();
-    }
+  // The hooks are still mounted here (the render clean-up runs after), so they hear the release.
+  afterEach(async () => {
+    await act(async () => {
+      for (const release of releases.splice(0)) {
+        release();
+      }
+    });
   });
 
   it("is the one column until the route's page claims it wide, and again once it lets go", async () => {

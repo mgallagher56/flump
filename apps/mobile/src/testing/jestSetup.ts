@@ -19,3 +19,13 @@ if (typeof globalThis.crypto?.randomUUID === "function") {
 // reaches it through every route test. No test talks to the real store: the plus tests pass a fake
 // `PlusPurchases`, and without a RevenueCat key the app's own instance never calls the SDK.
 jest.mock("react-native-purchases", () => ({ __esModule: true, default: {} }));
+
+// jest-expo stubs Expo's dev-server message socket, but only in the copy of `expo` it resolves
+// itself. Bun's isolated install gives expo-router a second copy (different peer set), whose socket
+// would try to reach a dev server on import. The same stub goes on the copy expo-router reaches.
+jest.mock(
+  require.resolve("expo/build/async-require/messageSocket.native", {
+    paths: [require("node:path").dirname(require.resolve("expo-router/package.json"))],
+  }),
+  () => undefined,
+);

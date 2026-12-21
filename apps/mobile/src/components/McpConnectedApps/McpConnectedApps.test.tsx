@@ -1,4 +1,4 @@
-import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { Alert } from "react-native";
 import type { AlertButton } from "react-native";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -26,10 +26,13 @@ function setup(overrides: Partial<McpConnectedAppsProps> = {}) {
     const call = alert.mock.calls.at(-1);
     return [call?.[0] ?? "", call?.[1] ?? "", call?.[2] ?? []];
   };
-  const press = (text: string) => {
-    lastAlert()[2]
-      .find((b) => b.text === text)
-      ?.onPress?.();
+  /** Presses a confirm's button, as the system alert does, and lets the screen hear of it. */
+  const press = async (text: string) => {
+    await act(async () => {
+      await lastAlert()[2]
+        .find((b) => b.text === text)
+        ?.onPress?.();
+    });
   };
   return { alert, props, lastAlert, press };
 }
@@ -87,7 +90,7 @@ describe("McpConnectedApps", () => {
     expect(message).toContain('read the data sets you share under "What AI can use"');
     expect(buttons.map((b) => b.style)).toEqual(["cancel", "default"]);
     expect(props.onApprove).not.toHaveBeenCalled();
-    press("Approve");
+    await press("Approve");
     await waitFor(() => expect(props.onApprove).toHaveBeenCalledWith(WAITING));
     await waitFor(() => expect(props.onNotify).toHaveBeenCalledWith("App approved"));
   });
@@ -97,7 +100,7 @@ describe("McpConnectedApps", () => {
     await draw(props);
     await userEvent.setup().press(screen.getByRole("button", { name: "Disconnect chat.example" }));
     expect(lastAlert()[0]).toBe("Disconnect chat.example?");
-    press("Disconnect");
+    await press("Disconnect");
     await waitFor(() => expect(props.onDisconnect).toHaveBeenCalledWith(APPROVED));
     expect(props.onNotify).not.toHaveBeenCalled();
   });

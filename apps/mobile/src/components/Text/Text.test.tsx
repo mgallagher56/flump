@@ -179,7 +179,10 @@ describe("Text", () => {
           expect(screen.getByTestId("t").props.allowFontScaling).not.toBe(false);
           expect(styleOf("t")).toMatchObject({ fontSize: textStyles["body.md"].fontSize });
         } finally {
-          Dimensions.set({ window, screen: screenSize });
+          // The text is still mounted, so it hears the size go back.
+          await act(async () => {
+            Dimensions.set({ window, screen: screenSize });
+          });
         }
       },
     );

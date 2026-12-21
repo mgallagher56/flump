@@ -179,6 +179,9 @@ async function openApp(
       "(app)/(tabs)/more": MoreTab,
       "(app)/accounts/[id]": AccountDetailRoute,
       "(app)/accounts/history": NetWorthHistoryRoute,
+      // The signed-in stack declares the account form's two screens, so the map has them too.
+      "(app)/accounts/new": () => <Text>Add account stand-in</Text>,
+      "(app)/accounts/[id]/edit": () => <Text>Edit account stand-in</Text>,
       "(app)/page/[key]": MorePageRoute,
       "(app)/profile": ProfileRoute,
       "(app)/calculators/[slug]": CalculatorRoute,
@@ -439,6 +442,7 @@ describe("the signed-in routes", () => {
     const first = await openApp("/settings/profile");
     expect(first.router.getPathname()).toBe("/profile");
     expect(await screen.findByTestId("profile-money-basics")).toBeOnTheScreen();
+    await screen.unmount();
     const second = await openApp("/settings/profile?focus=net-worth");
     expect(second.router.getPathname()).toBe("/settings/preferences");
     expect(second.router.getSearchParams()).toEqual({ focus: "net-worth" });
@@ -643,6 +647,7 @@ describe("the signed-in routes", () => {
     expect(pay.router.getPathname()).toBe("/pay");
     expect(appStack(pay.router)).toEqual(["(tabs)"]);
 
+    await screen.unmount();
     const budget = await openApp("/page/mortgage-estimates");
     await user.press(await screen.findByRole("button", { name: "Open Budget" }));
     expect(budget.router.getPathname()).toBe("/budget");
@@ -1213,6 +1218,7 @@ describe("the signed-in routes", () => {
       expect(await screen.findAllByRole("header", { name: "Cards and loans" })).toHaveLength(1);
 
       const defaults = household();
+      await screen.unmount();
       const stacked = await openApp("/page/debt", { status: "signedIn" }, defaults);
       expect(stacked.router.getPathname()).toBe("/page/debt");
       expect(await screen.findAllByRole("header", { name: "Cards and loans" })).toHaveLength(1);
@@ -1245,6 +1251,7 @@ describe("the signed-in routes", () => {
       expect(takeHome.router.getPathname()).toBe("/pay");
       expect(appStack(takeHome.router)).toEqual(["(tabs)"]);
 
+      await screen.unmount();
       const accounts = await openApp("/page/accounts");
       await screen.findByTestId("tab-home");
       expect(accounts.router.getPathname()).toBe("/accounts");
@@ -1476,10 +1483,12 @@ describe("the signed-in routes", () => {
       expect(budget.router.getPathname()).toBe("/budget");
       expect(await screen.findByTestId("budget-wizard")).toBeOnTheScreen();
 
+      await screen.unmount();
       const pay = await openApp("/pay?edit=1", { status: "signedIn" }, h);
       expect(pay.router.getPathname()).toBe("/pay");
       expect(await screen.findByTestId("pay-details-sheet")).toBeOnTheScreen();
 
+      await screen.unmount();
       const accounts = await openApp("/page/accounts", { status: "signedIn" }, h);
       expect(accounts.router.getPathname()).toBe("/accounts");
       expect(await screen.findAllByRole("header", { name: "Your accounts" })).toHaveLength(1);
@@ -1499,6 +1508,7 @@ describe("the signed-in routes", () => {
         "tab-more",
       ]);
 
+      await screen.unmount();
       await openApp("/", { status: "restoredOffline" }, h);
       expect(screen.getAllByRole("tab").map((t) => stringProp(t, "testID"))).toEqual([
         "tab-home",

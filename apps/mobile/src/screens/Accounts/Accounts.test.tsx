@@ -647,6 +647,14 @@ describe("Accounts with saved figures offline (E12 S7 with S8)", () => {
   });
 
   describe("on a tablet (tablet plan, piece 3)", () => {
+    // accounts() settles and the presses advance Jest's clock, so these run on fake timers.
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
     it("an open total working stays open as the tablet turns across 840", async () => {
       await accounts(fakeApi(routes(personaHousehold(HOMEOWNER))));
       await screen.findByLabelText("Total of the accounts listed, £231,400");
