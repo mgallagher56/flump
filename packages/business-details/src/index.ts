@@ -209,6 +209,13 @@ export const LEGAL_PAGE_LINKS: ReadonlyArray<LegalPageLink> = [
 /** Every version of each legal page, newest first. */
 const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageVersion>>> = {
   privacy: [
+    // 0.11 (counting visits with Flump's own Umami) was written the same day as 0.10 and applies
+    // with it, so people are still asked to agree once, on 5 January 2027, not twice.
+    {
+      version: "0.11",
+      updated: "21 December 2026",
+      effectiveFrom: AI_ANSWERS_EFFECTIVE_FROM,
+    },
     // 0.10 (AI answers, Anthropic) applies with terms 0.4, not the day it was written: one date
     // for both, so the pair is one re-agreement (owner, 21 December 2026).
     {
@@ -257,6 +264,7 @@ const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageV
     { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
   ],
   cookies: [
+    { version: "0.5", updated: "21 December 2026", effectiveFrom: "2026-12-21" },
     { version: "0.4", updated: "9 December 2026", effectiveFrom: "2026-12-09" },
     { version: "0.3", updated: "2 December 2026", effectiveFrom: "2026-12-02" },
     { version: "0.2", updated: "28 November 2026", effectiveFrom: "2026-11-28" },

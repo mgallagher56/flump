@@ -4,8 +4,13 @@ import {
   StoragePreference,
   THEME_STORAGE_KEY,
 } from "@repo/ui";
+import { VISIT_COUNTING_STORAGE_KEY } from "@repo/ui/analytics";
 import type { FC } from "react";
 import { LegalLink, LegalPage, LegalSection } from "../../components/LegalPage/LegalPage";
+import {
+  VISIT_COUNT_LABEL,
+  VisitCountToggle,
+} from "../../components/VisitCountToggle/VisitCountToggle";
 import { item, itemList, versionHistory } from "./CookiesPage.styles";
 
 interface StoredItem {
@@ -58,6 +63,12 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
     kind: "Local storage, on this site and in the Flump app",
     purpose: "Remembers that you switched off the optional notes below. Set only when you do.",
     lifetime: "Until you switch them back on, which removes it.",
+  },
+  {
+    name: VISIT_COUNTING_STORAGE_KEY,
+    kind: "Local storage, on this site and in the Flump app",
+    purpose: `Remembers that you pressed "${VISIT_COUNT_LABEL}" on this site or switched off "Count my visits anonymously" in the Flump app, so your visits are not counted. The site and the app each keep their own. Set only when you do.`,
+    lifetime: "Until you press the same button again or switch counting back on, which removes it.",
   },
   {
     name: "flump_onboarding_seed",
@@ -122,7 +133,9 @@ const Items: FC<{ items: Array<StoredItem>; label: string }> = ({ items, label }
 /**
  * Cookie and browser storage statement (E19 C3). No consent banner: nothing Flump stores needs
  * consent under PECR regulation 6 and Schedule A1. The four optional items carry the objection
- * switch that paragraph 6 requires. The evidence and the reviewer's verdict are in
+ * switch that paragraph 6 requires. Counting visits with Flump's own Umami (0.5) rests on
+ * paragraph 5 (statistical purposes): first party, explained here, with the button below as the
+ * simple, free way to object, and shared with no one but the hosting processor. The evidence and the reviewer's verdict are in
  * docs/legal/legal-pages-review.md.
  */
 export const CookiesPage: FC = () => (
@@ -135,6 +148,10 @@ export const CookiesPage: FC = () => (
       <ul>
         <li>Flump uses no advertising cookies and no tracking or analytics cookies.</li>
         <li>No other company&apos;s trackers are loaded on this site or in the Flump app.</li>
+        <li>
+          Flump counts visits to this site and the Flump app with its own tool, without cookies. You
+          can turn this off.
+        </li>
         <li>
           Flump keeps a few items it needs to sign you in and remember your choices. The law does
           not ask for your consent for these, so there is no cookie banner.
@@ -172,12 +189,47 @@ export const CookiesPage: FC = () => (
       </p>
     </LegalSection>
 
-    <LegalSection id="page-counts" title="Counting page views">
+    <LegalSection id="counting-visits" title="Counting visits">
       <p>
-        Flump can count how often each page of this site is opened. The count is made on our server
-        from the page address and the name of the site you came from. It uses no cookie, no browser
-        storage and nothing that identifies you. It is switched off today.
+        Flump counts visits to this site and to the Flump app, to learn which pages and parts of
+        Flump are used. It uses its own counting tool, Umami, and sets no cookie.
       </p>
+      <p>Each time you open a page, the tool receives:</p>
+      <ul>
+        <li>the page address, without anything after a question mark or a hash sign</li>
+        <li>
+          the site you came from, if your browser says (the Flump app sends only that site&apos;s
+          name)
+        </li>
+        <li>your browser, operating system, type of device, screen size and language</li>
+        <li>your country, region and city, worked out from your internet address</li>
+        <li>
+          a few named actions, such as pressing &quot;Join the waitlist&quot; or finishing setup,
+          with the page or step they happened on
+        </li>
+      </ul>
+      <p>
+        Your internet address and browser are used to make a visitor code that changes every day, so
+        no one can follow you from one day to the next. Your internet address is not kept.
+      </p>
+      <p>
+        The tool never receives your figures, your name, your email address or page titles. In the
+        Flump app, codes in page addresses are removed before anything is sent.
+      </p>
+      <p>
+        The tool runs on Flump&apos;s own service, hosted by Railway in the Netherlands. The counts
+        are shared with no one and kept for 25 months.
+      </p>
+      <p>To stop your visits being counted, do any of these:</p>
+      <ul>
+        <li>press &quot;{VISIT_COUNT_LABEL}&quot; below, for this site in this browser</li>
+        <li>
+          in the Flump app, switch off &quot;Count my visits anonymously&quot; in Settings, under
+          &quot;Data and export&quot;
+        </li>
+        <li>turn on Do Not Track or Global Privacy Control in your browser, which covers both</li>
+      </ul>
+      <VisitCountToggle />
     </LegalSection>
 
     <LegalSection id="clearing" title="Clearing what is stored">
@@ -195,6 +247,10 @@ export const CookiesPage: FC = () => (
     <LegalSection id="changes" title="Changes to this page">
       <p>When Flump starts or stops using an item, this page and its version change with it.</p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.5, 21 December 2026: adds counting visits to this site and the Flump app with
+          Flump&apos;s own tool, without cookies, and the item that remembers if you turned it off.
+        </li>
         <li>
           Version 0.4, 9 December 2026: adds the optional item that remembers which page sections
           you opened or closed in the Flump app.

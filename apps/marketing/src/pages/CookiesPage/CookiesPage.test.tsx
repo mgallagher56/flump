@@ -108,7 +108,7 @@ describe("CookiesPage", () => {
       "The short version",
       "Items Flump needs",
       "Optional items",
-      "Counting page views",
+      "Counting visits",
       "Clearing what is stored",
       "Changes to this page",
       "Related pages",
@@ -185,6 +185,32 @@ describe("CookiesPage", () => {
     expect(summary).toContain("no advertising cookies and no tracking or analytics cookies");
     expect(summary).toContain("so there is no cookie banner");
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("explains counting visits, keeps the no-tracker lines and offers the button, with the change dated", () => {
+    renderPage();
+    const summary = screen.getByRole("region", { name: "The short version" }).textContent ?? "";
+    expect(summary).toContain("No other company's trackers are loaded");
+    expect(summary).toContain(
+      "Flump counts visits to this site and the Flump app with its own tool, without cookies. You can turn this off.",
+    );
+    const section = screen.getByRole("region", { name: "Counting visits" });
+    const text = section.textContent ?? "";
+    expect(text).toContain("a visitor code that changes every day");
+    expect(text).toContain("Your internet address is not kept.");
+    expect(text).toContain("hosted by Railway in the Netherlands");
+    expect(text).toContain("kept for 25 months");
+    expect(text).toContain("Do Not Track or Global Privacy Control");
+    const button = within(section).getByRole("button", { name: "Don't count my visits" });
+    fireEvent.click(button);
+    expect(window.localStorage.getItem("umami.disabled")).toBe("1");
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    const stored = NEEDED_ITEMS.find((i) => i.name === "umami.disabled");
+    expect(stored?.purpose).toContain('"Don\'t count my visits"');
+    expect(stored?.purpose).toContain('"Count my visits anonymously" in the Flump app');
+    expect(
+      screen.getByText(/^Version 0\.5, 21 December 2026: adds counting visits to this site/),
+    ).toBeDefined();
   });
 
   it("names both motion buttons on the motion row, in the Flump app too, with the change dated", () => {

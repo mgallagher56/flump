@@ -226,6 +226,36 @@ export const PrivacyPage: FC = () => (
         this notice: our legitimate interests in telling you how we use your data.
       </p>
 
+      <h3>Counting visits</h3>
+      <p>
+        We count visits to our website and to the Flump app, to know which pages and parts of Flump
+        are used, so that we can improve them. We use our own copy of a counting tool, Umami, which
+        sets no cookie. For each page you open, it records:
+      </p>
+      <ul>
+        <li>the page address, without anything after a question mark</li>
+        <li>the site you came from, if your browser says</li>
+        <li>your browser, operating system, type of device, screen size and language</li>
+        <li>your country, region and city, worked out from your internet address</li>
+        <li>
+          a few named actions, such as finishing setup, with the step or page they happened on
+        </li>
+      </ul>
+      <p>
+        Your internet address is not kept. A visitor code made from your internet address and
+        browser changes every day, so visits cannot be linked from one day to the next. It never
+        records your figures, your name or your email address, and it is not linked to your account.
+        Lawful basis: our legitimate interest in knowing which parts of Flump are used, so that we
+        can improve them.
+      </p>
+      <p>
+        You can stop your visits being counted at any time, for free. On our website, press
+        &quot;Don&apos;t count my visits&quot; on the{" "}
+        <LegalLink to="/cookies">cookies page</LegalLink>. In the app, switch off &quot;Count my
+        visits anonymously&quot; in Settings. Or turn on your browser&apos;s setting that asks sites
+        not to track you.
+      </p>
+
       <h3>What we do not hold</h3>
       <ul>
         <li>Flump does not connect to your bank and holds no bank login.</li>
@@ -448,6 +478,9 @@ export const PrivacyPage: FC = () => (
           plans keep them.
         </li>
         <li>
+          <strong>Counting visits:</strong> 25 months.
+        </li>
+        <li>
           <strong>Messages you send us:</strong> for as long as we need to deal with them and to
           keep a record of what we did.
         </li>
@@ -494,8 +527,8 @@ export const PrivacyPage: FC = () => (
       <p>
         <strong>
           You can object to any use that rests on our legitimate interest. That covers security
-          records, logs, error reports, invite records, notes you send from the app, the cost part
-          of the log of AI questions and emails about this notice.
+          records, logs, error reports, invite records, notes you send from the app, counting
+          visits, the cost part of the log of AI questions and emails about this notice.
         </strong>{" "}
         Tell us why it affects you. We will stop unless we have a strong reason to carry on, such as
         keeping other people&apos;s accounts secure.
@@ -551,6 +584,10 @@ export const PrivacyPage: FC = () => (
         effect.
       </p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.11, 21 December 2026: adds counting visits to our website and app with our own
+          tool, which sets no cookie and keeps no internet address, and how to turn it off.
+        </li>
         <li>
           Version 0.10, 21 December 2026: adds AI answers, what we send Anthropic to write them, and
           how long we keep answers and the log of AI questions. Adds Anthropic.

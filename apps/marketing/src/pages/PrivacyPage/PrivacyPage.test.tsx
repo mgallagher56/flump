@@ -69,6 +69,7 @@ describe("PrivacyPage", () => {
       "Notes you send from the app",
       "Flump Plus and payments",
       "Emails about changes to our terms or this notice",
+      "Counting visits",
       "What we do not hold",
     ]);
     // Nine groups of data, each with its own "Lawful basis:" sentence, and a second one in
@@ -76,8 +77,8 @@ describe("PrivacyPage", () => {
     // group for the questions after a check-in went with them (privacy notice 0.5); "Send
     // feedback" notes came in privacy notice 0.8, Flump Plus and payments in 0.9 (one basis for
     // Stripe plans and one for phone purchases) with the emails about changes; AI answers in 0.10
-    // (one sentence naming consent, contract and legitimate interest).
-    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(13);
+    // (one sentence naming consent, contract and legitimate interest); counting visits in 0.11.
+    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(14);
     // The emails about changes give two bases, one for the terms and one for this notice.
     expect(what.textContent).toContain(
       "Lawful basis for emails about our terms: our contract with you",
@@ -163,7 +164,7 @@ describe("PrivacyPage", () => {
     );
     const rights = sectionText("Your rights");
     expect(rights).toContain(
-      "invite records, notes you send from the app, the cost part of the log of AI questions and emails about this notice.",
+      "invite records, notes you send from the app, counting visits, the cost part of the log of AI questions and emails about this notice.",
     );
   });
 
@@ -224,6 +225,24 @@ describe("PrivacyPage", () => {
     expect(kept).not.toContain("35 days");
   });
 
+  it("says what counting visits records, why, for how long, and how to object", () => {
+    renderPage();
+    const what = sectionText("What we hold and why");
+    expect(what).toContain("We use our own copy of a counting tool, Umami, which sets no cookie.");
+    expect(what).toContain("Your internet address is not kept.");
+    expect(what).toContain(
+      "changes every day, so visits cannot be linked from one day to the next",
+    );
+    expect(what).toContain(
+      "Lawful basis: our legitimate interest in knowing which parts of Flump are used, so that we can improve them.",
+    );
+    expect(what).toContain('switch off "Count my visits anonymously" in Settings');
+    // The no-tracker line stays true: Umami is Flump's own, not another company's tracker.
+    expect(what).toContain("Flump uses no advertising or tracking tools");
+    expect(sectionText("How long we keep it")).toContain("Counting visits: 25 months.");
+    expect(sectionText("Your rights")).toContain("notes you send from the app, counting visits,");
+  });
+
   it("sets the right to object apart and says how to use every right", () => {
     renderPage();
     const rights = screen.getByRole("region", { name: "Your rights" });
@@ -247,12 +266,15 @@ describe("PrivacyPage", () => {
     ).toBe("https://ico.org.uk/make-a-complaint/");
   });
 
-  it("lists version 0.10 (21 December 2026, from 5 January 2027) above 0.9 (20 December 2026)", () => {
+  it("lists version 0.11 and 0.10 (21 December 2026, from 5 January 2027) above 0.9 (20 December 2026)", () => {
     renderPage();
     const changes = screen.getByRole("region", {
       name: "Changes to this notice",
     });
-    const [newest, previous, older] = within(changes).getAllByRole("listitem");
+    const [newest11, newest, previous, older] = within(changes).getAllByRole("listitem");
+    expect(newest11?.textContent).toBe(
+      "Version 0.11, 21 December 2026: adds counting visits to our website and app with our own tool, which sets no cookie and keeps no internet address, and how to turn it off.",
+    );
     // 0.10 applies with terms 0.4 on 5 January 2027 (owner, 21 December 2026); its version line is
     // the signed wording, which names the written date only. 0.9 applied the day it was written.
     expect(newest?.textContent).toBe(
@@ -263,11 +285,12 @@ describe("PrivacyPage", () => {
     );
     expect(previous?.textContent).not.toContain("applying from");
     expect(older?.textContent).toMatch(/^Version 0\.8, 11 December 2026: adds the notes you send/);
-    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 2)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 3)).toEqual([
+      { version: "0.11", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.10", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
     ]);
-    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.10, 21 December 2026");
+    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.11, 21 December 2026");
   });
 
   it("says what AI answers send Anthropic, what Flump keeps and how to turn them off", () => {
@@ -310,7 +333,7 @@ describe("PrivacyPage", () => {
       "Turn off AI answers in Settings and we stop sending your figures and delete your saved answers.",
     );
     expect(rights).toContain(
-      "notes you send from the app, the cost part of the log of AI questions and emails about this notice",
+      "notes you send from the app, counting visits, the cost part of the log of AI questions and emails about this notice",
     );
   });
 
