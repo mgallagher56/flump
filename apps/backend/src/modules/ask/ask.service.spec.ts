@@ -15,6 +15,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from "@nestjs/common";
+import { Logger } from "@nestjs/common";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { caught } from "../../testing/caught";
 import { AskModelBusyError } from "./ask-model.client";
@@ -581,11 +582,20 @@ describe("AskService.ask", () => {
 
   it("answers error, never a 500, when saving the answer fails, and still settles the row", async () => {
     store.failFinishes = 1;
-    expect(await ask()).toEqual({
-      status: "fallback",
-      questionId: "budget-improve",
-      reason: "error",
-    });
+    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    try {
+      expect(await ask()).toEqual({
+        status: "fallback",
+        questionId: "budget-improve",
+        reason: "error",
+      });
+      // Logged by the error's name only.
+      expect(warn.mock.calls.map((call) => call[0])).toEqual([
+        "ask budget-improve not settled Error",
+      ]);
+    } finally {
+      warn.mockRestore();
+    }
     // The second try, without the answer, settled it at what both calls cost.
     expect(store.rows[0]?.result).toMatchObject({
       outcome: "fallback",
@@ -599,7 +609,16 @@ describe("AskService.ask", () => {
 
   it("answers error when settling fails twice, leaving the row to go stale", async () => {
     store.failFinishes = 2;
-    expect(await ask()).toMatchObject({ status: "fallback", reason: "error" });
+    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    try {
+      expect(await ask()).toMatchObject({ status: "fallback", reason: "error" });
+      expect(warn.mock.calls.map((call) => call[0])).toEqual([
+        "ask budget-improve not settled Error",
+        "ask budget-improve left pending Error",
+      ]);
+    } finally {
+      warn.mockRestore();
+    }
     expect(store.rows[0]?.result).toBeNull();
     // Pending holds the place until it goes stale (the store's clock), then it does not.
     expect(await service().status(USER, NOW)).toMatchObject({ used: 1 });

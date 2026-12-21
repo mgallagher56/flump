@@ -40,8 +40,8 @@ describe("UserProfileController", () => {
   let mockUserProfileRepo: { findOne: Mock; save: Mock; create: Mock; query: Mock };
   let mockAccountRepo: { find: Mock; delete: Mock };
   let mockTransactionRepo: { delete: Mock };
-  let mockAccountDetailRepo: { delete: Mock };
-  let mockBankConnectionRepo: { delete: Mock };
+  let mockAccountDetailRepo: { delete: Mock; find: Mock; create: Mock; save: Mock };
+  let mockBankConnectionRepo: { delete: Mock; find: Mock };
   let mockBudgetEntryRepo: { delete: Mock };
   let mockTaxRecordRepo: { delete: Mock };
 
@@ -62,9 +62,15 @@ describe("UserProfileController", () => {
     };
     mockAccountDetailRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 2 }),
+      // Finishing onboarding writes the first snapshot (writeOnboardingSnapshot): no month row yet.
+      find: vi.fn().mockResolvedValue([]),
+      create: vi.fn(<T extends object>(entity: T) => ({ ...entity })),
+      save: vi.fn(<T>(rows: T) => Promise.resolve(rows)),
     };
     mockBankConnectionRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 1 }),
+      // The reset reads the connections to revoke first (revokeBankConsent): none by default.
+      find: vi.fn().mockResolvedValue([]),
     };
     mockBudgetEntryRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 3 }),
@@ -428,9 +434,14 @@ describe("UserProfileController", () => {
     });
 
     it("rejects sendPasswordReset (503) when the identity provider has no email for the user", async () => {
+      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
       await expect(controller.sendPasswordReset({ user: { id: "u1" } })).rejects.toMatchObject({
         status: 503,
       });
+      // The failure is logged once, with no address or user id in it.
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith("Password reset failed: email not resolved");
+      warn.mockRestore();
     });
   });
 });

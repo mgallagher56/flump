@@ -1,10 +1,11 @@
+import { randomBytes } from "node:crypto";
 import { AI_DATA_SETS } from "@flump/api-contract";
 import type { AiDataSet } from "@flump/api-contract";
 import { DEFAULT_FINANCIAL_BASELINE, profileFactsFromProfile } from "@flump/finance-engine";
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import type { HttpTransportOptions, McpAuditCaller, McpScope } from "@flump/mcp";
 import { ConflictException, Logger } from "@nestjs/common";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { allowAllPlanService } from "../../testing/billingDeps";
 import { fakeAuthGate } from "../../testing/fake-auth-gate";
 
@@ -33,6 +34,21 @@ import { FinancialPictureService } from "./financial-picture.service";
 import { McpTokenService } from "./mcp-token.service";
 import type { McpAiDataAccess } from "./mcp.service";
 import { McpService } from "./mcp.service";
+
+/**
+ * The process every test builds the service in: MCP_OPEN_ACCESS set explicitly, an audit key and
+ * the web app's origin present, as a configured environment has them, so the boot warnings for an
+ * unset variable stay for the test that checks them ("warns at boot ..." below). The key is built
+ * at run time.
+ */
+beforeEach(() => {
+  vi.stubEnv("MCP_OPEN_ACCESS", "true");
+  vi.stubEnv("MCP_AUDIT_HMAC_KEY", randomBytes(32).toString("hex"));
+  vi.stubEnv("WEB_ORIGIN", "https://app.test.invalid");
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 /** AI data access stand-in: the given sets shared, personal details as given. */
 const sharing = (
@@ -309,6 +325,23 @@ describe("McpService dev token wiring", () => {
     handlerOptions.length = 0;
   });
 
+  it("warns at boot when MCP_OPEN_ACCESS or MCP_AUDIT_HMAC_KEY is unset, and not when both are set", () => {
+    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    try {
+      build("workos");
+      expect(warn).not.toHaveBeenCalled();
+      vi.stubEnv("MCP_OPEN_ACCESS", undefined);
+      vi.stubEnv("MCP_AUDIT_HMAC_KEY", undefined);
+      build("workos");
+      expect(warn.mock.calls.map((call) => call[0])).toEqual([
+        "MCP is open to every user because MCP_OPEN_ACCESS is not set; set it explicitly (true or false).",
+        "MCP_AUDIT_HMAC_KEY is not set: MCP audit rows will have no argument fingerprint.",
+      ]);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it("passes the dev token and user only in dev mode", () => {
     build("dev");
     expect(at(handlerOptions, 0).devToken).toBe(DEV_BYPASS_TOKEN);
@@ -348,13 +381,19 @@ describe("McpService dev token wiring", () => {
     }
   });
 
-  it('does not pass "null" or "*" through as allowed origins', () => {
+  it('does not pass "null" or "*" through as allowed origins, and says so at boot', () => {
     const original = process.env;
+    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     try {
       process.env = { ...original, MCP_ALLOWED_ORIGINS: "null,*" };
       build("workos");
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0]?.[0])).toMatch(
+        /^MCP_ALLOWED_ORIGINS has invalid entries \(null, \*\)/,
+      );
     } finally {
       process.env = original;
+      warn.mockRestore();
     }
     expect(at(handlerOptions, 0).allowedOrigins).toEqual([]);
   });
@@ -419,16 +458,34 @@ describe("McpService dev token wiring", () => {
       );
       await options.oauth?.recordRequest?.("conn-1", 2);
       expect(connections.recordRequest).toHaveBeenCalledWith("conn-1", 2);
-      // A token that fails verification never reaches the connection lookup.
-      await expect(options.oauth?.verifyAccessToken("a.b.c")).rejects.toThrow(
-        "This sign-in has expired or is not valid. Connect again.",
-      );
+      // A token that fails verification never reaches the connection lookup; the refusal is logged
+      // by its error code only.
+      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+      try {
+        await expect(options.oauth?.verifyAccessToken("a.b.c")).rejects.toThrow(
+          "This sign-in has expired or is not valid. Connect again.",
+        );
+        expect(warn.mock.calls.map((call) => call[0])).toEqual([
+          "mcp oauth token refused: ERR_JWS_INVALID",
+        ]);
+      } finally {
+        warn.mockRestore();
+      }
       expect(connections.resolve).not.toHaveBeenCalled();
     });
 
     it("leaves OAuth off when the flag is off, a URL is missing, or the store or keys are missing", () => {
       withEnv({ ...OAUTH_ENV, MCP_OAUTH_ENABLED: "false" }, () => buildWithConnections());
-      withEnv({ ...OAUTH_ENV, MCP_OAUTH_ISSUER: undefined }, () => buildWithConnections());
+      // Switched on with no issuer is a misconfiguration, and boot says so.
+      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+      try {
+        withEnv({ ...OAUTH_ENV, MCP_OAUTH_ISSUER: undefined }, () => buildWithConnections());
+        expect(warn.mock.calls.map((call) => call[0])).toEqual([
+          "MCP_OAUTH_ENABLED is true but OAuth stays off: MCP_OAUTH_ISSUER must be the AuthKit domain as an https URL.",
+        ]);
+      } finally {
+        warn.mockRestore();
+      }
       withEnv(OAUTH_ENV, () => build("workos"));
       withEnv(OAUTH_ENV, () => buildWithConnections(false));
       for (const options of handlerOptions) {

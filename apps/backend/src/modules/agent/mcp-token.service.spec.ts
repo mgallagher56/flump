@@ -39,6 +39,17 @@ function withRepo(
 
 const allowed = async () => (await withRepo().findTokenByHash("h"))?.id === "tok_1";
 
+/** Runs `fn` and answers the warnings the service logged meanwhile. */
+async function warningsDuring(fn: () => Promise<void>): Promise<Array<string>> {
+  const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+  try {
+    await fn();
+    return warn.mock.calls.map((call) => String(call[0]));
+  } finally {
+    warn.mockRestore();
+  }
+}
+
 describe("McpTokenService.findTokenByHash allowlist (E29-T8)", () => {
   const original = process.env;
 
@@ -50,7 +61,11 @@ describe("McpTokenService.findTokenByHash allowlist (E29-T8)", () => {
       MCP_OPEN_ACCESS: "",
     };
     try {
-      expect(await withRepo().findTokenByHash("h")).toBeNull();
+      // Refused by the connectAi ceiling (the allowlist), logged with the token id only.
+      const warnings = await warningsDuring(async () => {
+        expect(await withRepo().findTokenByHash("h")).toBeNull();
+      });
+      expect(warnings).toEqual(["mcp_token_denied tokenId=tok_1 reason=connect_ai_off"]);
     } finally {
       process.env = original;
     }
@@ -480,10 +495,13 @@ describe("McpTokenService.findTokenByHash Flump Plus check", () => {
       getEntitlement: vi.fn().mockResolvedValue({ plus: false, until: null, source: null }),
     });
     const service = withRepo({}, { planService });
-    await expect(service.findTokenByHash("h")).rejects.toMatchObject({
-      name: AuthorizationError.name,
-      code: "plus_required",
+    const warnings = await warningsDuring(async () => {
+      await expect(service.findTokenByHash("h")).rejects.toMatchObject({
+        name: AuthorizationError.name,
+        code: "plus_required",
+      });
     });
+    expect(warnings).toEqual(["mcp_token_denied tokenId=tok_1 reason=plus_required"]);
   });
 
   it("allows a live token when Plus is enforced and user has active Plus", async () => {
@@ -515,7 +533,10 @@ describe("McpTokenService.findTokenByHash Flump Plus check", () => {
       {},
       { features, planService: allowAllPlanService({ isPlusEnforcedFor }) },
     );
-    expect(await service.findTokenByHash("h")).toBeNull();
+    const warnings = await warningsDuring(async () => {
+      expect(await service.findTokenByHash("h")).toBeNull();
+    });
+    expect(warnings).toEqual(["mcp_token_denied tokenId=tok_1 reason=connect_ai_off"]);
     expect(isPlusEnforcedFor).not.toHaveBeenCalled();
   });
 

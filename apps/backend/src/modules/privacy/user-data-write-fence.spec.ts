@@ -1,11 +1,13 @@
+import { randomBytes } from "node:crypto";
 import { DataSource } from "typeorm";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { RowShapeError } from "../../common/parse-rows";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { countingStripeCleanup } from "../../testing/billingDeps";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "./account-deletion.service";
+import { TOMBSTONE_KEY_ENV_VAR } from "./tombstone-key";
 import { runAsUserRequest, tryLockUserDataShared } from "./user-data-lock";
 import { UserDataWriteFence } from "./user-data-write-fence";
 
@@ -49,8 +51,15 @@ describe("tryLockUserDataShared", () => {
 });
 
 describe("UserDataWriteFence: a lock probe that does not parse", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("rolls the transaction back, which frees the transaction-scoped lock, and passes the error on", async () => {
     const { dataSource, runner, rollback } = runnerAnswering([{ locked: "t" }]);
+    // A configured tombstone key (built at run time), as a deployed process has: the fence is the
+    // subject here, not the development key's warning.
+    vi.stubEnv(TOMBSTONE_KEY_ENV_VAR, randomBytes(32).toString("hex"));
     const deletion = new AccountDeletionService(
       dataSource,
       new InMemoryIdentityAdapter(),

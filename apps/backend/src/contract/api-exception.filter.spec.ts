@@ -244,12 +244,18 @@ describe("ApiExceptionFilter", () => {
 
   it("answers a rate limit with rate_limited and Retry-After", () => {
     const { res: headerSink } = setup();
+    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     let thrown: unknown;
     try {
       rejectRateLimited(headerSink, { allowed: false, retryAfterSeconds: 42 }, "/accounts");
     } catch (error) {
       thrown = error;
     }
+    // Logged by route template only, with no user to refer to.
+    expect(warn.mock.calls.map((call) => call[0])).toEqual([
+      "ratelimit_exceeded route=/accounts retryAfter=42",
+    ]);
+    warn.mockRestore();
     expect(headerSink.headers["Retry-After"]).toBe("42");
     const res = run(thrown);
     expect(res.statusCode).toBe(429);
