@@ -63,6 +63,11 @@
       "dependencyDashboardApproval": true
     },
     {
+      "description": "react-native-purchases 12 dropped CocoaPods: on iPhone it installs through Swift Package Manager only, and the app's other native modules still install with CocoaPods, so `pod install` fails on it. Stay on 11 until the app moves to Swift Package Manager (docs/runbooks/revenuecat.md)",
+      "matchPackageNames": ["react-native-purchases"],
+      "allowedVersions": "<12"
+    },
+    {
       "description": "The Playwright image tag is v<semver>-<ubuntu codename>",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["mcr.microsoft.com/playwright"],

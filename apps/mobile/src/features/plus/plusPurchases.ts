@@ -62,7 +62,7 @@ export type PurchaseOutcome =
 
 /**
  * RevenueCat's code for a payment the store has not settled yet (`PURCHASES_ERROR_CODE.
- * PAYMENT_PENDING_ERROR`, "20" in purchases-typescript-internal 21.8.0).
+ * PAYMENT_PENDING_ERROR`, "20" in purchases-typescript-internal 20.16.0).
  */
 const PAYMENT_PENDING_CODE = "20";
 
