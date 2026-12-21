@@ -2,7 +2,7 @@ import { AI_ANSWERS_COPY } from "@flump/api-contract";
 import type { AskStatusResponse } from "@flump/api-contract";
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
-import { askFlagOn, isAskClosed } from "../../data/ask";
+import { askFlagOn, isAiDataAccessRequired, isAskClosed } from "../../data/ask";
 import type { AskClient } from "../../data/ask";
 import type { RolloutFeatures } from "../../data/features";
 import { useAnnounceOnIos } from "../../device/announceOnIos";
@@ -67,6 +67,8 @@ export function AiAnswersSetting({ client, features, offline = false }: AiAnswer
       if (isAskClosed(error)) {
         // The area closed since the status was read: the switch goes, as on the page help.
         setStatus((s) => s && { ...s, enabled: false });
+      } else if (isAiDataAccessRequired(error)) {
+        setMessage(AI_ANSWERS_COPY.dataAccessRequired);
       } else {
         setMessage(AI_ANSWERS_COPY.failed);
       }

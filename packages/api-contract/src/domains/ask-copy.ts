@@ -30,6 +30,12 @@ export const ASK_COPY = {
     sessionEnded: "Your session has ended. Sign in again to ask.",
   },
   missingGeneric: "Add the figures this question needs to get this answer.",
+  /**
+   * The backend refused with 409 `ai_data_access_required`: a set this question reads is not
+   * shared in Connect AI's "What AI can use" (AI data access, owner 20 Dec 2026).
+   */
+  dataAccessRequired:
+    'This question needs figures you have not shared with AI. You can share them in Connect AI, under "What AI can use". Nothing was used.',
   plusLink: "See Flump Plus",
   consent: {
     heading: "Turn on AI answers",
@@ -56,6 +62,9 @@ export const AI_ANSWERS_COPY = {
   turnedOff: "AI answers turned off. Your saved answers were deleted.",
   turnedOn: "AI answers turned on.",
   failed: "We could not save this choice. Nothing has changed. Try again.",
+  /** Turning on needs at least one set shared in "What AI can use" (409 `ai_data_access_required`). */
+  dataAccessRequired:
+    'Share something with AI first. You can choose what in Connect AI, under "What AI can use". Nothing has changed.',
 } as const;
 
 /** The line for a fallback answer, by its reason (see `ASK_COPY.failed`). */

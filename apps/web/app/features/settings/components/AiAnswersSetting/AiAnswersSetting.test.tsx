@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { AskClient } from "~/features/ask/askClient";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
+import { BackendError } from "~/services/backend-error";
 import { AiAnswersSetting } from "./AiAnswersSetting";
 
 const STATUS: AskStatusResponse = {
@@ -71,6 +72,23 @@ describe("<AiAnswersSetting />", () => {
       ),
     );
     expect(control).toHaveProperty("checked", true);
+  });
+
+  it("turning it on with nothing shared with AI says where to share, and stays off", async () => {
+    const c = client({ optedIn: false }, async () => {
+      const error = new BackendError("client", "/me/ask-consent", 409);
+      error.code = "ai_data_access_required";
+      throw error;
+    });
+    renderWith(c);
+    const control = await screen.findByRole("switch", { name: "AI answers" });
+    fireEvent.click(control);
+    await waitFor(() =>
+      expect(screen.getByTestId("ai-answers-message").textContent).toBe(
+        'Share something with AI first. You can choose what in Connect AI, under "What AI can use". Nothing has changed.',
+      ),
+    );
+    expect(control).toHaveProperty("checked", false);
   });
 
   it("shows nothing while AI questions are closed, and reads nothing while the flag is off or unknown", async () => {

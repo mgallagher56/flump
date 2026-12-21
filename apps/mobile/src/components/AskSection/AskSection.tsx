@@ -1,4 +1,5 @@
 import {
+  AI_ANSWERS_COPY,
   allowanceLine,
   ASK_COPY,
   fallbackLine,
@@ -16,6 +17,7 @@ import { AccessibilityInfo, findNodeHandle, View } from "react-native";
 import {
   askFailure,
   askFlagOn,
+  isAiDataAccessRequired,
   isAskClosed,
   isConsentRequired,
   useAskClient,
@@ -171,6 +173,8 @@ export function AskSection({ page, client: calls, features, offline = false }: A
       } else if (isAskClosed(error)) {
         close();
         setView({ kind: "list" });
+      } else if (isAiDataAccessRequired(error)) {
+        setView({ kind: "failed", line: ASK_COPY.dataAccessRequired });
       } else {
         setView({ kind: "failed", line: FAILURE_LINE[askFailure(error)] });
       }
@@ -206,6 +210,10 @@ export function AskSection({ page, client: calls, features, offline = false }: A
       if (isAskClosed(error)) {
         close();
         setView({ kind: "list" });
+        return;
+      }
+      if (isAiDataAccessRequired(error)) {
+        setView({ kind: "failed", line: AI_ANSWERS_COPY.dataAccessRequired });
         return;
       }
       setView({ kind: "consent", questionId, saving: false, failed: true });

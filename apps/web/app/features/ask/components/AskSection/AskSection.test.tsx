@@ -75,6 +75,13 @@ function setOnline(value: boolean) {
 
 afterEach(() => setOnline(true));
 
+/** The backend's 409 when a data set the call needs is not shared in "What AI can use". */
+function notShared(path: string): BackendError {
+  const error = new BackendError("client", path, 409);
+  error.code = "ai_data_access_required";
+  return error;
+}
+
 describe("<AskSection />", () => {
   it("shows the page's two ideas questions and the allowance once the backend says it is open", async () => {
     const client = fakeClient();
@@ -194,6 +201,22 @@ describe("<AskSection />", () => {
     fireEvent.click(screen.getByRole("button", { name: "Turn on AI answers" }));
     expect((await screen.findByRole("alert")).textContent).toBe(
       "We could not turn on AI answers. Nothing has changed. Try again.",
+    );
+    expect(client.ask).not.toHaveBeenCalled();
+  });
+
+  it("turning answers on with nothing shared with AI says where to share, and asks nothing", async () => {
+    const client = fakeClient({
+      status: vi.fn(async () => ({ ...STATUS, optedIn: false })),
+      setConsent: vi.fn(async () => {
+        throw notShared("/me/ask-consent");
+      }),
+    });
+    renderSection(client);
+    fireEvent.click(await screen.findByRole("button", { name: "How can I improve my budget?" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn on AI answers" }));
+    expect((await screen.findByTestId("ask-fallback")).textContent).toBe(
+      'Share something with AI first. You can choose what in Connect AI, under "What AI can use". Nothing has changed.',
     );
     expect(client.ask).not.toHaveBeenCalled();
   });
@@ -456,6 +479,11 @@ describe("<AskSection />", () => {
       "a 401",
       new BackendError("unauthorised", "/ask", 401),
       "Your session has ended. Sign in again to ask.",
+    ],
+    [
+      "a 409 for a data set not shared with AI",
+      notShared("/ask"),
+      'This question needs figures you have not shared with AI. You can share them in Connect AI, under "What AI can use". Nothing was used.',
     ],
   ])("%s says so without the allowance line", async (_name, error, words) => {
     const client = fakeClient({
