@@ -4871,6 +4871,13 @@ browser_storage:
       note: "off when the person switched off the optional keys (scroll position, scene and setup animation notes, open sections) on /cookies or in Settings; absent otherwise; one per origin",
     }
   - {
+      key: umami.disabled,
+      storage: localStorage,
+      user_data: false,
+      path: packages/ui/src/analytics/umami.ts,
+      note: "the marketing site and the web app, each on its own origin: 1 while the person has said not to count their visits (the cookies page button or the app's Settings switch), absent otherwise; Umami's own opt-out key, read by its tracker before every send",
+    }
+  - {
       key: flump.setup-step-count,
       storage: sessionStorage,
       user_data: false,

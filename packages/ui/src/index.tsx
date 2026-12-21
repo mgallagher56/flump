@@ -5,6 +5,7 @@ export * from "../styled-system/patterns";
 // Calculators
 export * from "./calculators/index.js";
 // Hooks and chart helpers
+export * from "./analytics/umami";
 export * from "./charts/axisDefaults";
 export * from "./charts/capSeriesWithOther";
 export * from "./charts/chartColor";
