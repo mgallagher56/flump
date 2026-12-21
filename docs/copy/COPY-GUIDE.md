@@ -385,6 +385,15 @@ The owner's review of Home, Budget, Income, Savings and Self Assessment found th
 - **No calculators and no "full read access".** Connect AI has no calculator tools, and access follows what the person shares, not a token's level.
 - **Ballpark, not rough.** For figures a person brings from a spreadsheet, "ballpark figures", never "rough". "Estimate" is only for what Flump works out.
 
+### 5.17 Marketing site pages (owner feedback, 20 December 2026)
+
+The themes in 5.15 apply to the marketing site too. These are its own.
+
+- **Phone first.** Most people use the Android and iOS app first and the website now and then (owner, 20 December 2026). Copy never presents the website as the main place to use Flump. Write "on your phone and the website", not "on the web, and on your phone too".
+- **One call to action before launch.** Heroes and closing bands say "Join the waitlist". There is no "Try the preview" button or page.
+- **One example household per page.** Every sample on a page, set piece and sample band alike, uses the same household, so one page never shows two different sets of example figures.
+- **Security wording is only what the code does today.** Each sentence on the Security page has evidence in the code. A setting that depends on how the service is deployed is left out until it is checked (7.4).
+
 ## 6. Glossary
 
 One approved word for each concept. Use it in headings, labels, hints, errors, MCP text and docs. The guard blocks the "never" column.
@@ -513,6 +522,7 @@ These strings are fixed. A copy change to any of them needs the owner, and for t
 - "Free" is written as "free during the beta", and only while the code has no payment path. Never a bare "free" in a heading or button.
 - Signed-out pages never show sample figures as if they were the visitor's.
 - **A page may only describe what the tool on that page does today.** A title, description, meta description, catalogue entry or callout names the inputs the tool has and the outputs it shows, nothing more. If the calculator has no pension input, the description does not mention pensions. Check the tool before writing about it.
+- A security sentence is only what the code does today, with the file as evidence. A claim that rests on a deployment setting (a database connection setting, a hosting region) stays off the page until that setting is checked. No "end-to-end", "fully encrypted", "unhackable" or certification names (owner feedback, 20 December 2026).
 - No verb that claims a connection or automation the visitor's session does not have: "syncs", "automatically monitors", "tracks live", "files your return".
 - No Making Tax Digital or HMRC status (E28). Never write "MTD-compliant", "MTD-ready", "works with Making Tax Digital", "HMRC-recognised", "approved", "accredited" or "certified" by HMRC, "submit to HMRC", or "compatible with" a named product. Write "Flump does not send anything to HMRC" and "export your records as a spreadsheet". The guard fails on any of these with no baseline (section 8).
 - No scare words and no promise of money: "dangerous", "stealth", "hidden", "trap", "guaranteed", "Save £…" as a headline. State the cost or the difference as an estimate with its assumption.
