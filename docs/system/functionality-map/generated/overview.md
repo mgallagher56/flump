@@ -383,7 +383,7 @@ Mapped pages: 86 | Sections: 562 | Excluded routes: 24
 ### savings: Your savings
 
 - Route: `/app/savings` (auth: `required`, file: `apps/web/app/routes/app.savings.tsx`)
-- Purpose: View saved savings and investment balances, estimated interest earned over the next year, ISA allowance used, breathing room as Budget shows it with a link to Budget's "How long your money lasts", set goals for things being saved for (progress, estimated time to reach each and savings with it spent), and test what-if growth (at the
+- Purpose: View saved savings and investment balances, estimated interest earned over the next year, ISA allowance used, breathing room as Budget shows it with a link to Budget's "How long your money lasts" (only while Budget is on and its area is open; the link opens that section), set goals for things being saved for (progress, estimated time to reach each and savings with it spent), and test what-if growth (at the
 
 | Section               | Component                                                                                      | Facts read                                                                                                     | Figures                                                   |
 | --------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |

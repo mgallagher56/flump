@@ -50,8 +50,11 @@ import {
 } from "~/features/savings/goalFormFields";
 import { useAddParam } from "~/hooks/useAddParam";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { useUserProfile } from "~/hooks/useUserProfile";
+import { isPageEnabled } from "~/utils/pageConfig";
+import { isFeatureOn } from "~/utils/rollout";
 import { emptyWrap, toolPanel, zoneSummary } from "./SavingsContainer.styles";
 
 type Tool = "forecast" | "deposit";
@@ -83,6 +86,11 @@ const SavingsContainer: FC = () => {
   const { formatCurrency } = useFormatCurrency();
   const { profile } = useUserProfile();
   const partnerMode = Boolean(profile?.partnerMode);
+  // The breathing room line links to Budget's section, so it shows only while Budget is shown:
+  // the person has Budget on and its rollout area is open.
+  const features = useRolloutFeatures();
+  const budgetShown =
+    isPageEnabled(profile?.enabledPages, "budget") && isFeatureOn(features, "budget");
   const accounts: Array<Account> = loaderData?.accounts ?? NO_ROWS;
   const accountDetails: Array<any> = loaderData?.accountDetails ?? NO_ROWS;
 
@@ -235,7 +243,7 @@ const SavingsContainer: FC = () => {
           />
 
           {/* Breathing room belongs to Budget; Savings says it once and links there (2C). */}
-          <BreathingRoomLine months={breathingRoomMonths} />
+          <BreathingRoomLine months={budgetShown ? breathingRoomMonths : null} />
 
           <SavingsAccountsList
             accounts={saved.accounts}
