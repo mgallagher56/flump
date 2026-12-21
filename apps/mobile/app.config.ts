@@ -40,8 +40,9 @@ export const SPLASH = {
 } as const;
 
 /**
- * Flump mobile app config (E12 S1a). No signing, store or EAS project values yet: those are owner
- * steps OS2, OS3 and OS6 in docs/audit/plans/E12-mobile-rebuild-plan.md section 11. The bundle
+ * Flump mobile app config (E12 S1a). No signing or store values yet: those are owner steps OS2 and
+ * OS3 in docs/audit/plans/E12-mobile-rebuild-plan.md section 11. The EAS project is linked below
+ * (`eas init` cannot write to a dynamic config, so the ID is set here by hand). The bundle
  * identifiers below are placeholders until the owner picks the app identifier (OS2).
  */
 const baseConfig: ExpoConfig = {
@@ -77,6 +78,8 @@ const baseConfig: ExpoConfig = {
   },
   // Over-the-air updates come with a later slice (plan section 4.9); off until then.
   updates: { enabled: false },
+  // The Expo (EAS) project this app builds under. Not a secret: `eas init` prints the same ID.
+  extra: { eas: { projectId: "8f0b03a4-4055-4c7a-8d6b-dbd9a8ba23f6" } },
   // expo-secure-store's plugin points Android Auto Backup and device transfer at rules that leave
   // out the secure store (the refresh token). scripts/check-android-backup.ts checks the prebuild
   // output in CI. Both it and expo-local-authentication (app lock, E12 S9) write iOS's Face ID
