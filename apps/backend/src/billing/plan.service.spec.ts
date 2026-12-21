@@ -1,3 +1,4 @@
+import { AI_QUESTIONS_PER_MONTH } from "@flump/business-details";
 import { ForbiddenException } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { caught } from "../testing/caught";
@@ -177,6 +178,10 @@ describe("PlanService", () => {
 
   it("gives AI questions 3 a month on the free plan and 30 with Plus, and 30 to all before plus is enforced", async () => {
     expect([FREE_AI_QUESTIONS_PER_MONTH, PLUS_AI_QUESTIONS_PER_MONTH]).toEqual([3, 30]);
+    // Enforced from the one home the terms of use quote (terms 0.4), not a copy of its own.
+    expect({ free: FREE_AI_QUESTIONS_PER_MONTH, plus: PLUS_AI_QUESTIONS_PER_MONTH }).toEqual(
+      AI_QUESTIONS_PER_MONTH,
+    );
     const end = new Date("2026-08-01T00:00:00.000Z");
     const paidGrant = {
       source: "stripe",

@@ -1,6 +1,6 @@
 import type { EntitlementsResponse, PlanLimitKind } from "@flump/api-contract";
 import { ENTITLEMENT_PLANS, ENTITLEMENT_SOURCES, ENTITLEMENT_STATUSES } from "@flump/api-contract";
-import { FREE_PLAN_LIMITS } from "@flump/business-details";
+import { AI_QUESTIONS_PER_MONTH, FREE_PLAN_LIMITS } from "@flump/business-details";
 import { ForbiddenException, Inject, Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { EntityManager } from "typeorm";
@@ -15,9 +15,12 @@ import type { BillingQueryDb } from "./stripe.client";
 
 export const FREE_INVOICES_PER_MONTH = FREE_PLAN_LIMITS.invoicesPerMonth;
 export const FREE_RECEIPTS_PER_TAX_YEAR = FREE_PLAN_LIMITS.receiptsPerTaxYear;
-/** In-app AI questions a month: free plan, and Plus (also everyone while `plus` is not enforced). */
-export const FREE_AI_QUESTIONS_PER_MONTH = 3;
-export const PLUS_AI_QUESTIONS_PER_MONTH = 30;
+/**
+ * In-app AI questions a month: free plan, and Plus (also everyone while `plus` is not enforced).
+ * From `@flump/business-details`, the one home the terms of use quote too.
+ */
+export const FREE_AI_QUESTIONS_PER_MONTH = AI_QUESTIONS_PER_MONTH.free;
+export const PLUS_AI_QUESTIONS_PER_MONTH = AI_QUESTIONS_PER_MONTH.plus;
 
 /**
  * Monthly allowances read rather than refused: the caller decides what to answer at the limit (an

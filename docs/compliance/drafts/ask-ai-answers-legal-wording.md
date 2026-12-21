@@ -1,8 +1,8 @@
 # AI answers ("Ask about this page"): privacy notice and terms wording
 
-Status: draft, 21 December 2026, agent-drafted. Decisions: open. The version numbers and dates below are placeholders for the owner. Nothing here is on a live page yet.
+Status: shipped, 21 December 2026, agent-drafted. Decisions: accepted on 21 December 2026 (owner: privacy 0.10 and terms 0.4 both apply from 5 January 2027). The wording below is on the live pages as privacy notice 0.10 and terms of use 0.4, both written 21 December 2026 and applying from 5 January 2027.
 
-This file holds the wording for the privacy notice (`apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`) and the terms of use (`apps/marketing/src/pages/TermsPage/TermsPage.tsx`) that cover in-app AI answers. It is kept off the pages on purpose: adding a version to `LEGAL_PAGES` (`packages/business-details/src/index.ts`) fires the terms acceptance gate on that version's date (see "Version handling" below), and the date is the owner's to choose. The wording works whichever version and date the owner picks: paste it in, add the version lines, and fill the placeholders `<privacy version>`, `<terms version>`, `<written date>` and `<applying date>`.
+This file holds the wording for the privacy notice (`apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`) and the terms of use (`apps/marketing/src/pages/TermsPage/TermsPage.tsx`) that cover in-app AI answers. It was kept off the pages until the owner chose the date: adding a version to `LEGAL_PAGES` (`packages/business-details/src/index.ts`) fires the terms acceptance gate on that version's date (see "Version handling" below). The placeholders are filled: privacy version 0.10, terms version 0.4, written date 21 December 2026, applying date 5 January 2027, allowances 3 and 30 (`AI_QUESTIONS_PER_MONTH`).
 
 Internal records changed in the same PR: [`docs/legal/ropa.md`](../../legal/ropa.md) (row 18, Anthropic as a processor), [`docs/legal/dpia-ask.md`](../../legal/dpia-ask.md) (the DPIA addendum) and [`docs/legal/data-map.md`](../../legal/data-map.md).
 
@@ -17,7 +17,7 @@ Checked in the code at `origin/main` `d7a278c64` on 21 December 2026.
 - **To whom and where.** Anthropic's Claude API: `claude-sonnet-5-5` writes the answer, `claude-haiku-5-5` checks it (`apps/backend/src/modules/ask/ask-cost.ts`). `inference_geo: "us"` (`ask-model.client.ts`). Anthropic's published commercial terms: API inputs and outputs deleted within 30 days by default, not used for training; DPA with the UK Addendum.
 - **Answer checks.** The model writes slot ids, never digits; Flump fills in the person's own figures. Word lists (`ADVICE_PATTERNS`, `ASK_JUDGEMENT_PATTERNS`, `ASK_IDEAS_FORBIDDEN`) and the topic fence run on the model's text, then the second model can veto. An answer that fails is not shown (`packages/finance-engine/src/ask/answer.ts`).
 - **What Flump keeps.** `ask_answers`: the latest answer to each question, text and slot ids only, no amounts. Deleted when answers are turned off, by a financial reset and with the account. `ask_usage`: one row per question (question, month, tokens, cost, outcome, reason, time), no figures or text, 13 months (`apps/backend/src/jobs/retention.ts`), kept on a financial reset, deleted with the account. Both are in the data export (`user-data-registry.ts`).
-- **Allowance.** Free 3 questions a calendar month, Flump Plus 30 (`FREE_AI_QUESTIONS_PER_MONTH`, `PLUS_AI_QUESTIONS_PER_MONTH`, `apps/backend/src/billing/plan.service.ts`). A fallback answer never counts. A daily cap and a daily spend breaker answer "busy" or "try again tomorrow" (`ASK_COPY.failed`).
+- **Allowance.** Free 3 questions a calendar month, Flump Plus 30 (`FREE_AI_QUESTIONS_PER_MONTH`, `PLUS_AI_QUESTIONS_PER_MONTH`, `apps/backend/src/billing/plan.service.ts`; since 21 December 2026 read from `AI_QUESTIONS_PER_MONTH` in `@flump/business-details`). A fallback answer never counts. A daily cap and a daily spend breaker answer "busy" or "try again tomorrow" (`ASK_COPY.failed`).
 
 ## Privacy notice wording
 
@@ -64,7 +64,7 @@ In the bold objection paragraph, "notes you send from the app and emails about t
 
 ### "Changes to this notice": new version line, and the change summary
 
-> Version `<privacy version>`, `<written date>`: adds AI answers, what we send Anthropic to write them, and how long we keep answers and the log of AI questions. Adds Anthropic.
+> Version 0.10, 21 December 2026: adds AI answers, what we send Anthropic to write them, and how long we keep answers and the log of AI questions. Adds Anthropic.
 
 `packages/business-details/src/legalChangeSummaries.ts`, `privacy`: "Adds AI answers, what we send Anthropic to write them, and how long we keep answers and the log of AI questions. Adds Anthropic."
 
@@ -79,19 +79,19 @@ The terms cover AI features ("The AI connection (preview)") and say what each pl
 > - If you turn on AI answers, an AI model writes answers to Flump's questions from your figures.
 > - Answers are general ideas, not advice. They can be wrong or leave things out. What you change is up to you.
 > - Flump checks each answer and shows none that fails a check. Amounts in an answer come from your own figures, not from the AI model.
-> - The free plan includes `<free allowance>` questions a calendar month and Flump Plus includes `<Plus allowance>`. A question we could not answer does not count.
+> - The free plan includes 3 questions a calendar month and Flump Plus includes 30. A question we could not answer does not count.
 > - We may pause questions for a while, for example when demand is high.
 > - You can turn AI answers off in Settings at any time. The privacy notice says what we send and keep.
 
 ### "Flump Plus": first list item, replacing it
 
-> Flump Plus removes those limits, includes the AI connection and gives you `<Plus allowance>` AI answers a calendar month.
+> Flump Plus removes those limits, includes the AI connection and gives you 30 AI answers a calendar month.
 
-The allowances must come from one home (AGENTS.md section 16). Today they live in `apps/backend/src/billing/plan.service.ts`, which the marketing site cannot import. Before the terms ship, move them next to `FREE_PLAN_LIMITS` in `@flump/business-details` and quote them with the same constants the backend enforces. `FREE_PLAN_LIMITS`'s comment ("Flump Plus has none") changes with it.
+The allowances come from one home (AGENTS.md section 16): `AI_QUESTIONS_PER_MONTH` next to `FREE_PLAN_LIMITS` in `@flump/business-details`. The backend enforces them from there (`plan.service.ts`) and the terms page quotes the same constant. `FREE_PLAN_LIMITS`'s comment changed with it.
 
 ### Version line and change summary
 
-> Version `<terms version>`, `<written date>`, applying from `<applying date>`: adds AI answers, which are general ideas and not advice, and how many questions each plan includes.
+> Version 0.4, 21 December 2026, applying from 5 January 2027: adds AI answers, which are general ideas and not advice, and how many questions each plan includes.
 
 `legalChangeSummaries.ts`, `terms`: "Adds AI answers, which are general ideas and not advice, and how many questions each plan includes."
 
@@ -104,4 +104,4 @@ The allowances must come from one home (AGENTS.md section 16). Today they live i
 5. **The feature is off.** `ask` is `off`. `testers` reaches only the admins. Nobody else's data is sent until the owner sets it to `on`.
 6. **Emails.** Each version with a change summary is emailed when an admin starts a send (ROPA row 17).
 
-What stays for the owner: whether the privacy and terms versions ship now or with the switch to `on`, their dates, and whether to send the change emails. See "Owner decisions" in [`dpia-ask.md`](../../legal/dpia-ask.md).
+Owner decision, 21 December 2026: privacy 0.10 and terms 0.4 ship now, both applying from 5 January 2027, so a person who must agree again does so once for the pair. Terms 0.4, written 21 December, gets the 14 days' notice (4 January at the earliest). What stays for the owner: whether to send the change emails, and when `ask` goes `on`. See "Owner decisions" in [`dpia-ask.md`](../../legal/dpia-ask.md).

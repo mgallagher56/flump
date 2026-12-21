@@ -30,7 +30,7 @@ import {
   tombstoneSubjectHash,
 } from "../privacy/tombstone-key";
 import { AuthGateService } from "./auth-gate.service";
-import { TermsAcceptanceService } from "./terms-acceptance.service";
+import { newestPair, TermsAcceptanceService } from "./terms-acceptance.service";
 
 // The AuthGate on real Postgres: the erased-account, beta membership and terms questions of a
 // request answered in one round trip, with the same answers the three separate reads gave.
@@ -45,10 +45,15 @@ const OTHER = ["user", "gate", "other"].join("_");
 const ADMIN = ["user", "gate", "admin"].join("_");
 const ALL: AuthGateQuestions = { erased: true, member: true, terms: true };
 // LEGAL_PAGES today (see terms-acceptance.service.spec.ts): on 25 December 2026 the pair in force
-// is terms 0.2 with privacy notice 0.9 (from 20 December); terms 0.2 or 0.3 (agreed early) with
-// privacy 0.9 satisfy it. On 11 December terms 0.1 is in force with privacy 0.8, and any later
+// is terms 0.2 with privacy notice 0.9 (from 20 December); terms 0.2, 0.3 or 0.4 (agreed early)
+// with privacy 0.9 or 0.10 (agreed early) satisfy it. On 11 December terms 0.1 is in force with privacy 0.8, and any later
 // terms or privacy version (agreed early) satisfies it too.
 const NOW = new Date("2026-12-25T12:00:00Z");
+/**
+ * The guard cases read the real clock: the newest pair satisfies the pair in force on any date,
+ * so they do not start failing when a version comes into force.
+ */
+const NEWEST = newestPair();
 const PUBLISHED = new Date("2026-12-11T12:00:00Z");
 
 /** A signed-in request (the dev verifier's user, ME) to a route with no marks. */
@@ -259,7 +264,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
   describe("through the AuthGuard", () => {
     it("lets a member who has agreed through on one round trip", async () => {
       await join(ME);
-      await agree(ME, "0.3", "0.9");
+      await agree(ME, NEWEST.termsVersion, NEWEST.privacyNoticeVersion);
       const { gate } = freshGate();
       expect(await counted(() => guardOn(gate).canActivate(route()))).toEqual({
         result: true,
@@ -285,7 +290,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
 
     it("fails closed with 503 when the read fails, and caches nothing", async () => {
       await join(ME);
-      await agree(ME, "0.3", "0.9");
+      await agree(ME, NEWEST.termsVersion, NEWEST.privacyNoticeVersion);
       const { gate, deletion } = freshGate();
       await ds.query('ALTER TABLE "beta_members" RENAME TO "beta_members_away"');
       try {
