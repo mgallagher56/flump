@@ -83,16 +83,13 @@ const appVersion = resolveAppVersion({
   env: process.env,
 });
 
-export default defineConfig(({ mode, isSsrBuild }) => {
+export default defineConfig(({ mode }) => {
   // Hidden browser source maps uploaded to Sentry and then deleted (BE-07, L14). Without
   // SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT (local, CI) this is a silent no-op.
   const sentry =
     process.env.VITEST || process.env.STORYBOOK
       ? { sourcemap: false as const, plugins: [] }
-      : sentrySourceMaps(
-          { ...loadEnv(mode, configDir, "SENTRY_"), ...process.env },
-          Boolean(isSsrBuild),
-        );
+      : sentrySourceMaps({ ...loadEnv(mode, configDir, "SENTRY_"), ...process.env });
   return {
     server: {
       port: 5173,
@@ -135,9 +132,13 @@ export default defineConfig(({ mode, isSsrBuild }) => {
       tsconfigPaths(),
       ...sentry.plugins,
     ]),
+    // Maps for the browser build only. React Router 8 builds client and server in one Vite build,
+    // so a top-level `build.sourcemap` reaches the server bundle too. Off at the top level, said
+    // outright: the Sentry plugin turns hidden maps on for every environment when it is unset.
+    environments: { client: { build: { sourcemap: sentry.sourcemap } } },
     build: {
       target: "esnext",
-      sourcemap: sentry.sourcemap,
+      sourcemap: false,
       // Fonts are always emitted as hashed files under /assets (immutable for a year), never inlined
       // as `data:` URIs: the CSP is `font-src 'self'` and must not need `data:` (E20-N11 follow-up).
       // Returning undefined keeps Vite's default 4 kB inline limit for everything else.

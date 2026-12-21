@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { sentrySourceMaps, sentryUploadConfigured } from "./sentrySourceMaps";
+import { isClientEnvironment, sentrySourceMaps, sentryUploadConfigured } from "./sentrySourceMaps";
 
 const FULL = { SENTRY_AUTH_TOKEN: "sntrys_test", SENTRY_ORG: "flump", SENTRY_PROJECT: "web" };
 
@@ -17,16 +17,22 @@ describe("browser source maps for Sentry (BE-07, L14)", () => {
       { ...FULL, SENTRY_PROJECT: "" },
     ]) {
       expect(sentryUploadConfigured(env)).toBe(false);
-      expect(sentrySourceMaps(env, false)).toEqual({ sourcemap: false, plugins: [] });
+      expect(sentrySourceMaps(env)).toEqual({ sourcemap: false, plugins: [] });
     }
   });
 
-  it("never touches the server build", () => {
-    expect(sentrySourceMaps(FULL, true)).toEqual({ sourcemap: false, plugins: [] });
+  it("never touches the server build: every plugin applies to the client environment only", () => {
+    const { plugins } = sentrySourceMaps(FULL);
+    expect(plugins.length).toBeGreaterThan(0);
+    for (const plugin of plugins) {
+      expect(plugin.applyToEnvironment).toBe(isClientEnvironment);
+    }
+    expect(isClientEnvironment({ name: "client" })).toBe(true);
+    expect(isClientEnvironment({ name: "ssr" })).toBe(false);
   });
 
   it("emits hidden maps (no sourceMappingURL in shipped JS) and adds the upload plugin", () => {
-    const settings = sentrySourceMaps(FULL, false);
+    const settings = sentrySourceMaps(FULL);
     expect(settings.sourcemap).toBe("hidden");
     expect(pluginNames(settings.plugins).some((n) => n.includes("sentry"))).toBe(true);
   });

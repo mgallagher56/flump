@@ -19,7 +19,7 @@ const FULL = { SENTRY_AUTH_TOKEN: token, SENTRY_ORG: "flump", SENTRY_PROJECT: "w
 
 const optionsFor = (env: Record<string, string | undefined>) => {
   pluginOptions.calls.length = 0;
-  sentrySourceMaps(env, false);
+  sentrySourceMaps(env);
   expect(pluginOptions.calls).toHaveLength(1);
   return pluginOptions.calls[0];
 };
