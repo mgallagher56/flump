@@ -62,12 +62,11 @@ flowchart LR
     GH[GitHub<br/>Actions, CodeQL, Renovate]
     EAS[Expo EAS]
   end
-  GH --> Railway
-  GH --> EAS
+  GH -. checks and releases .-> Railway
   EAS --> Stores
 ```
 
-Dotted line: only when Umami is switched on. Bank sync is not shown because no provider is built yet.
+Dotted lines: Umami only when switched on, and GitHub only checks and releases (Railway deploys from its own dashboard; EAS builds are run by the owner). Bank sync is not shown because no provider is built yet.
 
 ## Hosting and infrastructure
 
@@ -75,8 +74,8 @@ Dotted line: only when Umami is switched on. Bank sync is not shown because no p
 | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
 | Railway                                                              | Hosts the web app, backend, marketing static site, Postgres, the receipts bucket, the backup cron service and self-hosted Umami. Region: Amsterdam (europe-west4). Its `production` environment is currently staging; there is no separate production yet. | `docs/runbooks/staging.md`, `docs/runbooks/first-deploy-pr368.md`, `docs/runbooks/region-move.md`, `docs/runbooks/marketing-static-site.md` | Live (staging)             |
 | Railway Buckets (S3-compatible)                                      | Stores encrypted receipt files.                                                                                                                                                                                                                            | `apps/backend/src/receipts/`, `docs/runbooks/receipt-object-storage.md` (`AWS_*` variables)                                                 | Live (staging)             |
-| Cloudflare                                                           | DNS for `flump.io`, Email Routing for inbound addresses such as `support@`, and an Access gate on the marketing site before launch.                                                                                                                        | `docs/runbooks/launch-domain-and-email.md`                                                                                                  | Live                       |
-| GoDaddy                                                              | Registrar for `flump.io`.                                                                                                                                                                                                                                  | `docs/runbooks/launch-domain-and-email.md`                                                                                                  | Live                       |
+| Cloudflare                                                           | DNS for `flump.io`, Email Routing for inbound addresses such as `support@`, and a planned Access gate on the marketing site before launch (not yet in the runbooks).                                                                                       | `docs/runbooks/launch-domain-and-email.md`                                                                                                  | Live                       |
+| GoDaddy                                                              | Registrar for `flump.io`.                                                                                                                                                                                                                                  | Not in the repo (owner's account)                                                                                                           | Live                       |
 | Offsite S3-compatible storage                                        | Holds encrypted (age) database backups, on a different provider from Railway.                                                                                                                                                                              | `scripts/ops/backup-run.ts`, `scripts/ops/backup.env.example`, `docs/runbooks/backup-restore.md`                                            | Owner setup, check runbook |
 | Uptime monitor (Better Stack or UptimeRobot, not chosen in the repo) | Checks `/health/ready` and `/healthz`, and receives the backup heartbeat.                                                                                                                                                                                  | `docs/runbooks/uptime-and-alerts.md`                                                                                                        | Not confirmed              |
 
@@ -95,7 +94,7 @@ Dotted line: only when Umami is switched on. Bank sync is not shown because no p
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------- |
 | Anthropic (Claude API)            | "Ask about this page" answers.                                                                                          | `@anthropic-ai/sdk` in `apps/backend`, `docs/runbooks/ask-eval.md`; `ANTHROPIC_API_KEY` | Built, behind a flag |
 | Umami (self-hosted on Railway)    | Cookie-free visit counts for the marketing site. Off unless both its variables are set.                                 | `packages/ui/src/analytics/umami.ts`, `docs/runbooks/umami.md`                          | Owner setup          |
-| Sentry                            | Error reporting for backend and web.                                                                                    | `@sentry/node`, `@sentry/react`, `@sentry/vite-plugin`; `SENTRY_*` variables            | Check dashboard      |
+| Sentry                            | Error reporting for backend and web.                                                                                    | `apps/backend/src/instrument.ts`, `apps/web/app/entry.client.tsx`; `SENTRY_*` variables | Check dashboard      |
 | Bank and investment sync provider | Not built. The interface lists TrueLayer, Monzo and Starling as provider names, but only the CSV import adapter exists. | `packages/banking/`                                                                     | Planned              |
 
 ## Phone apps and stores
