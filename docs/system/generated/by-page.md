@@ -378,7 +378,7 @@ What each page, tool and service writes, reads and shows.
 - Code: `apps/backend/src/modules/privacy/user-data-registry.ts`
 - Writes: none
 - Reads: [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log), [Account balance today](by-fact.md#account-balance), [What an AI connection or import proposed, waiting for review, and the undo data of what was saved](by-fact.md#staged-changes), [Whether a month's check-in was started or finished](by-fact.md#check-in-done), [Optional user-set goals on an account (several per account), such as a holiday or a purchase](by-fact.md#account-goal), [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind), [Which account a savings or debt budget line reads](by-fact.md#budget-entry-link-account), [Self Assessment income and expense records](by-fact.md#tax-records), [Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence)](by-fact.md#invoicing-settings), [Self-employed billable work log entries](by-fact.md#work-log-entries), [Running work timer (one per person; start time, task, client, rate and the entry it adds to)](by-fact.md#work-timer), [Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)](by-fact.md#invoices), [Household yearly retirement target](by-fact.md#household-retirement-target), [Phone bottom bar middle tabs](by-fact.md#phone-tabs), [Phone quick actions](by-fact.md#quick-actions)
-- Shows figures: none
+- Shows figures: [Whose saved income is higher in a household, for the Child Benefit charge](by-fact.md#household-income-comparison)
 
 ## Reset financial data
 

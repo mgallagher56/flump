@@ -618,7 +618,7 @@ describe("MarginalRateExplorer with the household's Child Benefit answer (E34 C6
       />,
     );
   const ALWAYS = [
-    "Uses saved salaries, not the change you are trying here.",
+    "Uses saved salaries from the last 30 days, not the change you are trying here.",
     "This applies if you are married or civil partners and not separated, or living together as a couple.",
   ];
 

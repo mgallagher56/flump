@@ -214,9 +214,10 @@ describe("householdRetirementSources (E34 C6)", () => {
 });
 
 /** One member row of the income comparison sources query. */
-const member = (user_id: string, shares: boolean) => ({
+const member = (user_id: string, shares: boolean, slot = user_id === VIEWER ? 2 : 1) => ({
   household_id: HOUSEHOLD,
   user_id,
+  slot,
   shares_income_comparison: shares,
 });
 
@@ -230,7 +231,7 @@ describe("householdIncomeComparisonSources (E34 C6)", () => {
     const { manager, query } = managerReturning([member(VIEWER, true), member(OTHER, true)]);
     expect(await householdIncomeComparisonSources(manager, VIEWER)).toEqual({
       householdId: HOUSEHOLD,
-      pair: { viewerId: VIEWER, otherId: OTHER },
+      pair: { viewerId: VIEWER, otherId: OTHER, viewerSlot: 2, otherSlot: 1 },
     });
     // One statement: the viewer's own membership picks the household, and the rows are held.
     expect(query).toHaveBeenCalledTimes(1);

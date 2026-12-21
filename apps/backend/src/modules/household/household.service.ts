@@ -33,6 +33,7 @@ import {
   buildHouseholdPicture,
   combineHouseholdRetirement,
   compareHouseholdAdjustedNetIncome,
+  householdIncomeComparisonTaxYear,
   householdRetirementMemberFromPlan,
   profileFactsFromProfile,
   resolveAccountOwnership,
@@ -145,6 +146,17 @@ const MemberRow = z.object({
   shares_income_comparison: z.boolean(),
 });
 const IncomeComparisonSharingRow = z.object({ shares_income_comparison: z.boolean() });
+const StoredIncomeComparisonRow = z.object({
+  id: z.string(),
+  income_comparison_higher_slot: z.number().nullable(),
+  income_comparison_worked_out_at: z.date().nullable(),
+});
+/**
+ * How long the household keeps its answer to whose income is higher before working it out again
+ * (owner, 21 December 2026; DPIA 12B): 30 days. Without it a member could change their own saved
+ * salary over and over and narrow down the other's income; with it, one step a month at most.
+ */
+const INCOME_COMPARISON_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
 const RetirementSharingRow = z.object({ shares_retirement_estimate: z.boolean() });
 const RetirementTargetRow = z.object({ retirement_target_yearly_gbp: z.string().nullable() });
 const ExpiresRow = z.object({ expires_at: z.date() });
@@ -906,9 +918,18 @@ export class HouseholdService {
    * comparison on. Each income is that member's adjusted net income from their own saved profile
    * (compareHouseholdAdjustedNetIncome), and only "you", "other" or "equal" is returned: never an
    * amount, a percentage or an income. `higherIncome` is null, in a body the same whichever it is,
-   * when either switch is off or either member has no usable saved salary. One transaction: the
-   * sources hold both member rows while the profiles are read. 404 `household_not_found` when the
-   * caller is in no household.
+   * when either switch is off or either member has no usable saved salary. 404
+   * `household_not_found` when the caller is in no household.
+   *
+   * The answer is worked out at most once every 30 days (INCOME_COMPARISON_KEPT_MS, DPIA 12B): a
+   * stored answer younger than that is given as it is, with the tax year it was worked out in, and
+   * no profile is read. Otherwise it is worked out again and, when it is not null, stored with
+   * `now`; a null answer stores nothing. Switching off and on again keeps the stored answer; only
+   * the household's end clears it.
+   *
+   * One transaction. The household row is held first (FOR NO KEY UPDATE, the order leaving takes
+   * its locks in), so two reads at once cannot both work it out, and then the sources hold both
+   * member rows while the profiles are read.
    */
   async childBenefitCharge(
     userId: string,
@@ -916,16 +937,55 @@ export class HouseholdService {
   ): Promise<HouseholdChildBenefitChargeResponse> {
     this.assertEnabled();
     const result = await this.dataSource.transaction(async (m) => {
-      const sources = await householdIncomeComparisonSources(m, userId);
-      if (!sources) {
+      const stored = parseRows(
+        "household.income-comparison.stored",
+        StoredIncomeComparisonRow,
+        await m.query(
+          `SELECT h."id", h."income_comparison_higher_slot", h."income_comparison_worked_out_at"
+           FROM "households" h
+           JOIN "household_members" v ON v."household_id" = h."id"
+           WHERE v."user_id" = $1
+           FOR NO KEY UPDATE OF h`,
+          [userId],
+        ),
+      )[0];
+      if (!stored) {
         return null;
       }
-      if (!sources.pair) {
+      const sources = await householdIncomeComparisonSources(m, userId);
+      if (!sources || sources.householdId !== stored.id) {
+        return null;
+      }
+      const pair = sources.pair;
+      if (!pair) {
         return compareHouseholdAdjustedNetIncome(NO_SHARED_PROFILE, NO_SHARED_PROFILE, { now });
       }
-      const viewer = await loadIncomeComparisonFacts(m, sources.pair.viewerId);
-      const other = await loadIncomeComparisonFacts(m, sources.pair.otherId);
-      return compareHouseholdAdjustedNetIncome(viewer, other, { now });
+      const workedOutAt = stored.income_comparison_worked_out_at;
+      if (workedOutAt && now.getTime() < workedOutAt.getTime() + INCOME_COMPARISON_KEPT_MS) {
+        const slot = stored.income_comparison_higher_slot;
+        return {
+          higherIncome: slot === null ? "equal" : slot === pair.viewerSlot ? "you" : "other",
+          taxYear: householdIncomeComparisonTaxYear(workedOutAt),
+        } as const;
+      }
+      const viewer = await loadIncomeComparisonFacts(m, pair.viewerId);
+      const other = await loadIncomeComparisonFacts(m, pair.otherId);
+      const worked = compareHouseholdAdjustedNetIncome(viewer, other, { now });
+      if (worked.higherIncome !== null) {
+        const higherSlot =
+          worked.higherIncome === "you"
+            ? pair.viewerSlot
+            : worked.higherIncome === "other"
+              ? pair.otherSlot
+              : null;
+        await m.query(
+          `UPDATE "households"
+           SET "income_comparison_higher_slot" = $2, "income_comparison_worked_out_at" = $3
+           WHERE "id" = $1`,
+          [stored.id, higherSlot, now],
+        );
+      }
+      return worked;
     });
     if (!result) {
       throw householdNotFound();

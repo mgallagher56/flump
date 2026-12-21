@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { Check, Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from "typeorm";
 import { numericTransformer } from "./numeric.transformer";
 
 /**
@@ -8,6 +8,10 @@ import { numericTransformer } from "./numeric.transformer";
  * person leaves or is erased.
  */
 @Entity("households")
+@Check(
+  "CHK_households_income_comparison",
+  `"income_comparison_higher_slot" IS NULL OR ("income_comparison_higher_slot" IN (1, 2) AND "income_comparison_worked_out_at" IS NOT NULL)`,
+)
 export class Household {
   @PrimaryGeneratedColumn("uuid")
   id: string;
@@ -29,4 +33,18 @@ export class Household {
     transformer: numericTransformer,
   })
   retirementTargetYearlyGbp: number | null;
+
+  /**
+   * The last answer to whose income is higher for the Child Benefit charge (E34 C6,
+   * AddHouseholdIncomeComparison1797990000000): the slot (1 or 2) of the member with the higher
+   * income, or null for equal or when never worked out. Kept so the answer is worked out again at
+   * most once every 30 days (owner, 21 December 2026; DPIA 12B). A slot, not a user id. Goes with
+   * the household on leaving or erasure; switching the comparison off and on keeps it.
+   */
+  @Column({ name: "income_comparison_higher_slot", type: "smallint", nullable: true })
+  incomeComparisonHigherSlot: number | null;
+
+  /** When that answer was worked out, or null when it never has been. */
+  @Column({ name: "income_comparison_worked_out_at", type: "timestamptz", nullable: true })
+  incomeComparisonWorkedOutAt: Date | null;
 }

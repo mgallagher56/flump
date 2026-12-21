@@ -25,6 +25,14 @@ export interface HouseholdIncomeComparison {
 }
 
 /**
+ * The rates year a comparison worked out at `at` uses. The backend keeps an answer for up to 30
+ * days and reports it with the year it was worked out in, read from here.
+ */
+export function householdIncomeComparisonTaxYear(at?: Date): UkTaxYear {
+  return getUkTaxYearContext(at).ratesYear;
+}
+
+/**
  * One member's adjusted net income from their saved profile facts, in pounds to the penny, or null
  * when the facts cannot give one: a missing salary, employment type or pension answer
  * (`incomeScenarioFromFacts` reports it missing), or rates not published for their region
@@ -57,7 +65,7 @@ export function compareHouseholdAdjustedNetIncome(
   other: ProfileFacts,
   opts: { now?: Date } = {},
 ): HouseholdIncomeComparison {
-  const taxYear = getUkTaxYearContext(opts.now).ratesYear;
+  const taxYear = householdIncomeComparisonTaxYear(opts.now);
   const mine = savedAdjustedNetIncome(viewer, taxYear, opts.now);
   const theirs = savedAdjustedNetIncome(other, taxYear, opts.now);
   if (mine === null || theirs === null) {

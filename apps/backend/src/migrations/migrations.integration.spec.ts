@@ -45,6 +45,7 @@ import {
   AddBudgetEntryLinkKind1795440000000,
   LINK_KIND_DOWN_REFUSAL,
 } from "./AddBudgetEntryLinkKind1795440000000";
+import { AddHouseholdIncomeComparison1797990000000 } from "./AddHouseholdIncomeComparison1797990000000";
 import { AddLandlordAndInvoicingSwitches1797500100000 } from "./AddLandlordAndInvoicingSwitches1797500100000";
 import { AddLivingWithFamilyHousingStatus1794700000000 } from "./AddLivingWithFamilyHousingStatus1794700000000";
 import {
@@ -280,6 +281,25 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       userId,
       dataSets,
     ]);
+
+  // A household with no members (AddHouseholds1795730000000).
+  const newHousehold = async (): Promise<string> => {
+    const rows: Array<{ id: string }> = await ds.query(
+      `INSERT INTO "households" DEFAULT VALUES RETURNING "id"`,
+    );
+    return must(rows[0], "household").id;
+  };
+
+  // The columns AddHouseholdIncomeComparison1797990000000 adds.
+  const addedColumns = async (): Promise<Array<unknown>> => {
+    const rows: Array<unknown> = await ds.query(
+      `SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns
+       WHERE table_schema = 'public' AND column_name IN
+         ('shares_income_comparison', 'income_comparison_higher_slot', 'income_comparison_worked_out_at')
+       ORDER BY table_name, column_name`,
+    );
+    return rows;
+  };
 
   // Undoes migrations newest first until `name` itself has been undone.
   const undoThrough = async (name: string): Promise<void> => {
@@ -5809,6 +5829,104 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       await expect(runUpInTransaction(new ApproveMcpOAuthConnections1797950000000())).resolves.toBe(
         undefined,
       );
+    });
+  });
+  describe("AddHouseholdIncomeComparison1797990000000 (E34 C6, Child Benefit charge for two)", () => {
+    const NAME = "AddHouseholdIncomeComparison1797990000000";
+
+    it("up adds the switch, off, and an empty stored answer that names a slot only with a time", async () => {
+      await ds.runMigrations();
+      expect(await applied()).toContain(NAME);
+      const household = await newHousehold();
+      await ds.query(
+        `INSERT INTO "household_members" ("household_id", "user_id", "slot") VALUES ($1, 'user_cb_1', 1)`,
+        [household],
+      );
+      expect(
+        await ds.query(
+          `SELECT h."income_comparison_higher_slot", h."income_comparison_worked_out_at", m."shares_income_comparison"
+           FROM "households" h JOIN "household_members" m ON m."household_id" = h."id"`,
+        ),
+      ).toEqual([
+        {
+          income_comparison_higher_slot: null,
+          income_comparison_worked_out_at: null,
+          shares_income_comparison: false,
+        },
+      ]);
+      const store = (slot: number | null, at: string | null) =>
+        ds.query(
+          `UPDATE "households" SET "income_comparison_higher_slot" = $2, "income_comparison_worked_out_at" = $3 WHERE "id" = $1`,
+          [household, slot, at],
+        );
+      await expect(store(3, "2026-12-21T10:00:00Z")).rejects.toThrow(
+        /CHK_households_income_comparison/,
+      );
+      await expect(store(1, null)).rejects.toThrow(/CHK_households_income_comparison/);
+      await store(2, "2026-12-21T10:00:00Z");
+      await store(null, "2026-12-21T10:00:00Z");
+      await ds.query(`DELETE FROM "households"`);
+    });
+
+    it("down is refused while anyone has the comparison on, and changes nothing", async () => {
+      await ds.runMigrations();
+      const household = await newHousehold();
+      await ds.query(
+        `INSERT INTO "household_members" ("household_id", "user_id", "slot", "shares_income_comparison")
+         VALUES ($1, 'user_cb_1', 1, true)`,
+        [household],
+      );
+      await expect(undoThrough(NAME)).rejects.toThrow(
+        "household income comparison is switched on; reverting would remove it",
+      );
+      expect(await applied()).toContain(NAME);
+      expect(await addedColumns()).toHaveLength(3);
+      await ds.query(`DELETE FROM "households"`);
+    });
+
+    it("down with nobody sharing drops the switch and the stored answer with its check", async () => {
+      await ds.runMigrations();
+      const household = await newHousehold();
+      await ds.query(
+        `UPDATE "households" SET "income_comparison_higher_slot" = 1, "income_comparison_worked_out_at" = now() WHERE "id" = $1`,
+        [household],
+      );
+      await undoThrough(NAME);
+      expect(await applied()).not.toContain(NAME);
+      expect(await addedColumns()).toEqual([]);
+      const checks = await ds.query(
+        `SELECT 1 FROM pg_constraint WHERE conname = 'CHK_households_income_comparison'`,
+      );
+      expect(checks).toEqual([]);
+      await ds.query(`DELETE FROM "households"`);
+      await ds.runMigrations();
+    });
+
+    it("up is idempotent", async () => {
+      await ds.runMigrations();
+      await expect(
+        runUpInTransaction(new AddHouseholdIncomeComparison1797990000000()),
+      ).resolves.toBe(undefined);
+      expect(await addedColumns()).toEqual([
+        {
+          table_name: "household_members",
+          column_name: "shares_income_comparison",
+          data_type: "boolean",
+          is_nullable: "NO",
+        },
+        {
+          table_name: "households",
+          column_name: "income_comparison_higher_slot",
+          data_type: "smallint",
+          is_nullable: "YES",
+        },
+        {
+          table_name: "households",
+          column_name: "income_comparison_worked_out_at",
+          data_type: "timestamp with time zone",
+          is_nullable: "YES",
+        },
+      ]);
     });
   });
 });

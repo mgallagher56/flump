@@ -1636,7 +1636,7 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     userColumn: "userId",
     erasure: "delete-rows",
     export: {
-      via: "the export's notes: that the person is in a household, since when, their own sharing choices and the household's retirement target",
+      via: "the export's notes: that the person is in a household, since when, their own sharing choices, the household's retirement target and its last answer to whose income is higher",
       columns: [
         "joinedAt",
         "sharesJointSummary",
@@ -1647,7 +1647,7 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
         householdId:
           "an internal id that would only link the person to the other member, never exported",
         userId: USER_ID_IN_ENVELOPE,
-        slot: "which of the two places the person holds, a database cap, not a fact about them",
+        slot: "which of the two places the person holds, a database cap, not a fact about them; read only to give the household's income comparison answer from the person's side",
       },
     },
     reset: {
@@ -1729,7 +1729,7 @@ export const NON_USER_ENTITIES: Readonly<Record<string, string>> = {
   AccountDeletionTombstone:
     "proof of erasure: a keyed hash of the user id and timestamps, no user id and no personal data",
   Household:
-    "a household's id, creation time and the household's own retirement target (E34 C6, set by either member, no user id); who is in it lives in household_members (a linked table), the export notes the target for each member, and the household goes on leaving or erasure",
+    "a household's id, creation time, the household's own retirement target (E34 C6, set by either member, no user id) and its last answer to whose income is higher for the Child Benefit charge (a member slot and when, no user id, kept up to 30 days, DPIA 12B); who is in it lives in household_members (a linked table), the export notes the target and the answer for each member, and the household goes on leaving or erasure",
   FeatureState:
     "the rollout state the owner set for an area of Flump: an area key, off, testers or on, and when; no user id (testers are the beta admins)",
   FeatureReview:

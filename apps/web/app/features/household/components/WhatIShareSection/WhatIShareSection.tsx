@@ -25,7 +25,7 @@ const SHARE_RETIREMENT_HINT =
 export const SHARE_INCOME_COMPARISON_LABEL = "Compare my income for the Child Benefit charge";
 
 const SHARE_INCOME_COMPARISON_HINT =
-  "Flump tells each of you only who has the higher income. The other member can tell whether your income is higher or lower than theirs, and could narrow yours down by changing their own saved salary. No amounts are shown.";
+  "Flump tells each of you only who has the higher income, checked at most once every 30 days. The other member can tell whether your income is higher or lower than theirs. Over many months, they could narrow yours down by changing their own saved salary. No amounts are shown.";
 
 const PENSION_SEPARATE_NOTE =
   "Pensions are always individual. Shared pensions appear side by side in the household view, never merged.";

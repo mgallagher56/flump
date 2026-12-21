@@ -127,7 +127,7 @@ export const HOUSEHOLD_CHILD_BENEFIT_COPY = {
     "Based on both saved incomes, the Child Benefit charge falls on the other member, so it is not included.",
   equal: "Your saved incomes are equal, so the charge falls on whoever claims Child Benefit.",
   iClaim: "I claim it",
-  savedSalaries: "Uses saved salaries, not the change you are trying here.",
+  savedSalaries: "Uses saved salaries from the last 30 days, not the change you are trying here.",
   partnersOnly:
     "This applies if you are married or civil partners and not separated, or living together as a couple.",
 } as const;

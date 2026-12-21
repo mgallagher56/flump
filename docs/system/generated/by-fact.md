@@ -528,7 +528,7 @@ Shown on:
 - Verdict: Not checked. Findings: none. Links: none.
 - Computed by: `compareHouseholdAdjustedNetIncome` in `packages/finance-engine/src/household-income-comparison.ts`
 - Built from: `salary`, `employment-type`, `pension-rates`, `tax-region`, `student-loan-plan`
-- Note: E34 C6: each member's adjusted net income from their own saved profile only (incomeScenarioFromFacts, then the take-home core), never Budget; only you, other or equal is sent, never an amount. Read only when both members switched it on (householdIncomeComparisonSources, apps/backend/src/modules/household/household-visibility.ts); the switch holds no fact about the person's money (user-data-registry.ts, noUserFacts). coupleHicbcLiableIsViewer (uk-hicbc.ts) turns it and the session-only claimant into whether the charge is the viewer's. Not shown to AI connections.
+- Note: E34 C6: each member's adjusted net income from their own saved profile only (incomeScenarioFromFacts, then the take-home core), never Budget; only you, other or equal is sent, never an amount. The last answer is kept on the household row (households.income_comparison_higher_slot, the higher member's slot or null for equal, and income_comparison_worked_out_at) and worked out again at most once every 30 days (owner, 21 December 2026; DPIA 12B); switching off and on keeps it, and it goes with the household on leaving or erasure. Read only when both members switched it on (householdIncomeComparisonSources, apps/backend/src/modules/household/household-visibility.ts); the switch holds no fact about the person's money (user-data-registry.ts, noUserFacts). coupleHicbcLiableIsViewer (uk-hicbc.ts) turns it and the session-only claimant into whether the charge is the viewer's. Not shown to AI connections.
 
 Other code paths that compute it:
 
@@ -538,6 +538,7 @@ Shown on:
 
 - Backend household Child Benefit income comparison (GET /household/child-benefit-charge): `apps/backend/src/modules/household/household.service.ts` (GET /household/child-benefit-charge, one of three words or null (E34 C6, behind the household switch))
 - Public calculators: `apps/web/app/routes/tools.$slug.tsx` (The pay rise calculator, signed in only (loadHouseholdHigherIncome); never read signed out)
+- Data export and erasure: `apps/backend/src/modules/privacy/account-export.service.ts` (the household's last answer, from the person's own side and with its date, a note in each member's own export)
 
 ### Pay page (take-home breakdown and pay rise what-if)
 
