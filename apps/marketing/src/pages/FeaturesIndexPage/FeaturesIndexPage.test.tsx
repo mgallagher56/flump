@@ -1,7 +1,7 @@
 import { expectPageRules } from "@repo/ui/testing";
 import { render, screen, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vite-plus/test";
 import { ALL_FEATURE_LINES } from "../../utils/featureIndex";
 import { FeaturesIndexPage } from "./FeaturesIndexPage";

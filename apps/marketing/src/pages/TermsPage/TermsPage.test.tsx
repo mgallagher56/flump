@@ -3,7 +3,7 @@ import { PROJECTION_NOTICE } from "@flump/finance-engine";
 import { expectPageRules } from "@repo/ui/testing";
 import { render, screen, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vite-plus/test";
 import { TermsPage } from "./TermsPage";
 

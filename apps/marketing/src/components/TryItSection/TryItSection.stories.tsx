@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { expect, userEvent, within } from "storybook/test";
 import { TryItSection } from "./TryItSection";
 

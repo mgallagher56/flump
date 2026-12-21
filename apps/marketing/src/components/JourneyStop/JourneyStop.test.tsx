@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { STOP_ARRIVE_EVENT } from "../../motion/moveToSection";

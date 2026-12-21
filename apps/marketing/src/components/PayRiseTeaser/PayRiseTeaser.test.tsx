@@ -1,7 +1,7 @@
 import { DELTA_PANEL_COPY } from "@repo/ui";
 import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { payRiseResult, taxYearInWords } from "./payRise";
 import { DEFAULT_SALARY_GBP, PayRiseTeaser } from "./PayRiseTeaser";

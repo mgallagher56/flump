@@ -1,7 +1,7 @@
 import { Card, DocumentIllustration, marketingMs } from "@repo/ui";
 import { useRef } from "react";
 import type { FC } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { MarketingBand } from "../MarketingBand/MarketingBand";

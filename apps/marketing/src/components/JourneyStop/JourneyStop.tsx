@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { FC } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { SAMPLE_MOMENTS } from "../../motion/journey/sampleMoments";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { leaveSeconds, pairArrive, pairLeave, sampleArrive } from "../../motion/moments/arrive";

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { HelmetProvider } from "react-helmet-async";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { expect, userEvent, within } from "storybook/test";
 import { StillMotionProvider } from "../../context/StillMotionContext";
 import { MONEY_AREAS } from "../../utils/featureAreas";

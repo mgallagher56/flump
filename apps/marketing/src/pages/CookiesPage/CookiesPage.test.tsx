@@ -9,7 +9,7 @@ import {
 import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { CookiesPage, NEEDED_ITEMS, OPTIONAL_ITEMS } from "./CookiesPage";
 

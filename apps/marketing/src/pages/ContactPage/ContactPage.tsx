@@ -1,7 +1,7 @@
 import { BUSINESS_DETAILS } from "@flump/business-details";
 import { useRef } from "react";
 import type { FC } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { Footer } from "../../components/Footer/Footer";
 import { Header } from "../../components/Header/Header";
 import { HeroBand } from "../../components/HeroBand/HeroBand";

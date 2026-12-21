@@ -15,7 +15,7 @@ import { cx } from "@repo/ui/styled-system/css";
 import { ExternalLink } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router";
 import { useThemeContext } from "../../context/ThemeContext";
 import { FEATURES, FEATURES_INDEX } from "../../utils/featureAreas";
 import { MOBILE_APP } from "../../utils/mobileApp";

@@ -1,7 +1,7 @@
 import { Card } from "@repo/ui";
 import { useRef } from "react";
 import type { FC } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { unstackMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { MONEY_AREAS } from "../../utils/featureAreas";

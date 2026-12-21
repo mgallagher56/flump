@@ -1,7 +1,7 @@
 import { isReducedMotion, optionalSessionStorage } from "@repo/ui";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { NavigationType, useLocation, useNavigationType } from "react-router-dom";
-import type { Location } from "react-router-dom";
+import { NavigationType, useLocation, useNavigationType } from "react-router";
+import type { Location } from "react-router";
 
 /** sessionStorage key for the scroll position of each history entry, so back works after a reload. */
 export const SCROLL_STORAGE_KEY = "flump-marketing-scroll";

@@ -1,7 +1,7 @@
 import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { AI_TRUST_POINTS, AI_USES } from "../../utils/aiConnection";
 import { AiConnectionPage } from "./AiConnectionPage";
