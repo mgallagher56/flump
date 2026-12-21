@@ -1,6 +1,6 @@
 import { AI_DATA_SETS } from "@flump/api-contract";
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { AiDataAccessCard } from "./AiDataAccessCard";
 
 const NOTHING_SHARED = {
@@ -55,6 +55,8 @@ export const ConfirmNamesAndDetails: Story = {
       ),
     ).toBeInTheDocument();
     await userEvent.click(page.getByRole("button", { name: "Keep them hidden" }));
+    // The dialog hides the page from assistive tech until its exit finishes.
+    await waitFor(() => expect(page.queryByRole("alertdialog")).toBeNull());
     await expect(
       canvas.getByRole<HTMLInputElement>("switch", { name: /^Show names and details/ }).checked,
     ).toBe(false);
