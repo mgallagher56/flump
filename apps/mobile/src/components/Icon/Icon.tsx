@@ -35,6 +35,8 @@ export interface IconProps {
    * `none`. A direction glyph never stamps (`stampFor`), nor does a glyph inside `PlainIcons`.
    */
   stamp?: IconStamp;
+  /** False keeps the drawn size at large text, for a mark that shares its line with a label. */
+  growWithText?: boolean;
   testID?: string;
 }
 
@@ -185,6 +187,7 @@ export function Icon({
   size = "md",
   color = "secondary",
   stamp = "none",
+  growWithText = true,
   testID,
 }: IconProps) {
   const theme = useTheme();
@@ -192,7 +195,9 @@ export function Icon({
   const plain = useContext(PlainIconsContext);
   const gradientId = svgId(useId(), "stamp-disc");
   const points = typeof size === "number" ? size : ICON_SIZES[size];
-  const side = Math.round(points * Math.min(Math.max(useTextScale(), 1), MAX_ICON_SCALE));
+  const textScale = useTextScale();
+  const scale = growWithText ? Math.min(Math.max(textScale, 1), MAX_ICON_SCALE) : 1;
+  const side = Math.round(points * scale);
   const hidden = {
     accessibilityElementsHidden: true,
     importantForAccessibility: "no-hide-descendants",

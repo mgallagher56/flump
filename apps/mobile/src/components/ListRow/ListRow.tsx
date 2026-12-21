@@ -43,7 +43,8 @@ export interface ListRowProps {
  * the label 12 points on, 16 points in from the edge, at least 48 high.
  * A row that opens a page ends in a chevron; an action does not.
  * At large text (150%+) the label stacks below the icon and chevron at the full row width, so long
- * labels have the room to wrap only between words on narrow screens.
+ * labels have the room to wrap only between words on narrow screens. With no icon or tile the label
+ * stays on the chevron's line.
  */
 export function ListRow({
   label,
@@ -75,7 +76,13 @@ export function ListRow({
   ) : null;
   const chevron =
     accessibilityRole === "link" ? (
-      <Icon name="chevron-right" size="sm" testID="row-chevron" />
+      <Icon
+        name="chevron-right"
+        size="sm"
+        // Sharing the label's line at large text, it stays small, so long words have the room.
+        growWithText={!stacked || leading !== null}
+        testID="row-chevron"
+      />
     ) : null;
   // In a row the tag sits before the chevron; stacked, it follows the label, so it is read after it.
   const trailing =
@@ -101,15 +108,24 @@ export function ListRow({
     >
       {stacked ? (
         <>
-          {leading || chevron ? (
-            <View style={styles.headerRow}>
-              {leading}
-              {chevron ? <View style={styles.end}>{chevron}</View> : null}
-            </View>
+          {/* With nothing to lead the row, the label does: a chevron alone on the line above it
+              reads as belonging to the row before (Settings, iPad device pass, 21 Dec 2026). */}
+          <View
+            style={[styles.headerRow, leading ? null : styles.headerRowLabel]}
+            testID={testID && `${testID}-header`}
+          >
+            {leading ?? (
+              <Text style={[styles.label, selected ? styles.labelSelected : null]} wholeWords>
+                {label}
+              </Text>
+            )}
+            {chevron ? <View style={styles.end}>{chevron}</View> : null}
+          </View>
+          {leading ? (
+            <Text style={[styles.labelStacked, selected ? styles.labelSelected : null]} wholeWords>
+              {label}
+            </Text>
           ) : null}
-          <Text style={[styles.labelStacked, selected ? styles.labelSelected : null]} wholeWords>
-            {label}
-          </Text>
           {badgeTag ? <View style={styles.badgeStacked}>{badgeTag}</View> : null}
         </>
       ) : (
