@@ -1,16 +1,8 @@
+import { DETAILS, PAY_PART_LABELS } from "@flump/copy/pay";
 import type { MonthlyPayParts, PayPartKey } from "@flump/finance-engine";
 import { CollapsibleDrawer, Money, Table, TBody, Td, THead, Th, Tr, useTableSort } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { cardBody, drawerBody, takeHomeRow } from "./TakeHomeBreakdown.styles";
-
-/** Row names. Each pay part is named once on the page, here. */
-export const PAY_PART_LABELS: Record<PayPartKey, string> = {
-  incomeTax: "Income Tax",
-  nationalInsurance: "National Insurance",
-  pension: "Pension",
-  studentLoan: "Student loan",
-  takeHome: "Take-home pay",
-};
 
 export interface TakeHomeBreakdownProps {
   /**
@@ -52,9 +44,9 @@ export const TakeHomeBreakdown: FC<TakeHomeBreakdownProps> = ({ details, parts }
       data-testid="take-home-breakdown"
       id="take-home-breakdown"
     >
-      <CollapsibleDrawer title="Show details" variant="quiet">
+      <CollapsibleDrawer title={DETAILS.show} variant="quiet">
         <div className={drawerBody()}>
-          <Table caption="Where your pay goes each month">
+          <Table caption={DETAILS.tableCaption}>
             <THead>
               <Tr>
                 <Th scope="col" text {...getSortProps("part")}>

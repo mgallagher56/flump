@@ -34,6 +34,12 @@
       "bun": "./src/savings.ts",
       "import": "./dist/savings.js",
       "default": "./src/savings.ts"
+    },
+    "./pay": {
+      "types": "./dist/pay.d.ts",
+      "bun": "./src/pay.ts",
+      "import": "./dist/pay.js",
+      "default": "./src/pay.ts"
     }
   },
   "scripts": {

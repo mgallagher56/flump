@@ -1,16 +1,5 @@
 import type { UpdateProfileRequest } from "@flump/api-contract";
 import {
-  amountPerPayDay,
-  annualPayFromHourlyRate,
-  MAX_HOURLY_RATE,
-  MAX_HOURS_A_WEEK,
-  salaryFromHourlyAnswers,
-} from "@flump/finance-engine/pay";
-import type { PayBasis, PayFrequency } from "@flump/finance-engine/pay";
-import { useMemo, useState } from "react";
-import { View } from "react-native";
-import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
-import {
   EMPLOYMENT_TYPE_OPTIONS,
   formatPlans,
   hourlyPayHint,
@@ -21,7 +10,18 @@ import {
   STUDENT_LOAN_NOT_SET,
   STUDENT_LOAN_OPTIONS,
   TAX_REGION_OPTIONS,
-} from "../../copy/pay";
+} from "@flump/copy/pay";
+import {
+  amountPerPayDay,
+  annualPayFromHourlyRate,
+  MAX_HOURLY_RATE,
+  MAX_HOURS_A_WEEK,
+  salaryFromHourlyAnswers,
+} from "@flump/finance-engine/pay";
+import type { PayBasis, PayFrequency } from "@flump/finance-engine/pay";
+import { useMemo, useState } from "react";
+import { View } from "react-native";
+import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";

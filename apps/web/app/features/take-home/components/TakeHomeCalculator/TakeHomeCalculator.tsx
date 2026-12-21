@@ -1,11 +1,20 @@
 import {
+  HERO,
+  missingFactsPrompt,
+  STRIP,
+  THIRD_CARD_LABELS,
+  ZONE,
+  zoneAnnouncement,
+  zoneSummaryModified,
+  zoneSummarySaved,
+} from "@flump/copy/pay";
+import {
   DEFAULT_PAY_CHANGE,
   getUkTaxYearContext,
   payChangeMin,
   selectPayChange,
   selectPayPage,
 } from "@flump/finance-engine";
-import type { PayThirdCard } from "@flump/finance-engine";
 import { payFrequencyOrMonthly, selectPayDayFigures } from "@flump/finance-engine";
 import {
   ButtonLink,
@@ -20,7 +29,6 @@ import {
 import { useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useInRouterContext } from "react-router";
-import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { PayChangeTool } from "../PayChangeTool/PayChangeTool";
@@ -31,13 +39,6 @@ import { calculatorRoot } from "./TakeHomeCalculator.styles";
 const PROFILE_HREF = "/app/profile";
 /** Salary lives in the age and pay section of the Profile page. */
 const SALARY_HREF = "/app/profile#settings-age-and-pay";
-
-/** The strip's third card, by the deductions it holds (the engine's choice). */
-const THIRD_CARD_LABELS: Record<PayThirdCard, string> = {
-  pensionAndStudentLoan: "Pension and student loan",
-  pension: "Pension",
-  studentLoan: "Student loan",
-};
 
 export interface TakeHomeCalculatorProps {
   /** Saved salary before tax, a year; 0, null or undefined when none is saved. */
@@ -67,7 +68,6 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   // Loader data only (audit slice 8): the page's saved row, else the root loader's. Both reload
   // after a save, so the first render and later ones read the same figures (P61).
   const profile = savedProfile ?? rootProfile;
-  const { formatCurrency } = useFormatCurrency();
   const inRouter = useInRouterContext();
 
   // One decision about which rates apply today. When the calendar is past the latest supported
@@ -99,12 +99,11 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
       <ButtonLink href={href}>{label}</ButtonLink>
     );
 
-  const heroLabel = "Monthly take-home pay";
   const salaryCard = (
     <KpiCard
       key="salary"
-      label="Salary before tax"
-      subtext="A year"
+      label={STRIP.salary}
+      subtext={STRIP.salaryCaption}
       value={savedSalary > 0 ? savedSalary : null}
       valueFormat={{ fractionDigits: 0 }}
     />
@@ -117,9 +116,9 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
     return (
       <div className={calculatorRoot()}>
         <HeroFigure
-          emptyAction={profileLink("Add salary", SALARY_HREF)}
-          emptyPrompt="Add your salary before tax to see an estimate of your take-home pay."
-          label={heroLabel}
+          emptyAction={profileLink(HERO.addSalary, SALARY_HREF)}
+          emptyPrompt={HERO.noSalary}
+          label={HERO.label}
           value={undefined}
         />
       </div>
@@ -130,14 +129,14 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
     return (
       <div className={calculatorRoot()}>
         <HeroFigure
-          emptyAction={missing ? profileLink("Add your details") : undefined}
+          emptyAction={missing ? profileLink(HERO.addDetails) : undefined}
           emptyPrompt={
             missing
-              ? `Add your ${state.missingWords} to see an estimate of your take-home pay.`
+              ? missingFactsPrompt(state.missingWords)
               : // Refused (Scottish rates not published for the year): the engine's one line.
-                (state.notice ?? "Take-home pay cannot be worked out for this tax year yet.")
+                (state.notice ?? HERO.refusedFallback)
           }
-          label={heroLabel}
+          label={HERO.label}
           value={undefined}
         />
         <KpiStrip items={[salaryCard]} />
@@ -153,21 +152,21 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
     return (
       <div className={calculatorRoot()}>
         <HeroFigure
-          label={heroLabel}
-          subline="The take-home pay you entered"
+          label={HERO.label}
+          subline={HERO.typed}
           value={state.monthly}
           valueFormat={{ fractionDigits: 0 }}
         />
         <KpiStrip
           emptyPrompt={{
-            title: "Add your salary before tax to see what comes off your pay",
-            description: "Income Tax, National Insurance and pension are worked out from it.",
-            action: profileLink("Add salary", SALARY_HREF),
+            title: STRIP.typedPromptTitle,
+            description: STRIP.typedPromptDescription,
+            action: profileLink(HERO.addSalary, SALARY_HREF),
           }}
           items={[
             salaryCard,
-            <KpiCard key="tax" label="Tax and National Insurance" value={null} />,
-            <KpiCard key="pension" label="Pension" value={null} />,
+            <KpiCard key="tax" label={STRIP.taxAndNi} value={null} />,
+            <KpiCard key="pension" label={STRIP.pension} value={null} />,
           ]}
         />
       </div>
@@ -190,8 +189,8 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   const takeHomeHero = (
     <HeroFigure
       estimateLabel={DELTA_PANEL_COPY.takeHomeEstimateBadge}
-      label={heroLabel}
-      subline={loanLeftOutNotice ?? "After tax and deductions"}
+      label={HERO.label}
+      subline={loanLeftOutNotice ?? HERO.workedOut}
       value={parts.takeHome}
       valueFormat={{ fractionDigits: 0 }}
       working={v.workings.takeHome}
@@ -202,7 +201,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
     <KpiCard
       id="take-home-pay-before-tax"
       key="pay-before-tax"
-      label="Monthly pay before tax"
+      label={STRIP.payBeforeTax}
       value={v.workings.payBeforeTax.total ?? null}
       valueFormat={{ fractionDigits: 0 }}
       working={v.workings.payBeforeTax}
@@ -213,7 +212,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
       <KpiCard
         id="take-home-tax-and-ni"
         key="tax"
-        label="Tax and National Insurance"
+        label={STRIP.taxAndNi}
         value={strip.taxAndNationalInsurance}
         valueFormat={{ fractionDigits: 0 }}
         working={v.workings.secondCard}
@@ -222,8 +221,8 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
       <KpiCard
         id="take-home-income-tax"
         key="income-tax"
-        label="Income Tax"
-        notSetLabel="None"
+        label={STRIP.incomeTax}
+        notSetLabel={STRIP.none}
         value={strip.incomeTax}
         valueFormat={{ fractionDigits: 0 }}
         working={v.workings.secondCard}
@@ -243,8 +242,8 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
       <KpiCard
         id="take-home-ni"
         key="ni"
-        label="National Insurance"
-        notSetLabel="None"
+        label={STRIP.nationalInsurance}
+        notSetLabel={STRIP.none}
         value={strip.nationalInsurance}
         valueFormat={{ fractionDigits: 0 }}
         working={v.workings.thirdCard}
@@ -273,30 +272,20 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
       <TakeHomeBreakdown details={details} parts={parts} />
 
       <ScenarioZone
-        announcement={
-          changeModified
-            ? monthly < 0
-              ? `estimated change in take-home pay: ${formatCurrency(-monthly)} a month less`
-              : monthly > 0
-                ? `estimated change in take-home pay: ${formatCurrency(monthly)} a month more`
-                : `estimated change in take-home pay: ${formatCurrency(0)} a month`
-            : undefined
-        }
+        announcement={changeModified ? zoneAnnouncement(monthly) : undefined}
         collapsible
         id="scenario-zone"
         isModified={changeModified}
         // The page's one notice sits after the zone, so it shows while the zone is closed too.
         showNotice={false}
-        intro="See how your take-home pay would change with an increase or decrease."
-        showLabel="Show estimate: change your pay"
+        intro={ZONE.introBothWays}
+        showLabel={ZONE.show}
         summary={
           changeModified && monthly !== 0
-            ? change > 0
-              ? `Your illustration: a ${formatCurrency(change)} pay rise adds an estimated ${formatCurrency(monthly)} a month to your take-home pay.`
-              : `Your illustration: ${formatCurrency(-change)} less pay a year takes an estimated ${formatCurrency(-monthly)} a month off your take-home pay.`
-            : `Starting from your saved salary of ${formatCurrency(salary)} a year and your take-home pay above.`
+            ? zoneSummaryModified(change, monthly)
+            : zoneSummarySaved(salary)
         }
-        title="Estimate a change"
+        title={ZONE.title}
         onReset={resetScenario}
       >
         <PayChangeTool

@@ -1,6 +1,7 @@
+import { PAY_DAY_AVERAGE_NOTE } from "@flump/copy/pay";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { PAY_DAY_AVERAGE_NOTE, PayDayFigures } from "./PayDayFigures";
+import { PayDayFigures } from "./PayDayFigures";
 
 describe("PayDayFigures", () => {
   it("says what one weekly pay day brings, and that a month is an average", () => {

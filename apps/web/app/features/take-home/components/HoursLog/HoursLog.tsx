@@ -1,5 +1,14 @@
 import type { CreatePayHoursRequest } from "@flump/api-contract";
 import {
+  HOURS_KIND_OPTIONS,
+  HOURS_LOG,
+  hoursLogSummary as hoursLogSummaryText,
+  hoursOverProblem,
+  hoursText,
+  removeHoursLabel,
+  removeHoursTitle,
+} from "@flump/copy/pay";
+import {
   daysInPeriod,
   finishedMonthStarts,
   formatHoursStretch,
@@ -28,15 +37,6 @@ import {
 } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
-import {
-  HOURS_KIND_OPTIONS,
-  HOURS_LOG,
-  hoursLogSummaryText,
-  hoursOverProblem,
-  hoursText,
-  removeHoursLabel,
-  removeHoursTitle,
-} from "../../hoursLogCopy";
 import type { PayHoursList } from "../../usePayHours";
 import {
   hoursLogActions,

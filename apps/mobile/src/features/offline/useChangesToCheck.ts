@@ -1,3 +1,4 @@
+import { EMPLOYMENT_TYPE_OPTIONS, formatPlans, TAX_REGION_OPTIONS } from "@flump/copy/pay";
 /**
  * The changes kept on this phone that need the person (`outbox.ts` checks), as the items the
  * "Changes to check" box shows: what each is to, what happened, and the choices. A clash lists
@@ -11,7 +12,6 @@ import { useContext, useMemo } from "react";
 import type { ChangeToCheck, ClashField } from "../../components/ChangesToCheck/ChangesToCheck";
 import { categoryLabel, FREQUENCY_OPTIONS } from "../../copy/budget";
 import { EDIT_FIELD_LABELS, OFFLINE_EDITS } from "../../copy/offline";
-import { EMPLOYMENT_TYPE_OPTIONS, formatPlans, TAX_REGION_OPTIONS } from "../../copy/pay";
 import { HIDE_AMOUNTS } from "../../copy/settings";
 import { checkInMonthOf } from "../../data/checkInEdit";
 import { fieldValues } from "../../data/outbox";

@@ -1,6 +1,6 @@
+import { hoursLogSummary, hoursText } from "@flump/copy/pay";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { hoursLogSummaryText, hoursText } from "../../hoursLogCopy";
 import { HoursLog } from "./HoursLog";
 import type { HoursLogProps } from "./HoursLog";
 
@@ -52,15 +52,15 @@ const pickTab = (name: string) => {
 
 const hoursInput = () => screen.getByLabelText<HTMLInputElement>(/Hours worked/);
 
-describe("hoursLogSummaryText", () => {
+describe("hoursLogSummary", () => {
   it("names the logged average, else the usual hours", () => {
-    expect(hoursLogSummaryText(30.25, 20)).toBe(
+    expect(hoursLogSummary(30.25, 20)).toBe(
       "Your pay is worked out from 30.25 hours a week, the average of the hours you logged.",
     );
-    expect(hoursLogSummaryText(null, 37.5)).toBe(
+    expect(hoursLogSummary(null, 37.5)).toBe(
       "Your pay is worked out from your usual 37.5 hours a week until you log some hours.",
     );
-    expect(hoursLogSummaryText(null, null)).toBe("Log your hours to see your pay.");
+    expect(hoursLogSummary(null, null)).toBe("Log your hours to see your pay.");
   });
 
   it("says hour for one and hours for any other figure", () => {

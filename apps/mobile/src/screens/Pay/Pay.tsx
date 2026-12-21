@@ -1,4 +1,23 @@
 import {
+  DETAILS,
+  HERO,
+  missingFactsPrompt,
+  HOURS_LOG,
+  PAY,
+  PAY_DETAILS,
+  PAY_PART_LABELS,
+  PAY_DAY_AVERAGE_NOTE,
+  payDayLine,
+  sharePercent,
+  STRIP,
+  taxEstimateNote,
+  THIRD_CARD_LABELS,
+  ZONE,
+  zoneAnnouncement,
+  zoneSummaryModified,
+  zoneSummarySaved,
+} from "@flump/copy/pay";
+import {
   DEFAULT_PAY_CHANGE,
   payChangeMin,
   payFrequencyOrMonthly,
@@ -35,25 +54,6 @@ import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { OFFLINE_EDITS } from "../../copy/offline";
-import {
-  DETAILS,
-  HERO,
-  missingFactsPrompt,
-  HOURS_LOG,
-  PAY,
-  PAY_DETAILS,
-  PAY_PART_LABELS,
-  PAY_DAY_AVERAGE_NOTE,
-  payDayLine,
-  sharePercent,
-  STRIP,
-  taxEstimateNote,
-  THIRD_CARD_LABELS,
-  ZONE,
-  zoneAnnouncement,
-  zoneSummaryModified,
-  zoneSummarySaved,
-} from "../../copy/pay";
 import { SAVE } from "../../copy/settings";
 import { PROFILE_ROW } from "../../data/outbox";
 import { useNotSentNote, useOutboxContext } from "../../data/OutboxProvider";

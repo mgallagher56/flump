@@ -1,10 +1,10 @@
 import { PayHoursChangeResponse, PayHoursListResponse } from "@flump/api-contract";
 import type { CreatePayHoursRequest } from "@flump/api-contract";
+import { HOURS_LOG } from "@flump/copy/pay";
 import { useCallback, useEffect, useState } from "react";
 import { useRevalidator } from "react-router";
 import { apiFetch } from "~/services/api-client";
 import { BackendError } from "~/services/backend-error";
-import { HOURS_LOG } from "./hoursLogCopy";
 
 export type PayHoursList = PayHoursListResponse;
 
