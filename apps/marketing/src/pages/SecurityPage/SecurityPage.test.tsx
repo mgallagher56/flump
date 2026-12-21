@@ -89,7 +89,7 @@ describe("SecurityPage (E16 PR 12)", () => {
     // Word for word, so a stronger claim cannot slip in (decider, 21 Dec 2026).
     expect(protection.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Sign-in is handled by WorkOS, a specialist sign-in service, so Flump does not see or store your password.",
-      "Receipt images you keep with your records are encrypted before they are stored.",
+      "Flump's server connects to its database over an encrypted connection, and receipt images you keep with your records are encrypted before they are stored.",
       "By default, before an AI assistant reads your figures, Flump gives your accounts simple labels and removes well-known bank names and account numbers. The name and email address on your Flump account are not sent.",
       "On your phone, saved figures are encrypted, and you can lock the app and hide amounts.",
       "Flump limits repeated attempts at sensitive actions and uses strict browser security settings against common web attacks.",
