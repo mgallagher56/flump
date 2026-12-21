@@ -89,6 +89,19 @@ describe("<ConnectAiTab />", () => {
     expect(screen.getByTestId("ai-data-access-load-error")).toBeDefined();
   });
 
+  it("keeps one What AI can use card when its read fails while the tokens still load", () => {
+    // Both cards were once keyed "loading" at the same time: React then kept the stale loading
+    // card beside the failed one, so the tab showed two "What AI can use" headings.
+    dataAccess.access = null;
+    dataAccess.status = "loading";
+    const { rerender } = render(<ConnectAiTab />);
+    dataAccess.status = "failed";
+    rerender(<ConnectAiTab />);
+    expect(screen.getAllByRole("heading", { name: "What AI can use" })).toHaveLength(1);
+    expect(screen.queryByText("Loading what AI can use")).toBeNull();
+    expect(screen.getByTestId("ai-data-access-load-error")).toBeDefined();
+  });
+
   it("offers only the data sets whose area is open", () => {
     render(
       <RolloutFeaturesContext.Provider value={["connectAi", "budget", "workLog"]}>

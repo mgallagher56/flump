@@ -73,6 +73,8 @@ export const API_ALLOW_LIST: ReadonlyArray<ProxyRule> = [
     pattern: "/mcp-tokens/context-pack",
     query: { anonymize: (value) => value === "true" || value === "false" },
   },
+  // What AI can use (settings): read the choices, and save them with If-Match.
+  { methods: ["GET", "PUT"], pattern: "/ai-data-access" },
   // Imports (E17): the review page's preview, commit and revert (the list and the batch load in
   // loaders, server-side). The backend answers 404 to a user the imports rollout does not include.
   { methods: ["POST"], pattern: `/imports/${UUID}/(preview|commit|revert)` },

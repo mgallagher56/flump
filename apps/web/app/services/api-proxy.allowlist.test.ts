@@ -94,7 +94,7 @@ function browserCalls(): { calls: Array<BrowserCall>; unlisted: Array<string> } 
     let dynamic = 0;
     // Every mention, not only `apiFetch(`: a generic call, a space before the paren, or the
     // function passed as a value must not slip past the scan.
-    for (const match of source.matchAll(/\bapiFetch(?:All)?\b/g)) {
+    for (const match of source.matchAll(/\bapiFetch(?:All|Versioned)?\b/g)) {
       const after = source.slice((match.index ?? 0) + match[0].length);
       const open = /^\s*(?:<[^>()]*>)?\s*\(/.exec(after);
       if (!open) {
