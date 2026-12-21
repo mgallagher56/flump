@@ -32,7 +32,6 @@ import {
   cellMuted,
   clickableRow,
   dateFigures,
-  filters,
   nameButton,
   nameCell,
   nameText,
@@ -184,7 +183,7 @@ export const TaxRecordsTable: FC<TaxRecordsTableProps> = ({
   return (
     <div className={root()}>
       <TableToolbar
-        className={filters()}
+        layout="grid"
         searchLabel="Search records"
         searchPlaceholder="Filter by name or category"
         searchValue={query}

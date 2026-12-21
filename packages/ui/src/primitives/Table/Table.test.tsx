@@ -319,6 +319,34 @@ describe("Table Primitive", () => {
     expect(screen.getByText("£1,234").className).toContain("tabular-nums");
   });
 
+  it("keeps classic cells on one line but lets a word cell wrap, so a long name fits a phone", () => {
+    render(
+      <Table>
+        <TBody>
+          <tr>
+            <Td text>Mortgage interest on the flat</Td>
+            <Td>6 Apr 2026</Td>
+            <Td numeric>£400</Td>
+          </tr>
+        </TBody>
+      </Table>,
+    );
+    expect(screen.getByText("Mortgage interest on the flat").className).not.toContain(
+      "white-space_nowrap",
+    );
+    expect(screen.getByText("6 Apr 2026").className).toContain("white-space_nowrap");
+    expect(screen.getByText("£400").className).toContain("white-space_nowrap");
+  });
+
+  it("makes the scroll wrapper the containing block, so a hidden label cannot widen the page", () => {
+    const { container } = render(
+      <Table caption="Records">
+        <TBody />
+      </Table>,
+    );
+    expect(domAs(container.firstElementChild, HTMLElement).className).toContain("pos_relative");
+  });
+
   it("leaves aria-sort off headers that cannot sort", () => {
     render(
       <Table>

@@ -2,6 +2,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { TableFilterSelect, TableToolbar } from "./TableToolbar";
 
+/** The search field's box: the bar's first child. */
+const searchField = () => screen.getByTestId("table-toolbar").firstElementChild;
+
 describe("TableToolbar", () => {
   it("draws a labelled search field and reports what is typed", () => {
     const onSearchChange = vi.fn();
@@ -36,6 +39,18 @@ describe("TableToolbar", () => {
   it("defaults the label to Search and treats a missing value as empty", () => {
     render(<TableToolbar onSearchChange={vi.fn()} />);
     expect(screen.getByRole<HTMLInputElement>("searchbox", { name: "Search" }).value).toBe("");
+  });
+
+  it("caps the search at 320px on a wrapping bar and lets it fill its column in a grid", () => {
+    const { rerender } = render(
+      <TableToolbar searchLabel="Search records" onSearchChange={vi.fn()} />,
+    );
+    expect(screen.getByTestId("table-toolbar").className).toContain("d_flex");
+    expect(searchField()?.className).toContain("max-w_320px");
+    rerender(<TableToolbar layout="grid" searchLabel="Search records" onSearchChange={vi.fn()} />);
+    expect(screen.getByTestId("table-toolbar").className).toContain("d_grid");
+    expect(screen.getByTestId("table-toolbar").className).not.toContain("d_flex");
+    expect(searchField()?.className).not.toContain("max-w_320px");
   });
 
   it("draws a category filter whose first option shows every row", () => {

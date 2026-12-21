@@ -9,6 +9,9 @@ export const tableWrapper = cva({
   base: {
     width: "100%",
     overflowX: "auto",
+    // The containing block for absolutely placed descendants (a visually hidden caption or
+    // header label), so they scroll with the table instead of widening the page.
+    position: "relative",
     _focusVisible: {
       outlineWidth: "2px",
       outlineStyle: "solid",
@@ -194,13 +197,13 @@ export const tdRecipe = cva({
   },
   variants: {
     align: alignVariants,
-    appearance: {
-      classic: { whiteSpace: "nowrap" },
-      soft: {},
-    },
+    appearance: { classic: {}, soft: {} },
     numeric: { true: { whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }, false: {} },
     text: { true: { fontVariantNumeric: "normal" }, false: {} },
   },
+  // Classic cells keep to one line, except word cells (names, categories): they wrap, so a table
+  // with a long name fits a narrow screen instead of pushing its last columns out of view.
+  compoundVariants: [{ appearance: "classic", text: false, css: { whiteSpace: "nowrap" } }],
   defaultVariants: { align: "start", appearance: "classic", numeric: false, text: false },
 });
 

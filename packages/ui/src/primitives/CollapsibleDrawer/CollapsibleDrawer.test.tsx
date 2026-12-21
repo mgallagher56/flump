@@ -86,9 +86,28 @@ describe("CollapsibleDrawer Primitive", () => {
         </CollapsibleDrawer>,
       );
       const trigger = screen.getByRole("button", { name: "Show data" });
-      expect(trigger.className).toMatch(/h_control\.sm/);
+      expect(trigger.className).toMatch(/min-h_control\.sm/);
       expect(trigger.className).toMatch(/coarse.*before:h_touch/);
       expect(trigger.className).toMatch(/bd-c_border\.strong/);
+    });
+
+    it("wraps a long title inside its container instead of running past it on a phone", () => {
+      render(
+        <CollapsibleDrawer
+          itemCount={3}
+          itemNoun={{ one: "record", other: "records" }}
+          title="Rental property records for 2026/27"
+          variant="quiet"
+        >
+          <div>Body</div>
+        </CollapsibleDrawer>,
+      );
+      const trigger = screen.getByRole("button", { name: /Rental property records/ });
+      expect(trigger.className).toContain("max-w_100%");
+      expect(trigger.className).toContain("white-space_normal");
+      expect(trigger.className).not.toContain("white-space_nowrap");
+      // The count stays whole: "3 records", never "3" and "records" on two lines.
+      expect(screen.getByText("3 records").className).toContain("white-space_nowrap");
     });
 
     it("is a text button named by the title, without the card trailing text", () => {
