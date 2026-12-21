@@ -6,55 +6,55 @@ One list of every outside service, what it is for, and where it is set up in thi
 
 ## Hosting and infrastructure
 
-| Service | What it is for | Where it is configured | Status |
-| --- | --- | --- | --- |
-| Railway | Hosts the web app, backend, marketing static site, Postgres, the receipts bucket, the backup cron service and self-hosted Umami. Region: Amsterdam (europe-west4). Its `production` environment is currently staging; there is no separate production yet. | `docs/runbooks/staging.md`, `docs/runbooks/first-deploy-pr368.md`, `docs/runbooks/region-move.md`, `docs/runbooks/marketing-static-site.md` | Live (staging) |
-| Railway Buckets (S3-compatible) | Stores encrypted receipt files. | `apps/backend/src/receipts/`, `docs/runbooks/receipt-object-storage.md` (`AWS_*` variables) | Live (staging) |
-| Cloudflare | DNS for `flump.io`, Email Routing for inbound addresses such as `support@`, and an Access gate on the marketing site before launch. | `docs/runbooks/launch-domain-and-email.md` | Live |
-| GoDaddy | Registrar for `flump.io`. | `docs/runbooks/launch-domain-and-email.md` | Live |
-| Offsite S3-compatible storage | Holds encrypted (age) database backups, on a different provider from Railway. | `scripts/ops/backup-run.ts`, `scripts/ops/backup.env.example`, `docs/runbooks/backup-restore.md` | Owner setup, check runbook |
-| Uptime monitor (Better Stack or UptimeRobot, not chosen in the repo) | Checks `/health/ready` and `/healthz`, and receives the backup heartbeat. | `docs/runbooks/uptime-and-alerts.md` | Not confirmed |
+| Service                                                              | What it is for                                                                                                                                                                                                                                             | Where it is configured                                                                                                                      | Status                     |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| Railway                                                              | Hosts the web app, backend, marketing static site, Postgres, the receipts bucket, the backup cron service and self-hosted Umami. Region: Amsterdam (europe-west4). Its `production` environment is currently staging; there is no separate production yet. | `docs/runbooks/staging.md`, `docs/runbooks/first-deploy-pr368.md`, `docs/runbooks/region-move.md`, `docs/runbooks/marketing-static-site.md` | Live (staging)             |
+| Railway Buckets (S3-compatible)                                      | Stores encrypted receipt files.                                                                                                                                                                                                                            | `apps/backend/src/receipts/`, `docs/runbooks/receipt-object-storage.md` (`AWS_*` variables)                                                 | Live (staging)             |
+| Cloudflare                                                           | DNS for `flump.io`, Email Routing for inbound addresses such as `support@`, and an Access gate on the marketing site before launch.                                                                                                                        | `docs/runbooks/launch-domain-and-email.md`                                                                                                  | Live                       |
+| GoDaddy                                                              | Registrar for `flump.io`.                                                                                                                                                                                                                                  | `docs/runbooks/launch-domain-and-email.md`                                                                                                  | Live                       |
+| Offsite S3-compatible storage                                        | Holds encrypted (age) database backups, on a different provider from Railway.                                                                                                                                                                              | `scripts/ops/backup-run.ts`, `scripts/ops/backup.env.example`, `docs/runbooks/backup-restore.md`                                            | Owner setup, check runbook |
+| Uptime monitor (Better Stack or UptimeRobot, not chosen in the repo) | Checks `/health/ready` and `/healthz`, and receives the backup heartbeat.                                                                                                                                                                                  | `docs/runbooks/uptime-and-alerts.md`                                                                                                        | Not confirmed              |
 
 ## Accounts, billing and email
 
-| Service | What it is for | Where it is configured | Status |
-| --- | --- | --- | --- |
-| WorkOS (AuthKit) | Sign-in, sessions and the sign-in emails. Also the authorization server for connecting Claude and ChatGPT over MCP. | `@workos-inc/*` in `apps/web`, `apps/backend`; `docs/runbooks/mcp-oauth-workos.md`; `WORKOS_*` variables | Live (Staging environment) |
-| Stripe | Web payments for Flump Plus: Checkout and the Billing Portal. Stripe also sends receipts and renewal reminders. | `apps/backend` billing module, `docs/launch/entitlements-design.md`; `STRIPE_*` variables | Built, sandbox |
-| RevenueCat | In-app purchases for Flump Plus on iPhone and Android, sitting between the stores and our webhook. | `docs/runbooks/revenuecat.md`; `react-native-purchases` in `apps/mobile`; `REVENUECAT_*` variables | Built, owner setup |
-| Resend | Flump's own email from `flump.io` (legal change notices, monthly check-in reminders). Region: Ireland. Also used as SMTP for sending as `support@` from Gmail. | `apps/backend/src/mail/`, `docs/runbooks/email.md`; `RESEND_API_KEY`, `MAIL_FROM` | Domain verified; backend not switched on |
+| Service          | What it is for                                                                                                                                                 | Where it is configured                                                                                   | Status                                   |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| WorkOS (AuthKit) | Sign-in, sessions and the sign-in emails. Also the authorization server for connecting Claude and ChatGPT over MCP.                                            | `@workos-inc/*` in `apps/web`, `apps/backend`; `docs/runbooks/mcp-oauth-workos.md`; `WORKOS_*` variables | Live (Staging environment)               |
+| Stripe           | Web payments for Flump Plus: Checkout and the Billing Portal. Stripe also sends receipts and renewal reminders.                                                | `apps/backend` billing module, `docs/launch/entitlements-design.md`; `STRIPE_*` variables                | Built, sandbox                           |
+| RevenueCat       | In-app purchases for Flump Plus on iPhone and Android, sitting between the stores and our webhook.                                                             | `docs/runbooks/revenuecat.md`; `react-native-purchases` in `apps/mobile`; `REVENUECAT_*` variables       | Built, owner setup                       |
+| Resend           | Flump's own email from `flump.io` (legal change notices, monthly check-in reminders). Region: Ireland. Also used as SMTP for sending as `support@` from Gmail. | `apps/backend/src/mail/`, `docs/runbooks/email.md`; `RESEND_API_KEY`, `MAIL_FROM`                        | Domain verified; backend not switched on |
 
 ## Product features
 
-| Service | What it is for | Where it is configured | Status |
-| --- | --- | --- | --- |
-| Anthropic (Claude API) | "Ask about this page" answers. | `@anthropic-ai/sdk` in `apps/backend`, `docs/runbooks/ask-eval.md`; `ANTHROPIC_API_KEY` | Built, behind a flag |
-| Umami (self-hosted on Railway) | Cookie-free visit counts for the marketing site. Off unless both its variables are set. | `packages/ui/src/analytics/umami.ts`, `docs/runbooks/umami.md` | Owner setup |
-| Sentry | Error reporting for backend and web. | `@sentry/node`, `@sentry/react`, `@sentry/vite-plugin`; `SENTRY_*` variables | Check dashboard |
-| Bank and investment sync provider | Not built. The interface lists TrueLayer, Monzo and Starling as provider names, but only the CSV import adapter exists. | `packages/banking/` | Planned |
+| Service                           | What it is for                                                                                                          | Where it is configured                                                                  | Status               |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------- |
+| Anthropic (Claude API)            | "Ask about this page" answers.                                                                                          | `@anthropic-ai/sdk` in `apps/backend`, `docs/runbooks/ask-eval.md`; `ANTHROPIC_API_KEY` | Built, behind a flag |
+| Umami (self-hosted on Railway)    | Cookie-free visit counts for the marketing site. Off unless both its variables are set.                                 | `packages/ui/src/analytics/umami.ts`, `docs/runbooks/umami.md`                          | Owner setup          |
+| Sentry                            | Error reporting for backend and web.                                                                                    | `@sentry/node`, `@sentry/react`, `@sentry/vite-plugin`; `SENTRY_*` variables            | Check dashboard      |
+| Bank and investment sync provider | Not built. The interface lists TrueLayer, Monzo and Starling as provider names, but only the CSV import adapter exists. | `packages/banking/`                                                                     | Planned              |
 
 ## Phone apps and stores
 
-| Service | What it is for | Where it is configured | Status |
-| --- | --- | --- | --- |
-| Expo (SDK and EAS) | Builds and runs the phone app. | `apps/mobile/app.config.ts`, `apps/mobile/eas.json` | In use |
-| Apple (App Store Connect) | iPhone distribution and in-app purchase products. | `docs/runbooks/revenuecat.md` | Owner setup |
-| Google Play | Android distribution and in-app purchase products. Developer account being created. | `docs/runbooks/revenuecat.md` | Owner setup |
+| Service                   | What it is for                                                                      | Where it is configured                              | Status      |
+| ------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------- | ----------- |
+| Expo (SDK and EAS)        | Builds and runs the phone app.                                                      | `apps/mobile/app.config.ts`, `apps/mobile/eas.json` | In use      |
+| Apple (App Store Connect) | iPhone distribution and in-app purchase products.                                   | `docs/runbooks/revenuecat.md`                       | Owner setup |
+| Google Play               | Android distribution and in-app purchase products. Developer account being created. | `docs/runbooks/revenuecat.md`                       | Owner setup |
 
 ## Source control, CI and security
 
-| Service | What it is for | Where it is configured | Status |
-| --- | --- | --- | --- |
-| GitHub | Repo, pull requests, Actions CI, releases (release-please), CodeQL code scanning. | `.github/` | Live |
-| gitleaks and Semgrep (run in GitHub Actions) | Secret scanning and static analysis, both required checks. OWASP ZAP runs weekly. | `.github/workflows/security-scan.yml` | Live |
-| Renovate | Opens dependency update PRs. | `renovate.json` | Live |
-| Container registries (`mirror.gcr.io`, Docker Hub, GHCR) | Images for CI services such as Postgres and gitleaks. | `.github/workflows/` | Live |
+| Service                                                  | What it is for                                                                    | Where it is configured                | Status |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------- | ------ |
+| GitHub                                                   | Repo, pull requests, Actions CI, releases (release-please), CodeQL code scanning. | `.github/`                            | Live   |
+| gitleaks and Semgrep (run in GitHub Actions)             | Secret scanning and static analysis, both required checks. OWASP ZAP runs weekly. | `.github/workflows/security-scan.yml` | Live   |
+| Renovate                                                 | Opens dependency update PRs.                                                      | `renovate.json`                       | Live   |
+| Container registries (`mirror.gcr.io`, Docker Hub, GHCR) | Images for CI services such as Postgres and gitleaks.                             | `.github/workflows/`                  | Live   |
 
 ## Planning and files (not used by the product)
 
-| Service | What it is for | Status |
-| --- | --- | --- |
-| Trello | Internal backlog board. | In use |
+| Service      | What it is for                                                                             | Status            |
+| ------------ | ------------------------------------------------------------------------------------------ | ----------------- |
+| Trello       | Internal backlog board.                                                                    | In use            |
 | Google Drive | Plans, decks and brand files. A receipts file picker from Drive is designed but not built. | In use / designed |
 
 ## Keeping this list current
