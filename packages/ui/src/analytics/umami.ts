@@ -78,10 +78,14 @@ export function parseUmamiConfig(
 const HOST_NAME = /^[a-z0-9.-]+$/;
 
 /**
- * The Umami script tag's attributes, in a fixed order: page views on, query strings and hashes
- * left out of every address, Do Not Track respected, only the listed host names counted, and every
- * payload passed through `window[UMAMI_BEFORE_SEND]` first. Host names that are not plain are
- * dropped; with none left the tracker would count any host, so the list must not be empty.
+ * The Umami script tag's attributes, in a fixed order: its own page views off, query strings and
+ * hashes left out of every address, Do Not Track respected, only the listed host names counted,
+ * and every payload passed through `window[UMAMI_BEFORE_SEND]` first. Host names that are not
+ * plain are dropped; with none left the tracker would count any host, so the list must not be empty.
+ *
+ * Fail closed: with `data-auto-track="false"` the tracker sends nothing by itself. Every page view
+ * comes from the app's own bundle (`trackUmamiPageView`), after it has installed the hook, so a
+ * page whose bundle never loads sends nothing at all.
  */
 export function umamiScriptAttributes(
   config: UmamiConfig,
@@ -99,6 +103,7 @@ export function umamiScriptAttributes(
     ["data-website-id", config.websiteId],
     ["data-host-url", config.origin],
     ["data-domains", [...new Set(hosts)].join(",")],
+    ["data-auto-track", "false"],
     ["data-exclude-search", "true"],
     ["data-exclude-hash", "true"],
     ["data-do-not-track", "true"],
@@ -174,7 +179,7 @@ export function subscribeVisitCounting(listener: () => void): () => void {
 export type UmamiEventData = Readonly<Record<string, string>>;
 
 /** The tracker's `track`, bound to it, when its script has loaded on this window. */
-function trackOf(win: object | undefined): ((name: string, data?: UmamiEventData) => void) | null {
+function trackOf(win: object | undefined): ((...args: Array<unknown>) => void) | null {
   const umami: unknown = win && "umami" in win ? win.umami : undefined;
   if (typeof umami !== "object" || umami === null || !("track" in umami)) {
     return null;
@@ -183,9 +188,8 @@ function trackOf(win: object | undefined): ((name: string, data?: UmamiEventData
   if (typeof track !== "function") {
     return null;
   }
-  return (name, data) => {
-    const sent: unknown =
-      data === undefined ? track.call(umami, name) : track.call(umami, name, data);
+  return (...args) => {
+    const sent: unknown = track.apply(umami, args);
     if (sent instanceof Promise) {
       sent.catch(() => undefined);
     }
@@ -206,7 +210,11 @@ export function trackUmamiEvent(
     return;
   }
   try {
-    track(name, data);
+    if (data === undefined) {
+      track(name);
+    } else {
+      track(name, data);
+    }
   } catch {
     // The tracker failed: nothing to do.
   }
@@ -229,6 +237,22 @@ export interface UmamiPayload {
   readonly data?: UmamiEventData;
 }
 
+/**
+ * A referrer cut to the site it came from: another site's origin with a slash (`https://a.b/`),
+ * never its path or query. A page on the same site (the tracker passes those as a bare path) and
+ * anything unreadable become "".
+ */
+export function referrerOrigin(raw: string | undefined): string {
+  if (raw === undefined || !/^https?:\/\//i.test(raw)) {
+    return "";
+  }
+  try {
+    return `${new URL(raw).origin}/`;
+  } catch {
+    return "";
+  }
+}
+
 /** The hook's signature: a changed payload, or null to send nothing. */
 export type UmamiBeforeSend = (type: string, payload: UmamiPayload) => UmamiPayload | null;
 
@@ -242,4 +266,49 @@ export function installUmamiBeforeSend(hook: UmamiBeforeSend, win: object = wind
     configurable: true,
     writable: false,
   });
+}
+
+/** True when the window's page has finished loading (its `load` event has fired). */
+function hasLoaded(win: object): boolean {
+  const doc: unknown = "document" in win ? win.document : undefined;
+  return typeof doc === "object" && doc !== null && "readyState" in doc
+    ? doc.readyState === "complete"
+    : false;
+}
+
+/**
+ * Sends one page view for `url`, through the tracker, which passes it to the before-send hook
+ * like every other payload. With `data-auto-track="false"` this is the only way a view is sent, so
+ * call it only after `installUmamiBeforeSend`. `url` is the page's address with no query or hash;
+ * `referrer`, when given, replaces the tracker's (`""` for a move inside the app).
+ *
+ * The tracker is a deferred script: when it is not on the window yet and the page is still
+ * loading, the view waits for the window's `load` event, by which time the tracker has run. If it
+ * still is not there (not configured, blocked or failed), nothing is sent. Never throws.
+ */
+export function trackUmamiPageView(
+  url: string,
+  referrer?: string,
+  win: object | undefined = typeof window === "undefined" ? undefined : window,
+): void {
+  const send = () => {
+    const track = trackOf(win);
+    if (!track) {
+      return;
+    }
+    try {
+      track((payload: UmamiPayload): UmamiPayload =>
+        referrer === undefined ? { ...payload, url } : { ...payload, url, referrer },
+      );
+    } catch {
+      // The tracker failed: nothing to do.
+    }
+  };
+  if (!win || trackOf(win) || hasLoaded(win)) {
+    send();
+    return;
+  }
+  if ("addEventListener" in win && typeof win.addEventListener === "function") {
+    win.addEventListener.call(win, "load", send, { once: true });
+  }
 }

@@ -66,8 +66,9 @@ async function hydrate(): Promise<void> {
   });
 }
 
-// Counting visits: the tracker's hook, before the page finishes loading, which is when the tracker
-// (a deferred script, only on the page when configured) first sends.
+// Counting visits: the tracker's hook, before any view is sent. The tracker (a deferred script,
+// only on the page when configured) sends nothing by itself; the root sends each page view
+// (`useCountPageViews` in root.tsx), so without this bundle nothing is counted.
 startVisitCounting();
 
 scheduleHydration(window, () => void hydrate());

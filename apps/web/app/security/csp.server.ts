@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { createContext } from "react-router";
-import { appUmamiConfig } from "~/services/umami.server";
+import { appUmamiConfig, appUmamiScript } from "~/services/umami.server";
 
 type Env = Record<string, string | undefined>;
 
@@ -102,11 +102,13 @@ export interface CspOptions {
 }
 
 /**
- * The Umami origin (`services/umami.server.ts`) when counting visits is on, else null: it joins
- * `script-src` (its `/script.js`) and `connect-src` (its `/api/send`), and nothing else.
+ * The Umami origin (`services/umami.server.ts`) when this request's page carries the tracker tag,
+ * else null: the same condition as `appUmamiScript` (a valid setting and a plain host name), so the
+ * policy is never widened for a script that is not rendered. It joins `script-src` (its
+ * `/script.js`) and `connect-src` (its `/api/send`), and nothing else.
  */
-export function umamiOrigin(env: Env): string | null {
-  return appUmamiConfig(env)?.origin ?? null;
+export function umamiOrigin(requestUrl: string, env: Env): string | null {
+  return appUmamiScript(requestUrl, env) ? (appUmamiConfig(env)?.origin ?? null) : null;
 }
 
 /** The full policy. `script-src` carries the nonce and never `'unsafe-inline'`. */

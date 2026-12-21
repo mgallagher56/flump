@@ -40,7 +40,7 @@ export const securityMiddleware: MiddlewareFunction<Response> = async (
   if (!/\btext\/html\b/i.test(response.headers.get("Content-Type") ?? "")) {
     return response;
   }
-  const umami = umamiOrigin(process.env);
+  const umami = umamiOrigin(request.url, process.env);
   return applyFullCsp(response, {
     nonce,
     formActionOrigins: formActionOrigins(process.env, getMarketingUrl(request.url)),

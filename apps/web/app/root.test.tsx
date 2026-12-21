@@ -332,6 +332,7 @@ describe("root App landmarks", () => {
     const attrs = [
       ["src", "https://stats.flump.example/script.js"],
       ["data-website-id", "b59e9c65-ae32-47f1-8400-119fcf4861c4"],
+      ["data-auto-track", "false"],
       ["data-before-send", "flumpUmamiBeforeSend"],
     ];
     const Stub = createRoutesStub([
@@ -346,6 +347,7 @@ describe("root App landmarks", () => {
     await screen.findByRole("link", { name: "Skip to content" });
     const tag = document.head.querySelector('script[src="https://stats.flump.example/script.js"]');
     expect(tag?.getAttribute("data-before-send")).toBe("flumpUmamiBeforeSend");
+    expect(tag?.getAttribute("data-auto-track")).toBe("false");
     expect(tag?.hasAttribute("defer")).toBe(true);
   });
 

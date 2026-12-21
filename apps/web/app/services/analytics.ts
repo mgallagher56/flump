@@ -1,11 +1,14 @@
 import {
   hasGlobalPrivacyControl,
   installUmamiBeforeSend,
+  referrerOrigin,
   trackUmamiEvent,
+  trackUmamiPageView,
 } from "@repo/ui/analytics";
 import type { PrivacySignals, UmamiPayload } from "@repo/ui/analytics";
-// Type only: the guides' text stays out of the entry bundle, which loads this module.
-import type { LearnSlug } from "@repo/ui/learn";
+// The slugs alone: the guides' text stays out of the entry bundle, which loads this module.
+import { isLearnSlug } from "@repo/ui/learn/slugs";
+import type { LearnSlug } from "@repo/ui/learn/slugs";
 import { STEP_IDS } from "~/features/onboarding/types";
 import type { StepId } from "~/features/onboarding/types";
 
@@ -43,8 +46,7 @@ function hasFixedData(event: AppEvent): boolean {
     case "setup-step":
       return (STEP_IDS as ReadonlyArray<string>).includes(event.data.step);
     case "learn-open":
-      // The slug's shape; the guide page passes only a slug its loader found (`isLearnSlug`).
-      return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(event.data.guide) && event.data.guide.length <= 40;
+      return isLearnSlug(event.data.guide);
     default:
       return !("data" in event);
   }
@@ -109,21 +111,6 @@ function maskUrl(raw: string | undefined): string | undefined {
 }
 
 /**
- * The referrer: only another site's origin, never a path or query. A page in the app itself (the
- * tracker passes those as a bare path) and anything unreadable become "".
- */
-function referrerOrigin(raw: string | undefined): string {
-  if (raw === undefined || !/^https?:\/\//i.test(raw)) {
-    return "";
-  }
-  try {
-    return `${new URL(raw).origin}/`;
-  } catch {
-    return "";
-  }
-}
-
-/**
  * The `data-before-send` hook. Sends nothing under Global Privacy Control (the tracker honours only
  * Do Not Track) and nothing but page views and events. Masks ids in the address, blanks the title
  * (it can hold an account's name) and keeps only the referring site's origin.
@@ -144,7 +131,22 @@ export function appBeforeSend(
   };
 }
 
-/** Installs the hook. Called once from `entry.client.tsx`, before the page finishes loading. */
+/**
+ * Installs the hook. Called once from `entry.client.tsx`, before any view is sent: the tracker
+ * sends nothing by itself (`data-auto-track="false"`), only what `trackAppPageView` asks for.
+ */
 export function startVisitCounting(): void {
   installUmamiBeforeSend((type, payload) => appBeforeSend(type, payload));
+}
+
+/**
+ * Sends one page view for `pathname` (the router's, so no query or hash), through the hook, which
+ * masks ids and blanks the title. The first view on load keeps the tracker's referrer (cut to its
+ * site by the hook); a move inside the app has none.
+ */
+export function trackAppPageView(pathname: string, firstView: boolean): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+  trackUmamiPageView(`${window.location.origin}${pathname}`, firstView ? undefined : "");
 }
