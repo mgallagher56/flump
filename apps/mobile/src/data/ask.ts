@@ -82,6 +82,18 @@ export function isAskClosed(error: unknown): boolean {
 }
 
 /** Why a call failed, in the kinds the section words differently. */
+/**
+ * The backend refused because a data set the call needs is not shared in Connect AI's "What AI can
+ * use" (409 `ai_data_access_required`): turning answers on needs one set, a question its own sets.
+ */
+export function isAiDataAccessRequired(error: unknown): boolean {
+  return (
+    error instanceof BackendError &&
+    error.status === 409 &&
+    error.code === "ai_data_access_required"
+  );
+}
+
 export type AskFailure = "sessionEnded" | "rateLimited" | "noReply";
 
 /**

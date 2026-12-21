@@ -1,6 +1,13 @@
 import { AskConsentRequest } from "@flump/api-contract";
 import type { AskResponse, AskStatusResponse } from "@flump/api-contract";
-import { askClientFor, askFailure, askFlagOn, isAskClosed, isConsentRequired } from "./ask";
+import {
+  askClientFor,
+  askFailure,
+  askFlagOn,
+  isAiDataAccessRequired,
+  isAskClosed,
+  isConsentRequired,
+} from "./ask";
 import { fail, fakeApi } from "./fakeApi";
 
 const STATUS: AskStatusResponse = {
@@ -73,6 +80,10 @@ describe("ask data door", () => {
     expect(isConsentRequired(new Error("ask_consent_required"))).toBe(false);
     expect(isAskClosed(thrown(() => fail("not-found", 404, "feature_disabled")))).toBe(true);
     expect(isAskClosed(thrown(() => fail("not-found", 404)))).toBe(false);
+    expect(
+      isAiDataAccessRequired(thrown(() => fail("client", 409, "ai_data_access_required"))),
+    ).toBe(true);
+    expect(isAiDataAccessRequired(thrown(() => fail("client", 409, "other")))).toBe(false);
     expect(askFailure(thrown(() => fail("unauthorised", 401)))).toBe("sessionEnded");
     expect(askFailure(thrown(() => fail("rate-limited", 429)))).toBe("rateLimited");
     expect(askFailure(thrown(() => fail("server", 500)))).toBe("noReply");

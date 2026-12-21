@@ -1,4 +1,5 @@
 import {
+  AI_ANSWERS_COPY,
   allowanceLine,
   ASK_COPY,
   fallbackLine,
@@ -24,7 +25,7 @@ import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { BackendError, isAreaClosed } from "~/services/backend-error";
 import { isFeatureOn } from "~/utils/rollout";
 import type { RolloutFeatures } from "~/utils/rollout";
-import { askClient, askFlagOn, isConsentRequired } from "../../askClient";
+import { askClient, askFlagOn, isAiDataAccessRequired, isConsentRequired } from "../../askClient";
 import type { AskClient } from "../../askClient";
 import { useOnline } from "../../useOnline";
 import { AskAnswer } from "../AskAnswer/AskAnswer";
@@ -171,6 +172,8 @@ export const AskSection: FC<AskSectionProps> = ({ page, client = askClient }) =>
       } else if (isAreaClosed(error)) {
         close();
         setView({ kind: "list" });
+      } else if (isAiDataAccessRequired(error)) {
+        show({ kind: "failed", line: ASK_COPY.dataAccessRequired }, back);
       } else {
         show({ kind: "failed", line: failureLine(error) }, back);
       }
@@ -204,6 +207,13 @@ export const AskSection: FC<AskSectionProps> = ({ page, client = askClient }) =>
       if (isAreaClosed(error)) {
         close();
         setView({ kind: "list" });
+        return;
+      }
+      if (isAiDataAccessRequired(error)) {
+        show(
+          { kind: "failed", line: AI_ANSWERS_COPY.dataAccessRequired },
+          questionButtonId(questionId),
+        );
         return;
       }
       setView({ kind: "consent", questionId, saving: false, failed: true });

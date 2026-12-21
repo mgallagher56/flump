@@ -47,6 +47,18 @@ export function isConsentRequired(error: unknown): boolean {
 }
 
 /**
+ * The backend refused because a data set the call needs is not shared in Connect AI's "What AI can
+ * use" (409 `ai_data_access_required`): turning answers on needs one set, a question its own sets.
+ */
+export function isAiDataAccessRequired(error: unknown): boolean {
+  return (
+    error instanceof BackendError &&
+    error.status === 409 &&
+    error.code === "ai_data_access_required"
+  );
+}
+
+/**
  * Whether the `ask` flag is known to be on. Unlike other areas, unknown flags (null) count as off:
  * AI questions are off by default and each one costs a call, so they wait for the list.
  */

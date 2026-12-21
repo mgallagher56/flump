@@ -3,7 +3,7 @@ import type { AskStatusResponse } from "@flump/api-contract";
 import { LiveRegion, Switch } from "@repo/ui";
 import { useEffect, useState } from "react";
 import type { FC } from "react";
-import { askClient, askFlagOn } from "~/features/ask/askClient";
+import { askClient, askFlagOn, isAiDataAccessRequired } from "~/features/ask/askClient";
 import type { AskClient } from "~/features/ask/askClient";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { aiAnswersRecipe } from "./AiAnswersSetting.styles";
@@ -51,8 +51,10 @@ export const AiAnswersSetting: FC<AiAnswersSettingProps> = ({ client = askClient
     try {
       setStatus(await client.setConsent(enabled));
       setMessage(enabled ? AI_ANSWERS_COPY.turnedOn : AI_ANSWERS_COPY.turnedOff);
-    } catch {
-      setMessage(AI_ANSWERS_COPY.failed);
+    } catch (error) {
+      setMessage(
+        isAiDataAccessRequired(error) ? AI_ANSWERS_COPY.dataAccessRequired : AI_ANSWERS_COPY.failed,
+      );
     } finally {
       setSaving(false);
     }

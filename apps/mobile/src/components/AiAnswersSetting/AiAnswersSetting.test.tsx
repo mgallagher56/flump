@@ -89,6 +89,19 @@ describe("AiAnswersSetting", () => {
     );
   });
 
+  it("nothing shared with AI: the switch stays off and says where to share", async () => {
+    const client = mockClient({ ...STATUS, optedIn: false });
+    client.setConsent.mockImplementationOnce(async () =>
+      fail("client", 409, "ai_data_access_required"),
+    );
+    await show(client);
+    await userEvent.setup().press(toggle());
+    expect(toggle().props.accessibilityState.checked).toBe(false);
+    expect(screen.getByTestId("ai-answers-message")).toHaveTextContent(
+      AI_ANSWERS_COPY.dataAccessRequired,
+    );
+  });
+
   it("the area closing on a save hides the switch, with no failure line", async () => {
     const client = mockClient();
     client.setConsent.mockImplementationOnce(async () =>

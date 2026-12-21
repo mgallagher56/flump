@@ -1,4 +1,4 @@
-import { ASK_COPY } from "@flump/api-contract";
+import { AI_ANSWERS_COPY, ASK_COPY } from "@flump/api-contract";
 import type { AskResponse, AskStatusResponse } from "@flump/api-contract";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
@@ -195,6 +195,21 @@ describe("AskSection", () => {
     expect(client.ask).not.toHaveBeenCalled();
   });
 
+  it("turning answers on with nothing shared with AI says where to share, and asks nothing", async () => {
+    const client = mockClient({ ...ASK_STATUS, optedIn: false });
+    client.setConsent.mockImplementationOnce(async () =>
+      fail("client", 409, "ai_data_access_required"),
+    );
+    await show(client);
+    const user = userEvent.setup();
+    await user.press(question(IMPROVE));
+    await user.press(screen.getByRole("button", { name: ASK_COPY.consent.turnOn }));
+    expect(screen.getByTestId("ask-fallback")).toHaveTextContent(
+      AI_ANSWERS_COPY.dataAccessRequired,
+    );
+    expect(client.ask).not.toHaveBeenCalled();
+  });
+
   it("the backend's consent refusal opens the consent step", async () => {
     const client = mockClient(ASK_STATUS, async () =>
       fail("forbidden", 403, "ask_consent_required"),
@@ -284,6 +299,11 @@ describe("AskSection", () => {
       "a 401 asks to sign in again",
       async (): Promise<AskResponse> => fail("unauthorised", 401),
       "Your session has ended. Sign in again to ask.",
+    ],
+    [
+      "a 409 for a data set not shared with AI says where to share it",
+      async (): Promise<AskResponse> => fail("client", 409, "ai_data_access_required"),
+      ASK_COPY.dataAccessRequired,
     ],
   ])("no answer: %s", async (_n, answer, line) => {
     await show(mockClient(ASK_STATUS, answer));
