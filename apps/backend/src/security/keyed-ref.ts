@@ -89,7 +89,7 @@ function rootSecret(env: Env): string {
 function derivedKey(label: string, env: Env): Buffer {
   const root = rootSecret(env);
   const cached = derivedCache.get(label);
-  if (cached && cached.root === root) {
+  if (cached?.root === root) {
     return cached.key;
   }
   const key = createHmac("sha256", root).update(label).digest();

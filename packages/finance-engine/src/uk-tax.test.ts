@@ -36,6 +36,14 @@ import {
   toStudentLoanPlanKey,
 } from "./uk-tax.js";
 
+/** The value, or a clear test failure when it is missing. */
+function defined<T>(value: T | null | undefined): T {
+  if (value === undefined || value === null) {
+    throw new Error(`expected a value, got ${String(value)}`);
+  }
+  return value;
+}
+
 afterEach(() => {
   vi.useRealTimers();
 });
@@ -415,7 +423,7 @@ describe("uk-tax module", () => {
 
   describe("STUDENT_LOAN_THRESHOLDS (deprecated alias)", () => {
     it("is derived from the current year's UK_STUDENT_LOANS table", () => {
-      const year = UK_STUDENT_LOANS[getCurrentUKTaxYear()] ?? UK_STUDENT_LOANS["2026/27"]!;
+      const year = UK_STUDENT_LOANS[getCurrentUKTaxYear()] ?? defined(UK_STUDENT_LOANS["2026/27"]);
       expect(STUDENT_LOAN_THRESHOLDS.PLAN_2?.threshold).toBe(year.plans.plan2.threshold);
       expect(STUDENT_LOAN_THRESHOLDS.PLAN_1?.threshold).toBe(year.plans.plan1?.threshold);
       expect(STUDENT_LOAN_THRESHOLDS.POSTGRAD?.rate).toBe(year.plans.postgrad.rate);

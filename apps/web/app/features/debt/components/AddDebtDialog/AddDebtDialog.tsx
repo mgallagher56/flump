@@ -59,7 +59,7 @@ export interface AddDebtDialogProps {
   onEditDebt?: (
     id: string,
     updates: Partial<DebtItem> & DebtOwnership,
-  ) => void | Promise<string | null>;
+  ) => Promise<string | null> | undefined;
   /**
    * Edit mode only: the "Delete debt" action closes this dialog and calls this with the debt's id.
    * The page asks for confirmation before anything is deleted.

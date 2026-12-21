@@ -15,7 +15,7 @@ import {
 export type ChartSwatchStyle = "line" | "area" | "dashed";
 
 /** A `chart.*` role, or a CSS colour value passed through by a chart adapter. */
-export type ChartSwatchColor = ChartColorRole | (string & {});
+export type ChartSwatchColor = ChartColorRole | (string & Record<never, never>);
 
 const isRole = (color: string): color is ChartColorRole =>
   (CHART_COLOR_ROLES as ReadonlyArray<string>).includes(color);

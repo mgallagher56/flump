@@ -33,7 +33,7 @@ describe("findMotionImports (UX-GUIDELINES AT4)", () => {
     [`vi.mock(${q(G)}, () => ({}));`, G],
     [`import { useGSAP } from ${q(`@${G}/react`)};`, `@${G}/react`],
     [`import { Canvas } from ${q(`@react-${T}/fiber`)};`, `@react-${T}/fiber`],
-    ["import x from `" + T + "`;", T],
+    [`import x from \`${T}\`;`, T],
   ])("finds %s", (source, use) => {
     expect(findMotionImports(source)).toEqual([use]);
   });

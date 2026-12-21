@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 import { calculateCompoundTrajectory, calculateForecast } from "./forecast.js";
 
+/** The value, or a clear test failure when it is missing. */
+function defined<T>(value: T | null | undefined): T {
+  if (value === undefined || value === null) {
+    throw new Error(`expected a value, got ${String(value)}`);
+  }
+  return value;
+}
+
 // Every growth rate set to zero so each year's figures can be worked out by addition alone.
 const zeroRates = {
   annualCashInterestPct: 0,
@@ -49,7 +57,7 @@ describe("calculateForecast starting point", () => {
       ...zeroRates,
     });
     expect(res.startingNetWorthGbp).toBe(0);
-    expect(res.trajectory[0]!.propertyEquityGbp).toBe(0);
+    expect(defined(res.trajectory[0]).propertyEquityGbp).toBe(0);
   });
 });
 
@@ -63,7 +71,7 @@ describe("calculateForecast property growth", () => {
       projectionYears: 1,
     });
     // 100,000 * 1.025 = 102,500, the only thing owned.
-    const p = res.trajectory[1]!;
+    const p = defined(res.trajectory[1]);
     expect(p.baselineNetWorthGbp).toBe(102_500);
     expect(p.scenarioNetWorthGbp).toBe(102_500);
     expect(p.propertyEquityGbp).toBe(102_500);
@@ -78,7 +86,7 @@ describe("calculateForecast savings over the ISA cap", () => {
       ...zeroRates,
     });
     // 2,000 * 12 = 24,000 saved: 20,000 to the ISA, 24,000 - 20,000 = 4,000 to cash.
-    const p = res.trajectory[1]!;
+    const p = defined(res.trajectory[1]);
     expect(p.baselineNetWorthGbp).toBe(24_000);
     expect(p.isaBalanceGbp).toBe(20_000);
     expect(p.cashBalanceGbp).toBe(4000);
@@ -126,8 +134,8 @@ describe("calculateForecast scenario timing", () => {
     // Year 1: untouched 10,000. Year 2: 10,000 - 3,000 = 7,000. Year 3: still 7,000.
     expect(res.trajectory.map((p) => p.cashBalanceGbp)).toEqual([10_000, 10_000, 7000, 7000]);
     // Not a home purchase, so nothing becomes property equity and net worth falls by 3,000.
-    expect(res.trajectory[2]!.propertyEquityGbp).toBe(0);
-    expect(res.trajectory[2]!.scenarioNetWorthGbp).toBe(7000);
+    expect(defined(res.trajectory[2]).propertyEquityGbp).toBe(0);
+    expect(defined(res.trajectory[2]).scenarioNetWorthGbp).toBe(7000);
   });
 
   it("draws a lump sum from cash first, then the ISA for the rest", () => {
@@ -148,7 +156,7 @@ describe("calculateForecast scenario timing", () => {
       ...zeroRates,
     });
     // 3,000: 1,000 from cash, the other 2,000 from the ISA (5,000 -> 3,000). No debt.
-    const p = res.trajectory[1]!;
+    const p = defined(res.trajectory[1]);
     expect(p.cashBalanceGbp).toBe(0);
     expect(p.isaBalanceGbp).toBe(3000);
     expect(p.debtBalanceGbp).toBe(0);
@@ -162,7 +170,7 @@ describe("calculateForecast scenario timing", () => {
       ...zeroRates,
     });
     // 100 * 12 = 1,200 saved: 1,000 clears the debt, the other 200 goes to the ISA.
-    const p = res.trajectory[1]!;
+    const p = defined(res.trajectory[1]);
     expect(p.debtBalanceGbp).toBe(0);
     expect(p.isaBalanceGbp).toBe(200);
     expect(p.scenarioNetWorthGbp).toBe(200);

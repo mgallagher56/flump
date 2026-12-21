@@ -10,8 +10,7 @@ async function renderMtdHook(
   { online = true, today = "2026-11-25" }: { online?: boolean; today?: string } = {},
 ) {
   const api = fakeApi(routes);
-  const wrapper = ({ children }: { children: ReactNode }) =>
-    withApi(<>{children}</>, api.client).ui;
+  const wrapper = ({ children }: { children: ReactNode }) => withApi(children, api.client).ui;
   const hook = await renderHook(() => useMtdNoticePosition({ online, today }), { wrapper });
   return { api, ...hook };
 }

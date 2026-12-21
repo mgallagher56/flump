@@ -123,7 +123,7 @@ export function renderColourChapter(tokens: BrandTokens): string {
               </div>
               <div class="canvas-panel-foot">
                 <span class="pill" style="background:var(--color-primary-solid);color:var(--color-primary-foreground);border-color:var(--color-primary-solid)">Charcoal button (${lightC["primary.solid"]})</span>
-                <span class="swatch-val num" style="color:var(--color-primary);font-weight:600">Teal link (${lightC["primary"]})</span>
+                <span class="swatch-val num" style="color:var(--color-primary);font-weight:600">Teal link (${lightC.primary})</span>
               </div>
             </div>
           </article>
@@ -150,7 +150,7 @@ export function renderColourChapter(tokens: BrandTokens): string {
               </div>
               <div class="canvas-panel-foot">
                 <span class="pill" style="background:var(--color-primary-solid);color:var(--color-primary-foreground);border-color:var(--color-primary-solid)">Mint button (${darkC["primary.solid"]})</span>
-                <span class="swatch-val num" style="color:var(--color-primary);font-weight:600">Mint link (${darkC["primary"]})</span>
+                <span class="swatch-val num" style="color:var(--color-primary);font-weight:600">Mint link (${darkC.primary})</span>
               </div>
             </div>
           </article>

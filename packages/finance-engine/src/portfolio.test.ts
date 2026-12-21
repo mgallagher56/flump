@@ -5,6 +5,14 @@ import type { RawAccount, RawAccountDetail } from "./portfolio.js";
 import { selectNetWorthSeries } from "./snapshots.js";
 import type { SnapshotRow } from "./snapshots.js";
 
+/** The value, or a clear test failure when it is missing. */
+function defined<T>(value: T | null | undefined): T {
+  if (value === undefined || value === null) {
+    throw new Error(`expected a value, got ${String(value)}`);
+  }
+  return value;
+}
+
 describe("PortfolioSnapshot domain module", () => {
   const sampleAccounts: Array<RawAccount> = [
     {
@@ -158,11 +166,11 @@ describe("PortfolioSnapshot domain module", () => {
 
       // The card and the loan; the overdrawn current account (acc_7) is listed read-only instead.
       expect(debts.map((d) => d.id)).toEqual(["acc_5", "acc_8"]);
-      const card = debts.find((d) => d.id === "acc_5")!;
+      const card = defined(debts.find((d) => d.id === "acc_5"));
       expect(card.type).toBe("credit_card");
       expect(snapshot.getOverdrawnCurrentAccounts().map((a) => a.id)).toEqual(["acc_7"]);
 
-      const loan = debts.find((d) => d.id === "acc_8")!;
+      const loan = defined(debts.find((d) => d.id === "acc_8"));
       expect(loan.type).toBe("loan");
     });
 

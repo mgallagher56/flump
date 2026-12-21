@@ -22,12 +22,7 @@ import { priorNetWorth } from "~/features/dashboard/netWorthDelta";
 import { loadHouseholdPageView } from "~/features/household/household.server";
 import { setupRouteFor } from "~/features/intro/introRoutes";
 import { pickResidentialMortgage } from "~/features/mortgage/residentialMortgage";
-import {
-  buildSnapshotHistory,
-  latestRecordedMonth,
-  londonDate,
-  londonMonth,
-} from "~/features/snapshot/snapshotModel";
+import { buildSnapshotHistory, londonDate, londonMonth } from "~/features/snapshot/snapshotModel";
 import { loadWorkspacePicture } from "~/services/backend-client.server";
 import { knownOrNull } from "~/utils/financialPicture";
 import { getMarketingUrl } from "~/utils/marketingUrl";
@@ -82,7 +77,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
   }
 
   // Not set up yet: the intro's tour first, until it has been seen, then set-up.
-  if (userProfile && userProfile.onboardingCompleted === false) {
+  if (userProfile?.onboardingCompleted === false) {
     return redirect(setupRouteFor(userProfile));
   }
 

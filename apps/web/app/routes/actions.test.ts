@@ -12,7 +12,6 @@ vi.mock("~/utils/auth.server", () => ({
   requireAccessToken: ({ accessToken }: { accessToken?: string }) => accessToken,
 }));
 
-import { BankSyncOrchestrator } from "@flump/banking/server";
 import { RouterContextProvider } from "react-router";
 import { apiConfig } from "~/config.server";
 import {

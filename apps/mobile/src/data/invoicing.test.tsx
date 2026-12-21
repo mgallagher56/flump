@@ -90,7 +90,7 @@ function setup(routes: Record<string, FakeRoute>) {
   const api = fakeApi(routes);
   const queryClient = testQueryClient();
   const wrapper = ({ children }: { children: ReactNode }) =>
-    withApi(<>{children}</>, api.client, queryClient).ui;
+    withApi(children, api.client, queryClient).ui;
   return { api, queryClient, wrapper };
 }
 

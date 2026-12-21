@@ -8,6 +8,14 @@ import {
   projectCompoundSavings,
 } from "./forecast.js";
 
+/** The value, or a clear test failure when it is missing. */
+function defined<T>(value: T | null | undefined): T {
+  if (value === undefined || value === null) {
+    throw new Error(`expected a value, got ${String(value)}`);
+  }
+  return value;
+}
+
 describe("forecast module", () => {
   // Independent derivation. Each year a pot is updated B_y = (B_{y-1} + c) * g, g = 1 + r, so
   // B_n = B0*g^n + c*g*(g^n - 1)/(g - 1) (annuity-due closed form, computed outside the engine).
@@ -59,8 +67,8 @@ describe("forecast module", () => {
       projectionYears: 2,
       ...zeroRates,
     });
-    expect(res.trajectory[1]!.baselineNetWorthGbp).toBe(-4000);
-    expect(res.trajectory[2]!.baselineNetWorthGbp).toBe(2000);
+    expect(defined(res.trajectory[1]).baselineNetWorthGbp).toBe(-4000);
+    expect(defined(res.trajectory[2]).baselineNetWorthGbp).toBe(2000);
   });
 
   it("cost 800/month on 500 savings, 0% growth, no assets: scenario year-1 net worth is -3600", () => {
@@ -79,8 +87,8 @@ describe("forecast module", () => {
       projectionYears: 1,
       ...zeroRates,
     });
-    expect(res.trajectory[1]!.scenarioNetWorthGbp).toBe(-3600);
-    expect(res.trajectory[1]!.debtBalanceGbp).toBe(3600);
+    expect(defined(res.trajectory[1]).scenarioNetWorthGbp).toBe(-3600);
+    expect(defined(res.trajectory[1]).debtBalanceGbp).toBe(3600);
   });
 
   it("scenario deficit draws cash, then ISA, then adds to debt", () => {
@@ -101,7 +109,7 @@ describe("forecast module", () => {
       projectionYears: 1,
       ...zeroRates,
     });
-    const p = res.trajectory[1]!;
+    const p = defined(res.trajectory[1]);
     expect(p.cashBalanceGbp).toBe(0);
     expect(p.isaBalanceGbp).toBe(0);
     expect(p.debtBalanceGbp).toBe(2800);
@@ -114,8 +122,8 @@ describe("forecast module", () => {
       monthlySavingsGbp: 100,
       projectionYears: 5,
     });
-    expect(res.tenYearNetWorthBaselineGbp).toBe(res.trajectory[5]!.baselineNetWorthGbp);
-    expect(res.tenYearNetWorthScenarioGbp).toBe(res.trajectory[5]!.scenarioNetWorthGbp);
+    expect(res.tenYearNetWorthBaselineGbp).toBe(defined(res.trajectory[5]).baselineNetWorthGbp);
+    expect(res.tenYearNetWorthScenarioGbp).toBe(defined(res.trajectory[5]).scenarioNetWorthGbp);
     expect(res.tenYearNetWorthBaselineGbp).toBeGreaterThan(0);
   });
 
@@ -148,7 +156,7 @@ describe("forecast module", () => {
       projectionYears: 20,
     });
 
-    const year4 = res.trajectory[4]!;
+    const year4 = defined(res.trajectory[4]);
     expect(year4.propertyEquityGbp).toBeGreaterThan(0);
   });
 

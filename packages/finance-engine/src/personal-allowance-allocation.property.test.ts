@@ -12,6 +12,14 @@ import {
 } from "./uk-tax-year.js";
 import type { UkTaxYearRules } from "./uk-tax-year.js";
 
+/** The value, or a clear test failure when it is missing. */
+function defined<T>(value: T | null | undefined): T {
+  if (value === undefined || value === null) {
+    throw new Error(`expected a value, got ${String(value)}`);
+  }
+  return value;
+}
+
 /**
  * Property test for the allowance search. The tax of an allocation is worked out here by an
  * oracle written the way the ledger stacks income (ITA 2007 s.16: non-savings, then savings, then
@@ -199,7 +207,7 @@ function randomCase(rnd: () => number): PersonalAllowanceAllocationInput {
   const year =
     rnd() < 0.33
       ? "2027/28"
-      : SUPPORTED_UK_TAX_YEARS[Math.floor(rnd() * SUPPORTED_UK_TAX_YEARS.length)]!;
+      : defined(SUPPORTED_UK_TAX_YEARS[Math.floor(rnd() * SUPPORTED_UK_TAX_YEARS.length)]);
   const rules = getUkTaxYearRules(year);
   const propertyYear = rules.propertyRates !== null;
   // A Scottish 2027/28 estimate is refused upstream (no Scottish table), so none is drawn.

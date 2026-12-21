@@ -96,7 +96,7 @@ describe("SavingsForecast", () => {
   it("explains today's money and the goal in info icons the controls name", () => {
     render(<Harness initial={filled} />);
     const toggle = screen.queryByRole("button", { name: /Goal and inflation options/ });
-    if (toggle && toggle.getAttribute("aria-expanded") === "false") {
+    if (toggle?.getAttribute("aria-expanded") === "false") {
       fireEvent.click(toggle);
     }
     expect(screen.getByRole("button", { name: "About Today's money" })).toBeDefined();

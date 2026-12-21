@@ -242,7 +242,7 @@ export const DebtContainer: FC = () => {
   const handleUpdateDebt = (
     id: string,
     updates: Partial<DebtItem> & DebtOwnership,
-  ): void | Promise<string | null> => {
+  ): Promise<string | null> | undefined => {
     const current = debts.find((d) => d.id === id);
     if (!current) {
       return;

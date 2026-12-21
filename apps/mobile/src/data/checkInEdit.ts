@@ -372,11 +372,7 @@ function unshowBalance(
   const next: Details = [];
   for (const row of rows) {
     const shown = row.accountId === accountId ? shownBalanceOf(row) : null;
-    const own =
-      shown !== null &&
-      shown.edit === editId &&
-      shown.month !== keepMonth &&
-      inMonth(shown.month)(row);
+    const own = shown?.edit === editId && shown.month !== keepMonth && inMonth(shown.month)(row);
     if (!own) {
       next.push(row);
     } else if (shown.saved !== null) {

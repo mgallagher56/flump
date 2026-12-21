@@ -17,6 +17,14 @@ import { selectUkTaxVectors } from "./test-vectors/uk-tax.vectors.js";
 import type { DebtItem } from "./types.js";
 import { UnsupportedUkTaxYearError } from "./uk-tax-year.js";
 
+/** The value, or a clear test failure when it is missing. */
+function defined<T>(value: T | null | undefined): T {
+  if (value === undefined || value === null) {
+    throw new Error(`expected a value, got ${String(value)}`);
+  }
+  return value;
+}
+
 afterEach(() => {
   vi.useRealTimers();
 });
@@ -263,7 +271,7 @@ describe("debt-payoff module", () => {
       });
 
       expect(res.promoCliffAlerts.length).toBe(1);
-      const alert = res.promoCliffAlerts[0]!;
+      const alert = defined(res.promoCliffAlerts[0]);
       expect(alert.hasCliffRisk).toBe(true);
       expect(alert.requiredMonthlyToClearBeforeCliff).toBeGreaterThan(50);
       expect(alert.revertApr).toBe(27.9);
@@ -282,7 +290,7 @@ describe("debt-payoff module", () => {
     it("projects 60 months of compounding ISA investment", () => {
       const proj = projectCrossoverWealth(400, new Date("2026-01-01T00:00:00Z"), 6);
       expect(proj.length).toBe(60);
-      const lastMonth = proj[59]!;
+      const lastMonth = defined(proj[59]);
       expect(lastMonth.totalContributedGbp).toBe(24_000); // 400 * 60
       expect(lastMonth.projectedWealthGbp).toBeGreaterThan(24_000);
       expect(lastMonth.interestEarnedGbp).toBeGreaterThan(0);
@@ -383,7 +391,7 @@ describe("debt-payoff module", () => {
     it("calculateDebtToWealthBridge returns crossover points", () => {
       const bridge = calculateDebtToWealthBridge(sampleDebts, 50, 6.0, 5);
       expect(bridge.length).toBeGreaterThan(5);
-      const last = bridge[bridge.length - 1]!;
+      const last = defined(bridge[bridge.length - 1]);
       expect(last.isPostDebtFree).toBe(true);
       expect(last.wealthAccumulated).toBeGreaterThan(0);
     });

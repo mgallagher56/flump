@@ -27,6 +27,11 @@ export interface JourneyStopProps {
   mode?: StopsMode;
 }
 
+/** A pair's leave, once built: the listeners set up before it read it from here. */
+interface LeaveSlot {
+  leave?: ReturnType<typeof pairLeave>;
+}
+
 const headerHeight = () => document.querySelector("header")?.offsetHeight ?? 0;
 /** A frame's beat: it starts that far above its section (its negative top margin). */
 const beatOf = (frame: Element | null | undefined) =>
@@ -237,12 +242,13 @@ export const JourneyStop: FC<JourneyStopProps> = ({
       }
 
       // Shown now (the stop control, or focus): finished, never half-faded (MK2).
-      let leave: ReturnType<typeof pairLeave> | undefined;
+      // The leave is built further down, after the listeners that read it.
+      const late: LeaveSlot = {};
       let back: ReturnType<typeof gsap.delayedCall> | undefined;
-      const shown = () => arrive.progress() === 1 && (leave?.progress() ?? 0) === 0;
+      const shown = () => arrive.progress() === 1 && (late.leave?.progress() ?? 0) === 0;
       listen(root, STOP_ARRIVE_EVENT, () => {
         back?.kill();
-        leave?.pause(0);
+        late.leave?.pause(0);
         arrive.timeScale(1).progress(1);
       });
       listen(root, "focusin", () => {
@@ -276,7 +282,7 @@ export const JourneyStop: FC<JourneyStopProps> = ({
 
       // Leave: at the next stop's changeover point, both sides together.
       const pairLeaves = pairLeave(kit, pairEl);
-      leave = pairLeaves;
+      late.leave = pairLeaves;
       // The next stop is shown: this pair has gone.
       if (next && nextIsStop) {
         listen(next, STOP_ARRIVE_EVENT, () => {

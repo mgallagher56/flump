@@ -38,7 +38,7 @@ export function useFetcherOutcome(fetcher: FetcherLike, opts: { onSuccess?: () =
       return;
     }
     const result = fetcher.data as { success?: boolean; error?: unknown } | undefined;
-    if (result && result.success === false) {
+    if (result?.success === false) {
       setError(typeof result.error === "string" && result.error ? result.error : GENERIC_ERROR);
       setStatus("failed");
       return;

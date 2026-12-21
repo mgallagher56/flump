@@ -120,7 +120,6 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
     studentLoans,
     childBenefit,
     children,
-    taxYear,
     extraPension,
   } = values;
 

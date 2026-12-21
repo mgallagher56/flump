@@ -28,6 +28,14 @@ import type { AccountDetailInput, CheckInAccountInput } from "./check-in.js";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
 import { PortfolioSnapshot } from "./portfolio.js";
 
+/** The value, or a clear test failure when it is missing. */
+function defined<T>(value: T | null | undefined): T {
+  if (value === undefined || value === null) {
+    throw new Error(`expected a value, got ${String(value)}`);
+  }
+  return value;
+}
+
 const MONTH = "2026-11";
 
 const accounts: Array<CheckInAccountInput> = [
@@ -50,7 +58,7 @@ const accounts: Array<CheckInAccountInput> = [
 const synced: Array<CheckInAccountInput> = accounts.map((a) =>
   a.id === "M" ? { ...a, balance: -186_550 } : a,
 );
-const syncedMortgage = synced[0]!;
+const syncedMortgage = defined(synced[0]);
 
 const row = (
   accountId: string,
@@ -185,7 +193,7 @@ describe("buildCheckInSteps", () => {
 
   it("calculates across a missed month from the latest recorded figure", () => {
     const [m] = buildCheckInSteps(
-      [{ ...accounts[0]!, balance: -187_100 }],
+      [{ ...defined(accounts[0]), balance: -187_100 }],
       [row("M", 9, -187_100)],
       MONTH,
     );
@@ -239,8 +247,8 @@ describe("ruling (b): no calculated figure once the saved balance has moved on",
   it("No change to the rest saves the saved balance as confirmed, never an older calculated figure", () => {
     const edited = { ...loan, balance: -8400 };
     const [step] = buildCheckInSteps([edited], [row("L", 10, -8610)], MONTH);
-    expect(restAnswer(step!)).toEqual({ kind: "noChange" });
-    expect(answerValue(step!, restAnswer(step!))).toEqual({
+    expect(restAnswer(defined(step))).toEqual({ kind: "noChange" });
+    expect(answerValue(defined(step), restAnswer(defined(step)))).toEqual({
       accountId: "l",
       value: 8400,
       source: "confirmed",
@@ -251,7 +259,7 @@ describe("ruling (b): no calculated figure once the saved balance has moved on",
     const [step] = buildCheckInSteps([loan], [], MONTH);
     expect(step?.calculated).toBeNull();
     expect(step?.lastValue).toBe(8610);
-    expect(restAnswer(step!)).toEqual({ kind: "noChange" });
+    expect(restAnswer(defined(step))).toEqual({ kind: "noChange" });
   });
 });
 
@@ -260,7 +268,7 @@ describe("No change repeats the saved balance", () => {
     const pension = { id: "P", name: "Pension", type: "Pension", balance: 9000 };
     const [step] = buildCheckInSteps([pension], [row("P", 10, 8740)], MONTH);
     expect(step).toMatchObject({ lastValue: 9000, lastMonth: "2026-10" });
-    expect(answerValue(step!, { kind: "noChange" })).toEqual({
+    expect(answerValue(defined(step), { kind: "noChange" })).toEqual({
       accountId: "p",
       value: 9000,
       source: "confirmed",
@@ -280,7 +288,7 @@ describe("No change repeats the saved balance", () => {
   it("records nothing with neither a saved balance nor history", () => {
     const [step] = buildCheckInSteps([{ id: "P", name: "Pension", type: "Pension" }], [], MONTH);
     expect(step).toMatchObject({ lastValue: null, lastMonth: null });
-    expect(answerValue(step!, { kind: "noChange" })).toBeNull();
+    expect(answerValue(defined(step), { kind: "noChange" })).toBeNull();
   });
 });
 
@@ -296,15 +304,17 @@ describe("resume", () => {
   });
 
   it("is past the end when every step is recorded", () => {
-    const all = buildCheckInSteps([accounts[2]!], [row("C", 11, 1)], MONTH);
+    const all = buildCheckInSteps([defined(accounts[2])], [row("C", 11, 1)], MONTH);
     expect(resumeIndex(all)).toBe(1);
   });
 });
 
 describe("answers and payloads", () => {
   const steps = buildCheckInSteps(accounts, details, MONTH);
-  const current = steps[0]!;
-  const mortgage = buildCheckInSteps(synced, details, MONTH).find((s) => s.accountId === "m")!;
+  const current = defined(steps[0]);
+  const mortgage = defined(
+    buildCheckInSteps(synced, details, MONTH).find((s) => s.accountId === "m"),
+  );
 
   it("a typed figure is manual, rounded to pence; No change repeats the saved balance", () => {
     expect(answerValue(current, { kind: "update", value: 3412.505 })).toEqual({
@@ -338,12 +348,12 @@ describe("answers and payloads", () => {
   });
 
   it("marks the month complete only once every account has a value", () => {
-    const one = [answerValue(current, { kind: "noChange" })!];
+    const one = [defined(answerValue(current, { kind: "noChange" }))];
     expect(checkInPayload(steps, one, new Set(), { withSource: true })).toEqual({
       values: [{ accountId: "c", value: 3400, source: "confirmed" }],
       checkIn: true,
     });
-    const all = steps.map((s) => answerValue(s, restAnswer(s))!);
+    const all = steps.map((s) => defined(answerValue(s, restAnswer(s))));
     const payload = checkInPayload(steps, all, new Set(), { withSource: false });
     expect(payload.complete).toBe(true);
     expect(payload.values[0]).toEqual({ accountId: "c", value: 3400 });
@@ -399,10 +409,10 @@ describe("done steps", () => {
     [...details, row("C", 11, 3400), row("V", 11, 7500), row("M", 11, -185_999.56, "calculated")],
     MONTH,
   );
-  const byId = (id: string) => steps.find((s) => s.accountId === id)!;
+  const byId = (id: string) => defined(steps.find((s) => s.accountId === id));
 
   it("an answer from this check-in reads by its source", () => {
-    const f = stepFigure(byId("c"), { accountId: "c", value: 3400, source: "manual" })!;
+    const f = defined(stepFigure(byId("c"), { accountId: "c", value: 3400, source: "manual" }));
     expect(f).toEqual({ value: 3400, source: "manual", fromSession: true });
     expect(doneKind(byId("c"), f)).toBe("updated");
   });
@@ -411,12 +421,12 @@ describe("done steps", () => {
     // Saving the month moves the saved balance to the typed figure, so a typed (manual) row equal
     // to `lastValue` is still Updated on reopening.
     expect(byId("c").lastValue).toBe(3400);
-    expect(doneKind(byId("c"), stepFigure(byId("c"), null)!)).toBe("updated");
-    expect(doneKind(byId("v"), stepFigure(byId("v"), null)!)).toBe("updated");
-    expect(doneKind(byId("m"), stepFigure(byId("m"), null)!)).toBe("calculated");
+    expect(doneKind(byId("c"), defined(stepFigure(byId("c"), null)))).toBe("updated");
+    expect(doneKind(byId("v"), defined(stepFigure(byId("v"), null)))).toBe("updated");
+    expect(doneKind(byId("m"), defined(stepFigure(byId("m"), null)))).toBe("calculated");
     const confirmed = buildCheckInSteps(accounts, [row("C", 11, 3400, "confirmed")], MONTH);
-    const c = confirmed.find((s) => s.accountId === "c")!;
-    expect(doneKind(c, stepFigure(c, null)!)).toBe("noChange");
+    const c = defined(confirmed.find((s) => s.accountId === "c"));
+    expect(doneKind(c, defined(stepFigure(c, null)))).toBe("noChange");
   });
 
   it("a recorded row with no known source reads as No change when it repeats the saved balance", () => {
@@ -429,10 +439,10 @@ describe("done steps", () => {
       value,
     });
     const old = buildCheckInSteps(accounts, [unknown("C", 3400), unknown("V", 7500)], MONTH);
-    const c = old.find((s) => s.accountId === "c")!;
-    expect(doneKind(c, stepFigure(c, null)!)).toBe("noChange");
-    const v = old.find((s) => s.accountId === "v")!;
-    expect(doneKind(v, stepFigure(v, null)!)).toBe("updated");
+    const c = defined(old.find((s) => s.accountId === "c"));
+    expect(doneKind(c, defined(stepFigure(c, null)))).toBe("noChange");
+    const v = defined(old.find((s) => s.accountId === "v"));
+    expect(doneKind(v, defined(stepFigure(v, null)))).toBe("updated");
   });
 
   it("an open step has no figure", () => {
@@ -473,7 +483,7 @@ describe("summary", () => {
   it("never lists a confirmed No change, though net worth still moves against last month", () => {
     // Every answer No change repeats the saved balance, which differs from October's records.
     const answers = Object.fromEntries(
-      steps.map((s) => [s.accountId, answerValue(s, { kind: "noChange" })!]),
+      steps.map((s) => [s.accountId, defined(answerValue(s, { kind: "noChange" }))]),
     );
     const summary = buildCheckInSummary(steps, answers, accounts, details, MONTH, withPension);
     // Nothing the user changed, so nothing is listed; the net worth line still compares with
@@ -525,7 +535,7 @@ describe("summary", () => {
   it("lists a kept calculated figure that moves £1 or more, and a typed figure with no saved balance", () => {
     const history = [row("M", 10, -186_550)];
     const loose: Array<CheckInAccountInput> = [
-      { ...accounts[0]!, balance: -186_550 },
+      { ...defined(accounts[0]), balance: -186_550 },
       { id: "N", name: "New savings", type: "Saving" },
     ];
     const s = buildCheckInSteps(loose, history, MONTH);
@@ -545,11 +555,11 @@ describe("summary", () => {
 
   it("does not list a figure recorded before the check-in opened", () => {
     const history = [row("C", 10, 3360), row("C", 11, 5000)];
-    const s = buildCheckInSteps([accounts[2]!], history, MONTH);
+    const s = buildCheckInSteps([defined(accounts[2])], history, MONTH);
     const summary = buildCheckInSummary(
       s,
       {},
-      [accounts[2]!],
+      [defined(accounts[2])],
       history,
       MONTH,
       DEFAULT_NET_WORTH_BASIS,
@@ -559,20 +569,20 @@ describe("summary", () => {
 
   it("treats a difference under £1 as unchanged", () => {
     const history = [row("M", 10, -186_000)];
-    const [m] = buildCheckInSteps([accounts[0]!], history, MONTH);
+    const [m] = buildCheckInSteps([defined(accounts[0])], history, MONTH);
     const summary = buildCheckInSummary(
-      [m!],
+      [defined(m)],
       { m: answer("m", 185_999.56, "calculated") },
-      [accounts[0]!],
+      [defined(accounts[0])],
       history,
       MONTH,
       DEFAULT_NET_WORTH_BASIS,
     );
     expect(summary.changed).toEqual([]);
     const moved = buildCheckInSummary(
-      [m!],
+      [defined(m)],
       { m: answer("m", 185_998.9, "calculated") },
-      [accounts[0]!],
+      [defined(accounts[0])],
       history,
       MONTH,
       DEFAULT_NET_WORTH_BASIS,

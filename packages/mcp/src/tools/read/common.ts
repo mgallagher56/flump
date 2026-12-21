@@ -332,7 +332,7 @@ export function missingLinkedLines(
     }
   }
   const refusal =
-    takeHome && takeHome.status === "unknown" && takeHome.reason === "rates-not-published"
+    takeHome?.status === "unknown" && takeHome.reason === "rates-not-published"
       ? (takeHome.notice ?? null)
       : null;
   return [...notSet].map((kind) =>

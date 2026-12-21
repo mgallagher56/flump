@@ -234,6 +234,6 @@ export function InvoicingReading({ children }: { children: ReactNode }) {
       {children}
     </OfflineReading>
   ) : (
-    <>{children}</>
+    children
   );
 }

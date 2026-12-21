@@ -270,7 +270,7 @@ function Rows({
     onLogWork ? <WorkLogRow key="work-log" onOpen={onLogWork} fill={wide} /> : null,
   ].filter((cell) => cell !== null);
   if (!wide || cells.length === 0) {
-    return <>{cells}</>;
+    return cells;
   }
   return <PageGrid testID="home-rows">{cells}</PageGrid>;
 }

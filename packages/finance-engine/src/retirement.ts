@@ -289,7 +289,7 @@ export function calculateTargetFromBudgetLines(
       excludedHousingLineCount++;
       continue;
     }
-    if (line.category && line.category.trim().toLowerCase() === SAVINGS_CATEGORY) {
+    if (line.category?.trim().toLowerCase() === SAVINGS_CATEGORY) {
       continue;
     }
 
@@ -302,7 +302,7 @@ export function calculateTargetFromBudgetLines(
       includedLineCount++;
       continue;
     }
-    if (typeof line.status === "object" && line.status !== null && line.status.kind === "changes") {
+    if (typeof line.status === "object" && line.status?.kind === "changes") {
       const changed = Number(line.status.monthlyAmount);
       if (Number.isFinite(changed) && changed > 0) {
         monthlyTotal += changed;
@@ -1669,7 +1669,8 @@ export function selectRetirementCountedSeries(
   const points = selectNetWorthSeries(countedAccounts, rows, NET_WORTH_BASIS_WITH_PENSION, options);
 
   return points.map((pt, idx) => {
-    const prev = idx > 0 ? points[idx - 1] : undefined;
+    // At the first point there is no earlier one: index -1 reads as undefined.
+    const prev = points[idx - 1];
     const totalCountedGbp = roundPence(pt.netWorth);
     const prevTotal = prev !== undefined ? roundPence(prev.netWorth) : null;
     const accountEntries = pt.accounts.map((a) => ({

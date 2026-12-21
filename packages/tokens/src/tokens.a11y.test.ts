@@ -43,9 +43,9 @@ const wcagLinear = (v: number) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.0
 // Standard WCAG relative luminance calculation
 function getLuminance(hex: string): number {
   const cleanHex = hex.replace("#", "");
-  const r = parseInt(cleanHex.slice(0, 2), 16) / 255;
-  const g = parseInt(cleanHex.slice(2, 4), 16) / 255;
-  const b = parseInt(cleanHex.slice(4, 6), 16) / 255;
+  const r = Number.parseInt(cleanHex.slice(0, 2), 16) / 255;
+  const g = Number.parseInt(cleanHex.slice(2, 4), 16) / 255;
+  const b = Number.parseInt(cleanHex.slice(4, 6), 16) / 255;
 
   return wcagLinear(r) * 0.2126 + wcagLinear(g) * 0.7152 + wcagLinear(b) * 0.0722;
 }
@@ -60,7 +60,7 @@ function getContrastRatio(hex1: string, hex2: string): number {
 
 describe("Tokens & Typography A11y Suite", () => {
   it("enforces a strict 12px (0.75rem) minimum floor on fontSizes", () => {
-    const minSize = parseFloat(fontSizes.xs.value);
+    const minSize = Number.parseFloat(fontSizes.xs.value);
     expect(minSize).toBeGreaterThanOrEqual(0.75); // 12px / 16px
   });
 

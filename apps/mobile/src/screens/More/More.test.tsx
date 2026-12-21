@@ -6,8 +6,7 @@ import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { More } from "./More";
 
 jest.mock("expo-router", () => {
-  const { Fragment } = require("react");
-  return { Link: ({ children }: { children: unknown }) => <Fragment>{children}</Fragment> };
+  return { Link: ({ children }: { children: unknown }) => children };
 });
 
 const HIDDEN = { includeHiddenElements: true } as const;

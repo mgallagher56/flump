@@ -2,7 +2,6 @@ import {
   CreateAccountResponse,
   DeleteAccountResponse,
   UpdateAccountResponse,
-  UpdateProfileResponse,
 } from "@flump/api-contract";
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
@@ -11,7 +10,7 @@ import SavingsContainer from "~/containers/savings/SavingsContainer";
 import { accountFieldsFromForm } from "~/features/accounts/accountFormBody";
 import { isGoalIntent, loadUserGoals, runGoalIntent } from "~/features/savings/goalActions.server";
 import { backendFetch, loadWorkspacePicture } from "~/services/backend-client.server";
-import { ifMatchFromForm, PROFILE_VERSION_FIELD, revalidateOnConflict } from "~/services/conflict";
+import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
 import { actionErrorResponse } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 import { roundTo2dp } from "~/utils/roundTo2dp";

@@ -14,7 +14,7 @@ export type ClientPlatform = "ios" | "android";
 
 export interface ClientInfo {
   version: string;
-  platform: ClientPlatform | (string & {});
+  platform: ClientPlatform | (string & Record<never, never>);
 }
 
 /**
@@ -140,22 +140,22 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   /** Waits for the shared refresh, bounded by the caller's signal and `timeoutMs`. */
   function waitForRefresh(path: string, signal?: AbortSignal): Promise<RefreshOutcome> {
     return new Promise<RefreshOutcome>((resolve, reject) => {
-      let timer: ReturnType<typeof setTimeout> | undefined;
       const onAbort = () => finish(() => reject(signal?.reason));
       const finish = (settle: () => void) => {
         clearTimeout(timer);
         signal?.removeEventListener("abort", onAbort);
         settle();
       };
+      // Set before the abort check, so an already aborted signal clears it at once.
+      const timer = setTimeout(
+        () => finish(() => reject(new BackendError("unavailable", path))),
+        timeoutMs,
+      );
       if (signal?.aborted) {
         onAbort();
         return;
       }
       signal?.addEventListener("abort", onAbort, { once: true });
-      timer = setTimeout(
-        () => finish(() => reject(new BackendError("unavailable", path))),
-        timeoutMs,
-      );
       refreshOnce().then(
         (outcome) => finish(() => resolve(outcome)),
         (error: unknown) =>

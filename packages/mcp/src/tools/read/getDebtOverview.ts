@@ -156,7 +156,7 @@ export const getDebtOverview = defineFlumpTool({
       ...(hasEstimated
         ? ["Some minimum payments are estimates: the greater of £25 or 2.5% of the balance."]
         : []),
-      ...(summary && summary.debtFreeDate === null
+      ...(summary?.debtFreeDate === null
         ? [
             "debtFreeDateOnMinimums is null because an APR is not recorded or the minimum payments do not clear the debt.",
           ]
