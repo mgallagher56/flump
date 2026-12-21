@@ -81,8 +81,20 @@ describe("SecurityPage (E16 PR 12)", () => {
     expect(
       protection.getAllByRole("listitem").map((item) => item.getAttribute("data-fact")),
     ).toEqual(["sign-in", "stored-data", "ai-labels", "phone", "web", "no-trackers"]);
-    expect(protection.getByText(/handled by WorkOS/)).toBeDefined();
-    expect(protection.getByText(/removes bank names and account numbers/)).toBeDefined();
+    // No guarantee, certification or hosting place in the protection claims (the footer's "UK
+    // planner" is about the rules Flump follows, not where data is held).
+    expect(screen.getByRole("main").textContent).not.toMatch(
+      /end-to-end|encrypted at rest|fully encrypted|guarantee|100%|unhackable|GDPR|ISO ?27001|SOC ?2|\bUK\b/i,
+    );
+    // Word for word, so a stronger claim cannot slip in (decider, 21 Dec 2026).
+    expect(protection.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Sign-in is handled by WorkOS, a specialist sign-in service, so Flump does not see or store your password.",
+      "Receipt images you keep with your records are encrypted before they are stored.",
+      "By default, before an AI assistant reads your figures, Flump gives your accounts simple labels and removes well-known bank names and account numbers. The name and email address on your Flump account are not sent.",
+      "On your phone, saved figures are encrypted, and you can lock the app and hide amounts.",
+      "Flump limits repeated attempts at sensitive actions and uses strict browser security settings against common web attacks.",
+      "Flump uses no advertising or tracking tools, and its error reports are set up to leave out personal details.",
+    ]);
     expect(bodyText).toContain(
       "You can download a copy of your saved figures from Settings at any time.",
     );
