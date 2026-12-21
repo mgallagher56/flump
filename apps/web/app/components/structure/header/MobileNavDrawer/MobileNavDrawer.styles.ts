@@ -24,7 +24,7 @@ export const footerGrid = cva({
 /**
  * A footer tile's text: the label with its "Coming soon" tag stacked beneath it, so the tag never
  * squeezes the label to a letter a line. It may shrink and wrap inside its tile, never run past
- * the border (the label span inherits the wrapping).
+ * the border.
  */
 export const footerGridLabel = cva({
   base: {
