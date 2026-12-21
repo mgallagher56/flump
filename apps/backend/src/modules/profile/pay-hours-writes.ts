@@ -101,7 +101,7 @@ export async function listIn(
 }
 
 /** Whether another of the user's stretches (not `exceptId`) shares a day with these dates. */
-export async function overlapsLogged(
+async function overlapsLogged(
   em: EntityManager,
   userId: string,
   stretch: { periodStart: string; periodEnd: string },

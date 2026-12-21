@@ -30,7 +30,6 @@ import {
   createManyPayHoursIn,
   createPayHoursIn,
   deletePayHoursIn,
-  overlapsLogged,
   removeAddedPayHoursIn,
   restorePayHoursIn,
   updatePayHoursIn,
@@ -138,18 +137,50 @@ const sharesADay = (
   b: { periodStart: string; periodEnd: string },
 ) => a.periodStart <= b.periodEnd && a.periodEnd >= b.periodStart;
 
-async function hasProfile(em: EntityManager, userId: string): Promise<boolean> {
-  return em.getRepository(UserProfile).exists({ where: { userId } });
+/** What the checks read of the saved rows, once per call (ChangeScope.call). */
+interface SavedReads {
+  /** Both reads are made on first use. */
+  hasProfile(): Promise<boolean>;
+  stretches(): Promise<Array<{ id: string; periodStart: string; periodEnd: string }>>;
+}
+
+const savedReads = new WeakMap<ChangeCall, SavedReads>();
+
+/**
+ * The user's profile (hours are logged once pay is saved) and saved stretches, read once per call
+ * and tested in memory, so a set of many stretches costs two queries, not two a row. Nothing is
+ * written between the checks of one call. Without a scope each read is made fresh.
+ */
+function readSaved(em: EntityManager, userId: string, scope?: ChangeScope): SavedReads {
+  const held = scope ? savedReads.get(scope.call) : undefined;
+  if (held) {
+    return held;
+  }
+  let profile: ReturnType<SavedReads["hasProfile"]> | undefined;
+  let stretches: ReturnType<SavedReads["stretches"]> | undefined;
+  const reads: SavedReads = {
+    hasProfile: () => (profile ??= em.getRepository(UserProfile).exists({ where: { userId } })),
+    stretches: () =>
+      (stretches ??= em
+        .getRepository(PayHoursEntry)
+        .find({ where: { userId }, select: { id: true, periodStart: true, periodEnd: true } })),
+  };
+  if (scope) {
+    savedReads.set(scope.call, reads);
+  }
+  return reads;
 }
 
 /** The rules of the write that read other rows, for a whole stretch (a 409 reads as locked). */
 async function stretchRefusal(
-  em: EntityManager,
-  userId: string,
+  reads: SavedReads,
   stretch: { periodStart: string; periodEnd: string },
   exceptId?: string,
 ): Promise<FieldsRefusal | null> {
-  return (await overlapsLogged(em, userId, stretch, exceptId)) ? { code: "locked" } : null;
+  const saved = await reads.stretches();
+  return saved.some((row) => row.id !== exceptId && sharesADay(row, stretch))
+    ? { code: "locked" }
+    : null;
 }
 
 export const payHoursEntryHandler: ChangeHandler<Add, Edit, PayHoursSnapshot> = {
@@ -170,10 +201,11 @@ export const payHoursEntryHandler: ChangeHandler<Add, Edit, PayHoursSnapshot> = 
     return row ? { etag: etagFor(row.updatedAt), prior: toPrior(row) } : null;
   },
 
-  async checkFields(em, userId, change) {
+  async checkFields(em, userId, change, scope) {
     // The form's rules: hours are logged once pay is saved, for days already worked, and no day
     // is logged twice.
-    if (!(await hasProfile(em, userId))) {
+    const reads = readSaved(em, userId, scope);
+    if (!(await reads.hasProfile())) {
       return {};
     }
     const today = getUkCalendarDate(new Date());
@@ -181,7 +213,7 @@ export const payHoursEntryHandler: ChangeHandler<Add, Edit, PayHoursSnapshot> = 
       if (change.fields.periodEnd > today) {
         return { field: "periodEnd" };
       }
-      return stretchRefusal(em, userId, change.fields);
+      return stretchRefusal(reads, change.fields);
     }
     const merged = { ...stretchOf(change.prior), ...change.fields };
     const whole = stretchOf(merged);
@@ -192,18 +224,17 @@ export const payHoursEntryHandler: ChangeHandler<Add, Edit, PayHoursSnapshot> = 
     if (whole.periodEnd > today) {
       return { field: "periodEnd" };
     }
-    return stretchRefusal(em, userId, whole, change.targetId);
+    return stretchRefusal(reads, whole, change.targetId);
   },
 
-  async recheck(em, userId, change) {
+  async recheck(em, userId, change, scope) {
     // A stretch logged since staging can take one of its days.
     const stretch = stagedStretch(change);
     if (stretch === null) {
       return null;
     }
     return stretchRefusal(
-      em,
-      userId,
+      readSaved(em, userId, scope),
       stretch,
       change.action === "edit" ? change.targetId : undefined,
     );
