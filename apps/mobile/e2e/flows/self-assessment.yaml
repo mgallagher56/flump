@@ -1,6 +1,7 @@
 # E12 S13: Self Assessment for a self-employed person in England with it switched off and two
 # records (£1,500 and £500 a month), read from two pages of GET /tax-records. Opened by its link,
-# it shows web's one button; turning it on saves the profile and shows the hero marked
+# it shows web's one button; turning it on saves the profile and shows its first-visit intro (closed here, which saves it as
+# seen), then the hero marked
 # "Unverified estimate" and the strip. "Add income or expense" adds a self-employed record (one
 # tax write); the source page opens from "Income sources" with the new record listed; the record
 # opens, and Delete asks first, then deletes it (a second tax write). Checked by test id. Jest
@@ -24,6 +25,11 @@ appId: app.flump.mobile
 - takeScreenshot: self-assessment-off-${THEME}
 - tapOn:
     id: "self-assessment-turn-on"
+# Switched on, the page is new to the person: its first-visit intro shows over it.
+- runFlow:
+    file: ../subflows/close-section-intro.yaml
+    env:
+      SECTION: "tax"
 - extendedWaitUntil:
     visible:
       id: "self-assessment-hero"
@@ -31,7 +37,6 @@ appId: app.flump.mobile
 - runScript:
     file: ../scripts/assert-account-data.js
     env:
-      PROFILE_WRITES: "1"
       TAX_WRITES: "0"
 - assertVisible:
     id: "self-assessment-hero-estimate"
@@ -86,6 +91,8 @@ appId: app.flump.mobile
     file: ../scripts/assert-account-data.js
     env:
       TAX_WRITES: "1"
+      # Self Assessment switched on, and its intro saved as seen.
+      PROFILE_WRITES: "2"
 - takeScreenshot: self-assessment-added-${THEME}
 # The source page, on the same year, lists the new record.
 - scrollUntilVisible:

@@ -16,9 +16,11 @@ import {
   InvoiceResponse,
   InvoicingSettingsResponse,
   TaxRecordListResponse,
+  UserProfileResponse,
   WorkLogEntryListResponse,
   WorkLogEntryResponse,
 } from "@flump/api-contract";
+import { inferModules, INITIAL_VALUES } from "@flump/finance-engine/onboarding";
 import { stringField } from "./parse-body";
 import type { FixtureServer } from "./server";
 import { startFixtureServer } from "./server";
@@ -170,6 +172,18 @@ async function act(
   });
   return res;
 }
+
+describe("the self-employed household's pages", () => {
+  it("are those set-up saves for them, with Self Assessment since switched off", async () => {
+    // The invoicing switch alone shows Work log and invoicing: without it `invoicing.yaml` had no
+    // row to open, while the flow still counted on being self-employed (16 to 21 December 2026).
+    const api = await signedIn();
+    const { enabledPages } = UserProfileResponse.parse(await (await api("/user-profile")).json());
+    const saved = inferModules({ ...INITIAL_VALUES, employmentType: "self-employed" });
+    expect(saved).toEqual(expect.arrayContaining(["tax", "invoicing"]));
+    expect(enabledPages).toEqual(saved.filter((page) => page !== "tax"));
+  });
+});
 
 describe("the invoicing settings", () => {
   it("the self-employed household's are saved, with an ETag, a £60 rate and INV- numbering", async () => {

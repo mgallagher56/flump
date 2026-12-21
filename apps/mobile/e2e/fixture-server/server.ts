@@ -381,12 +381,15 @@ const HOUSEHOLDS: Record<
   },
   joint: { store: "joint", budget: [] },
   twoMonths: { store: "twoMonths", budget: [] },
-  // Self Assessment switched off (the canned profile's pages), self-employed in England.
+  // Self-employed in England, with Self Assessment switched off since: the pages set-up's Finish
+  // saves for them (`inferModules`) less `tax`. The invoicing switch alone shows Work log and
+  // invoicing (owner, 16 Dec 2026).
   "self-employed": {
     store: "renter",
     budget: [],
     facts: {
       employmentType: "self-employed",
+      enabledPages: ["accounts", "budget", "savings", "invoicing"],
       annualSalary: null,
       taxRegion: "ENGLAND",
       birthYear: RENTER_BIRTH_YEAR,
@@ -915,11 +918,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       if (!session) {
         return;
       }
-      const profile: Record<string, unknown> = {
-        ...cannedProfile(session.userId, new Date(now()), household().facts),
-        ...profileEdits,
-        updatedAt: profileUpdatedAt,
-      };
+      const profile: Record<string, unknown> = currentProfile(session.userId);
       if (scenario.backend === "older") {
         delete profile.partnerMode;
       }
@@ -928,10 +927,6 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       }
       if (scenario.profile === "none") {
         return void res.writeHead(200).end();
-      }
-      // Until the app's own setup (S15) saves onboardingCompleted, as the backend keeps it.
-      if (scenario.profile === "not-set-up" && profileEdits.onboardingCompleted !== true) {
-        profile.onboardingCompleted = false;
       }
       return json(res, 200, profile);
     }
@@ -1616,6 +1611,21 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     });
   }
 
+  /**
+   * The whole saved profile, the one answer GET and PATCH both give: the household's pay facts
+   * included, so a save never reads back as a profile with no salary (S13), and not set up until
+   * the app's own setup (S15) saves onboardingCompleted, so an earlier save (the tour's) never
+   * reads back as a finished setup.
+   */
+  function currentProfile(uid: string) {
+    return {
+      ...cannedProfile(uid, new Date(now()), household().facts),
+      ...(scenario.profile === "not-set-up" && { onboardingCompleted: false }),
+      ...profileEdits,
+      updatedAt: profileUpdatedAt,
+    };
+  }
+
   /** As the backend: the strict body first, then the version in If-Match when one is sent. */
   async function handleProfilePatch(session: Session, req: IncomingMessage, res: ServerResponse) {
     const raw = await readJson(req);
@@ -1640,13 +1650,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     // A new version, always later than the last, as the backend's updatedAt.
     const previous = Date.parse(profileUpdatedAt);
     profileUpdatedAt = new Date(Math.max(now(), previous + 1)).toISOString();
-    // The whole saved profile, as GET answers it: the household's pay facts included, so a save
-    // never reads back as a profile with no salary (S13).
-    return json(res, 200, {
-      ...cannedProfile(session.userId, new Date(now()), household().facts),
-      ...profileEdits,
-      updatedAt: profileUpdatedAt,
-    });
+    return json(res, 200, currentProfile(session.userId));
   }
 
   function currentRetirementPlan(uid: string): RetirementPlanDto {
