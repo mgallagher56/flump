@@ -199,10 +199,16 @@ describe("UserRateLimitInterceptor inviteRedeem (per user and per address)", () 
       "ip:203.0.113.7:inviteRedeem",
     ]);
     const { ctx, reflector } = redeemContext("user-6", "203.0.113.7");
+    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     const err: unknown = await run(
       new UserRateLimitInterceptor(reflector, memory, shared),
       ctx,
     ).catch((error: unknown) => error);
+    // The refusal is logged once, by route and a keyed user reference, never the user id.
+    const lines = warn.mock.calls.map((call) => String(call[0]));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/^ratelimit_exceeded route=POST \/x userRef=\S+ retryAfter=\d+$/);
+    expect(lines[0]).not.toContain("user-6");
     expect(err).toBeInstanceOf(HttpException);
     if (!(err instanceof HttpException)) {
       throw new Error("expected a HttpException");

@@ -1,5 +1,6 @@
+import { Logger } from "@nestjs/common";
 import { of } from "rxjs";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { LastActiveInterceptor } from "./last-active.interceptor";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -15,7 +16,14 @@ function http(user?: { id: string }) {
   } as never;
 }
 
+/** Watches the interceptor's warnings; a failed write is logged by the error's name only. */
+const watchWarnings = () => vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
 describe("LastActiveInterceptor", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("marks an authenticated user at most once a day", async () => {
     const { interceptor, query } = make();
     expect(await interceptor.touch("user_a", 0)).toBe(true);
@@ -39,6 +47,7 @@ describe("LastActiveInterceptor", () => {
   it("never fails a request when the write fails, and retries five minutes later", async () => {
     const query = vi.fn().mockRejectedValueOnce(new Error("db down")).mockResolvedValue([]);
     const { interceptor } = make(query);
+    const warn = watchWarnings();
     const next = { handle: () => of("body") };
     await new Promise((resolve) => {
       interceptor.intercept(http({ id: "user_a" }), next).subscribe(resolve);
@@ -49,13 +58,16 @@ describe("LastActiveInterceptor", () => {
     expect(await interceptor.touch("user_a")).toBe(false);
     expect(await interceptor.touch("user_a", Date.now() + 5 * 60 * 1000 + 1)).toBe(true);
     expect(query).toHaveBeenCalledTimes(2);
+    expect(warn.mock.calls.map((call) => call[0])).toEqual(["last_active_write_failed: Error"]);
   });
 
   it("waits the full five minutes after a failed write before trying again", async () => {
     const query = vi.fn().mockRejectedValueOnce(new Error("db down")).mockResolvedValue([]);
     const { interceptor } = make(query);
     const FIVE_MIN = 5 * 60 * 1000; // 300,000 ms
+    const warn = watchWarnings();
     expect(await interceptor.touch("user_a", 0)).toBe(false);
+    expect(warn.mock.calls.map((call) => call[0])).toEqual(["last_active_write_failed: Error"]);
     // Failed at t=0: no retry at 299,999 ms, a retry at 300,000 ms.
     expect(await interceptor.touch("user_a", FIVE_MIN - 1)).toBe(false);
     expect(await interceptor.touch("user_a", FIVE_MIN)).toBe(true);

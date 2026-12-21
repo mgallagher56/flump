@@ -5,6 +5,7 @@ import {
   AccountExportEntitlementGrant,
 } from "@flump/api-contract";
 import { encryptReceiptBytes, encryptReceiptData } from "@flump/banking/server";
+import { Logger } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { arrayField, parseBody, stringField } from "../../../test/support/parse-body";
 import { AuditEvent } from "../../entities/audit-event.entity";
@@ -270,12 +271,17 @@ describe("AccountExportService receipts in object storage", () => {
   });
 
   it("exports null for a missing object or one sealed for another record, and still finishes", async () => {
+    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     const missing = await exportJson(new InMemoryReceiptObjectStore());
     expect(missing.first).toMatchObject({ receiptData: null });
     const swapped = new InMemoryReceiptObjectStore();
     await swapped.put(KEY, encryptReceiptBytes(PDF, "another-record"));
     const other = await exportJson(swapped);
     expect(other.first).toMatchObject({ receiptData: null });
+    // Each is logged once, with no key or record id in the line.
+    const line = "export: a receipt object was missing or unreadable; exported as null";
+    expect(warn.mock.calls.map((call) => call[0])).toEqual([line, line]);
+    warn.mockRestore();
   });
 
   it("aborts the export when the bucket fails, rather than export the file as null", async () => {

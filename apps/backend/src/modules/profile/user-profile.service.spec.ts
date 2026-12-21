@@ -41,9 +41,9 @@ describe("UserProfileService (Deep Module)", () => {
   };
   let mockAccountRepo: { find: Mock; delete: Mock };
   let mockTransactionRepo: DeleteRepo;
-  let mockAccountDetailRepo: DeleteRepo;
+  let mockAccountDetailRepo: DeleteRepo & { find: Mock; create: Mock; save: Mock };
   let mockAccountGoalRepo: DeleteRepo;
-  let mockBankConnectionRepo: DeleteRepo & { find?: Mock };
+  let mockBankConnectionRepo: DeleteRepo & { find: Mock };
   let mockBudgetEntryRepo: DeleteRepo;
   let mockTaxRecordRepo: DeleteRepo;
   let mockCheckinRepo: DeleteRepo;
@@ -100,12 +100,18 @@ describe("UserProfileService (Deep Module)", () => {
     };
     mockAccountDetailRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 2 }),
+      // Finishing onboarding writes the first snapshot (writeOnboardingSnapshot): no month row yet.
+      find: vi.fn().mockResolvedValue([]),
+      create: vi.fn(<T extends object>(entity: T) => ({ ...entity })),
+      save: vi.fn(<T>(rows: T) => Promise.resolve(rows)),
     };
     mockAccountGoalRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 1 }),
     };
     mockBankConnectionRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 1 }),
+      // The reset reads the connections to revoke first (revokeBankConsent): none by default.
+      find: vi.fn().mockResolvedValue([]),
     };
     mockBudgetEntryRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 3 }),
