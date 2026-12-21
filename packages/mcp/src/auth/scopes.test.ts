@@ -7,6 +7,7 @@ import {
   hasScopes,
   INSUFFICIENT_SCOPE,
   MCP_SCOPES,
+  mcpScopesFromOAuth,
   insufficientScopeMessage,
   PROMPT_SCOPES,
   RESOURCE_SCOPES,
@@ -304,5 +305,25 @@ describe("insufficientScopeMessage", () => {
 
   it("still gives an INSUFFICIENT_SCOPE message for a name with no entry, without throwing", () => {
     expect(insufficientScopeMessage("tool", "nope").startsWith(INSUFFICIENT_SCOPE)).toBe(true);
+  });
+});
+
+describe("mcpScopesFromOAuth", () => {
+  it("grants read for any OAuth token, whatever it was granted", () => {
+    expect(mcpScopesFromOAuth([])).toEqual(["mcp:read:anonymized"]);
+    expect(mcpScopesFromOAuth(["openid", "profile", "email", "offline_access"])).toEqual([
+      "mcp:read:anonymized",
+    ]);
+  });
+
+  it("maps flump:propose, and only that, to write:stage", () => {
+    expect(mcpScopesFromOAuth(["offline_access", "flump:propose"])).toEqual([
+      "mcp:read:anonymized",
+      "write:stage",
+    ]);
+    // A token cannot name an internal scope directly.
+    expect(mcpScopesFromOAuth(["write:stage", "mcp:read:full", "flump:propose:extra"])).toEqual([
+      "mcp:read:anonymized",
+    ]);
   });
 });

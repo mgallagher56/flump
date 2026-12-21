@@ -46,6 +46,10 @@ import {
 } from "./AddBudgetEntryLinkKind1795440000000";
 import { AddLandlordAndInvoicingSwitches1797500100000 } from "./AddLandlordAndInvoicingSwitches1797500100000";
 import { AddLivingWithFamilyHousingStatus1794700000000 } from "./AddLivingWithFamilyHousingStatus1794700000000";
+import {
+  AddMcpOAuthConnections1797940000000,
+  MCP_OAUTH_CONNECTIONS_DOWN_REFUSAL,
+} from "./AddMcpOAuthConnections1797940000000";
 import { AddMortgageTermColumns1794355600000 } from "./AddMortgageTermColumns1794355600000";
 import { AddNetWorthChoices1794800000000 } from "./AddNetWorthChoices1794800000000";
 import { AddNetWorthCountsPension1797700100000 } from "./AddNetWorthCountsPension1797700100000";
@@ -5537,6 +5541,95 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       await ds.runMigrations();
       await expect(runUpInTransaction(new AddAiDataAccess1797930000000())).resolves.toBe(undefined);
       await insertAction("ai_data_access.changed");
+    });
+  });
+
+  // agent_audit_events.connection_id exists only from AddMcpOAuthConnections1797940000000.
+  const hasConnectionColumn = async (): Promise<boolean> =>
+    (
+      await ds.query(
+        "SELECT 1 FROM information_schema.columns WHERE table_name = 'agent_audit_events' AND column_name = 'connection_id'",
+      )
+    ).length > 0;
+
+  describe("AddMcpOAuthConnections1797940000000 (OAuth sign-in for AI apps, 20 Dec 2026)", () => {
+    const NAME = "AddMcpOAuthConnections1797940000000";
+    const KEY = "a".repeat(64);
+    const insertConnection = (userId = "user_oauth_1", sessionKey = KEY) =>
+      ds.query(
+        `INSERT INTO "mcp_oauth_connections" ("user_id", "client_id", "session_key") VALUES ($1, 'https://client.example/meta.json', $2)`,
+        [userId, sessionKey],
+      );
+    const undoLaterMigrations = async (): Promise<void> => {
+      while ((await applied()).at(-1) !== NAME) {
+        await ds.undoLastMigration();
+      }
+    };
+
+    it("down with no rows drops the table and the column and restores the previous check", async () => {
+      await ds.runMigrations();
+      await undoLaterMigrations();
+      await ds.undoLastMigration();
+      expect(await applied()).not.toContain(NAME);
+      const [table] = await ds.query(`SELECT to_regclass('"mcp_oauth_connections"') AS "t"`);
+      expect(table.t).toBeNull();
+      expect(await hasConnectionColumn()).toBe(false);
+      expect(await actionCheck()).not.toContain("mcp_connection.connected");
+      expect(await actionCheck()).toContain("ai_data_access.changed");
+      await ds.runMigrations();
+    });
+
+    it("down is refused while a connection exists, and changes nothing", async () => {
+      await ds.runMigrations();
+      await insertConnection("user_oauth_keep");
+      await undoLaterMigrations();
+      await expect(ds.undoLastMigration()).rejects.toThrow(MCP_OAUTH_CONNECTIONS_DOWN_REFUSAL);
+      expect(await applied()).toContain(NAME);
+      expect(await hasConnectionColumn()).toBe(true);
+      await ds.query(`DELETE FROM "mcp_oauth_connections"`);
+    });
+
+    it("up builds the table, one row per authorization, and the audit column and actions", async () => {
+      await ds.runMigrations();
+      expect(await applied()).toContain(NAME);
+      await insertConnection();
+      const [row] = await ds.query(
+        `SELECT "client_name", "scopes", "total_tool_calls", "revoked_at", "last_used_at" FROM "mcp_oauth_connections" WHERE "user_id" = 'user_oauth_1'`,
+      );
+      expect(row).toEqual({
+        client_name: null,
+        scopes: "",
+        total_tool_calls: 0,
+        revoked_at: null,
+        last_used_at: null,
+      });
+      await expect(insertConnection()).rejects.toThrow(/UQ_mcp_oauth_connections_authorization/);
+      // Another authorization of the same client is its own connection.
+      await insertConnection("user_oauth_1", "b".repeat(64));
+      await expect(
+        ds.query(`UPDATE "mcp_oauth_connections" SET "total_tool_calls" = -1`),
+      ).rejects.toThrow(/CHK_mcp_oauth_connections_calls/);
+      expect(await hasConnectionColumn()).toBe(true);
+      await insertAction("mcp_connection.connected");
+      await insertAction("mcp_connection.revoked");
+      await ds.query(`DELETE FROM "mcp_oauth_connections"`);
+    });
+
+    it("down is refused while its audit rows exist, and changes nothing", async () => {
+      await ds.runMigrations();
+      await insertAction("mcp_connection.revoked");
+      await undoLaterMigrations();
+      await expect(ds.undoLastMigration()).rejects.toThrow(MCP_OAUTH_CONNECTIONS_DOWN_REFUSAL);
+      expect(await applied()).toContain(NAME);
+      expect(await actionCheck()).toContain("mcp_connection.revoked");
+    });
+
+    it("up is idempotent", async () => {
+      await ds.runMigrations();
+      await expect(runUpInTransaction(new AddMcpOAuthConnections1797940000000())).resolves.toBe(
+        undefined,
+      );
+      await insertAction("mcp_connection.connected");
     });
   });
 });

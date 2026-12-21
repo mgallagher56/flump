@@ -882,10 +882,27 @@ export const AccountExportAiDataAccess = z.strictObject({
 });
 export type AccountExportAiDataAccess = z.infer<typeof AccountExportAiDataAccess>;
 
+/**
+ * `mcpOAuthConnections`: AI apps connected through Flump sign-in (OAuth, owner 20 Dec 2026), one per
+ * authorization. Never the authorization key.
+ */
+export const AccountExportMcpOAuthConnection = z.strictObject({
+  id: Uuid,
+  clientId: z.string(),
+  clientName: NullableText,
+  scopes: TextList,
+  lastUsedAt: NullableExportTimestamp,
+  totalToolCalls: z.number().int(),
+  revokedAt: NullableExportTimestamp,
+  createdAt: ExportTimestamp,
+});
+
 /** `agentAuditEvents`: what each AI connection did (tool names and timings, no amounts). */
 export const AccountExportAgentAuditEvent = z.strictObject({
   id: Uuid,
   tokenId: Uuid.nullable(),
+  /** The OAuth connection that made the call (20 Dec 2026); null for a token's call. */
+  connectionId: Uuid.nullable().default(null),
   clientName: NullableText,
   toolName: z.string(),
   scopesUsed: TextList,
@@ -1180,6 +1197,8 @@ export const AccountExportDocument = z.strictObject({
   checkInReminderSends: z.array(AccountExportCheckInReminderSend).default([]),
   /** Added 20 Dec 2026 with AI data access; null (nothing shared) against an older backend. */
   aiDataAccess: AccountExportAiDataAccess.nullable().default(null),
+  /** Added 20 Dec 2026 with OAuth sign-in for AI apps; empty against an older backend. */
+  mcpOAuthConnections: z.array(AccountExportMcpOAuthConnection).default([]),
 });
 export type AccountExportDocument = z.infer<typeof AccountExportDocument>;
 
@@ -1235,4 +1254,5 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   checkInReminderConsent: AccountExportCheckInReminderConsent,
   checkInReminderSends: AccountExportCheckInReminderSend,
   aiDataAccess: AccountExportAiDataAccess,
+  mcpOAuthConnections: AccountExportMcpOAuthConnection,
 } as const satisfies Record<AccountExportKey, z.ZodType>;

@@ -132,6 +132,12 @@ describe("AgentAuditService keeps well-formed identifiers", () => {
     expect((await stored({ argsFingerprint: `z${HEX}` })).argsFingerprint).toBeNull();
     expect((await stored({ argsFingerprint: `${HEX}z` })).argsFingerprint).toBeNull();
   });
+
+  it("stores an OAuth connection id only when it is a UUID, and null for a PAT call", async () => {
+    expect((await stored({ connectionId: UUID })).connectionId).toBe(UUID);
+    expect((await stored({ connectionId: `${UUID}x` })).connectionId).toBeNull();
+    expect((await stored({ tokenId: UUID })).connectionId).toBeNull();
+  });
 });
 
 const row = (i: number) => ({

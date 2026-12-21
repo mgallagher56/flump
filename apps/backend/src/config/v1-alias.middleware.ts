@@ -14,9 +14,11 @@ export const UNVERSIONED_SUNSET: string | null = null;
 
 /**
  * Unversioned paths that are not deprecated: health probes (Railway and uptime checks call them
- * by path) and the MCP endpoint, which AI clients are configured with.
+ * by path), the MCP endpoint, which AI clients are configured with, and the OAuth protected
+ * resource metadata, whose place RFC 9728 fixes at the root.
  */
-const NOT_DEPRECATED = /^\/(health(\/ready)?|mcp)\/?$/i;
+const NOT_DEPRECATED =
+  /^\/(health(\/ready)?|mcp|\.well-known\/oauth-protected-resource(\/(v1\/)?mcp)?)\/?$/i;
 
 /**
  * Deprecation headers for a response (docs/api/versioning.md): `Deprecation: true`, a `Link` to

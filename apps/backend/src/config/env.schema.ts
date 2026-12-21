@@ -149,8 +149,15 @@ const backendEnvSchema = z.looseObject({
   MCP_OPEN_ACCESS: bool(),
   MCP_ALLOWED_USER_IDS: text(),
   MCP_ALLOWED_ORIGINS: text(),
+  // Ignored since OAuth (20 Dec 2026): MCP_RESOURCE_URL and MCP_OAUTH_ISSUER replaced them. Still
+  // accepted so an old value left in Railway does not fail boot.
   MCP_AUDIENCE: text(),
   AUTH_SERVER_URL: url(["https:"]),
+  // OAuth sign-in for AI apps (auth/mcp-oauth.config.ts): off unless MCP_OAUTH_ENABLED=true and
+  // both URLs are valid; a production-like process also needs an https MCP_RESOURCE_URL.
+  MCP_OAUTH_ENABLED: bool(),
+  MCP_OAUTH_ISSUER: url(["https:"]),
+  MCP_RESOURCE_URL: url(HTTP),
   // Ignored since BE-06 (the purge moved to the retention cron); still accepted so an old value
   // left in Railway does not fail boot.
   AGENT_AUDIT_PURGE_ENABLED: bool(),

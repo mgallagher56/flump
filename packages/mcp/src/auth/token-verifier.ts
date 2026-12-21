@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { filterKnownScopes, MCP_SCOPES } from "./scopes.js";
+import { filterKnownScopes, mcpScopesFromOAuth, OAUTH_SCOPES_SUPPORTED } from "./scopes.js";
 import type { McpScope } from "./scopes.js";
 
 export type { McpScope };
@@ -8,6 +8,11 @@ export type { McpScope };
 export interface VerifiedToken {
   userId: string;
   tokenId?: string;
+  /**
+   * The OAuth connection (one AI app, one authorization) a `type: "oauth"` token belongs to: the
+   * key its rate limits, usage and audit rows are kept under, as `tokenId` is for a PAT.
+   */
+  connectionId?: string;
   scopes: Array<McpScope>;
   /**
    * Whether names and the user's own text are hidden. True as verified; `createFlumpMcpServer`
@@ -34,19 +39,53 @@ export interface McpTokenStoreAdapter {
   recordRequest?(tokenId: string, toolCalls: number): Promise<void>;
 }
 
+/** What the host's OAuth verifier returns for an access token it has verified and accepted. */
+export interface VerifiedOAuthAccess {
+  userId: string;
+  connectionId: string;
+  /** The scopes the token was granted, as the authorization server wrote them. */
+  grantedScopes: ReadonlyArray<string>;
+}
+
+/**
+ * OAuth access tokens (owner, 20 Dec 2026: sign in with Flump from ChatGPT and Claude). The host
+ * verifies the JWT (signature against the authorization server's keys, issuer, audience, expiry)
+ * and resolves the connection, refusing a disconnected one. It throws AuthenticationError for a
+ * token it does not accept and AuthorizationError for a refusal of a valid one; any other error
+ * fails the request (fail closed).
+ */
+export interface McpOAuthAdapter {
+  /** The protected resource: the public MCP URL, which every accepted token's audience names. */
+  resource: string;
+  /** The authorization server (issuer) clients are sent to. */
+  issuer: string;
+  verifyAccessToken(token: string): Promise<VerifiedOAuthAccess>;
+  /** Called once per authenticated request with the number of `tools/call` messages. */
+  recordRequest?(connectionId: string, toolCalls: number): Promise<void>;
+}
+
 export interface TokenVerifierOptions {
   tokenStore?: McpTokenStoreAdapter;
-  expectedAudience?: string;
-  authServerUrl?: string;
+  /** OAuth access tokens. Absent (the default): every JWT is refused. */
+  oauth?: McpOAuthAdapter;
   /** Dev-only: the one exact token accepted as the dev identity. Never set in production. */
   devToken?: string;
   devUserId?: string;
 }
 
 export class AuthenticationError extends Error {
-  constructor(message: string) {
+  /**
+   * True when the credential was genuine (an OAuth token with a valid signature that has expired or
+   * whose connection was disconnected): not a guess, so it does not count towards the failed-attempt
+   * limit per IP. AI apps call from shared addresses and refresh their five-minute tokens, so an
+   * expired token must not lock other people out.
+   */
+  readonly genuine: boolean;
+
+  constructor(message: string, options: { genuine?: boolean } = {}) {
     super(message);
     this.name = "AuthenticationError";
+    this.genuine = options.genuine === true;
   }
 }
 
@@ -60,21 +99,22 @@ export class AuthorizationError extends Error {
   }
 }
 
+/** Three base64url parts: the compact JWS form an OAuth access token takes. */
+const JWT_SHAPE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
 export function hashPatToken(token: string): string {
   return createHash("sha256").update(token.trim()).digest("hex");
 }
 
 export class TokenVerifier {
   private readonly tokenStore?: McpTokenStoreAdapter;
-  private readonly expectedAudience: string;
-  private readonly authServerUrl: string;
+  private readonly oauth?: McpOAuthAdapter;
   private readonly devToken?: string;
   private readonly devUserId: string;
 
   constructor(options: TokenVerifierOptions = {}) {
     this.tokenStore = options.tokenStore;
-    this.expectedAudience = options.expectedAudience ?? "flump-mcp";
-    this.authServerUrl = options.authServerUrl ?? "https://api.workos.com";
+    this.oauth = options.oauth;
     this.devToken = options.devToken || undefined;
     this.devUserId = options.devUserId ?? "dev_user";
   }
@@ -84,15 +124,23 @@ export class TokenVerifier {
     await this.tokenStore?.recordRequest?.(tokenId, toolCalls);
   }
 
+  /** Records one authenticated request (and its `tools/call` count) against an OAuth connection. */
+  async recordConnectionRequest(connectionId: string, toolCalls: number): Promise<void> {
+    await this.oauth?.recordRequest?.(connectionId, toolCalls);
+  }
+
   /**
-   * RFC 9728 / OAuth 2.1 Protected Resource Metadata
+   * RFC 9728 protected resource metadata, or null while OAuth is off (no metadata is served then).
    */
   getOAuthProtectedResourceMetadata() {
+    if (!this.oauth) {
+      return null;
+    }
     return {
-      resource: this.expectedAudience,
-      authorization_servers: [this.authServerUrl],
-      scopes_supported: [...MCP_SCOPES],
+      resource: this.oauth.resource,
+      authorization_servers: [this.oauth.issuer],
       bearer_methods_supported: ["header"],
+      scopes_supported: [...OAUTH_SCOPES_SUPPORTED],
     };
   }
 
@@ -128,10 +176,22 @@ export class TokenVerifier {
       };
     }
 
-    // 3. OAuth JWTs are not verified (no signature check), so they are rejected until
-    // the OAuth ticket adds real verification.
+    // 3. OAuth access token (a JWT), verified by the host only when OAuth is on. Off, every JWT
+    // is refused: nothing here ever reads a JWT without its signature checked.
+    if (this.oauth && JWT_SHAPE.test(token)) {
+      const access = await this.oauth.verifyAccessToken(token);
+      return {
+        userId: access.userId,
+        connectionId: access.connectionId,
+        scopes: mcpScopesFromOAuth(access.grantedScopes),
+        // As for a PAT: the server sets it per request from the user's AI data access.
+        anonymizeInstitutions: true,
+        type: "oauth",
+      };
+    }
+
     throw new AuthenticationError(
-      "OAuth tokens are not accepted. Use a token created in Flump under AI connections.",
+      "This token is not accepted. Connect with Flump sign-in, or use a token created in Flump under AI connections.",
     );
   }
 

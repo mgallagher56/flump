@@ -18,6 +18,7 @@ export type MatrixRow =
         | "invoicing"
         | "user-profile"
         | "mcp-tokens"
+        | "mcp-connections"
         | "snapshots"
         | "imports"
         | "beta"
@@ -29,7 +30,11 @@ export type MatrixRow =
         | "ask"
         | "check-in-reminders";
     }
-  | { status: "public"; reason: string; spec?: "mcp" | "billing" | "check-in-reminders" };
+  | {
+      status: "public";
+      reason: string;
+      spec?: "mcp" | "billing" | "check-in-reminders" | "mcp-connections";
+    };
 
 const finance = { status: "covered", spec: "finance" } as const;
 const budget = { status: "covered", spec: "budget" } as const;
@@ -37,6 +42,13 @@ const tax = { status: "covered", spec: "tax" } as const;
 const invoicing = { status: "covered", spec: "invoicing" } as const;
 const userProfile = { status: "covered", spec: "user-profile" } as const;
 const mcpTokens = { status: "covered", spec: "mcp-tokens" } as const;
+const mcpConnections = { status: "covered", spec: "mcp-connections" } as const;
+const oauthDiscovery = {
+  status: "public",
+  reason:
+    "RFC 9728 protected resource metadata for /mcp: the MCP URL, the AuthKit domain and the scopes, no user data; 404 while OAuth is off",
+  spec: "mcp-connections",
+} as const;
 const snapshots = { status: "covered", spec: "snapshots" } as const;
 const imports = { status: "covered", spec: "imports" } as const;
 const beta = { status: "covered", spec: "beta" } as const;
@@ -70,6 +82,9 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "GET /mcp": mcpTransport,
   "POST /mcp": mcpTransport,
   "GET /mcp/input": mcpTransport,
+  "GET /.well-known/oauth-protected-resource": oauthDiscovery,
+  "GET /.well-known/oauth-protected-resource/mcp": oauthDiscovery,
+  "GET /.well-known/oauth-protected-resource/v1/mcp": oauthDiscovery,
 
   // Finance controller.
   "GET /accounts": finance,
@@ -171,6 +186,9 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "GET /mcp-tokens/:id/activity": mcpTokens,
   "GET /ai-data-access": mcpTokens,
   "PUT /ai-data-access": mcpTokens,
+  // AI apps connected through Flump sign-in (OAuth): web and phone sessions only.
+  "GET /mcp-connections": mcpConnections,
+  "DELETE /mcp-connections/:id": mcpConnections,
 
   // Invite links for the invite-only beta. Redeem is any signed-in caller (AllowUninvited); the
   // admin routes are BETA_ADMIN_USER_IDS only, the 404 of an unknown route for anyone else.
@@ -263,6 +281,10 @@ export const UNGUARDED_ALLOWLIST: ReadonlyArray<string> = [
   "POST /mcp",
   // PAT only, through McpPatGuard (the /mcp transport's own authentication).
   "GET /mcp/input",
+  // OAuth discovery for AI apps (RFC 9728): public by definition, no user data.
+  "GET /.well-known/oauth-protected-resource",
+  "GET /.well-known/oauth-protected-resource/mcp",
+  "GET /.well-known/oauth-protected-resource/v1/mcp",
   "GET /app/client-policy",
   "GET /app/beta",
   "GET /features/public",

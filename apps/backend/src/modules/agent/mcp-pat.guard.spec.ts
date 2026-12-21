@@ -73,4 +73,24 @@ describe("McpPatGuard", () => {
       expect(req.mcpToken).toBeUndefined();
     },
   );
+
+  it("refuses an OAuth access token with 401: these routes take a personal access token only", async () => {
+    const token = {
+      userId: "u1",
+      connectionId: "c1",
+      scopes: ["mcp:read:anonymized"],
+      anonymizeInstitutions: true,
+      type: "oauth",
+    };
+    const { guard } = guardWith({ ok: true, token });
+    const req = {};
+    const err: unknown = await guard
+      .canActivate(contextFor(req, {}))
+      .catch((error: unknown) => error);
+    if (!(err instanceof HttpException)) {
+      throw new Error("expected a HttpException");
+    }
+    expect(err.getStatus()).toBe(401);
+    expect("mcpToken" in req).toBe(false);
+  });
 });

@@ -88,6 +88,10 @@ export interface HttpTransportOptions extends TokenVerifierOptions {
    * stay hidden. A rejection fails the request like any other server error.
    */
   dataAccessFor?: (verified: VerifiedToken) => Promise<McpDataAccess>;
+  /**
+   * The protected resource metadata URL, named in the 401 challenge. Set only while OAuth is on.
+   */
+  resourceMetadataUrl?: string;
 }
 
 /** Normalises an origin for comparison: trimmed, lower-cased, no trailing slash. */
@@ -108,6 +112,18 @@ const DISABLED_BODY = {
 const FORBIDDEN_ORIGIN_BODY = { error: "origin_not_allowed", message: "Origin not allowed." };
 
 const WWW_AUTHENTICATE = 'Bearer realm="flump-mcp"';
+
+/**
+ * The 401 challenge. With OAuth on it names the protected resource metadata (RFC 9728 section 5.1,
+ * the MCP authorization spec), which is how Claude and ChatGPT find where to send the person to sign
+ * in. The URL is the server's own configuration, never anything from the request.
+ */
+export function wwwAuthenticateFor(resourceMetadataUrl: string | undefined): string {
+  if (!resourceMetadataUrl) {
+    return WWW_AUTHENTICATE;
+  }
+  return `${WWW_AUTHENTICATE}, resource_metadata="${resourceMetadataUrl.replaceAll('"', "%22")}"`;
+}
 const GENERIC_BAD_REQUEST = {
   error: "bad_request",
   message: "Flump could not handle this request. Try again.",
@@ -152,7 +168,13 @@ async function readLimited(stream: ReadableStream<Uint8Array> | null, max: numbe
   return Buffer.concat(chunks).toString("utf8");
 }
 
-const limiterKey = (v: VerifiedToken) => (v.tokenId ? `tok:${v.tokenId}` : `usr:${v.userId}`);
+/** A PAT is limited per token and an OAuth connection per connection; the dev identity per user. */
+const limiterKey = (v: VerifiedToken) => {
+  if (v.tokenId) {
+    return `tok:${v.tokenId}`;
+  }
+  return v.connectionId ? `conn:${v.connectionId}` : `usr:${v.userId}`;
+};
 
 function payloadTooLarge() {
   return new Response(
@@ -182,6 +204,7 @@ export class HttpMcpHandler {
   private readonly isEnabled: () => boolean;
   private readonly allowedOrigins: ReadonlySet<string>;
   private readonly logger: McpLogger;
+  private readonly wwwAuthenticate: string;
 
   constructor(options: HttpTransportOptions) {
     this.logger = options.logger ?? stderrLogger;
@@ -195,6 +218,7 @@ export class HttpMcpHandler {
       new FailedAuthLimiter(10, 60_000, options.limitStore, this.logger);
     this.dataProvider = options.dataProvider;
     this.options = options;
+    this.wwwAuthenticate = wwwAuthenticateFor(options.resourceMetadataUrl);
   }
 
   /** One server per request, carrying this request's caller into the audit sink. */
@@ -228,11 +252,12 @@ export class HttpMcpHandler {
 
   /** Awaits the usage write; a failure is logged and never fails the request. */
   private async recordUsage(verified: VerifiedToken, body: unknown): Promise<void> {
-    if (!verified.tokenId) {
-      return;
-    }
     try {
-      await this.verifier.recordRequest(verified.tokenId, countToolCalls(body));
+      if (verified.tokenId) {
+        await this.verifier.recordRequest(verified.tokenId, countToolCalls(body));
+      } else if (verified.connectionId) {
+        await this.verifier.recordConnectionRequest(verified.connectionId, countToolCalls(body));
+      }
     } catch (error) {
       this.logger.error(`Failed to record MCP token usage: ${errorName(error)}`);
     }
@@ -287,7 +312,7 @@ export class HttpMcpHandler {
 
     let verifiedOk = false;
     try {
-      // 1. Verify Authentication (flump_pat_... personal access token)
+      // 1. Verify Authentication (a flump_pat_... personal access token, or an OAuth access token)
       const verified = await this.verifier.verifyAuthorizationHeader(req.headers?.authorization);
       verifiedOk = true;
       await this.failedAuthLimiter.recordSuccess(ip);
@@ -321,11 +346,15 @@ export class HttpMcpHandler {
         };
       }
       if (error instanceof AuthenticationError) {
-        // Already counted by attempt(): a failed guess keeps its count.
+        // Already counted by attempt(): a failed guess keeps its count. A genuine credential that
+        // is no longer accepted (an expired OAuth token) is not a guess and gives it back.
+        if (error.genuine) {
+          await this.failedAuthLimiter.forgive(ip);
+        }
         return {
           ok: false,
           status: 401,
-          headers: { "WWW-Authenticate": WWW_AUTHENTICATE },
+          headers: { "WWW-Authenticate": this.wwwAuthenticate },
           body: { error: "mcp_auth_error", message: error.message },
         };
       }
@@ -431,7 +460,7 @@ export class HttpMcpHandler {
         return payloadTooLarge();
       }
       let body: unknown;
-      if (verified.tokenId) {
+      if (verified.tokenId || verified.connectionId) {
         const text = await readLimited(request.clone().body, MAX_BODY_BYTES);
         if (text === null) {
           return payloadTooLarge();
@@ -464,10 +493,14 @@ export class HttpMcpHandler {
         );
       }
       if (error instanceof AuthenticationError) {
-        // Already counted by attempt(): a failed guess keeps its count.
+        // Already counted by attempt(): a failed guess keeps its count. A genuine credential that
+        // is no longer accepted (an expired OAuth token) is not a guess and gives it back.
+        if (error.genuine) {
+          await this.failedAuthLimiter.forgive(ip);
+        }
         return new Response(JSON.stringify({ error: "mcp_auth_error", message: error.message }), {
           status: 401,
-          headers: { "Content-Type": "application/json", "WWW-Authenticate": WWW_AUTHENTICATE },
+          headers: { "Content-Type": "application/json", "WWW-Authenticate": this.wwwAuthenticate },
         });
       }
       // Not a guess: the verifier or a later step failed for another reason.

@@ -51,6 +51,7 @@ export class WorkOsJwtVerifier implements TokenVerifier {
   private readonly issuer: string;
   private readonly clientId?: string;
   private readonly allowedAlgs: Array<string>;
+  private readonly refusedAudiences: ReadonlyArray<string>;
 
   constructor(opts: {
     jwks: JWTVerifyGetKey;
@@ -58,11 +59,18 @@ export class WorkOsJwtVerifier implements TokenVerifier {
     /** When set, the token's `client_id` claim must equal it. */
     clientId?: string;
     allowedAlgs?: Array<string>;
+    /**
+     * Audiences a web session never has: the MCP resource URL. A token whose `aud` names one was
+     * issued for /mcp (an AI app's OAuth access token) and is refused here even if it shares the
+     * issuer, so an AI app can never call the web API, nor change what AI may read.
+     */
+    refusedAudiences?: ReadonlyArray<string>;
   }) {
     this.jwks = opts.jwks;
     this.issuer = opts.issuer;
     this.clientId = opts.clientId;
     this.allowedAlgs = opts.allowedAlgs ?? ["RS256"];
+    this.refusedAudiences = (opts.refusedAudiences ?? []).filter(Boolean);
     this.logger.log(`expected token issuer: ${this.issuer}`);
   }
 
@@ -75,6 +83,10 @@ export class WorkOsJwtVerifier implements TokenVerifier {
       });
       if (typeof payload.sub !== "string" || payload.sub.length === 0) {
         throw new Error("missing sub");
+      }
+      const audiences = typeof payload.aud === "string" ? [payload.aud] : (payload.aud ?? []);
+      if (audiences.some((aud) => this.refusedAudiences.includes(aud))) {
+        throw Object.assign(new Error("aud refused"), { claim: "aud" });
       }
       if (this.clientId !== undefined && payload.client_id !== this.clientId) {
         throw Object.assign(new Error("client_id mismatch"), { claim: "client_id" });

@@ -149,16 +149,20 @@ describe("TokenVerifier", () => {
     );
   });
 
-  it("returns RFC 9728 OAuth Protected Resource Metadata", () => {
-    const verifier = new TokenVerifier({
-      expectedAudience: "flump-mcp",
-      authServerUrl: "https://api.workos.com",
-    });
-
-    const meta = verifier.getOAuthProtectedResourceMetadata();
-    expect(meta.resource).toBe("flump-mcp");
-    expect(meta.scopes_supported).toContain("mcp:read:anonymized");
-    expect(meta.scopes_supported).not.toContain("mcp:simulate");
+  it("returns RFC 9728 OAuth Protected Resource Metadata only with OAuth configured", () => {
+    expect(new TokenVerifier().getOAuthProtectedResourceMetadata()).toBeNull();
+    const meta = new TokenVerifier({
+      oauth: {
+        resource: "https://mcp.example.test/mcp",
+        issuer: "https://auth.example.test",
+        verifyAccessToken: async () => {
+          throw new Error("not called");
+        },
+      },
+    }).getOAuthProtectedResourceMetadata();
+    expect(meta?.resource).toBe("https://mcp.example.test/mcp");
+    expect(meta?.scopes_supported).toContain("flump:propose");
+    expect(meta?.scopes_supported).not.toContain("mcp:simulate");
   });
 });
 

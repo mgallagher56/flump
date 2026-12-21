@@ -35,6 +35,7 @@ import { ImportBatch } from "../../entities/import-batch.entity";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { LegalNotice } from "../../entities/legal-notice.entity";
+import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
 import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
@@ -344,6 +345,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         userId,
         dataSets: ["budget", "workLog"],
         showPersonalDetails: true,
+      }),
+    );
+    await m.save(
+      m.create(McpOAuthConnection, {
+        userId,
+        clientId: "https://claude.example/oauth/client-metadata.json",
+        clientName: "claude.example",
+        sessionKey: (label === "A" ? "5ea1" : "5eb2").repeat(16),
+        scopes: ["openid", "offline_access"],
       }),
     );
     await m.save(
@@ -1193,6 +1203,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(doc.profile && "wellbeingQuestions" in doc.profile).toBe(false);
     expect(at(doc.taxRecords, 0).receiptData).toBe("data:image/png;base64,AAAA");
     expect(doc.mcpTokens[0]).toMatchObject({ name: "A Claude", tokenPrefix: "flp_abcd" });
+    expect(doc.mcpOAuthConnections[0]).toMatchObject({
+      clientName: "claude.example",
+      scopes: ["openid", "offline_access"],
+      revokedAt: null,
+    });
+    // The authorization key is never exported.
+    expect(Object.keys(doc.mcpOAuthConnections[0] ?? {})).not.toContain("sessionKey");
+    expect(text).not.toContain("5ea1".repeat(16));
     // Not stored (E36 D2): derived from institutionId on a real read.
     expect(doc.bankConnections[0]).toMatchObject({
       institutionId: "monzo",
@@ -1451,6 +1469,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       invoices: 0,
       invoicing_settings: 0,
       mcp_tokens: 0,
+      // An AI app connected through Flump sign-in is revoked in place, not deleted: its sign-in
+      // would otherwise reconnect on its next call.
+      mcp_oauth_connections: 1,
       retirement_plans: 0,
       snapshot_checkins: 0,
       tax_records: 0,
@@ -1468,6 +1489,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       // A note sent about the app is not financial data: a reset keeps it.
       feedback_reports: 1,
     });
+    const connection = await repo(McpOAuthConnection).findOneByOrFail({ userId: USER_A });
+    expect(connection.revokedAt).toBeInstanceOf(Date);
+    const connectionB = await repo(McpOAuthConnection).findOneByOrFail({ userId: USER_B });
+    expect(connectionB.revokedAt).toBeNull();
     const profile = await repo(UserProfile).findOneByOrFail({ userId: USER_A });
     expect(profile).toMatchObject({
       firstName: "AFirst",

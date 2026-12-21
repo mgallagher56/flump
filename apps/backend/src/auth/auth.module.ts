@@ -2,6 +2,7 @@ import { Global, Logger, Module } from "@nestjs/common";
 import { resolveAuthMode } from "./auth.config";
 import { AuthGuard } from "./auth.guard";
 import { DevBypassVerifier } from "./dev-bypass.verifier";
+import { configuredMcpResource } from "./mcp-oauth.config";
 import { TOKEN_VERIFIER } from "./token-verifier";
 import type { TokenVerifier } from "./token-verifier";
 import { resolveWorkosIssuer, WorkOsJwtVerifier, workosJwksFromUrl } from "./workos-jwt.verifier";
@@ -31,6 +32,10 @@ export const AUTH_MODE = "AUTH_MODE";
           jwks: workosJwksFromUrl(clientId),
           issuer: resolveWorkosIssuer(clientId, process.env),
           clientId,
+          // An AI app's OAuth access token (audience: the MCP URL) is never a web session.
+          refusedAudiences: [configuredMcpResource(process.env)].filter(
+            (aud): aud is string => aud !== undefined,
+          ),
         });
       },
     },

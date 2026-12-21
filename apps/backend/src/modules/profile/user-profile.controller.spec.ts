@@ -86,6 +86,7 @@ describe("UserProfileController", () => {
       TaxRecord: mockTaxRecordRepo,
       AuditEvent: { insert: vi.fn().mockResolvedValue(undefined) },
       Consent: { update: vi.fn().mockResolvedValue({ affected: 0 }) },
+      McpOAuthConnection: { update: vi.fn().mockResolvedValue({ affected: 0 }) },
     };
     const dataSource = {
       transaction: vi.fn(async (cb: (manager: unknown) => unknown) =>

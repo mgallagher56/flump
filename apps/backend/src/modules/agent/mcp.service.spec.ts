@@ -210,6 +210,7 @@ describe("McpService audit and staging wiring (E17 re-plan PR D)", () => {
     expect(audit.record).toHaveBeenCalledWith({
       userId: "u1",
       tokenId: "00000000-0000-4000-8000-000000000001",
+      connectionId: null,
       clientName: "claude-ai/1.0",
       toolName: "stage_import",
       scopesUsed: ["mcp:read:anonymized"],
@@ -219,6 +220,29 @@ describe("McpService audit and staging wiring (E17 re-plan PR D)", () => {
       responseBytes: 120,
       argsFingerprint: "b".repeat(64),
     });
+  });
+
+  it("records an OAuth connection's call under its connection, with no token", async () => {
+    const { options, audit } = make();
+    await must(options.audit)(
+      {
+        token: {
+          userId: "u1",
+          connectionId: "00000000-0000-4000-8000-0000000000c1",
+          scopes: ["mcp:read:anonymized"],
+          anonymizeInstitutions: true,
+          type: "oauth",
+        },
+      },
+      { tool: "list_accounts", outcome: "ok", durationMs: 1, responseBytes: 1, scopesUsed: [] },
+    );
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tokenId: null,
+        connectionId: "00000000-0000-4000-8000-0000000000c1",
+        clientName: null,
+      }),
+    );
   });
 
   it("never fails a call when the audit write fails", async () => {
@@ -251,6 +275,34 @@ describe("McpService audit and staging wiring (E17 re-plan PR D)", () => {
     }
   });
 });
+
+/** Runs `fn` with the variables set (undefined: unset), then puts the environment back. */
+const withEnv = (env: Record<string, string | undefined>, fn: () => void) => {
+  const saved = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+  for (const [k, v] of Object.entries(env)) {
+    if (v === undefined) {
+      delete process.env[k];
+    } else {
+      process.env[k] = v;
+    }
+  }
+  try {
+    fn();
+  } finally {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = v;
+      }
+    }
+  }
+};
+
+/** An OAuth key set with no key: no token is ever valid against it. */
+const refusingKeys = async (): Promise<never> => {
+  throw new Error("no key: the test token is never valid");
+};
 
 describe("McpService dev token wiring", () => {
   beforeEach(() => {
@@ -330,29 +382,61 @@ describe("McpService dev token wiring", () => {
     expect(at(handlerOptions, 0).devUserId).toBeUndefined();
   });
 
-  it("advertises the configured audience and auth server, and the defaults when unset", () => {
-    const settings: Record<string, string> = {
-      MCP_AUDIENCE: "https://mcp.example.test",
-      AUTH_SERVER_URL: "https://auth.example.test",
+  describe("OAuth wiring", () => {
+    const OAUTH_ENV = {
+      MCP_OAUTH_ENABLED: "true",
+      MCP_OAUTH_ISSUER: "https://flump-test.authkit.example",
+      MCP_RESOURCE_URL: "https://api.flump.example/mcp",
     };
-    const nothing = {} as never;
-    const configured = { get: vi.fn((name: string) => settings[name]) };
-    new McpService(
-      nothing,
-      nothing,
-      configured as never,
-      "workos",
-      nothing,
-      nothing,
-      ALL_AREAS_ON,
-      ALL_SHARED,
-    );
-    expect(at(handlerOptions, 0).expectedAudience).toBe("https://mcp.example.test");
-    expect(at(handlerOptions, 0).authServerUrl).toBe("https://auth.example.test");
-    // Unset (or empty): the documented defaults, the "flump-mcp" audience and WorkOS's API.
-    build("workos");
-    expect(at(handlerOptions, 1).expectedAudience).toBe("flump-mcp");
-    expect(at(handlerOptions, 1).authServerUrl).toBe("https://api.workos.com");
+    const connections = {
+      resolve: vi.fn(),
+      recordRequest: vi.fn().mockResolvedValue(undefined),
+    };
+    const buildWithConnections = (withKeys = true) => {
+      const nothing = {} as never;
+      return new McpService(
+        nothing,
+        nothing,
+        { get: vi.fn() } as never,
+        "workos",
+        nothing,
+        nothing,
+        ALL_AREAS_ON,
+        ALL_SHARED,
+        undefined,
+        connections,
+        withKeys ? refusingKeys : null,
+      );
+    };
+
+    it("gives the handler the OAuth adapter and the challenge URL while OAuth is configured", async () => {
+      withEnv(OAUTH_ENV, () => buildWithConnections());
+      const options = at(handlerOptions, 0);
+      expect(options.oauth?.resource).toBe("https://api.flump.example/mcp");
+      expect(options.oauth?.issuer).toBe("https://flump-test.authkit.example");
+      expect(options.resourceMetadataUrl).toBe(
+        "https://api.flump.example/.well-known/oauth-protected-resource/mcp",
+      );
+      await options.oauth?.recordRequest?.("conn-1", 2);
+      expect(connections.recordRequest).toHaveBeenCalledWith("conn-1", 2);
+      // A token that fails verification never reaches the connection lookup.
+      await expect(options.oauth?.verifyAccessToken("a.b.c")).rejects.toThrow(
+        "This sign-in has expired or is not valid. Connect again.",
+      );
+      expect(connections.resolve).not.toHaveBeenCalled();
+    });
+
+    it("leaves OAuth off when the flag is off, a URL is missing, or the store or keys are missing", () => {
+      withEnv({ ...OAUTH_ENV, MCP_OAUTH_ENABLED: "false" }, () => buildWithConnections());
+      withEnv({ ...OAUTH_ENV, MCP_OAUTH_ISSUER: undefined }, () => buildWithConnections());
+      withEnv(OAUTH_ENV, () => build("workos"));
+      withEnv(OAUTH_ENV, () => buildWithConnections(false));
+      for (const options of handlerOptions) {
+        expect(options.oauth).toBeUndefined();
+        expect(options.resourceMetadataUrl).toBeUndefined();
+      }
+      expect(handlerOptions).toHaveLength(4);
+    });
   });
 });
 

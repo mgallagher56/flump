@@ -5,6 +5,7 @@ import { HttpMcpHandler, RAW_INPUT_AUDIT_NAME, RAW_INPUT_SCOPES } from "@flump/m
 import type { McpAuditCaller, McpAuditEvent } from "@flump/mcp";
 import { ConflictException, Inject, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import type { JWTVerifyGetKey } from "jose";
 import { AUTH_MODE } from "../../auth/auth.module";
 import { DEV_BYPASS_TOKEN, DEV_USER } from "../../auth/dev-bypass.verifier";
 import {
@@ -13,6 +14,7 @@ import {
   mcpOpenAccessBootWarning,
   readMcpAccessConfig,
 } from "../../auth/mcp-access";
+import { mcpOAuthBootWarning, readMcpOAuthConfig } from "../../auth/mcp-oauth.config";
 import { FeatureStatesService } from "../../features/feature-states.service";
 import { mcpToolFilter } from "../../features/mcp-tool-areas";
 import type { SharedRateLimitStore } from "../../security/rate-limit.store";
@@ -33,6 +35,8 @@ import {
 } from "./context-pack-access";
 import { McpImportsAdapter } from "./mcp-imports.adapter";
 import { toMcpInputToken, toMcpInputWire } from "./mcp-input";
+import { McpOAuthConnectionService } from "./mcp-oauth-connection.service";
+import { MCP_OAUTH_KEYS, McpOAuthJwtVerifier } from "./mcp-oauth.verifier";
 import { McpTokenService } from "./mcp-token.service";
 
 /** What the MCP service reads of the AI data access settings: the choice, fresh per request. */
@@ -59,6 +63,14 @@ export class McpService {
     // restarts. Optional only for unit tests that build the service by hand (in-memory default).
     @Inject(SHARED_RATE_LIMIT_STORE)
     private readonly limitStore?: SharedRateLimitStore,
+    // OAuth sign-in for AI apps (20 Dec 2026). Optional only for unit tests that build the service
+    // by hand: without it OAuth stays off whatever the environment says.
+    @Inject(McpOAuthConnectionService)
+    private readonly oauthConnections?: Pick<
+      McpOAuthConnectionService,
+      "resolve" | "recordRequest"
+    >,
+    @Inject(MCP_OAUTH_KEYS) private readonly oauthKeys?: JWTVerifyGetKey | null,
   ) {
     const warning = mcpOpenAccessBootWarning(process.env);
     if (warning) {
@@ -71,6 +83,10 @@ export class McpService {
     const webOriginWarning = webOriginBootWarning(process.env);
     if (webOriginWarning) {
       this.logger.warn(webOriginWarning);
+    }
+    const oauthWarning = mcpOAuthBootWarning(process.env);
+    if (oauthWarning) {
+      this.logger.warn(oauthWarning);
     }
     if (!process.env.MCP_AUDIT_HMAC_KEY) {
       this.logger.warn(
@@ -101,10 +117,40 @@ export class McpService {
       // even if authMode were somehow "dev" (resolveAuthMode already refuses that at boot).
       ...(authMode === "dev" &&
         !isProductionLike(process.env) && { devToken: DEV_BYPASS_TOKEN, devUserId: DEV_USER.id }),
-      expectedAudience: this.configService.get<string>("MCP_AUDIENCE") || "flump-mcp",
-      authServerUrl: this.configService.get<string>("AUTH_SERVER_URL") || "https://api.workos.com",
+      ...this.oauthOptions(),
       logger: this.mcpLogger,
     });
+  }
+
+  /**
+   * The OAuth adapter and 401 challenge while OAuth is on (auth/mcp-oauth.config.ts), else nothing:
+   * every JWT is then refused and the challenge names no metadata. Read once at boot.
+   */
+  private oauthOptions() {
+    const config = readMcpOAuthConfig(process.env);
+    const connections = this.oauthConnections;
+    const jwks = this.oauthKeys;
+    if (!config.enabled || !connections || !jwks) {
+      return {};
+    }
+    const verifier = new McpOAuthJwtVerifier({
+      jwks,
+      issuer: config.issuer,
+      audience: config.resource,
+      webClientId: process.env.WORKOS_CLIENT_ID?.trim() || undefined,
+    });
+    this.logger.log(`MCP OAuth is on: issuer ${config.issuer}, resource ${config.resource}`);
+    return {
+      oauth: {
+        resource: config.resource,
+        issuer: config.issuer,
+        verifyAccessToken: async (token: string) =>
+          connections.resolve(await verifier.verify(token)),
+        recordRequest: (connectionId: string, toolCalls: number) =>
+          connections.recordRequest(connectionId, toolCalls),
+      },
+      resourceMetadataUrl: config.resourceMetadataUrl,
+    };
   }
 
   /**
@@ -123,6 +169,7 @@ export class McpService {
           this.audit.record({
             userId: caller.token.userId,
             tokenId: caller.token.tokenId ?? null,
+            connectionId: caller.token.connectionId ?? null,
             clientName: caller.clientName ?? null,
             toolName: event.tool,
             scopesUsed: event.scopesUsed,
@@ -141,6 +188,11 @@ export class McpService {
 
   getHttpHandler(): HttpMcpHandler {
     return this.httpHandler;
+  }
+
+  /** The RFC 9728 protected resource metadata while MCP OAuth is on, else null. */
+  getOAuthMetadata() {
+    return this.httpHandler.getOAuthMetadata();
   }
 
   // --- Raw input for a personal access token (GET /mcp/input) ---

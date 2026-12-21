@@ -11,6 +11,8 @@ import type { AgentAuditOutcome } from "../../entities/agent-audit-event.entity"
 export interface AgentAuditInput {
   userId: string;
   tokenId?: string | null;
+  /** The OAuth connection that made the call; null for a PAT. */
+  connectionId?: string | null;
   clientName?: string | null;
   toolName: string;
   scopesUsed?: Array<string>;
@@ -118,6 +120,10 @@ export class AgentAuditService {
     const row = {
       userId: input.userId,
       tokenId: typeof input.tokenId === "string" && UUID.test(input.tokenId) ? input.tokenId : null,
+      connectionId:
+        typeof input.connectionId === "string" && UUID.test(input.connectionId)
+          ? input.connectionId
+          : null,
       clientName: safeClientName(input.clientName),
       toolName: TOOL_NAME.test(input.toolName) ? input.toolName : "unknown",
       scopesUsed: (input.scopesUsed ?? []).filter((s) => SCOPE.test(s)),

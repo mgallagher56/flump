@@ -19,6 +19,7 @@ export const PAGE_LIMITS = {
   workLogs: { default: 500, max: 500 },
   invoices: { default: 500, max: 500 },
   mcpTokens: { default: 500, max: 500 },
+  mcpConnections: { default: 500, max: 500 },
   imports: { default: 500, max: 500 },
   activity: { default: 100, max: 500 },
 } as const;

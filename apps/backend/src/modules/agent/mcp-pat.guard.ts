@@ -12,7 +12,8 @@ export type PatAuthenticatedRequest = Request & { mcpToken: VerifiedToken };
  * transport (HttpMcpHandler.authenticateExpress): the kill switch and Origin rule, the
  * failed-attempt limiter per IP, the token (unknown, revoked, expired, or an owner the allowlist
  * leaves out, are all 401), the per-token rate limit and the usage write. A WorkOS session token
- * is not a PAT, so it is refused here just as a PAT is refused by AuthGuard.
+ * is not a PAT, so it is refused here just as a PAT is refused by AuthGuard, and so is an OAuth
+ * access token.
  */
 @Injectable()
 export class McpPatGuard implements CanActivate {
@@ -32,6 +33,17 @@ export class McpPatGuard implements CanActivate {
       const { error, message } = outcome.body as { error?: string; message?: string };
       const named = [400, 401, 429].includes(outcome.status) ? {} : { error };
       throw new HttpException({ statusCode: outcome.status, message, ...named }, outcome.status);
+    }
+    // The local (stdio) server's routes take a personal access token only: an OAuth access token
+    // (an AI app connected through Flump sign-in) is for the remote /mcp transport alone.
+    if (outcome.token.type === "oauth") {
+      throw new HttpException(
+        {
+          statusCode: 401,
+          message: "This route takes a token created in Flump under AI connections.",
+        },
+        401,
+      );
     }
     req.mcpToken = outcome.token;
     return true;
