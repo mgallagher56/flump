@@ -12,7 +12,8 @@ import type * as ImagePicker from "expo-image-picker";
 import { RECEIPT } from "../copy/selfAssessment";
 import type { ApiClient } from "./apiClient";
 import { documentPicker, imageManipulator, imagePicker } from "./deviceFiles";
-import type { ShareSheet } from "./exportData";
+import type { ExportFiles, ShareSheet } from "./exportData";
+import { sweepPickerInbox } from "./pickerInbox";
 import {
   createCacheDiscard,
   createReceiptDownload,
@@ -29,6 +30,8 @@ import type {
   ReceiptPicker,
   ReceiptSource,
 } from "./receiptFiles";
+
+type PickerFiles = Pick<ExportFiles, "cacheDirectory" | "list" | "remove">;
 
 const NOT_IN_BUILD: PickResult = { kind: "refused", error: RECEIPT.imageReadError };
 
@@ -98,13 +101,20 @@ async function pickFile(): Promise<PickResult> {
   };
 }
 
-const deviceReceiptPicker: ReceiptPicker = async (source: ReceiptSource) => {
-  try {
-    return source === "files" ? await pickFile() : await pickImage(source);
-  } catch {
-    return { kind: "refused", error: RECEIPT.imageReadError };
-  }
-};
+/** The pickers; iOS's own copy of a file from Files goes as soon as the picker is done with it. */
+function createReceiptPicker(files: PickerFiles): ReceiptPicker {
+  return async (source: ReceiptSource) => {
+    try {
+      return source === "files" ? await pickFile() : await pickImage(source);
+    } catch {
+      return { kind: "refused", error: RECEIPT.imageReadError };
+    } finally {
+      if (source === "files") {
+        await sweepPickerInbox(files);
+      }
+    }
+  };
+}
 
 /**
  * expo-image-manipulator draws the image the right way up (its orientation tag applied) and saves
@@ -153,7 +163,7 @@ export function createReceiptDevice(deps: {
   apiBaseUrl: string;
   session: ReceiptDownloadDeps["session"];
   clientHeader: string;
-  files: ReceiptDownloadDeps["files"];
+  files: ReceiptDownloadDeps["files"] & PickerFiles;
   share: ShareSheet;
 }): ReceiptDevice {
   // Only ever inside the cache folder: the pickers' copies and the manipulator's JPEGs live there.
@@ -169,7 +179,7 @@ export function createReceiptDevice(deps: {
     uploadApi: deps.uploadApi,
     // React Native's fetch reads a local file:// URI as a Blob; nothing leaves the phone here.
     bytesOf: async (uri) => (await fetch(uri)).blob(),
-    pick: deviceReceiptPicker,
+    pick: createReceiptPicker(deps.files),
     prepare: (picked) => prepareReceipt(picked, native),
     download: viewer.download,
     discard: viewer.discard,

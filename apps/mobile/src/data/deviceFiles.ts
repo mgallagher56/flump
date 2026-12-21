@@ -56,6 +56,7 @@ export function createDeviceFiles(): ExportFiles & CsvFiles {
     // The invoicing CSV exports (E12 S23 PR D): text made on the phone, written as UTF-8.
     writeText: (uri, text) => writeAsStringAsync(uri, text),
     move: (from, to) => moveAsync({ from, to }),
+    list: (uri) => readDirectoryAsync(uri),
     remove: (uri) => deleteAsync(uri, { idempotent: true }),
   };
 }

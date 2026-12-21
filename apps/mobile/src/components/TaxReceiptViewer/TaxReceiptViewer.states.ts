@@ -15,7 +15,7 @@ export const taxReceiptViewerStates = {
   /** The file is being fetched. */
   loading: { ...base, state: { status: "loading" } },
   /** An image, fetched to the cache folder and shown. */
-  image: { ...base, state: { status: "ready", uri: "file:///cache/receipts/receipt-1.jpg" } },
+  image: { ...base, state: { status: "ready", uri: "file:///cache/receipts/receipt-1.jpeg" } },
   /** A PDF: the file tile and Open. */
   pdf: {
     ...base,
