@@ -198,8 +198,8 @@ export const CookiesPage: FC = () => (
       <ul>
         <li>the page address, without anything after a question mark or a hash sign</li>
         <li>
-          the site you came from, if your browser says (the Flump app sends only that site&apos;s
-          name)
+          the site you came from, if your browser says, kept only as that site&apos;s address
+          without the page
         </li>
         <li>your browser, operating system, type of device, screen size and language</li>
         <li>your country, region and city, worked out from your internet address</li>
@@ -210,7 +210,8 @@ export const CookiesPage: FC = () => (
       </ul>
       <p>
         Your internet address and browser are used to make a visitor code that changes every day, so
-        no one can follow you from one day to the next. Your internet address is not kept.
+        the tool does not link your visits from one day to the next. Your internet address is not
+        kept.
       </p>
       <p>
         The tool never receives your figures, your name, your email address or page titles. In the
@@ -218,7 +219,7 @@ export const CookiesPage: FC = () => (
       </p>
       <p>
         The tool runs on Flump&apos;s own service, hosted by Railway in the Netherlands. The counts
-        are shared with no one and kept for 25 months.
+        are shared with no one else and kept for 25 months.
       </p>
       <p>To stop your visits being counted, do any of these:</p>
       <ul>
