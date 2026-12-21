@@ -1,7 +1,7 @@
-import { Tabs } from "@repo/ui";
+import { SegmentedControl } from "@repo/ui";
 import { DebtSnowballCalculator, MortgageVsIsaCalculator } from "@repo/ui/calculators";
 import type { FC } from "react";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { TRY_IT } from "../../utils/featureAreas";
 import { MarketingSection } from "../MarketingSection/MarketingSection";
 import { PayRiseTeaser } from "../PayRiseTeaser/PayRiseTeaser";
@@ -27,52 +27,61 @@ const DEBT_TOOLS: ReadonlyArray<{ value: DebtTool; label: string }> = [
   { value: "mortgage-isa", label: TRY_IT.mortgageIsa.tab },
 ];
 
-const isDebtTool = (value: string): value is DebtTool =>
-  DEBT_TOOLS.some((item) => item.value === value);
+const subscribeToHash = (onChange: () => void) => {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+};
+
+const readHash = () => window.location.hash;
 
 /** The two debt and borrowing calculators, one at a time behind one toggle, debt payoff first. */
 const DebtAndBorrowingTools: FC = () => {
-  const [shown, setShown] = useState<DebtTool>("debt-payoff");
+  // A link to the mortgage calculator (the features index's "overpay or save" line) opens it
+  // until the visitor chooses. The server render, with no hash, shows debt payoff.
+  const hash = useSyncExternalStore(subscribeToHash, readHash, () => "");
+  const [chosen, setShown] = useState<DebtTool | null>(null);
+  const shown: DebtTool = chosen ?? (hash === "#try-mortgage-isa" ? "mortgage-isa" : "debt-payoff");
   return (
-    <Tabs
-      aria-label={TRY_IT.switcherLabel}
-      className={switcher()}
-      items={[...DEBT_TOOLS]}
-      onValueChange={(value) => {
-        if (isDebtTool(value)) {
-          setShown(value);
-        }
-      }}
-      panels={{
-        "debt-payoff": (
-          <section aria-labelledby="try-debt-payoff" className={tool()}>
-            <h3 className={toolTitle()} id="try-debt-payoff">
-              {TRY_IT.debtPayoff.title}
-            </h3>
-            <ul className={methodList()}>
-              {TRY_IT.debtPayoff.methods.map((method) => (
-                <li className={methodItem()} key={method}>
-                  {method}
-                </li>
-              ))}
-            </ul>
-            <DebtSnowballCalculator persistSeed={false} shortForm />
-          </section>
-        ),
-        "mortgage-isa": (
-          <section aria-labelledby="try-mortgage-isa" className={tool()}>
-            <p className={toolLead()}>{TRY_IT.mortgageIsa.lead}</p>
-            <h3 className={toolTitle()} id="try-mortgage-isa">
-              {TRY_IT.mortgageIsa.title}
-            </h3>
-            <p className={toolLine()}>{TRY_IT.mortgageIsa.line}</p>
-            <MortgageVsIsaCalculator persistSeed={false} shortForm />
-          </section>
-        ),
-      }}
-      size="md"
-      value={shown}
-    />
+    <div className={switcher()}>
+      <SegmentedControl
+        data-testid="try-it-switch"
+        hideLegend
+        legend={TRY_IT.switcherLabel}
+        onValueChange={setShown}
+        options={DEBT_TOOLS}
+        value={shown}
+      />
+      {/* Both stay in the page, one hidden, so a link to either calculator has its anchor. */}
+      <section
+        aria-labelledby="try-debt-payoff"
+        className={tool()}
+        hidden={shown !== "debt-payoff"}
+      >
+        <h3 className={toolTitle()} id="try-debt-payoff">
+          {TRY_IT.debtPayoff.title}
+        </h3>
+        <ul className={methodList()}>
+          {TRY_IT.debtPayoff.methods.map((method) => (
+            <li className={methodItem()} key={method}>
+              {method}
+            </li>
+          ))}
+        </ul>
+        <DebtSnowballCalculator persistSeed={false} shortForm />
+      </section>
+      <section
+        aria-labelledby="try-mortgage-isa"
+        className={tool()}
+        hidden={shown !== "mortgage-isa"}
+      >
+        <p className={toolLead()}>{TRY_IT.mortgageIsa.lead}</p>
+        <h3 className={toolTitle()} id="try-mortgage-isa">
+          {TRY_IT.mortgageIsa.title}
+        </h3>
+        <p className={toolLine()}>{TRY_IT.mortgageIsa.line}</p>
+        <MortgageVsIsaCalculator persistSeed={false} shortForm />
+      </section>
+    </div>
   );
 };
 

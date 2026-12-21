@@ -11,12 +11,11 @@ const renderSection = (area: "pay" | "debt-and-borrowing") =>
     </MemoryRouter>,
   );
 
-/** Radix tabs switch on pointer down or a key press, not on a synthetic click in jsdom. */
+/** The toggle is a native radio group (SegmentedControl). */
 const choose = (name: string) => {
-  const tab = screen.getByRole("tab", { name });
-  fireEvent.pointerDown(tab, { button: 0 });
-  fireEvent.keyDown(tab, { key: "Enter", code: "Enter" });
-  return tab;
+  const option = screen.getByRole("radio", { name });
+  fireEvent.click(option);
+  return option;
 };
 
 const DEBT_TITLE = "Two ways to pay off debts";
@@ -32,15 +31,22 @@ describe("TryItSection (D9)", () => {
     expect(within(section).getAllByRole("slider")).toHaveLength(2);
     expect(within(section).queryByRole("link")).toBeNull();
     expect(within(section).queryByText(/^In the app,/)).toBeNull();
-    expect(within(section).queryByRole("tablist")).toBeNull();
+    expect(within(section).queryByRole("radiogroup")).toBeNull();
+    expect(within(section).queryByRole("radio")).toBeNull();
   });
 
   it("on Debt and borrowing: one toggle, debt payoff first and shown, the mortgage one hidden", () => {
     renderSection("debt-and-borrowing");
-    const tablist = screen.getByRole("tablist", { name: "Choose a calculator" });
-    const tabs = within(tablist).getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Debt payoff", "ISA or overpay mortgage"]);
-    expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
+    const group = screen.getByRole("group", { name: "Choose a calculator" });
+    const options = within(group).getAllByRole("radio");
+    expect(options.map((option) => option.getAttribute("value"))).toEqual([
+      "debt-payoff",
+      "mortgage-isa",
+    ]);
+    expect(within(group).getByRole("radio", { name: "Debt payoff" })).toHaveProperty(
+      "checked",
+      true,
+    );
     // One calculator at a time: only the debt one is visible.
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
       DEBT_TITLE,
@@ -61,6 +67,16 @@ describe("TryItSection (D9)", () => {
     choose("Debt payoff");
     expect(screen.getByRole("region", { name: DEBT_TITLE })).toBeDefined();
     expect(screen.queryByRole("region", { name: MORTGAGE_TITLE })).toBeNull();
+  });
+
+  it("opens the mortgage calculator for a link to it, with both anchors in the page", () => {
+    window.location.hash = "#try-mortgage-isa";
+    const { container } = renderSection("debt-and-borrowing");
+    window.location.hash = "";
+    expect(screen.getByRole("region", { name: MORTGAGE_TITLE })).toBeDefined();
+    expect(screen.queryByRole("region", { name: DEBT_TITLE })).toBeNull();
+    expect(container.querySelector("#try-debt-payoff")).not.toBeNull();
+    expect(container.querySelector("#try-mortgage-isa")).not.toBeNull();
   });
 
   it("names the two debt ways in two bullets of one sentence each, the same weight", () => {
