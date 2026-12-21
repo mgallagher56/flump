@@ -181,11 +181,17 @@ describe("PrivacyPage", () => {
       expect(sharing).toContain(provider);
     }
     expect((sharing.match(/a US company/g) ?? []).length).toBe(6);
-    expect(sectionText("Where your data is kept")).toContain("all six providers above");
+    expect(sectionText("Where your data is kept")).toContain(
+      "All six providers above are United States companies.",
+    );
     expect(sectionText("Where your data is kept")).toContain(
       "Anthropic writes AI answers in the United States.",
     );
     const where = sectionText("Where your data is kept");
+    // Railway region europe-west4-drams3a (EU West, Amsterdam), checked 21 December 2026.
+    expect(where).toContain("Our servers and database are in the EU, in the Netherlands.");
+    expect(where).not.toContain("servers and database are in the United States");
+    expect(where).toContain("data kept in the Netherlands needs no extra safeguard");
     expect(where).toContain("So your data leaves the UK.");
     expect(where).toContain("UK-US data bridge");
     expect(where).toContain("UK addendum to the standard contractual clauses");
