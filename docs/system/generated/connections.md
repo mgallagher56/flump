@@ -868,6 +868,7 @@ flowchart LR
   s_mobile_mortgage_estimates["Mobile app Mortgage estimates"]
   s_mobile_retirement["Mobile app Retirement"]
   s_budget["Budget"]
+  s_savings["Savings"]
   s_debt["Debt"]
   s_picture["Engine picture (headline figures)"]
   s_imports["Staged import"]
@@ -976,6 +977,7 @@ flowchart LR
   f_breathing_room_choices ==> g_months_of_cover
   g_months_of_cover -.-> s_dashboard
   g_months_of_cover -.-> s_budget
+  g_months_of_cover -.-> s_savings
   g_months_of_cover -.-> s_mcp_read
   g_months_of_cover -.-> s_mobile_budget
 ```

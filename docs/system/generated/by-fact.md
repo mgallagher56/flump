@@ -2393,6 +2393,7 @@ Shown on:
 
 - Dashboard: `apps/web/app/routes/_index.tsx`
 - Budget: `apps/web/app/containers/budget/BudgetContainer.tsx`
+- Savings: `apps/web/app/routes/app.savings.tsx` (one line under the Savings figures linking to Budget's section (owner answer 2C, 21 Dec 2026), from the loader's picture with the saved choices)
 - AI read tools: `packages/mcp/src/tools/read/getFinancialSnapshot.ts`
 - Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts`
 

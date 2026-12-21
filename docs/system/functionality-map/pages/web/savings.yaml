@@ -3,7 +3,7 @@ app: web
 route: /app/savings
 title: Your savings
 auth: required
-purpose: View saved savings and investment balances, estimated interest earned over the next year, ISA allowance used, set goals for things being saved for (progress, estimated time to reach each and savings with it spent), and test what-if growth (at the #forecast anchor) or the time to a target, with interest added monthly at the accounts' rate weighted by balance, with a link to mortgage estimates.
+purpose: View saved savings and investment balances, estimated interest earned over the next year, ISA allowance used, breathing room as Budget shows it with a link to Budget's "How long your money lasts", set goals for things being saved for (progress, estimated time to reach each and savings with it spent), and test what-if growth (at the #forecast anchor) or the time to a target, with interest added monthly at the accounts' rate weighted by balance, with a link to mortgage estimates.
 route_file: apps/web/app/routes/app.savings.tsx
 
 sections:
@@ -25,6 +25,17 @@ sections:
       - savings-total
       - savings-interest
       - isa-allowance-used
+
+  - id: breathing-room-line
+    component: apps/web/app/features/savings/components/BreathingRoomLine/BreathingRoomLine.tsx
+    facts_read:
+      - budget-entries
+      - account-balance
+      - account-type
+      - ownership-share
+      - breathing-room-choices
+    figures_shown:
+      - months-of-cover
 
   - id: accounts-list
     component: apps/web/app/features/savings/components/SavingsAccountsList/SavingsAccountsList.tsx

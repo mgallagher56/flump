@@ -115,6 +115,7 @@
 | `account-balance`                 | `web.retirement.what-if-zone`                                     | web/retirement                       | `/app/retirement`              |
 | `account-balance`                 | `web.savings.account-dialog`                                      | web/savings                          | `/app/savings`                 |
 | `account-balance`                 | `web.savings.accounts-list`                                       | web/savings                          | `/app/savings`                 |
+| `account-balance`                 | `web.savings.breathing-room-line`                                 | web/savings                          | `/app/savings`                 |
 | `account-balance`                 | `web.savings.hero-and-kpis`                                       | web/savings                          | `/app/savings`                 |
 | `account-balance`                 | `web.savings.savings-goals`                                       | web/savings                          | `/app/savings`                 |
 | `account-balance`                 | `web.savings.scenario-zone`                                       | web/savings                          | `/app/savings`                 |
@@ -318,6 +319,7 @@
 | `account-type`                    | `web.retirement.counted-towards-retirement`                       | web/retirement                       | `/app/retirement`              |
 | `account-type`                    | `web.savings.account-dialog`                                      | web/savings                          | `/app/savings`                 |
 | `account-type`                    | `web.savings.accounts-list`                                       | web/savings                          | `/app/savings`                 |
+| `account-type`                    | `web.savings.breathing-room-line`                                 | web/savings                          | `/app/savings`                 |
 | `account-type`                    | `web.savings.hero-and-kpis`                                       | web/savings                          | `/app/savings`                 |
 | `account-type`                    | `web.self-assessment.sources-panel`                               | web/self-assessment                  | `/app/self-assessment`         |
 | `account-type`                    | `web.settings.household-what-i-share`                             | web/settings                         | `/app/settings`                |
@@ -372,6 +374,7 @@
 | `breathing-room-choices`          | `web.budget.breathing-room`                                       | web/budget                           | `/app/budget`                  |
 | `breathing-room-choices`          | `web.budget.breathing-room-choices`                               | web/budget                           | `/app/budget`                  |
 | `breathing-room-choices`          | `web.budget.runway-calculator`                                    | web/budget                           | `/app/budget`                  |
+| `breathing-room-choices`          | `web.savings.breathing-room-line`                                 | web/savings                          | `/app/savings`                 |
 | `budget-entries`                  | `mobile.mobile-budget.breathing-room`                             | mobile/mobile-budget                 | `/budget`                      |
 | `budget-entries`                  | `mobile.mobile-budget.category-list`                              | mobile/mobile-budget                 | `/budget`                      |
 | `budget-entries`                  | `mobile.mobile-budget.editor`                                     | mobile/mobile-budget                 | `/budget`                      |
@@ -404,6 +407,7 @@
 | `budget-entries`                  | `web.mortgage-estimates.housing-room-details`                     | web/mortgage-estimates               | `/app/mortgage-estimates`      |
 | `budget-entries`                  | `web.retirement.hero`                                             | web/retirement                       | `/app/retirement`              |
 | `budget-entries`                  | `web.retirement.plan-details`                                     | web/retirement                       | `/app/retirement`              |
+| `budget-entries`                  | `web.savings.breathing-room-line`                                 | web/savings                          | `/app/savings`                 |
 | `budget-entry-link-account`       | `mobile.mobile-budget.category-list`                              | mobile/mobile-budget                 | `/budget`                      |
 | `budget-entry-link-account`       | `mobile.mobile-budget.overview`                                   | mobile/mobile-budget                 | `/budget`                      |
 | `budget-entry-link-account`       | `web.budget.category-list`                                        | web/budget                           | `/app/budget`                  |
@@ -679,6 +683,7 @@
 | `ownership-share`                 | `web.mortgage.recorded-history`                                   | web/mortgage                         | `/app/mortgage`                |
 | `ownership-share`                 | `web.savings.account-dialog`                                      | web/savings                          | `/app/savings`                 |
 | `ownership-share`                 | `web.savings.accounts-list`                                       | web/savings                          | `/app/savings`                 |
+| `ownership-share`                 | `web.savings.breathing-room-line`                                 | web/savings                          | `/app/savings`                 |
 | `ownership-share`                 | `web.savings.hero-and-kpis`                                       | web/savings                          | `/app/savings`                 |
 | `ownership-share`                 | `web.savings.savings-goals`                                       | web/savings                          | `/app/savings`                 |
 | `ownership-share`                 | `web.settings.household-what-i-share`                             | web/settings                         | `/app/settings`                |
@@ -1034,6 +1039,7 @@
 | `months-of-cover`                   | `web.budget.breathing-room`                                       | web/budget                      | `/app/budget`                  |
 | `months-of-cover`                   | `web.budget.runway-calculator`                                    | web/budget                      | `/app/budget`                  |
 | `months-of-cover`                   | `web.dashboard.sections-grid`                                     | web/dashboard                   | `/`                            |
+| `months-of-cover`                   | `web.savings.breathing-room-line`                                 | web/savings                     | `/app/savings`                 |
 | `mortgage-budget-loan-estimate`     | `mobile.mobile-more-page.mortgage-estimates-scenario-zone`        | mobile/mobile-more-page         | `/page/:key`                   |
 | `mortgage-budget-loan-estimate`     | `web.mortgage-estimates.scenario-zone`                            | web/mortgage-estimates          | `/app/mortgage-estimates`      |
 | `mortgage-fix-end-estimate`         | `web.mortgage.scenario-zone`                                      | web/mortgage                    | `/app/mortgage`                |

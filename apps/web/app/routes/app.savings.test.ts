@@ -1,0 +1,76 @@
+import { buildFinancialPicture, financialPictureInputFromRows } from "@flump/finance-engine";
+import type { LoaderFunctionArgs } from "react-router";
+import { RouterContextProvider } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+// The global test setup stubs parts of react-router; the loader needs the real `data`.
+vi.mock("react-router", async () => await vi.importActual("react-router"));
+
+const loadWorkspacePicture = vi.fn<(args: LoaderFunctionArgs) => Promise<object>>();
+vi.mock("~/services/backend-client.server", () => ({
+  loadWorkspacePicture: (...a: Parameters<typeof loadWorkspacePicture>) =>
+    loadWorkspacePicture(...a),
+  backendFetch: vi.fn(),
+}));
+vi.mock("~/utils/auth.server", () => ({
+  getAuthSession: vi.fn().mockResolvedValue({ user: { id: "u1" }, accessToken: "token" }),
+  requireAccessToken: vi.fn(),
+}));
+vi.mock("~/features/savings/goalActions.server", () => ({
+  isGoalIntent: () => false,
+  loadUserGoals: vi.fn().mockResolvedValue([]),
+  runGoalIntent: vi.fn(),
+}));
+
+import { loader } from "./app.savings";
+
+const ACCOUNTS = [
+  { id: "cur", name: "Current account", type: "Current", balance: 6000 },
+  { id: "sav", name: "Easy access", type: "Saving", balance: 3000 },
+];
+const RENT = { id: "b1", name: "Rent", category: "housing", amount: 1000, isEssential: true };
+
+/** The saved breathing room choice these tests set on the profile. */
+interface ProfileRow {
+  breathingRoomExcludedAccountIds?: Array<string>;
+}
+
+/** The shared loader's rows with the picture the engine builds from them. */
+const workspace = (profile: ProfileRow, budgetEntries: Array<typeof RENT>) => {
+  const rows = { accounts: ACCOUNTS, accountDetails: [], budgetEntries, taxRecords: [] };
+  const picture = buildFinancialPicture(financialPictureInputFromRows({ ...rows, profile }));
+  return { ...rows, user: { id: "u1" }, userProfile: profile, picture };
+};
+
+const breathingRoom = async () => {
+  const request = new Request("http://localhost/app/savings");
+  const result = await loader({
+    request,
+    url: new URL(request.url),
+    pattern: "/app/savings",
+    params: {},
+    context: new RouterContextProvider(),
+  });
+  return result.data.breathingRoomMonths;
+};
+
+describe("app.savings loader: breathing room as Budget shows it (owner answer 2C)", () => {
+  beforeEach(() => loadWorkspacePicture.mockReset());
+
+  it("sends the engine's figure: (6,000 + 3,000) / 1,000 = 9 months", async () => {
+    loadWorkspacePicture.mockResolvedValue(workspace({}, [RENT]));
+    expect(await breathingRoom()).toBe(9);
+  });
+
+  it("keeps the saved choices: without the savings account, 6,000 / 1,000 = 6 months", async () => {
+    loadWorkspacePicture.mockResolvedValue(
+      workspace({ breathingRoomExcludedAccountIds: ["sav"] }, [RENT]),
+    );
+    expect(await breathingRoom()).toBe(6);
+  });
+
+  it("sends null with no essential spending to cover", async () => {
+    loadWorkspacePicture.mockResolvedValue(workspace({}, []));
+    expect(await breathingRoom()).toBeNull();
+  });
+});
