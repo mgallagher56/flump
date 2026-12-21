@@ -4,12 +4,11 @@ import {
   formatFigureWorking,
   getCurrentUKTaxYear,
 } from "@flump/finance-engine";
-import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { LoaderFunctionArgs } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { loadWorkspacePicture } from "~/services/backend-client.server";
-import { default as Index, loader } from "./_index";
+import { loader } from "./_index";
 
 vi.mock("react-router", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react-router")>();
@@ -47,8 +46,6 @@ vi.mock("~/services/backend-client.server", async (importOriginal) => {
 vi.mock("~/features/dashboard/components/HomeDashboard/HomeDashboard", () => ({
   HomeDashboard: () => <div id="mock-home-dashboard">Mock Dashboard</div>,
 }));
-
-import { useLoaderData } from "react-router";
 
 /**
  * The shared loader's result for these rows: the rows as given and the picture the engine builds

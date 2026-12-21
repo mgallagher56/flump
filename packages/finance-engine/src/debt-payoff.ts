@@ -941,7 +941,7 @@ export function bridgePayoffMonth(points: ReadonlyArray<DebtToWealthBridgePoint>
   const hasPostDebtFree = points.some((p) => p.isPostDebtFree);
   const lastPaying = [...points].reverse().find((p) => !p.isPostDebtFree);
   // The engine caps the schedule, so a post-debt-free point alone does not prove the debt cleared.
-  if (!hasPostDebtFree || !lastPaying || lastPaying.debtRemaining !== 0) {
+  if (!hasPostDebtFree || lastPaying?.debtRemaining !== 0) {
     return null;
   }
   return lastPaying.month;

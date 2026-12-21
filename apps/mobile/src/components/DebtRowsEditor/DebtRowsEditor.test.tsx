@@ -26,8 +26,8 @@ function Holder({
   );
 }
 
-type Seen = jest.Mock<void, [Array<DebtMethodsRow>]>;
-const seenRows = (): Seen => jest.fn<void, [Array<DebtMethodsRow>]>();
+type Seen = jest.Mock<undefined, [Array<DebtMethodsRow>]>;
+const seenRows = (): Seen => jest.fn<undefined, [Array<DebtMethodsRow>]>();
 
 const draw = (start: ReadonlyArray<DebtMethodsRow>, seen: Seen = seenRows()) =>
   render(

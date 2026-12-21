@@ -624,7 +624,7 @@ export class AgentDataService implements McpUserDataProvider {
     if (from === null || to === null || from > to) {
       return [];
     }
-    if (range.accountIds && range.accountIds.length === 0) {
+    if (range.accountIds?.length === 0) {
       return [];
     }
     const params: Array<unknown> = [userId, from, to];

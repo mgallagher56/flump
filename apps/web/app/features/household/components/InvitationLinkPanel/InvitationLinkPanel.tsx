@@ -56,7 +56,7 @@ export const InvitationLinkPanel: FC<InvitationLinkPanelProps> = ({
     }
   };
   // Only about the link on screen: a new link starts with nothing said.
-  const copyResult = copied && copied.link === link ? copied : null;
+  const copyResult = copied?.link === link ? copied : null;
   const busy = pending !== null;
 
   const makeButton = (label: string) => (

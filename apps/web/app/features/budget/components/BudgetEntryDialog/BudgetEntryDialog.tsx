@@ -1,5 +1,4 @@
 import { BUDGET_FREQUENCIES } from "@flump/api-contract";
-import { defaultIsEssential } from "@flump/finance-engine";
 import {
   Button,
   Checkbox,

@@ -175,7 +175,7 @@ function dropAccount(queryClient: QueryClient, id: string): void {
 
 /** Runs a write and says how it ended; never rejects. */
 async function settle(
-  write: () => Promise<string | undefined | void>,
+  write: () => Promise<string | undefined> | Promise<void>,
   queryClient: QueryClient,
   { awaitRefresh = true, landed }: { awaitRefresh?: boolean; landed?: () => void } = {},
 ): Promise<AccountWriteResult> {

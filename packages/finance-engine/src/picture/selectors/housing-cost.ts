@@ -108,7 +108,7 @@ function linkedHousingLine(budget: ReadonlyArray<BudgetEntryItem>): BudgetEntryI
 /** The share (0-100) `rentAtShare` takes a rent at: the linked housing line's when joint, else 100. */
 function rentSharePercent(budget: ReadonlyArray<BudgetEntryItem>): number {
   const line = linkedHousingLine(budget);
-  return line && line.ownership === "joint" ? resolveBudgetEntrySharePercent(line) : 100;
+  return line?.ownership === "joint" ? resolveBudgetEntrySharePercent(line) : 100;
 }
 
 /**
@@ -119,7 +119,7 @@ function rentSharePercent(budget: ReadonlyArray<BudgetEntryItem>): number {
  */
 export function rentAtShare(saved: number, budget: ReadonlyArray<BudgetEntryItem>): number {
   const line = linkedHousingLine(budget);
-  return line && line.ownership === "joint" ? applyBudgetEntryShare(saved, line) : saved;
+  return line?.ownership === "joint" ? applyBudgetEntryShare(saved, line) : saved;
 }
 
 /**

@@ -760,22 +760,22 @@ export function calculateUKTax(
       if (val > 0) {
         if (record.source === "rental") {
           const arr = rentalRecordValues.get(record.category);
-          if (arr && arr[i] !== undefined) {
+          if (arr?.[i] !== undefined) {
             arr[i] = (arr[i] ?? 0) + val;
           }
         } else if (record.source === "self-employed") {
           const arr = seRecordValues.get(record.category);
-          if (arr && arr[i] !== undefined) {
+          if (arr?.[i] !== undefined) {
             arr[i] = (arr[i] ?? 0) + val;
           }
         } else if (record.source === "paye") {
           const arr = payeRecordValues.get(record.category);
-          if (arr && arr[i] !== undefined) {
+          if (arr?.[i] !== undefined) {
             arr[i] = (arr[i] ?? 0) + val;
           }
         } else if (record.source === "savings") {
           const arr = savingsRecordValues.get(record.category);
-          if (arr && arr[i] !== undefined) {
+          if (arr?.[i] !== undefined) {
             arr[i] = (arr[i] ?? 0) + val;
           }
         }

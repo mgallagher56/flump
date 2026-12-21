@@ -23,7 +23,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       schema: UserProfileResponse,
     });
     // Not set up yet: the intro's tour first, until it has been seen, then set-up.
-    if (profile && profile.onboardingCompleted === false) {
+    if (profile?.onboardingCompleted === false) {
       return redirect(setupRouteFor(profile));
     }
   } catch (error) {

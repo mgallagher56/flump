@@ -223,7 +223,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     afterAll(async () => {
       backend?.kill("SIGTERM");
-      if (backend && backend.exitCode === null) {
+      if (backend?.exitCode === null) {
         await new Promise((r) => {
           backend.once("exit", r);
         });

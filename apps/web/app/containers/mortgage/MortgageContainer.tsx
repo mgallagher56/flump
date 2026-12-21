@@ -873,15 +873,13 @@ const MortgageContainer: FC = () => {
       <PageHeader
         titleAside={<PageHelp page="mortgage" />}
         actions={
-          <>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => void navigate("/app/mortgage-estimates")}
-            >
-              Mortgage estimates
-            </Button>
-          </>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void navigate("/app/mortgage-estimates")}
+          >
+            Mortgage estimates
+          </Button>
         }
         description={
           // The empty state carries the explanation, as on the debt page, so both empty pages

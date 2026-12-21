@@ -2,8 +2,8 @@ import { inMemoryQueries, withFinancialPicture } from "../provider/in-memory.js"
 import type { InMemoryDataSet } from "../provider/in-memory.js";
 import type { McpUserDataProvider } from "../types.js";
 
-// oxlint-disable-next-line typescript/no-empty-object-type -- no options yet; kept so call sites stay stable.
-export type FakeProviderOptions = {};
+/** No options yet; kept so call sites stay stable. */
+export type FakeProviderOptions = Record<never, never>;
 
 interface FakeProviderCall {
   userId: string;

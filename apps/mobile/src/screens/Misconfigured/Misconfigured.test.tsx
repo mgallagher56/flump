@@ -3,8 +3,7 @@ import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Misconfigured } from "./Misconfigured";
 
 jest.mock("expo-router", () => {
-  const { Fragment } = require("react");
-  return { Link: ({ children }: { children: unknown }) => <Fragment>{children}</Fragment> };
+  return { Link: ({ children }: { children: unknown }) => children };
 });
 
 describe("Misconfigured", () => {

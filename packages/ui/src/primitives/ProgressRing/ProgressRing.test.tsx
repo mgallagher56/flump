@@ -2,6 +2,14 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { ProgressRing } from "./ProgressRing";
 
+/** The value, or a clear test failure when it is missing. */
+function defined<T>(value: T | null | undefined): T {
+  if (value === undefined || value === null) {
+    throw new Error(`expected a value, got ${String(value)}`);
+  }
+  return value;
+}
+
 describe("ProgressRing primitive", () => {
   it("exposes progressbar ARIA attributes and tabular count text", () => {
     const { container } = render(
@@ -27,12 +35,12 @@ describe("ProgressRing primitive", () => {
 
   it("moves strokeDashoffset cleanly from full circumference at 0 to 0 at max", () => {
     const { container, rerender } = render(<ProgressRing label="Steps" max={4} value={0} />);
-    const arcZero = container.querySelectorAll("circle")[1]!;
+    const arcZero = defined(container.querySelectorAll("circle")[1]);
     const circumference = Number(arcZero.getAttribute("stroke-dasharray"));
     expect(Number(arcZero.getAttribute("stroke-dashoffset"))).toBeCloseTo(circumference, 3);
 
     rerender(<ProgressRing label="Steps" max={4} value={4} />);
-    const arcFull = container.querySelectorAll("circle")[1]!;
+    const arcFull = defined(container.querySelectorAll("circle")[1]);
     expect(Number(arcFull.getAttribute("stroke-dashoffset"))).toBeCloseTo(0, 3);
   });
 });

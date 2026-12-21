@@ -13,6 +13,14 @@ import {
   simulateMortgageOverpayment,
 } from "./mortgage.js";
 
+/** The value, or a clear test failure when it is missing. */
+function defined<T>(value: T | null | undefined): T {
+  if (value === undefined || value === null) {
+    throw new Error(`expected a value, got ${String(value)}`);
+  }
+  return value;
+}
+
 describe("mortgage module", () => {
   describe("unknown property value", () => {
     it("returns no LTV milestones rather than reporting every band as achieved", () => {
@@ -46,7 +54,7 @@ describe("mortgage module", () => {
       );
 
       expect(milestones.length).toBe(4);
-      const ltv80 = milestones.find((m) => m.targetLtvPct === 80)!;
+      const ltv80 = defined(milestones.find((m) => m.targetLtvPct === 80));
       // 80% of 400k is 320k -> lump sum needed is 20k
       expect(ltv80.targetBalanceGbp).toBe(320_000);
       expect(ltv80.lumpSumNeededGbp).toBe(20_000);

@@ -1,5 +1,5 @@
 import { AI_DATA_SETS } from "@flump/api-contract";
-import type { AiDataAccessResponse, AiDataSet } from "@flump/api-contract";
+import type { AiDataAccessResponse } from "@flump/api-contract";
 import { ToastProvider } from "@repo/ui";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -32,8 +32,6 @@ const renderCard = (
   return { onSave, onReload };
 };
 
-const setSwitch = (set: AiDataSet) =>
-  screen.getByRole<HTMLInputElement>("switch", { name: new RegExp(`^${set}`, "i") });
 const byId = (id: string) => screen.getByTestId<HTMLInputElement>(id);
 const detailsSwitch = () => byId("ai-show-personal-details");
 

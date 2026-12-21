@@ -96,9 +96,8 @@ function resolveVersionedKeyring(
   const keys = new Map<number, string>();
   let activeVersion: number | undefined;
 
-  const entries = raw.split(",");
-  for (let i = 0; i < entries.length; i++) {
-    const entry = entries[i]!.trim();
+  for (const [i, rawEntry] of raw.split(",").entries()) {
+    const entry = rawEntry.trim();
     const position = i + 1;
     const sep = entry.indexOf(":");
     if (sep <= 0) {
@@ -129,8 +128,12 @@ function resolveVersionedKeyring(
     keys.set(version, secret);
     activeVersion ??= version;
   }
+  // Unreachable: a non-empty value has at least one entry, and each entry either throws or sets it.
+  if (activeVersion === undefined) {
+    throw new Error(`${keysEnvVar} lists no keys.`);
+  }
 
-  return { activeVersion: activeVersion!, keys };
+  return { activeVersion, keys };
 }
 
 /**
@@ -255,11 +258,21 @@ function parseToken(token: string): ParsedToken | null {
   if (!v) {
     return null;
   }
+  const [, versionText, ivHex, tagHex, ctHex] = v;
+  // The pattern's four groups are all required, so a match always has them.
+  if (
+    versionText === undefined ||
+    ivHex === undefined ||
+    tagHex === undefined ||
+    ctHex === undefined
+  ) {
+    return null;
+  }
   return {
-    version: Number(v[1]),
-    ivHex: v[2]!,
-    tagHex: v[3]!,
-    ctHex: v[4]!,
+    version: Number(versionText),
+    ivHex,
+    tagHex,
+    ctHex,
   };
 }
 

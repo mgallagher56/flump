@@ -3,8 +3,7 @@
 
 import { appendFileSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { relative, resolve, sep } from "node:path";
 import pandacss from "@pandacss/dev/postcss";
 import { reactRouter } from "@react-router/dev/vite";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";

@@ -183,7 +183,6 @@
       "dependencies": {
         "@flump/api-client": "workspace:*",
         "@flump/api-contract": "workspace:*",
-        "@flump/banking": "workspace:*",
         "@flump/business-details": "workspace:*",
         "@flump/copy": "workspace:*",
         "@flump/finance-engine": "workspace:*",

@@ -204,7 +204,7 @@ export function ConnectAi({
   const offeredSets = offeredAiDataSets((area) => isFeatureOn(flags.features, area));
   const access = dataAccess.access;
   // Unknown until read (or when the read failed): the server then decides (409).
-  const needsData = access !== null && access.dataSets.length === 0;
+  const needsData = access?.dataSets.length === 0;
   const showPersonalDetails = access?.showPersonalDetails ?? false;
   const scrollToDataAccess = () =>
     scroll.current?.scrollTo({ y: dataAccessY.current, animated: true });

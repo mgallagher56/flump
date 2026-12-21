@@ -13,12 +13,12 @@ import { NOW } from "../../features/check-in/checkInTestData";
 import {
   EMPLOYED,
   IDS,
-  profileWith,
   SELF_EMPLOYED,
   SHARES_DIFFER,
   taxRecord,
   TRADING,
 } from "../../features/tax/selfAssessmentTestData";
+import type { profileWith } from "../../features/tax/selfAssessmentTestData";
 import { ShellContext } from "../../navigation/shell";
 import { pageContentSide } from "../../testing/pageSide";
 import { layOutScreen } from "../../testing/pageWidth";

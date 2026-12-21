@@ -35,10 +35,8 @@ const plus = () => screen.getByRole("button", { name: "Quick actions" });
 function focusSentTo(): Array<unknown> {
   return jest.mocked(AccessibilityInfo.sendAccessibilityEvent).mock.calls.map(([target]) => {
     const view: unknown = target;
-    if (typeof view !== "object" || view === null || !("props" in view)) {
-      return undefined;
-    }
-    const { props } = view;
+    const props =
+      typeof view === "object" && view !== null && "props" in view ? view.props : undefined;
     return typeof props === "object" && props !== null && "accessibilityRole" in props
       ? props.accessibilityRole
       : undefined;

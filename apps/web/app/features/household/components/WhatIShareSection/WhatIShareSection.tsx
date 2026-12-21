@@ -61,8 +61,7 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
   onAccountShareChange,
   onRetirementShareChange,
 }) => {
-  const hasPension =
-    accounts !== null && accounts !== undefined && accounts.some((a) => a.type === "Pension");
+  const hasPension = accounts?.some((a) => a.type === "Pension") ?? false;
 
   return (
     <PageSection

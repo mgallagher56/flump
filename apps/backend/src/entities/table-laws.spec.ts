@@ -38,8 +38,8 @@ const NOT_INDEXED_ON_PURPOSE: Record<string, string> = {
     "a Google Drive file id kept only to link back to the original, read with its row, never filtered on",
 };
 
-// oxlint-disable-next-line typescript/no-unsafe-function-type -- TypeORM entity classes are typed as Function
-type EntityClass = Function;
+/** A TypeORM entity class. */
+type EntityClass = abstract new (...args: never) => object;
 
 function tableName(entity: EntityClass): string {
   const table = getMetadataArgsStorage().tables.find((t) => t.target === entity);

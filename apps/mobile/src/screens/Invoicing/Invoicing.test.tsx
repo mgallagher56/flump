@@ -25,7 +25,6 @@ import { CHECK_IN } from "../../copy/checkIn";
 import {
   DRAFT_INVOICE_FORM,
   INVOICE_ACTIONS,
-  INVOICING_EXPORT,
   INVOICING_SETTINGS_FORM,
   WORK_LOG_FORM,
 } from "../../copy/invoicing";

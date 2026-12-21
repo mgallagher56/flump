@@ -17,6 +17,14 @@ import {
   roundPence,
 } from "./uk-tax-year.js";
 
+/** The value, or a clear test failure when it is missing. */
+function defined<T>(value: T | null | undefined): T {
+  if (value === undefined || value === null) {
+    throw new Error(`expected a value, got ${String(value)}`);
+  }
+  return value;
+}
+
 function dividendRecord(amount: number, date: string): TaxRecord {
   return {
     id: "d1",
@@ -265,7 +273,7 @@ describe("annual records count once, in the tax year containing their date (E23 
     const expected = [40_000, 42_000, 45_000, 48_000];
     years.forEach((y, i) => {
       const r = calculateUKTax(y, [...records, monthly()], 0, 100);
-      expect(r.payeIncomeGross, y).toBe(expected[i]! + 1200);
+      expect(r.payeIncomeGross, y).toBe(defined(expected[i]) + 1200);
     });
   });
 

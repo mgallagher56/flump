@@ -195,7 +195,7 @@ describe("docs/launch/readiness.json", () => {
 
   test("no-placeholders catches isPlaceholder business details but not the HTML attribute", () => {
     const result = evaluateItem(
-      readiness.items.find((i) => i.id === "no-placeholders")!,
+      defined(readiness.items.find((i) => i.id === "no-placeholders")),
       defaultContext(repoRoot),
     );
     const absent = defined(result.results[1]);

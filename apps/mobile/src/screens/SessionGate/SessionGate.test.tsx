@@ -14,9 +14,8 @@ import { SessionGate } from "./SessionGate";
 const mockPush = jest.fn((_href: unknown) => undefined);
 
 jest.mock("expo-router", () => {
-  const { Fragment } = require("react");
   return {
-    Link: ({ children }: { children: unknown }) => <Fragment>{children}</Fragment>,
+    Link: ({ children }: { children: unknown }) => children,
     router: { push: (href: unknown) => mockPush(href) },
     // No navigator here: the routes test (src/navigation/routesAppLock.test.tsx) covers return
     // after unlock with the real one.

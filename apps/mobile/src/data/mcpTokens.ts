@@ -13,11 +13,10 @@ import {
   CreateMcpTokenRequest,
   CreateMcpTokenResponse,
   McpTokenListResponse,
-  PAT_EXPIRY_DAYS,
   RevokeMcpTokenResponse,
   WRITE_STAGE_SCOPE,
 } from "@flump/api-contract";
-import type { McpTokenDto } from "@flump/api-contract";
+import type { McpTokenDto, PAT_EXPIRY_DAYS } from "@flump/api-contract";
 import type { ApiClient } from "./apiClient";
 
 export { WRITE_STAGE_SCOPE };

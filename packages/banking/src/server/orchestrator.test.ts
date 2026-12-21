@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 import { BankSyncOrchestrator } from "./orchestrator.js";
 
+/** The value, or a clear test failure when it is missing. */
+function defined<T>(value: T | null | undefined): T {
+  if (value === undefined || value === null) {
+    throw new Error(`expected a value, got ${String(value)}`);
+  }
+  return value;
+}
+
 describe("BankSyncOrchestrator", () => {
   it("encrypts and decrypts banking tokens in the versioned format", () => {
     const rawToken = "access_token_super_secret_12345";
@@ -52,6 +60,6 @@ describe("BankSyncOrchestrator", () => {
   it("calculates an expiry date from a TTL", () => {
     expect(BankSyncOrchestrator.calculateExpiryDate(undefined)).toBeUndefined();
     const expiry = BankSyncOrchestrator.calculateExpiryDate(3600);
-    expect(expiry!.getTime()).toBeGreaterThan(Date.now() + 3_500_000);
+    expect(defined(expiry).getTime()).toBeGreaterThan(Date.now() + 3_500_000);
   });
 });

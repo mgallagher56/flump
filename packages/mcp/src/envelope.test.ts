@@ -14,8 +14,10 @@ const env = <R>(o: ToolOutput<R>) => buildEnvelope(o, NOW);
 /** Pads the notice with spaces until `measure(envelope)` is a whole number of tokens (a multiple of 4 characters). */
 function padToTokenBoundary<R>(e: Envelope<R>, measure: (e: Envelope<R>) => string): Envelope<R> {
   let padded = e;
+  let notice = e.notice ?? "";
   while (measure(padded).length % 4 !== 0) {
-    padded = { ...padded, notice: `${padded.notice ?? ""} ` };
+    notice = `${notice} `;
+    padded = { ...e, notice };
   }
   return padded;
 }

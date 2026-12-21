@@ -233,7 +233,7 @@ function ToolPage({
   // A height measured at the other wideness is stale: wide, the block is the line alone, so turning
   // narrow would otherwise pin the line and the outcome on the line's height, then unpin them once
   // the block is measured again. Until it is, nothing is held.
-  const heldHeight = heldMeasure !== null && heldMeasure.wide === wide ? heldMeasure.height : null;
+  const heldHeight = heldMeasure?.wide === wide ? heldMeasure.height : null;
   // Turning narrow to wide, the one commit before `Held`'s layout effect says so still has `wide`
   // false here, so it may be drawn pinned; the effect's update lands before paint, so that commit
   // is never seen and the held block is not remounted by it (the outer View stays the same element).

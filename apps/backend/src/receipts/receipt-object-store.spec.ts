@@ -147,7 +147,7 @@ describe("S3ReceiptObjectStore time limits", () => {
     const hung: S3ClientLike = {
       write: () => hang<number>(),
       file: () => ({ arrayBuffer: () => hang<ArrayBuffer>() }),
-      delete: () => hang<void>(),
+      delete: () => hang<undefined>(),
     };
     const store = new S3ReceiptObjectStore(hung);
     expect(RECEIPT_STORE_CALL_TIMEOUT_MS).toBe(20_000);

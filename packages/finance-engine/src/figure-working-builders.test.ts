@@ -1552,7 +1552,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
     }
     expect(bt.value.income).toBe(2350);
     const income = bt.value.workings.income;
-    if (!income || income.kind !== "sum") {
+    if (income?.kind !== "sum") {
       throw new Error("expected a money in sum");
     }
     expect(income.parts.map((p) => [p.labelKey, p.sign, p.amount])).toEqual([

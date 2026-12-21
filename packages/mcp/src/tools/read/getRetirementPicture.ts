@@ -190,7 +190,7 @@ export async function runRetirementPlan(
   }
 
   const plan = built.ok ? calculateRetirementPlan(built.input) : null;
-  if (plan && plan.targetYearlyIncome === null) {
+  if (plan?.targetYearlyIncome === null) {
     missing.push(ASK.targetYearlyGbp);
   }
 

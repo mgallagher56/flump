@@ -56,21 +56,27 @@ async function browser(url: string, redirectUri: string): Promise<BrowserResult>
   return location.startsWith(redirectUri) ? { type: "success", url: location } : { type: "closed" };
 }
 
+/** The session, once made: the client is built before it and reads it from here. */
+interface SessionSlot {
+  session?: Session;
+}
+
 function app(items?: ReturnType<typeof memorySecureStore>) {
   const secure = items ?? memorySecureStore();
   const config = { authBaseUrl: server.origin, clientId: CLIENT_ID, redirectUri: REDIRECT };
   const tokens = createTokenStore(secure.store, 1);
-  let session: Session | undefined;
+  // Set once the session is made below; the client built before it reads it from here.
+  const late: SessionSlot = {};
   const api = createAppApiClient({
     apiBaseUrl: server.origin,
     session: {
-      getAccessToken: () => session?.getAccessToken() ?? null,
-      refresh: () => session?.refresh() ?? Promise.resolve("ended"),
+      getAccessToken: () => late.session?.getAccessToken() ?? null,
+      refresh: () => late.session?.refresh() ?? Promise.resolve("ended"),
     },
     client: { version: "0.0.0", platform: "android" },
     newIdempotencyKey: () => randomUUID(),
   });
-  session = createSession({
+  const session = createSession({
     config,
     crypto: {
       randomBytes: (n) => new Uint8Array(randomBytes(n)),
@@ -82,6 +88,7 @@ function app(items?: ReturnType<typeof memorySecureStore>) {
     checkAccount: createAccountCheck(api),
     endServerSession: createServerSignOut(server.origin),
   });
+  late.session = session;
   return { session, secure, api };
 }
 

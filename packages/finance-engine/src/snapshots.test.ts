@@ -8,6 +8,14 @@ import type { RawAccount } from "./portfolio.js";
 import { selectAccountDeltas, selectMonthDeltas, selectNetWorthSeries } from "./snapshots.js";
 import type { SelectNetWorthSeriesOptions, SnapshotAccount, SnapshotRow } from "./snapshots.js";
 
+/** The value, or a clear test failure when it is missing. */
+function defined<T>(value: T | null | undefined): T {
+  if (value === undefined || value === null) {
+    throw new Error(`expected a value, got ${String(value)}`);
+  }
+  return value;
+}
+
 /** The series under today's default basis (student loans not counted). */
 const seriesOf = (
   a: ReadonlyArray<SnapshotAccount>,
@@ -41,9 +49,9 @@ describe("selectNetWorthSeries (E30)", () => {
     ]);
     expect(series.map((p) => p.month)).toEqual(["2026-01", "2026-02", "2026-03"]);
     expect(series.map((p) => p.netWorth)).toEqual([800, 800, 1300]);
-    expect(series[1]!.allCarried).toBe(true);
-    expect(series[1]!.accounts.every((a) => a.carried)).toBe(true);
-    const march = series[2]!;
+    expect(defined(series[1]).allCarried).toBe(true);
+    expect(defined(series[1]).accounts.every((a) => a.carried)).toBe(true);
+    const march = defined(series[2]);
     expect(march.allCarried).toBe(false);
     expect(march.accounts.find((a) => a.accountId === "cash")?.carried).toBe(false);
     expect(march.accounts.find((a) => a.accountId === "debt")?.carried).toBe(true);
@@ -149,7 +157,7 @@ describe("deltas (E30): current minus previous", () => {
         row("mort", 2026, 1, sign * 100_000),
         row("mort", 2026, 2, sign * 99_000),
       ]);
-      expect(selectAccountDeltas(s[0]!, s[1]!)).toEqual([
+      expect(selectAccountDeltas(defined(s[0]), defined(s[1]))).toEqual([
         { accountId: "mort", change: -1000, current: 99_000, previous: 100_000 },
       ]);
     }
@@ -157,7 +165,7 @@ describe("deltas (E30): current minus previous", () => {
 
   it("gives per-account changes on recorded values", () => {
     const s = seriesOf(accounts, [row("mort", 2026, 1, 100_000), row("mort", 2026, 2, 99_000)]);
-    expect(selectAccountDeltas(s[0]!, s[1]!)).toEqual([
+    expect(selectAccountDeltas(defined(s[0]), defined(s[1]))).toEqual([
       { accountId: "mort", change: -1000, current: 99_000, previous: 100_000 },
     ]);
   });
@@ -202,7 +210,7 @@ describe("selectNetWorthSeries currentBalances (the current month equals the pic
       through: "2026-11",
       currentBalances: balances,
     });
-    const last = s[s.length - 1]!;
+    const last = defined(s[s.length - 1]);
     expect(last.month).toBe("2026-11");
     expect(last.netWorth).toBe(pictureNetWorth(b));
     expect(last.allCarried).toBe(true);
@@ -222,7 +230,7 @@ describe("selectNetWorthSeries currentBalances (the current month equals the pic
       through: "2026-11",
       currentBalances: balances,
     });
-    const last = s[s.length - 1]!;
+    const last = defined(s[s.length - 1]);
     expect(last.netWorth).toBe(pictureNetWorth(b));
     expect(last.allCarried).toBe(false);
     expect(last.accounts.find((a) => a.accountId === "isa")?.carried).toBe(true);
@@ -299,7 +307,7 @@ describe("selectNetWorthSeries counts only the user's share of a joint account (
       through: "2026-11",
       currentBalances: balances,
     });
-    const last = s[s.length - 1]!;
+    const last = defined(s[s.length - 1]);
     expect(last.netWorth).toBe(dashboard(b));
     expect(last.netWorth).toBe(new PortfolioSnapshot(saved, []).getTotalNetWorth(b));
   });

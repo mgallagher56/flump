@@ -270,18 +270,22 @@ function renderSceneShape(shape: SceneShape, key: number): ReactNode {
  */
 export const SceneShapeList: FC<{ shapes: ReadonlyArray<SceneShape> }> = ({ shapes }) => {
   const nodes: Array<ReactNode> = [];
-  for (let i = 0; i < shapes.length;) {
-    const part = shapes[i]?.part;
+  let i = 0;
+  let shape = shapes[i];
+  while (shape !== undefined) {
+    const part = shape.part;
     if (!part) {
-      nodes.push(renderSceneShape(shapes[i]!, i));
+      nodes.push(renderSceneShape(shape, i));
       i += 1;
+      shape = shapes[i];
       continue;
     }
     const grouped: Array<ReactNode> = [];
     const groupKey = i;
-    while (i < shapes.length && shapes[i]?.part === part) {
-      grouped.push(renderSceneShape(shapes[i]!, i));
+    while (shape?.part === part) {
+      grouped.push(renderSceneShape(shape, i));
       i += 1;
+      shape = shapes[i];
     }
     nodes.push(
       <g key={`part-${part}-${groupKey}`} data-scene-part={part}>
@@ -289,7 +293,7 @@ export const SceneShapeList: FC<{ shapes: ReadonlyArray<SceneShape> }> = ({ shap
       </g>,
     );
   }
-  return <>{nodes}</>;
+  return nodes;
 };
 
 export const illustrationScenes = Object.keys(sceneDefinitions) as Array<IllustrationScene>;

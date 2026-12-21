@@ -147,20 +147,23 @@ export function fitToBudget<R>(envelope: Envelope<R>, maxTokens: number): FitRes
       return { ok: false, reason: "overhead" };
     }
   }
+  // Each pass builds the envelope afresh from the given one with the shorter result.
+  let result = envelope.result;
   while (estimateTokens(text) > maxTokens) {
-    const shorter = shortenLargestArray(current.result);
+    const shorter = shortenLargestArray(result);
     if (shorter === undefined) {
       return { ok: false, reason: "unshortenable" };
     }
+    result = shorter as R;
     current = {
-      ...current,
-      result: shorter as R,
+      ...envelope,
+      result,
       truncated: true,
       // A cursor from the full result would skip the dropped rows, so a truncated page has none.
       nextCursor: null,
-      notice: current.notice?.includes(TRUNCATION_NOTE)
-        ? current.notice
-        : [current.notice, TRUNCATION_NOTE].filter(Boolean).join(" "),
+      notice: envelope.notice?.includes(TRUNCATION_NOTE)
+        ? envelope.notice
+        : [envelope.notice, TRUNCATION_NOTE].filter(Boolean).join(" "),
     };
     text = compactText(current);
   }

@@ -75,7 +75,7 @@ export function getDaysUntilContractEnd(contractEndDate?: string | null): number
   if (Number.isNaN(target)) {
     return null;
   }
-  const now = new Date().getTime();
+  const now = Date.now();
   return Math.ceil((target - now) / (1000 * 60 * 60 * 24));
 }
 

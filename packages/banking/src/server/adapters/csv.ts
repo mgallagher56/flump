@@ -192,19 +192,18 @@ export function parseBankCsvContent(
     .map((l) => l.trim())
     .filter((l) => l.length > 0);
 
-  if (lines.length === 0) {
+  const headerLine = lines[0];
+  if (headerLine === undefined) {
     throw new Error("CSV content is empty.");
   }
 
-  const headerLine = lines[0]!;
   const format = detectBankCsvFormat(headerLine);
   const rows = lines.slice(1);
 
   const transactions: Array<NormalizedTransaction> = [];
   let computedBalance = 0;
 
-  for (let idx = 0; idx < rows.length; idx++) {
-    const row = rows[idx]!;
+  for (const [idx, row] of rows.entries()) {
     const cols = parseCsvLine(row);
     if (cols.length < 3) {
       continue;

@@ -141,16 +141,22 @@ type AppSessionParts = {
   checkInReminder: CheckInReminder;
 };
 
+/** The session, once made: the clients are built before it and read it from here. */
+interface SessionSlot {
+  session?: Session;
+}
+
 export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }): AppSessionParts {
   const version = appVersion();
-  let session: Session | undefined;
+  // Set once the session is made below; the clients built before it read it from here.
+  const late: SessionSlot = {};
   const platform = Platform.OS === "ios" ? "ios" : "android";
   // The clients are built before the session they ask; their calls happen only after sign-in starts.
   // Restored offline, a read first tries one quiet reconnect (E12 S7): pull to refresh, a screen
   // opening or the app coming back to the front then brings fresh figures once Flump answers.
   const sessionForApi = {
-    getAccessToken: () => (session ? offlineAwareAccessToken(session)() : null),
-    refresh: () => session?.refresh() ?? Promise.resolve("ended" as const),
+    getAccessToken: () => (late.session ? offlineAwareAccessToken(late.session)() : null),
+    refresh: () => late.session?.refresh() ?? Promise.resolve("ended" as const),
   };
   const api = createAppApiClient({
     apiBaseUrl: config.api.apiBaseUrl,
@@ -209,7 +215,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
         store: cacheStore,
         now: () => Date.now(),
         // Sealed for the person whose session is stored; the session exists before any read.
-        owner: () => session?.cacheOwner() ?? Promise.resolve(null),
+        owner: () => late.session?.cacheOwner() ?? Promise.resolve(null),
       })
     : undefined;
   // The edits waiting to sync (11 December 2026): their own sealed file and key, kept through the
@@ -221,7 +227,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
         store: outboxStore,
         // A store that cannot be read now (a locked iPhone) throws: the edits wait, never overwritten.
         owner: async () => {
-          const owner = (await session?.cacheOwner()) ?? null;
+          const owner = (await late.session?.cacheOwner()) ?? null;
           if (owner === OWNER_UNAVAILABLE) {
             throw new Error("The secure store cannot be read now");
           }
@@ -250,7 +256,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
         ? () => wipeAfterReinstall(Settings, tokens, deviceKeys(SecureStore, accessible))
         : undefined,
   });
-  session = createSession({
+  const session = createSession({
     config: config.auth,
     crypto: pkceCrypto,
     workos: createWorkosClient(config.auth),
@@ -270,6 +276,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
       }
     },
   });
+  late.session = session;
   const accountData: AccountDataActions = {
     exportData: createExportData({
       apiBaseUrl: config.api.apiBaseUrl,

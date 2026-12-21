@@ -8,8 +8,7 @@ import { SignIn } from "./SignIn";
 import type { SignInProps } from "./SignIn";
 
 jest.mock("expo-router", () => {
-  const { Fragment } = require("react");
-  return { Link: ({ children }: { children: unknown }) => <Fragment>{children}</Fragment> };
+  return { Link: ({ children }: { children: unknown }) => children };
 });
 
 const base = (): SignInProps => ({

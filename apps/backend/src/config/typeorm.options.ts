@@ -48,8 +48,8 @@ import { NameEncryptionSubscriber } from "../security/name-encryption.subscriber
 import { resolveDbConfig } from "./db.config";
 import type { DbHostConnection, Env } from "./db.config";
 
-// oxlint-disable-next-line typescript/no-unsafe-function-type -- TypeORM entity classes are typed as Function[]
-export const ENTITIES: Array<Function> = [
+/** Every entity class TypeORM loads. */
+export const ENTITIES: Array<abstract new (...args: never) => object> = [
   Account,
   Transaction,
   AccountDetail,

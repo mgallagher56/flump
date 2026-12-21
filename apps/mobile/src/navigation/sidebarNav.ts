@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import { MORTGAGE_ESTIMATES_KEY } from "./navItems";
 import { openTabPathFor, useOpenPage } from "./openPage";
 import { useOpenTab } from "./openTab";
-import { tabKeyForPath, tabPathFor, usePhoneTabs } from "./phoneTabs";
+import { tabKeyForPath, usePhoneTabs } from "./phoneTabs";
 
 /** The sidebar's own rows beyond the pages: Home at the top, Profile at the foot. */
 const SIDEBAR_HOME_KEY = "home";
