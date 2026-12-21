@@ -438,13 +438,19 @@ const TYPED_INCOME_BUDGET_WORKINGS = {
         labelKey: "goingOut",
         label: "going out",
         sign: "-",
-        amount: 1440,
+        amount: 1290,
+      },
+      {
+        labelKey: "saved",
+        label: "saved",
+        sign: "-",
+        amount: 150,
       },
     ],
     total: 645,
     resultLabel: "left over each month",
     notes: [
-      "Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+      "Money in is your income after tax. Going out is the bills and spending in your budget. Saved is the savings in your budget.",
     ],
   },
   shortfall: null,
@@ -478,15 +484,10 @@ const TYPED_INCOME_BUDGET_WORKINGS = {
         sign: "+",
         amount: 90,
       },
-      {
-        labelKey: "savings",
-        label: "planned savings",
-        sign: "+",
-        amount: 150,
-      },
     ],
-    total: 1440,
+    total: 1290,
     resultLabel: "going out each month",
+    notes: ["The savings in your budget are shown on their own, as Saved."],
   },
   outgoings: {
     kind: "sum",
@@ -509,6 +510,21 @@ const TYPED_INCOME_BUDGET_WORKINGS = {
     resultLabel: "spending each month",
     notes: ["Planned savings in your budget are not counted here."],
   },
+  saved: {
+    kind: "sum",
+    figureLabel: "saved each month",
+    parts: [
+      {
+        labelKey: "row-savings",
+        label: "Easy access",
+        sign: "+",
+        amount: 150,
+      },
+    ],
+    total: 150,
+    resultLabel: "saved each month",
+    notes: ["The savings in your budget. They count against what is left over."],
+  },
 };
 
 /** The same budget read through the linked row from a typed take-home (W5). */
@@ -528,13 +544,19 @@ const TYPED_TAKE_HOME_BUDGET_WORKINGS = {
         labelKey: "goingOut",
         label: "going out",
         sign: "-",
-        amount: 1440,
+        amount: 1290,
+      },
+      {
+        labelKey: "saved",
+        label: "saved",
+        sign: "-",
+        amount: 150,
       },
     ],
     total: 645,
     resultLabel: "left over each month",
     notes: [
-      "Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+      "Money in is your income after tax. Going out is the bills and spending in your budget. Saved is the savings in your budget.",
     ],
   },
   shortfall: null,
@@ -568,15 +590,10 @@ const TYPED_TAKE_HOME_BUDGET_WORKINGS = {
         sign: "+",
         amount: 90,
       },
-      {
-        labelKey: "savings",
-        label: "planned savings",
-        sign: "+",
-        amount: 150,
-      },
     ],
-    total: 1440,
+    total: 1290,
     resultLabel: "going out each month",
+    notes: ["The savings in your budget are shown on their own, as Saved."],
   },
   outgoings: {
     kind: "sum",
@@ -599,6 +616,21 @@ const TYPED_TAKE_HOME_BUDGET_WORKINGS = {
     resultLabel: "spending each month",
     notes: ["Planned savings in your budget are not counted here."],
   },
+  saved: {
+    kind: "sum",
+    figureLabel: "saved each month",
+    parts: [
+      {
+        labelKey: "row-savings",
+        label: "Easy access",
+        sign: "+",
+        amount: 150,
+      },
+    ],
+    total: 150,
+    resultLabel: "saved each month",
+    notes: ["The savings in your budget. They count against what is left over."],
+  },
 };
 
 /** The budget workings for the linked take-home of 2,333 (W5). */
@@ -618,13 +650,19 @@ const LINKED_BUDGET_WORKINGS = {
         labelKey: "goingOut",
         label: "going out",
         sign: "-",
-        amount: 1440,
+        amount: 1290,
+      },
+      {
+        labelKey: "saved",
+        label: "saved",
+        sign: "-",
+        amount: 150,
       },
     ],
     total: 893,
     resultLabel: "left over each month",
     notes: [
-      "Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+      "Money in is your income after tax. Going out is the bills and spending in your budget. Saved is the savings in your budget.",
     ],
   },
   shortfall: null,
@@ -658,15 +696,10 @@ const LINKED_BUDGET_WORKINGS = {
         sign: "+",
         amount: 90,
       },
-      {
-        labelKey: "savings",
-        label: "planned savings",
-        sign: "+",
-        amount: 150,
-      },
     ],
-    total: 1440,
+    total: 1290,
     resultLabel: "going out each month",
+    notes: ["The savings in your budget are shown on their own, as Saved."],
   },
   outgoings: {
     kind: "sum",
@@ -689,6 +722,21 @@ const LINKED_BUDGET_WORKINGS = {
     resultLabel: "spending each month",
     notes: ["Planned savings in your budget are not counted here."],
   },
+  saved: {
+    kind: "sum",
+    figureLabel: "saved each month",
+    parts: [
+      {
+        labelKey: "row-savings",
+        label: "Easy access",
+        sign: "+",
+        amount: 150,
+      },
+    ],
+    total: 150,
+    resultLabel: "saved each month",
+    notes: ["The savings in your budget. They count against what is left over."],
+  },
 };
 
 /** The budget workings for the self-employed linked take-home of 2,739 (W5). */
@@ -708,13 +756,19 @@ const SELF_EMPLOYED_BUDGET_WORKINGS = {
         labelKey: "goingOut",
         label: "going out",
         sign: "-",
-        amount: 1440,
+        amount: 1290,
+      },
+      {
+        labelKey: "saved",
+        label: "saved",
+        sign: "-",
+        amount: 150,
       },
     ],
     total: 1299,
     resultLabel: "left over each month",
     notes: [
-      "Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+      "Money in is your income after tax. Going out is the bills and spending in your budget. Saved is the savings in your budget.",
     ],
   },
   shortfall: null,
@@ -748,15 +802,10 @@ const SELF_EMPLOYED_BUDGET_WORKINGS = {
         sign: "+",
         amount: 90,
       },
-      {
-        labelKey: "savings",
-        label: "planned savings",
-        sign: "+",
-        amount: 150,
-      },
     ],
-    total: 1440,
+    total: 1290,
     resultLabel: "going out each month",
+    notes: ["The savings in your budget are shown on their own, as Saved."],
   },
   outgoings: {
     kind: "sum",
@@ -779,6 +828,21 @@ const SELF_EMPLOYED_BUDGET_WORKINGS = {
     resultLabel: "spending each month",
     notes: ["Planned savings in your budget are not counted here."],
   },
+  saved: {
+    kind: "sum",
+    figureLabel: "saved each month",
+    parts: [
+      {
+        labelKey: "row-savings",
+        label: "Easy access",
+        sign: "+",
+        amount: 150,
+      },
+    ],
+    total: 150,
+    resultLabel: "saved each month",
+    notes: ["The savings in your budget. They count against what is left over."],
+  },
 };
 
 /** The linked budget workings with the Plan 1 notice (W5). */
@@ -798,13 +862,19 @@ const PLAN_1_BUDGET_WORKINGS = {
         labelKey: "goingOut",
         label: "going out",
         sign: "-",
-        amount: 1440,
+        amount: 1290,
+      },
+      {
+        labelKey: "saved",
+        label: "saved",
+        sign: "-",
+        amount: 150,
       },
     ],
     total: 893,
     resultLabel: "left over each month",
     notes: [
-      "Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+      "Money in is your income after tax. Going out is the bills and spending in your budget. Saved is the savings in your budget.",
       "The 2027/28 repayment threshold for this student loan plan is not published yet, so repayments are not included.",
     ],
   },
@@ -842,15 +912,10 @@ const PLAN_1_BUDGET_WORKINGS = {
         sign: "+",
         amount: 90,
       },
-      {
-        labelKey: "savings",
-        label: "planned savings",
-        sign: "+",
-        amount: 150,
-      },
     ],
-    total: 1440,
+    total: 1290,
     resultLabel: "going out each month",
+    notes: ["The savings in your budget are shown on their own, as Saved."],
   },
   outgoings: {
     kind: "sum",
@@ -872,6 +937,21 @@ const PLAN_1_BUDGET_WORKINGS = {
     total: 1290,
     resultLabel: "spending each month",
     notes: ["Planned savings in your budget are not counted here."],
+  },
+  saved: {
+    kind: "sum",
+    figureLabel: "saved each month",
+    parts: [
+      {
+        labelKey: "row-savings",
+        label: "Easy access",
+        sign: "+",
+        amount: 150,
+      },
+    ],
+    total: 150,
+    resultLabel: "saved each month",
+    notes: ["The savings in your budget. They count against what is left over."],
   },
 };
 
@@ -898,7 +978,7 @@ const INCOME_ONLY_BUDGET_WORKINGS = {
     total: 2085,
     resultLabel: "left over each month",
     notes: [
-      "Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+      "Money in is your income after tax. Going out is the bills and spending in your budget. Saved is the savings in your budget.",
     ],
   },
   shortfall: null,
@@ -922,6 +1002,7 @@ const INCOME_ONLY_BUDGET_WORKINGS = {
     parts: [],
     total: 0,
     resultLabel: "going out each month",
+    notes: ["The savings in your budget are shown on their own, as Saved."],
   },
   outgoings: {
     kind: "sum",
@@ -931,6 +1012,7 @@ const INCOME_ONLY_BUDGET_WORKINGS = {
     resultLabel: "spending each month",
     notes: ["Planned savings in your budget are not counted here."],
   },
+  saved: null,
 };
 
 /** The budget workings when spending is over income (W5). */
@@ -950,13 +1032,19 @@ const SHORT_BUDGET_WORKINGS = {
         labelKey: "goingOut",
         label: "going out",
         sign: "-",
-        amount: 2100,
+        amount: 1950,
+      },
+      {
+        labelKey: "saved",
+        label: "saved",
+        sign: "-",
+        amount: 150,
       },
     ],
     total: -15,
     resultLabel: "each month",
     notes: [
-      "Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+      "Money in is your income after tax. Going out is the bills and spending in your budget. Saved is the savings in your budget.",
     ],
   },
   shortfall: {
@@ -967,7 +1055,13 @@ const SHORT_BUDGET_WORKINGS = {
         labelKey: "goingOut",
         label: "going out",
         sign: "+",
-        amount: 2100,
+        amount: 1950,
+      },
+      {
+        labelKey: "saved",
+        label: "saved",
+        sign: "+",
+        amount: 150,
       },
       {
         labelKey: "moneyIn",
@@ -979,7 +1073,7 @@ const SHORT_BUDGET_WORKINGS = {
     total: 15,
     resultLabel: "short each month",
     notes: [
-      "Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+      "Money in is your income after tax. Going out is the bills and spending in your budget. Saved is the savings in your budget.",
     ],
   },
   income: {
@@ -1006,15 +1100,10 @@ const SHORT_BUDGET_WORKINGS = {
         sign: "+",
         amount: 1950,
       },
-      {
-        labelKey: "savings",
-        label: "planned savings",
-        sign: "+",
-        amount: 150,
-      },
     ],
-    total: 2100,
+    total: 1950,
     resultLabel: "going out each month",
+    notes: ["The savings in your budget are shown on their own, as Saved."],
   },
   outgoings: {
     kind: "sum",
@@ -1030,6 +1119,21 @@ const SHORT_BUDGET_WORKINGS = {
     total: 1950,
     resultLabel: "spending each month",
     notes: ["Planned savings in your budget are not counted here."],
+  },
+  saved: {
+    kind: "sum",
+    figureLabel: "saved each month",
+    parts: [
+      {
+        labelKey: "row-savings",
+        label: "Easy access",
+        sign: "+",
+        amount: 150,
+      },
+    ],
+    total: 150,
+    resultLabel: "saved each month",
+    notes: ["The savings in your budget. They count against what is left over."],
   },
 };
 

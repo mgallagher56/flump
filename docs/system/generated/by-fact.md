@@ -2336,7 +2336,7 @@ Shown on:
 - Verdict: Broken. Findings: BU-1, BU-3, BU-6, AI-4. Links: L33, L34, L39.
 - Computed by: `selectBudgetTotals` in `packages/finance-engine/src/picture/selectors/budget-totals.ts`
 - Built from: `budget-entries`
-- Note: Income here is the budget income row, not take-home from the saved salary.
+- Note: Income here is the budget income row, not take-home from the saved salary. Going out (budgetGoingOut) is spending only, essentials and other spending, and Saved is the savings rows on their own, each with its own working; left over is money in less going out less saved, the same figure as before (owner answer 3B, 21 Dec 2026).
 
 Other code paths that compute it:
 

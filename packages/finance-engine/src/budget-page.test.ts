@@ -16,6 +16,7 @@ import {
   linkedAccountFor,
   linkedBudgetSource,
   pageBudgetRows,
+  isSavingsCategory,
   rankBudgetCategories,
   runwayIllustration,
   runwaySetup,
@@ -259,16 +260,26 @@ describe("budgetCategoryEntries", () => {
   });
 });
 
+describe("isSavingsCategory", () => {
+  it("is the savings category alone, the one selectBudgetTotals counts as saved (3B)", () => {
+    expect(isSavingsCategory("savings")).toBe(true);
+    for (const other of ["housing", "bills", "expenses", "debt", "income", "Savings", "pets"]) {
+      expect(isSavingsCategory(other)).toBe(false);
+    }
+  });
+});
+
 describe("budgetGoingOutTotal", () => {
-  it("adds every spending row at its monthly figure, leaving income out", () => {
-    // 600 + 52 x 30 / 12 (= 130) + 270 = 1,000; the 2,000 income is not going out.
+  it("adds every spending row at its monthly figure, leaving income and savings out (3B)", () => {
+    // 600 + 52 x 30 / 12 (= 130) = 730; the 2,000 income and the 270 ISA are not going out.
     const result = page([
       { id: "home", category: "housing", name: "Rent", amount: 600, isEssential: true },
       { id: "phone", category: "bills", name: "Phone", amount: 30, frequency: "weekly" },
       { id: "isa", category: "savings", name: "ISA", amount: 270 },
       { id: "pay", category: "income", name: "Pay", amount: 2000, isIncome: true },
     ]);
-    expect(budgetGoingOutTotal(result.budget)).toBe(1000);
+    expect(budgetGoingOutTotal(result.budget)).toBe(730);
+    expect(result.overview.saved).toBe(270);
   });
 
   it("is unknown with no rows or while a linked line is not set, and 0 with no spending", () => {
@@ -280,7 +291,7 @@ describe("budgetGoingOutTotal", () => {
 });
 
 describe("the shares and the Going out card read one total", () => {
-  it("divides by the figure the card shows, for bills, spending, savings and debt payments", () => {
+  it("divides by the figure the card shows, for bills, spending and debt payments (3B)", () => {
     const result = page([
       SALARY,
       { id: "energy", category: "bills", name: "Energy", amount: 850.5, isEssential: true },
@@ -290,12 +301,14 @@ describe("the shares and the Going out card read one total", () => {
       { id: "loan", category: "debt", name: "Loan", amount: 150, isEssential: true },
     ]);
     // Essentials: energy 850.50 + loan 150 = 1,000.50. Other spending: food 120 x 52 / 12 = 520,
-    // less the 20 refund = 500. Savings 300. Going out: 1,000.50 + 500 + 300 = 1,800.50.
-    expect(result.overview.goingOut).toBe(1800.5);
-    expect(budgetGoingOutTotal(result.budget)).toBe(1800.5);
-    // The ISA's share: 300 / 1,800.50 = 16.66%, so 17%. The loan's: 150 / 1,800.50 = 8.33%, so 8%.
-    expect(goingOutShare(300, budgetGoingOutTotal(result.budget))?.label).toBe("17%");
-    expect(goingOutShare(150, budgetGoingOutTotal(result.budget))?.label).toBe("8%");
+    // less the 20 refund = 500. Going out: 1,000.50 + 500 = 1,500.50. Savings 300 are Saved.
+    expect(result.overview.goingOut).toBe(1500.5);
+    expect(result.overview.saved).toBe(300);
+    expect(budgetGoingOutTotal(result.budget)).toBe(1500.5);
+    // Energy's share: 850.50 / 1,500.50 = 56.68%, so 57%. The loan's: 150 / 1,500.50 = 9.997%, so
+    // 10%. Shares are of spending only: the energy and loan were 47% and 8% of 1,800.50 before.
+    expect(goingOutShare(850.5, budgetGoingOutTotal(result.budget))?.label).toBe("57%");
+    expect(goingOutShare(150, budgetGoingOutTotal(result.budget))?.label).toBe("10%");
   });
 });
 
@@ -482,7 +495,7 @@ describe("linkedAccountFor and linkedBudgetSource", () => {
 });
 
 describe("the overview from the rows", () => {
-  it("left over: 3,000 - 1,000 - 500 - 200 = 1,300; going out 1,700; safe to spend 1,800", () => {
+  it("left over: 3,000 - 1,000 - 500 - 200 = 1,300; going out 1,000 + 500 = 1,500; saved 200; safe to spend 1,800", () => {
     // Safe to spend: 3,000 - (essentials 1,000 + savings 200) - debt 0 = 1,800 a month.
     expect(page([SALARY, RENT, DINING, ISA]).overview).toEqual({
       hasIncome: true,
@@ -490,7 +503,8 @@ describe("the overview from the rows", () => {
       surplus: 1300,
       heroFigure: 1300,
       isShort: false,
-      goingOut: 1700,
+      goingOut: 1500,
+      saved: 200,
       safeToSpendMonthly: 1800,
       salaryMissing: false,
       leavesOut: null,
@@ -548,6 +562,7 @@ describe("the overview from the rows", () => {
     const o = page([]).overview;
     expect(o).toMatchObject({
       goingOut: null,
+      saved: null,
       prompt: null,
       supportingUnknown: true,
       showsEquation: false,

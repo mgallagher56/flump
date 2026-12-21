@@ -360,13 +360,15 @@ describe("Home's strip in each household (S5b)", () => {
     // 90 + 25 + 80 = 195; savings 150. Left over 2,085 - 1,615 - 195 - 150 = 125. Owed: the
     // credit card's 1,800; the student loan is not consumer debt, and with debt no pension card.
     const strip = await stripFor("renter");
-    // The left over working: 2,085 money in - (1,615 + 195 + 150 =) 1,960 going out = 125.
+    // The left over working: 2,085 money in - (1,615 + 195 =) 1,810 going out (spending only,
+    // owner answer 3B) - 150 saved = 125.
     const first = strip.first.kind === "leftOver" ? strip.first.working : null;
     expect(
       first?.kind === "sum" ? first.parts.map((p) => [p.labelKey, p.sign, p.amount]) : null,
     ).toEqual([
       ["moneyIn", "+", 2085],
-      ["goingOut", "-", 1960],
+      ["goingOut", "-", 1810],
+      ["saved", "-", 150],
     ]);
     // The owed working: the credit card's 1,800 alone.
     const second = strip.second.kind === "owed" ? strip.second.working : null;

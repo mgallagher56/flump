@@ -1,4 +1,4 @@
-import { rankBudgetCategories } from "@flump/finance-engine";
+import { isSavingsCategory, rankBudgetCategories } from "@flump/finance-engine";
 import type { BudgetCategoryRank } from "@flump/finance-engine";
 import { ChartPie, Pencil, Plus } from "@flump/icons/web";
 import { Button, Card, Icon, IconTile, Money, PageSection, VisuallyHidden } from "@repo/ui";
@@ -73,9 +73,18 @@ export interface BudgetCategoryListProps {
   pageActions?: ReadonlyArray<PageAction>;
 }
 
+/** The heading of the savings line under the spending, as the "Saved" card beside going out. */
+const SAVINGS_GROUP_LABEL = "Saved";
+
 export interface CategoryRow extends BudgetCategoryRank {
   label: string;
 }
+
+/**
+ * A savings row with something in it. An empty savings category stays with the other empty ones
+ * at the foot, so no "Saved" line shows with nothing in it.
+ */
+const isSavedRow = (row: CategoryRow): boolean => isSavingsCategory(row.category) && row.count > 0;
 
 export { INCOME_CATEGORY } from "@flump/finance-engine";
 
@@ -114,6 +123,97 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
 }) => {
   const slots = categoryList();
   const rows = useMemo(() => rankCategories(categories, entries), [categories, entries]);
+  // Savings are money put by, not spent: their own line after the spending, with no share of
+  // going out, which is spending only (owner answer 3B, 21 Dec 2026).
+  const spendingRows = rows.filter((row) => !isSavedRow(row));
+  const savingsRows = rows.filter(isSavedRow);
+
+  const renderRow = (row: CategoryRow): ReactNode => {
+    const open = openCategory === row.category;
+    const slug = categorySlug(row.category);
+    const panelId = `budget-category-${slug}-entries`;
+    const meta = metaFor?.(row.category);
+    const link = hrefFor?.(row.category);
+    const notice = noticeFor?.(row.category) ?? null;
+    const identity = (end: ReactNode, spoken?: string) => (
+      <span className={slots.identity}>
+        <span className={slots.text}>
+          <span className={slots.icon}>
+            <IconTile domain="budget" icon={categoryIcon(row.category)} size={32} />
+          </span>
+          <span className={slots.name}>
+            <span>{row.label}</span>
+            {meta ? <span className={slots.meta}>{meta}</span> : null}
+          </span>
+        </span>
+        <span className={rowEnd()}>
+          {row.count > 0 && !row.notSet && !isSavingsCategory(row.category) ? (
+            <GoingOutShareLabel
+              goingOut={goingOut}
+              id={`budget-share-${slug}`}
+              monthly={row.total}
+            />
+          ) : null}
+          {row.count > 0 ? (
+            <Money
+              className={rowAmount({ unset: row.notSet })}
+              data-testid={`budget-amount-${row.category}`}
+              id={`budget-amount-${slug}`}
+              size="md"
+              value={row.notSet ? null : row.total}
+            />
+          ) : null}
+          {spoken ? <VisuallyHidden>{spoken}</VisuallyHidden> : null}
+          {end}
+        </span>
+      </span>
+    );
+    if (link) {
+      // The visible name, tenure and amount, then what the link does, read as one name.
+      const spoken = `${row.count > 0 ? " a month" : ""}, open the ${link.page}`;
+      return (
+        <li className={slots.item} data-list-row="" key={row.category}>
+          <Link
+            className={slots.row}
+            data-testid={`budget-category-${row.category}`}
+            id={`budget-category-${slug}`}
+            to={link.to}
+          >
+            {identity(
+              <span className={chevron({ open: false })}>
+                <Icon icon={ArrowRight} size="sm" />
+              </span>,
+              spoken,
+            )}
+          </Link>
+          {notice}
+        </li>
+      );
+    }
+    return (
+      <li className={slots.item} data-list-row="" key={row.category}>
+        <button
+          aria-controls={panelId}
+          aria-expanded={open}
+          className={cx(slots.row, open ? openRow() : undefined)}
+          data-testid={`budget-category-${row.category}`}
+          id={`budget-category-${slug}`}
+          type="button"
+          onClick={() => onToggleCategory(row.category)}
+        >
+          {identity(
+            <span className={chevron({ open })}>
+              <Icon icon={ChevronDown} size="sm" />
+            </span>,
+          )}
+        </button>
+        {notice}
+        <div className={entriesPanel()} hidden={!open} id={panelId}>
+          {open ? renderEntries(row.category) : null}
+        </div>
+      </li>
+    );
+  };
 
   return (
     <PageSection
@@ -139,94 +239,21 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
       title="Where your money goes"
     >
       <Card grain="standard" padding="lg">
-        <ul className={slots.list}>
-          {rows.map((row) => {
-            const open = openCategory === row.category;
-            const slug = categorySlug(row.category);
-            const panelId = `budget-category-${slug}-entries`;
-            const meta = metaFor?.(row.category);
-            const link = hrefFor?.(row.category);
-            const notice = noticeFor?.(row.category) ?? null;
-            const identity = (end: ReactNode, spoken?: string) => (
-              <span className={slots.identity}>
-                <span className={slots.text}>
-                  <span className={slots.icon}>
-                    <IconTile domain="budget" icon={categoryIcon(row.category)} size={32} />
-                  </span>
-                  <span className={slots.name}>
-                    <span>{row.label}</span>
-                    {meta ? <span className={slots.meta}>{meta}</span> : null}
-                  </span>
-                </span>
-                <span className={rowEnd()}>
-                  {row.count > 0 && !row.notSet ? (
-                    <GoingOutShareLabel
-                      goingOut={goingOut}
-                      id={`budget-share-${slug}`}
-                      monthly={row.total}
-                    />
-                  ) : null}
-                  {row.count > 0 ? (
-                    <Money
-                      className={rowAmount({ unset: row.notSet })}
-                      data-testid={`budget-amount-${row.category}`}
-                      id={`budget-amount-${slug}`}
-                      size="md"
-                      value={row.notSet ? null : row.total}
-                    />
-                  ) : null}
-                  {spoken ? <VisuallyHidden>{spoken}</VisuallyHidden> : null}
-                  {end}
-                </span>
-              </span>
-            );
-            if (link) {
-              // The visible name, tenure and amount, then what the link does, read as one name.
-              const spoken = `${row.count > 0 ? " a month" : ""}, open the ${link.page}`;
-              return (
-                <li className={slots.item} data-list-row="" key={row.category}>
-                  <Link
-                    className={slots.row}
-                    data-testid={`budget-category-${row.category}`}
-                    id={`budget-category-${slug}`}
-                    to={link.to}
-                  >
-                    {identity(
-                      <span className={chevron({ open: false })}>
-                        <Icon icon={ArrowRight} size="sm" />
-                      </span>,
-                      spoken,
-                    )}
-                  </Link>
-                  {notice}
-                </li>
-              );
-            }
-            return (
-              <li className={slots.item} data-list-row="" key={row.category}>
-                <button
-                  aria-controls={panelId}
-                  aria-expanded={open}
-                  className={cx(slots.row, open ? openRow() : undefined)}
-                  data-testid={`budget-category-${row.category}`}
-                  id={`budget-category-${slug}`}
-                  type="button"
-                  onClick={() => onToggleCategory(row.category)}
-                >
-                  {identity(
-                    <span className={chevron({ open })}>
-                      <Icon icon={ChevronDown} size="sm" />
-                    </span>,
-                  )}
-                </button>
-                {notice}
-                <div className={entriesPanel()} hidden={!open} id={panelId}>
-                  {open ? renderEntries(row.category) : null}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <ul className={slots.list}>{spendingRows.map(renderRow)}</ul>
+        {savingsRows.length > 0 ? (
+          <div
+            className={slots.savings}
+            data-testid="budget-savings-group"
+            id="budget-savings-group"
+          >
+            <p className={slots.groupLabel} id="budget-savings-group-label">
+              {SAVINGS_GROUP_LABEL}
+            </p>
+            <ul aria-labelledby="budget-savings-group-label" className={slots.list}>
+              {savingsRows.map(renderRow)}
+            </ul>
+          </div>
+        ) : null}
         {onAddCategory ? (
           <div className={listFoot()}>
             <Button

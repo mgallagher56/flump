@@ -1,6 +1,7 @@
 import { isFigureKnown, selectBudgetOverview } from "@flump/finance-engine";
 import type { FinancialPicture } from "@flump/finance-engine";
 import { HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
+import type { KpiStripItems } from "@repo/ui";
 import { useMemo } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
@@ -23,7 +24,9 @@ export interface BudgetOverviewProps {
 /**
  * The budget page's first view (E16 R2-6): one headline, "Left over", then 2 supporting figures
  * that explain it: money in (income is not a spending category, so it shows here and nowhere else)
- * and going out. 3 figures in all (N1 4). Safe to spend is not shown here: one card held two
+ * and going out (spending only), plus "Saved" when the budget has savings rows (owner, 21 Dec 2026:
+ * savings are not spending, so they show as their own figure). At most 4 figures (N1 4). A budget
+ * with no savings shows no £0 "Saved" card. Safe to spend is not shown here: one card held two
  * monthly figures with two info buttons, which read as the same thing twice (owner, 20 Dec 2026).
  * Facts only, in the usual colours: a budget that is short each month says so plainly, with no
  * alarm styling and no list of services.
@@ -38,7 +41,7 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
   // The engine's facts: the figures, which prompt applies and what the left over leaves out.
   const facts = selectBudgetOverview(picture);
   const budgetWorkings = isFigureKnown(picture.budget) ? picture.budget.value.workings : undefined;
-  const { hasIncome, isShort, goingOut, leavesOut } = facts;
+  const { hasIncome, isShort, goingOut, leavesOut, saved } = facts;
   const notSetPrompt =
     facts.prompt?.kind === "refused" ? (
       facts.prompt.notice
@@ -56,6 +59,43 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
   const heroWorking = hasIncome
     ? ((isShort ? budgetWorkings?.shortfall : budgetWorkings?.surplus) ?? undefined)
     : undefined;
+
+  const moneyInCard = (
+    <KpiCard
+      id="budget-money-in"
+      key="income"
+      label="Money in"
+      value={facts.income}
+      valueFormat={{ fractionDigits: 0 }}
+      working={budgetWorkings?.income ?? undefined}
+    />
+  );
+  const goingOutCard = (
+    <KpiCard
+      id="budget-going-out"
+      key="out"
+      label="Going out"
+      value={goingOut}
+      valueFormat={{ fractionDigits: 0 }}
+      working={goingOut !== null ? budgetWorkings?.goingOut : undefined}
+    />
+  );
+  // Saved only when the budget has savings rows: no £0 card (owner answer 3B, 21 Dec 2026).
+  const supportingItems: KpiStripItems =
+    saved !== null && saved > 0
+      ? [
+          moneyInCard,
+          goingOutCard,
+          <KpiCard
+            id="budget-saved"
+            key="saved"
+            label="Saved"
+            value={saved}
+            valueFormat={{ fractionDigits: 0 }}
+            working={budgetWorkings?.saved ?? undefined}
+          />,
+        ]
+      : [moneyInCard, goingOutCard];
 
   return (
     <div className={overviewRoot()}>
@@ -86,24 +126,7 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
             ? { title: "Add your income and spending to see money in and going out" }
             : undefined
         }
-        items={[
-          <KpiCard
-            id="budget-money-in"
-            key="income"
-            label="Money in"
-            value={facts.income}
-            valueFormat={{ fractionDigits: 0 }}
-            working={budgetWorkings?.income ?? undefined}
-          />,
-          <KpiCard
-            id="budget-going-out"
-            key="out"
-            label="Going out"
-            value={goingOut}
-            valueFormat={{ fractionDigits: 0 }}
-            working={goingOut !== null ? budgetWorkings?.goingOut : undefined}
-          />,
-        ]}
+        items={supportingItems}
       />
     </div>
   );

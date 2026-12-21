@@ -1192,9 +1192,10 @@ describe("Home's two-figure strip (S5b)", () => {
     });
     expect(screen.queryByRole("button", { name: "About Left over each month" })).toBeNull();
     await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(trigger);
-    // By hand, as Budget's: 2,085 money in - 1,960 going out = 125 left over each month.
+    // By hand, as Budget's: 2,085 money in - 1,810 going out (spending only) - 150 saved = 125
+    // left over each month (owner answer 3B, 21 Dec 2026).
     expect(screen.getByTestId("kpi-strip-first-working-body")).toHaveTextContent(
-      /^How this is worked outMoney in£2,085−Going out£1,960=Left over each month£125(?![\d.,])/,
+      /^How this is worked outMoney in£2,085−Going out£1,810−Saved£150=Left over each month£125(?![\d.,])/,
     );
     expect(announce).toHaveBeenCalledWith(
       expect.stringMatching(/^How this is worked out\. Money in £2,085/),

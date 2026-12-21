@@ -62,7 +62,10 @@ export const OVERVIEW = {
   moneyIn: "Money in each month",
   moneyInCaption: "After tax",
   goingOut: "Going out each month",
-  goingOutCaption: "Bills, spending and savings",
+  /** Spending only: savings are their own figure, Saved (owner answer 3B, 21 Dec 2026). */
+  goingOutCaption: "Bills and spending",
+  saved: "Saved each month",
+  savedCaption: "Savings in your budget",
   /** Web's `KpiStrip` prompt when both figures are unknown. */
   supportingPrompt: "Add your income and spending to see money in and going out",
 } as const;

@@ -83,14 +83,17 @@ function overview(entries: Array<BudgetEntry>, userProfile?: unknown) {
 
 describe("the budget overview (characterisation)", () => {
   it("left over: money in less bills, spending and savings", () => {
-    // 3,000 - 1,000 - 500 - 200 = 1,300 left over. Going out 1,000 + 500 + 200 = 1,700.
+    // 3,000 - 1,000 - 500 - 200 = 1,300 left over. Going out is spending only (owner, 21 Dec
+    // 2026): 1,000 + 500 = 1,500. Saved 200 is its own figure.
     // Safe to spend is not shown on the page (owner, 20 Dec 2026).
     const o = overview([SALARY, RENT, DINING, ISA]);
     expect(o.text).toContain("Left over");
     expect(o.hero).toBe("£1,300");
     expect(o.sign).toBe("1");
     expect(o.text).toContain("£3,000");
-    expect(o.text).toContain("£1,700");
+    expect(o.text).toContain("Going out£1,500");
+    expect(o.text).toContain("Saved£200");
+    expect(o.text).not.toContain("£1,700");
     expect(o.safe).toBeNull();
     expect(o.working).toBe(true);
   });
