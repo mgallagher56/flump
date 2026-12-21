@@ -1,6 +1,6 @@
 # Runbook: move Flump to Railway EU West
 
-Owner-executed checklist (DECISIONS round 4: OD-3 A, item 8). Path A: build a **new** EU West Postgres, restore the final dump into it, repoint `DATABASE_URL`. The old Postgres is the rollback. Done: checked in Railway on 21 December 2026, the web, backend and Postgres services and the Postgres volume all run in `europe-west4-drams3a` (EU West, Amsterdam), in one environment. Before the move everything was in `us-west2`.
+Owner-executed checklist (DECISIONS round 4: OD-3 A, item 8). Path A: build a **new** EU West Postgres, restore the final dump into it, repoint `DATABASE_URL`. The old Postgres is the rollback. The move is done, but steps 11 and 12 are not evidenced (old us-west2 Postgres deleted, final dump deleted, backups re-enabled). Checked in Railway on 21 December 2026, the web, backend and Postgres services and the Postgres volume all run in `europe-west4-drams3a` (EU West, Amsterdam), in one environment. Before the move everything was in `us-west2`.
 
 > **Config-freeze warning** (see `first-deploy-pr368.md`): any Railway variable or setting change can deploy unreleased `main`. Change variables with `--skip-deploys` or hold **Alt** when committing staged changes. Never paste connection strings or dumps into chat.
 
