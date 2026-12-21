@@ -1,5 +1,5 @@
 import type { EntityManager } from "typeorm";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { newChangeScope } from "../../changes/change-handler";
 import type { StagedChange } from "../../entities/import-batch.entity";
 import { payHoursEntryHandler } from "./pay-hours-entry-change.handler";
@@ -36,6 +36,45 @@ describe("payHoursEntryHandler", () => {
     // Without b, c sits next to a and is accepted.
     const apart = newChangeScope([a, c]);
     expect(await payHoursEntryHandler.checkSet?.(em, "u", c, apart)).toBeNull();
+  });
+
+  it("reads the profile and the saved stretches once a call, however many stretches it checks", async () => {
+    const exists = vi.fn(async () => true);
+    const find = vi.fn(async () => [
+      { id: "s", periodStart: "2026-10-05", periodEnd: "2026-10-11" },
+    ]);
+    const counted: EntityManager = Object.create({ getRepository: () => ({ exists, find }) });
+    const adds = [0, 1, 2, 3, 4].map((week) =>
+      add(
+        `a${week}`,
+        `2026-11-${String(2 + week * 7).padStart(2, "0")}`,
+        `2026-11-${String(8 + week * 7).padStart(2, "0")}`,
+      ),
+    );
+    const scope = newChangeScope(adds);
+    for (const change of adds) {
+      if (change.action !== "add" || !change.fields) {
+        continue;
+      }
+      const { periodStart, periodEnd, hours } = change.fields;
+      const fields = {
+        periodStart: String(periodStart),
+        periodEnd: String(periodEnd),
+        hours: Number(hours),
+      };
+      expect(
+        await payHoursEntryHandler.checkFields?.(counted, "u", { action: "add", fields }, scope),
+      ).toBeNull();
+      expect(await payHoursEntryHandler.recheck?.(counted, "u", change, scope)).toBeNull();
+    }
+    expect(exists).toHaveBeenCalledTimes(1);
+    expect(find).toHaveBeenCalledTimes(1);
+    // A saved stretch sharing a day is still found, from memory.
+    const clash = add("c", "2026-10-11", "2026-10-12");
+    expect(await payHoursEntryHandler.recheck?.(counted, "u", clash, scope)).toEqual({
+      code: "locked",
+    });
+    expect(find).toHaveBeenCalledTimes(1);
   });
 
   it("checks an edit's stretch as it would be saved: its fields over the staged prior", async () => {
