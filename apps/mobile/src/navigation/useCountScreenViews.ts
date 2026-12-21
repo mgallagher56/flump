@@ -1,5 +1,5 @@
 import { useSegments } from "expo-router";
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { sessionHoldsData } from "../auth/sessionMachine";
 import { useSession } from "../auth/SessionProvider";
 import { countScreenView, screenUrl } from "../data/visitCounting";
@@ -21,7 +21,9 @@ export function useCountScreenViews(count: (url: string | null) => void = countS
   const signedIn = status !== undefined && sessionHoldsData(status);
   const url = signedIn ? screenUrl(segments) : null;
   const lastSent = useRef<string | null | undefined>(undefined);
-  useEffect(() => {
+  // A layout effect: it runs before any passive effect, so a newly shown screen that sends an event
+  // on mount files it under its own address, not the previous screen's.
+  useLayoutEffect(() => {
     if (lastSent.current === url) {
       return;
     }
