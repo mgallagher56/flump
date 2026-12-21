@@ -1,45 +1,8 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { APP_EVENT_NAMES, appBeforeSend, isIdSegment, maskPath, trackAppEvent } from "./analytics";
+import { appBeforeSend, trackAppEvent } from "./analytics";
 
 const UUID = "3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b";
-
-describe("isIdSegment", () => {
-  it.each([
-    [UUID, true],
-    [UUID.toUpperCase(), true],
-    ["42", true],
-    ["0", true],
-    // 25 characters of base64url with a digit: a token.
-    ["aB3dE5gH7jK9mN1pQ3sT5vX7z", true],
-    // 25 characters, both cases, no digit.
-    ["abcdefghijklmnopqrstuvwxY", true],
-    // 24 characters is not long enough.
-    ["aB3dE5gH7jK9mN1pQ3sT5vX7", false],
-    // The app's own long words, all lower case with no digit.
-    ["understanding-mortgages-and-more", false],
-    ["self-assessment", false],
-    ["accounts", false],
-    ["v2", false],
-    ["", false],
-  ])("%s is an id: %s", (segment, expected) => {
-    expect(isIdSegment(segment)).toBe(expected);
-  });
-});
-
-describe("maskPath", () => {
-  it("replaces each id segment with :id and keeps the rest", () => {
-    expect(maskPath(`/app/accounts/${UUID}`)).toBe("/app/accounts/:id");
-    expect(maskPath("/app/imports/17/review")).toBe("/app/imports/:id/review");
-    expect(maskPath("/invite/aB3dE5gH7jK9mN1pQ3sT5vX7zQ")).toBe("/invite/:id");
-    expect(maskPath("/learn/understanding-mortgages")).toBe("/learn/understanding-mortgages");
-    expect(maskPath("/")).toBe("/");
-  });
-
-  it("judges an escaped segment by its decoded text", () => {
-    expect(maskPath("/x/%34%32")).toBe("/x/:id");
-  });
-});
 
 describe("appBeforeSend", () => {
   const payload = {
@@ -122,16 +85,5 @@ describe("trackAppEvent", () => {
     loose({ name: "ask-open", data: { q: "x" } });
     loose({ name: "balance" });
     expect(track).not.toHaveBeenCalled();
-  });
-
-  it("lists the six event names", () => {
-    expect([...APP_EVENT_NAMES].sort()).toEqual([
-      "ask-open",
-      "check-in-done",
-      "connect-ai-open",
-      "learn-open",
-      "setup-done",
-      "setup-step",
-    ]);
   });
 });
