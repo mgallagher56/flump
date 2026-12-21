@@ -769,10 +769,16 @@ interface StoredAnswer {
  * stored answer. The viewer is slot 1 and the other member slot 2. The stored-answer read, its
  * write and the switch write change `state`; the sources query answers with both members.
  */
-const householdState = (mine: boolean | null, theirs: boolean | null, stored?: StoredAnswer) => ({
+const householdState = (
+  mine: boolean | null,
+  theirs: boolean | null,
+  stored?: StoredAnswer,
+  viewerSlot: 1 | 2 = 1,
+) => ({
   mine,
   theirs,
   stored: stored ?? { slot: null, at: null },
+  viewerSlot,
 });
 type HouseholdState = ReturnType<typeof householdState>;
 
@@ -814,7 +820,7 @@ const householdOf =
             {
               household_id: HOUSEHOLD,
               user_id: VIEWER,
-              slot: 1,
+              slot: state.viewerSlot,
               shares_income_comparison: state.mine,
             },
           ]),
@@ -824,7 +830,7 @@ const householdOf =
             {
               household_id: HOUSEHOLD,
               user_id: OTHER,
-              slot: 2,
+              slot: 3 - state.viewerSlot,
               shares_income_comparison: state.theirs,
             },
           ]),
@@ -1061,6 +1067,21 @@ describe("HouseholdService the Child Benefit charge for two (E34 C6)", () => {
       state.stored = { slot: null, at: later(-1) };
       expect((await service.childBenefitCharge(VIEWER, CB_NOW)).higherIncome).toBe("equal");
       expect(loadIncomeComparisonFacts).not.toHaveBeenCalled();
+    });
+
+    it("a viewer in slot 2 reads the stored answer from their own side, and stores their slot", async () => {
+      salaries(80_000, 70_000);
+      // The viewer holds slot 2: a stored slot 2 is theirs, slot 1 the other member's.
+      const state = householdState(true, true, { slot: 2, at: later(-1) }, 2);
+      const { service } = serviceWith(householdOf(state));
+      expect((await service.childBenefitCharge(VIEWER, CB_NOW)).higherIncome).toBe("you");
+      state.stored = { slot: 1, at: later(-1) };
+      expect((await service.childBenefitCharge(VIEWER, CB_NOW)).higherIncome).toBe("other");
+      expect(loadIncomeComparisonFacts).not.toHaveBeenCalled();
+      // Nothing fresh stored: worked out now, the viewer's 80,000 beats 70,000, so slot 2 is stored.
+      state.stored = { slot: null, at: null };
+      expect((await service.childBenefitCharge(VIEWER, CB_NOW)).higherIncome).toBe("you");
+      expect(state.stored).toEqual({ slot: 2, at: CB_NOW });
     });
 
     it("a stored answer keeps the tax year it was worked out in", async () => {
