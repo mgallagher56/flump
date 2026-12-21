@@ -98,9 +98,44 @@ export interface CalculatedInterestOffer {
   ratePeriods: ReadonlyArray<MortgageRatePeriod>;
   /** Mortgage only: true when a saved rate period covers a counted day of this tax year. */
   usesRatePeriods: boolean;
+  /** True when a counted day took the account's own rate (no period covered it). */
+  usesAccountRate: boolean;
+  /** The account's own rate, or null when it has none (a mortgage covered by its periods). */
+  accountRatePct: number | null;
   /** The account's saved version, for a change to its rate periods. */
   accountVersion: string | null;
 }
+
+/** A buy-to-let mortgage whose rate dates can be set: what the rate dates dialog needs. */
+export interface RateDatesTarget {
+  accountId: string;
+  accountName: string;
+  /** The mortgage's own rate, used on days no period covers; null when it has none. */
+  accountRatePct: number | null;
+  ratePeriods: ReadonlyArray<MortgageRatePeriod>;
+  accountVersion: string | null;
+}
+
+/**
+ * A buy-to-let mortgage with no estimate card this year, so its rate dates stay reachable:
+ * `recorded` when an interest record is already linked to it in the year, `noEstimate` when its
+ * interest cannot be worked out (no balance, or a day with no rate at all).
+ */
+export interface RateDatesOnly extends RateDatesTarget {
+  reason: "recorded" | "noEstimate";
+}
+
+/** The account's own rate as a number, or null when none is saved. */
+const ownRate = (account: TaxAccount): number | null => {
+  const raw = account.interestRate;
+  if (raw === null || raw === undefined || raw === "") {
+    return null;
+  }
+  const rate = Number(raw);
+  return Number.isFinite(rate) ? rate : null;
+};
+
+const mortgageName = (account: TaxAccount) => account.name?.trim() || "Buy-to-let mortgage";
 
 const hasLinkedRecord = (
   records: ReadonlyArray<TaxRecord>,
@@ -150,12 +185,14 @@ export function calculatedInterestOffers({
         offers.push({
           kind: "mortgage_interest",
           accountId: account.id,
-          accountName: account.name?.trim() || "Buy-to-let mortgage",
+          accountName: mortgageName(account),
           ratePct,
           amount: figure.amount,
           sharePercent: 100,
           ratePeriods,
           usesRatePeriods: figure.usesRatePeriods,
+          usesAccountRate: figure.usesAccountRate,
+          accountRatePct: ownRate(account),
           accountVersion: account.updatedAt ?? null,
         });
       }
@@ -180,10 +217,46 @@ export function calculatedInterestOffers({
           sharePercent,
           ratePeriods: [],
           usesRatePeriods: false,
+          usesAccountRate: true,
+          accountRatePct: ownRate(account),
           accountVersion: account.updatedAt ?? null,
         });
       }
     }
   }
   return offers;
+}
+
+/**
+ * The buy-to-let mortgages with no estimate card this year (owner, 20 Dec 2026: rate start and
+ * end dates), so their rate dates can still be set or changed: one with an interest record
+ * already linked in the year, and one whose interest cannot be worked out yet. A mortgage with an
+ * estimate card is left out, as its card has the button.
+ */
+export function rateDatesOnlyMortgages({
+  accounts,
+  records,
+  taxYear,
+}: {
+  accounts: ReadonlyArray<TaxAccount>;
+  records: ReadonlyArray<TaxRecord>;
+  taxYear: string;
+}): Array<RateDatesOnly> {
+  const withIds = accounts.filter(hasId);
+  const rentalIds = new Set(withIds.filter(isRentalProperty).map((a) => a.id));
+  const offered = new Set(
+    calculatedInterestOffers({ accounts, records, taxYear }).map((o) => o.accountId),
+  );
+  return withIds
+    .filter((a) => isBtlMortgage(a, rentalIds) && !offered.has(a.id))
+    .map((account) => ({
+      accountId: account.id,
+      accountName: mortgageName(account),
+      accountRatePct: ownRate(account),
+      ratePeriods: account.ratePeriods ?? [],
+      accountVersion: account.updatedAt ?? null,
+      reason: hasLinkedRecord(records, account.id, "mortgage_interest", taxYear)
+        ? ("recorded" as const)
+        : ("noEstimate" as const),
+    }));
 }

@@ -47,7 +47,7 @@ import { TaxYearBar } from "~/features/tax/components/TaxYearBar/TaxYearBar";
 import { TaxYearComparison } from "~/features/tax/components/TaxYearComparison/TaxYearComparison";
 import { useRatePeriodsEditor } from "~/features/tax/hooks/useRatePeriodsEditor";
 import { useTaxRecordEditor } from "~/features/tax/hooks/useTaxRecordEditor";
-import { calculatedInterestOffers } from "~/features/tax/linkedAccounts";
+import { calculatedInterestOffers, rateDatesOnlyMortgages } from "~/features/tax/linkedAccounts";
 import type { TaxAccount } from "~/features/tax/linkedAccounts";
 import { mtdNoticeCopy } from "~/features/tax/mtdNotice";
 import {
@@ -255,7 +255,7 @@ const SelfAssessmentPage: FC<{
 
   const [isCopyModalOpen, setIsCopyModalOpen] = useState<boolean>(false);
 
-  const rateDates = useRatePeriodsEditor();
+  const rateDates = useRatePeriodsEditor({ taxYear: selectedTaxYear });
   const editor = useTaxRecordEditor({
     records: initialRecords,
     taxYear: selectedTaxYear,
@@ -534,6 +534,11 @@ const SelfAssessmentPage: FC<{
         taxYear={selectedTaxYear}
         onAdd={editor.addCalculated}
         onEditRateDates={rateDates.open}
+        rateDatesOnly={rateDatesOnlyMortgages({
+          accounts: taxAccounts,
+          records: initialRecords,
+          taxYear: selectedTaxYear,
+        })}
       />
 
       <div className={drawers()}>

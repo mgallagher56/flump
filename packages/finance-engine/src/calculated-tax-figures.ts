@@ -70,6 +70,8 @@ function sumInterest(
 export interface CalculatedMortgageInterest extends CalculatedTaxFigure {
   /** True when a rate period covers at least one counted day, so the dated rates were used. */
   usesRatePeriods: boolean;
+  /** True when at least one counted day no period covers took the account's own rate. */
+  usesAccountRate: boolean;
 }
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -112,6 +114,7 @@ export function calculatedMortgageInterest(input: {
   let amount = 0;
   let monthsCounted = 0;
   let usesRatePeriods = false;
+  let usesAccountRate = false;
   for (const [i, yyyymm] of months.entries()) {
     const balance = monthly[i];
     if (balance === null || balance === undefined) {
@@ -130,6 +133,7 @@ export function calculatedMortgageInterest(input: {
       } else if (accountRate === null) {
         return null;
       } else {
+        usesAccountRate = true;
         rateDays += accountRate;
       }
     }
@@ -140,7 +144,7 @@ export function calculatedMortgageInterest(input: {
   if (monthsCounted === 0) {
     return null;
   }
-  return { amount: roundPence(amount), monthsCounted, usesRatePeriods };
+  return { amount: roundPence(amount), monthsCounted, usesRatePeriods, usesAccountRate };
 }
 
 /**

@@ -30,7 +30,7 @@ import { TaxRecordsTable } from "~/features/tax/components/TaxRecordsTable/TaxRe
 import { TaxYearBar } from "~/features/tax/components/TaxYearBar/TaxYearBar";
 import { useRatePeriodsEditor } from "~/features/tax/hooks/useRatePeriodsEditor";
 import { useTaxRecordEditor } from "~/features/tax/hooks/useTaxRecordEditor";
-import { calculatedInterestOffers } from "~/features/tax/linkedAccounts";
+import { calculatedInterestOffers, rateDatesOnlyMortgages } from "~/features/tax/linkedAccounts";
 import type { TaxAccount } from "~/features/tax/linkedAccounts";
 import { selfAssessmentPath, sourcePagePath } from "~/features/tax/source-pages";
 import {
@@ -99,7 +99,7 @@ const TaxSourceContainer: FC = () => {
   const selectYear = (year: string) =>
     setSearchParams({ year: taxYearToParam(year) }, { replace: true, preventScrollReset: true });
 
-  const rateDates = useRatePeriodsEditor();
+  const rateDates = useRatePeriodsEditor({ taxYear });
   const editor = useTaxRecordEditor({ records, taxYear, accounts: taxAccounts });
 
   // One share for every rental record in the year, when they share one, for the comparison's note.
@@ -242,6 +242,11 @@ const TaxSourceContainer: FC = () => {
         taxYear={taxYear}
         onAdd={editor.addCalculated}
         onEditRateDates={rateDates.open}
+        rateDatesOnly={
+          source === "rental"
+            ? rateDatesOnlyMortgages({ accounts: taxAccounts, records, taxYear })
+            : []
+        }
       />
 
       <PageSection

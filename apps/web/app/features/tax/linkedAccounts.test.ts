@@ -1,6 +1,11 @@
 import type { TaxRecord } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
-import { calculatedInterestOffers, linkableAccountsFor, linkFits } from "./linkedAccounts";
+import {
+  calculatedInterestOffers,
+  linkableAccountsFor,
+  linkFits,
+  rateDatesOnlyMortgages,
+} from "./linkedAccounts";
 import type { TaxAccount } from "./linkedAccounts";
 
 const flat: TaxAccount = {
@@ -111,6 +116,8 @@ describe("calculatedInterestOffers", () => {
         sharePercent: 100,
         ratePeriods: [],
         usesRatePeriods: false,
+        usesAccountRate: true,
+        accountRatePct: 4.5,
         accountVersion: null,
       },
     ]);
@@ -135,6 +142,8 @@ describe("calculatedInterestOffers", () => {
         sharePercent: 100,
         ratePeriods: periods,
         usesRatePeriods: true,
+        usesAccountRate: true,
+        accountRatePct: 4.5,
         accountVersion: "2026-12-01T10:00:00.000Z",
       },
     ]);
@@ -183,6 +192,8 @@ describe("calculatedInterestOffers", () => {
         sharePercent: 50,
         ratePeriods: [],
         usesRatePeriods: false,
+        usesAccountRate: true,
+        accountRatePct: 4,
         accountVersion: null,
       },
     ]);
@@ -195,5 +206,53 @@ describe("calculatedInterestOffers", () => {
     expect(calculatedInterestOffers({ accounts: [saver], records, taxYear: "2026/27" })).toEqual(
       [],
     );
+  });
+});
+
+describe("rateDatesOnlyMortgages", () => {
+  it("lists each buy-to-let mortgage with no estimate card, and why", () => {
+    // m1 has an interest record linked this year; m3 has no rate, so no estimate; m5 has an
+    // estimate card, so it is left out (its card has the button). The home mortgage never counts.
+    const noRate = { ...btl, id: "m3", name: "Flat 3 mortgage", interestRate: null };
+    const offered = { ...btl, id: "m5", name: "Flat 5 mortgage" };
+    const rows = rateDatesOnlyMortgages({
+      accounts: [flat, btl, noRate, offered, homeLoan],
+      records: [record({ accountId: "m1" })],
+      taxYear: "2026/27",
+    });
+    expect(rows).toEqual([
+      {
+        accountId: "m1",
+        accountName: "Flat 2 mortgage",
+        accountRatePct: 4.5,
+        ratePeriods: [],
+        accountVersion: null,
+        reason: "recorded",
+      },
+      {
+        accountId: "m3",
+        accountName: "Flat 3 mortgage",
+        accountRatePct: null,
+        ratePeriods: [],
+        accountVersion: null,
+        reason: "noEstimate",
+      },
+    ]);
+  });
+
+  it("offers a card, not a row, once dated rates cover a mortgage with no rate of its own", () => {
+    // No account rate, but one period covers every counted day (April 2026 to March 2027):
+    // 150,000 x 3% / 12 x 12 = 4,500, so it gets an estimate card and leaves this list.
+    const covered = {
+      ...btl,
+      interestRate: null,
+      ratePeriods: [{ startDate: "2026-04-01", endDate: "2027-03-31", ratePct: 3 }],
+    };
+    expect(
+      rateDatesOnlyMortgages({ accounts: [flat, covered], records: [], taxYear: "2026/27" }),
+    ).toEqual([]);
+    expect(
+      calculatedInterestOffers({ accounts: [flat, covered], records: [], taxYear: "2026/27" })[0],
+    ).toMatchObject({ amount: 4500, accountRatePct: null, usesAccountRate: false });
   });
 });

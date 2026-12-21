@@ -1,7 +1,7 @@
 import { CalendarDays, Calculator, House, PiggyBank, Plus } from "@flump/icons/web";
 import { Button, Card, Icon, IconTile, PageSection, VisuallyHidden } from "@repo/ui";
 import type { FC } from "react";
-import type { CalculatedInterestOffer } from "../../linkedAccounts";
+import type { CalculatedInterestOffer, RateDatesOnly, RateDatesTarget } from "../../linkedAccounts";
 import {
   accountName,
   actions,
@@ -29,7 +29,13 @@ export interface CalculatedFiguresProps {
    * Opens a mortgage's rate dates (owner, 20 Dec 2026), so the estimate can follow a rate change
    * during the year. No button when left out.
    */
-  onEditRateDates?: (offer: CalculatedInterestOffer) => void;
+  onEditRateDates?: (target: RateDatesTarget) => void;
+  /**
+   * Buy-to-let mortgages with no estimate card this year (`rateDatesOnlyMortgages`): each gets a
+   * plain card saying why, with its rate dates button, so the dates stay reachable. Drawn only
+   * with `onEditRateDates`.
+   */
+  rateDatesOnly?: ReadonlyArray<RateDatesOnly>;
 }
 
 const money = new Intl.NumberFormat("en-GB", {
@@ -39,6 +45,41 @@ const money = new Intl.NumberFormat("en-GB", {
   maximumFractionDigits: 2,
 });
 const rate = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
+
+/** What a mortgage's estimate rests on: its one rate, its dated rates, or both. */
+function mortgageEstimateLine(offer: CalculatedInterestOffer): string {
+  const check = "Check it against your lender's yearly statement.";
+  const own = offer.accountRatePct === null ? null : `${rate.format(offer.accountRatePct)}%`;
+  if (!offer.usesRatePeriods) {
+    return `An estimate from this mortgage's monthly balances and its ${own ?? `${rate.format(offer.ratePct)}%`} rate. ${check}`;
+  }
+  if (offer.usesAccountRate && own !== null) {
+    return `An estimate from this mortgage's monthly balances, the rates you set for each date range and its ${own} rate on other days. ${check}`;
+  }
+  return `An estimate from this mortgage's monthly balances and the rates you set for each date range. ${check}`;
+}
+
+/** Opens a mortgage's rate dates: "Edit" once any are saved, "Set" before. */
+const RateDatesButton: FC<{
+  target: RateDatesTarget;
+  pending: boolean;
+  onEditRateDates: (target: RateDatesTarget) => void;
+}> = ({ target, pending, onEditRateDates }) => {
+  const label = target.ratePeriods.length > 0 ? "Edit rate dates" : "Set rate dates";
+  return (
+    <Button
+      aria-label={`${label}: ${target.accountName}`}
+      disabled={pending}
+      size="sm"
+      type="button"
+      variant="ghost"
+      onClick={() => onEditRateDates(target)}
+    >
+      <Icon icon={CalendarDays} size="sm" />
+      {label}
+    </Button>
+  );
+};
 
 /**
  * "Calculated" interest figures for the user to confirm into a record (owner decision 5): one
@@ -51,8 +92,10 @@ export const CalculatedFigures: FC<CalculatedFiguresProps> = ({
   onAdd,
   pending = false,
   onEditRateDates,
+  rateDatesOnly = [],
 }) => {
-  if (offers.length === 0) {
+  const dateCards = onEditRateDates ? rateDatesOnly : [];
+  if (offers.length === 0 && dateCards.length === 0) {
     return null;
   }
   return (
@@ -110,9 +153,7 @@ export const CalculatedFigures: FC<CalculatedFiguresProps> = ({
                     {mortgage ? (
                       <>
                         <p className={line()} id={estimateLineId}>
-                          {offer.usesRatePeriods
-                            ? "An estimate from this mortgage's monthly balances and the rates you set for each date range. Check it against your lender's yearly statement."
-                            : `An estimate from this mortgage's monthly balances and its ${rate.format(offer.ratePct)}% rate. Check it against your lender's yearly statement.`}
+                          {mortgageEstimateLine(offer)}
                         </p>
                         <p className={line()}>
                           {offer.usesRatePeriods
@@ -140,17 +181,11 @@ export const CalculatedFigures: FC<CalculatedFiguresProps> = ({
                       Add this estimate as a record
                     </Button>
                     {mortgage && onEditRateDates ? (
-                      <Button
-                        aria-label={`${offer.usesRatePeriods ? "Edit rate dates" : "Set rate dates"}: ${offer.accountName}`}
-                        disabled={pending}
-                        size="sm"
-                        type="button"
-                        variant="ghost"
-                        onClick={() => onEditRateDates(offer)}
-                      >
-                        <Icon icon={CalendarDays} size="sm" />
-                        {offer.usesRatePeriods ? "Edit rate dates" : "Set rate dates"}
-                      </Button>
+                      <RateDatesButton
+                        pending={pending}
+                        target={offer}
+                        onEditRateDates={onEditRateDates}
+                      />
                     ) : null}
                   </div>
                 </div>
@@ -158,6 +193,42 @@ export const CalculatedFigures: FC<CalculatedFiguresProps> = ({
             </li>
           );
         })}
+        {onEditRateDates
+          ? dateCards.map((target) => {
+              const testId = `rate-dates-${target.accountId}`;
+              return (
+                <li key={testId}>
+                  <Card
+                    as="article"
+                    className={card({ area: "mortgage" })}
+                    data-testid={testId}
+                    grain="figure"
+                    id={testId}
+                    padding="lg"
+                  >
+                    <div className={body()}>
+                      <div className={header()}>
+                        <IconTile domain="mortgage" icon={House} size={32} />
+                        <h3 className={accountName()}>{target.accountName}</h3>
+                      </div>
+                      <p className={line()}>
+                        {target.reason === "recorded"
+                          ? `Mortgage interest for ${taxYear} is already recorded for this mortgage. Changing its rate dates does not change that record.`
+                          : `There is no interest estimate for ${taxYear} yet. It needs this mortgage's balance on Accounts and a rate for every day of the year.`}
+                      </p>
+                      <div className={actions()}>
+                        <RateDatesButton
+                          pending={pending}
+                          target={target}
+                          onEditRateDates={onEditRateDates}
+                        />
+                      </div>
+                    </div>
+                  </Card>
+                </li>
+              );
+            })
+          : null}
       </ul>
     </PageSection>
   );

@@ -5,7 +5,7 @@ import { useFetcher } from "react-router";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { versionField } from "~/services/conflict";
 import { RatePeriodsDialog } from "../components/RatePeriodsDialog/RatePeriodsDialog";
-import type { CalculatedInterestOffer } from "../linkedAccounts";
+import type { RateDatesTarget } from "../linkedAccounts";
 import { RATE_PERIODS_INTENT } from "../ratePeriodsIntent";
 
 /**
@@ -13,12 +13,12 @@ import { RATE_PERIODS_INTENT } from "../ratePeriodsIntent";
  * page and on each income source's page. It owns its own fetcher, posting to the page's route, so
  * a save never mixes with a record's save; the page reloads after it and the estimate moves.
  */
-export function useRatePeriodsEditor() {
+export function useRatePeriodsEditor({ taxYear }: { taxYear: string }) {
   const fetcher = useFetcher();
-  const [offer, setOffer] = useState<CalculatedInterestOffer | null>(null);
+  const [offer, setOffer] = useState<RateDatesTarget | null>(null);
   const outcome = useFetcherOutcome(fetcher, { onSuccess: () => setOffer(null) });
 
-  const open = (next: CalculatedInterestOffer) => {
+  const open = (next: RateDatesTarget) => {
     outcome.dismiss();
     setOffer(next);
   };
@@ -43,11 +43,12 @@ export function useRatePeriodsEditor() {
   const dialog: ReactElement = (
     <RatePeriodsDialog
       accountName={offer?.accountName ?? "Mortgage"}
-      accountRatePct={offer && Number.isFinite(offer.ratePct) ? offer.ratePct : null}
+      accountRatePct={offer?.accountRatePct ?? null}
       open={offer !== null}
       pending={outcome.pending}
       saveError={outcome.error}
       saved={offer?.ratePeriods ?? []}
+      taxYear={taxYear}
       onOpenChange={(next) => {
         if (!next) {
           setOffer(null);

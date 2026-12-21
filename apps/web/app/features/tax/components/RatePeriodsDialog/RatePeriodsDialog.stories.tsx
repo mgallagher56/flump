@@ -12,6 +12,7 @@ const meta: Meta<typeof RatePeriodsDialog> = {
     onSave: fn(),
     accountName: "Flat 2 mortgage",
     accountRatePct: 5.1,
+    taxYear: "2026/27",
     saved: [
       { startDate: "2024-05-01", endDate: "2026-09-30", ratePct: 2.19 },
       { startDate: "2026-10-01", endDate: "2028-09-30", ratePct: 4.49 },
@@ -42,7 +43,7 @@ export const Empty: Story = {
   args: { saved: [], accountRatePct: null },
   play: async () => {
     const body = within(document.body);
-    await expect(body.getByText(/Cover every day of the year/)).toBeTruthy();
+    await expect(body.getByText(/cover every day from 1 April 2026 to 31 March 2027/)).toBeTruthy();
     await expect(body.getAllByRole("listitem")).toHaveLength(1);
   },
 };
