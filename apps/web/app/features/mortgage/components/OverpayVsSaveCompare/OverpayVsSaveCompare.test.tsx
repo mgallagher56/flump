@@ -238,3 +238,27 @@ describe("<OverpayVsSaveCompare /> horizon rule", () => {
     expect(container.textContent ?? "").toMatch(/over 5 years \(estimate\)/);
   });
 });
+
+describe("<OverpayVsSaveCompare /> outside the UK", () => {
+  const props = { loanAmount: 250_000, interestRate: 5, remainingTerm: 25, overpayment: 300 };
+
+  test("offers no UK tax rates and says the savings side is before tax", () => {
+    customRender(<OverpayVsSaveCompare {...props} ukRules={false} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Show data/ }));
+    expect(screen.queryByLabelText("Tax on your savings interest")).toBeNull();
+    expect(screen.queryByTestId("overpay-compare-net-rate")).toBeNull();
+    expect(document.body.textContent).toMatch(
+      /Saving is worth \(estimate\): £[\d,]+, before any tax on the interest\./,
+    );
+    expect(document.body.textContent).toContain("Interest saved, or earned before tax");
+    expect(document.body.textContent).not.toMatch(/after tax|ISA/i);
+  });
+
+  test("in the UK the tax choice stays and nothing says before tax", () => {
+    customRender(<OverpayVsSaveCompare {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Show data/ }));
+    expect(screen.getByLabelText("Tax on your savings interest")).toBeDefined();
+    expect(document.body.textContent).toContain("Interest saved or earned after tax");
+    expect(document.body.textContent).not.toMatch(/before (any )?tax/);
+  });
+});

@@ -46,19 +46,24 @@ export const ASK_IDEAS_FORBIDDEN: ReadonlyArray<RegExp> = [
   // Instructions to stop a payment. Cancelling an Essential payment is left to the review model:
   // the text alone cannot tell which slot is Essential.
   /\bstop (paying|spending)\b/i,
-  // Tax. "Council tax", "car tax", "road tax" and "vehicle tax" are bills and pass; any other
-  // tax (income tax, tax relief, tax-free, a tax return or code) is refused, and so are a bill's
-  // bands, reductions, support, rebates and discounts.
-  /(?<!\b(council|car|road|vehicle) )\btax\b/i,
+  // Tax. "Council tax", "property tax", "car tax", "road tax", "vehicle tax" and "motor tax" are
+  // bills and pass; any other tax (income tax, tax relief, tax-free, a tax return or code) is
+  // refused, and so are a bill's bands, reductions, support, rebates, discounts, relief,
+  // exemptions and deferrals. The list is one for every country, so it holds the Irish names too.
+  /(?<!\b(council|property|car|road|vehicle|motor) )\btax\b/i,
   /\btax(es|ed|able|ation|payers?)\b/i,
-  /\b(council|car|road|vehicle) tax (bands?|reductions?|support|rebates?|discounts?)\b/i,
+  /\b(council|property|car|road|vehicle|motor) tax (bands?|reductions?|support|rebates?|discounts?|relief|exemptions?|deferrals?)\b/i,
+  /\bstamp duty\b/i,
   /\bHMRC\b/i,
+  /\brevenue\b/i,
+  /\b(USC|PRSI|PAYE|VAT|LPT)\b/i,
+  /\buniversal social charge\b/i,
   /\bself[- ]assessment\b/i,
   /\bnational insurance\b/i,
   /\b(personal|savings|dividend|marriage) allowances?\b/i,
   // Pensions, ISAs and investing.
   /\bpension(s|ers?)?\b/i,
-  /\bSIPPs?\b/i,
+  /\b(SIPPs?|PRSAs?|AVCs?)\b/i,
   /\bannuit(y|ies)\b/i,
   /\bisas?\b/i,
   /\b(re)?invest(s|ed|ing|ments?|ors?)?\b/i,
@@ -81,6 +86,7 @@ export const ASK_IDEAS_FORBIDDEN: ReadonlyArray<RegExp> = [
   /\brepa(y|ys|ying|id|yments?)\b/i,
   /\bpa(y|ys|ying|id) off\b/i,
   /\barrears\b/i,
+  /\bMABS\b/i,
   /\bBNPL\b/i,
   /\bbuy now,? pay later\b/i,
   /\bconsolidat(e|es|ed|ing|ion)\b/i,
@@ -90,6 +96,10 @@ export const ASK_IDEAS_FORBIDDEN: ReadonlyArray<RegExp> = [
   // State benefits ("one benefit of tracking" passes).
   /\b(state|housing|disability) benefits?\b/i,
   /\bChild Benefit\b/i,
+  /\bsocial (welfare|protection|insurance)\b/i,
+  /\bjobseeker['\u2019]?s?\b/i,
+  /\b(child(ren)?['\u2019]?s?|fuel|carer['\u2019]?s) allowance\b/i,
+  /\bmedical card\b/i,
   /\bmeans[- ]tested\b/i,
   /\b(on|claim|claims|claiming) benefits\b/i,
   /\bbenefits? claims?\b/i,

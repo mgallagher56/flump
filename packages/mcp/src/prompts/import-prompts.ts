@@ -39,7 +39,7 @@ export function importSpreadsheetText(currentMonth: string): string {
     "",
     "Steps:",
     `1. Map the sheet. Find each account and each month. Give every account a short ref (your own id, not a Flump account id) of letters, digits, "_", "." or "-" only (for example acc1), keep its name as written in the sheet, and pick its type from: ${ACCOUNT_TYPES}. On the review page I match each ref to an existing account or create a new one. If a type, a month or a sign is unclear, ask me instead of guessing.`,
-    `2. Drop every month after ${currentMonth} (the current month in the UK). Skip blank cells: do not fill gaps or estimate values. Values are month-end balances in pounds with at most 2 decimal places; for a debt, copy the amount as the sheet shows it.`,
+    `2. Drop every month after ${currentMonth} (the current month). Skip blank cells: do not fill gaps or estimate values. Values are month-end balances in pounds with at most 2 decimal places; for a debt, copy the amount as the sheet shows it.`,
     "3. Call stage_import in chunks of at most 1,000 rows. Leave out batchId on the first call and pass the batchId it returns on every later call. Use a new idempotencyKey for each chunk, and resend a key only to retry that same chunk after an error. A batch holds at most 5,000 rows and 200 accounts.",
     "4. Tell me how many rows were staged and list any validationErrors by ref, month and code. Then give me the reviewUrl and say that nothing is saved until I review and commit the import in Flump.",
     "5. When I say I have finished reviewing, call get_import_status. Say the figures are saved only if status is committed. If it is staged, it is still waiting for my review; if it is expired, nothing was saved.",

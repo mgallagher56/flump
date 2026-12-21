@@ -1,7 +1,7 @@
 # Advice boundary policy (E29-T1)
 
 > **APPROVED by the owner on 2026-11-13. Not legal advice.**
-> Version 1.0, 2026-11-13 (drafted by an agent as v0.1 on 2026-11-12). A later solicitor view (E29b) may supersede this document.
+> Version 1.0, 2026-11-13 (drafted by an agent as v0.1 on 2026-11-12). v1.2 draft, 2026-12-21 ("Countries outside the UK"): agent-drafted under the owner's approval of the plan "Opening Flump beyond the UK" ("Make the recommendation changes"). The owner has not approved this wording. A later solicitor view (E29b) may supersede this document.
 
 This is the single numbered rule set for how Flump words and presents anything that could be read as a personal recommendation. The advice-language guard (E29-T3), the MCP output policy (E29-T6), the E25 tax copy, the E26 tools and every copy review cite these rules by id (R1 to R8) instead of inventing ad-hoc wording.
 
@@ -189,6 +189,19 @@ Preferred:
 - "Estimate" over "will" and "can" over "will".
 - "Compare" over "choose" and "model" over "optimise".
 
+## Countries outside the UK
+
+R1 to R8 are the same in every country Flump opens, word for word. A country never gets a looser rule. Each country has one entry here before `OPEN_COUNTRIES` may name it, and an area that needs UK rules stays closed there (`UK_ONLY_FEATURES`, `packages/api-contract/src/domains/countries.ts`).
+
+### Ireland
+
+- **Not checked against Irish law.** The rules were written against the UK advice boundary. Working assumption, not verified: the Central Bank of Ireland regulates financial advice in Ireland. The solicitor question (E29b) asks about Ireland too. Whether Ireland opens before that view arrives is the owner's decision.
+- **No Irish rules worked out or explained.** Flump shows no Irish tax, pension, state benefit or property tax rule, figure, threshold or deadline, in any surface or AI answer. Where a UK figure would have been, the person types their own figure or the part is not shown. A UK rule is never shown as if it applied in Ireland.
+- **No named service (R3).** The two MoneyHelper lines are UK services and are not shown. No Irish service takes their place until the owner approves one by name, as an R3 exception with the same conditions: one line, the same for every user, never triggered by a figure. No Irish public body is named either.
+- **Notices (R6).** `PROJECTION_NOTICE` and `MCP_NOTICE` name no country and are used unchanged. No surface says or implies that Flump is, or need not be, authorised in Ireland.
+- **AI questions.** Closed in Ireland (`ask` is in `UK_ONLY_FEATURES`) until the eval has been re-run and the solicitor view and DPIA cover Ireland. The fence is the same in every country, and Irish names of fenced topics are refused too. Property tax and motor tax named as a bill pass, as council tax does.
+- **Wording.** Shared areas use words that are true in both countries. A UK name (council tax, HMRC, ISA, National Insurance) appears only in a part shown to people in the UK, in what the person typed, or in a list of words a model must refuse.
+
 ## Using these rules
 
 - **Reviewing copy.** Cite the rule id in the review comment ("R2: imperative").
@@ -200,14 +213,15 @@ Preferred:
 
 Cases the rules do not settle on their own. Each was ruled on by a fable decider subagent during the E29 copy sweep (2026-11-13). The rulings are **pending owner approval** as a v1.0 amendment. Until then they are the working reading for agents.
 
-| Date       | Rule          | Ruling                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Status                                        |
-| ---------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
-| 2026-11-13 | R2            | A neutral list of tax rules on a public guide is allowed where each item states the rule and its costs or conditions, with no "mitigation", "strategy" or "save tax" framing. Applied to the Section 24 guide (`apps/web/app/routes/tools.$slug.tsx`, "Other rules that affect the figures"). If a list sits directly under the user's own computed tax figure, remove it instead.                                                                                 | Pending owner; on the E29b solicitor list     |
-| 2026-11-13 | R5            | Copying a figure from the user's own profile into an unsaved edit form is a pre-fill, not an apply. The button says "Use", never "Apply". Applied to the budget setup wizard's take-home callout.                                                                                                                                                                                                                                                                  | Pending owner                                 |
-| 2026-11-13 | R4            | A card shown only for a computed segment is allowed when its content is the same factual summary for everyone, with plain navigation links and no action button. It is not a CoachCard, because R4 keeps CoachCard to app housekeeping. Applied to the dashboard's unsecured debt card (`StageCoachCard`). No exception to R4 is created.                                                                                                                          | Working reading (no amendment needed)         |
-| 2026-12-20 | R1, R2, R3    | In-app AI questions ("Ask about this page") offer general budgeting ideas, see "In-app AI ideas questions" below.                                                                                                                                                                                                                                                                                                                                                  | Approved by owner 20 Dec 2026 10:48 PM (v1.1) |
-| 2026-12-21 | R3            | Naming a public body or public reporting line as a fact about how the system works is not naming a provider: GOV.UK, HMRC, the FSCS, the Financial Conduct Authority register, the Financial Ombudsman Service, Report Fraud, Police Scotland, 7726 and report@phishing.gov.uk, plus the free 159 short code (run by an industry body). No charity, guidance service or firm is named. Applied to the money guides `spotting-scams` and `understanding-investing`. | Approved by owner 21 Dec 2026 4:29 PM         |
-| 2026-12-21 | R3 (benefits) | The "signposts only" benefits decision allows a public guide to describe who each main benefit is for in generic, GOV.UK-style words, the same for every reader, with no amounts, no income thresholds and no use of the reader's figures, beside "Flump does not estimate benefits" and the GOV.UK calculators link. Applied to the money guide `help-with-living-costs`.                                                                                         | Approved by owner 21 Dec 2026 4:29 PM         |
+| Date       | Rule          | Ruling                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Status                                                            |
+| ---------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| 2026-11-13 | R2            | A neutral list of tax rules on a public guide is allowed where each item states the rule and its costs or conditions, with no "mitigation", "strategy" or "save tax" framing. Applied to the Section 24 guide (`apps/web/app/routes/tools.$slug.tsx`, "Other rules that affect the figures"). If a list sits directly under the user's own computed tax figure, remove it instead.                                                                                 | Pending owner; on the E29b solicitor list                         |
+| 2026-11-13 | R5            | Copying a figure from the user's own profile into an unsaved edit form is a pre-fill, not an apply. The button says "Use", never "Apply". Applied to the budget setup wizard's take-home callout.                                                                                                                                                                                                                                                                  | Pending owner                                                     |
+| 2026-11-13 | R4            | A card shown only for a computed segment is allowed when its content is the same factual summary for everyone, with plain navigation links and no action button. It is not a CoachCard, because R4 keeps CoachCard to app housekeeping. Applied to the dashboard's unsecured debt card (`StageCoachCard`). No exception to R4 is created.                                                                                                                          | Working reading (no amendment needed)                             |
+| 2026-12-20 | R1, R2, R3    | In-app AI questions ("Ask about this page") offer general budgeting ideas, see "In-app AI ideas questions" below.                                                                                                                                                                                                                                                                                                                                                  | Approved by owner 20 Dec 2026 10:48 PM (v1.1)                     |
+| 2026-12-21 | R3            | Naming a public body or public reporting line as a fact about how the system works is not naming a provider: GOV.UK, HMRC, the FSCS, the Financial Conduct Authority register, the Financial Ombudsman Service, Report Fraud, Police Scotland, 7726 and report@phishing.gov.uk, plus the free 159 short code (run by an industry body). No charity, guidance service or firm is named. Applied to the money guides `spotting-scams` and `understanding-investing`. | Approved by owner 21 Dec 2026 4:29 PM                             |
+| 2026-12-21 | R3 (benefits) | The "signposts only" benefits decision allows a public guide to describe who each main benefit is for in generic, GOV.UK-style words, the same for every reader, with no amounts, no income thresholds and no use of the reader's figures, beside "Flump does not estimate benefits" and the GOV.UK calculators link. Applied to the money guide `help-with-living-costs`.                                                                                         | Approved by owner 21 Dec 2026 4:29 PM                             |
+| 2026-12-21 | R1 to R8      | The rules apply unchanged in every country Flump opens, and each country has an entry under "Countries outside the UK" first. Ireland is the first entry. Ruled by `fable-decider`.                                                                                                                                                                                                                                                                                | Working reading; plan approved 21 Dec 2026, wording pending owner |
 
 ### In-app AI ideas questions (Fable ruling, 2026-12-20)
 
@@ -227,11 +241,13 @@ The owner chose "ideas questions only" for in-app AI questions on 2026-12-20. A 
 3. The final wording of `ProjectionNotice` and `BETA_NOTICE` (owner and solicitor).
 4. Whether "Recommended" on a purely technical setting is acceptable long term, or should be removed everywhere to make the guard simpler.
 5. Whether the public calculator guides may list tax rules that reduce tax at all (the Section 24 ruling in the log above), or whether the solicitor prefers those lists removed.
+6. Whether R1 to R8 are enough in Ireland, and what Irish law asks of a guidance service ("Countries outside the UK").
 
 ## Sign-off
 
-| Role                     | Name  | Date       | Notes         |
-| ------------------------ | ----- | ---------- | ------------- |
-| Owner                    | Owner | 2026-11-13 | Approved v1.0 |
-| Owner                    | Owner | 2026-12-20 | Approved v1.1 |
-| Solicitor (E29b, launch) |       |            |               |
+| Role                     | Name  | Date       | Notes                |
+| ------------------------ | ----- | ---------- | -------------------- |
+| Owner                    | Owner | 2026-11-13 | Approved v1.0        |
+| Owner                    | Owner | 2026-12-20 | Approved v1.1        |
+| Owner                    |       |            | v1.2 wording pending |
+| Solicitor (E29b, launch) |       |            |                      |

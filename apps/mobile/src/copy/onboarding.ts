@@ -275,8 +275,9 @@ export const WIZARD = {
   addMany: "Add these items",
   adding: "Adding…",
   commonTitle: "Common entries",
-  commonBody:
-    "Rent or mortgage, council tax, gas and electricity, water, broadband and groceries, with the amounts left for you to fill in. You can change or remove each one in the next steps.",
+  /** `items` is the engine's `wizardCommonItemsInWords`, so the words match what is added. */
+  commonBody: (items: string) =>
+    `${items}, with the amounts left for you to fill in. You can change or remove each one in the next steps.`,
   addCommon: "Add common entries",
   blankTitle: "Start from scratch",
   blankBody: "Begin with a blank budget and enter only what applies to you.",

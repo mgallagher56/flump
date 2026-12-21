@@ -1187,7 +1187,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 type="text"
                 invalid={field.invalid}
                 aria-describedby={field.describedBy}
-                placeholder="Client street address and postcode"
+                placeholder="Client's full address"
                 value={newClientAddress}
                 onChange={(e) => {
                   setNewClientAddress(e.target.value);
@@ -2198,7 +2198,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         <PageHeader
           titleAside={<PageHelp page="invoicing" />}
           title="Work log and invoicing"
-          subtitle="Log self-employed hours, build numbered invoices, and track payments by UK tax year."
+          subtitle="Log self-employed hours, build numbered invoices, and track payments."
         />
 
         <KpiStrip columns={4}>

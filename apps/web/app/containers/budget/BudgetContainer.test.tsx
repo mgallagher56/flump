@@ -37,6 +37,8 @@ vi.mock("react-router", () => ({
     </a>
   ),
   useLoaderData: () => mockLoaderData,
+  // The saved profile the country is read from (`useUkRules`).
+  useRouteLoaderData: () => mockLoaderData,
   useNavigate: () => vi.fn(),
   // Saved writes reload saved data (audit slice 8).
   useRevalidator: () => ({ revalidate: mockRevalidate, state: "idle" }),
@@ -474,6 +476,19 @@ describe("BudgetContainer", () => {
       // The empty page has no header action; its one button is the empty state's (P52).
       expect(screen.queryByTestId("add-common-items-btn")).toBeNull();
       expect(screen.queryByTestId("add-common-items-btn-phone")).toBeNull();
+    });
+
+    it("does not name or offer council tax to a person in Ireland", () => {
+      mockLoaderData = {
+        ...baseLoaderData,
+        userProfile: { ...baseLoaderData.userProfile, country: "IE" },
+        budgetEntries: seeded,
+      };
+      render(<BudgetContainer />);
+      fireEvent.click(screen.getByTestId("add-common-items-btn"));
+      const list = screen.getByRole("list", { name: "Common budget items" });
+      expect(list.textContent).toContain("Gas and electricity");
+      expect(list.textContent).not.toContain("Council tax");
     });
 
     it("?setup=common opens the add wizard on load for a saved budget", () => {

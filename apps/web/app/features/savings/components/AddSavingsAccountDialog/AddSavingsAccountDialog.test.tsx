@@ -107,7 +107,7 @@ describe("AddSavingsAccountDialog", () => {
   it("uses a placeholder short enough for a 320px field (P44)", () => {
     render(<AddSavingsAccountDialog isOpen={true} onClose={vi.fn()} />);
     expect(screen.getByLabelText(/Account name/).getAttribute("placeholder")).toBe(
-      "For example, Cash ISA",
+      "For example, Easy access",
     );
   });
 

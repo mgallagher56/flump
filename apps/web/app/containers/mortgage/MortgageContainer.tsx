@@ -59,6 +59,7 @@ import { RateChangeTool } from "~/features/mortgage/components/RateChangeTool/Ra
 import { useAddParam } from "~/hooks/useAddParam";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScenarioState } from "~/hooks/useScenarioState";
+import { useUkRules } from "~/hooks/useUkRules";
 import { normalizeProfile, useSavedProfile, useUserProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.mortgage";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
@@ -156,6 +157,7 @@ const MortgageContainer: FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { profile, updateProfile } = useUserProfile();
+  const ukRules = useUkRules();
   const revalidator = useRevalidator();
   const { formatCurrency } = useFormatCurrency();
 
@@ -1213,6 +1215,7 @@ const MortgageContainer: FC = () => {
                 mortgageType={mortgageType}
                 overpayment={scenarioValues.overpayment}
                 remainingTerm={scenarioValues.remainingTerm}
+                ukRules={ukRules}
                 onOverpaymentChange={(value) => scenario.set("overpayment", value)}
               />
             ),

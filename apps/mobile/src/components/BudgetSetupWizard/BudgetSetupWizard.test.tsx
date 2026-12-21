@@ -205,4 +205,23 @@ describe("BudgetSetupWizard", () => {
   it.each(Object.entries(states))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<BudgetSetupWizard {...props} />);
   });
+
+  it("outside the UK, neither names nor adds council tax", async () => {
+    const { props, ui, onAddEntry } = setup({ ukRules: false });
+    await render(ui(props));
+    await fireEvent.press(screen.getByRole("button", { name: "Next" }));
+    expect(
+      screen.getByText(
+        "Rent or mortgage, gas and electricity, water, broadband and groceries, with the amounts left for you to fill in. You can change or remove each one in the next steps.",
+      ),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Add common entries" }));
+    expect(names(onAddEntry)).toEqual([
+      "Rent / Mortgage",
+      "Gas & Electricity",
+      "Water",
+      "Broadband",
+      "Groceries",
+    ]);
+  });
 });

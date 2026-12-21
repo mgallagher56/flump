@@ -1,7 +1,8 @@
 import {
   buildWizardCommonEntryPayload,
   missingWizardCommonItems,
-  WIZARD_COMMON_ITEMS,
+  wizardCommonItems,
+  wizardCommonItemsInWords,
 } from "@flump/finance-engine/budget";
 import type {
   CommonEntryKey,
@@ -45,6 +46,8 @@ export interface BudgetSetupWizardProps {
   onCancel: () => void;
   /** Makes an idempotency key (expo-crypto in the app). */
   makeKey: () => string;
+  /** Whether UK bills (council tax) are offered: `useUkRules()`. The UK when left out. */
+  ukRules?: boolean;
   testID?: string;
 }
 
@@ -63,6 +66,7 @@ export function BudgetSetupWizard({
   onComplete,
   onCancel,
   makeKey,
+  ukRules = true,
   testID = "budget-wizard",
 }: BudgetSetupWizardProps) {
   const theme = useTheme();
@@ -77,7 +81,7 @@ export function BudgetSetupWizard({
   const inFlight = useRef(false);
   const keys = useRef(new Map<string, string>());
   const index = steps.indexOf(step);
-  const missing = missingWizardCommonItems(entries);
+  const missing = missingWizardCommonItems(entries, ukRules);
   const isAdd = mode === "add";
 
   // The new step is said without moving focus (as the check-in's cards), never on first open.
@@ -171,7 +175,7 @@ export function BudgetSetupWizard({
               <Points
                 styles={styles}
                 label={WIZARD.commonItemsLabel}
-                items={WIZARD_COMMON_ITEMS.map((item) => {
+                items={wizardCommonItems(ukRules).map((item) => {
                   const has = !missing.includes(item);
                   return {
                     text: has ? `${item.label}${WIZARD.alreadyIn}` : item.label,
@@ -198,7 +202,9 @@ export function BudgetSetupWizard({
             <>
               <View style={styles.choice}>
                 <Text textStyle="heading.sm">{WIZARD.commonTitle}</Text>
-                <Text color="secondary">{WIZARD.commonBody}</Text>
+                <Text color="secondary">
+                  {WIZARD.commonBody(wizardCommonItemsInWords(ukRules))}
+                </Text>
                 <Button
                   label={WIZARD.addCommon}
                   pending={adding}
