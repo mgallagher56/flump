@@ -54,6 +54,8 @@ export const MCP_TOOL_DATA_SETS = {
   get_data_coverage: "accounts",
   list_accounts: "accounts",
   list_balances: "accounts",
+  // When each monthly check-in happened and the accounts its month holds balances for.
+  list_check_ins: "accounts",
   list_savings_goals: "savingsGoals",
   get_budget_summary: "budget",
   list_budget_entries: "budget",
@@ -64,6 +66,8 @@ export const MCP_TOOL_DATA_SETS = {
   list_invoices: "workLog",
   get_retirement_picture: "retirement",
   get_profile_and_plan: "profile",
+  // The hours log sets the logged hours average, and for hourly pay the salary, on the Pay page.
+  list_hours_log: "profile",
   // stage_import adds accounts and month-end balances.
   stage_import: "accounts",
   // Each change kind is checked against its own set (CHANGE_KIND_DATA_SET).
@@ -71,10 +75,16 @@ export const MCP_TOOL_DATA_SETS = {
   get_import_status: "anySetWithChanges",
 } as const satisfies Readonly<Record<string, ToolDataSet>>;
 
-/** The import prompts drive stage_import (accounts and balances). */
+/**
+ * The import prompts drive stage_import (accounts and balances). Setting up from a spreadsheet
+ * starts with accounts and balances too; each change it then proposes is checked against its own
+ * set by stage_changes. Logging work proposes work log entries.
+ */
 export const MCP_PROMPT_DATA_SETS = {
   "import-spreadsheet": "accounts",
   "monthly-check-in": "accounts",
+  "set-up-from-spreadsheet": "accounts",
+  "log-work": "workLog",
 } as const satisfies Readonly<Record<string, AiDataSet>>;
 
 const TOOL_SETS = new Map<string, ToolDataSet>(Object.entries(MCP_TOOL_DATA_SETS));

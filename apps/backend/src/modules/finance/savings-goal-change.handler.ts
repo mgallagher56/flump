@@ -8,23 +8,35 @@ import {
   UpdateSavingsGoalChangeRequest,
   Uuid,
 } from "@flump/api-contract";
-import { canAccountTakeNewGoal, canAccountTakePayoffGoal } from "@flump/finance-engine";
+import {
+  canAccountTakeNewGoal,
+  canAccountTakePayoffGoal,
+  isPayoffGoal,
+} from "@flump/finance-engine";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import type {
   ChangeCall,
   ChangeHandler,
   ChangeScope,
+  FieldsRefusal,
   ReviewField,
   ReviewValue,
 } from "../../changes/change-handler";
 import { dryRunRefusal } from "../../changes/dry-run";
 import { memoOverSet } from "../../changes/set-memo";
 import type { SetMemo } from "../../changes/set-memo";
+import { parseRows } from "../../common/parse-rows";
 import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
-import { createGoalIn, deleteGoalIn, restoreGoalIn, updateGoalIn } from "./goal-writes";
+import {
+  createGoalIn,
+  deleteGoalIn,
+  restoreGoalIn,
+  toPublicGoal,
+  updateGoalIn,
+} from "./goal-writes";
 
 /**
  * A deleted goal, re-parsed before it is put back. Its label is as it was stored (ciphertext under
@@ -91,24 +103,21 @@ function projectFields(change: StagedChange, current: JsonObject | null): Array<
 
 /** What checkSet reads of the change set (see memoOverSet). */
 interface GoalSetMemo {
-  /** Goal adds read so far, in all and by account. */
+  /** Goal adds read so far (savings goals and paid-off-by months), in all and by account. */
   total: number;
   perAccount: Map<string, number>;
   /** For each goal add, the goal adds before it, in all and on its account. */
   before: Map<string, { total: number; onAccount: number }>;
   /** The type each account edit of the set gives its account, by account id in lower case. */
   retyped: Map<string, string>;
-  /** Month-only goal adds (a debt's paid-off-by month) read so far, by account. */
+  /** Paid-off-by month adds (debt_payoff_goal) read so far, by account. */
   datedPerAccount: Map<string, number>;
-  /** For each month-only goal add, the month-only adds before it on its account. */
+  /** For each paid-off-by month add, the ones before it on its account. */
   datedBefore: Map<string, number>;
 }
 
-/** A goal add of a month and no amount: on a card, loan or mortgage, its paid-off-by month. */
-const isDatedOnly = (fields: JsonObject | undefined): boolean =>
-  (fields?.targetAmount === null || fields?.targetAmount === undefined) &&
-  typeof fields?.targetDate === "string" &&
-  fields.targetDate !== "";
+/** The two kinds whose adds save an account goal and count towards the goal caps. */
+const GOAL_KINDS: ReadonlySet<string> = new Set(["savings_goal", "debt_payoff_goal"]);
 
 const setMemos = new WeakMap<ChangeCall, SetMemo<GoalSetMemo>>();
 
@@ -130,8 +139,7 @@ const readGoalSet = (scope: ChangeScope, change: StagedChange) =>
       if (row.kind === "account" && row.action === "edit" && typeof type === "string") {
         memo.retyped.set((row.targetId ?? "").toLowerCase(), type);
       }
-      const accountId =
-        row.kind === "savings_goal" && row.action === "add" ? goalAccount(row) : null;
+      const accountId = GOAL_KINDS.has(row.kind) && row.action === "add" ? goalAccount(row) : null;
       if (accountId === null) {
         return;
       }
@@ -139,13 +147,119 @@ const readGoalSet = (scope: ChangeScope, change: StagedChange) =>
       memo.before.set(row.ref, { total: memo.total, onAccount });
       memo.total++;
       memo.perAccount.set(accountId, onAccount + 1);
-      if (isDatedOnly(row.fields)) {
+      if (row.kind === "debt_payoff_goal") {
         const dated = memo.datedPerAccount.get(accountId) ?? 0;
         memo.datedBefore.set(row.ref, dated);
         memo.datedPerAccount.set(accountId, dated + 1);
       }
     },
   );
+
+/**
+ * The type an account edit of the set gives the account of a goal add, or undefined when no edit
+ * of the set changes it. Account edits commit first (commitOrder -1).
+ */
+export function retypedInSet(
+  scope: ChangeScope | undefined,
+  change: StagedChange,
+): string | undefined {
+  const accountId = goalAccount(change);
+  return scope && accountId !== null
+    ? readGoalSet(scope, change).memo.retyped.get(accountId)
+    : undefined;
+}
+
+/**
+ * The rules over the set for a goal add of either kind: a second paid-off-by month on one debt
+ * waits (`dated`: the add is one), and the caps over every goal add before this one in the set,
+ * with the goals saved now: each add alone fits, but the commit saves them one after another.
+ */
+export async function goalSetRefusal(
+  em: EntityManager,
+  userId: string,
+  change: StagedChange,
+  scope: ChangeScope,
+  dated: boolean,
+): Promise<FieldsRefusal | null> {
+  const accountId = goalAccount(change);
+  if (accountId === null) {
+    return null;
+  }
+  const { memo } = readGoalSet(scope, change);
+  // The row staging checks is not in the memo yet, so every add read so far is before it.
+  const datedEarlier = memo.datedBefore.get(change.ref) ?? memo.datedPerAccount.get(accountId) ?? 0;
+  if (dated && datedEarlier > 0) {
+    return { code: "locked" };
+  }
+  const earlier = memo.before.get(change.ref) ?? {
+    total: memo.total,
+    onAccount: memo.perAccount.get(accountId) ?? 0,
+  };
+  if (earlier.total === 0) {
+    return null;
+  }
+  const counts = await savedGoalCounts(em, userId, accountId, scope);
+  return counts.onAccount + earlier.onAccount >= MAX_GOALS_PER_ACCOUNT ||
+    counts.onUser + earlier.total >= MAX_GOALS_PER_USER
+    ? { code: "locked" }
+    : null;
+}
+
+/** The type of one of the user's accounts, or undefined when it is not theirs. */
+export async function accountTypeOf(
+  em: EntityManager,
+  userId: string,
+  accountId: string,
+): Promise<string | undefined> {
+  const account = await em
+    .getRepository(Account)
+    .findOne({ where: { id: accountId.toLowerCase(), userId }, select: { id: true, type: true } });
+  return account?.type;
+}
+
+/** A goal of the user's with its account's type, or null. */
+export async function goalWithType(
+  em: EntityManager,
+  userId: string,
+  goalId: string,
+): Promise<{ goal: AccountGoal; type: string | undefined } | null> {
+  const goal = await em.getRepository(AccountGoal).findOne({ where: { id: goalId, userId } });
+  return goal ? { goal, type: await accountTypeOf(em, userId, goal.accountId) } : null;
+}
+
+const GoalTypeRow = z.object({
+  id: z.string(),
+  target_amount: z.union([z.string(), z.number()]).nullable(),
+  target_date: z.string().nullable(),
+  type: z.string(),
+});
+
+/** The user's goals with their accounts' types, for listIds. */
+export async function goalsWithTypes(
+  em: EntityManager,
+  userId: string,
+): Promise<
+  Array<{ id: string; targetAmount: number | null; targetDate: string | null; type: string }>
+> {
+  const rows = parseRows(
+    "account-goals.with-types",
+    GoalTypeRow,
+    await em.query(
+      `SELECT "g"."id", "g"."target_amount",
+              to_char("g"."target_date", 'YYYY-MM-DD') AS "target_date", "a"."type"
+         FROM "account_goals" "g"
+         JOIN "accounts" "a" ON "a"."id" = "g"."account_id" AND "a"."user_id" = "g"."user_id"
+        WHERE "g"."user_id" = $1`,
+      [userId],
+    ),
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    targetAmount: row.target_amount === null ? null : Number(row.target_amount),
+    targetDate: row.target_date,
+    type: row.type,
+  }));
+}
 
 /** The goals saved now, on the user and per account, read once per call (ChangeScope.call). */
 const countsByCall = new WeakMap<
@@ -189,25 +303,50 @@ export const savingsGoalHandler: ChangeHandler<Add, Edit, SavingsGoalSnapshot> =
     return typeof accountId === "string" ? { kind: "account", id: accountId.toLowerCase() } : null;
   },
 
+  // A debt's paid-off-by month is a goal row too, but the Debt page's: it is a debt_payoff_goal
+  // change (the "debt" data set), never this kind's. Savings goals saved on a debt with an
+  // amount, before paid-off-by months, stay here.
   async listIds(em, userId) {
-    return em.getRepository(AccountGoal).find({ where: { userId }, select: { id: true } });
+    return (await goalsWithTypes(em, userId)).filter((goal) => !isPayoffGoal(goal, goal.type));
   },
 
   async loadForStage(em, userId, targetId) {
-    const row = await em.getRepository(AccountGoal).findOne({ where: { id: targetId, userId } });
-    return row ? { etag: etagFor(row.updatedAt), prior: toPrior(row) } : null;
+    const found = await goalWithType(em, userId, targetId);
+    if (!found || isPayoffGoal(toPublicGoal(found.goal), found.type)) {
+      return null;
+    }
+    return { etag: etagFor(found.goal.updatedAt), prior: toPrior(found.goal) };
   },
 
   async checkFields(em, userId, change) {
     const sent = Object.keys(change.fields);
-    // The form's rules read the account (its type, the caps) or the stored label (a goal is never
-    // left with nothing set): the write is tried in a rolled-back savepoint.
     if (change.action === "add") {
       const { accountId, ...goal } = change.fields;
+      // A card, loan or mortgage takes a paid-off-by month (debt_payoff_goal), not a savings
+      // goal.
+      if (canAccountTakePayoffGoal(await accountTypeOf(em, userId, accountId))) {
+        return { field: "accountId" };
+      }
+      // The form's rules read the account (its type, the caps): the write is tried in a
+      // rolled-back savepoint.
       return dryRunRefusal(em, sent, (sp) =>
         createGoalIn(sp, userId, accountId.toLowerCase(), goal),
       );
     }
+    // An older goal with an amount on a debt never becomes its paid-off-by month here.
+    const type = await accountTypeOf(em, userId, String(change.prior.accountId ?? ""));
+    const amount =
+      change.fields.targetAmount !== undefined
+        ? change.fields.targetAmount
+        : (change.prior.targetAmount ?? null);
+    const date =
+      change.fields.targetDate !== undefined
+        ? change.fields.targetDate
+        : (change.prior.targetDate ?? null);
+    if (canAccountTakePayoffGoal(type) && amount === null && date !== null) {
+      return { field: "targetAmount" in change.fields ? "targetAmount" : "targetDate" };
+    }
+    // The stored label (a goal is never left with nothing set) is read by the write itself.
     return dryRunRefusal(em, sent, (sp) =>
       updateGoalIn(sp, userId, change.targetId, change.fields, change.expected),
     );
@@ -218,53 +357,13 @@ export const savingsGoalHandler: ChangeHandler<Add, Edit, SavingsGoalSnapshot> =
     if (change.action !== "add") {
       return null;
     }
-    const accountId = goalAccount(change);
-    if (accountId === null) {
-      return null;
-    }
-    const { memo } = readGoalSet(scope, change);
-    // A type change of the same account in the set to a type that takes no new goals: account
+    // A type change of the same account in the set to a type that takes no savings goal: account
     // edits commit first, so the add would find the account no longer takes one.
-    const retyped = memo.retyped.get(accountId);
-    // Made a card, loan or mortgage in the set, the account takes only a month with no amount.
-    const dated = isDatedOnly(change.fields);
-    if (
-      retyped !== undefined &&
-      ((!canAccountTakeNewGoal(retyped) && !canAccountTakePayoffGoal(retyped)) ||
-        (canAccountTakePayoffGoal(retyped) && !dated))
-    ) {
+    const retyped = retypedInSet(scope, change);
+    if (retyped !== undefined && !canAccountTakeNewGoal(retyped)) {
       return { code: "retyped_in_set", field: "accountId" };
     }
-    // A debt holds one paid-off-by month: a second month-only add on it in the set waits. The row
-    // staging checks is not in the memo yet, so every month-only add read so far is before it.
-    const datedEarlier =
-      memo.datedBefore.get(change.ref) ?? memo.datedPerAccount.get(accountId) ?? 0;
-    if (dated && datedEarlier > 0) {
-      const type =
-        retyped ??
-        (
-          await em
-            .getRepository(Account)
-            .findOne({ where: { id: accountId, userId }, select: { id: true, type: true } })
-        )?.type;
-      if (canAccountTakePayoffGoal(type)) {
-        return { code: "locked" };
-      }
-    }
-    // The caps over every goal add before this one in the set, with the goals saved now: each
-    // add alone fits, but the commit saves them one after another.
-    const earlier = memo.before.get(change.ref) ?? {
-      total: memo.total,
-      onAccount: memo.perAccount.get(accountId) ?? 0,
-    };
-    if (earlier.total === 0) {
-      return null;
-    }
-    const counts = await savedGoalCounts(em, userId, accountId, scope);
-    return counts.onAccount + earlier.onAccount >= MAX_GOALS_PER_ACCOUNT ||
-      counts.onUser + earlier.total >= MAX_GOALS_PER_USER
-      ? { code: "locked" }
-      : null;
+    return goalSetRefusal(em, userId, change, scope, false);
   },
 
   async findDuplicate(em, userId, fields) {

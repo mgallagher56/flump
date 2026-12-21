@@ -193,6 +193,48 @@ export interface McpSavingsGoal {
 export const MAX_SAVINGS_GOAL_ROWS = 100;
 
 /**
+ * One stretch of the hours log for hourly pay (`pay_hours`): the days it covers and the hours
+ * worked in them. Holds no text.
+ */
+export interface McpPayHoursEntry {
+  id: string;
+  /** "YYYY-MM-DD". */
+  periodStart: string;
+  periodEnd: string;
+  hours: number;
+  /** ISO timestamp of the last change; the tool turns it into the version an edit sends back. */
+  updatedAt: string;
+}
+
+/** The most hours log stretches one read returns (list_hours_log). */
+export const MAX_PAY_HOURS_ROWS = 500;
+
+/**
+ * A page of the hours log: at most `limit` stretches, how many the range holds in all, and the
+ * logged hours average the profile holds (null with no log).
+ */
+export interface McpPayHoursPage {
+  entries: Array<McpPayHoursEntry>;
+  total: number;
+  loggedHoursAWeek: number | null;
+}
+
+/**
+ * One monthly check-in (`snapshot_checkins`): the month it covered, when it was finished (null
+ * while started and not finished) and how many of the user's accounts have a month-end balance
+ * for that month. Holds no text.
+ */
+export interface McpCheckIn {
+  /** "YYYY-MM" (Europe/London). */
+  month: string;
+  completedAt: string | null;
+  accountsWithBalance: number;
+}
+
+/** The most check-ins one read returns (list_check_ins): ten years of months. */
+export const MAX_CHECK_IN_ROWS = 120;
+
+/**
  * The financial details on the user's profile that stage_changes can edit (`profile_finance`),
  * with the profile's version. Never a name, the email, the picture or any preference.
  */
@@ -354,6 +396,17 @@ export interface McpUserDataProvider {
   ): Promise<McpBalancePage>;
   /** The user's savings goals, oldest first (at most MAX_SAVINGS_GOAL_ROWS, the per-user cap). */
   getSavingsGoals(userId: string): Promise<Array<McpSavingsGoal>>;
+  /**
+   * Hours log stretches that share a day with `fromDate` to `toDate` ("YYYY-MM-DD", inclusive),
+   * oldest first. Returns at most `limit` (never more than MAX_PAY_HOURS_ROWS), with `total`
+   * counting every match.
+   */
+  getPayHours(
+    userId: string,
+    range: { fromDate: string; toDate: string; limit: number },
+  ): Promise<McpPayHoursPage>;
+  /** The user's monthly check-ins, newest month first, at most `limit` (MAX_CHECK_IN_ROWS). */
+  getCheckIns(userId: string, options: { limit: number }): Promise<Array<McpCheckIn>>;
   /**
    * The profile's financial details and the retirement plan, as stage_changes edits them, each
    * with its version. Reads only the listed columns: never a name, the email or the picture.

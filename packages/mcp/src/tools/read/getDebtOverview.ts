@@ -1,6 +1,16 @@
-import { MCP_NOTICE } from "@flump/finance-engine";
+import { etagFor } from "@flump/api-contract";
+import {
+  canAccountTakePayoffGoal,
+  isPayoffGoal,
+  MCP_NOTICE,
+  PAYOFF_GOAL_MORTGAGE_NOTE,
+  payoffGoalDebtFromAccount,
+  payoffGoalLines,
+  selectPayoffGoal,
+} from "@flump/finance-engine";
 import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
+import { shortId, shortIdKey } from "../../short-ids.js";
 import { ASK_NO_ACCOUNTS, capMissing, loadReadModel, round2 } from "./common.js";
 import type { Missing } from "./common.js";
 
@@ -29,19 +39,66 @@ const result = z.object({
   weightedAprPct: z.number().nullable(),
   mortgageGbp: z.number(),
   studentLoanGbp: z.number(),
+  /**
+   * Each paid-off-by month the user has set on a credit card, loan or mortgage (one per debt),
+   * with what it takes as the account page says it. Changed through stage_changes, kind
+   * debt_payoff_goal, with this id and version.
+   */
+  payoffGoals: z.array(
+    z.object({
+      /** Short id for stage_changes (goal_...). */
+      id: z.string(),
+      version: z.string(),
+      /** The debt's short id (acc_...), as debts[].id and list_accounts give it. */
+      accountId: z.string(),
+      /** The month to have it paid off by, YYYY-MM. */
+      targetMonth: z.string(),
+      /**
+       * plan: worked out; paid-off: nothing is owed; date-passed: the month has passed; too-far:
+       * more than 50 years ahead; no-apr: no interest rate saved, so not worked out.
+       */
+      status: z.enum(["plan", "paid-off", "no-date", "date-passed", "too-far", "no-apr"]),
+      /** The monthly payment that clears the whole balance by then, rounded up to the pound. */
+      monthlyNeededGbp: z.number().nullable(),
+      /** Payments left up to and including the month. */
+      months: z.number().nullable(),
+      /** Interest charged along the way at that payment. */
+      interestGbp: z.number().nullable(),
+      /** How much more than the saved monthly payment it takes; null without a saved payment. */
+      extraNeededGbp: z.number().nullable(),
+      /** The month the saved payment clears it (YYYY-MM), or null. */
+      savedPaymentClearsBy: z.string().nullable(),
+      /** What the account page says about this goal, word for word. */
+      lines: z.array(z.string()),
+    }),
+  ),
   notes: z.array(z.string()),
 });
+
+/** Whole pounds as the account page shows them: £1,234. */
+const POUNDS = new Intl.NumberFormat("en-GB", {
+  style: "currency",
+  currency: "GBP",
+  maximumFractionDigits: 0,
+  minimumFractionDigits: 0,
+});
+const pounds = (value: number) => POUNDS.format(value);
+const monthOf = (m: { year: number; month: number }) =>
+  `${m.year}-${String(m.month).padStart(2, "0")}`;
 
 export const getDebtOverview = defineFlumpTool({
   name: "get_debt_overview",
   title: "Debt overview",
   description:
-    "The user's debts: each consumer debt with balance, APR and minimum payment, plus totals for overdrafts, mortgage and student loans, and the month the debts clear on minimum payments alone (debtFreeDateOnMinimums, the date the Debt page shows; null when an APR is not recorded). An unrecorded APR is reported as null with aprStatus unknown and a question in missing[]; it is never guessed. Minimum payments that are not recorded are estimated and flagged. No payoff schedules.",
+    "The user's debts: each consumer debt with balance, APR and minimum payment, plus totals for overdrafts, mortgage and student loans, and the month the debts clear on minimum payments alone (debtFreeDateOnMinimums, the date the Debt page shows; null when an APR is not recorded). payoffGoals lists each paid-off-by month the user has set on a card, loan or mortgage, with the monthly payment it takes as the account page states it; stage_changes (kind debt_payoff_goal) proposes setting, changing or removing one. An unrecorded APR is reported as null with aprStatus unknown and a question in missing[]; it is never guessed. Minimum payments that are not recorded are estimated and flagged. No payoff schedules.",
   input: {},
   result,
   maxTokens: 1500,
   async handler(_input, ctx) {
-    const m = await loadReadModel(ctx);
+    const [m, goals] = await Promise.all([
+      loadReadModel(ctx),
+      ctx.dataProvider.getSavingsGoals(ctx.token.userId),
+    ]);
     const items = m.snapshot.toDebtItems();
     const byId = new Map(m.accounts.map((a) => [a.id, a]));
     const aprMissing: Array<Missing> = [];
@@ -106,6 +163,45 @@ export const getDebtOverview = defineFlumpTool({
         : []),
     ];
 
+    // Paid-off-by months (owner, 18 Dec 2026): a month and no amount on a card, loan or mortgage,
+    // worked out by the one finance-engine function the account page reads.
+    const key = shortIdKey(ctx.token);
+    const now = new Date();
+    const rawById = new Map((m.raw.accounts ?? []).map((a) => [String(a.id ?? ""), a]));
+    const payoffGoals = goals.flatMap((goal) => {
+      const account = rawById.get(goal.accountId);
+      if (
+        !account ||
+        !canAccountTakePayoffGoal(account.type) ||
+        !isPayoffGoal(goal, account.type)
+      ) {
+        return [];
+      }
+      const targetDate = String(goal.targetDate).slice(0, 10);
+      const outcome = selectPayoffGoal({
+        debt: payoffGoalDebtFromAccount(account),
+        targetDate,
+        now,
+      });
+      const plan = outcome.status === "plan" ? outcome : null;
+      const lines = payoffGoalLines(outcome, targetDate, pounds);
+      return [
+        {
+          id: shortId(key, "goal", goal.id),
+          version: etagFor(goal.updatedAt),
+          accountId: shortId(key, "acc", goal.accountId),
+          targetMonth: targetDate.slice(0, 7),
+          status: outcome.status,
+          monthlyNeededGbp: plan ? plan.monthlyNeeded : null,
+          months: plan ? plan.months : null,
+          interestGbp: plan ? round2(plan.interest) : null,
+          extraNeededGbp: plan ? plan.extraNeeded : null,
+          savedPaymentClearsBy: plan?.nowClearsBy ? monthOf(plan.nowClearsBy) : null,
+          lines: account.type === "Mortgage" ? [...lines, PAYOFF_GOAL_MORTGAGE_NOTE] : lines,
+        },
+      ];
+    });
+
     return {
       result: {
         debts,
@@ -116,9 +212,10 @@ export const getDebtOverview = defineFlumpTool({
         weightedAprPct: weightedApr,
         mortgageGbp: round2(m.picture.debt.mortgage),
         studentLoanGbp: round2(m.picture.debt.studentLoans),
+        payoffGoals,
         notes,
       },
-      provenance: { debts: "account_balances" },
+      provenance: { debts: "account_balances", payoffGoals: "account_goals" },
       missing,
       notice: MCP_NOTICE,
     };

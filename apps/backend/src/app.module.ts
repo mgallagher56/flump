@@ -28,6 +28,7 @@ import { budgetEntryHandler } from "./modules/budget/budget-entry-change.handler
 import { BudgetModule } from "./modules/budget/budget.module";
 import { CheckInRemindersModule } from "./modules/check-in-reminders/check-in-reminders.module";
 import { accountHandler } from "./modules/finance/account-change.handler";
+import { debtPayoffGoalHandler } from "./modules/finance/debt-payoff-goal-change.handler";
 import { FinanceModule } from "./modules/finance/finance.module";
 import { savingsGoalHandler } from "./modules/finance/savings-goal-change.handler";
 import { HouseholdModule } from "./modules/household/household.module";
@@ -39,6 +40,7 @@ import { workLogHandler } from "./modules/invoicing/work-log-change.handler";
 import { LegalNoticesModule } from "./modules/legal-notices/legal-notices.module";
 import { PrivacyModule } from "./modules/privacy/privacy.module";
 import { UserDataWriteFenceInterceptor } from "./modules/privacy/user-data-write-fence";
+import { payHoursEntryHandler } from "./modules/profile/pay-hours-entry-change.handler";
 import { profileFinanceHandler } from "./modules/profile/profile-finance-change.handler";
 import { ProfileModule } from "./modules/profile/profile.module";
 import { retirementPlanHandler } from "./modules/retirement/retirement-plan-change.handler";
@@ -70,6 +72,8 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
   savings_goal: savingsGoalHandler,
   retirement_plan: retirementPlanHandler,
   profile_finance: profileFinanceHandler,
+  pay_hours_entry: payHoursEntryHandler,
+  debt_payoff_goal: debtPayoffGoalHandler,
 };
 
 /**

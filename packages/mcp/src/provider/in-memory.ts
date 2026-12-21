@@ -10,9 +10,11 @@ import type {
   AccountSnapshotRow,
   McpBalance,
   McpBudgetEntry,
+  McpCheckIn,
   McpFinancialData,
   McpInvoice,
   McpEditableDetails,
+  McpPayHoursEntry,
   McpSavingsGoal,
   McpTaxRecord,
   McpUserDataProvider,
@@ -22,7 +24,9 @@ import type {
 import {
   MAX_BALANCE_ROWS,
   MAX_BUDGET_ENTRY_ROWS,
+  MAX_CHECK_IN_ROWS,
   MAX_INVOICE_ROWS,
+  MAX_PAY_HOURS_ROWS,
   MAX_SAVINGS_GOAL_ROWS,
   MAX_WORK_LOG_ROWS,
 } from "../types.js";
@@ -54,6 +58,11 @@ export type InMemoryDataSet = BuildContextPackInput & {
   invoices?: ReadonlyArray<McpInvoice>;
   invoicingSettingsUpdatedAt?: string | null;
   savingsGoals?: ReadonlyArray<McpSavingsGoal>;
+  /** The hours log for hourly pay, and the average the profile holds. */
+  payHours?: ReadonlyArray<McpPayHoursEntry>;
+  loggedHoursAWeek?: number | null;
+  /** Monthly check-ins (month, when finished); the accounts counted are worked out here. */
+  checkIns?: ReadonlyArray<Pick<McpCheckIn, "month" | "completedAt">>;
   /** What get_profile_and_plan reads; without it, no profile row and the default plan. */
   editableDetails?: McpEditableDetails;
 };
@@ -298,6 +307,34 @@ export function inMemoryQueries(load: (userId: string) => Promise<InMemoryDataSe
       return ((await load(userId)).savingsGoals ?? [])
         .slice(0, MAX_SAVINGS_GOAL_ROWS)
         .map((g) => ({ ...g }));
+    },
+    async getPayHours(userId, { fromDate, toDate, limit }) {
+      const data = await load(userId);
+      const matches = (data.payHours ?? [])
+        .filter((e) => e.periodStart <= toDate && e.periodEnd >= fromDate)
+        .map((e) => ({ ...e }))
+        .sort((a, b) => a.periodStart.localeCompare(b.periodStart) || a.id.localeCompare(b.id));
+      return {
+        entries: matches.slice(0, Math.min(limit, MAX_PAY_HOURS_ROWS)),
+        total: matches.length,
+        loggedHoursAWeek: data.loggedHoursAWeek ?? null,
+      };
+    },
+    async getCheckIns(userId, { limit }) {
+      const data = await load(userId);
+      const details = data.accountDetails ?? [];
+      return [...(data.checkIns ?? [])]
+        .sort((a, b) => b.month.localeCompare(a.month))
+        .slice(0, Math.min(limit, MAX_CHECK_IN_ROWS))
+        .map((c) => {
+          const index = parseMonth(c.month);
+          const accounts = new Set(
+            details
+              .filter((d) => monthIndex(Number(d.year), Number(d.month)) === index)
+              .map((d) => String(d.accountId ?? d.account_id ?? "")),
+          );
+          return { month: c.month, completedAt: c.completedAt, accountsWithBalance: accounts.size };
+        });
     },
     async getEditableDetails(userId) {
       const details = (await load(userId)).editableDetails;

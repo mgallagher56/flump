@@ -339,11 +339,14 @@ describe("profile_finance undo snapshot", () => {
       before: hourly,
       after: { ...hourly, usualHoursAWeek: 20, annualSalary: 13_000 },
     };
+    // The take-home figure goes back too, as it was (none here): undo sends the salary back, and a
+    // salary saved without a take-home figure clears a typed one.
     expect(profileFinanceHandler.editSnapshot(hourly, { usualHoursAWeek: 20 }, applied)).toEqual({
       annualSalary: 19_500,
       payBasis: "hourly",
       hourlyRate: 12.5,
       usualHoursAWeek: 30,
+      monthlyTakeHome: null,
     });
   });
 

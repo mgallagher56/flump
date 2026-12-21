@@ -16162,7 +16162,9 @@
                               "balance",
                               "savings_goal",
                               "retirement_plan",
-                              "profile_finance"
+                              "profile_finance",
+                              "pay_hours_entry",
+                              "debt_payoff_goal"
                             ],
                             "type": "string"
                           },

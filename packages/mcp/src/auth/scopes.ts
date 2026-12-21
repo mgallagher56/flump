@@ -83,6 +83,7 @@ export const TOOL_SCOPES: Readonly<Record<string, ScopeRequirement>> = {
   get_data_coverage: READ,
   list_accounts: READ,
   list_balances: READ,
+  list_check_ins: READ,
   list_savings_goals: READ,
   get_budget_summary: READ,
   list_budget_entries: READ,
@@ -93,6 +94,7 @@ export const TOOL_SCOPES: Readonly<Record<string, ScopeRequirement>> = {
   list_invoices: READ,
   get_retirement_picture: READ,
   get_profile_and_plan: READ,
+  list_hours_log: READ,
   // Write tools (re-plan PR D, change-set spec PR C): stage and read back an import batch or a
   // change set for the user to review. Nothing here can commit.
   stage_import: STAGE,
@@ -109,6 +111,8 @@ export const RESOURCE_SCOPES: Readonly<Record<string, ScopeRequirement>> = {
 export const PROMPT_SCOPES: Readonly<Record<string, ScopeRequirement>> = {
   "import-spreadsheet": STAGE,
   "monthly-check-in": STAGE,
+  "set-up-from-spreadsheet": STAGE,
+  "log-work": STAGE,
 };
 
 export type McpPrimitiveKind = "tool" | "resource" | "prompt";

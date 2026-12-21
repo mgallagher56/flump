@@ -75,9 +75,11 @@ describe("isToolInDataAccess", () => {
     expect(isToolInDataAccess(NO_DATA_ACCESS, "list_accounts")).toBe(false);
   });
 
-  it("keeps the staging tools while any set that takes changes is on, never for debt alone", () => {
-    expect(isToolInDataAccess(access(["debt"]), "stage_changes")).toBe(false);
-    expect(isToolInDataAccess(access(["debt"]), "get_import_status")).toBe(false);
+  it("keeps the staging tools while any set that takes changes is on", () => {
+    // Debt takes paid-off-by months (debt_payoff_goal), so it keeps them on its own too.
+    expect(isToolInDataAccess(access(["debt"]), "stage_changes")).toBe(true);
+    expect(isToolInDataAccess(access(["debt"]), "get_import_status")).toBe(true);
+    expect(isToolInDataAccess(NO_DATA_ACCESS, "stage_changes")).toBe(false);
     expect(isToolInDataAccess(access(["debt", "profile"]), "stage_changes")).toBe(true);
     expect(isToolInDataAccess(access(["workLog"]), "get_import_status")).toBe(true);
     // stage_import adds accounts and balances, so it needs the accounts set itself.
@@ -87,6 +89,8 @@ describe("isToolInDataAccess", () => {
 
   it("keeps the import prompts with the accounts set only", () => {
     expect(isPromptInDataAccess(access(["accounts"]), "import-spreadsheet")).toBe(true);
+    expect(isPromptInDataAccess(access(["accounts"]), "set-up-from-spreadsheet")).toBe(true);
+    expect(isPromptInDataAccess(access(["budget"]), "set-up-from-spreadsheet")).toBe(false);
     expect(isPromptInDataAccess(access(["budget"]), "monthly-check-in")).toBe(false);
   });
 
@@ -194,6 +198,47 @@ describe("through the MCP server", () => {
     });
     expect(res).not.toHaveProperty("error");
     expect(h.imports.stagedChanges).toHaveLength(1);
+  });
+
+  it("puts the hours log with the profile, check-ins with accounts, and paid-off-by months with debt", async () => {
+    h = await connectTestClient(mixedAccountsWithHistory, { dataAccess: access(["debt"]) });
+    // Debt alone takes paid-off-by months, so the staging tools stay; the hours log and the
+    // check-ins do not.
+    expect(await toolNames(h)).toEqual(["get_debt_overview", "get_import_status", "stage_changes"]);
+    const res: unknown = await h.callJson("stage_changes", {
+      idempotencyKey: "data-access-key-3",
+      changes: [
+        {
+          ref: "g",
+          kind: "debt_payoff_goal",
+          action: "add",
+          fields: { accountId: "loan", targetDate: "2028-01-01" },
+        },
+        {
+          ref: "h",
+          kind: "pay_hours_entry",
+          action: "add",
+          fields: { periodStart: "2026-11-02", periodEnd: "2026-11-08", hours: 30 },
+        },
+      ],
+    });
+    expect(res).toMatchObject({
+      error: {
+        code: "INVALID_ARGUMENT",
+        field: "changes.1.kind",
+        message: expect.stringContaining('"Income and profile details"'),
+      },
+    });
+    expect(h.imports.stagedChanges).toEqual([]);
+    await h.close();
+
+    h = await connectTestClient(mixedAccountsWithHistory, {
+      dataAccess: access(["profile", "accounts"]),
+    });
+    const names = await toolNames(h);
+    expect(names).toContain("list_hours_log");
+    expect(names).toContain("list_check_ins");
+    expect(names).not.toContain("get_debt_overview");
   });
 
   it("hides personal details by default, even for a token that once asked for real names", async () => {

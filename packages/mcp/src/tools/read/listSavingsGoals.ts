@@ -1,5 +1,5 @@
 import { etagFor } from "@flump/api-contract";
-import { MCP_NOTICE } from "@flump/finance-engine";
+import { isPayoffGoal, MCP_NOTICE } from "@flump/finance-engine";
 import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
 import { shortId, shortIdKey } from "../../short-ids.js";
@@ -29,17 +29,22 @@ export const listSavingsGoals = defineFlumpTool({
   name: "list_savings_goals",
   title: "Savings goals",
   description:
-    "The user's savings goals, oldest first, up to 100: the account each is on (its short id from list_accounts), the target amount and the target date, each null when not set. An account can hold several goals. Each row has the id and version that stage_changes takes to propose an edit or delete. What a goal is for appears only when the user has turned on personal details, and stage_changes never sets it.",
+    "The user's savings goals, oldest first, up to 100: the account each is on (its short id from list_accounts), the target amount and the target date, each null when not set. An account can hold several goals. Each row has the id and version that stage_changes takes to propose an edit or delete. What a goal is for appears only when the user has turned on personal details, and stage_changes never sets it. A debt's paid-off-by month is not listed here: get_debt_overview has it.",
   input: {},
   result,
   maxTokens: 8000,
   async handler(_input, ctx) {
     const anonymise = ctx.token.anonymizeInstitutions;
     const key = shortIdKey(ctx.token);
-    const goals = (await ctx.dataProvider.getSavingsGoals(ctx.token.userId)).slice(
-      0,
-      MAX_SAVINGS_GOAL_ROWS,
-    );
+    const [allGoals, accounts] = await Promise.all([
+      ctx.dataProvider.getSavingsGoals(ctx.token.userId),
+      ctx.dataProvider.getAccounts(ctx.token.userId),
+    ]);
+    // A debt's paid-off-by month is the Debt page's (get_debt_overview), not a savings goal.
+    const typeOf = new Map(accounts.map((a) => [String(a.id ?? ""), a.type]));
+    const goals = allGoals
+      .filter((g) => !isPayoffGoal(g, typeOf.get(g.accountId)))
+      .slice(0, MAX_SAVINGS_GOAL_ROWS);
     const rows = goals.map((g) => ({
       id: shortId(key, "goal", g.id),
       version: etagFor(g.updatedAt),

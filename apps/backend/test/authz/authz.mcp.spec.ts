@@ -879,6 +879,58 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       ]);
     });
 
+    it("getPayHours returns the caller's stretches in the range only, bounded, with the average", async () => {
+      await h.dataSource.query(
+        `UPDATE "user_profiles" SET "logged_hours_a_week" = 35 WHERE "user_id" = $1`,
+        [USER_A],
+      );
+      await h.dataSource.query(
+        `INSERT INTO pay_hours (user_id, period_start, period_end, hours) VALUES
+           ($1, '2026-10-05', '2026-10-11', 30), ($1, '2026-10-12', '2026-10-18', 40),
+           ($1, '2026-09-01', '2026-09-07', 5), ($2, '2026-10-05', '2026-10-11', 99)`,
+        [USER_A, USER_B],
+      );
+      const page = await provider().getPayHours(USER_A, {
+        fromDate: "2026-10-01",
+        toDate: "2026-10-31",
+        limit: 1,
+      });
+      // Two of A's stretches share a day with October; the limit of 1 returns the oldest.
+      expect(page.total).toBe(2);
+      expect(page.entries).toEqual([
+        expect.objectContaining({ periodStart: "2026-10-05", periodEnd: "2026-10-11", hours: 30 }),
+      ]);
+      expect(Number.isNaN(Date.parse(page.entries[0]?.updatedAt ?? ""))).toBe(false);
+      const theirs = await provider().getPayHours(USER_B, {
+        fromDate: "2026-10-01",
+        toDate: "2026-10-31",
+        limit: 500,
+      });
+      expect(theirs.entries.map((e) => e.hours)).toEqual([99]);
+    });
+
+    it("getCheckIns returns the caller's check-ins only, counting the caller's own balances", async () => {
+      const a1 = await createAccount(h.tokens.a, { name: "c1", type: "Saving", balance: 1 });
+      const b1 = await createAccount(h.tokens.b, { name: "c2", type: "Saving", balance: 1 });
+      await insertDetails(a1, USER_A, [[2026, 10, 100, "manual"]]);
+      await insertDetails(b1, USER_B, [[2026, 10, 100, "manual"]]);
+      // A row mislabelled with A's user id but on B's account is not A's balance.
+      await insertMislabelled(b1, USER_A, [[2026, 11, 888, "manual"]]);
+      await h.dataSource.query(
+        `INSERT INTO snapshot_checkins (user_id, month, completed_at) VALUES
+           ($1, '2026-10', '2026-11-02T10:00:00Z'), ($1, '2026-11', NULL),
+           ($2, '2026-09', '2026-10-01T10:00:00Z')`,
+        [USER_A, USER_B],
+      );
+      expect(await provider().getCheckIns(USER_A, { limit: 120 })).toEqual([
+        { month: "2026-11", completedAt: null, accountsWithBalance: 0 },
+        { month: "2026-10", completedAt: "2026-11-02T10:00:00.000Z", accountsWithBalance: 1 },
+      ]);
+      expect((await provider().getCheckIns(USER_B, { limit: 120 })).map((c) => c.month)).toEqual([
+        "2026-09",
+      ]);
+    });
+
     it("getEditableDetails reads the caller's profile and plan only, never a name", async () => {
       await h.dataSource.query(`DELETE FROM "user_profiles" WHERE "user_id" IN ($1, $2)`, [
         USER_A,

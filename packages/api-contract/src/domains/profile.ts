@@ -134,6 +134,43 @@ export const CreatePayHoursRequest = z
   });
 export type CreatePayHoursRequest = z.infer<typeof CreatePayHoursRequest>;
 
+/**
+ * `stage_changes` add of a `pay_hours_entry`: one stretch of the hours log, the app's own
+ * POST /user-profile/pay-hours body.
+ */
+export const CreatePayHoursChangeRequest = CreatePayHoursRequest;
+export type CreatePayHoursChangeRequest = z.infer<typeof CreatePayHoursChangeRequest>;
+
+/**
+ * `stage_changes` edit of a `pay_hours_entry`: any of the stretch's fields. The stretch as it would
+ * be saved (the edit's values over the saved ones) keeps the add's rules, checked at staging.
+ */
+export const UpdatePayHoursChangeRequest = z
+  .strictObject({
+    periodStart: IsoDate.refine((day) => day >= PAY_HOURS_EARLIEST, {
+      message: `periodStart must be on or after ${PAY_HOURS_EARLIEST}`,
+    }),
+    periodEnd: IsoDate,
+    hours: z
+      .number()
+      .finite()
+      .min(0)
+      .max(24 * PAY_HOURS_MAX_DAYS)
+      .refine(hasAtMostTwoDecimals, "at most 2 decimal places"),
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, "send at least one field");
+export type UpdatePayHoursChangeRequest = z.infer<typeof UpdatePayHoursChangeRequest>;
+
+/** Whether a whole stretch keeps the add's rules (the checks CreatePayHoursRequest makes). */
+export function isValidPayHoursStretch(stretch: {
+  periodStart: string;
+  periodEnd: string;
+  hours: number;
+}): boolean {
+  return CreatePayHoursRequest.safeParse(stretch).success;
+}
+
 export const PayHoursEntryDto = z.strictObject({
   id: Uuid,
   periodStart: IsoDate,

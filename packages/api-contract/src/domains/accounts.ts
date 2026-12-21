@@ -560,3 +560,28 @@ export type CreateSavingsGoalChangeRequest = z.infer<typeof CreateSavingsGoalCha
 /** `stage_changes` edit of a `savings_goal`: AccountGoalRequest without the label. */
 export const UpdateSavingsGoalChangeRequest = AccountGoalRequest.omit({ label: true });
 export type UpdateSavingsGoalChangeRequest = z.infer<typeof UpdateSavingsGoalChangeRequest>;
+
+/**
+ * A debt's paid-off-by month (owner, 18 Dec 2026), as the Debt page saves it: the first day of the
+ * month, YYYY-MM-01.
+ */
+const PayoffMonthDate = IsoDate.refine((day) => day.endsWith("-01"), {
+  message: "must be the first day of a month (YYYY-MM-01)",
+});
+
+/**
+ * `stage_changes` add of a `debt_payoff_goal`: the paid-off-by month of one of the user's credit
+ * cards, loans or mortgages (never a student loan), stored as that account's goal with this date
+ * and no amount. A debt holds one.
+ */
+export const CreateDebtPayoffGoalChangeRequest = z.strictObject({
+  accountId: Uuid,
+  targetDate: PayoffMonthDate,
+});
+export type CreateDebtPayoffGoalChangeRequest = z.infer<typeof CreateDebtPayoffGoalChangeRequest>;
+
+/** `stage_changes` edit of a `debt_payoff_goal`: a new month. */
+export const UpdateDebtPayoffGoalChangeRequest = z.strictObject({
+  targetDate: PayoffMonthDate,
+});
+export type UpdateDebtPayoffGoalChangeRequest = z.infer<typeof UpdateDebtPayoffGoalChangeRequest>;

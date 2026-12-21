@@ -60,6 +60,10 @@ export const SCHEMA_DOCUMENT = {
     sources: TAX_SOURCES,
     categories: ALL_TAX_CATEGORIES.map((c) => ({ id: c.id, source: c.source, type: c.type })),
   },
+  hoursLog:
+    "For hourly pay, the user logs the hours worked in a stretch of days (a week or a month, up to 31 days, already ended, no day logged twice). The logged hours a week are the average over the newest stretches covering about the last 13 weeks; with hourly pay the salary is the hourly rate times those hours times 52.",
+  payoffGoals:
+    "A paid-off-by month is the month a credit card, loan or mortgage is to be cleared by, one per debt, never on a student loan. The monthly payment it takes clears the whole balance by then at the saved rate, rounded up to the pound.",
   tools: {
     get_financial_snapshot: "Current totals, or totals as at a past month (asOfMonth).",
     get_balance_history: "Balances over time by account, category or total.",
@@ -67,10 +71,13 @@ export const SCHEMA_DOCUMENT = {
     list_accounts:
       "Accounts with balances and stored terms, with the version stage_changes takes and whether each is bank-connected.",
     list_balances: "Month-end balances in a range, with the id and version stage_changes takes.",
+    list_check_ins:
+      "Monthly check-ins: the month each covered, whether it was finished and the accounts with a balance for it.",
     list_savings_goals: "Savings goals, with the id and version stage_changes takes.",
     get_budget_summary: "Monthly budget totals.",
     list_budget_entries: "Budget entries as stored, with the id and version stage_changes takes.",
-    get_debt_overview: "Debts, APRs and minimum payments.",
+    get_debt_overview:
+      "Debts, APRs and minimum payments, and each debt's paid-off-by month with the id and version stage_changes takes.",
     list_tax_records:
       "Tax records and totals for a tax year, with the id and version stage_changes takes.",
     get_tax_year_position: "Income, allowances and tax estimates for a tax year.",
@@ -81,6 +88,8 @@ export const SCHEMA_DOCUMENT = {
       "Retirement plan estimate in today's prices, State Pension, housing in retirement, and monthly counted-pots series.",
     get_profile_and_plan:
       "The profile's financial details and the retirement plan details, with the versions stage_changes takes.",
+    list_hours_log:
+      "The hours log for hourly pay in a date range, with the id and version stage_changes takes.",
     stage_import:
       "Stages the user's own accounts and month-end balances for them to review and commit in Flump. Never saves anything itself.",
     stage_changes:

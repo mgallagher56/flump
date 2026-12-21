@@ -166,6 +166,8 @@ export const CHANGE_KINDS = [
   "savings_goal",
   "retirement_plan",
   "profile_finance",
+  "pay_hours_entry",
+  "debt_payoff_goal",
 ] as const;
 export const ChangeKind = z.enum(CHANGE_KINDS);
 export type ChangeKind = z.infer<typeof ChangeKind>;

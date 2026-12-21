@@ -238,4 +238,6 @@ export const CHANGE_KIND_FEATURE: Readonly<Record<ChangeKind, FeatureKey | null>
   savings_goal: "savingsGoals",
   retirement_plan: "retirement",
   profile_finance: null,
+  pay_hours_entry: null,
+  debt_payoff_goal: "debt",
 };

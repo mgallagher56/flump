@@ -206,7 +206,9 @@ describe("MCP surface output policy (E29-T6)", () => {
         const { prompts } = await h.client.listPrompts();
         expect(prompts.map((p) => p.name).sort()).toEqual([
           "import-spreadsheet",
+          "log-work",
           "monthly-check-in",
+          "set-up-from-spreadsheet",
         ]);
         for (const p of prompts) {
           for (const v of collectDescriptionViolations(p.description ?? "")) {

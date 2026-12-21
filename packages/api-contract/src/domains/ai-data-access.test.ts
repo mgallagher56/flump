@@ -33,8 +33,10 @@ describe("AI data sets", () => {
     expect(CHANGE_KIND_DATA_SET.invoicing_settings).toBe("workLog");
   });
 
-  it("works out which sets take changes: every set but debt", () => {
-    expect([...AI_DATA_SETS_WITH_CHANGES]).toEqual(AI_DATA_SETS.filter((s) => s !== "debt"));
+  it("works out which sets take changes: every set, debt through paid-off-by months", () => {
+    expect([...AI_DATA_SETS_WITH_CHANGES]).toEqual([...AI_DATA_SETS]);
+    expect(CHANGE_KIND_DATA_SET.debt_payoff_goal).toBe("debt");
+    expect(CHANGE_KIND_DATA_SET.pay_hours_entry).toBe("profile");
   });
 
   it("describes every set once, in the settings order", () => {

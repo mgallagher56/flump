@@ -121,6 +121,8 @@ const handlers: ChangeHandlers = {
   savings_goal: fake,
   retirement_plan: fake,
   profile_finance: fake,
+  pay_hours_entry: fake,
+  debt_payoff_goal: fake,
 };
 
 /** A manager whose `transaction` runs the work on itself, as a savepoint would. */
@@ -1198,10 +1200,14 @@ describe("orderForCommit", () => {
     const lockingAccounts = handlers.filter((h) => h.lockedAccounts).map((h) => h.kind);
     expect(lockingAccounts.sort()).toEqual(["account", "balance"]);
     const passed = handlers.filter((h) => (h.commitOrder ?? 0) >= 0).map((h) => h.kind);
+    // pay_hours_entry (order 2, alone there) writes only the hours log and the profile's pay;
+    // debt_payoff_goal writes only account goals and reads an account's id and type.
     expect(passed.sort()).toEqual([
       "balance",
       "budget_entry",
+      "debt_payoff_goal",
       "invoice",
+      "pay_hours_entry",
       "profile_finance",
       "retirement_plan",
       "savings_goal",
@@ -1212,11 +1218,17 @@ describe("orderForCommit", () => {
       .filter((h) => h.applyAdds || h.applyEdits || h.applyDeletes || h.revertBatch)
       .map((h) => h.kind)
       .sort();
-    expect(batching).toEqual(["balance", "budget_entry", "tax_record", "work_log"]);
+    expect(batching).toEqual([
+      "balance",
+      "budget_entry",
+      "pay_hours_entry",
+      "tax_record",
+      "work_log",
+    ]);
     // Work log, Self Assessment and budget changes batch their adds only (and undo only adds in a
     // batch): the moves checked are those of adds at order 0, which none of those kinds' adds
     // reads or writes (see orderForCommit).
-    for (const kind of ["work_log", "tax_record", "budget_entry"] as const) {
+    for (const kind of ["work_log", "tax_record", "budget_entry", "pay_hours_entry"] as const) {
       const handler = CHANGE_HANDLERS_FOR_TESTS[kind];
       expect([!!handler?.applyAdds, !!handler?.applyEdits, !!handler?.applyDeletes]).toEqual([
         true,
