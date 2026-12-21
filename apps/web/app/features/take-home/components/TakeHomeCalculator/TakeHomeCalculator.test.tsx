@@ -243,7 +243,9 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
     const toggle = getByRole("button", { name: ZONE_SHOW });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(queryByLabelText(CHANGE_LABEL)).toBeNull();
-    expect(container.querySelectorAll('[data-notice="projection"]')).toHaveLength(0);
+    // The hero's tag reads "Estimated", so the page's one notice shows with the zone closed (R6).
+    expect(container.querySelectorAll('[data-notice="projection"]')).toHaveLength(1);
+    expect(container.textContent).toContain("These tax figures have not yet been checked");
     // The take-home figure stays in the hero alone (one headline figure), so the summary names
     // the salary and points at it.
     expect(summary()?.textContent).toBe(
@@ -340,7 +342,7 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
     expect(queryByRole("button", { name: /savings forecast/ })).toBeNull();
   });
 
-  test("shows the 'Unverified estimate' sentence once, in the zone's one notice", () => {
+  test("shows the 'Unverified estimate' sentence once, in the page's one notice, with the zone open", () => {
     const { container, getByRole } = customRender(
       <TakeHomeCalculator initialSalary={45_000} />,
       withProfile(),

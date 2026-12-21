@@ -285,7 +285,8 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
         collapsible
         id="scenario-zone"
         isModified={changeModified}
-        notice={<ProjectionNotice lead={DELTA_PANEL_COPY.unverifiedBanner} />}
+        // The page's one notice sits after the zone, so it shows while the zone is closed too.
+        showNotice={false}
         intro="See how your take-home pay would change with an increase or decrease."
         showLabel="Show estimate: change your pay"
         summary={
@@ -305,6 +306,10 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
           onChangeChange={setChange}
         />
       </ScenarioZone>
+
+      {/* The hero's tag reads "Estimated" (owner, 20 Dec 2026), so the full unverified sentence
+          and "Guidance, not advice." stay on the page whether or not the zone is open (R6). */}
+      <ProjectionNotice lead={DELTA_PANEL_COPY.unverifiedBanner} />
     </div>
   );
 };

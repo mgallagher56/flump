@@ -219,9 +219,7 @@ describe("the mobile Pay tab says what web's Take-home pay page says", () => {
     expect(calculator).toContain(`title="${z.title}"`);
     expect(calculator).toContain(`showLabel="${z.show}"`);
     expect(z.unverifiedBanner).toBe(DELTA_PANEL_COPY.unverifiedBanner);
-    expect(calculator).toContain(
-      "notice={<ProjectionNotice lead={DELTA_PANEL_COPY.unverifiedBanner} />}",
-    );
+    expect(calculator).toContain("<ProjectionNotice lead={DELTA_PANEL_COPY.unverifiedBanner} />");
     expect(calculator).toContain(
       "`Starting from your saved salary of ${formatCurrency(salary)} a year and your take-home pay above.`",
     );
