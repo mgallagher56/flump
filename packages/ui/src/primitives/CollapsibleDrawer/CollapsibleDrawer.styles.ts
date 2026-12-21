@@ -129,11 +129,12 @@ export const drawerQuietButton = cva({
   base: {
     ...pillLook,
     // A long title ("Rental property records for 2026/27 3 records") wraps inside its container
-    // on a phone instead of running past it; one line keeps the 32px pill.
+    // on a phone instead of running past it. One line stays the 32px pill: minHeight sets it, and
+    // the 2px padding (24px line + border + padding = 30px) stays under it.
     height: "auto",
     minHeight: "control.sm",
     maxWidth: "100%",
-    py: "1",
+    py: "0.5",
     whiteSpace: "normal",
     textAlign: "start",
     position: "relative",
