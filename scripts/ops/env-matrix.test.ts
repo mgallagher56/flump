@@ -13,6 +13,9 @@ const APPS = ["backend", "web", "marketing"] as const;
 const IGNORED: Record<string, string> = {
   TEST_DATABASE_URL: "test-only: CI test database",
   REQUIRE_DB_TESTS: "test-only: makes DB-backed tests fail instead of skip",
+  CI: "set by CI runners, not deploy config: the ask eval refuses to run when it is set",
+  GITHUB_ACTIONS:
+    "set by GitHub Actions, not deploy config: the ask eval refuses to run when it is set",
   PROD: "import.meta.env.PROD, a Vite built-in",
   MODE: "import.meta.env.MODE, a Vite built-in",
   DEV: "import.meta.env.DEV, a Vite built-in",
