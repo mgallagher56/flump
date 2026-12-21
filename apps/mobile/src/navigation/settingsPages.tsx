@@ -1,11 +1,13 @@
 import type { EntitlementsResponse } from "@flump/api-contract";
 import { router } from "expo-router";
+import { useState } from "react";
 import { AiAnswersSetting } from "../components/AiAnswersSetting/AiAnswersSetting";
 import { PlanAction } from "../components/PlanAction/PlanAction";
 import { VisitCountSetting } from "../components/VisitCountSetting/VisitCountSetting";
+import { loadUmamiConfig } from "../config";
 import { useAskClient } from "../data/ask";
 import { useFeatures } from "../data/features";
-import { useVisitCountingOff } from "../device/visitCounting";
+import { useVisitCountingState } from "../device/visitCounting";
 import { usePlusPurchase } from "../features/plus/usePlusPurchase";
 import { DataSettings } from "../screens/DataSettings/DataSettings";
 import { SettingsPreferences } from "../screens/SettingsPreferences/SettingsPreferences";
@@ -85,22 +87,26 @@ function StorePlanAction({ entitlements }: { entitlements: EntitlementsResponse 
 
 /**
  * Data: download, delete your financial data, delete your account, each on a page of its own, then
- * the Count my visits and AI answers switches and the legal pages.
+ * the Count my visits and AI answers switches and the legal pages. The Count my visits switch is
+ * left out of a build that does not count visits (`loadUmamiConfig`), as it would change nothing.
  */
 export function DataSettingsPage() {
   const shell = useShell();
+  const [countingConfigured] = useState(() => loadUmamiConfig() !== null);
   const features = useFeatures({ enabled: !shell.offline });
   const askClient = useAskClient();
-  const [visitsOff, setVisitsOff] = useVisitCountingOff();
+  const [visits, setVisitsOff] = useVisitCountingState();
   return (
     <DataSettings
       offline={shell.offline}
       visitCount={
-        <VisitCountSetting
-          off={visitsOff}
-          onChange={setVisitsOff}
-          marketingOrigin={shell.marketingOrigin}
-        />
+        countingConfigured ? (
+          <VisitCountSetting
+            state={visits}
+            onChange={setVisitsOff}
+            marketingOrigin={shell.marketingOrigin}
+          />
+        ) : null
       }
       aiAnswers={
         <AiAnswersSetting client={askClient} features={features} offline={shell.offline} />

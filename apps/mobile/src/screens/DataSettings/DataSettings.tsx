@@ -34,7 +34,8 @@ export interface DataSettingsProps {
 /**
  * Settings, Data (E12 S9, plan 9.10): web's Data tab less its browser storage switch. Download your
  * data, Delete your account, and the four legal pages from `LEGAL_PAGES`, opened in the system
- * browser as on the sign-in screen. The Count my visits and AI answers switches sit before the legal pages, as on web. Its sections sit a section apart, as web's Data tab at 390 (A9).
+ * browser as on the sign-in screen. The Count my visits and AI answers switches sit before the
+ * legal pages, as on web. Its sections sit a section apart, as web's Data tab at 390 (A9).
  */
 export function DataSettings({
   offline = false,

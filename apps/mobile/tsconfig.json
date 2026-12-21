@@ -5,8 +5,9 @@
     // so CI type-checks against the same declarations as a developer's machine.
     "types": ["jest", "node", "expo/types"],
     // The document pictures' shape lists (STYLE-GUIDE IL4) and the money guides' words: pure-data
-    // files from packages/ui (and the visit counting modules below), mapped by path rather than a dependency on @repo/ui, whose react-dom
-    // peer expo-doctor rejects. Expo's Metro reads these paths too (CROSS-PLATFORM X2).
+    // files from packages/ui (and the visit counting modules below), mapped by path rather than a
+    // dependency on @repo/ui, whose react-dom peer expo-doctor rejects. Expo's Metro reads these
+    // paths too (CROSS-PLATFORM X2).
     "paths": {
       "@repo/ui/illustration-data": [
         "../../packages/ui/src/primitives/Illustration/Illustration.documents.ts"

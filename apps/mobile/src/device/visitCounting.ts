@@ -14,12 +14,16 @@ import type { SyncSecureStoreLike } from "./themePreference";
 /** The stored value while counting is switched off; absent while on. */
 const OFF = "off";
 
+/**
+ * The person's choice as read: "off" when they switched counting off, "on" when nothing is stored,
+ * and "unknown" when the store cannot be read (a locked iPhone's Keychain). Unknown is not an
+ * objection: nothing is counted while it lasts, but the switch never says the person chose off.
+ */
+export type VisitCountingState = "on" | "off" | "unknown";
+
 export interface VisitCountingStore {
-  /**
-   * True when the person switched counting off. A store that cannot be read (a locked iPhone's
-   * Keychain) also answers true: nothing is counted while the choice is unknown. Never throws.
-   */
-  readOff(): boolean;
+  /** The stored choice, or "unknown" when the store cannot be read. Never throws. */
+  read(): VisitCountingState;
   /** Stores the choice (on removes the key). Never throws: the choice applies while the app runs. */
   writeOff(off: boolean): Promise<void>;
 }
@@ -31,11 +35,11 @@ export function createVisitCountingStore(
 ): VisitCountingStore {
   const options = { keychainAccessible: accessible };
   return {
-    readOff() {
+    read() {
       try {
-        return typeof store.getItem(VISIT_COUNTING_OFF_KEY, options) === "string";
+        return typeof store.getItem(VISIT_COUNTING_OFF_KEY, options) === "string" ? "off" : "on";
       } catch {
-        return true;
+        return "unknown";
       }
     },
     async writeOff(off) {
@@ -56,7 +60,7 @@ export function createVisitCountingStore(
 export function memoryVisitCountingStore(initialOff = false): VisitCountingStore {
   let off = initialOff;
   return {
-    readOff: () => off,
+    read: () => (off ? "off" : "on"),
     async writeOff(next) {
       off = next;
     },
@@ -65,7 +69,9 @@ export function memoryVisitCountingStore(initialOff = false): VisitCountingStore
 
 /** The choice as the app holds it while it runs: read, changed and watched. */
 export interface VisitCountingChoice {
-  /** True while counting is switched off on this phone. */
+  /** The choice on this phone, read again on each call until a read succeeds. */
+  readonly state: () => VisitCountingState;
+  /** True while nothing may be sent: switched off, or the choice cannot be read yet. */
   readonly isOff: () => boolean;
   /** Switches counting off or on, at once, and stores the choice. */
   readonly setOff: (off: boolean) => void;
@@ -74,13 +80,22 @@ export interface VisitCountingChoice {
 }
 
 export function createVisitCountingChoice(store: VisitCountingStore): VisitCountingChoice {
+  // Only a successful read is kept: an unreadable store is asked again next time.
   let off: boolean | null = null;
   const listeners = new Set<() => void>();
+  const state = (): VisitCountingState => {
+    if (off === null) {
+      const read = store.read();
+      if (read === "unknown") {
+        return read;
+      }
+      off = read === "off";
+    }
+    return off ? "off" : "on";
+  };
   return {
-    isOff: () => {
-      off ??= store.readOff();
-      return off;
-    },
+    state,
+    isOff: () => state() !== "on",
     setOff: (next) => {
       off = next;
       void store.writeOff(next);
@@ -115,10 +130,10 @@ export function visitCountingChoice(): VisitCountingChoice {
   return appChoice;
 }
 
-/** The choice for a component: whether counting is off, and how to change it. */
-export function useVisitCountingOff(
+/** The choice for a component: on, off or unknown, and how to change it. */
+export function useVisitCountingState(
   choice: VisitCountingChoice = visitCountingChoice(),
-): [off: boolean, setOff: (off: boolean) => void] {
-  const off = useSyncExternalStore(choice.subscribe, choice.isOff, choice.isOff);
-  return [off, choice.setOff];
+): [state: VisitCountingState, setOff: (off: boolean) => void] {
+  const state = useSyncExternalStore(choice.subscribe, choice.state, choice.state);
+  return [state, choice.setOff];
 }

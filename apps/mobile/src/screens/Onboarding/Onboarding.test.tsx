@@ -5,6 +5,7 @@ import { ApiProvider } from "../../data/ApiProvider";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
 import { queryKeys } from "../../data/queryKeys";
+import { trackAppEvent } from "../../data/visitCounting";
 import { bodyField, bodyList, savedFrom } from "../../testing/bodies";
 import { doubleTap } from "../../testing/doubleTap";
 import { stringProp } from "../../testing/hostTree";
@@ -14,6 +15,8 @@ import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { Onboarding } from "./Onboarding";
 import type { OnboardingProps } from "./Onboarding";
 import { onboardingProfileStates as states } from "./Onboarding.states";
+
+jest.mock("../../data/visitCounting", () => ({ trackAppEvent: jest.fn() }));
 
 const ID = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 
@@ -100,6 +103,7 @@ describe("Onboarding", () => {
   });
 
   it("all the way through: each answer saved as web saves it, then Home with Details saved", async () => {
+    jest.mocked(trackAppEvent).mockClear();
     const api = backend();
     const { p, queryClient } = await open(api);
     await press("£45,000", "radio");
@@ -145,6 +149,14 @@ describe("Onboarding", () => {
     expect(queryClient.getQueryData(queryKeys.userProfile())).toMatchObject({
       onboardingCompleted: true,
     });
+    // Counting visits: each step reached by its fixed key, never an answer, then setup done.
+    expect(jest.mocked(trackAppEvent).mock.calls).toEqual([
+      [{ name: "setup-step", data: { step: "income" } }],
+      [{ name: "setup-step", data: { step: "housing" } }],
+      [{ name: "setup-step", data: { step: "savings" } }],
+      [{ name: "setup-step", data: { step: "review" } }],
+      [{ name: "setup-done" }],
+    ]);
   });
 
   it("Finish and add common budget items saves the same and opens the budget wizard", async () => {

@@ -1,7 +1,7 @@
 /**
  * Counting visits in the apps (privacy notice 0.11): the fixed list of named events and the mask
  * that takes ids out of an address, shared by the web app (`apps/web/app/services/analytics.ts`)
- * and the phone app (`apps/mobile/src/analytics/visitCounting.ts`), so both send the same names and
+ * and the phone app (`apps/mobile/src/data/visitCounting.ts`), so both send the same names and
  * the same masked paths. An event's data comes only from fixed lists, never from a figure, an id, a
  * name or typed text.
  *

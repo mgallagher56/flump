@@ -13,7 +13,9 @@ import type { UmamiConfig } from "@repo/ui/analytics";
  * Umami answers with a cache token for the next send (`x-umami-cache`); it is never read or kept.
  *
  * Off unless the build is configured (`loadUmamiConfig`) and the person has not switched off "Count
- * my visits". Fire and forget: a send never blocks the screen, is given up after a short timeout,
+ * my visits". Nothing is sent while signed out (round 18 condition): `useCountScreenViews` passes a
+ * null screen then, and on any signed-out or development route, and events wait for a counted
+ * screen. Fire and forget: a send never blocks the screen, is given up after a short timeout,
  * never retried or queued, and every failure is swallowed.
  */
 import { isFixedAppEvent, maskPath } from "@repo/ui/analytics/app-events";
@@ -76,10 +78,11 @@ export function languageTag(raw: string | undefined): string | undefined {
  * The screen's address from Expo Router's segments (`useSegments`): route names only, so a param's
  * value never appears. Groups such as `(app)` and `index` are left out, a dynamic segment
  * (`[id]`, `[...rest]`) becomes `:id`, and the result passes through the web app's id mask too.
- * Null for a development-only screen, which is never counted.
+ * Null for a screen that is never counted: a development-only screen (`(dev)`, the gallery), and
+ * the signed-out routes (`(signed-out)`, the tools before sign-in, and `auth/callback`).
  */
 export function screenUrl(segments: ReadonlyArray<string>): string | null {
-  if (segments.includes("(dev)")) {
+  if (segments.includes("(dev)") || segments.includes("(signed-out)") || segments[0] === "auth") {
     return null;
   }
   const parts = segments.flatMap((segment) => {
@@ -166,15 +169,20 @@ export interface VisitCounterDeps {
 }
 
 export interface VisitCounter {
-  /** Counts a view of the screen at `url` (from `screenUrl`), and remembers it for events. */
-  screen(url: string): void;
-  /** Counts one named event from the fixed list, on the last screen counted. */
+  /**
+   * Counts a view of the screen at `url` (from `screenUrl`), and remembers it for events. Null
+   * means a screen that is never counted (signed out, or a development screen): nothing is sent,
+   * and events stay unsent until the next counted screen.
+   */
+  screen(url: string | null): void;
+  /** Counts one named event from the fixed list, on the last screen counted; none before one. */
   event(event: AppEvent): void;
 }
 
 export function createVisitCounter(deps: VisitCounterDeps): VisitCounter {
   const { config } = deps;
-  let lastScreen = "/";
+  // Null until a screen is counted, and again on a screen that is never counted.
+  let lastScreen: string | null = null;
   const facts: SendFacts | null = config
     ? {
         config,
@@ -219,10 +227,10 @@ export function createVisitCounter(deps: VisitCounterDeps): VisitCounter {
   return {
     screen(url) {
       lastScreen = url;
-      send(facts && viewBody(facts, url));
+      send(facts && url !== null ? viewBody(facts, url) : null);
     },
     event(event) {
-      send(facts && eventBody(facts, lastScreen, event));
+      send(facts && lastScreen !== null ? eventBody(facts, lastScreen, event) : null);
     },
   };
 }
@@ -247,10 +255,13 @@ function systemVersion(): string | number | undefined {
 
 let appCounter: VisitCounter | null = null;
 
-/** The app's one counter, made when first used, on this build's setting and this phone. */
+/**
+ * The app's one counter, made when first used, on this build's setting and this phone. Under Jest
+ * it is never configured, so no test can reach the network through it.
+ */
 function counter(): VisitCounter {
   appCounter ??= createVisitCounter({
-    config: loadUmamiConfig(),
+    config: process.env.NODE_ENV === "test" ? null : loadUmamiConfig(),
     isOff: () => visitCountingChoice().isOff(),
     fetch: (url, init) => fetch(url, init).then(() => undefined),
     platform: { os: Platform.OS, version: systemVersion(), noun: deviceNoun() },
@@ -259,8 +270,11 @@ function counter(): VisitCounter {
   return appCounter;
 }
 
-/** Counts a view of the screen at `url`. Does nothing when counting is off. Never throws. */
-export function countScreenView(url: string): void {
+/**
+ * Counts a view of the screen at `url`, or with null marks a screen that is never counted (signed
+ * out, development). Does nothing when counting is off. Never throws.
+ */
+export function countScreenView(url: string | null): void {
   try {
     counter().screen(url);
   } catch {

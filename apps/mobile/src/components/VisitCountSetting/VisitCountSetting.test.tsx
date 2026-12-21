@@ -1,6 +1,8 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
 import { setDeviceNoun } from "../../copy/device";
 import { VISIT_COUNT } from "../../copy/settings";
+import { onPlatform } from "../../testing/platformOs";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { VisitCountSetting } from "./VisitCountSetting";
@@ -13,7 +15,7 @@ async function show(props: Partial<VisitCountSettingProps> = {}) {
   await render(
     <ThemeProvider scheme="light">
       <VisitCountSetting
-        off={false}
+        state="on"
         onChange={onChange}
         marketingOrigin="https://flump.example"
         onOpenLink={onOpenLink}
@@ -45,13 +47,58 @@ describe("VisitCountSetting (privacy notice 0.11)", () => {
   });
 
   it("off: shows off, says so, and switching it on asks for off = false", async () => {
-    const { onChange } = await show({ off: true });
+    const { onChange } = await show({ state: "off" });
     expect(toggle().props.accessibilityState.checked).toBe(false);
     expect(screen.getByTestId("visit-count-status")).toHaveTextContent(
       "Off. Your visits on this phone are not counted.",
     );
     await userEvent.setup().press(toggle());
     expect(onChange.mock.calls).toEqual([[false]]);
+  });
+
+  it("unknown (the store cannot be read): shows off but cannot be pressed, and never says the person chose off", async () => {
+    const { onChange } = await show({ state: "unknown" });
+    expect(toggle().props.accessibilityState.checked).toBe(false);
+    expect(toggle().props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByTestId("visit-count-status")).toHaveTextContent(
+      "Your choice cannot be read on this phone just now, so nothing is counted.",
+    );
+    expect(screen.queryByText(VISIT_COUNT.off)).toBeNull();
+    await fireEvent.press(toggle());
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("on iOS reads out the new status after a change (not on opening), and on Android leaves it to the live region", async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => {});
+    // The mock may already hold calls from earlier tests in this file.
+    announce.mockClear();
+    await onPlatform("ios", async () => {
+      await show();
+      expect(announce).not.toHaveBeenCalled();
+      await userEvent.setup().press(toggle());
+      // The parent has not changed `state` here, so the line still reads on; what matters is that
+      // a change is read out. Rerendered as off, the off line is read.
+      await screen.rerender(
+        <ThemeProvider scheme="light">
+          <VisitCountSetting
+            state="off"
+            onChange={() => undefined}
+            marketingOrigin="https://flump.example"
+          />
+        </ThemeProvider>,
+      );
+    });
+    expect(announce.mock.calls.at(-1)).toEqual(["Off. Your visits on this phone are not counted."]);
+    announce.mockClear();
+    await screen.unmount();
+    await onPlatform("android", async () => {
+      await show();
+      await fireEvent.press(toggle());
+    });
+    expect(announce).not.toHaveBeenCalled();
+    announce.mockRestore();
   });
 
   it("names the iPad on an iPad", async () => {

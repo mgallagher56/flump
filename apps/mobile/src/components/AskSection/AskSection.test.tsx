@@ -6,12 +6,15 @@ import { HIDE_AMOUNTS } from "../../copy/settings";
 import type { AskClient } from "../../data/ask";
 import { fail } from "../../data/fakeApi";
 import type { RolloutFeatures } from "../../data/features";
+import { trackAppEvent } from "../../data/visitCounting";
 import { onPlatform } from "../../testing/platformOs";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { HideAmountsContext } from "../../theme/hideAmounts";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { AskSection } from "./AskSection";
 import { ASK_ANSWER, ASK_STATUS, askSectionStates } from "./AskSection.states";
+
+jest.mock("../../data/visitCounting", () => ({ trackAppEvent: jest.fn() }));
 
 const IMPROVE = "How can I improve my budget?";
 const KEEP_TO = "How could I make my budget easier to keep to?";
@@ -114,10 +117,22 @@ describe("AskSection", () => {
   });
 
   it("shows nothing while the backend says AI questions are closed to this person", async () => {
+    jest.mocked(trackAppEvent).mockClear();
     const client = mockClient({ ...ASK_STATUS, enabled: false });
     await show(client);
     expect(client.status).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("ask-section")).toBeNull();
+    // Nothing shown, so nothing counted as opened.
+    expect(trackAppEvent).not.toHaveBeenCalled();
+  });
+
+  it("counts the questions shown once, as web's ask-open", async () => {
+    jest.mocked(trackAppEvent).mockClear();
+    const client = mockClient();
+    await show(client);
+    expect(question(IMPROVE)).toBeEnabled();
+    await screen.rerender(ui(client));
+    expect(jest.mocked(trackAppEvent).mock.calls).toEqual([[{ name: "ask-open" }]]);
   });
 
   it("opted in: the two Budget questions and the month's allowance", async () => {
