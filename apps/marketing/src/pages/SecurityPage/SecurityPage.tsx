@@ -78,28 +78,29 @@ const SECURITY_FACTS: Array<SecurityFact> = [
 /**
  * How the data is kept safe (owner feedback, 20 Dec 2026: the database, what an AI assistant is
  * given, WorkOS sign-in and the other measures). Each is built and on today, checked against the
- * code on 21 Dec 2026: WorkOS AuthKit sign-in (apps/backend/src/auth/workos-jwt.verifier.ts), the
- * database connection's encryption (apps/backend/src/config/db.config.ts) and receipt images
- * sealed with AES-256-GCM (docs/security/crypto-inventory.md), the AI connection's anonymiser
+ * code on 21 Dec 2026: WorkOS AuthKit sign-in (apps/backend/src/auth/workos-jwt.verifier.ts),
+ * receipt images sealed with AES-256-GCM (docs/security/crypto-inventory.md; production will not
+ * start without the key), the AI connection's anonymiser
  * (packages/finance-engine/src/anonymise.ts, packages/mcp/src/auth/scopes.ts), the phone's sealed
  * cache, app lock and Hide amounts (apps/mobile), rate limits, CSRF and security headers, and
- * Sentry with personal data removed. Nothing here names a setting held outside the code.
+ * Sentry with personal data removed. The database connection's encryption is left out: it rests
+ * on a deployment setting (DB_SSL) not checked here.
  */
 const PROTECTION_FACTS: Array<SecurityFact> = [
   {
     id: "sign-in",
     tone: "teal",
-    text: "Sign-in is handled by WorkOS, a specialist sign-in service, so Flump never sees or stores your password.",
+    text: "Sign-in is handled by WorkOS, a specialist sign-in service, so Flump does not see or store your password.",
   },
   {
     id: "stored-data",
     tone: "sky",
-    text: "Your figures travel encrypted between our servers and our database, and receipt images are encrypted before they are stored.",
+    text: "Receipt images you keep with your records are encrypted before they are stored.",
   },
   {
     id: "ai-labels",
     tone: "violet",
-    text: "Before an AI assistant reads your figures, Flump removes bank names and account numbers, and gives accounts simple labels unless you choose to share their names. Your name and email are never sent.",
+    text: "By default, before an AI assistant reads your figures, Flump gives your accounts simple labels and removes well-known bank names and account numbers. The name and email address on your Flump account are not sent.",
   },
   {
     id: "phone",
@@ -114,7 +115,7 @@ const PROTECTION_FACTS: Array<SecurityFact> = [
   {
     id: "no-trackers",
     tone: "sky",
-    text: "Flump uses no advertising or tracking tools, and removes personal details from error reports.",
+    text: "Flump uses no advertising or tracking tools, and its error reports are set up to leave out personal details.",
   },
 ];
 
