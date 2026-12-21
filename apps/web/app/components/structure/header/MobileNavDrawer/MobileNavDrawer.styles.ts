@@ -22,23 +22,20 @@ export const footerGrid = cva({
 });
 
 /**
- * A footer tile's text column: the label with its "Coming soon" tag stacked beneath it, so the tag
- * never squeezes the label to a letter a line in a narrow tile.
+ * A footer tile's text: the label with its "Coming soon" tag stacked beneath it, so the tag never
+ * squeezes the label to a letter a line. It may shrink and wrap inside its tile, never run past
+ * the border (the label span inherits the wrapping).
  */
-export const footerGridText = cva({
+export const footerGridLabel = cva({
   base: {
     display: "flex",
     flexDirection: "column",
     alignItems: "flex-start",
     gap: "1",
-    minWidth: 0,
     flex: "1",
+    minWidth: 0,
+    overflowWrap: "break-word",
   },
-});
-
-/** A footer tile's label: it may shrink and wrap inside its tile, never run past the border. */
-export const footerGridLabel = cva({
-  base: { minWidth: 0, overflowWrap: "break-word" },
 });
 
 /**
