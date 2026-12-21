@@ -1059,6 +1059,12 @@ flowchart LR
   f_tax_region ==> g_personal_allowance_allocation
   f_rental_share_for_tax ==> g_personal_allowance_allocation
   g_personal_allowance_allocation -.-> s_mcp_read
+  g_paye_tax_estimate{{"Income Tax taken through PAYE on the salary (estimate)"}}
+  f_tax_records ==> g_paye_tax_estimate
+  f_salary ==> g_paye_tax_estimate
+  f_tax_region ==> g_paye_tax_estimate
+  g_paye_tax_estimate -.-> s_self_assessment
+  g_paye_tax_estimate -.-> s_mobile_self_assessment
   g_finance_costs_carried_forward{{"Mortgage interest carried forward to next year"}}
   f_tax_records ==> g_finance_costs_carried_forward
   f_rental_share_for_tax ==> g_finance_costs_carried_forward

@@ -43,6 +43,17 @@ const selfEmployedRec = (category: string, amount: number) => ({
   notes: null,
 });
 
+/** A rental record for the 2026/27 tax year. */
+const rentalRec = (category: string, amount: number) => ({
+  ...selfEmployedRec(category, amount),
+  source: "rental" as const,
+  type: category === "rental_income" ? ("income" as const) : ("expense" as const),
+});
+
+/** A shown amount ("£26,726", "-£17,032minus £17,032") in pounds. */
+const pounds = (text: string | null | undefined) =>
+  Number(/^-?£[\d,]+/.exec(text ?? "")?.[0].replaceAll(/[£,]/g, "") ?? Number.NaN);
+
 describe("TaxReservePanel", () => {
   it("lists the workings ending in the estimated bill, in whole pounds", () => {
     const { container } = setup();
@@ -109,6 +120,49 @@ describe("TaxReservePanel", () => {
     const closing = container.querySelectorAll("[data-closes-income]");
     expect(closing).toHaveLength(1);
     expect(closing[0]?.querySelector("dt")?.textContent).toBe("Total income");
+  });
+
+  it("shows the PAYE tax and takes it off, so the lines add up to the bill (Marc, 21 Dec 2026, A6)", () => {
+    // By hand, 2026/27 England: salary £74,000; profit £14,000 - £1,800 = £12,200; rent
+    // £14,000 - £1,964 = £12,036. PAYE tax on the salary alone: £37,700 at 20% (£7,540) plus
+    // £23,730 at 40% (£9,492) = £17,032. The profit at 40% = £4,880; Class 4 £0 (profit under
+    // £12,570); the rent at 40% = £4,814.40, £4,814. The year's tax £26,726.40, the bill
+    // £9,694.40: £9,694, and £9,694 + £17,032 = £26,726 for the year.
+    const result = calculateUKTax(
+      "2026/27",
+      [
+        selfEmployedRec("self_employed_income", 14_000),
+        selfEmployedRec("office_costs", 1800),
+        rentalRec("rental_income", 14_000),
+        rentalRec("repairs_maintenance", 1964),
+      ],
+      74_000,
+      100,
+    );
+    setup(98_236, 74_000, result);
+    const lines = Array.from(document.querySelectorAll("dt")).map((dt) => [
+      dt.textContent,
+      dt.nextElementSibling?.textContent,
+    ]);
+    const from = lines.findIndex(([label]) => label === "Taxable income") + 1;
+    expect(lines.slice(from)).toEqual([
+      ["Income Tax on salary", "£17,032"],
+      ["Income Tax on self-employed profit", "£4,880"],
+      ["National Insurance on self-employed profit (Class 4)", "£0"],
+      ["Tax on rental profit", "£4,814"],
+      ["Tax credit for mortgage interest (Section 24)", "£0"],
+      ["Income Tax and National Insurance for the year", "£26,726"],
+      // Shown "-£17,032", and read out "minus £17,032".
+      ["Tax taken through PAYE (estimate)", "-£17,032minus £17,032"],
+      ["Estimated tax bill", "£9,694"],
+    ]);
+    // As read on screen: the tax lines add up to the year's tax, less PAYE is the bill.
+    const year = lines.findIndex(
+      ([label]) => label === "Income Tax and National Insurance for the year",
+    );
+    const taxLines = lines.slice(from, year).reduce((sum, [, value]) => sum + pounds(value), 0);
+    expect(taxLines).toBe(pounds(lines[year]?.[1]));
+    expect(pounds(lines[year]?.[1]) + pounds(lines[year + 1]?.[1])).toBe(pounds(lines.at(-1)?.[1]));
   });
 
   it("shows the taper line only near the £100,000 band, never as a banner", () => {
@@ -320,7 +374,9 @@ describe("TaxReservePanel", () => {
 
   it("passes an emptied salary on as not known (null)", () => {
     const { onPayeSalaryChange } = setup();
-    fireEvent.change(screen.getByLabelText("PAYE salary before tax"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("PAYE salary before tax"), {
+      target: { value: "" },
+    });
     expect(onPayeSalaryChange).toHaveBeenLastCalledWith(null);
   });
 });

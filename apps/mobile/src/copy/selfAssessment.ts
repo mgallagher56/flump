@@ -164,6 +164,7 @@ export const WORKING_LABEL: Record<SelfAssessmentWorkingKey, string> = {
   totalIncome: "Total income",
   personalAllowance: "Personal Allowance",
   taxableIncome: "Taxable income",
+  salaryTax: "Income Tax on salary",
   selfEmployedTax: "Income Tax on self-employed profit",
   allowanceTaperTax: "Income Tax from Personal Allowance lost to savings and dividends",
   class4: "National Insurance on self-employed profit (Class 4)",
@@ -171,6 +172,8 @@ export const WORKING_LABEL: Record<SelfAssessmentWorkingKey, string> = {
   section24Credit: "Tax credit for mortgage interest (Section 24)",
   savingsTax: "Tax on savings interest above the Personal Savings Allowance",
   dividendTax: "Dividend tax",
+  taxForYear: "Income Tax and National Insurance for the year",
+  payeTaken: "Tax taken through PAYE (estimate)",
   bill: "Estimated tax bill",
 };
 

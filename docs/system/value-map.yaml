@@ -4151,6 +4151,31 @@ figures:
     findings: []
     note: The allowance goes where it gives the lowest bill (ITA 2007 s.25(2); from 2027/28 against other income first, s.25(3A)). get_tax_year_position reads the split for taxable non-savings income instead of taking the whole allowance off non-savings income itself.
 
+  - id: paye-tax-estimate
+    name: Income Tax taken through PAYE on the salary (estimate)
+    area: tax
+    computed_by: { function: calculateUKTax, path: packages/finance-engine/src/tax-calculator.ts }
+    other_paths:
+      - {
+          function: selfAssessmentWorkings,
+          status: wrapper,
+          path: packages/finance-engine/src/self-assessment-page.ts,
+          note: "payeTaxDue to the pound, as Income Tax on salary and Tax taken through PAYE (estimate), with the year's tax as the bill plus it",
+        }
+    inputs: [tax-records, salary, tax-region]
+    shown_on:
+      - {
+          surface: self-assessment,
+          path: apps/web/app/features/tax/components/TaxReservePanel/TaxReservePanel.tsx,
+        }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/features/tax/useSelfAssessmentData.ts,
+          note: "through selectSelfAssessmentPage, as web",
+        }
+    verdict: holds
+    note: The Income Tax on the PAYE salary alone, with the allowance tapered by the salary only (payeTaxDue). The bill is the year's Income Tax and Class 4 National Insurance less this (netAdditionalTaxToPay), so the workings show it and take it off (owner decision 21 Dec 2026, A6). An estimate, not the tax the employer actually took.
+
   - id: finance-costs-carried-forward
     name: Mortgage interest carried forward to next year
     area: tax

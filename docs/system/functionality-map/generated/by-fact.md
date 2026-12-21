@@ -1095,6 +1095,8 @@
 | `net-worth-over-time`               | `web.history.history-chart`                                       | web/history                     | `/app/accounts/history`        |
 | `net-worth-trend`                   | `mobile.mobile-accounts.net-worth-summary`                        | mobile/mobile-accounts          | `/accounts`                    |
 | `net-worth-trend`                   | `web.accounts.net-worth-summary`                                  | web/accounts                    | `/app/accounts`                |
+| `paye-tax-estimate`                 | `mobile.mobile-tax.calculation-sheet`                             | mobile/mobile-tax               | `/tax`                         |
+| `paye-tax-estimate`                 | `web.self-assessment.calculation-dialog`                          | web/self-assessment             | `/app/self-assessment`         |
 | `pension-going-in`                  | `mobile.mobile-more-page.pension-hero-and-kpis`                   | mobile/mobile-more-page         | `/page/:key`                   |
 | `pension-going-in`                  | `mobile.mobile-more-page.pension-rules`                           | mobile/mobile-more-page         | `/page/:key`                   |
 | `pension-going-in`                  | `mobile.mobile-more-page.pension-scenario-zone`                   | mobile/mobile-more-page         | `/page/:key`                   |

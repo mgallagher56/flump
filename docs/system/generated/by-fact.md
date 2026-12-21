@@ -102,6 +102,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [ISA allowance used this tax year](#isa-allowance-used)                                                                                  | figure | accounts    | Holds                                     |
 | [Estimated Self Assessment tax](#estimated-tax)                                                                                          | figure | tax         | Holds                                     |
 | [Where the Personal Allowance is set (non-savings, savings, dividends)](#personal-allowance-allocation)                                  | figure | tax         | Holds                                     |
+| [Income Tax taken through PAYE on the salary (estimate)](#paye-tax-estimate)                                                             | figure | tax         | Holds                                     |
 | [Mortgage interest carried forward to next year](#finance-costs-carried-forward)                                                         | figure | tax         | Holds                                     |
 | [Paid into pensions each month](#pension-going-in)                                                                                       | figure | pay         | Duplicated (two stores that can disagree) |
 | [Estimated income in retirement](#retirement-income)                                                                                     | figure | retirement  | Broken                                    |
@@ -2572,6 +2573,25 @@ Other code paths that compute it:
 Shown on:
 
 - AI read tools: `packages/mcp/src/tools/read/getTaxYearPosition.ts`
+
+### Income Tax taken through PAYE on the salary (estimate)
+
+<a id="paye-tax-estimate"></a>
+
+- Id: `paye-tax-estimate` (derived figure)
+- Verdict: Holds. Findings: none. Links: none.
+- Computed by: `calculateUKTax` in `packages/finance-engine/src/tax-calculator.ts`
+- Built from: `tax-records`, `salary`, `tax-region`
+- Note: The Income Tax on the PAYE salary alone, with the allowance tapered by the salary only (payeTaxDue). The bill is the year's Income Tax and Class 4 National Insurance less this (netAdditionalTaxToPay), so the workings show it and take it off (owner decision 21 Dec 2026, A6). An estimate, not the tax the employer actually took.
+
+Other code paths that compute it:
+
+- `selfAssessmentWorkings` [wrapper] in `packages/finance-engine/src/self-assessment-page.ts` (payeTaxDue to the pound, as Income Tax on salary and Tax taken through PAYE (estimate), with the year's tax as the bill plus it)
+
+Shown on:
+
+- Self Assessment: `apps/web/app/features/tax/components/TaxReservePanel/TaxReservePanel.tsx`
+- Mobile app Self Assessment: `apps/mobile/src/features/tax/useSelfAssessmentData.ts` (through selectSelfAssessmentPage, as web)
 
 ### Mortgage interest carried forward to next year
 

@@ -35,6 +35,7 @@ sections:
     figures_shown:
       - estimated-tax
       - finance-costs-carried-forward
+      - paye-tax-estimate
 
   - id: payment-dates
     component: apps/mobile/src/components/PaymentDates/PaymentDates.tsx

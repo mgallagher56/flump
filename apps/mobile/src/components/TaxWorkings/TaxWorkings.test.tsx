@@ -59,10 +59,15 @@ describe("TaxWorkings", () => {
       "Total income, £81,000",
       "Personal Allowance, £12,570",
       "Taxable income, £68,430",
+      // PAYE tax on £60,000: £47,430 taxable, £7,540 + £9,730 at 40% = £11,432. The year's tax is
+      // £11,432 + £8,400 - £2,160 = £17,672, less the PAYE tax £11,432 = the bill £6,240.
+      "Income Tax on salary, £11,432",
       "Income Tax on self-employed profit, £0",
       "National Insurance on self-employed profit (Class 4), £0",
       "Tax on rental profit, £8,400",
       "Tax credit for mortgage interest (Section 24), minus £2,160",
+      "Income Tax and National Insurance for the year, £17,672",
+      "Tax taken through PAYE (estimate), minus £11,432",
       "Estimated tax bill, £6,240",
     ]);
     expect(screen.getByText("-£2,160")).toBeOnTheScreen();
@@ -78,9 +83,11 @@ describe("TaxWorkings", () => {
       "The salary your employer pays through PAYE: £60,000 a year before tax. The estimate reads it from your pay details.",
     );
     expect(screen.queryByRole("textbox")).toBeNull();
-    await userEvent
-      .setup()
-      .press(screen.getByRole("link", { name: "Edit pay details on the Income tab" }));
+    await userEvent.setup().press(
+      screen.getByRole("link", {
+        name: "Edit pay details on the Income tab",
+      }),
+    );
     expect(onEditSalary).toHaveBeenCalledTimes(1);
   });
 
