@@ -196,7 +196,7 @@ for (const row of PAGES.filter((page) => page.path.startsWith("/features/"))) {
 
 /*
  * The soft cards' corners, from the radius tokens (STYLE-GUIDE section 5; coordinator, 28 Nov
- * 2026): the close card `showcase` (28px), the "What you see" and AI cards `panel` (20px), the
+ * 2026): the close card `showcase` (28px), the "What you see" cards and the Connect AI use cards `panel` (20px), the
  * features groups and goal cards `tray` (24px; the prototype's goal cards are 22px).
  */
 const CORNERS: ReadonlyArray<{ path: string; card: string; selector: string; px: number }> = [
@@ -214,8 +214,12 @@ const CORNERS: ReadonlyArray<{ path: string; card: string; selector: string; px:
     selector: "[data-testid='feature-final-cta']",
     px: 28,
   },
-  { path: "/features/ai-connection", card: "fact card", selector: "#what-you-see li > *", px: 20 },
-  { path: "/features/ai-connection", card: "question card", selector: "#questions li > *", px: 20 },
+  {
+    path: "/features/ai-connection",
+    card: "use card",
+    selector: "#what-you-can-do li > *",
+    px: 20,
+  },
   {
     path: "/features/ai-connection",
     card: "close card",
