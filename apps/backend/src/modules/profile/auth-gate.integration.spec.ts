@@ -46,8 +46,8 @@ const ADMIN = ["user", "gate", "admin"].join("_");
 const ALL: AuthGateQuestions = { erased: true, member: true, terms: true };
 // LEGAL_PAGES today (see terms-acceptance.service.spec.ts): on 25 December 2026 the pair in force
 // is terms 0.2 with privacy notice 0.9 (from 20 December); terms 0.2, 0.3 or 0.4 (agreed early)
-// with privacy 0.9 or 0.10 (agreed early) satisfy it. On 11 December terms 0.1 is in force with privacy 0.8, and any later
-// terms or privacy version (agreed early) satisfies it too.
+// with privacy 0.9 or 0.10 (agreed early) satisfy it. On 11 December terms 0.1 is in force with
+// privacy 0.8, and any later terms or privacy version (agreed early) satisfies it too.
 const NOW = new Date("2026-12-25T12:00:00Z");
 /**
  * The guard cases read the real clock: the newest pair satisfies the pair in force on any date,
