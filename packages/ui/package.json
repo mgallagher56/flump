@@ -26,6 +26,7 @@
     "./tools/guide": "./src/tools/ToolGuide/ToolGuide.tsx",
     "./tools/breadcrumbs": "./src/tools/ToolBreadcrumbs/ToolBreadcrumbs.tsx",
     "./analytics": "./src/analytics/umami.ts",
+    "./analytics/app-events": "./src/analytics/appEvents.ts",
     "./learn": "./src/learn/learnGuides.ts",
     "./learn/icons": "./src/learn/learnIcons.ts",
     "./learn/slugs": "./src/learn/learnSlugs.ts",
