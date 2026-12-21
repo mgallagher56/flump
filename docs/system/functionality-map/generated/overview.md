@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 86 | Sections: 563 | Excluded routes: 24
+Mapped pages: 86 | Sections: 562 | Excluded routes: 24
 
 ## web
 
@@ -549,19 +549,19 @@ Mapped pages: 86 | Sections: 563 | Excluded routes: 24
 ### ai-connection: Connect AI | Flump
 
 - Route: `/features/ai-connection` (auth: `public`, file: `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx`)
-- Purpose: Explain Connect AI (Flump MCP), show example questions, explain how to get it (testers request access; once the plus rollout area is on for everyone, it is part of Flump Plus with a link to pricing), and list the available MCP tools (read and calculate tools, then the three staging tools, off by default, that stage an import or propose changes the person reviews and saves in Flump).
+- Purpose: Explain Connect AI to people, not developers (owner, 21 December 2026). Leads with three uses, each with an example (ask about saved figures in your own words, set Flump up from the spreadsheet you already keep, keep work log entries and draft invoices up to date by describing your work), then what the person controls (each data set off until shared, names and details hidden unless turned on, notes, receipts and client contact details never sent, nothing saved until checked in Flump, disconnect any time), then how to get it (testers request access; once the plus rollout area is on for everyone, it is part of Flump Plus with a link to pricing) in two lines (Claude and ChatGPT sign in and are approved in Flump; other apps use a token) and the copy-a-summary option, then a collapsed Technical details drawer with no tool list.
 
-| Section        | Component                                                        | Facts read | Figures |
-| -------------- | ---------------------------------------------------------------- | ---------- | ------- |
-| `site-header`  | `apps/marketing/src/components/Header/Header.tsx`                | -          | -       |
-| `hero`         | `apps/marketing/src/components/PageHero/PageHero.tsx`            | -          | -       |
-| `what-you-see` | `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx` | -          | -       |
-| `questions`    | `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx` | -          | -       |
-| `setup`        | `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx` | -          | -       |
-| `more-detail`  | `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx` | -          | -       |
-| `one-picture`  | `apps/marketing/src/components/AreaPills/AreaPills.tsx`          | -          | -       |
-| `final-cta`    | `apps/marketing/src/components/TicketClose/TicketClose.tsx`      | -          | -       |
-| `site-footer`  | `apps/marketing/src/components/Footer/Footer.tsx`                | -          | -       |
+| Section           | Component                                                        | Facts read | Figures |
+| ----------------- | ---------------------------------------------------------------- | ---------- | ------- |
+| `site-header`     | `apps/marketing/src/components/Header/Header.tsx`                | -          | -       |
+| `hero`            | `apps/marketing/src/components/PageHero/PageHero.tsx`            | -          | -       |
+| `what-you-can-do` | `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx` | -          | -       |
+| `your-control`    | `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx` | -          | -       |
+| `setup`           | `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx` | -          | -       |
+| `more-detail`     | `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx` | -          | -       |
+| `one-picture`     | `apps/marketing/src/components/AreaPills/AreaPills.tsx`          | -          | -       |
+| `final-cta`       | `apps/marketing/src/components/TicketClose/TicketClose.tsx`      | -          | -       |
+| `site-footer`     | `apps/marketing/src/components/Footer/Footer.tsx`                | -          | -       |
 
 ### contact: Contact | Flump
 
@@ -1183,14 +1183,13 @@ Mapped pages: 86 | Sections: 563 | Excluded routes: 24
 ### mobile-settings-security: Security
 
 - Route: `/settings/security` (auth: `required`, file: `apps/mobile/app/(app)/settings/security.tsx`)
-- Purpose: Web's How you sign in on a phone (E12 S9, S16). The account email, read only, and Change password, which opens web's Security settings in the system browser; the app never shows or takes a password. After it, web's Your plan while the plus rollout area is open (read from GET /me/entitlements once the flags are known), showing Flump or Flump Plus and the line under it (Lifetime, Paid until a London date, or Until a date), and under it the store control (PlanAction). On Flump the store's three plans at the store's prices with a buy button each and Restore purchases, the plan read again after either; on Plus from the App Store or Google Play a link to that store's subscription page on its own phone; on Plus from Stripe or a grant a line that it is managed on the website; nothing in a build without a RevenueCat key; offline it says the plan needs a connection. Then a Connect AI row that opens the app's Connect AI page. Web's invites and Imports sections are not here. Offline it shows the email only when the profile is cached, and the button waits for a connection.
+- Purpose: Web's How you sign in on a phone (E12 S9, S16). The account email, read only, and Change password, which opens web's Security settings in the system browser; the app never shows or takes a password. After it, web's Your plan while the plus rollout area is open (read from GET /me/entitlements once the flags are known), showing Flump or Flump Plus and the line under it (Lifetime, Paid until a London date, or Until a date), and under it the store control (PlanAction). On Flump the store's three plans at the store's prices with a buy button each and Restore purchases, the plan read again after either; on Plus from the App Store or Google Play a link to that store's subscription page on its own phone; on Plus from Stripe or a grant a line that it is managed on the website; nothing in a build without a RevenueCat key; offline it says the plan needs a connection. Connect AI is its own Settings page, as on web, not a row here (21 December 2026). Web's invites and Imports sections are not here. Offline it shows the email only when the profile is cached, and the button waits for a connection.
 
 | Section       | Component                                                       | Facts read         | Figures |
 | ------------- | --------------------------------------------------------------- | ------------------ | ------- |
 | `sign-in`     | `apps/mobile/src/screens/SettingsSecurity/SettingsSecurity.tsx` | `sign-in-email`    | -       |
 | `plan`        | `apps/mobile/src/components/PlanSection/PlanSection.tsx`        | `plus-entitlement` | -       |
 | `plan-action` | `apps/mobile/src/components/PlanAction/PlanAction.tsx`          | `plus-entitlement` | -       |
-| `connect-ai`  | `apps/mobile/src/screens/SettingsSecurity/SettingsSecurity.tsx` | -                  | -       |
 
 ### mobile-signed-out-calculator: A signed-out calculator
 

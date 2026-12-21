@@ -15,3 +15,5 @@ Where the old sections went:
 | 7. Banned words                      | 2.2, 6.2, 6.3                       |
 | 7a. Claims                           | 7.4 Claims (E7)                     |
 | 7b. No finance shaming               | 2.3 No judgement                    |
+
+New themes go in the new guide only. The latest, Connect AI and AI imports (one name, write for people, never suggest reading emails or messages for an AI import), is section 5.16.

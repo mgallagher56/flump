@@ -375,6 +375,16 @@ The owner's review of Home, Budget, Income, Savings and Self Assessment found th
 - **No badges that state the obvious.** The estimate zone's frame says it is an illustration: no "Illustration, not saved" badge. An estimate's tag on Income reads "Estimated" (owner, 20 December 2026).
 - **Assumptions stay visible.** When a figure assumes something the person may not know (no payments on account made yet), say it in one plain line beside the figure.
 
+### 5.16 Connect AI and AI imports (owner, 21 December 2026)
+
+- **One name.** The feature is "Connect AI" on the marketing site, the web app and the phone. Never "AI connections", and no "(preview)" in a heading.
+- **Write for people, not developers.** Lead with what a person can do, each with a short example: ask about saved figures in their own words, set Flump up from the spreadsheet they already keep, and keep records up to date by describing their work, hours and clients. Tool names, scopes and protocol detail stay behind a collapsed "Technical details" drawer, if anywhere.
+- **Never suggest reading emails, Slack or other messages** as a source for an AI import, on the marketing site, in the apps or in MCP prompts. A person may choose to do it with their own assistant; Flump's copy never proposes it. Say "describe your work" instead.
+- **Flump proposes, the person saves.** Say that the assistant proposes and that nothing is saved until the person checks it in Flump. Never say an assistant "adds" or "saves" anything by itself.
+- **Hidden by default, not always.** Names and details are hidden unless the person turns them on: never "always hidden". Each data set is off until the person shares it.
+- **No calculators and no "full read access".** Connect AI has no calculator tools, and access follows what the person shares, not a token's level.
+- **Ballpark, not rough.** For figures a person brings from a spreadsheet, "ballpark figures", never "rough". "Estimate" is only for what Flump works out.
+
 ## 6. Glossary
 
 One approved word for each concept. Use it in headings, labels, hints, errors, MCP text and docs. The guard blocks the "never" column.
