@@ -52,12 +52,6 @@ const DIRECTIVE_OR_JUDGING = [
   /\balways\b/i,
 ];
 
-/** The modules a file in this folder imports from. */
-const importsOf = (file: string) => {
-  const source = readFileSync(join(__dirname, file), "utf8");
-  return new Set([...source.matchAll(/from\s+["']([^"']+)["']/g)].map((m) => m[1]));
-};
-
 describe("money guides", () => {
   it("lists every slug once, in display order, and finds each guide by it", () => {
     expect(new Set(LEARN_SLUGS).size).toBe(LEARN_SLUGS.length);
@@ -110,7 +104,8 @@ describe("money guides", () => {
   });
 
   it("stays free of React, so a server can read it for a sitemap", () => {
-    expect(importsOf("learnGuides.ts")).toEqual(new Set(["../tools/toolCatalog", "./learnSlugs"]));
-    expect(importsOf("learnSlugs.ts")).toEqual(new Set());
+    const source = readFileSync(join(__dirname, "learnGuides.ts"), "utf8");
+    const imports = [...source.matchAll(/from\s+["']([^"']+)["']/g)].map((m) => m[1]);
+    expect(imports).toEqual(["../tools/toolCatalog"]);
   });
 });

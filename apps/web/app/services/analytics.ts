@@ -6,9 +6,10 @@ import {
   trackUmamiPageView,
 } from "@repo/ui/analytics";
 import type { PrivacySignals, UmamiPayload } from "@repo/ui/analytics";
-// The slugs alone: the guides' text stays out of the entry bundle, which loads this module.
-import { isLearnSlug } from "@repo/ui/learn/slugs";
-import type { LearnSlug } from "@repo/ui/learn/slugs";
+// Type only: the guides' text stays out of the entry bundle, which loads this module.
+import type { LearnSlug } from "@repo/ui/learn";
+// The slugs alone, with no guide text.
+import { isLearnGuideSlug } from "@repo/ui/learn/slugs";
 import { STEP_IDS } from "~/features/onboarding/types";
 import type { StepId } from "~/features/onboarding/types";
 
@@ -46,7 +47,7 @@ function hasFixedData(event: AppEvent): boolean {
     case "setup-step":
       return (STEP_IDS as ReadonlyArray<string>).includes(event.data.step);
     case "learn-open":
-      return isLearnSlug(event.data.guide);
+      return isLearnGuideSlug(event.data.guide);
     default:
       return !("data" in event);
   }
