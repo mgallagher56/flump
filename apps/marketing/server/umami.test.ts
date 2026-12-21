@@ -35,7 +35,7 @@ describe("umamiScriptTag", () => {
 
   it("writes a deferred external tag with the tracker options", () => {
     expect(umamiScriptTag({ origin: "https://stats.flump.io", websiteId: ID })).toBe(
-      `<script defer src="https://stats.flump.io/script.js" data-website-id="${ID}" data-host-url="https://stats.flump.io" data-domains="flump.io,www.flump.io" data-exclude-search="true" data-exclude-hash="true" data-do-not-track="true" data-before-send="flumpUmamiBeforeSend"></script>`,
+      `<script defer src="https://stats.flump.io/script.js" data-website-id="${ID}" data-host-url="https://stats.flump.io" data-domains="flump.io,www.flump.io" data-auto-track="false" data-exclude-search="true" data-exclude-hash="true" data-do-not-track="true" data-before-send="flumpUmamiBeforeSend"></script>`,
     );
   });
 });

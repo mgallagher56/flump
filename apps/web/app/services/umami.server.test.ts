@@ -23,6 +23,8 @@ describe("appUmamiScript", () => {
     expect(attrs.get("data-domains")).toBe("app.flump.io");
     expect(attrs.get("data-before-send")).toBe("flumpUmamiBeforeSend");
     expect(attrs.get("data-do-not-track")).toBe("true");
+    // Fail closed: the tracker sends no view by itself, only what the app's bundle asks for.
+    expect(attrs.get("data-auto-track")).toBe("false");
   });
 
   it("is null when counting is off", () => {

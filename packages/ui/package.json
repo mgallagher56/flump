@@ -28,6 +28,7 @@
     "./analytics": "./src/analytics/umami.ts",
     "./learn": "./src/learn/learnGuides.ts",
     "./learn/icons": "./src/learn/learnIcons.ts",
+    "./learn/slugs": "./src/learn/learnSlugs.ts",
     "./learn/guide": "./src/learn/LearnGuide/LearnGuide.tsx",
     "./testing": "./src/testing/index.ts",
     "./testing/app-look": "./src/testing/appLookRules.ts",

@@ -11,18 +11,11 @@
  * The legal and tax wording was signed off by an independent decider (fable-decider, 19 Dec 2026).
  */
 import type { ToolSlug } from "../tools/toolCatalog";
+import { LEARN_SLUGS } from "./learnSlugs";
+import type { LearnSlug } from "./learnSlugs";
 
-export const LEARN_SLUGS = [
-  "money-habits",
-  "reading-your-payslip",
-  "costs-that-build-up",
-  "understanding-debt",
-  "understanding-mortgages",
-  "understanding-savings",
-  "understanding-pensions",
-] as const;
-
-export type LearnSlug = (typeof LEARN_SLUGS)[number];
+export { isLearnSlug, LEARN_SLUGS } from "./learnSlugs";
+export type { LearnSlug } from "./learnSlugs";
 
 /** Picks the guide's tile colour; the same names as `IconTile`'s domains. */
 export type LearnDomain = "budget" | "pay" | "debt" | "mortgage" | "savings" | "pension";
@@ -592,8 +585,5 @@ export const LEARN_GUIDES: ReadonlyArray<LearnGuideEntry> = LEARN_SLUGS.map((slu
   slug,
   ...ENTRIES[slug],
 }));
-
-export const isLearnSlug = (slug: string | undefined): slug is LearnSlug =>
-  !!slug && (LEARN_SLUGS as ReadonlyArray<string>).includes(slug);
 
 export const getLearnGuide = (slug: LearnSlug): LearnGuideEntry => ({ slug, ...ENTRIES[slug] });

@@ -32,6 +32,7 @@ import Header from "./components/structure/header/Header";
 import { ResponsiveProvider } from "./context/ResponsiveContext";
 import { RouteErrorBoundary } from "./features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";
 import { useIsFocusedShell } from "./features/onboarding/focusedShell";
+import { useCountPageViews } from "./hooks/useCountPageViews";
 import { useHydrated } from "./hooks/useHydrated";
 import { RolloutFeaturesContext } from "./hooks/useRolloutFeatures";
 import { forgetRootUserOnAuthError, useRootUser } from "./hooks/useRootUser";
@@ -383,6 +384,9 @@ export default function App() {
 
   // Sign-out wipes this browser's per-user storage (E19 A6); covers every form posting to /logout.
   useEffect(() => watchLogoutForms(), []);
+
+  // Counting visits: the first view and each move to another page (only when the tracker is on).
+  useCountPageViews();
 
   // A browser-side save refused with 412 reloads every loader's saved data (BE-16).
   const revalidator = useRevalidator();

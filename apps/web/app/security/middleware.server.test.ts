@@ -309,6 +309,19 @@ describe("securityMiddleware session refresh cookies (E20-N2)", () => {
       }
     });
 
+    it("leaves the Umami origin out when the tag is not rendered for this host", async () => {
+      vi.stubEnv("SENTRY_DSN", "");
+      vi.stubEnv("UMAMI_URL", "https://stats.flump.io");
+      vi.stubEnv("UMAMI_APP_ID", "b59e9c65-ae32-47f1-8400-119fcf4861c4");
+      try {
+        // A host that is not a plain name: `appUmamiScript` renders no tag, so nothing widens.
+        const res = await run(new Request("http://[::1]:3000/app"), html);
+        expect(res.headers.get("content-security-policy")).not.toContain("stats.flump.io");
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
     it("skips non-document responses", async () => {
       const res = await run(new Request(`${APP}/app.data`), data);
       expect(res.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");

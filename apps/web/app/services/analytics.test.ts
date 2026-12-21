@@ -117,6 +117,8 @@ describe("trackAppEvent", () => {
     loose({ name: "setup-step", data: { step: "salary" } });
     loose({ name: "learn-open", data: { guide: "My notes" } });
     loose({ name: "learn-open", data: { guide: "a".repeat(41) } });
+    // Shaped like a slug, but not one of the guides.
+    loose({ name: "learn-open", data: { guide: "not-a-guide" } });
     loose({ name: "ask-open", data: { q: "x" } });
     loose({ name: "balance" });
     expect(track).not.toHaveBeenCalled();

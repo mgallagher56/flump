@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { fakeUmamiTracker } from "../testing/fakeUmami";
 import {
   browserAsksNotToTrack,
   hasGlobalPrivacyControl,
@@ -8,6 +9,7 @@ import {
   setVisitCountingOff,
   subscribeVisitCounting,
   trackUmamiEvent,
+  trackUmamiPageView,
   UMAMI_BEFORE_SEND,
   umamiScriptAttributes,
   VISIT_COUNTING_STORAGE_KEY,
@@ -61,11 +63,18 @@ describe("umamiScriptAttributes", () => {
       ["data-website-id", ID],
       ["data-host-url", "https://stats.flump.io"],
       ["data-domains", "flump.io,www.flump.io"],
+      ["data-auto-track", "false"],
       ["data-exclude-search", "true"],
       ["data-exclude-hash", "true"],
       ["data-do-not-track", "true"],
       ["data-before-send", UMAMI_BEFORE_SEND],
     ]);
+  });
+
+  it("turns the tracker's own page views off, so only Flump's code sends (fail closed)", () => {
+    expect(new Map(umamiScriptAttributes(config, ["flump.io"])).get("data-auto-track")).toBe(
+      "false",
+    );
   });
 
   it("refuses an empty host list, which would count every host", () => {
@@ -149,5 +158,59 @@ describe("installUmamiBeforeSend", () => {
     installUmamiBeforeSend(hook, win);
     expect(UMAMI_BEFORE_SEND).toBe("flumpUmamiBeforeSend");
     expect(win.flumpUmamiBeforeSend).toBe(hook);
+  });
+});
+
+describe("trackUmamiPageView", () => {
+  const BASE = { website: ID, url: "https://flump.io/start", title: "Start", referrer: "" };
+
+  it("sends one view for the address given, through the hook", () => {
+    const win = { document: { readyState: "complete" } };
+    const { sent } = fakeUmamiTracker(win, BASE);
+    installUmamiBeforeSend((_type, payload) => ({ ...payload, title: "" }), win);
+    trackUmamiPageView("https://flump.io/pricing", "", win);
+    expect(sent).toEqual([{ ...BASE, url: "https://flump.io/pricing", title: "" }]);
+  });
+
+  it("keeps the tracker's referrer unless one is given", () => {
+    const win = { document: { readyState: "complete" } };
+    const { sent } = fakeUmamiTracker(win, { ...BASE, referrer: "https://search.example/" });
+    trackUmamiPageView("https://flump.io/", undefined, win);
+    expect(sent[0]?.referrer).toBe("https://search.example/");
+  });
+
+  it("sends nothing when the hook drops the view", () => {
+    const win = { document: { readyState: "complete" } };
+    const { sent } = fakeUmamiTracker(win, BASE);
+    installUmamiBeforeSend(dropAll, win);
+    trackUmamiPageView("https://flump.io/", undefined, win);
+    expect(sent).toEqual([]);
+  });
+
+  it("waits for the window's load while the page is loading, then sends once", () => {
+    const listeners: Array<() => void> = [];
+    const win = {
+      document: { readyState: "interactive" },
+      addEventListener: (_type: "load", listener: () => void) => listeners.push(listener),
+    };
+    trackUmamiPageView("https://flump.io/", undefined, win);
+    const { sent } = fakeUmamiTracker(win, BASE);
+    expect(sent).toEqual([]);
+    for (const listener of listeners) {
+      listener();
+    }
+    expect(sent).toHaveLength(1);
+  });
+
+  it("sends nothing when the tracker never loads, and never throws", () => {
+    expect(() =>
+      trackUmamiPageView("/", undefined, { document: { readyState: "complete" } }),
+    ).not.toThrow();
+    expect(() => trackUmamiPageView("/", undefined, undefined)).not.toThrow();
+    const track = vi.fn(() => {
+      throw new Error("blocked");
+    });
+    trackUmamiPageView("/", undefined, { umami: { track } });
+    expect(track).toHaveBeenCalledTimes(1);
   });
 });

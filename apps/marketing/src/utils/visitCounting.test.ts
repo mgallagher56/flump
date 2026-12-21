@@ -1,12 +1,18 @@
+import { fakeUmamiTracker } from "@repo/ui/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { WAITLIST_LABEL, waitlistHref } from "./site";
-import { marketingBeforeSend, pageKey, watchWaitlistPresses } from "./visitCounting";
+import {
+  marketingBeforeSend,
+  pageKey,
+  startVisitCounting,
+  watchWaitlistPresses,
+} from "./visitCounting";
 
 const PAYLOAD = {
   website: "id",
   url: "https://flump.io/pricing",
   title: "Pricing | Flump",
-  referrer: "https://search.example/",
+  referrer: "https://search.example/results?q=my+salary",
 };
 
 describe("pageKey", () => {
@@ -18,8 +24,18 @@ describe("pageKey", () => {
 });
 
 describe("marketingBeforeSend", () => {
-  it("blanks the title and keeps everything else", () => {
-    expect(marketingBeforeSend("event", PAYLOAD, {})).toEqual({ ...PAYLOAD, title: "" });
+  it("blanks the title, keeps only the referring site's origin and keeps everything else", () => {
+    expect(marketingBeforeSend("event", PAYLOAD, {})).toEqual({
+      ...PAYLOAD,
+      title: "",
+      referrer: "https://search.example/",
+    });
+  });
+
+  it("drops a referrer on the site itself, which the tracker passes as a bare path", () => {
+    expect(marketingBeforeSend("event", { ...PAYLOAD, referrer: "/pricing" }, {})).toMatchObject({
+      referrer: "",
+    });
   });
 
   it("sends nothing under Global Privacy Control", () => {
@@ -74,5 +90,35 @@ describe("watchWaitlistPresses", () => {
   it("does nothing when the tracker is not on the page", () => {
     stop = watchWaitlistPresses();
     expect(() => link(waitlistHref(), WAITLIST_LABEL).click()).not.toThrow();
+  });
+});
+
+describe("startVisitCounting", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(window, "umami");
+    Reflect.deleteProperty(window, "flumpUmamiBeforeSend");
+    Reflect.deleteProperty(navigator, "globalPrivacyControl");
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("sends this page's one view through the hook, title blank and referrer cut to its site", () => {
+    const { sent } = fakeUmamiTracker(window, PAYLOAD);
+    window.history.replaceState(null, "", "/pricing?ref=x#plans");
+    startVisitCounting();
+    expect(sent).toEqual([
+      {
+        ...PAYLOAD,
+        url: `${window.location.origin}/pricing`,
+        title: "",
+        referrer: "https://search.example/",
+      },
+    ]);
+  });
+
+  it("sends nothing under Global Privacy Control", () => {
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
+    const { sent } = fakeUmamiTracker(window, PAYLOAD);
+    startVisitCounting();
+    expect(sent).toEqual([]);
   });
 });
