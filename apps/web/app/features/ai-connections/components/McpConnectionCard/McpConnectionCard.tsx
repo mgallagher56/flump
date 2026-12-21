@@ -408,7 +408,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
         headingId="ai-connections-heading"
         icon={Bot}
         id="ai-connections-card"
-        title="Connect AI (preview)"
+        title="Connect AI"
         tone="neutral"
       >
         <Card grain="standard" className={sectionCard()}>

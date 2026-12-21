@@ -111,25 +111,14 @@ const load = async (): Promise<MobileConnectAiCopy> => {
 
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-/**
- * Web's words that the app has not taken yet: web named the feature "Connect AI" (feature review
- * names, December 2026) and the app follows in its own change. Each entry maps the app's current
- * words to web's; the test below fails once the app catches up, so the entry is then removed.
- */
-const APP_CATCHING_UP = {
-  "AI connections (preview)": "Connect AI (preview)",
-  "AI connections on the Flump website": "Connect AI on the Flump website",
-} as const;
-const isCatchingUp = (phrase: string): phrase is keyof typeof APP_CATCHING_UP =>
-  Object.hasOwn(APP_CATCHING_UP, phrase);
-const onWeb = (phrase: string) => (isCatchingUp(phrase) ? APP_CATCHING_UP[phrase] : phrase);
-
 describe("the mobile Connect AI copy matches web's McpConnectionCard and ConnectAiTab", () => {
-  it("still has the words web changed ahead of it (remove each entry once the app has them)", async () => {
+  it("names the token section and the website link Connect AI, as web does (no AI connections)", async () => {
     const mobile = await load();
-    expect([mobile.AI_CONNECTIONS.title, mobile.HOW_TO_CONNECT.guideLink]).toEqual(
-      Object.keys(APP_CATCHING_UP),
-    );
+    const card = source("./components/McpConnectionCard/McpConnectionCard.tsx");
+    expect(mobile.AI_CONNECTIONS.title).toBe("Connect AI");
+    expect(card).toContain(`title="${mobile.AI_CONNECTIONS.title}"`);
+    expect(mobile.HOW_TO_CONNECT.guideLink).toBe("Connect AI on the Flump website");
+    expect(JSON.stringify(mobile)).not.toMatch(/AI connections/);
   });
 
   it("shares all safe error messages and staging copy", async () => {
@@ -163,7 +152,7 @@ describe("the mobile Connect AI copy matches web's McpConnectionCard and Connect
     expect(mobile.HOW_TO_CONNECT.title).toBe(HOW_TO_CONNECT_TITLE);
     expect(mobile.HOW_TO_CONNECT.steps).toEqual(HOW_TO_CONNECT_STEPS);
     const card = source("./components/McpConnectionCard/McpConnectionCard.tsx");
-    expect(card).toContain(onWeb(mobile.HOW_TO_CONNECT.guideLink));
+    expect(card).toContain(mobile.HOW_TO_CONNECT.guideLink);
     expect(card).toContain(mobile.HOW_TO_CONNECT.copyAddressLabel);
     expect(card).toContain(mobile.HOW_TO_CONNECT.addressCopiedToast);
   });
@@ -215,7 +204,7 @@ describe("the mobile Connect AI copy matches web's McpConnectionCard and Connect
       mobile.CONTEXT_PACK.copySummary,
       mobile.CONTEXT_PACK.copiedToast,
     ]) {
-      expect(card).toContain(onWeb(phrase));
+      expect(card).toContain(phrase);
     }
 
     for (const phrase of [

@@ -80,11 +80,7 @@ describe("<ConnectAiTab />", () => {
   it("holds the Connect AI sections, one h2 each, What AI can use first", () => {
     render(<ConnectAiTab />);
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(headings.slice(0, 3)).toEqual([
-      "What AI can use",
-      "Connected apps",
-      "Connect AI (preview)",
-    ]);
+    expect(headings.slice(0, 3)).toEqual(["What AI can use", "Connected apps", "Connect AI"]);
     expect(screen.getByTestId("offline-context-pack-card")).toBeDefined();
   });
 

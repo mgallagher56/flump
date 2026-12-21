@@ -135,8 +135,6 @@ export const SECURITY = {
   changePasswordLine: "You change your password on the Flump website, which emails you a link.",
   /** Restored without reaching Flump. */
   offline: "Changing your password needs a connection.",
-  /** Connect AI row in Security settings (E12 S16). */
-  connectAiTitle: "Connect AI",
 } as const;
 
 export const PHONE = {

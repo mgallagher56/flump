@@ -40,7 +40,7 @@ describe("McpConnectionCard", () => {
   it("is two settings sections, each with one h2 and no version or SDK jargon", () => {
     const { container } = render(<McpConnectionCard />);
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(headings).toEqual(["Connect AI (preview)", "Export a summary for an AI assistant"]);
+    expect(headings).toEqual(["Connect AI", "Export a summary for an AI assistant"]);
     const text = container.textContent ?? "";
     expect(text).not.toMatch(/SDK|v1\.0|baseline|sample data/i);
   });

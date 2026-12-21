@@ -57,7 +57,7 @@ test.describe("Connect AI and imports through the /api proxy", () => {
 
     expect((await tokensResponse).status()).toBe(200);
     await expect(page.getByRole("heading", { name: "What AI can use" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Connect AI (preview)" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Connect AI", exact: true })).toBeVisible();
     await shareASet(page, accessRead);
     await expect(page.getByTestId("generate-token-trigger")).toBeVisible();
     await expect(page.getByTestId("token-creation-unavailable")).toHaveCount(0);

@@ -43,7 +43,7 @@ describe("McpSetupSteps", () => {
     await user.press(screen.getByRole("button", { name: "Copy the server address" }));
     expect(onCopyServerUrl).toHaveBeenCalledTimes(1);
 
-    await user.press(screen.getByRole("link", { name: "AI connections on the Flump website" }));
+    await user.press(screen.getByRole("link", { name: "Connect AI on the Flump website" }));
     expect(onOpenGuide).toHaveBeenCalledTimes(1);
   });
 
