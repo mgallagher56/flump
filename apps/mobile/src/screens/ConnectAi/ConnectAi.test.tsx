@@ -291,7 +291,7 @@ describe("ConnectAi", () => {
     expect(clipboard.copy).toHaveBeenCalledWith(SERVER_URL);
     expect(screen.getByText("Address copied")).toBeOnTheScreen();
 
-    await user.press(screen.getByRole("link", { name: "AI connections on the Flump website" }));
+    await user.press(screen.getByRole("link", { name: "Connect AI on the Flump website" }));
     expect(Linking.openURL).toHaveBeenCalledWith(GUIDE_URL);
   });
 

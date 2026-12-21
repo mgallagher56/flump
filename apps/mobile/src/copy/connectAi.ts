@@ -61,9 +61,9 @@ export const TOKEN_EXPIRY_OPTIONS = [
 ] as const;
 
 export const AI_CONNECTIONS = {
-  /** Kept while web's `connectAiCopyParity` test pins it; mobile's heading is `heading`. */
-  title: "AI connections (preview)",
-  /** Same name as the More tile, dropping "(preview)". */
+  /** The token section's heading, web's `McpConnectionCard` title (pinned by `connectAiCopyParity`). */
+  title: "Connect AI",
+  /** The screen's heading: the same name as the Settings entry. */
   heading: "Connect AI",
   description: "Create a token to let an AI assistant read the figures you have saved in Flump.",
   facts: [
@@ -74,8 +74,8 @@ export const AI_CONNECTIONS = {
   ] as const,
   createTrigger: "Create token",
   tokenListLabel: "Connection tokens",
-  loading: "Loading AI connections",
-  loadErrorHeading: "We could not load AI connections",
+  loading: "Loading Connect AI",
+  loadErrorHeading: "We could not load Connect AI",
   clipboardFailed: "Could not copy to the clipboard on this device.",
 } as const;
 
@@ -132,7 +132,7 @@ export const HOW_TO_CONNECT = {
   copyAddress: "Copy",
   copyAddressLabel: "Copy the server address",
   addressCopiedToast: "Address copied",
-  guideLink: "AI connections on the Flump website",
+  guideLink: "Connect AI on the Flump website",
 } as const;
 
 /**

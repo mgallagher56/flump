@@ -34,6 +34,7 @@ import OnboardingRoute from "../../app/(app)/onboarding";
 import MorePageRoute from "../../app/(app)/page/[key]";
 import ProfileRoute from "../../app/(app)/profile";
 import SelfAssessmentSourceRoute from "../../app/(app)/self-assessment/[source]";
+import SettingsDeleteAccountRoute from "../../app/(app)/settings/delete-account";
 import SettingsRoute from "../../app/(app)/settings/index";
 import SettingsPhoneRoute from "../../app/(app)/settings/phone";
 import SettingsPreferencesRoute from "../../app/(app)/settings/preferences";
@@ -117,6 +118,7 @@ async function openApp(
   h = data,
   seed?: (queryClient: ReturnType<typeof testQueryClient>) => void,
   overrides: Record<string, FakeRoute> = {},
+  appOver: Partial<AppSession> = {},
 ) {
   const app = fakeSession(initial);
   const api = fakeApi(
@@ -153,6 +155,7 @@ async function openApp(
       marketingOrigin: "https://site.test.invalid",
       webAppOrigin: "https://app.test.invalid",
       apiBaseUrl: "https://api.test.invalid",
+      ...appOver,
     },
     client: api.client,
     queryClient,
@@ -188,6 +191,7 @@ async function openApp(
       "(app)/settings/profile": SettingsProfileRoute,
       "(app)/settings/phone": SettingsPhoneRoute,
       "(app)/settings/security": SettingsSecurityRoute,
+      "(app)/settings/delete-account": SettingsDeleteAccountRoute,
       "(app)/+not-found": NotFoundRoute,
       "(app)/check-in": () => <Text>Check-in stand-in</Text>,
       "(app)/onboarding": OnboardingRoute,
@@ -379,11 +383,10 @@ describe("the signed-in routes", () => {
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
-  it("Settings Security's Connect AI row opens the app's Connect AI screen (S16)", async () => {
-    const { router } = await openApp("/settings/security");
-    await userEvent.setup().press(await screen.findByRole("link", { name: "Connect AI" }));
-    expect(router.getPathname()).toBe("/page/connectAi");
-    expect(await screen.findByTestId("connect-ai")).toBeOnTheScreen();
+  it("Settings Security has no Connect AI row: Connect AI is its own Settings page, as on web", async () => {
+    await openApp("/settings/security");
+    expect(await screen.findByTestId("settings-security")).toBeOnTheScreen();
+    expect(screen.queryByRole("link", { name: "Connect AI" })).toBeNull();
   });
 
   it("More's Settings row opens the Settings list, whose rows open their pages (S9)", async () => {
@@ -1624,6 +1627,16 @@ describe("the quick actions plus (build spec, 10 Dec 2026)", () => {
 });
 
 /** Settings' detail pane showing this page, beside the list on a wide page. */
+/** Account data actions, so the Data pane's Delete account opens its page (it waits without them). */
+const PANE_ACCOUNT_DATA: AppSession["accountData"] = {
+  exportData: jest.fn(async () => "shared" as const),
+  deleteAccount: jest.fn(async () => "deleted" as const),
+  resetFinancialData: jest.fn(async () => ({
+    status: "reset" as const,
+    profile: { onboardingCompleted: false },
+  })),
+};
+
 const settingsPane = (key: string) => within(screen.getByTestId(`settings-pane-${key}`));
 
 /** Sets the window's size and tells the app, as a turn or a Split View resize does. */
@@ -1937,16 +1950,21 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     });
 
     it("a page opened from a pane goes on top; Back returns to the list with that pane", async () => {
-      const { router } = await openApp("/settings");
+      const { router } = await openApp(
+        "/settings",
+        { status: "signedIn" },
+        data,
+        undefined,
+        {},
+        { accountData: PANE_ACCOUNT_DATA },
+      );
       await screen.findByTestId("settings-list-detail");
-      await userEvent.setup().press(screen.getByRole("button", { name: "Security" }));
-      await userEvent
-        .setup()
-        .press(await settingsPane("security").findByRole("link", { name: "Connect AI" }));
-      expect(router.getPathname()).toBe("/page/connectAi");
+      await userEvent.setup().press(screen.getByRole("button", { name: "Data" }));
+      await userEvent.setup().press(await settingsPane("data").findByTestId("delete-account-open"));
+      expect(router.getPathname()).toBe("/settings/delete-account");
       await act(async () => appRouter.back());
       expect(router.getPathname()).toBe("/settings");
-      expect(settingsPane("security").getByTestId("settings-security")).toBeOnTheScreen();
+      expect(settingsPane("data").getByTestId("data-settings")).toBeOnTheScreen();
     });
 
     it("turned to portrait with a page picked, that page opens on its own, with Back to the list", async () => {
@@ -1963,15 +1981,20 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     });
 
     it("turned to portrait under a page pushed from a pane, that page stays on top", async () => {
-      const { router } = await openApp("/settings");
+      const { router } = await openApp(
+        "/settings",
+        { status: "signedIn" },
+        data,
+        undefined,
+        {},
+        { accountData: PANE_ACCOUNT_DATA },
+      );
       await screen.findByTestId("settings-list-detail");
-      await userEvent.setup().press(screen.getByRole("button", { name: "Security" }));
-      await userEvent
-        .setup()
-        .press(await settingsPane("security").findByRole("link", { name: "Connect AI" }));
+      await userEvent.setup().press(screen.getByRole("button", { name: "Data" }));
+      await userEvent.setup().press(await settingsPane("data").findByTestId("delete-account-open"));
       await act(async () => windowOf(820, 1180));
-      expect(router.getPathname()).toBe("/page/connectAi");
-      expect(appStack(router)).toEqual(["(tabs)", "settings/index", "page/[key]"]);
+      expect(router.getPathname()).toBe("/settings/delete-account");
+      expect(appStack(router)).toEqual(["(tabs)", "settings/index", "settings/delete-account"]);
     });
   });
 });

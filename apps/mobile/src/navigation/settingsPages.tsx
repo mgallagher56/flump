@@ -23,8 +23,6 @@ import {
  * pane on a wide page (tablet plan, piece 3), so both open the same page with the same links.
  */
 
-const openConnectAi = () => router.push({ pathname: "/page/[key]", params: { key: "connectAi" } });
-
 /**
  * Profile: who you are and your money basics. On its own page it ends with a link to Settings;
  * beside the Settings list (`inPane`) it does not.
@@ -60,8 +58,8 @@ export function PreferencesSettingsPage({ focus }: Pick<SettingsPreferencesProps
 }
 
 /**
- * Security: account email, Change password on website, your plan (with buying or managing Flump
- * Plus in the store), and Connect AI.
+ * Security: account email, Change password on website and your plan (with buying or managing Flump
+ * Plus in the store). Connect AI is its own Settings page, as on web, not a row here.
  */
 export function SecuritySettingsPage() {
   const shell = useShell();
@@ -69,7 +67,6 @@ export function SecuritySettingsPage() {
     <SettingsSecurity
       offline={shell.offline}
       changePassword={webLink(shell, SECURITY_SETTINGS_WEB_ROUTE)}
-      onOpenConnectAi={openConnectAi}
       planAction={(entitlements) => <StorePlanAction entitlements={entitlements} />}
     />
   );

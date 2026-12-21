@@ -124,19 +124,16 @@ describe("SettingsSecurity", () => {
     expect(api.request).not.toHaveBeenCalled();
   });
 
-  it("opens Connect AI when onOpenConnectAi is wired and the Connect AI row is pressed", async () => {
+  it("has no Connect AI row: Connect AI is its own Settings page, as on web", async () => {
     const api = fakeApi({
       "GET /user-profile": () => ({ email: null }),
       "GET /user-profile/email": () => ({ email: null }),
     });
-    const onOpenConnectAi = jest.fn();
-    const { ui } = withApi(
-      <SettingsSecurity offline={false} changePassword={LINK} onOpenConnectAi={onOpenConnectAi} />,
-      api.client,
-    );
+    const { ui } = withApi(<SettingsSecurity offline={false} changePassword={LINK} />, api.client);
     await render(ui);
-    await userEvent.setup().press(screen.getByRole("link", { name: "Connect AI" }));
-    expect(onOpenConnectAi).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("link", { name: "Change password" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Connect AI" })).toBeNull();
+    expect(screen.queryByTestId("settings-row-connect-ai")).toBeNull();
   });
 
   describe("Your plan (Flump Plus)", () => {
