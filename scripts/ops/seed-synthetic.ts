@@ -128,6 +128,7 @@ export const USER_DATA_TABLES = [
   "household_invitations",
   "households",
   // Split costs groups, children first. Cleared so a reseed starts with no group.
+  "split_links",
   "split_activity",
   "split_payments",
   "split_cost_parts",

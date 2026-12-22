@@ -43,6 +43,7 @@ export const NAME_COLUMNS = {
   split_people: "name",
   split_costs: "what",
   split_activity: "what",
+  split_links: "token",
 } as const;
 
 export type NameTable = keyof typeof NAME_COLUMNS;

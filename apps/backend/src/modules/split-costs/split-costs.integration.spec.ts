@@ -11,6 +11,7 @@ import {
   AddSplitCosts1798430000000,
   SPLIT_COSTS_DOWN_REFUSAL,
 } from "../../migrations/AddSplitCosts1798430000000";
+import { AddSplitLinks1798475300000 } from "../../migrations/AddSplitLinks1798475300000";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
@@ -102,9 +103,24 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs (real Po
     });
     return { id, sam, priya, tom, jo, group };
   };
-  /** Priya joins with her own account, as the invitation link will do it. */
+  const linkOf = async (groupId: string) => {
+    const { link } = await service.turnOnLink(SAM, groupId);
+    return must(link, "link").token;
+  };
+  /** A guest looks at the group while Split costs is open to these people. */
+  const look = (token: string, openTo = [SAM, PRIYA]) =>
+    service.openLink(token, async (userId) => openTo.includes(userId));
+  /** Open, once the database has been asked, as it is when the server has not looked lately. */
+  const openAfterRead = async () => {
+    await ds.query("SELECT 1");
+    return true;
+  };
+  /** Priya joins with her own account, without the group's link. */
   const joinPriya = (personId: string) =>
-    ds.query(`UPDATE "split_people" SET "member_user_id" = $1 WHERE "id" = $2`, [PRIYA, personId]);
+    ds.query(
+      `UPDATE "split_people" SET "member_user_id" = $1, "joined_at" = now() WHERE "id" = $2`,
+      [PRIYA, personId],
+    );
   describe("a group", () => {
     it("starts with the caller and the people they typed, in that order", async () => {
       const { group, sam, priya, tom, jo } = await lisbon();
@@ -759,10 +775,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs (real Po
       amount: 2,
       date: "2026-12-22",
     });
+    // The day Sam came in, which is not the day the name was added.
+    await ds.query(
+      `UPDATE "split_people" SET "joined_at" = '2027-01-05T12:00:00Z' WHERE "id" = $1`,
+      [sam],
+    );
     const notes = await splitCostsNotes(ds.manager, SAM);
-    const today = new Date().toISOString().slice(0, 10);
     expect(notes).toEqual([
-      `Split costs: you are "Sam" in the group "Lisbon", which you have been in since ${today}.`,
+      `Split costs: you are "Sam" in the group "Lisbon", which you have been in since 2027-01-05.`,
       `Split costs, "Lisbon", 2026-12-18: "Flat", 30.00 GBP, paid by you. Your part was 15.00 GBP.`,
       `Split costs, "Lisbon", 2026-12-19: "Tapas", 50.00 GBP (58.00 EUR), paid by someone else. Your part was 25.00 GBP.`,
       `Split costs, "Lisbon", 2026-12-20: "Mistake", 4.00 GBP, paid by you. Your part was 4.00 GBP. This cost was deleted.`,
@@ -807,9 +827,290 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs (real Po
       ds.transaction((m) => migration.down(must(m.queryRunner, "runner"))),
     ).rejects.toThrow(SPLIT_COSTS_DOWN_REFUSAL);
     await service.leave(SAM, id, { deletesGroup: true });
+    // Newest first, as TypeORM reverts them.
+    const links = new AddSplitLinks1798475300000();
+    await ds.transaction((m) => links.down(must(m.queryRunner, "runner")));
     await ds.transaction((m) => migration.down(must(m.queryRunner, "runner")));
     expect(await ds.query(`SELECT to_regclass('split_people') AS "t"`)).toEqual([{ t: null }]);
     await ds.transaction((m) => migration.up(must(m.queryRunner, "runner")));
+    await ds.transaction((m) => links.up(must(m.queryRunner, "runner")));
     expect((await lisbon()).group.people).toHaveLength(4);
+  });
+
+  it("the link migration dates everyone who already has an account in a group", async () => {
+    const { sam } = await lisbon();
+    await ds.query(`UPDATE "split_people" SET "joined_at" = NULL`);
+    const links = new AddSplitLinks1798475300000();
+    await ds.transaction((m) => links.up(must(m.queryRunner, "runner")));
+    expect(
+      await ds.query(`SELECT "id" FROM "split_people" WHERE "joined_at" = "created_at"`),
+    ).toEqual([{ id: sam }]);
+  });
+
+  const kinds = async (groupId: string) =>
+    (await service.activity(SAM, groupId)).activity.map((a) => a.kind);
+
+  describe("the share link", () => {
+    it("answers more guests at once than there are connections, each asking if the area is open", async () => {
+      const { id } = await lisbon();
+      const token = await linkOf(id);
+      const guests = Array.from({ length: 20 }, () => service.openLink(token, openAfterRead));
+      expect(await Promise.all(guests)).toHaveLength(20);
+    });
+
+    it("is off until somebody turns it on, and is then the same for everyone", async () => {
+      const { id, priya } = await lisbon();
+      expect(await service.getLink(SAM, id)).toEqual({ link: null });
+      const token = await linkOf(id);
+      expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      await joinPriya(priya);
+      expect(await service.getLink(PRIYA, id)).toEqual({ link: { token } });
+      expect(await service.turnOnLink(PRIYA, id)).toEqual({ link: { token } });
+      expect(await kinds(id)).toEqual(["linkOn"]);
+      await expect(service.getLink(STRANGER, id)).rejects.toMatchObject({ status: 404 });
+    });
+
+    it("two people turning it on at once get one link", async () => {
+      const { id, priya } = await lisbon();
+      await joinPriya(priya);
+      const [one, two] = await Promise.all([
+        service.turnOnLink(SAM, id),
+        service.turnOnLink(PRIYA, id),
+      ]);
+      expect(one).toEqual(two);
+    });
+
+    it("turned off never works again, and a new one is different", async () => {
+      const { id } = await lisbon();
+      const old = await linkOf(id);
+      expect(await service.turnOffLink(SAM, id)).toEqual({ link: null });
+      await service.turnOffLink(SAM, id);
+      const next = await linkOf(id);
+      expect(next).not.toBe(old);
+      await expect(look(old)).rejects.toMatchObject({ status: 404 });
+      expect((await look(next)).name).toBe("Lisbon");
+      // Turning off what is off is not a change.
+      expect(await kinds(id)).toEqual(["linkOn", "linkOff", "linkOn"]);
+    });
+
+    it("keeps the secret encrypted and finds it by its hash", async () => {
+      vi.stubEnv("NAME_ENCRYPTION_MODE", "write");
+      vi.stubEnv("NAME_ENCRYPTION_KEY", "k".repeat(40));
+      const { id } = await lisbon();
+      const token = await linkOf(id);
+      const [row] = await ds.query(`SELECT "token", "token_hash" FROM "split_links"`);
+      expect(row.token).toMatch(NAME_CIPHERTEXT_PATTERN);
+      expect(JSON.stringify(row)).not.toContain(token);
+      expect((await look(token)).name).toBe("Lisbon");
+      expect(await service.getLink(SAM, id)).toEqual({ link: { token } });
+    });
+
+    it("shows a guest the same balances, without what was deleted", async () => {
+      const { id, sam, priya, tom, jo } = await lisbon();
+      const all = [sam, priya, tom, jo];
+      await service.addCost(SAM, id, cost(sam, 100, all));
+      const gone = cost(priya, 40, all, { what: "Taxi" });
+      await service.addCost(SAM, id, gone);
+      await service.deleteCost(SAM, id, gone.id);
+      const seen = await look(await linkOf(id));
+      expect(JSON.stringify(seen)).not.toContain("Taxi");
+      const guest = groupBalances(
+        seen.people.map((p) => p.id),
+        seen.costs,
+        seen.payments,
+      );
+      expect(guest).toEqual(balancesOf(await service.get(SAM, id)));
+      expect(guest[0]).toMatchObject({ personId: sam, balance: 75 });
+    });
+
+    it("stops working once nobody in the group can reach the page that turns it off", async () => {
+      const { id, priya } = await lisbon();
+      const token = await linkOf(id);
+      await expect(look(token, [PRIYA])).rejects.toMatchObject({ status: 404 });
+      await joinPriya(priya);
+      expect((await look(token, [PRIYA])).name).toBe("Lisbon");
+    });
+
+    it("goes with the group", async () => {
+      const { id } = await lisbon();
+      const token = await linkOf(id);
+      await service.leave(SAM, id, { deletesGroup: true });
+      await expect(look(token)).rejects.toMatchObject({ status: 404 });
+      expect(await ds.query(`SELECT 1 FROM "split_links"`)).toEqual([]);
+    });
+  });
+
+  describe("joining by the link", () => {
+    it("takes the place of a name, with its costs", async () => {
+      const { id, sam, priya } = await lisbon();
+      await service.addCost(SAM, id, cost(sam, 30, [sam, priya]));
+      await service.updatePerson(SAM, id, priya, { hasLeft: true }, undefined);
+      const token = await linkOf(id);
+      expect(await service.join(PRIYA, { token, personId: priya })).toEqual({ groupId: id });
+      const { groups } = await service.list(PRIYA);
+      expect(groups).toMatchObject([{ id, yourBalance: -15 }]);
+      const mine = await service.get(PRIYA, id);
+      expect(mine.you).toBe(priya);
+      expect(mine.people[1]).toMatchObject({ name: "Priya", hasFlump: true, hasLeft: false });
+      const [line] = (await service.activity(SAM, id)).activity;
+      expect(line).toMatchObject({ kind: "personJoined", by: priya, personId: priya });
+    });
+
+    it("a second try answers with the group and takes no second place", async () => {
+      const { id, priya, tom } = await lisbon();
+      const token = await linkOf(id);
+      await service.join(PRIYA, { token, personId: priya });
+      expect(await service.join(PRIYA, { token, personId: tom })).toEqual({ groupId: id });
+      const { people } = await service.get(SAM, id);
+      expect(people.map((p) => p.hasFlump)).toEqual([true, true, false, false]);
+    });
+
+    it("refuses a place somebody has, a former member's and one that is not there", async () => {
+      const { id, sam, priya } = await lisbon();
+      const token = await linkOf(id);
+      await expect(service.join(PRIYA, { token, personId: sam })).rejects.toMatchObject({
+        status: 409,
+      });
+      await service.join(PRIYA, { token, personId: priya });
+      await forget(PRIYA);
+      for (const personId of [priya, randomUUID()]) {
+        await expect(service.join(STRANGER, { token, personId })).rejects.toMatchObject({
+          status: 404,
+        });
+      }
+      expect((await service.list(STRANGER)).groups).toEqual([]);
+    });
+
+    it("says so when they are in as many groups as they can be", async () => {
+      const { id, priya } = await lisbon();
+      const token = await linkOf(id);
+      await ds.query(
+        `WITH "made" AS (
+           INSERT INTO "split_groups" ("id", "name", "currency")
+           SELECT gen_random_uuid(), 'Trip', 'GBP' FROM generate_series(1, $1::int) RETURNING "id")
+         INSERT INTO "split_people" ("id", "group_id", "name", "member_user_id", "joined_at")
+         SELECT gen_random_uuid(), "id", 'Priya', $2, now() FROM "made"`,
+        [SPLIT_COSTS_LIMITS.groups, PRIYA],
+      );
+      await expect(service.join(PRIYA, { token, personId: priya })).rejects.toMatchObject({
+        status: 409,
+        response: { code: "split_group_limit" },
+      });
+    });
+
+    it("lets nobody in by a link turned off while they were waiting", async () => {
+      const { id, priya } = await lisbon();
+      const token = await linkOf(id);
+      const joined = await ds.transaction(async (em) => {
+        await em.query(`SELECT 1 FROM "split_groups" WHERE "id" = $1 FOR UPDATE`, [id]);
+        const join = Promise.allSettled([service.join(PRIYA, { token, personId: priya })]);
+        // Until it waits for the group, so it has found the link.
+        await vi.waitFor(async () => {
+          const [{ waiting }] = await ds.query(
+            `SELECT count(*)::int AS "waiting" FROM "pg_locks" "l"
+             JOIN "pg_stat_activity" "a" USING ("pid")
+             WHERE NOT "l"."granted" AND "a"."datname" = current_database()`,
+          );
+          expect(waiting).toBeGreaterThan(0);
+        });
+        await em.query(`DELETE FROM "split_links" WHERE "group_id" = $1`, [id]);
+        return { join };
+      });
+      expect(await joined.join).toMatchObject([{ status: "rejected", reason: { status: 404 } }]);
+      expect((await service.get(SAM, id)).people.filter((p) => p.hasFlump)).toHaveLength(1);
+    });
+
+    it("gives one place to one of two people asking at once", async () => {
+      const { id, priya } = await lisbon();
+      const token = await linkOf(id);
+      const both = await Promise.allSettled(
+        [PRIYA, STRANGER].map((user) => service.join(user, { token, personId: priya })),
+      );
+      expect(both.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    });
+  });
+
+  describe("ending somebody's access", () => {
+    it("puts out who joined later, keeps their name and costs, and turns the link off", async () => {
+      const { id, sam, priya } = await lisbon();
+      await service.addCost(SAM, id, cost(sam, 30, [sam, priya]));
+      const token = await linkOf(id);
+      await service.join(STRANGER, { token, personId: priya });
+      const { people } = await service.get(SAM, id);
+      expect(people.map((p) => p.canEndAccess)).toEqual([false, true, false, false]);
+      const { person } = await service.endAccess(SAM, id, priya, undefined);
+      expect(person).toMatchObject({ name: "Priya", hasFlump: false, canEndAccess: false });
+      await expect(service.get(STRANGER, id)).rejects.toMatchObject({ status: 404 });
+      await expect(service.join(STRANGER, { token, personId: priya })).rejects.toMatchObject({
+        status: 404,
+      });
+      expect((await service.get(SAM, id)).costs).toHaveLength(1);
+      const [line] = (await service.activity(SAM, id)).activity;
+      expect(line).toMatchObject({ kind: "accessEnded", by: sam, personId: priya });
+      expect(await kinds(id)).toEqual(expect.arrayContaining(["linkOff"]));
+      // Again, after a lost answer: nothing more to do.
+      await service.endAccess(SAM, id, priya, undefined);
+      // The real Priya can then come in with a new link.
+      await service.join(PRIYA, { token: await linkOf(id), personId: priya });
+    });
+
+    it("is refused from a page read before somebody else took the name", async () => {
+      const { id, priya } = await lisbon();
+      await service.join(STRANGER, { token: await linkOf(id), personId: priya });
+      const seen = new Date(must((await service.get(SAM, id)).people[1], "Priya").updatedAt);
+      await service.endAccess(SAM, id, priya, seen);
+      await service.join(PRIYA, { token: await linkOf(id), personId: priya });
+      await expect(service.endAccess(SAM, id, priya, seen)).rejects.toMatchObject({ status: 412 });
+      expect((await service.get(PRIYA, id)).you).toBe(priya);
+    });
+
+    it("cannot be put off by whoever is being put out changing their name", async () => {
+      const { id, priya } = await lisbon();
+      await service.join(STRANGER, { token: await linkOf(id), personId: priya });
+      const seen = new Date(must((await service.get(SAM, id)).people[1], "Priya").updatedAt);
+      await service.updatePerson(STRANGER, id, priya, { name: "Not Priya" }, undefined);
+      const { person } = await service.endAccess(SAM, id, priya, seen);
+      expect(person.hasFlump).toBe(false);
+    });
+
+    it("has nothing to end once somebody left or deleted their account", async () => {
+      const { id, priya, tom } = await lisbon();
+      const token = await linkOf(id);
+      await service.join(PRIYA, { token, personId: priya });
+      await service.join(STRANGER, { token, personId: tom });
+      await service.leave(PRIYA, id, { deletesGroup: false });
+      await forget(STRANGER);
+      const { people } = await service.get(SAM, id);
+      expect(people.map((p) => p.canEndAccess)).toEqual([false, false, false, false]);
+      expect(
+        await ds.query(
+          `SELECT 1 FROM "split_people" WHERE "member_user_id" IS NULL AND "joined_at" IS NOT NULL`,
+        ),
+      ).toEqual([]);
+    });
+
+    it("is refused to somebody who came later, and to a stranger", async () => {
+      const { id, sam, priya } = await lisbon();
+      await service.join(PRIYA, { token: await linkOf(id), personId: priya });
+      for (const personId of [sam, priya]) {
+        await expect(service.endAccess(PRIYA, id, personId, undefined)).rejects.toMatchObject({
+          status: 409,
+        });
+      }
+      await expect(service.endAccess(STRANGER, id, priya, undefined)).rejects.toMatchObject({
+        status: 404,
+      });
+      expect((await service.get(SAM, id)).people.filter((p) => p.hasFlump)).toHaveLength(2);
+    });
+
+    it("someone who left and came back is the newest again", async () => {
+      const { id, sam, priya } = await lisbon();
+      const token = await linkOf(id);
+      await service.join(PRIYA, { token, personId: priya });
+      await service.leave(SAM, id, { deletesGroup: false });
+      await service.join(SAM, { token, personId: sam });
+      const { people } = await service.get(PRIYA, id);
+      expect(people[0]).toMatchObject({ hasLeft: false, canEndAccess: true });
+    });
   });
 });

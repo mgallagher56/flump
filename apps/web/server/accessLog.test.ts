@@ -25,6 +25,13 @@ describe("normalisePath", () => {
     expect(normalisePath("/household/shortone")).toBe("/household/shortone");
   });
 
+  it("never logs a Split costs share link (web /split/<token>), whatever its length", () => {
+    expect(normalisePath(`/split/${["Sq7", "m".repeat(37), "_-2"].join("")}`)).toBe("/split/:id");
+    expect(normalisePath("/split/shortone")).toBe("/split/:id");
+    expect(normalisePath("/split")).toBe("/split");
+    expect(normalisePath("/app/split-costs")).toBe("/app/split-costs");
+  });
+
   it("drops the query string and fragment", () => {
     expect(normalisePath("/callback?code=abc123&state=xyz789")).toBe("/callback");
     expect(normalisePath("/callback#frag")).toBe("/callback");

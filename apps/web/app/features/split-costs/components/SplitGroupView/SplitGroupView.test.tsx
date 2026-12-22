@@ -17,6 +17,7 @@ import {
   PRIYA,
   SAM,
   TODAY,
+  LINK_TOKEN,
   TOM,
   VERSION,
 } from "../../splitCosts.fixtures";
@@ -30,6 +31,7 @@ const show = (props: Partial<SplitGroupViewProps> = {}) => {
       <SplitGroupView
         activity={LISBON_ACTIVITY}
         group={LISBON}
+        linkToken={null}
         save={save}
         state={IDLE}
         today={TODAY}
@@ -106,6 +108,35 @@ describe("SplitGroupView", () => {
     expect(hero.getByText("£35.00")).toBeDefined();
     expect(hero.getByText("Your cost is £55.00.")).toBeDefined();
     expect(screen.getByText("£140.00 in all")).toBeDefined();
+  });
+
+  it("makes the link, keeps the form open to copy it, and asks before turning it off", async () => {
+    const { save, user, answer } = show();
+    await user.click(screen.getByRole("button", { name: "Share" }));
+    await user.click(dialog().getByRole("button", { name: "Make a link" }));
+    expect(save).toHaveBeenLastCalledWith({ intent: "turn-on-link" });
+    answer({ linkToken: LINK_TOKEN, state: { ...IDLE, count: 1 } });
+    expect(document.activeElement).toBe(dialog().getByLabelText("Link to this group"));
+    await user.click(dialog().getByRole("button", { name: "Turn off the link" }));
+    expect(save).toHaveBeenCalledOnce();
+    const sure = within(screen.getByRole("alertdialog", { name: "Turn off the link?" }));
+    await user.click(sure.getByRole("button", { name: "Turn off the link" }));
+    expect(save).toHaveBeenLastCalledWith({ intent: "turn-off-link" });
+  });
+
+  it("ends the access of somebody who joined later, and offers it for nobody else", async () => {
+    const { save, user } = show({
+      group: {
+        ...LISBON,
+        people: LISBON.people.map((p) => ({ ...p, canEndAccess: p.id === PRIYA })),
+      },
+    });
+    const buttons = screen.getAllByRole("button", { name: /^End access/ });
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(["End access: Priya"]);
+    await user.click(buttons[0]);
+    const sure = within(screen.getByRole("alertdialog", { name: "End Priya's access?" }));
+    await user.click(sure.getByRole("button", { name: "End access" }));
+    expect(save).toHaveBeenCalledWith({ intent: "end-access", id: PRIYA, version: VERSION });
   });
 
   it("lists one way to settle up, and starts a payment from it", async () => {

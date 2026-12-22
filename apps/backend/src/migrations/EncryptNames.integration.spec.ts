@@ -339,6 +339,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           { name: "CHK_split_activity_what_encrypted", valid: true },
           { name: "CHK_split_costs_what_encrypted", valid: true },
           { name: "CHK_split_groups_name_encrypted", valid: true },
+          { name: "CHK_split_links_token_encrypted", valid: true },
           { name: "CHK_split_people_name_encrypted", valid: true },
         ]);
         const [{ name }] = await ds.query(`SELECT name FROM accounts WHERE id = $1`, [late]);

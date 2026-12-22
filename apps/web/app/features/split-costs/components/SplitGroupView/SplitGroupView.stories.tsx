@@ -8,7 +8,14 @@ const meta: Meta<typeof SplitGroupView> = {
   title: "3. Patterns/Split costs/SplitGroupView",
   component: SplitGroupView,
   tags: ["visual"],
-  args: { group: LISBON, activity: LISBON_ACTIVITY, today: TODAY, state: IDLE, save: fn() },
+  args: {
+    linkToken: null,
+    group: LISBON,
+    activity: LISBON_ACTIVITY,
+    today: TODAY,
+    state: IDLE,
+    save: fn(),
+  },
   decorators: [
     (Story) => (
       <MemoryRouter>

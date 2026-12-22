@@ -6,6 +6,7 @@ auth: required
 purpose: |-
   See your balance and your own cost in one group, one way to settle up, every cost, the people, the payments and what changed.
   Add and edit costs (equally, by shares or exact amounts, in any currency), record payments, and leave or delete the group.
+  Share the group by a link anyone can look at, turn the link off, and end the access of somebody who joined later under a name.
   The figures come from the group alone and count towards nothing else in Flump.
   Closed until the splitCosts rollout flag is on.
 route_file: apps/web/app/routes/app.split-costs.$group.tsx
@@ -22,6 +23,9 @@ sections:
 
   - id: person-form
     component: apps/web/app/features/split-costs/components/PersonDialog/PersonDialog.tsx
+
+  - id: share-form
+    component: apps/web/app/features/split-costs/components/ShareDialog/ShareDialog.tsx
 
   - id: group-form
     component: apps/web/app/features/split-costs/components/EditGroupDialog/EditGroupDialog.tsx

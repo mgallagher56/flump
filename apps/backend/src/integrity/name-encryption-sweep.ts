@@ -19,6 +19,7 @@ export const NAME_TARGETS = [
   { table: "split_people", column: "name" },
   { table: "split_costs", column: "what" },
   { table: "split_activity", column: "what" },
+  { table: "split_links", column: "token" },
 ] as const;
 
 export type NameTarget = (typeof NAME_TARGETS)[number];
@@ -296,6 +297,7 @@ export async function sweepNames(
     split_people: 0,
     split_costs: 0,
     split_activity: 0,
+    split_links: 0,
   };
   for (const target of NAME_TARGETS) {
     for await (const rows of batches(runner, target, batchSize)) {

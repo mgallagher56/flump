@@ -33,6 +33,8 @@ const ID_ROUTES: ReadonlyArray<RegExp> = [
   /^(\/invite\/)[^/]+/,
   // A household invitation token (E34 C3): a secret too.
   /^(\/household\/join\/)[^/]+/,
+  // A Split costs share link: a secret too.
+  /^(\/split\/)(?!join$)[^/]+/,
 ];
 
 /**

@@ -20,6 +20,10 @@ export class SplitPerson {
   @Column({ name: "member_user_id", type: "varchar", nullable: true })
   memberUserId: string | null;
 
+  /** When the person with this account came in. Null while nobody's account is here. */
+  @Column({ name: "joined_at", type: "timestamptz", nullable: true })
+  joinedAt: Date | null;
+
   /** Encrypted when stored (NAME_COLUMNS). */
   @Column({ type: "text", nullable: true })
   name: string | null;

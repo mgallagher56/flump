@@ -492,15 +492,18 @@ describe("root loader", () => {
     }
   });
 
-  it("on an invite link, marks the person not invited instead of throwing, with no user", async () => {
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValue(new Response('{"error":"not_invited"}', { status: 403 }));
-    args = loaderArgs(new Request("http://localhost/invite"));
-    const result = await loader(args);
-    expect(result.notInvited).toBe(true);
-    expect(result.user).toBeNull();
-  });
+  it.each(["/invite", "/split"])(
+    "on %s, marks the person not invited instead of throwing, with no user",
+    async (path) => {
+      globalThis.fetch = vi
+        .fn()
+        .mockResolvedValue(new Response('{"error":"not_invited"}', { status: 403 }));
+      args = loaderArgs(new Request(`http://localhost${path}`));
+      const result = await loader(args);
+      expect(result.notInvited).toBe(true);
+      expect(result.user).toBeNull();
+    },
+  );
 
   it("throws the not-invited route error instead of keeping the shell up", async () => {
     globalThis.fetch = vi

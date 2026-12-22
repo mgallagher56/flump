@@ -347,6 +347,11 @@ describe("routeKeyFor covers every dynamic route", () => {
       [`/household/join/${"y".repeat(43)}`, "/household/join/:id"],
       ["/household/join/plain", "/household/join/:id"],
     ],
+    "split.$token": [
+      [`/split/${"z".repeat(43)}`, "/split/:id"],
+      ["/split/plain", "/split/:id"],
+      ["/split/join", "/split/join"],
+    ],
     "invite.$token": [
       [`/invite/${"x".repeat(43)}`, "/invite/:id"],
       ["/invite/plain", "/invite/:id"],

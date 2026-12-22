@@ -17,7 +17,7 @@ const HEX_SEGMENT = /^[0-9a-f]{12,}$/i;
 // passphrase-style segment (`correct-horse-battery-staple`) is indistinguishable from one, and
 // short static route names (/app/budget, /login) stay readable.
 /** Paths whose next segment is a secret link token, collapsed whatever it looks like. */
-const SECRET_AFTER = new Set(["/invite", "/household/join"]);
+const SECRET_AFTER = new Set(["/invite", "/household/join", "/split"]);
 const SCHEME_AUTHORITY = /^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i;
 
 /**

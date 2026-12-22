@@ -59,6 +59,7 @@ Web application (apps/web)
 ├── /app/settings                   # Settings (General, Security, Connect AI, Data tabs, plus Plan while the plus area is on and Household when the household switch is on)
 ├── /app/plus, /app/plus/return     # Flump Plus: what it adds, the two ways to pay and Checkout; the page Stripe returns to (plus rollout flag)
 ├── /terms-acceptance               # Agree to the terms of use before using the app, and again when they change
+├── /split, /split/:token, /split/join  # A Split costs group by its share link: look with no account, or join it
 ├── /household/join, /household/join/:token  # Accept a household invitation (404 while the household switch is off)
 ├── /tools, /tools/:slug            # Calculators: public signed-out calculators with guides and FAQs
 ├── /learn, /learn/:slug            # Money guides: public guidance on everyday money, payslips, help with costs, scams, debt, renting, mortgages, savings, investing, pensions and self-employment
@@ -548,6 +549,19 @@ The list shows each group with your balance in it, keeps settled groups apart, a
 A group opens on your balance and your own cost, then one way to settle up (`groupStanding` in the finance engine), the costs, the people, the payments and an activity list from which a deleted cost can be put back.
 A cost is split equally, by shares or by exact amounts, and can be paid in another currency at a typed rate or at what the bank charged.
 Balances are a record only: nothing here counts towards net worth, the budget or any other page, and Flump moves no money.
+"Share" (`ShareDialog`) makes the group's one link, copies it, sends it with the device's share sheet where there is one, and turns it off.
+"End access" beside a person is for a name somebody joined under by mistake: only a member who joined earlier sees it, and it turns the link off too.
+
+#### `/split`, `/split/:token`, `/split/join`
+
+Components: `SharedGroupView`, `SharedGroupGone`, `JoinGroupCard`. Status: works while the `splitCosts` flag is open to somebody in the group.
+
+`/split/:token` keeps the link's secret in a cookie for a week and redirects to `/split`, so the secret is never in the address bar.
+`/split` shows the group to anyone with the link, with no account: balances, one way to settle up, costs, people and payments.
+Choosing a name shows where that person stands, and nothing can be changed there.
+A link that was turned off is a 404 that says to ask the group for a new one.
+`/split/join` asks somebody signed in to confirm the name, then opens the group.
+It is offered only when Split costs is open to the reader and, signed out, when anyone can sign up.
 
 #### `/app/business`
 

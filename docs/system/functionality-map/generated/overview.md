@@ -582,6 +582,7 @@
 - Purpose:
   - See your balance and your own cost in one group, one way to settle up, every cost, the people, the payments and what changed.
   - Add and edit costs (equally, by shares or exact amounts, in any currency), record payments, and leave or delete the group.
+  - Share the group by a link anyone can look at, turn the link off, and end the access of somebody who joined later under a name.
   - The figures come from the group alone and count towards nothing else in Flump.
   - Closed until the splitCosts rollout flag is on.
 
@@ -591,7 +592,36 @@
 | `cost-form` | `apps/web/app/features/split-costs/components/CostDialog/CostDialog.tsx` | - | - |
 | `payment-form` | `apps/web/app/features/split-costs/components/PaymentDialog/PaymentDialog.tsx` | - | - |
 | `person-form` | `apps/web/app/features/split-costs/components/PersonDialog/PersonDialog.tsx` | - | - |
+| `share-form` | `apps/web/app/features/split-costs/components/ShareDialog/ShareDialog.tsx` | - | - |
 | `group-form` | `apps/web/app/features/split-costs/components/EditGroupDialog/EditGroupDialog.tsx` | - | - |
+
+### split-join: Join a Split costs group
+
+- Route: `/split/join` (auth: `required`, file: `apps/web/app/routes/split.join.tsx`)
+- Purpose:
+  - Confirm joining a shared Split costs group under the name chosen on the shared page, then open the group.
+  - It refuses a name that somebody with an account already has.
+  - Works only while the splitCosts rollout flag is on for the person.
+
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `join-group` | `apps/web/app/features/split-costs/components/JoinGroupCard/JoinGroupCard.tsx` | - | - |
+
+### split-shared: Shared Split costs group
+
+- Route: `/split` (auth: `public`, file: `apps/web/app/routes/split._index.tsx`)
+- Purpose:
+  - See a Split costs group from its share link, with or without an account.
+  - The link's secret waits in a cookie, never in the address.
+  - Choosing a name shows where that person stands.
+  - Everything here is read only.
+  - Joining as the chosen name is offered only when Split costs is open to the reader.
+  - A link that was turned off is a 404 that says how to get a new one.
+
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `shared-group` | `apps/web/app/features/split-costs/components/SharedGroupView/SharedGroupView.tsx` | - | - |
+| `link-gone` | `apps/web/app/features/split-costs/components/SharedGroupView/SharedGroupGone.tsx` | - | - |
 
 ### take-home: Income
 

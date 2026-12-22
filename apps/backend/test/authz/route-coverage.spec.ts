@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
-import { IP_OVERRIDE_RATE_LIMIT_CLASSES } from "../../src/security/rate-limit.decorator";
+import {
+  IP_OVERRIDE_RATE_LIMIT_CLASSES,
+  IP_RATE_LIMIT,
+  RATE_LIMIT_POLICIES,
+} from "../../src/security/rate-limit.decorator";
 import { ROUTE_MATRIX, UNGUARDED_ALLOWLIST } from "./matrix";
 import { registeredRoutes } from "./routes";
 import type { RegisteredRoute } from "./routes";
@@ -75,15 +79,23 @@ describe("authz route coverage", () => {
     }
   });
 
-  it("lifts the per-IP ceiling only on the Stripe webhook", () => {
+  it("replaces the per-IP ceiling only on the Stripe webhook and, with a lower one, on share links", () => {
     // A class in IP_OVERRIDE_RATE_LIMIT_CLASSES replaces the 300/min per-IP ceiling in
     // IpRateLimitGuard with its own (3,000/min for stripeWebhook). Only the signed Stripe webhook
-    // may carry one; on any other route it would raise that route's per-IP ceiling tenfold.
+    // may carry that one; on any other route it would raise that route's per-IP ceiling tenfold.
+    // splitLinkOpen lowers it, for the public route that reads a whole Split costs group.
     const overrides = new Set<string>(IP_OVERRIDE_RATE_LIMIT_CLASSES);
     const lifted = routes
       .filter((r) => r.rateLimitClass !== null && overrides.has(r.rateLimitClass))
       .map((r) => `${r.key} (${r.rateLimitClass})`);
-    expect(lifted).toEqual(["POST /webhooks/stripe (stripeWebhook)"]);
+    expect(lifted.sort()).toEqual([
+      "POST /split-links/open (splitLinkOpen)",
+      "POST /webhooks/stripe (stripeWebhook)",
+    ]);
+    const [general] = IP_RATE_LIMIT;
+    const [open] = RATE_LIMIT_POLICIES.splitLinkOpen;
+    expect(open.windowMs).toBe(general?.windowMs);
+    expect(open.limit).toBeLessThan(general?.limit ?? 0);
   });
 
   it("reads a route's rate-limit class (self-test: the enumeration sees @RateLimit)", () => {

@@ -21,6 +21,9 @@ import {
  *   so what the app shows before saving is what is saved.
  * - The API sends what was put in and each person's part. Balances and the settling list come from
  *   the finance engine (`groupBalances`, `settleUp`), the same on every screen and with no signal.
+ * - A group can have one share link. Anyone with it can look at the group without an account
+ *   (`POST /split-links/open`, the only public route here, which changes nothing), and with an account
+ *   can take a place in it (`POST /split-links/join`).
  * - Flump keeps a record only. It never moves money and has nowhere to put bank details.
  */
 
@@ -153,6 +156,11 @@ export const SplitPersonDto = z.strictObject({
   /** Whether they have a Flump account in this group. Never which one. */
   hasFlump: z.boolean(),
   hasLeft: z.boolean(),
+  /**
+   * Whether the caller can end this person's access: they have an account in the group and joined
+   * after the caller did.
+   */
+  canEndAccess: z.boolean().optional(),
   updatedAt: IsoDateTime,
 });
 export type SplitPersonDto = z.infer<typeof SplitPersonDto>;
@@ -247,6 +255,10 @@ export const SPLIT_ACTIVITY_KINDS = [
   "paymentDeleted",
   "personAdded",
   "personLeft",
+  "personJoined",
+  "accessEnded",
+  "linkOn",
+  "linkOff",
 ] as const;
 export const SplitActivityKind = z.enum(SPLIT_ACTIVITY_KINDS);
 export type SplitActivityKind = z.infer<typeof SplitActivityKind>;
@@ -263,7 +275,7 @@ export const SplitActivityDto = z.strictObject({
   /** Who did it. Null when that person was taken out of the group. */
   by: Uuid.nullable(),
   costId: Uuid.nullable(),
-  /** The person added or gone, for `personAdded` and `personLeft`. */
+  /** The person it is about, for `personAdded`, `personLeft`, `personJoined` and `accessEnded`. */
   personId: Uuid.nullable(),
   /** What a cost was for before the change, or when it was added, deleted or put back. */
   what: z.string().nullable(),
@@ -280,3 +292,52 @@ export type SplitActivityDto = z.infer<typeof SplitActivityDto>;
 /** GET /split-groups/:id/activity: the newest `SPLIT_ACTIVITY_LIMIT` changes, newest first. */
 export const SplitActivityResponse = z.strictObject({ activity: z.array(SplitActivityDto) });
 export type SplitActivityResponse = z.infer<typeof SplitActivityResponse>;
+
+/** A share link's secret: 32 random bytes, base64url without padding (43 characters). */
+export const SplitLinkToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+
+/**
+ * GET, POST and DELETE /split-groups/:id/link: the group's share link, or null while it is off.
+ * Everyone in the group with an account can read it, so any of them can send it on. POST answers
+ * with the link there is, or makes one. After DELETE the old link never works again.
+ */
+export const SplitLinkResponse = z.strictObject({
+  link: z.strictObject({ token: SplitLinkToken }).nullable(),
+});
+export type SplitLinkResponse = z.infer<typeof SplitLinkResponse>;
+export const TurnOnSplitLinkRequest = z.strictObject({});
+export type TurnOnSplitLinkRequest = z.infer<typeof TurnOnSplitLinkRequest>;
+
+/** POST /split-links/open. The token goes in the body, so it is in no address and no log. */
+export const OpenSplitLinkRequest = z.strictObject({ token: SplitLinkToken });
+export type OpenSplitLinkRequest = z.infer<typeof OpenSplitLinkRequest>;
+
+/**
+ * What a share link shows, with no account: names, costs, payments and what the balances are worked
+ * out from. Never who has a Flump account, who added a cost, what was changed or the group's id.
+ */
+export const SharedSplitGroupResponse = z.strictObject({
+  name: z.string(),
+  currency: Currency,
+  people: z.array(SplitPersonDto.pick({ id: true, name: true, hasLeft: true })),
+  costs: z.array(
+    SplitCostDto.pick({ id: true, what: true, amount: true, paidBy: true, date: true }).extend({
+      parts: z.array(z.strictObject({ personId: Uuid, amount: ResponseMoney })),
+      original: SplitOriginalAmount.nullable(),
+    }),
+  ),
+  payments: z.array(
+    SplitPaymentDto.pick({ id: true, from: true, to: true, amount: true, date: true }),
+  ),
+});
+export type SharedSplitGroupResponse = z.infer<typeof SharedSplitGroupResponse>;
+
+/**
+ * POST /split-links/join: the caller takes the place of a name in the group, with its costs. 404 for
+ * a link that does not work, 409 when somebody with an account already has that place. Someone who is
+ * in the group already is answered with it, whichever name they chose.
+ */
+export const JoinSplitGroupRequest = z.strictObject({ token: SplitLinkToken, personId: SentId });
+export type JoinSplitGroupRequest = z.infer<typeof JoinSplitGroupRequest>;
+export const JoinSplitGroupResponse = z.strictObject({ groupId: Uuid });
+export type JoinSplitGroupResponse = z.infer<typeof JoinSplitGroupResponse>;

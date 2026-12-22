@@ -419,6 +419,31 @@ describe("invite tokens (web /invite/<token>)", () => {
   });
 });
 
+describe("Split costs share links (web /split/<token>)", () => {
+  // Short and letters only, so only the path rule (not the generic token shapes) can catch it.
+  const token = ["Sp", "q".repeat(6)].join("");
+
+  it("never keeps the secret in a request URL, transaction name or navigation breadcrumb", () => {
+    const event = scrubEvent({
+      transaction: `GET /split/${token}`,
+      request: { url: `https://app.example.com/split/${token}?ref=x` },
+    });
+    const crumb = scrubBreadcrumb({
+      category: "navigation",
+      data: { from: `/split/${token}`, to: "/split" },
+    });
+    expect(event?.transaction).toBe("GET /split/[redacted]");
+    expect(event?.request?.url).toBe("https://app.example.com/split/[redacted]");
+    expect(crumb?.data).toEqual({ from: "/split/[redacted]", to: "/split" });
+  });
+
+  it("leaves the pages of a signed-in person alone", () => {
+    for (const path of ["GET /split", "GET /app/split-costs/abc", "POST /v1/split-groups/abc"]) {
+      expect(scrubEvent({ transaction: path })?.transaction).toBe(path);
+    }
+  });
+});
+
 describe("household invitation tokens (web /household/join/<token>)", () => {
   // Built at runtime so no token-shaped literal sits in the source. Short and letters only, so
   // only the path rule (not the generic token shapes) can catch it.

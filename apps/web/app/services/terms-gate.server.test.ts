@@ -158,6 +158,9 @@ describe("terms gate helpers", () => {
     expect(isTermsExemptPath("/terms-acceptance")).toBe(true);
     expect(isTermsExemptPath("/app")).toBe(false);
     expect(isTermsExemptPath("/app/profile")).toBe(false);
+    // Anyone with the link looks at a shared group; joining it needs the terms.
+    expect(isTermsExemptPath("/split")).toBe(true);
+    expect(isTermsExemptPath("/split/join")).toBe(false);
     expect(isTermsExemptPath("/terms-acceptance-other")).toBe(false);
   });
 

@@ -56,6 +56,8 @@ export const SPLIT_GROUP_PAGE = {
   addCost: "Add a cost",
   editGroup: "Edit group",
   leaveGroup: "Leave group",
+  share: "Share",
+  endAccess: "End access",
   settleTitle: "Settle up",
   settleDescription:
     "One way to bring everyone to zero. Pay each other however you like, then mark it as paid.",
@@ -288,6 +290,73 @@ export const SPLIT_CONFIRM = {
   removePerson: "Remove person",
 } as const;
 
+/** Sharing a group by its link (`ShareDialog` on the web). */
+export const SPLIT_SHARE = {
+  title: "Share with the group",
+  description:
+    "Anyone who has the link can look at the names, costs and balances, without a Flump account. With a free account they can also join as one of the names and add costs.",
+  make: "Make a link",
+  link: "Link to this group",
+  copy: "Copy link",
+  copied: "Copied",
+  copiedSaid: "Link copied",
+  copyFailed: "We could not copy the link. Select it above and copy it yourself.",
+  send: "Send it",
+  sendHint: "Flump sends nothing itself, so pass the link on however you like.",
+  turnOff: "Turn off the link",
+  turnOffTitle: "Turn off the link?",
+  turnOffDescription:
+    "It stops working for everyone who has it. People who have joined stay in the group. You can make a new link at any time.",
+  close: "Close",
+} as const;
+
+/** What goes with the link in a message. */
+export const splitShareText = (group: string) => `Our shared costs for ${group}`;
+
+export const SPLIT_END_ACCESS = {
+  description:
+    "They can no longer see or change this group. Their name and costs stay, so the right person can join under that name. Any link to the group stops working too, as they still have it.",
+  confirm: "End access",
+} as const;
+export const endAccessTitle = (name: string) => `End ${name}'s access?`;
+export const endAccessLabel = (name: string) => `${SPLIT_GROUP_PAGE.endAccess}: ${name}`;
+
+/** The page a share link opens, for somebody who may never have used Flump. */
+export const SPLIT_GUEST = {
+  intro: "Someone in this group shared it with you. You can look without an account.",
+  pickTitle: "Which one are you?",
+  pickDescription: "Choose your name to see where you stand. It changes nothing for the others.",
+  pickAgain: "Choose another name",
+  settleDescription: "One way to bring everyone to zero. Pay each other however you like.",
+  allSettledLine: "Nobody owes anything.",
+  noCostsDescription: "Nobody has added a cost.",
+  joinTitle: "Add your own costs",
+  joinButton: "Join this group",
+  madeWith: "Made with Flump, free to use",
+  goneTitle: "This link does not work",
+  goneDescription:
+    "It may have been turned off, or this page may have been open for a while. Open the link again from your message, or ask someone in the group for a new one.",
+} as const;
+export const lookingAsLine = (name: string) => `You are looking at this as ${name}.`;
+export const guestJoinLine = (name: string) =>
+  `Join as ${name} with a free Flump account, and add or change costs yourself.`;
+
+export const SPLIT_JOIN = {
+  pageTitle: "Join a group",
+  description:
+    "The group's costs come with the name. The others will see that you have joined, and nothing else from your Flump account.",
+  join: "Join group",
+  notNow: "Not now",
+  /** In place of "Not now" once joining was refused. */
+  chooseAgain: "Choose another name",
+  taken: "Someone with a Flump account already has that name. Choose another, or ask the group.",
+  busy: "We could not do that just now. Wait a little and try again.",
+  full: "You are in as many groups as you can be. Leave one, then join this one.",
+  /** The name or the link has gone. */
+  refused: "We could not add you to this group. Choose your name again.",
+} as const;
+export const joinGroupTitle = (group: string, name: string) => `Join ${group} as ${name}?`;
+
 /** Each names the thing it is about, as the dialog can cover it. */
 export const leaveGroupTitle = (name: string) => `Leave ${name}?`;
 export const deleteTitle = (name: string) => `Delete ${name}?`;
@@ -306,6 +375,8 @@ export const SPLIT_SAVED = {
   "restore-cost": "Cost put back",
   "add-payment": "Payment recorded",
   "delete-payment": "Payment deleted",
+  "turn-off-link": "Link turned off",
+  "end-access": "Access ended",
 } as const;
 
 /** Said once it is seen that a payment was recorded by a try whose answer was lost. */
@@ -340,7 +411,7 @@ export const SPLIT_PHONE = {
   groupErrorTitle: "We could not load this group",
   loadErrorBody: "Nothing has changed. Check your connection and try again.",
   goneTitle: "This group is not here",
-  goneBody: "It may have been deleted, or you may have left it.",
+  goneBody: "It may have been deleted, or you may no longer be in it.",
   /** No clear answer. Sending the same thing again never adds it twice. */
   saveFailed: "We could not save that. Check your connection and try again.",
   /** The figures are held from an earlier read, as the last one failed. */
@@ -368,6 +439,10 @@ export function splitRefusedLine(intent: string | undefined, status: number | un
 type ActivityKind =
   | "personAdded"
   | "personLeft"
+  | "personJoined"
+  | "accessEnded"
+  | "linkOn"
+  | "linkOff"
   | "costAdded"
   | "costChanged"
   | "costDeleted"
@@ -401,6 +476,14 @@ export function activityLine(line: {
       return `${by} added ${person}`;
     case "personLeft":
       return `${person} left the group`;
+    case "personJoined":
+      return `${person} joined with a Flump account`;
+    case "accessEnded":
+      return `${by} ended the access of whoever joined as ${person}`;
+    case "linkOn":
+      return `${by} made a link to share the group`;
+    case "linkOff":
+      return `${by} turned off the group's link`;
     case "costAdded":
       return `${by} added ${what}, ${money}`;
     case "costChanged":
@@ -425,7 +508,6 @@ export const SPLIT_CURRENCIES = [
   { code: "USD", name: "US dollar" },
   { code: "AUD", name: "Australian dollar" },
   { code: "BRL", name: "Brazilian real" },
-  { code: "BGN", name: "Bulgarian lev" },
   { code: "CAD", name: "Canadian dollar" },
   { code: "CNY", name: "Chinese yuan" },
   { code: "CZK", name: "Czech koruna" },

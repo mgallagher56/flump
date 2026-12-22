@@ -30,6 +30,8 @@ const NOT_LISTED: Record<string, string> = {
   flump_runway_calculator_settings: "no longer written, only removed",
   flump_household_invite:
     "set only when households are switched on (E34 C3, off until the owner turns them on); listed here then",
+  flump_split_link:
+    "set only by opening a Split costs share link (off until the owner opens the area); listed here then",
 };
 
 /** The browser storage kinds the cookies page covers: the two websites write only these. */
