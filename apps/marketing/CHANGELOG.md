@@ -1,5 +1,65 @@
 # Changelog
 
+## [2.1.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v2.0.0...flump/marketing-v2.1.0) (2026-12-22)
+
+
+### Features ✨
+
+* **legal:** privacy 0.10 and terms 0.4 for AI answers, in force 5 January 2027 ([0c3b0f8](https://github.com/mgallagher56/flump/commit/0c3b0f872be1062bf80b5aede9c5fc98caa08d09))
+* **marketing:** ballpark figures ask a yearly salary, in and out first, home equity ([b87376d](https://github.com/mgallagher56/flump/commit/b87376d48eb4122a368953d2a1c1e932e537c33a))
+* **marketing:** clearer area leads, Income More detail by PAYE and self-employed ([b9fcd6a](https://github.com/mgallagher56/flump/commit/b9fcd6ad89fbc09792e2375b40f718059df96b8b))
+* **marketing:** count visits with self-hosted Umami ([789c03a](https://github.com/mgallagher56/flump/commit/789c03ac1de355e02bf3eb4de0c07d8e015d08ab))
+* **marketing:** mobile app page hero like the area pages, fog line, app-first facts ([17870e2](https://github.com/mgallagher56/flump/commit/17870e22700cbfb74d17780b10c48d2362d8c6fc))
+* **marketing:** security page says how the data is kept safe ([a5cf79f](https://github.com/mgallagher56/flump/commit/a5cf79f273d9f3094e3bbc01de6fe89583994ac4))
+* **marketing:** security page states the encrypted database connection, checked in production ([6f3d884](https://github.com/mgallagher56/flump/commit/6f3d8846163ebb69fe0fac42681e0c9fb0339ca7))
+* **marketing:** upgrade to React Router 8 ([2ddd6eb](https://github.com/mgallagher56/flump/commit/2ddd6ebbd52cbf539b08122e01688434d45d1921))
+* **mobile:** give RevenueCat the user id only when Your plan asks for the prices ([19e0680](https://github.com/mgallagher56/flump/commit/19e068068c84a52115d8a58845ed9ac6039d57ce))
+* **privacy:** delete the RevenueCat customer when an account is erased ([2575307](https://github.com/mgallagher56/flump/commit/2575307b86c8a5b6bd07b695f2aa14c708f11c51))
+* **ui:** add shared Umami visit counting helpers ([683a820](https://github.com/mgallagher56/flump/commit/683a82035d85c6df1a49a203caedc8102efaeb0e))
+
+
+### Bug Fixes 🪲
+
+* **analytics:** fail closed, send Umami page views from Flump's own code ([fff2d32](https://github.com/mgallagher56/flump/commit/fff2d323c014a486b11f441b3ae8dc11039f614d))
+* Income container tests follow the notice outside the zone; marketing points investment returns at the account page ([6a50d99](https://github.com/mgallagher56/flump/commit/6a50d999044b79bd110e3a4c9ad9a742a858e78c))
+* **legal:** Flump is hosted in the EU (Amsterdam), not the US; privacy 0.10 and records corrected ([1d149d2](https://github.com/mgallagher56/flump/commit/1d149d2f6cf848ee4347f9a827ac4a7c118bac9d))
+* **legal:** providers can handle data in the US; region-move and ROPA records match (Fable sign-off edits) ([1cfd3b7](https://github.com/mgallagher56/flump/commit/1cfd3b77a5a36d127af2a15619bbdd6314b0fa8c))
+* **marketing:** home band reserves measured against main (MK11) ([c89109c](https://github.com/mgallagher56/flump/commit/c89109cdfecc70c97446b97e801380e20e8c090b))
+* **marketing:** keep the home journey moving while its scene starts ([3d854dc](https://github.com/mgallagher56/flump/commit/3d854dcf510f5bb561548dd417f195afa14fd8b2))
+* **marketing:** keep the still picture where WebGL has no graphics chip ([a69adb5](https://github.com/mgallagher56/flump/commit/a69adb5aafcd6ca6474a18eb4dd10a525e600f88))
+* **marketing:** mortgage More detail item says estimate; tests pin the tax year ([91d36d5](https://github.com/mgallagher56/flump/commit/91d36d54da7f388bfbc3a6fbd08955171916eefb))
+* **marketing:** security claims as reviewed (AI by default, receipts only, exact-text guard) ([89ee171](https://github.com/mgallagher56/flump/commit/89ee171873624d693e131ed5e25c7bb1a0dcf6b2))
+* **marketing:** show the hero's 3D orbs only once the graphics side has drawn them ([cfdd6ff](https://github.com/mgallagher56/flump/commit/cfdd6ff1c87559cfd7b56a8c6f190c991d967676))
+* **privacy:** close the review findings on RevenueCat deletion ([9ec1f85](https://github.com/mgallagher56/flump/commit/9ec1f8538fde9fdedafe7293148627e88494e62f))
+* **web,marketing:** visit count controls follow the browser setting ([0dbbbef](https://github.com/mgallagher56/flump/commit/0dbbbef54e6724d6acb87f8bf6d1e9fa6c3f9a6c))
+
+
+### Documentation 📙
+
+* **copy:** the home ballpark figures join the short Unverified label scope (owner, 21 Dec 2026) ([84f9a81](https://github.com/mgallagher56/flump/commit/84f9a8199d40b2d4ed219f31c1754299187ecad7))
+* **legal:** cookies 0.5 and privacy notice 0.11 for counting visits ([fda7f95](https://github.com/mgallagher56/flump/commit/fda7f95c517875ee757187ea115602b078833ff4))
+* **legal:** Fable decider changes to cookies 0.5 and privacy notice 0.11 ([484ad26](https://github.com/mgallagher56/flump/commit/484ad2676d0ac409c746ee0ab1d911687cf2c9d3))
+* **legal:** phone app counting in privacy 0.11 and cookies 0.5, as the decider signed ([5c728f6](https://github.com/mgallagher56/flump/commit/5c728f64f7dd98f98999b75fa74fb1a19ca57ba1))
+
+
+### Performance ⚡️
+
+* **marketing:** wait for the first scroll before loading the journey scene ([1ba93ac](https://github.com/mgallagher56/flump/commit/1ba93acc9f6b42d3c9cd3b510ae03a4d8184aaf4))
+
+
+### Refactor 🔥
+
+* **marketing:** one UnverifiedLabel for the short sample tools; review fixes ([d25ad02](https://github.com/mgallagher56/flump/commit/d25ad02cd9878596afdff91ce97488366fb06db9))
+
+
+### Miscellaneous 🙃
+
+* clear the build and test warnings Panda, Vite, Sentry, Turbo and npm print ([c86a4c1](https://github.com/mgallagher56/flump/commit/c86a4c1881a4fcaa91a28c824cd92bef6c438804))
+* **deps:** take the 21 Dec Renovate updates together ([0cb549c](https://github.com/mgallagher56/flump/commit/0cb549c25f10c0c4ebd25bf91464180bcdbd4db3))
+* **deps:** update Storybook to 11.0.5 ([ae44d72](https://github.com/mgallagher56/flump/commit/ae44d72ee73f133ae80584305a2fe5e95c9a06dc))
+* **lint:** clear 178 of 186 lint warnings at their cause ([2800b05](https://github.com/mgallagher56/flump/commit/2800b05fa0b13b848d11fb2ef384c2de82e6d1db))
+* **marketing:** retake AppPhone captures with the Income tab ([c07ec89](https://github.com/mgallagher56/flump/commit/c07ec89589653a192e05c6fbe0510c47a9048a9d))
+
 ## [2.0.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.54.0...flump/marketing-v2.0.0) (2026-12-21)
 
 

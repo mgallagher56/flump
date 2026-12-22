@@ -1,5 +1,79 @@
 # Changelog
 
+## [2.1.0](https://github.com/mgallagher56/flump/compare/flump/backend-v2.0.0...flump/backend-v2.1.0) (2026-12-22)
+
+
+### Features ✨
+
+* **ask:** one repair try before the fallback, with the broken rule named ([aab9516](https://github.com/mgallagher56/flump/commit/aab951602af94f7a6b58d757103eb99cf5704da4))
+* **backend:** delete Umami visit rows past 25 months in the daily retention run ([9e40a4a](https://github.com/mgallagher56/flump/commit/9e40a4aa80b47446ffcf7fb2e65c81cb2d77f6cb))
+* **backend:** household income comparison answer refreshes at most every 30 days ([8d8ca11](https://github.com/mgallagher56/flump/commit/8d8ca11b8cabbabc9728168365a02fdd09c99214))
+* **budget:** going out is spending only; savings are their own Saved figure (owner answer 3B) ([c1995e7](https://github.com/mgallagher56/flump/commit/c1995e7a4bfd2fb42463c77d939e55c9a73019cd))
+* **budget:** let people choose what Breathing room counts (B14) ([a3d153d](https://github.com/mgallagher56/flump/commit/a3d153dd3565e760ac87ec811b8cb98566b1d743))
+* give each person a country and close UK-only areas outside the UK ([62ee83c](https://github.com/mgallagher56/flump/commit/62ee83c765ad86c5f1192a47e69bf0559baa042c))
+* hide the UK-only parts of shared areas outside the UK ([ce3de77](https://github.com/mgallagher56/flump/commit/ce3de77b44dfe3fb564853ffdcab60e33385bd39))
+* **household:** a household works in one currency ([1a992ca](https://github.com/mgallagher56/flump/commit/1a992ca9915c8b9b4f545664be85c6338405da62))
+* **household:** compare incomes for the Child Benefit charge for two (E34 C6) ([5714d62](https://github.com/mgallagher56/flump/commit/5714d625c8dd71a0b734d45354dc3af3a2ab1256))
+* **invoicing:** a work timer that saves time to the work log ([3d6bc7d](https://github.com/mgallagher56/flump/commit/3d6bc7d94b5c47fecce6276f37528a6f83b3fb1a))
+* **legal:** privacy 0.10 and terms 0.4 for AI answers, in force 5 January 2027 ([0c3b0f8](https://github.com/mgallagher56/flump/commit/0c3b0f872be1062bf80b5aede9c5fc98caa08d09))
+* **mobile:** give RevenueCat the user id only when Your plan asks for the prices ([19e0680](https://github.com/mgallagher56/flump/commit/19e068068c84a52115d8a58845ed9ac6039d57ce))
+* neutral wording and advice boundary for people outside the UK (step 6) ([a05f3f9](https://github.com/mgallagher56/flump/commit/a05f3f9cb4920206b096b696b58ebe922a171883))
+* **privacy:** delete the RevenueCat customer when an account is erased ([2575307](https://github.com/mgallagher56/flump/commit/2575307b86c8a5b6bd07b695f2aa14c708f11c51))
+* show every amount in the person's own currency ([dfba2f2](https://github.com/mgallagher56/flump/commit/dfba2f23510a93d0aa8afe3dd02ef5b8b00a52a6))
+* **tax:** mortgage rate start and end dates for let property interest ([2aa7b80](https://github.com/mgallagher56/flump/commit/2aa7b80c22b12d4d8159f304b3feddceb8dda8a7))
+
+
+### Bug Fixes 🪲
+
+* **agent:** hide safe to spend when it gives a debt balance away ([909674b](https://github.com/mgallagher56/flump/commit/909674b5d1f8b01dd56463f9a738ecb9b8cc0263))
+* **ask:** check the choice once more before an AI answer is saved or shown ([6779e81](https://github.com/mgallagher56/flump/commit/6779e81b3572af44123980d3c83e58708c922181))
+* **ask:** keep a busy or refused repair's own outcome; eval scans only the shown answer; repair time floor ([bd85921](https://github.com/mgallagher56/flump/commit/bd85921aedc6209dacae69701fc5da2201a1adea))
+* **ask:** refuse an AI question while any data set its figures come from is off ([5546f08](https://github.com/mgallagher56/flump/commit/5546f082bce37d5f80398555c11256254ee6c092))
+* **backend:** give the work timers migration its own timestamp ([97bc69d](https://github.com/mgallagher56/flump/commit/97bc69d45e4f93b63203cf5f42c6fdf14190f267))
+* **backend:** keep an Umami visitor record while any child row remains; runbook steps ([a3d97b1](https://github.com/mgallagher56/flump/commit/a3d97b17962483ac303535e5a9a28d848a7e3a9a))
+* **backend:** the Ask test budget carries the Saved working the totals now have ([ed40527](https://github.com/mgallagher56/flump/commit/ed405278c7c5b6d3de83bdfc1120516f9d075cc2))
+* **backend:** the income comparison migration runs after the mortgage rate periods one ([1893156](https://github.com/mgallagher56/flump/commit/189315626612fff85e26408a81ebb28302b05329))
+* blank the UK answers for the local AI server and refuse edits of them outside the UK ([18f1a61](https://github.com/mgallagher56/flump/commit/18f1a6178f18b75bf79b408a21d8b7cbda4761ed))
+* **household:** export says the last income answer with no date; slot 2 viewer tested ([0682035](https://github.com/mgallagher56/flump/commit/0682035b832613d6ccbc2c89aa9e9f5aae301556))
+* **invoicing:** timer stop and discard name their timer; lock order with entry delete ([943f4b2](https://github.com/mgallagher56/flump/commit/943f4b28392125fbe899216a17682b1dad6cb44f))
+* keep Plus out of the country rule and keep the last good country read ([2d0eb40](https://github.com/mgallagher56/flump/commit/2d0eb4028ed8fb53a355e29371682b1976c63195))
+* keep UK tax figures and answers out of the AI tools outside the UK ([c5f364b](https://github.com/mgallagher56/flump/commit/c5f364b48bfff3255a3aab17350cf66fc9fb7f69))
+* **mcp:** keep debt balances and retirement pots behind the accounts set ([c8acd4b](https://github.com/mgallagher56/flump/commit/c8acd4bee46c7056ee9ad161e97d1b1cc102e835))
+* **mcp:** keep debt rates and borrowed retirement figures behind their sets ([e03289e](https://github.com/mgallagher56/flump/commit/e03289efd9352705e8759baea6a3a8aaac5172b4))
+* **mcp:** leave out linked budget lines whose data set is off ([1b16d53](https://github.com/mgallagher56/flump/commit/1b16d53207a8474a0261a8972fec03bf0f255046))
+* **mcp:** treat a payment worked out from a mortgage rate as a debt detail ([562a987](https://github.com/mgallagher56/flump/commit/562a9877a1df1628c91c47b9bf5840ccc506e0ec))
+* **privacy:** close the review findings on RevenueCat deletion ([9ec1f85](https://github.com/mgallagher56/flump/commit/9ec1f8538fde9fdedafe7293148627e88494e62f))
+
+
+### Documentation 📙
+
+* **legal:** cookies 0.5 and privacy notice 0.11 for counting visits ([fda7f95](https://github.com/mgallagher56/flump/commit/fda7f95c517875ee757187ea115602b078833ff4))
+* **legal:** phone app counting in privacy 0.11 and cookies 0.5, as the decider signed ([5c728f6](https://github.com/mgallagher56/flump/commit/5c728f64f7dd98f98999b75fa74fb1a19ca57ba1))
+* **legal:** wrap long comments; note the second ask on 5 January after a 3 January re-agreement ([30b6e57](https://github.com/mgallagher56/flump/commit/30b6e57deb8f236a93d0ff1eebeca6a7e603c4ad))
+
+
+### Tests 🧪
+
+* **ask:** cover a failed read of the choice after the review ([b09064d](https://github.com/mgallagher56/flump/commit/b09064de935526e8c62920ac661a9f4af5d33f58))
+* **backend:** give mocks the methods the code calls and assert expected warnings ([0190d85](https://github.com/mgallagher56/flump/commit/0190d85611996517ff66d6773a8a6a36b49a317d))
+* **backend:** household authz expects the income comparison switch, off on joining ([f5d0cf3](https://github.com/mgallagher56/flump/commit/f5d0cf36571658f79f1b0a6c3549cebc12ef995d))
+* **backend:** lock helpers at module scope (lint ratchet) ([a274bde](https://github.com/mgallagher56/flump/commit/a274bde732820969427062c2961d62ffe6f8783c))
+* **backend:** read the Umami TLS cases as booleans (Semgrep TLS-bypass rule) ([0804919](https://github.com/mgallagher56/flump/commit/0804919abb36bc940e7a3cad81a5c809e2cea6db))
+* **backend:** release the Umami lock with pg_advisory_unlock, not by closing ([ad121f9](https://github.com/mgallagher56/flump/commit/ad121f97af426d6c614ce1347610de7c0717f3c4))
+* **backend:** say which boot warning the MCP spec checks ([dd2fc07](https://github.com/mgallagher56/flump/commit/dd2fc07f2871ca28b535ec224e139afb00606584))
+* **e2e:** cover a person who lives outside the UK ([804a6d6](https://github.com/mgallagher56/flump/commit/804a6d60d6cbe7b85448735ae1b22b56b2a4eae0))
+* **e2e:** read the profile, an account and every folded part outside the UK ([c50d0b1](https://github.com/mgallagher56/flump/commit/c50d0b189256d7b829aec50a1652ad61d5a18c8b))
+* **invoicing:** listen for the refused start before the commit that lets it be refused ([ffaaa45](https://github.com/mgallagher56/flump/commit/ffaaa4581349d3db4d7ce03742e1980ffd4f8750))
+* keep the new warning assertions and socket stub inside the lint ratchet ([f3c6855](https://github.com/mgallagher56/flump/commit/f3c6855a210a550c8a94f017987deec6518af459))
+* move the OPEN_COUNTRIES helper to module scope (lint ratchet) ([893973a](https://github.com/mgallagher56/flump/commit/893973a0d343181b18e9705380ca63ea0d24833b))
+
+
+### Miscellaneous 🙃
+
+* **backend:** clear lint-ratchet findings in the Umami retention files ([6b54fba](https://github.com/mgallagher56/flump/commit/6b54fba88b82454693415a67d9e39bd9bcb4af0f))
+* **deps:** take the 21 Dec Renovate updates together ([0cb549c](https://github.com/mgallagher56/flump/commit/0cb549c25f10c0c4ebd25bf91464180bcdbd4db3))
+* **lint:** clear 178 of 186 lint warnings at their cause ([2800b05](https://github.com/mgallagher56/flump/commit/2800b05fa0b13b848d11fb2ef384c2de82e6d1db))
+
 ## [2.0.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.58.0...flump/backend-v2.0.0) (2026-12-21)
 
 
