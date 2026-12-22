@@ -5,6 +5,7 @@ import type {
 import {
   ASSUMPTIONS,
   COUNTED,
+  PERIOD,
   PLAN_DETAILS,
   planDetailsSummary,
   RETIREMENT_PAGE,
@@ -29,10 +30,10 @@ import type {
   AccountDetailInput,
   BuildRetirementPlanInputArgs,
   RetirementCaseRow,
+  RetirementPeriod,
   RetirementStripCard,
   RetirementYearRow,
 } from "@flump/finance-engine/retirement";
-import { currencyWords } from "@flump/format";
 import { Calendar, ClipboardList } from "@flump/icons/web";
 import {
   Button,
@@ -71,6 +72,7 @@ import type {
 } from "~/features/household/household";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { londonDate } from "~/features/snapshot/snapshotModel";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { wholePoundsText } from "~/utils/roundEstimate";
 import { RetirementPotChart } from "../RetirementPotChart/RetirementPotChart";
@@ -272,11 +274,16 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
 }) => {
   const [viewMode, setViewMode] = useState<HouseholdViewMode>("me");
   const savedPlan = planArgs.plan;
+  // A view only: nothing saves it, and each visit starts with the yearly figures. A dark area, so
+  // unknown flags count as off.
+  const offersMonths = useRolloutFeatures()?.includes("retirementMonthly") === true;
+  const [chosenPeriod, setChosenPeriod] = useState<RetirementPeriod>("year");
+  const period = offersMonths ? chosenPeriod : "year";
 
   // ---- Saved figures (hero, KpiStrip): saved data only ----
   const page = useMemo(
-    () => selectRetirementPage({ planArgs, accountDetails, formatPounds: wholePoundsText }),
-    [planArgs, accountDetails],
+    () => selectRetirementPage({ planArgs, accountDetails, formatPounds: wholePoundsText, period }),
+    [planArgs, accountDetails, period],
   );
   const savedResult = page.saved.plan;
   const workplace = page.workplace;
@@ -394,6 +401,15 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
         />
       ) : (
         <>
+          {offersMonths && savedResult && (
+            <SegmentedControl
+              legend={PERIOD.label}
+              options={PERIOD.options}
+              value={period}
+              onValueChange={setChosenPeriod}
+            />
+          )}
+
           <div className={heroGroup()}>
             <HeroFigure
               label={hero.label}
@@ -418,6 +434,12 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
             {page.pensionAccessLine && (
               <p className={mutedNote()} id="retirement-pension-access">
                 {page.pensionAccessLine}
+              </p>
+            )}
+
+            {page.periodNote && (
+              <p className={mutedNote()} id="retirement-period-note">
+                {page.periodNote}
               </p>
             )}
 
@@ -841,6 +863,9 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                             </p>
                           )}
                           {!workplace && workplaceSalaryNotSet ? <WorkplaceSalaryNotSet /> : null}
+                          {drawer.wholeYearNote && (
+                            <p className={mutedNote()}>{drawer.wholeYearNote}</p>
+                          )}
                           <CaseTable
                             rows={drawer.caseRows}
                             incomeHeading={drawer.caseIncomeHeading}

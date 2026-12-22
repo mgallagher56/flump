@@ -147,6 +147,13 @@ describe("RetirementWhatIf", () => {
     );
   });
 
+  it("by the month: the result, its note and row say a month", async () => {
+    await draw(retirementWhatIfStates.byMonth);
+    expect(screen.getByText(/^Estimated monthly income from age/)).toBeOnTheScreen();
+    expect(screen.getByTestId(`${ID}-note`)).toHaveTextContent(/ a month\./);
+    expect(screen.getByTestId(`${ID}-row`)).toHaveTextContent(/ a month$/);
+  });
+
   it("an input out of bounds shows its line and no figure, chart or drawer", async () => {
     await draw(retirementWhatIfStates.outOfBounds);
     expect(screen.getByText("Enter an age from 44 to 80.")).toBeOnTheScreen();

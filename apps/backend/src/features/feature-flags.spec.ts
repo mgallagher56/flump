@@ -24,6 +24,7 @@ const OFF_BY_DEFAULT: ReadonlySet<FeatureKey> = new Set<FeatureKey>([
   "overpayBesidePension",
   "business",
   "allowances",
+  "retirementMonthly",
 ]);
 
 /** Every area on by default, less those named. */

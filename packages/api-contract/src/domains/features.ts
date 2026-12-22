@@ -50,6 +50,7 @@ export const FEATURE_KEYS = [
   "overpayBesidePension",
   "business",
   "allowances",
+  "retirementMonthly",
 ] as const;
 
 export const FeatureKey = z.enum(FEATURE_KEYS);
@@ -96,6 +97,7 @@ export const FEATURE_NAME: Readonly<Record<FeatureKey, string>> = {
   overpayBesidePension: "Overpay beside a pension",
   business: "Business",
   allowances: "Tax allowances",
+  retirementMonthly: "Retirement figures by month",
 };
 
 /**

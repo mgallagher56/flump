@@ -27,6 +27,7 @@ describe("countries", () => {
     expect(featureAllowedInCountry("helpSignposts", "IE")).toBe(false);
     expect(featureAllowedInCountry("overpayBesidePension", "IE")).toBe(false);
     expect(featureAllowedInCountry("allowances", "IE")).toBe(false);
+    expect(featureAllowedInCountry("retirementMonthly", "IE")).toBe(false);
   });
 
   it("treats an unknown stored country as the UK", () => {

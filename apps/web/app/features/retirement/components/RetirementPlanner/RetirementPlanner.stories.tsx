@@ -1,6 +1,7 @@
 import type { BuildRetirementPlanInputArgs } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, within } from "storybook/test";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { RetirementPlanner } from "./RetirementPlanner";
 
 const meta: Meta<typeof RetirementPlanner> = {
@@ -98,6 +99,33 @@ export const BeforePensionAge: Story = {
     await expect(canvas.getByText(/^Pensions are counted from age 57/)).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Show estimate: change your plan" }));
     await expect(canvas.getByText("From age 57, with pensions")).toBeInTheDocument();
+  },
+};
+
+const byMonthPlay: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  await userEvent.click(canvas.getByRole("radio", { name: "A month" }));
+  await expect(canvas.getByText(/^Estimated monthly income from age/)).toBeInTheDocument();
+  await expect(canvas.getByText(/^A month here is one twelfth/)).toBeInTheDocument();
+};
+
+/** Figures by the month (the `retirementMonthly` area, off for everyone for now). */
+export const ByMonth: Story = {
+  args: baseArgs,
+  decorators: [
+    (Story) => (
+      <RolloutFeaturesContext.Provider value={["retirement", "retirementMonthly"]}>
+        <Story />
+      </RolloutFeaturesContext.Provider>
+    ),
+  ],
+  play: byMonthPlay,
+};
+
+export const ByMonthDark: Story = {
+  ...ByMonth,
+  parameters: {
+    themes: { themeOverride: "dark" },
   },
 };
 

@@ -7,8 +7,9 @@ const noop = () => {};
 function state(
   values: Parameters<typeof sampleScenario>[0] = {},
   extra: Partial<RetirementWhatIfProps> = {},
+  period: Parameters<typeof sampleScenario>[1] = "year",
 ): RetirementWhatIfProps {
-  const { values: all, scenario } = sampleScenario(values);
+  const { values: all, scenario } = sampleScenario(values, period);
   return {
     scenario,
     values: all,
@@ -41,6 +42,8 @@ export const retirementWhatIfStates = {
   changed: state({ retirementAge: 60, withdrawalMethod: "lumpSum", growthCase: "lower" }),
   /** Retiring at 50, before pensions can usually be taken: a second row from age 57. */
   beforePensionAge: state({ retirementAge: 50 }),
+  /** By the month (`retirementMonthly`): the result, its note and rows. */
+  byMonth: state({}, {}, "month"),
   /** No saved salary: extra pounds a month in place of the percentage. */
   noSalary: state({}, { hasWorkplace: false }),
   /** A typed age out of bounds: its line, and no figure. */

@@ -396,6 +396,11 @@ function Outcome({
                 />
               </View>
             ) : null}
+            {drawer.wholeYearNote ? (
+              <Text textStyle="body.sm" color="secondary">
+                {drawer.wholeYearNote}
+              </Text>
+            ) : null}
             <RetirementYearList drawer={drawer} testID={`${testID}-years`} />
           </View>
         </CollapsibleDrawer>
