@@ -52,6 +52,24 @@ async function connectTo() {
   return { ds, runner };
 }
 
+// Locks are released with pg_advisory_unlock, never by closing a connection: DataSource.destroy()
+// resolves (pg-pool's end) before the server has ended that session, so a lock held by a closed
+// connection can outlive the close for a moment (seen in CI on PR 1440).
+async function tryLock(runner: QueryRunner): Promise<boolean | undefined> {
+  return parseRows(
+    "test.try-lock",
+    LockedRow,
+    await runner.query("SELECT pg_try_advisory_lock($1) AS locked", [UMAMI_RETENTION_LOCK_KEY]),
+  )[0]?.locked;
+}
+async function unlock(runner: QueryRunner): Promise<boolean | undefined> {
+  return parseRows(
+    "test.unlock",
+    UnlockedRow,
+    await runner.query("SELECT pg_advisory_unlock($1) AS unlocked", [UMAMI_RETENTION_LOCK_KEY]),
+  )[0]?.unlocked;
+}
+
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "Umami retention (real Postgres)",
   () => {
@@ -215,22 +233,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const report = await runUmamiRetention(db, NOW, { dryRun: true });
       expect(report.unknownTables).toEqual(["mystery_visits"]);
     });
-
-    // Locks are released with pg_advisory_unlock, never by closing a connection: DataSource.destroy()
-    // resolves (pg-pool's end) before the server has ended that session, so a lock held by a closed
-    // connection can outlive the close for a moment (seen in CI on PR 1440).
-    const tryLock = async (runner: QueryRunner) =>
-      parseRows(
-        "test.try-lock",
-        LockedRow,
-        await runner.query("SELECT pg_try_advisory_lock($1) AS locked", [UMAMI_RETENTION_LOCK_KEY]),
-      )[0]?.locked;
-    const unlock = async (runner: QueryRunner) =>
-      parseRows(
-        "test.unlock",
-        UnlockedRow,
-        await runner.query("SELECT pg_advisory_unlock($1) AS unlocked", [UMAMI_RETENTION_LOCK_KEY]),
-      )[0]?.unlocked;
 
     it("skips while another connection holds the lock, and releases its own after a run", async () => {
       const other = await connectTo();
