@@ -21,7 +21,7 @@ The API refuses a typed account name, goal label or AI connection name in the ci
 
 ## Deploy 1: write mode and the backfill
 
-1. Merge the PR that moves `apps/backend/src/staged-migrations/EncryptNames1795770100000.ts` into `src/migrations`. In that move, give the file and its class a timestamp later than every migration that creates a protected column (the newest is `AddSplitCosts1798010000000`): an empty database runs migrations in timestamp order, so with the old one the backfill would look for tables that do not exist yet. Do the same for the file in deploy 2.
+1. Merge the PR that moves `apps/backend/src/staged-migrations/EncryptNames1795770100000.ts` into `src/migrations`. In that move, give the file and its class a timestamp later than every migration that creates a protected column (the newest is `AddSplitCosts1798430000000`): an empty database runs migrations in timestamp order, so with the old one the backfill would look for tables that do not exist yet. Do the same for the file in deploy 2.
 2. Set `NAME_ENCRYPTION_MODE=write` (and the key) on every service that runs the backend or its migrations, then deploy. The migration always resolves the key first and refuses before changing anything when the key is missing, when the mode is unset, or when a stored value in the ciphertext format does not decrypt. Then it encrypts in batches of 500. A refused run records nothing, so it runs again on the next deploy once fixed.
 3. Run the dry run with `--verify` (and `NAME_ENCRYPTION_KEYS` set): `plaintext=0` and `undecryptable=0` on every column.
 
