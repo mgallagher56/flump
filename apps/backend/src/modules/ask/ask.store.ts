@@ -13,8 +13,8 @@ import {
 } from "../../entities/ask-usage.entity";
 import type { AskUsageOutcome } from "../../entities/ask-usage.entity";
 
-/** What the consent row records as agreed to: the first version of in-app AI answers. */
-const ASK_CONSENT_VERSION = "ai-answers-2026-12-19";
+/** What the consent row records as agreed to. Give it a new date when the opt-in words change. */
+const ASK_CONSENT_VERSION = "ai-answers-2026-12-22";
 
 /** The limits a reservation is checked against. */
 export interface AskLimits {

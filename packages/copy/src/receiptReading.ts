@@ -19,7 +19,7 @@ import { currencyWords, DEFAULT_CURRENCY } from "@flump/format";
 const WHAT_IS_SENT =
   "The whole receipt, each time you ask. It can show a name, an address or part of a card number.";
 const WHO_TO =
-  "Anthropic, which runs Claude, in the US. Not used to train AI. Deleted within 30 days, unless the law or its safety rules make it keep it longer.";
+  "Anthropic, which runs Claude, in the US. Not used to train AI. Deleted within 30 days, unless the law or Anthropic's safety rules need it kept longer.";
 
 export const RECEIPT_READING = {
   fill: "Fill in from receipt",
