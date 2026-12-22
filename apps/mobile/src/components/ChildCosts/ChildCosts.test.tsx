@@ -1,4 +1,4 @@
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -113,7 +113,12 @@ describe("ChildCosts", () => {
         }),
     );
     await render(ui(props));
-    await press("Add pocket money");
+    // Twice before React draws again, so only the ref can stop the second.
+    const button = screen.getByRole("button", { name: "Add pocket money" });
+    await act(async () => {
+      void fireEvent.press(button);
+      void fireEvent.press(button);
+    });
     await press("Add school meals");
     expect(onAdd).toHaveBeenCalledTimes(1);
     await act(async () => finish?.("saved"));

@@ -22,6 +22,11 @@ export interface ChildCostsProps {
   makeKey: () => string;
   /** Something else on the page is saving. */
   disabled?: boolean;
+  /**
+   * Told when an add starts and ends, so the page can hold the controls that would close this
+   * before a failed add is shown.
+   */
+  onSavingChange?: (saving: boolean) => void;
   /** Defaults to closed. */
   initiallyOpen?: boolean;
   testID?: string;
@@ -36,6 +41,7 @@ export function ChildCosts({
   onAdd,
   makeKey,
   disabled = false,
+  onSavingChange,
   initiallyOpen = false,
   testID = "child-costs",
 }: ChildCostsProps) {
@@ -54,6 +60,7 @@ export function ChildCosts({
     }
     inFlight.current = true;
     setAdding(item.label);
+    onSavingChange?.(true);
     setFailed(false);
     setAdded(null);
     const key = keys.current.get(item.label) ?? makeKey();
@@ -72,6 +79,7 @@ export function ChildCosts({
     } finally {
       inFlight.current = false;
       setAdding(null);
+      onSavingChange?.(false);
     }
   };
 

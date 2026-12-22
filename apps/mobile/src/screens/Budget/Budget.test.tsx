@@ -1336,7 +1336,7 @@ describe("Budget setup wizard (S15)", () => {
     expect(screen.getByRole("button", { name: "Add school meals" })).toBeOnTheScreen();
   });
 
-  it("yearly uniform counts a twelfth in Going out, under Children", async () => {
+  it("yearly uniform counts a twelfth in the monthly figure for Children", async () => {
     const h = renterHousehold([
       { name: "Salary after tax", category: "income", amount: 2085, isIncome: true },
       { name: "Childcare or nursery", category: "children", amount: 850, isEssential: true },

@@ -5,12 +5,12 @@ import { Plus } from "@flump/icons/web";
 import { Button, CollapsibleDrawer, Icon } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
-import { childCosts, childCostsItems, childCostsText } from "./ChildCosts.styles";
+import { childCosts, childCostsFailed, childCostsItems, childCostsText } from "./ChildCosts.styles";
 
 export interface ChildCostsProps {
   /** Every saved entry, so a cost already in the budget, in any category, is not offered. */
   entries: ReadonlyArray<CommonEntryKey>;
-  /** Saves one entry. Rejects on failure (the page shows the error). */
+  /** Saves one entry. Rejects on failure (the page shows its alert too). */
   onAdd: (entry: WizardCommonEntryTemplate) => Promise<void>;
 }
 
@@ -21,13 +21,17 @@ export interface ChildCostsProps {
 export const ChildCosts: FC<ChildCostsProps> = ({ entries, onAdd }) => {
   const [adding, setAdding] = useState<string | null>(null);
   const [added, setAdded] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const addedLine = useRef<HTMLParagraphElement>(null);
+  const items = useRef<HTMLUListElement>(null);
   const missing = missingChildCostItems(entries);
 
   // The button pressed goes once its entry is saved, so focus moves to the line that says so: a
-  // screen reader hears it, and Tab goes on to the costs still offered.
+  // screen reader hears it, and Tab goes on to the costs still offered. Someone who has moved on to
+  // another field while it saved is left there.
   useEffect(() => {
-    if (added) {
+    const at = document.activeElement;
+    if (added && (at === null || at === document.body || items.current?.contains(at))) {
       addedLine.current?.focus({ preventScroll: true });
     }
   }, [added]);
@@ -37,12 +41,13 @@ export const ChildCosts: FC<ChildCostsProps> = ({ entries, onAdd }) => {
       return;
     }
     setAdding(item.label);
+    setAdded(null);
+    setFailed(false);
     try {
       await onAdd(item.entry);
       setAdded(item.label);
     } catch {
-      // The page shows what went wrong; the item stays offered.
-      setAdded(null);
+      setFailed(true);
     } finally {
       setAdding(null);
     }
@@ -59,8 +64,11 @@ export const ChildCosts: FC<ChildCostsProps> = ({ entries, onAdd }) => {
             {CHILD_COSTS.added(added)}
           </p>
         ) : null}
+        {/* Seen here, where the button was pressed. The page's own alert is what is read out, so
+            this line is not a second one. */}
+        {failed ? <p className={childCostsFailed()}>{CHILD_COSTS.addFailed}</p> : null}
         {missing.length > 0 ? (
-          <ul className={childCostsItems()}>
+          <ul className={childCostsItems()} ref={items}>
             {missing.map((item) => (
               <li key={item.label}>
                 <Button

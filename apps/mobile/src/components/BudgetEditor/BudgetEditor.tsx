@@ -1,5 +1,5 @@
 import { addToLabel, CATEGORIES, categoryLabel, EDITOR, perFrequency } from "@flump/copy/budget";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -67,6 +67,8 @@ export function BudgetEditor({
 }: BudgetEditorProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  // Finishing while a child cost is on its way would hide a failed one.
+  const [addingChild, setAddingChild] = useState(false);
   return (
     <View style={styles.base} testID={testID}>
       <Text accessibilityRole="header" textStyle="heading.sm">
@@ -150,8 +152,17 @@ export function BudgetEditor({
           </View>
         );
       })}
-      <ChildCosts {...childCosts} testID={`${testID}-child-costs`} />
-      <Button label={EDITOR.finish} testID={`${testID}-finish`} onPress={onFinish} />
+      <ChildCosts
+        {...childCosts}
+        onSavingChange={setAddingChild}
+        testID={`${testID}-child-costs`}
+      />
+      <Button
+        label={EDITOR.finish}
+        disabled={addingChild}
+        testID={`${testID}-finish`}
+        onPress={onFinish}
+      />
     </View>
   );
 }
