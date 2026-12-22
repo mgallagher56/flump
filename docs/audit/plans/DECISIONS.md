@@ -805,3 +805,12 @@ The owner asked on 22 December 2026 for "features for managing our business cost
 - **Currency.** Amounts are in the person's own currency. A price in another keeps both, with a typed rate, as in Group expenses. No rates are looked up.
 - **Leaving.** The rows are in the data export, and go with a financial reset or a deleted account.
 - **Rollout.** The `business` area, off by default, then on for testers only (the owner). The privacy notice, terms and data protection records are updated before it opens to anyone else.
+
+## Help with living costs on Budget (22 December 2026)
+
+Idea F10 in the owner's feature plan was signposts to official help "from Budget when money is tight". On a card on 22 December 2026 the owner chose "Yes, two GOV.UK links and the guide".
+
+- **Decision.** One quiet note at the foot of Budget, on web and phone, with GOV.UK's benefits calculators, its Council Tax Reduction page and the money guide `help-with-living-costs`. The conditions are in the advice policy (R3, v1.5).
+- **Never because a budget is short.** Everyone in the UK sees the same note in the same place, so "when money is tight" is dropped.
+- **Left out.** The Warm Home Discount (mostly taken off the bill without a claim, and not in Northern Ireland) and help with NHS costs (the rules differ by nation). The guide mentions both. The nidirect benefits calculator is held until someone reads the page and the owner allows nidirect by name.
+- **Rollout.** The `helpSignposts` area, off by default and UK only.

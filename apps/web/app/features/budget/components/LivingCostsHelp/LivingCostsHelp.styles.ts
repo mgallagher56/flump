@@ -26,6 +26,7 @@ export const livingCostsLink = cva({
     alignItems: "center",
     gap: "1",
     minHeight: "6",
+    "@media (pointer: coarse)": { minHeight: "touch" },
     color: "primary",
     textDecoration: "underline",
     _focusVisible: { outline: "2px solid", outlineColor: "border.focusRing", outlineOffset: "2px" },
