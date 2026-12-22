@@ -49,8 +49,9 @@ export function runAsUserRequest<T>(
 
 /**
  * Runs `fn` without the write fence. Only for code that takes the exclusive lockUserData itself and
- * checks the tombstone inside it (the erasure and the reset), or that cannot write (the export's
- * read-only transaction).
+ * checks the tombstone inside it (the erasure and the reset), that cannot write (the export's
+ * read-only transaction), or that starts a shared background run which is not the caller's own write
+ * and adds nothing about a person outside a lock and tombstone check of its own (the news list).
  */
 export function withoutWriteFence<T>(fn: () => T): T {
   // Inside an open fenced transaction of the same request, the exclusive lock taken here would wait

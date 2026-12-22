@@ -2,7 +2,8 @@
  * Write-fence exemption law (privacy finding F1, verify-account-erasure skill). `withoutWriteFence`
  * turns off the user-data write fence, which is what stops a row outliving a finished account
  * erasure. Only code that takes the exclusive `lockUserData` and checks the tombstone itself, or that
- * cannot write, may run without it. This law fails when the backend calls it anywhere else, or more
+ * cannot write, or that starts a shared background run which adds nothing about a person outside a
+ * lock and tombstone check of its own, may run without it. This law fails when the backend calls it anywhere else, or more
  * often than the list below allows, so a new caller has to be added here in review, with its reason.
  *
  * Standalone: exit 0 passes. Run by scripts/check-backend-laws.ts in `check:laws`.
@@ -35,6 +36,11 @@ export const ALLOWED_CALLERS: Record<string, { calls: number; reason: string }> 
   "apps/backend/src/modules/workspace/workspace.service.ts": {
     calls: 1,
     reason: "the workspace read's transaction is READ ONLY and cannot write",
+  },
+  "apps/backend/src/modules/news-emails/news-emails.sync.ts": {
+    calls: 1,
+    reason:
+      "kick() starts the shared run for everyone's rows, not a write for the caller: it inserts into no user table, joins a website sign-up to an account (its choice, consent record and contact) only under lockUserDataShared with the tombstone checked, and queues the Resend contact when its row has gone",
   },
 };
 
@@ -189,7 +195,7 @@ if (import.meta.main) {
       console.error(`  ${v.file}:${v.line} ${v.text}`);
     }
     console.error(
-      "withoutWriteFence is only for code that takes the exclusive lockUserData and checks the tombstone, or cannot write. A new caller goes in ALLOWED_CALLERS in scripts/backend-laws/check-write-fence-exemptions.ts, with its reason, and needs sign-off (AGENTS.md section 15).",
+      "withoutWriteFence is only for code that takes the exclusive lockUserData and checks the tombstone, cannot write, or starts a shared background run that adds nothing about a person outside its own lock and tombstone check. A new caller goes in ALLOWED_CALLERS in scripts/backend-laws/check-write-fence-exemptions.ts, with its reason, and needs sign-off (AGENTS.md section 15).",
     );
     process.exit(1);
   }

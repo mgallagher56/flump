@@ -4,7 +4,7 @@ Flump's own email goes through [Resend](https://resend.com), over its HTTPS API 
 
 Every email has the one layout in `apps/backend/src/mail/email-layout.ts`, with the company details the law asks for in its footer. `serviceEmail` is for mail that is part of the service (no unsubscribe link, never any promotion). `optionalEmail` is for mail a person chose to get, and cannot be built without a way to stop it. To see every email in a browser without sending one, run `bun run build --filter=@flump/tokens --filter=@flump/business-details`, then `bun run email:previews`. The logo is `apps/marketing/public/email/logo.png`: while the marketing site asks for a sign-in (the preview gate), mail apps cannot load it and show only the name beside it. A welcome email is written (`welcome-email.ts`) and nothing sends it: the privacy notice needs a line for it first.
 
-Code: `apps/backend/src/mail/` (the mailer and the layout), `apps/backend/src/modules/legal-notices/` (the notice) and `apps/backend/src/modules/check-in-reminders/` (the reminders). Variables: `docs/runbooks/staging.md` section 4.1.
+Code: `apps/backend/src/mail/` (the mailer and the layout), `apps/backend/src/modules/legal-notices/` (the notice), `apps/backend/src/modules/check-in-reminders/` (the reminders) and `apps/backend/src/modules/news-emails/` (the news list). Variables: `docs/runbooks/staging.md` section 4.1.
 
 ## 1. Owner checklist: turn email on
 
@@ -58,3 +58,28 @@ To stop reminders at once, set `CHECK_IN_REMINDERS_ENABLED=false`. People's choi
 ## 4. Stripe renewal reminders
 
 Stripe emails renewal reminders itself; Flump needs no code for them. Turn them on in the Stripe dashboard: Settings > Billing > Subscriptions and emails, then "Send emails about upcoming renewals". Set how many days before renewal under "Upcoming renewal events".
+
+## 5. News and offers by email (off until the owner opens it)
+
+People who ask get emails about new features, releases and offers. The list is a Resend segment; Flump keeps each person's choice and never their address. Design: `docs/audit/plans/email-and-mailing-list.md`. Free up to 1,000 contacts.
+
+Set up, once:
+
+1. In Resend, open Audience and create a segment named "News and offers". Copy its id.
+2. Create a second API key with "Full access", named "flump-contacts". The key from section 1 can only send.
+3. Under Webhooks, add `https://api.flump.io/webhooks/resend` with the events `contact.updated` and `contact.deleted`. Copy the signing secret.
+4. Under Domains, `flump.io`, check that open tracking and click tracking are off. The privacy notice says Flump does not record either.
+5. In Railway, on the backend service, set `RESEND_CONTACTS_API_KEY`, `RESEND_NEWS_SEGMENT_ID` and `RESEND_WEBHOOK_SECRET`, and check that `WEB_ORIGIN` is set.
+6. Check that Resend's data processing agreement covers contact lists, and that privacy notice 0.13 is in force (5 January 2027).
+7. Turn the `mailingList` area to Testers, join and leave from Settings, and check the contact in Resend each time. Unsubscribe from a test Broadcast and check that Settings shows the switch off. Then turn it On. The website form works only when it is On.
+
+Send one:
+
+1. Run `bun run email:previews` and open `news-for-resend.html` in the folder it names.
+2. In Resend, create a Broadcast to the segment, choose HTML, and paste the file. Change the words between the logo and the line "You get this email because". Leave `{{{RESEND_UNSUBSCRIBE_URL}}}` as it is: it becomes each person's own link, and every email must have one.
+3. An offer states its full price, what it renews at and when it ends. No other company's offers.
+4. Send a test to yourself, then send.
+
+Never add or import contacts by hand in Resend: Flump has no record that they agreed. If the backend logs "contacts at Resend have no record in Flump", find out how they got there and remove them. It also logs an error from 800 contacts: the free plan ends at 1,000, and nothing upgrades by itself.
+
+A link in the confirm email stops working if `MCP_AUDIT_HMAC_KEY` changes, and so does matching a website sign-up to an account made later. Those people can still leave by the link in each email.

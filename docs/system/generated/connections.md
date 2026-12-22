@@ -912,6 +912,9 @@ flowchart LR
   s_settings --> f_check_in_reminder_consent
   f_check_in_reminder_consent -.-> s_settings
   f_check_in_reminder_consent -.-> s_mobile_settings
+  f_news_email_consent(["News and offers by email consent"])
+  s_settings --> f_news_email_consent
+  f_news_email_consent -.-> s_settings
   f_check_in_reminder_sent(["Check-in reminder emails sent"])
   s_settings --> f_check_in_reminder_sent
 ```

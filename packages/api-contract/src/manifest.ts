@@ -123,6 +123,14 @@ import {
   UpdateMcpConnectionRequest,
 } from "./domains/mcp-tokens.js";
 import {
+  ConfirmNewsEmailsRequest,
+  NewsEmailsResponse,
+  RequestNewsEmailsRequest,
+  RESEND_WEBHOOK_MAX_BYTES,
+  ResendWebhookResponse,
+  UpdateNewsEmailsRequest,
+} from "./domains/news-emails.js";
+import {
   AcceptTermsRequest,
   AccountExportSummaryResponse,
   DeleteUserRequest,
@@ -348,12 +356,14 @@ export const isIdempotentRoute = (route: RouteDefinition): boolean =>
  * - `checkInReminders.update`: turns reminder emails on or off, a consent the person gives or
  *   withdraws as it stands now; the client sends no figure it read earlier, and a withdrawal must
  *   never be refused as out of date.
+ * - `newsEmails.update`: joins or leaves the news list, for the same reason.
  */
 export const UNCONDITIONAL_UPDATE_ROUTES = [
   "profile.updateChecklist",
   "ask.setConsent",
   "receiptReading.setConsent",
   "checkInReminders.update",
+  "newsEmails.update",
 ] as const;
 
 /** Whether a route accepts `If-Match` and answers 412 when the resource has changed since. */
@@ -624,6 +634,76 @@ export const routes = {
       status: 204,
       body: UnsubscribeCheckInRemindersRequest,
       group: "profile",
+    }),
+  },
+  /**
+   * News and offers by email (22 Dec 2026): the mailing list, behind the `mailingList` flag. The
+   * routes carry no `feature` tag because leaving works whatever the flag says; the service refuses
+   * joining while it is off.
+   */
+  newsEmails: {
+    /** Whether the caller can join, and whether they have. */
+    get: defineRoute({
+      id: "newsEmails.get",
+      method: "GET",
+      path: "news-emails",
+      auth: "user",
+      ownership: "user",
+      group: "profile",
+      response: NewsEmailsResponse,
+    }),
+    /**
+     * Join (with the wording's version) or leave. 409 `news_unavailable` when joining while the
+     * list is closed; 409 `consent_outdated` for another wording version; 409 `email_unverified`
+     * until the person has verified their sign-in address. Leaving always works.
+     */
+    update: defineRoute({
+      id: "newsEmails.update",
+      method: "PUT",
+      path: "news-emails",
+      auth: "user",
+      ownership: "user",
+      body: UpdateNewsEmailsRequest,
+      group: "profile",
+      response: NewsEmailsResponse,
+    }),
+    /**
+     * The website's form: sends a confirm email, at most one per address a day, and adds nobody.
+     * 204 whatever the address and whether or not an email went. 409 as above; 429 past the limit
+     * for one internet address; 503 when the email could not be sent.
+     */
+    requestFromSite: defineRoute({
+      id: "newsEmails.requestFromSite",
+      method: "POST",
+      path: "news-emails/site-requests",
+      auth: "public",
+      ownership: "none",
+      status: 204,
+      body: RequestNewsEmailsRequest,
+      group: "profile",
+    }),
+    /** The confirm link's button: adds the address. 400 `link_invalid` when it is spent or old. */
+    confirm: defineRoute({
+      id: "newsEmails.confirm",
+      method: "POST",
+      path: "news-emails/confirm",
+      auth: "public",
+      ownership: "none",
+      status: 204,
+      body: ConfirmNewsEmailsRequest,
+      group: "profile",
+    }),
+    /** Resend's webhook: signed, read as raw bytes and parsed only after the signature check. */
+    resendWebhook: defineRoute({
+      id: "newsEmails.resendWebhook",
+      method: "POST",
+      path: "webhooks/resend",
+      auth: "public",
+      ownership: "none",
+      status: 200,
+      group: "profile",
+      rawBody: { contentTypes: ["application/json"], maxBytes: RESEND_WEBHOOK_MAX_BYTES },
+      response: ResendWebhookResponse,
     }),
   },
   imports: {

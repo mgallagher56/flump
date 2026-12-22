@@ -149,6 +149,8 @@ export const USER_DATA_TABLES = [
   // with reminders off and nothing sent.
   "check_in_reminder_consents",
   "check_in_reminder_sends",
+  // News and offers by email. Its delete trigger queues each person's Resend contact for deletion.
+  "news_subscriptions",
 ] as const;
 
 /**
@@ -163,7 +165,7 @@ export const USER_DATA_TABLES = [
  * customer deletion queue (Stripe customer ids, no user id) are kept for the same reason as the
  * receipt queue: clearing the queue would leave the deleted customers behind in Stripe. The RevenueCat
  * customer deletion queue is kept for that reason too; it holds only the ids of erased accounts, until
- * RevenueCat has deleted them.
+ * RevenueCat has deleted them. So is the Resend contact deletion queue (Resend ids, no user id).
  * The exchange rates kept for each day (a date and public rates, no user id) are
  * kept because a reseed changes nothing about them.
  */
@@ -177,6 +179,7 @@ const OPERATIONAL_TABLES: ReadonlySet<string> = new Set([
   "stripe_customer_deletions",
   "revenuecat_customer_deletions",
   "exchange_rate_days",
+  "resend_contact_deletions",
 ]);
 
 export type PersonaAssignment = Partial<Record<PersonaKey, string>>;

@@ -3407,6 +3407,35 @@ facts:
     verdict: holds
     note: "Added 20 Dec 2026 (E30 PR3, D12). The unsubscribe token is stored as is (it only turns reminders off) and left out of the export. Deleted with the account, kept on a financial reset, in the export as checkInReminderConsent."
 
+  - id: news-email-consent
+    name: News and offers by email consent
+    area: preferences
+    source_of_truth:
+      {
+        ref: "news_subscriptions (user_id, contact_id, address_code, subscribed, consented_at, consent_version, source, unsubscribed_at, unsubscribe_source)",
+        path: apps/backend/src/entities/news-subscription.entity.ts,
+      }
+    other_stores: []
+    writers:
+      - {
+          surface: settings,
+          path: apps/backend/src/modules/news-emails/news-emails.service.ts,
+          note: "PUT /v1/news-emails, for Settings and sign-up (screens in a later PR). POST /v1/news-emails/confirm (public, the website form's confirm link) adds a row with no user id and a keyed one-way code of the address, which moves to the account that signs in with it.",
+        }
+      - {
+          surface: settings,
+          path: apps/backend/src/modules/news-emails/resend-webhook.service.ts,
+          note: "POST /v1/webhooks/resend: an unsubscribe at Resend turns it off with source resend; it never turns it on",
+        }
+    readers:
+      - {
+          surface: settings,
+          path: apps/backend/src/modules/news-emails/news-emails.sync.ts,
+          note: "tells Resend's list about each change, and compares the two every six hours",
+        }
+    verdict: holds
+    note: "Added 22 Dec 2026, behind the mailingList rollout key (off). The address is held only at Resend. Deleted with the account (a trigger queues the contact at Resend in resend_contact_deletions), kept on a financial reset, in the export as newsEmails."
+
   - id: check-in-reminder-sent
     name: Check-in reminder emails sent
     area: preferences

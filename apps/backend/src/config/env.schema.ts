@@ -181,6 +181,23 @@ const backendEnvSchema = z.looseObject({
   // (docs/runbooks/email.md). Read at each check.
   CHECK_IN_REMINDERS_ENABLED: bool(),
 
+  // The mailing list at Resend (news-emails.config.ts): a key that can manage contacts (RESEND_API_KEY
+  // can only send), the segment that is the list, and the webhook's signing secret. Nobody can join
+  // until all three are set. docs/runbooks/email.md.
+  RESEND_CONTACTS_API_KEY: optional(
+    z
+      .string()
+      .trim()
+      .regex(/^re_\S+$/, "must be a Resend API key starting with re_"),
+  ),
+  RESEND_NEWS_SEGMENT_ID: optional(z.string().trim().uuid("must be a Resend segment id")),
+  RESEND_WEBHOOK_SECRET: optional(
+    z
+      .string()
+      .trim()
+      .regex(/^whsec_[A-Za-z0-9+/=]+$/, "must be a Resend webhook secret starting with whsec_"),
+  ),
+
   // Ignored since terms acceptance (versions come from LEGAL_PAGES); still accepted, whatever its
   // value, so an old value left in Railway does not fail boot. Logged once at boot when set.
   TERMS_VERSION: text(),

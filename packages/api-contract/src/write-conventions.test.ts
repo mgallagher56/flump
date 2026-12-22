@@ -201,6 +201,7 @@ describe("conditional updates (BE-09, audit M7, L15)", () => {
     expect(unconditional).toEqual([
       "ask.setConsent",
       "checkInReminders.update",
+      "newsEmails.update",
       "profile.updateChecklist",
       "receiptReading.setConsent",
     ]);

@@ -413,6 +413,21 @@ export const AccountExportCheckInReminderSend = z.strictObject({
   outcome: z.string().nullable(),
 });
 
+/**
+ * `newsEmails`: the person's choice about news and offers by email: whether they are on the list,
+ * when, where (`sign_up`, `settings`, `site`) and to which wording version they agreed, and when
+ * and where (`settings`, `resend`) they left. The address is held at Resend, not in the database.
+ */
+export const AccountExportNewsEmails = z.strictObject({
+  subscribed: z.boolean(),
+  consentedAt: ExportTimestamp,
+  consentVersion: z.string(),
+  source: z.string(),
+  unsubscribedAt: ExportTimestamp.nullable(),
+  unsubscribeSource: z.string().nullable(),
+  updatedAt: ExportTimestamp,
+});
+
 export const AccountExportRetirementPlan = z.strictObject({
   id: Uuid,
   retirementAge: z.number().int().nullable(),
@@ -678,6 +693,8 @@ export const AccountExportDocument = z.strictObject({
   /** Added 22 Dec 2026 with the Business area; empty against an older backend. */
   businesses: z.array(AccountExportBusiness).default([]),
   businessCosts: z.array(AccountExportBusinessCost).default([]),
+  /** Added 22 Dec 2026 with news and offers by email; null against an older backend. */
+  newsEmails: AccountExportNewsEmails.nullable().default(null),
 });
 export type AccountExportDocument = z.infer<typeof AccountExportDocument>;
 
@@ -728,4 +745,5 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   receiptReads: AccountExportReceiptRead,
   businesses: AccountExportBusiness,
   businessCosts: AccountExportBusinessCost,
+  newsEmails: AccountExportNewsEmails,
 } as const satisfies Record<AccountExportKey, z.ZodType>;

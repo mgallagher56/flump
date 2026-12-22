@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   LOG_REF_LABEL,
   logUserRef,
+  newsAddressCode,
+  newsConfirmKey,
   RATE_LIMIT_BUCKET_LABEL,
   rateLimitStorageKey,
 } from "./keyed-ref";
@@ -183,5 +185,26 @@ describe("logUserRef (BE-15, S6)", () => {
       createHmac("sha256", derived).update(USER).digest("hex").slice(0, 16),
     );
     expect(rateLimitStorageKey(USER, ENV)).not.toContain(logUserRef(USER, ENV));
+  });
+});
+
+describe("the mailing list's key and code", () => {
+  const EMAIL = "Sam@Example.invalid";
+
+  it("codes an address the same whatever its case or outer spaces, and never shows it", () => {
+    const code = newsAddressCode(EMAIL, ENV);
+    expect(code).toMatch(/^[0-9a-f]{64}$/);
+    expect(newsAddressCode(` ${EMAIL.toLowerCase()} `, ENV)).toBe(code);
+    expect(newsAddressCode(`x${EMAIL}`, ENV)).not.toBe(code);
+  });
+
+  it("shares nothing with the request counters, the log references or another root", () => {
+    const code = newsAddressCode("a@b.invalid", ENV);
+    expect(rateLimitStorageKey("a@b.invalid", ENV)).not.toContain(code.slice(0, 32));
+    expect(code).not.toContain(logUserRef("a@b.invalid", ENV));
+    expect(newsAddressCode("a@b.invalid", { MCP_AUDIT_HMAC_KEY: "z".repeat(32) })).not.toBe(code);
+    expect(newsConfirmKey(ENV)).toHaveLength(32);
+    const asCode = createHmac("sha256", newsConfirmKey(ENV)).update("a@b.invalid").digest("hex");
+    expect(asCode).not.toBe(code);
   });
 });

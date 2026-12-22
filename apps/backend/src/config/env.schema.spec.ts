@@ -49,6 +49,20 @@ describe("parseBackendEnv", () => {
     expect(env.WEB_ORIGIN).toBeUndefined();
   });
 
+  it("names a mailing list setting of the wrong shape, without its value", () => {
+    const issues = issuesOf({
+      RESEND_CONTACTS_API_KEY: "wrong-key",
+      RESEND_NEWS_SEGMENT_ID: "news",
+      RESEND_WEBHOOK_SECRET: "wrong-secret",
+    });
+    expect(issues.map((issue) => issue.variable).sort()).toEqual([
+      "RESEND_CONTACTS_API_KEY",
+      "RESEND_NEWS_SEGMENT_ID",
+      "RESEND_WEBHOOK_SECRET",
+    ]);
+    expect(JSON.stringify(issues)).not.toContain("wrong-");
+  });
+
   it("accepts a complete production environment", () => {
     expect(parseBackendEnv(PROD).NODE_ENV).toBe("production");
   });

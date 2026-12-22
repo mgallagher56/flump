@@ -69,7 +69,8 @@ const withGetUser = () => {
   const adapter = new WorkOSIdentityAdapter(new ConfigService({ WORKOS_API_KEY: placeholderKey }));
   const client = (adapter as unknown as { client: { userManagement: { getUser: unknown } } })
     .client;
-  const getUser = vi.fn<(userId: string) => Promise<{ email?: string | null } | null>>();
+  const getUser =
+    vi.fn<(userId: string) => Promise<{ email?: string | null; emailVerified?: boolean } | null>>();
   client.userManagement.getUser = getUser;
   return { adapter, getUser };
 };
@@ -173,5 +174,27 @@ describe("WorkOSIdentityAdapter.getUserContact", () => {
   it("returns null when no WorkOS client is configured", async () => {
     const adapter = new WorkOSIdentityAdapter(new ConfigService({}));
     await expect(adapter.getUserContact("user_1")).resolves.toBeNull();
+  });
+});
+
+describe("getVerifiedEmail", () => {
+  const sampleEmail = ["person", "example.com"].join("@");
+
+  it("gives the address only when WorkOS says it is verified", async () => {
+    const { adapter, getUser } = withGetUser();
+    getUser.mockResolvedValueOnce({ email: sampleEmail, emailVerified: true });
+    await expect(adapter.getVerifiedEmail("user_1")).resolves.toBe(sampleEmail);
+    getUser.mockResolvedValueOnce({ email: sampleEmail, emailVerified: false });
+    await expect(adapter.getVerifiedEmail("user_1")).resolves.toBeNull();
+    getUser.mockResolvedValueOnce({ email: sampleEmail });
+    await expect(adapter.getVerifiedEmail("user_1")).resolves.toBeNull();
+  });
+
+  it("throws on an outage, and gives null for an unknown user", async () => {
+    const { adapter, getUser } = withGetUser();
+    getUser.mockRejectedValueOnce(Object.assign(new Error("Bad Gateway"), { status: 502 }));
+    await expect(adapter.getVerifiedEmail("user_1")).rejects.toThrow("Bad Gateway");
+    getUser.mockRejectedValueOnce(Object.assign(new Error("Not Found"), { status: 404 }));
+    await expect(adapter.getVerifiedEmail("user_gone")).resolves.toBeNull();
   });
 });

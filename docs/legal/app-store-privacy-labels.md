@@ -31,3 +31,10 @@ The owner files what each console's labels literally say at the time of filing: 
   - Purpose: Analytics.
 - Encrypted in transit: Yes (https only, `parseUmamiConfig`).
 - Deletion request: not applicable, as the rows are not linked to an account; say so if Play asks.
+
+## News and offers by email (once the `mailingList` area is on)
+
+The phone app's Settings switch puts the person's sign-in address on a list at Resend, a processor, only if they turn it on.
+
+- Apple: data type Contact Info, Email Address. Add the use "Developer's Advertising or Marketing" to the uses already declared. Linked to the user: Yes. Used for tracking: No.
+- Google Play: data type Personal info, Email address. Add the purpose "Advertising or marketing" to those already declared. Collected: Yes. Shared: No (Resend is a service provider processing for Flump). Optional for this purpose.

@@ -37,9 +37,11 @@ import { InvoicingSettings } from "../entities/invoicing-settings.entity";
 import { LegalNotice } from "../entities/legal-notice.entity";
 import { McpOAuthConnection } from "../entities/mcp-oauth-connection.entity";
 import { McpToken } from "../entities/mcp-token.entity";
+import { NewsSubscription } from "../entities/news-subscription.entity";
 import { PayHoursEntry } from "../entities/pay-hours-entry.entity";
 import { ReceiptObjectDeletion } from "../entities/receipt-object-deletion.entity";
 import { ReceiptRead } from "../entities/receipt-read.entity";
+import { ResendContactDeletion } from "../entities/resend-contact-deletion.entity";
 import { RetirementPlan } from "../entities/retirement-plan.entity";
 import { RevenueCatCustomerDeletion } from "../entities/revenuecat-customer-deletion.entity";
 import { SnapshotCheckin } from "../entities/snapshot-checkin.entity";
@@ -75,6 +77,8 @@ export const ENTITIES: Array<abstract new (...args: never) => object> = [
   LegalNotice,
   CheckInReminderConsent,
   CheckInReminderSend,
+  NewsSubscription,
+  ResendContactDeletion,
   McpToken,
   McpOAuthConnection,
   AskAnswer,

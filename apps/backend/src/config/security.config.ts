@@ -5,6 +5,7 @@ import {
   NEXT_CURSOR_HEADER,
   RECEIPT_MAX_PDF_BYTES,
   RECEIPT_MIME_TYPES,
+  RESEND_WEBHOOK_MAX_BYTES,
   REVENUECAT_WEBHOOK_MAX_BYTES,
   STRIPE_WEBHOOK_MAX_BYTES,
 } from "@flump/api-contract";
@@ -26,6 +27,7 @@ export const STRIPE_WEBHOOK_RAW_LIMIT = STRIPE_WEBHOOK_MAX_BYTES;
 const STRIPE_WEBHOOK_PATH = "/webhooks/stripe";
 const REVENUECAT_WEBHOOK_RAW_LIMIT = REVENUECAT_WEBHOOK_MAX_BYTES;
 const REVENUECAT_WEBHOOK_PATH = "/webhooks/revenuecat";
+const RESEND_WEBHOOK_PATH = "/webhooks/resend";
 
 export function parseTrustProxyHops(raw: string | undefined): number | undefined {
   const value = raw?.trim();
@@ -145,5 +147,7 @@ export function applySecurity(
     REVENUECAT_WEBHOOK_PATH,
     raw({ type: "application/json", limit: REVENUECAT_WEBHOOK_RAW_LIMIT }),
   );
+  // Resend signs the exact bytes it sends.
+  app.use(RESEND_WEBHOOK_PATH, raw({ type: "application/json", limit: RESEND_WEBHOOK_MAX_BYTES }));
   app.use(json({ limit: DEFAULT_JSON_LIMIT }));
 }
