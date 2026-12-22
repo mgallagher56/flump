@@ -26,6 +26,7 @@ export * from "./domains/quick-actions.js";
 export * from "./domains/retirement.js";
 export * from "./domains/snapshots.js";
 export * from "./domains/split-costs.js";
+export * from "./domains/exchange-rates.js";
 export * from "./domains/tax.js";
 export * from "./domains/workspace.js";
 export * from "./errors.js";

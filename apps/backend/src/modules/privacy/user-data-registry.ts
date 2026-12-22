@@ -1879,6 +1879,8 @@ export const NON_USER_ENTITIES: Readonly<Record<string, string>> = {
     "a payment between two people in a Split costs group, with no user id; the export notes give the person's own, and it goes with its group",
   SplitActivity:
     "who in a Split costs group changed what, tied to people in the group and to no user id; it goes with its group and is not exported: it is the group's shared history of its costs and payments, earlier wording and amounts included",
+  ExchangeRateDay:
+    "average exchange rates for a day, from Frankfurter: a date, currency codes and rates, no user id and nothing about who needed them",
   FeatureState:
     "the rollout state the owner set for an area of Flump: an area key, off, testers or on, and when; no user id (testers are the beta admins)",
   FeatureReview:

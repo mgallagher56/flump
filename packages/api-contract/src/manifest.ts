@@ -47,6 +47,7 @@ import {
   UnsubscribeCheckInRemindersRequest,
   UpdateCheckInRemindersRequest,
 } from "./domains/check-in-reminders.js";
+import { ExchangeRatesParams, ExchangeRatesResponse } from "./domains/exchange-rates.js";
 import {
   AddFeatureReviewRequest,
   AdminFeatureDto,
@@ -374,6 +375,7 @@ export const CONTRACT_GROUPS = [
   "ask",
   "split-costs",
   "business",
+  "exchange-rates",
   "app",
 ] as const;
 export type ContractGroup = (typeof CONTRACT_GROUPS)[number];
@@ -2441,6 +2443,20 @@ export const routes = {
       feature: "business",
       group: "business",
       response: BusinessCostRemovedResponse,
+    }),
+  },
+  /** The world's exchange rates by day, for a cost paid abroad in Group expenses. */
+  exchangeRates: {
+    day: defineRoute({
+      id: "exchangeRates.day",
+      method: "GET",
+      path: "exchange-rates/:date",
+      auth: "user",
+      ownership: "none",
+      params: ExchangeRatesParams,
+      feature: "splitCosts",
+      group: "exchange-rates",
+      response: ExchangeRatesResponse,
     }),
   },
 } as const;
