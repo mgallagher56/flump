@@ -54,7 +54,13 @@ describe("the childcare cost calculator", () => {
     expect(screen.getByText("Support rules for 2026/27")).toBeOnTheScreen();
     expect(screen.getByTestId("tool-inputs-fundedHoursPerYear")).toHaveDisplayValue("1140");
     expect(screen.queryByTestId("childcare-steps")).toBeNull();
-    expect(screen.getByTestId("projection-notice")).toHaveTextContent(/^Guidance, not advice\./);
+    expect(screen.getByTestId("projection-notice")).toHaveTextContent(
+      /^Unverified estimate\. ?Guidance, not advice\./,
+    );
+    // Beside the figures, in view before any drawer is opened (advice policy v1.3).
+    expect(screen.getByTestId("childcare-not-checked")).toHaveTextContent(
+      "Flump does not check whether a family can get this support.",
+    );
   });
 
   it("recalculates as hours, weeks, cost and funded hours are typed", async () => {

@@ -260,6 +260,9 @@ export const ChildcareCostCalculator: FC<ChildcareCostCalculatorProps> = ({
           value={noEstimate ?? <Money size="lg" value={tool.annualCost} />}
         />
       </div>
+      <p className={childcareNote()} data-testid="childcare-not-checked" id="childcare-not-checked">
+        {CHILDCARE.notChecked}
+      </p>
 
       <Button className={childcareCta()} size="md" variant="primary" onClick={handleSave}>
         {ctaLabel(ctaText)} <Icon icon={ArrowRight} size="sm" />
@@ -326,7 +329,7 @@ export const ChildcareCostCalculator: FC<ChildcareCostCalculatorProps> = ({
         </div>
       </CollapsibleDrawer>
 
-      <ProjectionNotice />
+      <ProjectionNotice lead={CHILDCARE.noticeLead} />
       <LiveRegion debounceMs={1000} message={childcareAnnouncement(tool)} visuallyHidden />
     </div>
   );

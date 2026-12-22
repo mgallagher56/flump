@@ -53,6 +53,6 @@ Pages: https://www.nidirect.gov.uk/articles/help-paying-approved-childcare, http
 `fable-decider` (an independent Fable decider, not the owner) read these rules, the order of the sum and the calculator's words against the official pages on 22 December 2026 and signed them, with three wording corrections since made. Its hand-worked cases are the tests in `src/childcare-support.test.ts`.
 
 - The words written after that were checked the same day by a second independent decider and signed, with three corrections to the Wales lines, since made. It also approved one switch for both higher limits.
-- The calculator carries the standard projection notice and the tax year of its rules. It does not carry the "Unverified estimate" lead, whose fixed words are about tax figures.
+- The calculator carries the standard projection notice and the tax year of its rules. Since the owner approved the advice policy's v1.3 conditions later that day, the notice leads with "Unverified estimate." and a line beside the figures says Flump does not check whether a family can get the support.
 - Funded hours start from each nation's larger figure, with the smaller one and "Enter 0 for none" beside the field.
 - Not confirmed by a Department of Education page: the £203 and £406 amounts. The Department confirms only the 10% rise from 1 April 2026; the amounts are Early Years'.
