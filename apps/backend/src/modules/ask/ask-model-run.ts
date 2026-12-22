@@ -54,6 +54,14 @@ const unreported = (model: AskModelId): AskBilled => ({
   costMicroUsd: askCallCostMicroUsd(model, ASK_WORST_CALL_USAGE[model]),
 });
 
+/** The reason logged when a data set was switched off before a model call. */
+export const ASK_ACCESS_CLOSED = "access_closed";
+
+/** Thrown in place of a model call when a data set the question reads is no longer shared. */
+export class AskAccessClosedError extends Error {
+  override name = "AskAccessClosedError";
+}
+
 /** An error's name only, cut to the reason column: an API error message can quote the request. */
 export function askErrorName(error: unknown): string {
   return (error instanceof Error ? error.name : "error").slice(0, 32);
@@ -229,6 +237,13 @@ async function tryOnce(
     if (error instanceof AskModelBusyError) {
       // Overloaded or rate limited: refused before the model ran, so not billed.
       return { kind: "ended", ended: { outcome: "fallback", reason: "busy", show: "busy" } };
+    }
+    if (error instanceof AskAccessClosedError) {
+      // Stopped before the call: nothing was sent, so nothing was billed.
+      return {
+        kind: "ended",
+        ended: { outcome: "fallback", reason: ASK_ACCESS_CLOSED, show: "error" },
+      };
     }
     calls.push(unreported(calling));
     return {

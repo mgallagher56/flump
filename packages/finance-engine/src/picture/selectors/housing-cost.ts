@@ -190,6 +190,11 @@ export interface HousingPayment {
    * home mortgages are held at different shares. Shown only: never apply it again.
    */
   sharePercent?: number | null;
+  /**
+   * Where `monthly` was read: the home mortgage accounts, or the saved profile answers. AI data
+   * access reads it to know which data set the budget's housing line comes from.
+   */
+  source?: "accounts" | "profile";
 }
 
 /*
@@ -212,7 +217,7 @@ export function selectHousingPayment(
   rawAccounts: ReadonlyArray<RawAccount>,
   budget: ReadonlyArray<BudgetEntryItem> = [],
 ): HousingPayment | null {
-  const { kind, monthly, paymentEstimated, sharePercent, missing } = housingPayment(
+  const { kind, monthly, paymentEstimated, sharePercent, source, missing } = housingPayment(
     profile,
     snapshot,
     rawAccounts,
@@ -221,7 +226,7 @@ export function selectHousingPayment(
   if (missing.length > 0 || monthly === null) {
     return null;
   }
-  return { kind, monthly, paymentEstimated, sharePercent };
+  return { kind, monthly, paymentEstimated, sharePercent, source };
 }
 
 interface HousingPaymentResult {
@@ -229,6 +234,7 @@ interface HousingPaymentResult {
   monthly: number | null;
   paymentEstimated: boolean;
   sharePercent: number | null;
+  source: "accounts" | "profile";
   missing: Array<MissingKey>;
 }
 
@@ -244,6 +250,7 @@ function housingPayment(
   let monthly: number | null = null;
   let paymentEstimated = false;
   let sharePercent: number | null = 100;
+  let source: HousingPaymentResult["source"] = "profile";
 
   if (profile.housingStatus === "renting") {
     monthly = saved === null ? null : rentAtShare(saved, budget);
@@ -256,6 +263,7 @@ function housingPayment(
     // An interest-only payment cannot be estimated from a repayment formula, but a saved one counts.
     const accounts = homeMortgagePayments(snapshot, rawAccounts);
     if (accounts !== null) {
+      source = "accounts";
       monthly = accounts.monthly;
       paymentEstimated = accounts.estimated;
       sharePercent = accounts.sharePercent;
@@ -272,7 +280,7 @@ function housingPayment(
   } else {
     missing.push("housingStatus");
   }
-  return { kind, monthly, paymentEstimated, sharePercent, missing };
+  return { kind, monthly, paymentEstimated, sharePercent, source, missing };
 }
 
 export interface FixedRateEndFact {

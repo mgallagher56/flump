@@ -49,8 +49,11 @@ export type AskFigurePack =
       notice?: string;
     };
 
-/** The parts of the financial picture the pack reads. */
-export type AskPicture = Pick<FinancialPicture, "budget" | "budgetRows">;
+/**
+ * The parts of the financial picture the pack reads, and `housingPayment`, whose source tells the
+ * server which data set the housing line comes from (AI data access). It is never sent.
+ */
+export type AskPicture = Pick<FinancialPicture, "budget" | "budgetRows" | "housingPayment">;
 
 export interface AskPackSources {
   picture: AskPicture;

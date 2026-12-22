@@ -505,7 +505,7 @@ describe("<AskSection />", () => {
     [
       "a 409 for a data set not shared with AI",
       notShared("/ask"),
-      'This question needs figures you have not shared with AI. You can share them in Connect AI, under "What AI can use". Nothing was used.',
+      'This question needs figures you have not shared with AI. Your pay, housing, accounts and debts count when your budget uses them. You can share them in Connect AI, under "What AI can use". Nothing was used.',
     ],
   ])("%s says so without the allowance line", async (_name, error, words) => {
     const client = fakeClient({

@@ -13,6 +13,7 @@ import type { AskFigurePack, AskPicture, AskSlot } from "./figure-pack.js";
 const BASE: AskPicture = {
   budget: figureUnknown(["budget"]),
   budgetRows: [],
+  housingPayment: null,
 };
 
 function picture(fields: Partial<AskPicture>): AskPicture {
