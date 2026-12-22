@@ -453,11 +453,10 @@ describe("test database clean-up stays off CI (AGENTS.md section 18)", () => {
 
 describe("CI test databases do not wait on the runner's disk", () => {
   // 22 Dec 2026: the runner's disk stalled for seconds, so COMMIT took over the web proxy's 10 s
-  // limit and two e2e specs got a 503. A throwaway database keeps its files in memory instead.
+  // limit and two e2e specs got a 503. The backup test's set-up syncs about 250 times. A throwaway database keeps its files in memory instead.
   // These run on the disk on purpose or do not test through the app.
   const ON_DISK: Record<string, string> = {
     "load-smoke.yml flump_load_test": "measures response times, so it keeps a real disk",
-    "backup.yml": "dumps and restores a database as it is run for real",
     "ci-pipeline.yml flump_ci": "boot smoke of the images only",
   };
 
@@ -474,12 +473,12 @@ describe("CI test databases do not wait on the runner's disk", () => {
           inMemory += 1;
         } else {
           const name = block.match(/POSTGRES_DB: (\S+)/)?.[1];
-          onDisk.push(file === "backup.yml" ? file : `${file} ${name}`);
+          onDisk.push(`${file} ${name}`);
         }
       }
     }
     expect(onDisk.sort()).toEqual(Object.keys(ON_DISK).sort());
-    expect(inMemory).toBe(5);
+    expect(inMemory).toBe(6);
   });
 });
 

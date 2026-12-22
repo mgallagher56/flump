@@ -42,6 +42,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
+          --tmpfs /var/lib/postgresql
           --health-cmd "pg_isready -U postgres -d flump_backup_test"
           --health-interval 5s
           --health-timeout 5s
