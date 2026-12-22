@@ -1048,7 +1048,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                       </>
                     ) : becomesSole ? (
                       <p className={jointNotice()} role="note">
-                        {ACCOUNT_FORM.becomesSole}
+                        {ACCOUNT_FORM.becomesSole(ukRules)}
                       </p>
                     ) : null}
                   </fieldset>

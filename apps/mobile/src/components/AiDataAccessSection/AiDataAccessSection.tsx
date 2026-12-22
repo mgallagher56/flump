@@ -1,9 +1,10 @@
-import { AI_DATA_SET_DESCRIPTION, AI_DATA_SET_NAME, AI_DATA_SETS } from "@flump/api-contract";
+import { AI_DATA_SET_NAME, AI_DATA_SETS, aiDataSetDescription } from "@flump/api-contract";
 import type { AiDataAccessResponse, AiDataSet } from "@flump/api-contract";
 import { AI_DATA_ACCESS } from "@flump/copy/connectAi";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
+import { useUkRules } from "../../country/ukRules";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
@@ -55,6 +56,7 @@ export function AiDataAccessSection({
   onLayout,
 }: AiDataAccessSectionProps) {
   const theme = useTheme();
+  const ukRules = useUkRules();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const saved = access?.dataSets ?? [];
   const [chosen, setChosen] = useState<ReadonlyArray<AiDataSet>>(saved);
@@ -129,7 +131,7 @@ export function AiDataAccessSection({
             <Switch
               key={set}
               label={AI_DATA_SET_NAME[set]}
-              hint={AI_DATA_SET_DESCRIPTION[set]}
+              hint={aiDataSetDescription(set, ukRules)}
               value={chosen.includes(set)}
               disabled={saving}
               testID={`ai-data-set-${set}`}

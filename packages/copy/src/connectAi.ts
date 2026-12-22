@@ -25,7 +25,7 @@ export const GO_TO_DATA_ACCESS = "Go to What AI can use";
 
 /**
  * What AI can use (owner, 20 Dec 2026). Each data set's name and line come from
- * `@flump/api-contract` (AI_DATA_SET_NAME and AI_DATA_SET_DESCRIPTION), so they are the same on
+ * `@flump/api-contract` (AI_DATA_SET_NAME and aiDataSetDescription), so they are the same on
  * both by construction.
  */
 export const AI_DATA_ACCESS = {

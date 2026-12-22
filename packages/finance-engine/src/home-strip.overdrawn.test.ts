@@ -11,6 +11,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import { selectAccountGroups } from "./account-balance.js";
+import { selectDebtPageFromRows } from "./debt-page.js";
 import { selectHomeStrip, selectHomeStripFromRows } from "./home-strip.js";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
 import { buildFinancialPicture, financialPictureInputFromRows } from "./picture/build.js";
@@ -82,6 +83,29 @@ describe("Home's What you owe (ruled 27 November 2026)", () => {
       web: owed(300, [OVERDRAWN_300]),
       mobile: owed(300, [OVERDRAWN_300]),
     });
+  });
+
+  it("outside the UK no page's working names student loans, which cannot be added there", () => {
+    const rows = { accounts: [CARD] as never, today: TODAY };
+    const notesFor = (country: string) => {
+      const profile = { country } as never;
+      const home = selectHomeStripFromRows({ ...rows, profile }).second;
+      const picture = buildFinancialPicture(
+        financialPictureInputFromRows({ profile, accounts: rows.accounts, budgetEntries: [] }),
+        { asOf: TODAY },
+      );
+      return [
+        home.kind === "owed" ? home.working?.notes : null,
+        picture.consumerDebtWorking?.notes,
+        picture.debtSummary?.workings?.totalDebt.notes,
+        selectDebtPageFromRows({ ...rows, profile, budgetEntries: [], details: [] }).workings
+          .totalDebt?.notes,
+      ];
+    };
+    expect(notesFor("GB")).toEqual(
+      Array.from({ length: 4 }, () => ["Student loans and mortgages are left out."]),
+    );
+    expect(notesFor("IE")).toEqual(Array.from({ length: 4 }, () => ["Mortgages are left out."]));
   });
 
   it("a card of 1,800 and a current account at -300 owe 2,100", () => {

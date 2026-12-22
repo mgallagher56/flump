@@ -647,7 +647,7 @@ function Fields({
               ) : null}
             </>
           ) : form.becomesSole ? (
-            <Note testID="account-form-becomes-sole">{ACCOUNT_FORM.becomesSole}</Note>
+            <Note testID="account-form-becomes-sole">{ACCOUNT_FORM.becomesSole(ukRules)}</Note>
           ) : null}
         </View>
       ) : null}

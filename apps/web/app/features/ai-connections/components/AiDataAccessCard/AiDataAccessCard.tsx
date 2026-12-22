@@ -1,4 +1,4 @@
-import { AI_DATA_SET_DESCRIPTION, AI_DATA_SET_NAME, AI_DATA_SETS } from "@flump/api-contract";
+import { AI_DATA_SET_NAME, AI_DATA_SETS, aiDataSetDescription } from "@flump/api-contract";
 import type { AiDataAccessResponse, AiDataSet } from "@flump/api-contract";
 import { AI_DATA_ACCESS } from "@flump/copy/connectAi";
 import { ShieldCheck } from "@flump/icons/web";
@@ -14,6 +14,7 @@ import {
 import { useState } from "react";
 import type { FC } from "react";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
+import { useUkRules } from "~/hooks/useUkRules";
 import type { AiDataAccessChoice } from "../../useAiDataAccess";
 import { DATA_ACCESS_CONFLICT, DATA_ACCESS_SAVE_FAILED } from "../../useAiDataAccess";
 import { dataSetLegend, dataSetList, detailsBlock, dialogBody } from "./AiDataAccessCard.styles";
@@ -52,6 +53,7 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
   onReload,
 }) => {
   const toast = useOptionalToast()?.toast;
+  const ukRules = useUkRules();
   const saved = access?.dataSets ?? [];
   const [chosen, setChosen] = useState<ReadonlyArray<AiDataSet>>(saved);
   const [showDetails, setShowDetails] = useState(access?.showPersonalDetails ?? false);
@@ -126,7 +128,7 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
               checked={chosen.includes(set)}
               data-testid={`ai-data-set-${set}`}
               disabled={saving}
-              hint={AI_DATA_SET_DESCRIPTION[set]}
+              hint={aiDataSetDescription(set, ukRules)}
               id={`ai-data-set-${set}`}
               key={set}
               label={AI_DATA_SET_NAME[set]}

@@ -1,3 +1,4 @@
+import { usesUkRules } from "@flump/api-contract";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import { parseRows } from "../../common/parse-rows";
@@ -207,7 +208,7 @@ const RetirementHouseholdRow = z.object({
   household_id: z.string(),
   retirement_target_yearly_gbp: z.string().nullable(),
 });
-const RetirementSharerRow = z.object({ user_id: z.string() });
+const RetirementSharerRow = z.object({ user_id: z.string(), country: z.string().nullable() });
 
 /** One household member whose retirement estimate the viewer may see. */
 export interface RetirementSourceMember {
@@ -220,7 +221,8 @@ export interface RetirementSourceMember {
  * decides it. Null when the viewer is in no household. Otherwise the household's own target and the
  * members of the viewer's own household who chose to share their estimate, the viewer included when
  * they share, the viewer first. Nobody outside the viewer's household and nobody who has not shared
- * (G2, G3).
+ * (G2, G3). The estimate is worked out from UK rules, so a member outside the UK is left out as one
+ * who does not share; their choice is kept for if they move back.
  *
  * Run it inside the transaction that then reads the members' rows: it holds the household row (FOR
  * KEY SHARE) and each sharing member's row (FOR SHARE) until that transaction ends, so neither
@@ -254,21 +256,23 @@ export async function householdRetirementSources(
     "household.retirement.sharers",
     RetirementSharerRow,
     await manager.query(
-      `SELECT m."user_id"
+      `SELECT m."user_id", p."country"
        FROM "household_members" m
+       LEFT JOIN "user_profiles" p ON p."user_id" = m."user_id"
        WHERE m."household_id" = $1 AND m."shares_retirement_estimate" = true
        ORDER BY (m."user_id" = $2) DESC, m."slot"
-       FOR SHARE`,
+       FOR SHARE OF m`,
       [household.household_id, viewerId],
     ),
   );
   return {
     householdId: household.household_id,
     targetYearlyGbp: toNumberOrNull(household.retirement_target_yearly_gbp),
-    members: sharers.map((r) => ({
-      userId: r.user_id,
-      addedBy: r.user_id === viewerId ? "you" : "other",
-    })),
+    members: sharers.flatMap((r) =>
+      usesUkRules(r.country)
+        ? [{ userId: r.user_id, addedBy: r.user_id === viewerId ? "you" : "other" }]
+        : [],
+    ),
   };
 }
 
@@ -278,6 +282,7 @@ const IncomeComparisonMemberRow = z.object({
   user_id: z.string(),
   slot: z.number(),
   shares_income_comparison: z.boolean(),
+  country: z.string().nullable(),
 });
 
 /**
@@ -285,8 +290,8 @@ const IncomeComparisonMemberRow = z.object({
  * it. Null when the viewer is in no household. Otherwise the household and, only when the
  * household has two members and BOTH have switched the comparison on, the viewer's and the other
  * member's ids and slots (the slots name the stored answer, AddHouseholdIncomeComparison1797990000000);
- * `pair` is null in every other case (one member, or either switch off), so the caller cannot tell
- * which. Nobody outside the viewer's household (G2, G3).
+ * `pair` is null in every other case (one member, either switch off, or either member outside the
+ * UK, where the charge does not exist), so the caller cannot tell which. Nobody outside the viewer's household (G2, G3).
  *
  * One statement reads the viewer's membership and every member row of that household, with both
  * switches, and holds those rows (FOR SHARE) until the caller's transaction ends, so neither
@@ -303,8 +308,9 @@ export async function householdIncomeComparisonSources(
     "household.income-comparison.sources",
     IncomeComparisonMemberRow,
     await manager.query(
-      `SELECT m."household_id", m."user_id", m."slot", m."shares_income_comparison"
+      `SELECT m."household_id", m."user_id", m."slot", m."shares_income_comparison", p."country"
        FROM "household_members" m
+       LEFT JOIN "user_profiles" p ON p."user_id" = m."user_id"
        WHERE m."household_id" = (
          SELECT v."household_id" FROM "household_members" v WHERE v."user_id" = $1
        )
@@ -320,6 +326,7 @@ export async function householdIncomeComparisonSources(
   const other = rows.find((r) => r.user_id !== viewerId);
   const bothShare =
     rows.length === 2 &&
+    rows.every((r) => usesUkRules(r.country)) &&
     other !== undefined &&
     viewer.shares_income_comparison === true &&
     other.shares_income_comparison === true;

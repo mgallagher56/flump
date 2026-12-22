@@ -2,6 +2,7 @@ import { within } from "@testing-library/react";
 import mockUser from "__mocks__/user";
 import { vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
+import { OutsideUk } from "~/testUtils/outsideUk";
 import AddEditAccountsDialogBtn from "./AddEditAccountsDialog";
 
 const mocks = vi.hoisted(() => ({
@@ -175,6 +176,27 @@ describe("ISA kind and joint ownership", () => {
     await user.click(getByText("Save"));
     expect(submitted()).toMatchObject({ ownership: "sole", accountSubtype: "cash_isa" });
     expect(submitted()).not.toHaveProperty("sharePercent");
+  });
+
+  test("outside the UK a joint account made a pension names no ISA", async () => {
+    const account = {
+      id: "a1",
+      name: "Family pot",
+      type: "Saving" as const,
+      balance: 1000,
+      ownership: "joint" as const,
+      sharePercent: 50,
+    };
+    const { getByText, getByLabelText, user } = customRender(
+      <OutsideUk>
+        <AddEditAccountsDialogBtn account={account} accountId="a1" isEditAccount />
+      </OutsideUk>,
+    );
+    await user.click(getByText("Edit"));
+    await user.selectOptions(getByLabelText("Account type"), "Pension");
+    expect(
+      getByText("A pension is held in one name, so this account will be saved as sole."),
+    ).toBeDefined();
   });
 
   test("hides ownership controls when partnerMode is off, except for already-joint accounts", async () => {

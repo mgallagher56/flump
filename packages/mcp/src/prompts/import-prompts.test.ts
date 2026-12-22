@@ -102,6 +102,27 @@ describe("set-up and work log prompt text (owner, 20 Dec 2026)", () => {
     expect(text).toMatch(/Drop months after 2026-11/);
   });
 
+  it("outside the UK set-up asks for nothing Flump works out from UK rules, and keeps the rest", () => {
+    const uk = setUpFromSpreadsheetText("2026-11").split("\n");
+    const abroad = setUpFromSpreadsheetText("2026-11", false).split("\n");
+    expect(abroad.join("\n")).not.toMatch(
+      /Self Assessment|tax_record|list_tax_records|pay_hours_entry|Student Loan/,
+    );
+    expect(abroad).toContain("   - my financial details (profile_finance);");
+    expect(abroad.join("\n")).toContain(
+      "get_profile_and_plan, list_work_log and list_invoices. Skip",
+    );
+    expect(abroad.join("\n")).toContain("`Pension` or `Property`. An overdraft");
+    // One line fewer (the records), and only the three that named UK parts are reworded.
+    expect(abroad).toHaveLength(uk.length - 1);
+    expect(abroad.filter((line) => !uk.includes(line))).toHaveLength(3);
+  });
+
+  it("outside the UK the import prompt offers no student loan type", () => {
+    expect(importSpreadsheetText("2026-11", false)).not.toContain("Student Loan");
+    expect(importSpreadsheetText("2026-11", false)).toContain("`Pension` or `Property`");
+  });
+
   it("log-work asks for a missing date, hours or rate, checks for duplicates and drafts an invoice only when asked", () => {
     const text = logWorkText();
     expect(text).toContain("If a date, the hours or the rate is missing, ask me.");

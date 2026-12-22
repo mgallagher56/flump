@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { CountryContext } from "~/hooks/useUkRules";
 import { USER_STORAGE_KEYS } from "~/utils/userStorage";
 import { DeleteAccountSection } from "../DeleteAccountSection/DeleteAccountSection";
 import { DataTab } from "./DataTab";
@@ -82,6 +83,35 @@ describe("<DataTab />", () => {
     render(<DataTab />);
     expect(screen.getByRole("heading", { name: "Download your data" })).toBeDefined();
     expect(screen.getByRole("heading", { name: "Delete your account" })).toBeDefined();
+  });
+
+  it.each([
+    [
+      "the UK",
+      "GB",
+      "This deletes your accounts and balances, budget entries and tax records. You then set up Flump again.",
+      "All income and cost records by tax year",
+      "Your budget, savings and tax records",
+    ],
+    [
+      "Ireland",
+      "IE",
+      "This deletes your accounts and balances, budget entries and other records. You then set up Flump again.",
+      "All income and cost records",
+      "Your budget, savings and other records",
+    ],
+  ])("says what each deletion takes, for %s", (_name, country, description, reset, account) => {
+    render(
+      <CountryContext.Provider value={country}>
+        <DataTab />
+      </CountryContext.Provider>,
+    );
+    expect(screen.getByText(description)).toBeDefined();
+    fireEvent.click(screen.getByTestId("reset-financial-data-trigger"));
+    expect(screen.getByText(reset)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByTestId("delete-account-trigger"));
+    expect(screen.getByText(account)).toBeDefined();
   });
 
   it("posts the delete intent and the DELETE phrase to the settings route", () => {

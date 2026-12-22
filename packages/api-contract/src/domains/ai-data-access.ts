@@ -41,7 +41,7 @@ export const AI_DATA_SET_NAME: Readonly<Record<AiDataSet, string>> = {
  * One plain line on what each data set covers, shown under its name where a person chooses what AI
  * can use (Settings > Connect AI on web and phone). One list, so both say the same.
  */
-export const AI_DATA_SET_DESCRIPTION: Readonly<Record<AiDataSet, string>> = {
+const AI_DATA_SET_DESCRIPTION: Readonly<Record<AiDataSet, string>> = {
   accounts: "Your accounts, their month-end balances and your net worth.",
   budget: "Your budget entries and monthly totals.",
   debt: "Interest rates and minimum payments. Balances and payoff dates also need Accounts and net worth.",
@@ -52,6 +52,12 @@ export const AI_DATA_SET_DESCRIPTION: Readonly<Record<AiDataSet, string>> = {
     "Your retirement plan. Pension pots and income estimates also need Accounts and net worth.",
   profile: "Your income, tax code and other details from your profile.",
 };
+
+/** A data set's line for this person (`ukRules`: their country uses UK rules). Tax codes are the UK's. */
+export const aiDataSetDescription = (set: AiDataSet, ukRules: boolean): string =>
+  set === "profile" && !ukRules
+    ? "Your income and other details from your profile."
+    : AI_DATA_SET_DESCRIPTION[set];
 
 /**
  * The rollout area each data set belongs to (`FeatureKey`), or null for a set that reads across

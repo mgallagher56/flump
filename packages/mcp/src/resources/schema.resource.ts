@@ -103,15 +103,42 @@ export const SCHEMA_DOCUMENT = {
 } as const;
 
 /**
- * The dictionary as one caller sees it: tools the host hides from this caller are left out of
- * `tools`, so the resource never names a tool that tools/list does not offer.
+ * The meanings that differ outside the UK: no ISAs. Student loans stay, as one saved before a move
+ * is still counted.
  */
-export function schemaDocumentFor(isToolAvailable?: (toolName: string) => boolean) {
+const CATEGORY_MEANING_OUTSIDE_UK: Partial<Record<(typeof ACCOUNT_CATEGORIES)[number], string>> = {
+  savings: "Savings accounts.",
+  investments: "Investment accounts.",
+};
+
+/** The dictionary without what belongs to UK rules: tax records, the hours log and ISAs. */
+function outsideUk() {
+  const { taxRecords: _taxRecords, hoursLog: _hoursLog, ...shared } = SCHEMA_DOCUMENT;
+  return {
+    ...shared,
+    ids: shared.ids.replace(
+      "Accounts and tax records are named by short opaque ids (acc_..., tax_...)",
+      "Accounts are named by short opaque ids (acc_...)",
+    ),
+    accountCategories: shared.accountCategories.map((c) => ({
+      ...c,
+      meaning: CATEGORY_MEANING_OUTSIDE_UK[c.id] ?? c.meaning,
+    })),
+  };
+}
+
+/**
+ * The dictionary as one caller sees it: tools the host hides from this caller are left out of
+ * `tools`, so the resource never names a tool that tools/list does not offer. Outside the UK
+ * (`ukRules` false) it does not describe the records only those tools hold.
+ */
+export function schemaDocumentFor(isToolAvailable?: (toolName: string) => boolean, ukRules = true) {
+  const document = ukRules ? SCHEMA_DOCUMENT : outsideUk();
   if (!isToolAvailable) {
-    return SCHEMA_DOCUMENT;
+    return document;
   }
   return {
-    ...SCHEMA_DOCUMENT,
+    ...document,
     tools: Object.fromEntries(
       Object.entries(SCHEMA_DOCUMENT.tools).filter(([name]) => isToolAvailable(name)),
     ),
@@ -121,15 +148,17 @@ export function schemaDocumentFor(isToolAvailable?: (toolName: string) => boolea
 export function registerSchemaResource(
   server: McpServer,
   isToolAvailable?: (toolName: string) => boolean,
+  ukRules = true,
 ) {
-  const text = JSON.stringify(schemaDocumentFor(isToolAvailable));
+  const text = JSON.stringify(schemaDocumentFor(isToolAvailable, ukRules));
   server.registerResource(
     "schema",
     SCHEMA_RESOURCE_URI,
     {
       title: "Flump data dictionary",
-      description:
-        "What Flump's data means: account categories, the sign convention for what is owed, monthly history and carry-forward, and tax-record categories. Contains no user data.",
+      description: ukRules
+        ? "What Flump's data means: account categories, the sign convention for what is owed, monthly history and carry-forward, and tax-record categories. Contains no user data."
+        : "What Flump's data means: account categories, the sign convention for what is owed, and monthly history and carry-forward. Contains no user data.",
       mimeType: "application/json",
     },
     async (uri) => ({

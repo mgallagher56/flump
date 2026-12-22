@@ -8,6 +8,7 @@ import { DELETE_ACCOUNT_CONFIRMATION, RECENT_LOGIN_MESSAGE } from "~/features/se
 import type { AllowedReturnPath, DeleteAccountStatus } from "~/features/settings/account";
 import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import { compactCard, compactSection, sectionCard } from "~/features/settings/settings.styles";
+import { useUkRules } from "~/hooks/useUkRules";
 import { deleteDialogBody, deleteList } from "./DeleteAccountSection.styles";
 
 export const IDENTITY_PENDING_MESSAGE =
@@ -57,6 +58,7 @@ export const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({
 
   const identityPending = status === "identity_pending";
   const needsSignIn = attempted && status === "recent_login_required";
+  const ukRules = useUkRules();
   const error = identityPending
     ? IDENTITY_PENDING_MESSAGE
     : attempted
@@ -110,7 +112,7 @@ export const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({
             <div className={deleteDialogBody()}>
               <span>{WEB_DELETE.listIntro}</span>
               <ul className={deleteList()}>
-                {WEB_DELETE.list.map((item) => (
+                {WEB_DELETE.list(ukRules).map((item) => (
                   <li key={item}>{item}</li>
                 ))}
               </ul>

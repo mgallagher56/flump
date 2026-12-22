@@ -7,6 +7,7 @@ import {
 } from "@flump/copy/accountData";
 import { fireEvent, screen } from "@testing-library/react-native";
 import type { ReauthResult } from "../../auth/session";
+import { CountryContext } from "../../country/ukRules";
 import type { DeleteOutcome } from "../../data/deleteAccount";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -28,7 +29,7 @@ describe("DeleteAccount", () => {
     expect(screen.getByRole("header")).toHaveTextContent(WEB_DELETE.confirmTitle);
     for (const line of [
       WEB_DELETE.listIntro,
-      ...WEB_DELETE.list,
+      ...WEB_DELETE.list(true),
       WEB_DELETE.retention,
       WEB_DELETE.final,
     ]) {
@@ -37,6 +38,17 @@ describe("DeleteAccount", () => {
     expect(confirmButton()).toBeDisabled();
     await fireEvent.press(confirmButton());
     expect(app.accountData.deleteAccount).not.toHaveBeenCalled();
+  });
+
+  it("names no tax records outside the UK", async () => {
+    await renderWithSession(
+      <CountryContext.Provider value="IE">
+        <DeleteAccount />
+      </CountryContext.Provider>,
+      fakeApp(),
+    );
+    expect(screen.getByText("Your budget, savings and other records")).toBeOnTheScreen();
+    expect(screen.queryByText(/tax/i)).toBeNull();
   });
 
   it("deleted: the session wipes the device and shows the confirmation", async () => {

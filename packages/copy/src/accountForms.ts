@@ -30,7 +30,9 @@ export const ACCOUNT_FORM = {
   planRequired: "Choose a repayment plan",
   typeFlipsSign:
     "This turns the debt into something you own, so net worth this month and in every past month rises by twice its balance.",
-  becomesSole: "An ISA or pension is held in one name, so this account will be saved as sole.",
+  /** An ISA is a UK account, so it is not named outside the UK. */
+  becomesSole: (ukRules: boolean) =>
+    `${ukRules ? "An ISA or pension" : "A pension"} is held in one name, so this account will be saved as sole.`,
   ownership: "Ownership",
   yourShare: "Your share",
   /** The switch on a savings or investment account. */

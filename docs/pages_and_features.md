@@ -563,7 +563,7 @@ Settings page ("Settings") with a link back to Profile and four tabs (`?tab=gene
 Component: `app.plus._index.tsx` (`PlusPage`). Status: Usable.
 
 Flump Plus page ("Flump Plus"), only while the `plus` rollout flag is on (the area gate answers "Coming soon" otherwise).
-Facts about what Plus adds (Connect AI; banks are left off until bank connection opens to buyers, owner 16 Dec 2026; no monthly invoice limit, no yearly receipt limit) and that everything else, export and deletion included, stays free.
+Facts about what Plus adds (Connect AI; banks are left off until bank connection opens to buyers, owner 16 Dec 2026; no monthly invoice limit, no yearly receipt limit, left out outside the UK) and that everything else, export and deletion included, stays free.
 Two options (monthly £4.99, annual £44.99; no lifetime option, owner 22 Dec 2026; prices in `features/plus/plusPlans.ts`).
 Choosing one shows its signed key terms (`features/plus/plusCopy.ts`) above "Continue to payment", which stays off until the required tick box is ticked (the tick clears when the option changes) and opens Stripe Checkout.
 `already_plus` says so with a link to Settings; someone with Plus is told so instead.
@@ -864,7 +864,8 @@ Profile (name, net worth switches, check-in day, the Self Assessment switch), Th
   Everyone is GB until the owner opens another country with `OPEN_COUNTRIES`; a profile save refuses a country that is not open and a currency that is not the country's, and Settings never resends either.
   Outside the UK the backend closes the areas built on UK rules (`UK_ONLY_FEATURES`: Calculators, Mortgage estimates, Pension, Retirement plan, Self Assessment, Connected banks, and AI questions until the eval, the solicitor view and the DPIA cover the country; never Flump Plus, whose closed state lifts the free limits) in `GET /features` and on their routes, whatever their rollout state; their data is kept.
   Outside the UK the budget wizard does not offer council tax, and "Overpay or save" offers no UK tax rates and shows savings interest before tax.
-  The UK parts of shared areas are left out too, on the website, the phone and the AI tools (`usesUkRules(country)`; `useUkRules()` in the apps): take-home pay is typed, never worked out, so setup and Income ask no salary, tax region, student loan or pension; no ISA kinds or ISA allowance card, Student Loan type or buy to let kinds when adding an account (a saved one keeps its kind); no UK calculators or MoneyHelper link on Debt, Budget, Savings or Mortgage; no tax rates banner; no tax year or Self Assessment step on the work log; no Self Assessment or landlord switch in the tour and Settings.
+  The UK parts of shared areas are left out too, on the website, the phone and the AI tools (`usesUkRules(country)`; `useUkRules()` in the apps): take-home pay is typed, never worked out, so setup and Income ask no salary, tax region, student loan or pension; no ISA kinds or ISA allowance card, Student Loan type or buy to let kinds when adding an account (a saved one keeps its kind); no UK calculators or MoneyHelper link on Debt, Budget, Savings or Mortgage; no tax rates banner; no tax year or Self Assessment step on the work log; no Self Assessment or landlord switch in the tour and Settings; no tax receipts line on Flump Plus; no tax records or tax code in the Data and Connect AI settings.
+  A household gives no retirement estimate for a member outside the UK, and no Child Benefit charge answer when either member is; the choice to share is kept.
   A menu leaves out a page the country does not have, and its address says the page is only for the UK.
   The invoices page offers no way to add a paid invoice to Self Assessment, and the backend refuses it, whenever Self Assessment is closed to the person: here, or anywhere while its area is off.
   What a person saved while in the UK is kept and shows again if they move back.
@@ -872,6 +873,7 @@ Profile (name, net worth switches, check-in day, the Self Assessment switch), Th
   UK rules keep their figures in pounds.
   Dates stay in UK time until the later steps of the plan land.
   Through Connect AI, a person outside the UK gets no UK figures (21 December 2026): the tax records, tax year position, retirement and hours log tools are not offered, `get_profile_and_plan` leaves out the salary, pension, tax region, student loan and retirement plan answers, and the summary export has no Tax part, no student loan estimate and none of the answers behind them.
+  Its set-up prompt, import prompt and data dictionary name none of those either.
   A proposed edit of one of those answers is refused, and the local AI connection is sent none of them.
   The saved answers are kept.
 - **Send feedback (`SendFeedbackDialog`; on the phone `SendFeedback`)**: "Send feedback" in the avatar menu and the app footer opens a dialog (what it is about: bug, problem or idea; the message; a note to leave out account numbers and amounts).

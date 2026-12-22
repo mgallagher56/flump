@@ -1500,6 +1500,43 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       ran("GET /household/child-benefit-charge");
     });
 
+    it("two people outside the UK get neither estimate, and both come back when they return", async () => {
+      await seedRetirement(USER_A, 1980, 10_000);
+      await seedRetirement(USER_B, 1985, 8000);
+      await h.dataSource.query(
+        `UPDATE user_profiles
+         SET annual_salary = CASE user_id WHEN $1 THEN 80000 ELSE 70000 END,
+             employment_type = 'employed', tax_region = 'ENGLAND',
+             pension_percent = 0, is_salary_sacrifice = false`,
+        [USER_A],
+      );
+      await joinAandB();
+      for (const token of [h.tokens.a, h.tokens.b]) {
+        await shareRetirement(token, true);
+        await shareComparison(token, true);
+      }
+      const inUk = await retirement(h.tokens.a);
+      expect(inUk.body.members).toHaveLength(2);
+      expect((await childBenefitCharge(h.tokens.a)).body.higherIncome).toBe("you");
+      for (const user of [USER_A, USER_B]) {
+        await setCountry(user, "IE");
+      }
+      for (const token of [h.tokens.a, h.tokens.b]) {
+        const res = await retirement(token);
+        expect(res.status).toBe(200);
+        expect(res.body).toEqual({ members: [], combined: null, target: null });
+        const charge = await childBenefitCharge(token);
+        expect(charge.status).toBe(200);
+        expect(charge.body.higherIncome).toBeNull();
+      }
+      // Their own choices are kept, so the same figures are there again on a move back.
+      for (const user of [USER_A, USER_B]) {
+        await setCountry(user, "GB");
+      }
+      expect((await retirement(h.tokens.a)).body).toEqual(inUk.body);
+      expect((await childBenefitCharge(h.tokens.a)).body.higherIncome).toBe("you");
+    });
+
     it("the comparison switch is the caller's own choice only: B cannot change A's (G2, G6)", async () => {
       await joinAandB();
       expect((await shareComparison(h.tokens.b, true)).body).toEqual({

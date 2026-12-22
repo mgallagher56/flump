@@ -50,4 +50,13 @@ describe("the account forms' words", () => {
       "This amount cannot be below £0. Enter it without a minus sign.",
     );
   });
+
+  it("names ISAs in the held in one name line in the UK only", () => {
+    expect(ACCOUNT_FORM.becomesSole(true)).toBe(
+      "An ISA or pension is held in one name, so this account will be saved as sole.",
+    );
+    expect(ACCOUNT_FORM.becomesSole(false)).toBe(
+      "A pension is held in one name, so this account will be saved as sole.",
+    );
+  });
 });

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert, Dimensions } from "react-native";
 import { Text } from "../../components/Text/Text";
+import { CountryContext } from "../../country/ukRules";
 import { ApiProvider } from "../../data/ApiProvider";
 import { testQueryClient } from "../../data/fakeApi";
 import type { OfflineCache } from "../../data/offlineCache";
@@ -67,12 +68,25 @@ describe("ResetFinancialData", () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
+  it("names no tax year outside the UK", async () => {
+    await renderWithSession(
+      <CountryContext.Provider value="IE">
+        <ApiProvider client={null} queryClient={testQueryClient()}>
+          <ResetFinancialData offline={false} onReset={jest.fn()} />
+        </ApiProvider>
+      </CountryContext.Provider>,
+      fakeApp(),
+    );
+    expect(screen.getByText("All income and cost records")).toBeOnTheScreen();
+    expect(screen.queryByText(/tax/i)).toBeNull();
+  });
+
   it("lists what goes in web's words and sends nothing until the phrase is typed", async () => {
     const { app } = await open();
     for (const line of [
       WEB_RESET.confirmTitle,
       WEB_RESET.listIntro,
-      ...WEB_RESET.list,
+      ...WEB_RESET.list(true),
       WEB_RESET.final,
     ]) {
       expect(screen.getAllByText(line).length).toBeGreaterThan(0);

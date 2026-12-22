@@ -4,6 +4,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { PhraseConfirm } from "../../components/PhraseConfirm/PhraseConfirm";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
+import { useUkRules } from "../../country/ukRules";
 import { useResetFinancialDataFlow } from "../../features/account-data/useAccountData";
 
 export interface ResetFinancialDataProps {
@@ -21,6 +22,7 @@ export interface ResetFinancialDataProps {
  */
 export function ResetFinancialData({ offline = false, onReset }: ResetFinancialDataProps) {
   const flow = useResetFinancialDataFlow(onReset);
+  const ukRules = useUkRules();
   const [asking, setAsking] = useState(false);
   return (
     <Screen edges={["right", "left", "bottom"]} testID="reset-financial-data">
@@ -28,7 +30,7 @@ export function ResetFinancialData({ offline = false, onReset }: ResetFinancialD
         {WEB_RESET.confirmTitle}
       </Text>
       <Text>{WEB_RESET.listIntro}</Text>
-      {WEB_RESET.list.map((line) => (
+      {WEB_RESET.list(ukRules).map((line) => (
         <Text key={line} color="secondary">
           {line}
         </Text>

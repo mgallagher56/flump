@@ -889,7 +889,7 @@ export class HouseholdService {
    * householdRetirementSources alone. For each member who shares, their own estimate is worked out
    * from their own saved rows (computeRetirementPlan, as their own Retirement page does) and only
    * figures are returned: no input, account or budget line. A member who does not share, and one
-   * who shares with no estimate, are both left out with no placeholder (G3). One transaction: the
+   * who shares with no estimate or lives outside the UK, are left out with no placeholder (G3). One transaction: the
    * sources hold the household and the sharers' rows while their estimates are read, so a member
    * who leaves or stops sharing is never read after they have. 404 `household_not_found` when the
    * caller is in no household.
@@ -958,7 +958,8 @@ export class HouseholdService {
    * comparison on. Each income is that member's adjusted net income from their own saved profile
    * (compareHouseholdAdjustedNetIncome), and only "you", "other" or "equal" is returned: never an
    * amount, a percentage or an income. `higherIncome` is null, in a body the same whichever it is,
-   * when either switch is off or either member has no usable saved salary. 404
+   * when either switch is off, either member has no usable saved salary or either lives outside the
+   * UK. 404
    * `household_not_found` when the caller is in no household.
    *
    * The answer is worked out at most once every 30 days (INCOME_COMPARISON_KEPT_MS, DPIA 12B): a

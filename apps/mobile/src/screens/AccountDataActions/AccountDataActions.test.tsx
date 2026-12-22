@@ -1,6 +1,7 @@
 import { EXPORT, WEB_DELETE, WEB_EXPORT } from "@flump/copy/accountData";
 import { light } from "@flump/tokens/native";
 import { fireEvent, screen } from "@testing-library/react-native";
+import { CountryContext } from "../../country/ukRules";
 import type { ExportOutcome } from "../../data/exportData";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
 import { textStyle, viewStyle } from "../../testing/styles";
@@ -17,6 +18,21 @@ async function show(app = fakeApp(), offline = false) {
 }
 
 describe("AccountDataActions", () => {
+  it("names tax records in the reset text in the UK and not outside it", async () => {
+    const section = (
+      <AccountDataActions offline={false} onOpenDelete={jest.fn()} onOpenReset={jest.fn()} />
+    );
+    await renderWithSession(section, fakeApp());
+    expect(screen.getByText(/budget entries and tax records\./)).toBeOnTheScreen();
+    await screen.unmount();
+    await renderWithSession(
+      <CountryContext.Provider value="IE">{section}</CountryContext.Provider>,
+      fakeApp(),
+    );
+    expect(screen.getByText(/budget entries and other records\./)).toBeOnTheScreen();
+    expect(screen.queryByText(/tax/i)).toBeNull();
+  });
+
   it("downloads through the data door, once per press, and says the copy is gone", async () => {
     const { app } = await show();
     await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.button }));

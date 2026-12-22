@@ -9,7 +9,11 @@ import { FIGURE_WORKINGS_BUILT, OMITTED_FIGURE_WORKING } from "../../figure-work
 import { isHighInterestDebt } from "../../health-score.js";
 import type { PortfolioSnapshot } from "../../portfolio.js";
 import type { DebtItem, PromoRevertAssumption } from "../../types.js";
-import { buildConsumerDebtWorking, selectConsumerDebtTotal } from "./portfolio-totals.js";
+import {
+  buildConsumerDebtWorking,
+  consumerDebtLeavesOut,
+  selectConsumerDebtTotal,
+} from "./portfolio-totals.js";
 
 export interface DebtSummary {
   totalDebt: number;
@@ -46,6 +50,7 @@ export interface DebtSummary {
 export function selectDebtSummary(
   snapshot: PortfolioSnapshot,
   asOf: Date = new Date(),
+  { ukRules = true }: { ukRules?: boolean } = {},
 ): DebtSummary | null {
   const debts = snapshot.toDebtItems();
   // No debt account, no summary: an overdrawn current account alone has no debt to plan (the
@@ -88,6 +93,7 @@ export function selectDebtSummary(
           monthlyMinimumTotal,
           monthlyMinimumEstimated,
           promoRevertAssumed: minimumOnly.promoRevertAssumed,
+          ukRules,
         })
       : OMITTED_DEBT_SUMMARY_WORKINGS,
   };
@@ -111,6 +117,7 @@ function debtSummaryWorkings(
     monthlyMinimumTotal,
     monthlyMinimumEstimated,
     promoRevertAssumed,
+    ukRules,
   }: Pick<
     DebtSummary,
     | "debts"
@@ -119,10 +126,10 @@ function debtSummaryWorkings(
     | "monthlyMinimumTotal"
     | "monthlyMinimumEstimated"
     | "promoRevertAssumed"
-  >,
+  > & { ukRules: boolean },
 ): DebtSummaryWorkings {
   return {
-    totalDebt: buildConsumerDebtWorking(snapshot) ?? {
+    totalDebt: buildConsumerDebtWorking(snapshot, { ukRules }) ?? {
       kind: "sum",
       figureLabel: "what you owe",
       parts: debts.map((d) => ({
@@ -133,7 +140,7 @@ function debtSummaryWorkings(
       })),
       total: totalDebt,
       resultLabel: "you owe in total",
-      notes: ["Student loans and mortgages are left out."],
+      notes: [consumerDebtLeavesOut(snapshot, ukRules)],
     },
     debtFreeDate: buildDebtFreeDateWorking({
       payoffAchievable: debtFreeDate !== null,

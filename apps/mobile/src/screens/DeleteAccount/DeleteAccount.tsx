@@ -9,6 +9,7 @@ import { Button } from "../../components/Button/Button";
 import { PhraseConfirm } from "../../components/PhraseConfirm/PhraseConfirm";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
+import { useUkRules } from "../../country/ukRules";
 import { useDeletionFlow } from "../../features/account-data/useAccountData";
 
 export interface DeleteAccountProps {
@@ -25,13 +26,14 @@ export interface DeleteAccountProps {
  */
 export function DeleteAccount({ offline = false, onCancel }: DeleteAccountProps) {
   const flow = useDeletionFlow("delete");
+  const ukRules = useUkRules();
   return (
     <Screen edges={onCancel ? undefined : ["right", "left", "bottom"]} testID="delete-account">
       <Text accessibilityRole="header" textStyle="heading.md">
         {WEB_DELETE.confirmTitle}
       </Text>
       <Text>{WEB_DELETE.listIntro}</Text>
-      {WEB_DELETE.list.map((line) => (
+      {WEB_DELETE.list(ukRules).map((line) => (
         <Text key={line} color="secondary">
           {line}
         </Text>
