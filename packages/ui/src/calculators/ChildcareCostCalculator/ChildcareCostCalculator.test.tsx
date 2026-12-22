@@ -139,9 +139,20 @@ describe("ChildcareCostCalculator", () => {
     );
   });
 
+  it("keeps funded hours the person set when the nation changes", () => {
+    show();
+    fireEvent.change(slider(CHILDCARE.fundedHours), { target: { value: "0" } });
+    fireEvent.change(screen.getByRole("combobox", { name: CHILDCARE.nation }), {
+      target: { value: "wales" },
+    });
+    expect(slider(CHILDCARE.fundedHours).value).toBe("0");
+  });
+
   it("says beside the figures, not behind a control, that it does not check who can get support", () => {
     show({ initialValues: { includeTaxFree: false, fundedHoursPerYear: 0 } });
-    const line = screen.getByText("Flump does not check whether a family can get this support.");
+    const line = screen.getByText(
+      "The starting figures are an example. Flump does not check whether a family can get this support.",
+    );
     expect(line.previousElementSibling).toBe(screen.getByTestId("childcare-outcomes"));
   });
 

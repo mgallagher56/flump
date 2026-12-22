@@ -57,11 +57,12 @@ export const childcareCta = cva({
   base: { alignSelf: { base: "stretch", sm: "flex-start" }, gap: "2" },
 });
 
-/** Plain sentences: the working, the conditions and the out-of-date line. */
+/** Words in place of a figure, before anything is entered. */
 export const childcareOutcomeText = cva({
   base: { textStyle: "numeric.lg", color: "text.primary" },
 });
 
+/** Plain sentences: the working, the conditions and the lines beside the figures. */
 export const childcareNote = cva({
   base: {
     display: "flex",
