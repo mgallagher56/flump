@@ -70,7 +70,10 @@ export interface UkChildBenefitInput {
   children: number;
   /**
    * Individual basis only: the charge falls on the higher earner. Defaults to true. When false the
-   * charge would fall on a partner whose income is not known, so none is applied here.
+   * charge would fall on a partner whose income is not known, so none is applied here. When given as
+   * true it is known, not assumed, that the charge is this person's (a household comparison, or the
+   * claimant on equal incomes), so the workings say so (`hicbcFallsOnYou`) in place of naming them
+   * the higher earner.
    */
   claimantIsHigherEarner?: boolean;
 }
@@ -107,6 +110,7 @@ export type UkTakeHomeAssumptionCode =
   | "regionAssumed"
   | "childBenefitExcluded"
   | "hicbcIndividualBasis"
+  | "hicbcFallsOnYou"
   | "hicbcPartnerNotModelled"
   | "childBenefitWeeks"
   | "pensionPctOfSalary"
@@ -440,7 +444,7 @@ export function computeUkTakeHomeCore(
     if (s.childBenefit?.claimantIsHigherEarner === false) {
       assume("hicbcPartnerNotModelled");
     } else {
-      assume("hicbcIndividualBasis");
+      assume(s.childBenefit?.claimantIsHigherEarner ? "hicbcFallsOnYou" : "hicbcIndividualBasis");
       const r = calculateHicbc(adjustedNetIncome, childBenefit, rules);
       hicbcPercent = r.chargePercent;
       hicbc = r.charge;

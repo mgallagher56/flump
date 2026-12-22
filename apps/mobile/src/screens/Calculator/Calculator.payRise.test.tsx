@@ -355,6 +355,7 @@ describe("Calculator: what you keep from a pay rise", () => {
    * the person: 1,000 - 400 - 20 - 72 = £508. With it on the other member: £580.
    */
   describe("with the household's Child Benefit answer (E34 C6)", () => {
+    const FALLS_ON_YOU = "Any Child Benefit charge falls on you, so it is included.";
     const ALWAYS = [
       "Uses saved salaries, checked at most once every 30 days, not the change you are trying here.",
       "This applies if you are married or civil partners and not separated, or living together as a couple.",
@@ -380,6 +381,9 @@ describe("Calculator: what you keep from a pay rise", () => {
       expect(screen.queryByRole("switch", { name: "I claim it" })).toBeNull();
       await open("pay-rise-deductions");
       expect(deduction("hicbc")).toHaveProp("accessibilityLabel", "Child Benefit charge, £72");
+      await open("pay-rise-assumptions");
+      expect(screen.getByText(FALLS_ON_YOU)).toBeOnTheScreen();
+      expect(screen.queryByText(/higher earner/)).toBeNull();
     });
 
     it("'other': the charge falls on the other member, left out of figures and workings", async () => {
@@ -414,6 +418,10 @@ describe("Calculator: what you keep from a pay rise", () => {
       }
       await fireEvent.press(screen.getByRole("switch", { name: "I claim it" }));
       expect(headline()).toHaveTextContent("£508");
+      // Equal incomes: the workings never call either person the higher earner.
+      await open("pay-rise-assumptions");
+      expect(screen.getByText(FALLS_ON_YOU)).toBeOnTheScreen();
+      expect(screen.queryByText(/higher earner/)).toBeNull();
       await fireEvent.press(screen.getByRole("switch", { name: "I claim it" }));
       expect(headline()).toHaveTextContent("£580");
       expect(fetchSpy).toHaveBeenCalledTimes(0);

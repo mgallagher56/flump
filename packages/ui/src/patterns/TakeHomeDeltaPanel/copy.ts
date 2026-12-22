@@ -26,6 +26,7 @@ export const ASSUMPTION_COPY = {
   childBenefitExcluded: "Take-home does not include the Child Benefit you receive.",
   hicbcIndividualBasis:
     "The Child Benefit charge assumes you are the higher earner in your household.",
+  hicbcFallsOnYou: "Any Child Benefit charge falls on you, so it is included.",
   hicbcPartnerNotModelled:
     "The Child Benefit charge would fall on your partner, so it is not included.",
   childBenefitWeeks:

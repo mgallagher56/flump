@@ -666,6 +666,12 @@ describe("MarginalRateExplorer with the household's Child Benefit answer (E34 C6
     expect(claim.checked).toBe(false);
     fireEvent.click(claim);
     expect(outcome()).toContain("£508");
+    // The workings never call either person the higher earner on equal incomes.
+    fireEvent.click(screen.getByRole("button", { name: /How this is worked out/ }));
+    expect(
+      screen.getByText("Any Child Benefit charge falls on you, so it is included."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/higher earner/)).toBeNull();
     for (const line of ALWAYS) {
       expect(note()?.textContent).toContain(line);
     }
