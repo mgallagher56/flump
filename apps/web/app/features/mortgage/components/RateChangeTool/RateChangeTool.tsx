@@ -8,7 +8,7 @@ import {
   rateChangeBasis,
   rateChangeNote,
 } from "@flump/copy/mortgage";
-import { RATE_NEW_LOAN } from "@flump/copy/mortgageEstimates";
+import { RATE_NEW_LOAN } from "@flump/copy/mortgage";
 import {
   DEFAULT_RATE_CHANGE_DELTA_PCT,
   RATE_CHANGE_LIMITS,
