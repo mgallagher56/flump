@@ -39,6 +39,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Housing status, has a mortgage, and mortgage type](#housing-status) | fact | home | Broken |
 | [Monthly housing cost (rent or mortgage payment)](#housing-cost) | fact | home | Holds |
 | [Account type and kind](#account-type) | fact | accounts | Broken |
+| [Savings kept for a child](#account-child-money) | fact | accounts | Holds |
 | [Estimated yearly return on an investment account](#investment-return) | fact | accounts | Broken |
 | [Name and profile picture](#name-and-avatar) | fact | preferences | Not checked |
 | [Budget categories the user added](#custom-budget-categories) | fact | budget | Not checked |
@@ -920,6 +921,32 @@ Read by:
 - Backend account service: `apps/backend/src/modules/snapshots/stored-balance.ts` (a change from a debt to an asset does not re-sign past months)
 - AI read tools: `packages/mcp/src/tools/read/listAccounts.ts`
 - Mobile app Accounts: `apps/mobile/src/features/accounts/accountsModel.ts`
+
+### Savings kept for a child
+
+<a id="account-child-money"></a>
+
+- Id: `account-child-money` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `accounts.child_money` in `apps/backend/src/entities/account.entity.ts` (yes or no, on Saving and Investment accounts only; always yes on a Junior ISA (account_subtype junior_isa). A marked account is in none of the person's own totals, net worth and history included)
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- Accounts: `apps/web/app/routes/app.accounts._index.tsx`
+- Savings: `apps/web/app/routes/app.savings.tsx`
+- Backend account service: `apps/backend/src/modules/finance/account-intake.service.ts` (sets it on a Junior ISA, and takes it off when the type becomes one that cannot carry it)
+- Mobile app Add or edit account: `apps/mobile/src/features/accounts/useAccountForm.ts`
+
+Read by:
+
+- Engine picture (headline figures): `packages/finance-engine/src/account-category.ts` (accountCategory answers childSavings, which every total leaves out)
+- AI read tools: `packages/mcp/src/tools/read/listAccounts.ts`
+- Mobile app Accounts: `apps/mobile/src/features/accounts/accountsModel.ts`
+- Mobile app Savings: `apps/mobile/src/features/savings/useSavingsData.ts`
 
 ### Estimated yearly return on an investment account
 

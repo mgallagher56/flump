@@ -30,6 +30,17 @@ const meta: Meta<typeof SavingsAccountsList> = {
 export default meta;
 type Story = StoryObj<typeof SavingsAccountsList>;
 
+/** The accounts marked as a child's money, apart from the person's own. */
+export const Children: Story = {
+  args: {
+    accounts: [
+      { id: "c1", name: "Junior ISA for Sam", type: "Saving", balance: 2000 },
+      { id: "c2", name: "Ali's savings", type: "Saving", balance: 850 },
+    ],
+    childrenTotal: 2850,
+  },
+};
+
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

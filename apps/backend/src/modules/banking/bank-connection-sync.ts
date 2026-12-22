@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { BankSyncOrchestrator, isBankProviderError } from "@flump/banking/server";
+import { categorizeAccountType, takesChildMoney } from "@flump/finance-engine";
 import { Logger } from "@nestjs/common";
 import type { DataSource, EntityManager } from "typeorm";
 import { z } from "zod";
@@ -89,7 +90,12 @@ const IdRow = z.object({ id: z.string() });
 /** A `SELECT 1` probe: only whether a row came back is read. */
 const ProbeRow = z.object({});
 /** The existing connected account an upsert found (balance is numeric(12,2)). */
-const ExistingAccountRow = z.object({ id: z.string(), type: z.string(), balance: z.string() });
+const ExistingAccountRow = z.object({
+  id: z.string(),
+  type: z.string(),
+  balance: z.string(),
+  child_money: z.boolean(),
+});
 
 function isUsableProviderAccount(pa: ProviderAccount): boolean {
   return (
@@ -515,7 +521,7 @@ export class BankConnectionSync {
         "bank-sync.upsert-account.existing",
         ExistingAccountRow,
         await manager.query(
-          `SELECT "id", "type", "balance" FROM "accounts"
+          `SELECT "id", "type", "balance", "child_money" FROM "accounts"
            WHERE "user_id" = $1 AND "connection_id" = $2 AND "external_account_id" = $3
            FOR UPDATE`,
           [userId, connectionId, pa.externalAccountId],
@@ -525,17 +531,30 @@ export class BankConnectionSync {
         throw new Error("account vanished between insert and select");
       }
       accountId = existing.id;
-      if (existing.type !== pa.type) {
+      // A bank knows what an account is, not whose money it holds. One marked as a child's keeps
+      // the person's type when the bank calls it a current account, which cannot carry the mark:
+      // taking the mark off would put the child's money in the person's own totals. Both types
+      // store the balance with the same sign.
+      const keepsType = existing.child_money && pa.type === "Current";
+      if (existing.type !== pa.type && !keepsType) {
         // A reclassified account follows the new type's sign rule (BE-05): history first, while
         // the row is still the old type, so the database check holds after every statement.
         await resignHistoryForType(details, accountId, pa.type);
         await manager.query(
-          `UPDATE "accounts" SET "name" = $1, "type" = $2, "balance" = $3 WHERE "id" = $4`,
+          // Any other type that cannot carry the mark (a loan, a card) takes it off, with the
+          // Junior ISA kind that needs it.
+          `UPDATE "accounts" SET "name" = $1, "type" = $2, "balance" = $3,
+             "child_money" = "child_money" AND $5,
+             "account_subtype" =
+               CASE WHEN "account_subtype" = 'junior_isa' AND NOT $5 THEN NULL
+                    ELSE "account_subtype" END
+           WHERE "id" = $4`,
           [
             writeName("accounts", "name", accountId, pa.name),
             pa.type,
             storedBalance(pa.type, Number(existing.balance)),
             accountId,
+            takesChildMoney(categorizeAccountType(pa.type)),
           ],
         );
       } else {

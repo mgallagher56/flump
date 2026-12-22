@@ -2262,6 +2262,36 @@ facts:
     verdict: broken
     findings: [SD-12, DB-6, JO-11]
 
+  - id: account-child-money
+    name: Savings kept for a child
+    area: accounts
+    source_of_truth:
+      {
+        ref: accounts.child_money,
+        path: apps/backend/src/entities/account.entity.ts,
+        note: "yes or no, on Saving and Investment accounts only; always yes on a Junior ISA (account_subtype junior_isa). A marked account is in none of the person's own totals, net worth and history included",
+      }
+    writers:
+      - { surface: accounts, path: apps/web/app/routes/app.accounts._index.tsx }
+      - { surface: savings, path: apps/web/app/routes/app.savings.tsx }
+      - {
+          surface: account-service,
+          path: apps/backend/src/modules/finance/account-intake.service.ts,
+          note: "sets it on a Junior ISA, and takes it off when the type becomes one that cannot carry it",
+        }
+      - { surface: mobile-account-form, path: apps/mobile/src/features/accounts/useAccountForm.ts }
+    readers:
+      - {
+          surface: picture,
+          path: packages/finance-engine/src/account-category.ts,
+          note: "accountCategory answers childSavings, which every total leaves out",
+        }
+      - { surface: mcp-read, path: packages/mcp/src/tools/read/listAccounts.ts }
+      - { surface: mobile-accounts, path: apps/mobile/src/features/accounts/accountsModel.ts }
+      - { surface: mobile-savings, path: apps/mobile/src/features/savings/useSavingsData.ts }
+    links: []
+    verdict: holds
+
   - id: investment-return
     name: Estimated yearly return on an investment account
     area: accounts

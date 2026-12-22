@@ -278,6 +278,7 @@ const FIELD_LABEL = new Map([
   ["defaultPaymentTermsDays", "Default payment terms (days)"],
   // Accounts, month-end balances and savings goals, as the account form and History page say.
   ["accountSubtype", "Kind"],
+  ["childMoney", "A child's money"],
   ["interestRate", "Interest rate (%)"],
   ["monthlyContribution", "Monthly contribution"],
   ["creditLimit", "Credit limit"],

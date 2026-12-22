@@ -20,6 +20,7 @@ sections:
       - account-monthly-amount
       - account-rate
       - account-type
+      - account-child-money
       - ownership-share
     figures_shown:
       - savings-total
@@ -43,6 +44,7 @@ sections:
       - account-name
       - account-balance
       - account-type
+      - account-child-money
       - ownership-share
 
   - id: savings-goals

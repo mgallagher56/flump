@@ -280,6 +280,43 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(after.name).toBe("Easy saver");
       });
 
+      it("marks an account as a child's money and undoes it, and puts back a deleted one marked", async () => {
+        const now = new Date();
+        const childMoney = (id: string): Promise<Array<{ child_money: boolean }>> =>
+          ds.query(`SELECT child_money FROM accounts WHERE id = $1`, [id]);
+        const saver = await insertAccount(OWNER_ID, { name: "For Sam" });
+        const marked = await stage("acc-child", [edit("e", saver, { childMoney: true })], now);
+        expect(marked.changeErrors).toEqual([]);
+        const preview = await svc.preview(OWNER_ID, marked.batchId, {}, now);
+        expect(preview.changes[0]?.fields.map((f) => [f.name, f.before, f.after])).toEqual([
+          ["childMoney", false, true],
+        ]);
+        await svc.commit(OWNER_ID, marked.batchId, { rows: ["e"] }, now);
+        expect(await childMoney(saver.id)).toEqual([{ child_money: true }]);
+        await svc.revert(OWNER_ID, marked.batchId, now);
+        expect(await childMoney(saver.id)).toEqual([{ child_money: false }]);
+
+        await ds.query(`UPDATE accounts SET child_money = true WHERE id = $1`, [saver.id]);
+        const row = must(await account(saver.id));
+        const removed = await stage(
+          "acc-child-delete",
+          [
+            {
+              ref: "d",
+              kind: "account",
+              action: "delete",
+              targetId: row.id,
+              version: etagFor(row.updatedAt),
+            },
+          ],
+          now,
+        );
+        await svc.commit(OWNER_ID, removed.batchId, { rows: ["d"], confirmDeletes: true }, now);
+        expect(await childMoney(saver.id)).toEqual([]);
+        await svc.revert(OWNER_ID, removed.batchId, now);
+        expect(await childMoney(saver.id)).toEqual([{ child_money: true }]);
+      });
+
       it("never takes a name, balance, link or bank field in an edit", async () => {
         const now = new Date();
         const forbidden = [

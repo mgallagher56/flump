@@ -3,7 +3,7 @@ import {
   getUkCalendarDate,
   MCP_NOTICE,
   PortfolioSnapshot,
-  resolveNetWorthScope,
+  resolveSnapshotNetWorthScope,
   selectNetWorthSeries,
 } from "@flump/finance-engine";
 import type { NetWorthBasis, RawAccount, ResolvedAccount } from "@flump/finance-engine";
@@ -12,7 +12,13 @@ import { defineFlumpTool } from "../../define-tool.js";
 import { FlumpToolError } from "../../errors.js";
 import { monthIndex, monthLabel, parseMonth } from "../../provider/in-memory.js";
 import type { AccountSnapshotRow } from "../../types.js";
-import { ACCOUNT_CATEGORIES, indexAccounts, NET_WORTH_LEFT_OUT_VALUES, round2 } from "./common.js";
+import {
+  ACCOUNT_CATEGORIES,
+  CHILD_SAVINGS_NOTE,
+  indexAccounts,
+  NET_WORTH_LEFT_OUT_VALUES,
+  round2,
+} from "./common.js";
 import type { Missing } from "./common.js";
 
 /** Most periods one series may have; past this the caller must widen the interval or narrow the range. */
@@ -293,7 +299,8 @@ export const getBalanceHistory = defineFlumpTool({
       ctx.dataProvider.getAccounts(ctx.token.userId),
       ctx.dataProvider.getNetWorthBasis(ctx.token.userId),
     ]);
-    const index = indexAccounts(ctx, new PortfolioSnapshot(rawAccounts, []).getResolvedAccounts());
+    const snapshot = new PortfolioSnapshot(rawAccounts, []);
+    const index = indexAccounts(ctx, snapshot.getResolvedAccounts());
     const saved = new Map(rawAccounts.map((a, i) => [String(a.id || `acc_${i}`), a]));
     // Per account and per category, property, mortgages and pensions are always available; the
     // net-worth total follows the user's basis. Student loans follow the basis everywhere.
@@ -302,16 +309,11 @@ export const getBalanceHistory = defineFlumpTool({
       countStudentLoan: basis.countStudentLoan,
       countPension: true,
     };
-    const leftOut = resolveNetWorthScope(
-      index.accounts.map((a) => ({
-        id: a.id,
-        name: a.name,
-        type: a.rawType,
-        balance: a.nominalBalance,
-      })),
-      basis,
-    ).leftOut;
-    let selected = index.accounts.filter((a) => countsTowardNetWorth(a.category, listBasis));
+    const { leftOut } = resolveSnapshotNetWorthScope(snapshot, basis);
+    // A child's savings are listed on their own, as the accounts are, and never in the total.
+    let selected = index.accounts.filter(
+      (a) => a.category === "childSavings" || countsTowardNetWorth(a.category, listBasis),
+    );
     if (input.accountIds) {
       const wanted = new Set<string>();
       for (const id of input.accountIds) {
@@ -487,6 +489,9 @@ export const getBalanceHistory = defineFlumpTool({
         ? [
             "Property values and mortgage balances are not counted in net worth under the user's choices, so the total leaves them out. Ask per account or per category to see them.",
           ]
+        : []),
+      ...(input.groupBy === "total" && leftOut.includes("childSavings")
+        ? [CHILD_SAVINGS_NOTE]
         : []),
       ...(input.groupBy === "total" && leftOut.includes("pension")
         ? [

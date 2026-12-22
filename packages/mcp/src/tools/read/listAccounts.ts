@@ -76,7 +76,7 @@ export const listAccounts = defineFlumpTool({
   name: "list_accounts",
   title: "List accounts",
   description:
-    "Lists the user's accounts with a short opaque id, a label, category and balance. A joint account's balance is the user's share, given as sharePercent. Debts, mortgages and student loans show the amount owed as a positive number, with isLiability true. Mortgages add the remaining term and fixed-rate end date, and pensions the monthly contribution, when stored (null when not). Each account has the version stage_changes takes to propose an edit or delete; bankConnected accounts cannot be deleted or change type by an agent. Institution names are replaced with generic labels unless the user has turned on personal details.",
+    "Lists the user's accounts with a short opaque id, a label, category and balance. A joint account's balance is the user's share, given as sharePercent. Debts, mortgages and student loans show the amount owed as a positive number, with isLiability true. Category childSavings is a savings or investment account the user marked as a child's money: it is in none of the user's totals. Mortgages add the remaining term and fixed-rate end date, and pensions the monthly contribution, when stored (null when not). Each account has the version stage_changes takes to propose an edit or delete; bankConnected accounts cannot be deleted or change type by an agent. Institution names are replaced with generic labels unless the user has turned on personal details.",
   input: {
     category: z
       .enum(CATEGORIES)

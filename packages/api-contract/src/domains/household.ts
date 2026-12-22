@@ -206,6 +206,8 @@ export const HouseholdViewAccount = z.strictObject({
   name: z.string(),
   type: StoredAccountType,
   accountSubtype: AccountSubtype.nullable().default(null),
+  /** A child's money: listed, but not in the household net worth. */
+  childMoney: z.boolean().default(false),
   ownership: AccountOwnership.default("sole"),
   /** The whole balance as its owner saved it, signed as stored. */
   wholeBalance: ResponseMoney,

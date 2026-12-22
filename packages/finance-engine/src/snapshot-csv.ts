@@ -1,4 +1,4 @@
-import { categorizeAccountType } from "./account-category.js";
+import { accountCategory } from "./account-category.js";
 import type { AccountCategory } from "./account-category.js";
 import { hasSavedBalance } from "./check-in.js";
 import { sanitizeCsvCell } from "./invoicing/index.js";
@@ -28,6 +28,8 @@ export interface SnapshotCsvAccount {
   /** The saved balance ("now"), shown in the current month's column where nothing is recorded. */
   balance?: number | string | null;
   type?: string | null;
+  /** Savings and investment accounts: marked "This is a child's money". */
+  childMoney?: boolean | null;
 }
 
 const CATEGORY_LABEL: Record<AccountCategory, string> = {
@@ -39,6 +41,7 @@ const CATEGORY_LABEL: Record<AccountCategory, string> = {
   mortgages: "Mortgages",
   property: "Property",
   studentLoans: "Student loans",
+  childSavings: "Children's savings",
   other: "Other",
 };
 
@@ -128,7 +131,7 @@ export function formatSnapshotHistoryCsv(
       }
       return amount(owed ? -Math.abs(value.value) : value.value);
     });
-    const group = CATEGORY_LABEL[categorizeAccountType(byId.get(id)?.type ?? null)];
+    const group = CATEGORY_LABEL[accountCategory(byId.get(id) ?? {})];
     return [sanitizeCsvCell(nameOf(id)), sanitizeCsvCell(group), ...cells];
   });
 

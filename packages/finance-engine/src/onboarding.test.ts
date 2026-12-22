@@ -220,6 +220,18 @@ describe("form helpers, inferModules, draft & seed jobs", () => {
     ).toEqual(["PLAN_2"]);
   });
 
+  it("does not count a child's money as the person's savings, as web's Home does not", () => {
+    const hasSavings = [true, false].map(
+      (childMoney) =>
+        deriveSetupChecklistFlagsFromRows({
+          accounts: [{ type: "Investment", childMoney }],
+          budgetEntries: [],
+          completedSteps: [],
+        }).hasSavings,
+    );
+    expect(hasSavings).toEqual([false, true]);
+  });
+
   it("selectSetupChecklistSteps and deriveSetupChecklistFlagsFromRows match web Home rules", () => {
     const flags = deriveSetupChecklistFlagsFromRows({
       accounts: [{ type: "Saving" }, { type: "Mortgage" }],

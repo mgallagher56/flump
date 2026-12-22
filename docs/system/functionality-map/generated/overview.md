@@ -22,14 +22,14 @@
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
 | `header` | `apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx` | - | - |
-| `hero` | `apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx` | `account-name`, `account-type`, `account-balance`, `balance-history`, `net-worth-choices`, `ownership-share` | `account-shown-balance` |
+| `hero` | `apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx` | `account-name`, `account-type`, `account-child-money`, `account-balance`, `balance-history`, `net-worth-choices`, `ownership-share` | `account-shown-balance` |
 | `quick-balance-update` | `apps/web/app/features/accounts/components/QuickBalanceUpdate/QuickBalanceUpdate.tsx` | `account-balance`, `ownership-share` | - |
 | `savings-goals` | `apps/web/app/features/savings/components/SavingsGoals/SavingsGoals.tsx` | `account-goal`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | `savings-goal-progress`, `savings-total` |
 | `payoff-goal` | `apps/web/app/features/debt/components/PayoffGoal/PayoffGoal.tsx` | `account-goal`, `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end` | `debt-payoff-goal` |
 | `goal-section` | `apps/web/app/features/accounts/components/AccountGoalSection/AccountGoalSection.tsx` | `account-goal`, `account-balance`, `balance-history` | - |
 | `balance-history` | `apps/web/app/components/accounts/AccountDetails/AccountDetails.tsx` | `balance-history`, `account-balance`, `account-rate`, `account-monthly-amount`, `investment-return`, `ownership-share` | `account-balance-series`, `series-change` |
 | `owner-page-link` | `apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx` | `account-type` | - |
-| `edit-account-dialog` | `apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx` | `account-name`, `account-type`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share`, `repayment-type`, `mortgage-term-and-fix-end`, `mortgage-property-link`, `card-limit-and-zero-percent-end` | - |
+| `edit-account-dialog` | `apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx` | `account-name`, `account-type`, `account-child-money`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share`, `repayment-type`, `mortgage-term-and-fix-end`, `mortgage-property-link`, `card-limit-and-zero-percent-end` | - |
 
 ### accounts: Your accounts
 
@@ -40,12 +40,12 @@
 | --- | --- | --- | --- |
 | `header` | `apps/web/app/containers/accounts/accountsContainer/AccountsContainer.tsx` | - | - |
 | `net-worth-summary` | `apps/web/app/features/accounts/components/AccountsGroupList/AccountsGroupList.tsx` | `account-balance`, `ownership-share`, `net-worth-choices`, `home-value`, `balance-history` | `net-worth`, `net-worth-trend` |
-| `accounts-lists` | `apps/web/app/features/accounts/components/AccountsGroupList/AccountsGroupList.tsx` | `account-name`, `account-type`, `account-balance`, `ownership-share`, `net-worth-choices` | `net-worth`, `total-debts`, `account-groups`, `account-shown-balance` |
+| `accounts-lists` | `apps/web/app/features/accounts/components/AccountsGroupList/AccountsGroupList.tsx` | `account-name`, `account-type`, `account-child-money`, `account-balance`, `ownership-share`, `net-worth-choices` | `net-worth`, `total-debts`, `account-groups`, `account-shown-balance` |
 | `empty-state` | `apps/web/app/containers/accounts/accountsContainer/AccountsContainer.tsx` | - | - |
 | `add-account-dialog` | `apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx` | - | - |
 | `check-in-sheet` | `apps/web/app/features/snapshot/components/CheckInSheet/CheckInSheet.tsx` | `account-balance`, `balance-history`, `check-in-done` | `check-in-calculated-balance`, `net-worth` |
 | `household-currency-notice` | `apps/web/app/features/household/components/HouseholdCurrencyNotice/HouseholdCurrencyNotice.tsx` | - | - |
-| `household-view` | `apps/web/app/features/household/components/HouseholdAccountsView/HouseholdAccountsView.tsx` | `account-name`, `account-type`, `account-balance`, `ownership-share` | `household-net-worth` |
+| `household-view` | `apps/web/app/features/household/components/HouseholdAccountsView/HouseholdAccountsView.tsx` | `account-name`, `account-type`, `account-child-money`, `account-balance`, `ownership-share` | `household-net-worth` |
 
 ### budget: Your budget
 
@@ -392,9 +392,9 @@
 | --- | --- | --- | --- |
 | `header` | `apps/web/app/containers/savings/SavingsContainer.tsx` | - | - |
 | `tax-rates-banner` | `packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx` | - | - |
-| `hero-and-kpis` | `apps/web/app/features/savings/components/SavingsSummaryCards/SavingsSummaryCards.tsx` | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `ownership-share` | `savings-total`, `savings-interest`, `isa-allowance-used` |
+| `hero-and-kpis` | `apps/web/app/features/savings/components/SavingsSummaryCards/SavingsSummaryCards.tsx` | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `account-child-money`, `ownership-share` | `savings-total`, `savings-interest`, `isa-allowance-used` |
 | `breathing-room-line` | `apps/web/app/features/savings/components/BreathingRoomLine/BreathingRoomLine.tsx` | `budget-entries`, `account-balance`, `account-type`, `ownership-share`, `breathing-room-choices` | `months-of-cover` |
-| `accounts-list` | `apps/web/app/features/savings/components/SavingsAccountsList/SavingsAccountsList.tsx` | `account-name`, `account-balance`, `account-type`, `ownership-share` | - |
+| `accounts-list` | `apps/web/app/features/savings/components/SavingsAccountsList/SavingsAccountsList.tsx` | `account-name`, `account-balance`, `account-type`, `account-child-money`, `ownership-share` | - |
 | `savings-goals` | `apps/web/app/features/savings/components/SavingsGoals/SavingsGoals.tsx` | `account-goal`, `account-name`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | `savings-goal-progress`, `savings-total` |
 | `scenario-zone` | `apps/web/app/containers/savings/SavingsContainer.tsx` | `account-balance`, `account-monthly-amount`, `account-rate` | `savings-total` |
 | `empty-state` | `apps/web/app/containers/savings/SavingsContainer.tsx` | - | - |
@@ -754,7 +754,7 @@
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
 | `empty-state` | `apps/mobile/src/screens/CheckIn/CheckIn.tsx` | - | - |
-| `cards` | `apps/mobile/src/screens/CheckIn/CheckIn.tsx` | `account-name`, `account-type`, `account-balance`, `balance-history`, `check-in-done`, `net-worth-choices` | `check-in-calculated-balance` |
+| `cards` | `apps/mobile/src/screens/CheckIn/CheckIn.tsx` | `account-name`, `account-type`, `account-child-money`, `account-balance`, `balance-history`, `check-in-done`, `net-worth-choices` | `check-in-calculated-balance` |
 | `summary` | `apps/mobile/src/screens/CheckInDone/CheckInDone.tsx` | `account-balance`, `balance-history`, `net-worth-choices` | `net-worth` |
 
 ### mobile-account-add: Add account
@@ -764,7 +764,7 @@
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
-| `add-account-form` | `apps/mobile/src/screens/AccountForm/AccountForm.tsx` | `account-name`, `account-type`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share`, `repayment-type`, `mortgage-term-and-fix-end`, `mortgage-property-link`, `card-limit-and-zero-percent-end`, `home-value`, `property-kind`, `partner-mode` | - |
+| `add-account-form` | `apps/mobile/src/screens/AccountForm/AccountForm.tsx` | `account-name`, `account-type`, `account-child-money`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share`, `repayment-type`, `mortgage-term-and-fix-end`, `mortgage-property-link`, `card-limit-and-zero-percent-end`, `home-value`, `property-kind`, `partner-mode` | - |
 
 ### mobile-account-detail: Account
 
@@ -773,7 +773,7 @@
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
-| `hero` | `apps/mobile/src/screens/AccountDetail/AccountDetail.tsx` | `account-name`, `account-type`, `account-balance`, `ownership-share`, `balance-history`, `net-worth-choices` | `account-shown-balance` |
+| `hero` | `apps/mobile/src/screens/AccountDetail/AccountDetail.tsx` | `account-name`, `account-type`, `account-child-money`, `account-balance`, `ownership-share`, `balance-history`, `net-worth-choices` | `account-shown-balance` |
 | `savings-goals` | `apps/mobile/src/components/SavingsGoals/SavingsGoals.tsx` | `account-goal`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | `savings-goal-progress`, `savings-total` |
 | `payoff-goal` | `apps/mobile/src/components/PayoffGoal/PayoffGoal.tsx` | `account-goal`, `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end` | `debt-payoff-goal` |
 | `quick-balance-update` | `apps/mobile/src/components/QuickBalanceUpdate/QuickBalanceUpdate.tsx` | `account-balance`, `ownership-share` | - |
@@ -787,7 +787,7 @@
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
-| `edit-account-form` | `apps/mobile/src/screens/AccountForm/AccountForm.tsx` | `account-name`, `account-type`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share`, `repayment-type`, `mortgage-term-and-fix-end`, `mortgage-property-link`, `card-limit-and-zero-percent-end`, `home-value`, `property-kind`, `partner-mode` | - |
+| `edit-account-form` | `apps/mobile/src/screens/AccountForm/AccountForm.tsx` | `account-name`, `account-type`, `account-child-money`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share`, `repayment-type`, `mortgage-term-and-fix-end`, `mortgage-property-link`, `card-limit-and-zero-percent-end`, `home-value`, `property-kind`, `partner-mode` | - |
 
 ### mobile-accounts: Your accounts
 
@@ -799,7 +799,7 @@
 | `header` | `apps/mobile/src/screens/Accounts/Accounts.tsx` | - | - |
 | `net-worth-summary` | `apps/mobile/src/screens/Accounts/Accounts.tsx` | `account-balance`, `ownership-share`, `net-worth-choices`, `home-value`, `balance-history` | `net-worth`, `net-worth-trend` |
 | `net-worth-basis` | `apps/mobile/src/components/NetWorthBasisLine/NetWorthBasisLine.tsx` | `net-worth-choices`, `account-type` | - |
-| `accounts-lists` | `apps/mobile/src/components/AccountGroup/AccountGroup.tsx` | `account-name`, `account-type`, `account-balance`, `ownership-share`, `net-worth-choices` | `account-groups`, `account-shown-balance`, `total-debts` |
+| `accounts-lists` | `apps/mobile/src/components/AccountGroup/AccountGroup.tsx` | `account-name`, `account-type`, `account-child-money`, `account-balance`, `ownership-share`, `net-worth-choices` | `account-groups`, `account-shown-balance`, `total-debts` |
 | `empty-state` | `apps/mobile/src/components/EmptyState/EmptyState.tsx` | - | - |
 
 ### mobile-budget: Your budget
@@ -1084,8 +1084,8 @@
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
-| `hero-and-kpis` | `apps/mobile/src/screens/Savings/Savings.tsx` | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `ownership-share` | `savings-total`, `savings-interest`, `isa-allowance-used` |
-| `accounts-list` | `apps/mobile/src/components/SavingsList/SavingsList.tsx` | `account-name`, `account-balance`, `account-type`, `ownership-share` | - |
+| `hero-and-kpis` | `apps/mobile/src/screens/Savings/Savings.tsx` | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `account-child-money`, `ownership-share` | `savings-total`, `savings-interest`, `isa-allowance-used` |
+| `accounts-list` | `apps/mobile/src/components/SavingsList/SavingsList.tsx` | `account-name`, `account-balance`, `account-type`, `account-child-money`, `ownership-share` | - |
 | `savings-goals` | `apps/mobile/src/components/SavingsGoals/SavingsGoals.tsx` | `account-goal`, `account-name`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | `savings-goal-progress`, `savings-total` |
 | `recorded-returns` | `apps/mobile/src/components/RecordedReturns/RecordedReturns.tsx` | `balance-history`, `investment-return`, `account-monthly-amount` | - |
 | `scenario-zone` | `apps/mobile/src/components/SavingsWhatIf/SavingsWhatIf.tsx` | `account-balance`, `account-monthly-amount`, `account-rate` | `savings-total` |

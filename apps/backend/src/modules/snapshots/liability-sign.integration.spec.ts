@@ -588,6 +588,36 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(await balanceOf(flex)).toBe(-120);
         expect(await historyOf(flex)).toEqual([-120]);
         expect(await wrongSignRows()).toBe(0);
+
+        // A saver the person marked as a child's Junior ISA. The bank calls it a current account:
+        // the person's type and mark stay, and the balance still follows the bank.
+        const marked = () =>
+          ds.query(
+            `SELECT type, account_subtype, child_money, balance::float AS balance
+               FROM accounts WHERE id = $1`,
+            [flex],
+          );
+        provided = [{ ...at(provided, 0), type: "Saving", balance: 120 }];
+        await finance.syncBankConnection(USER, connection.id);
+        await ds.query(
+          `UPDATE accounts SET child_money = true, account_subtype = 'junior_isa' WHERE id = $1`,
+          [flex],
+        );
+        await ds.query("UPDATE account_details SET source = 'connected' WHERE account_id = $1", [
+          flex,
+        ]);
+        provided = [{ ...at(provided, 0), type: "Current", balance: 125 }];
+        await finance.syncBankConnection(USER, connection.id);
+        expect(await marked()).toEqual([
+          { type: "Saving", account_subtype: "junior_isa", child_money: true, balance: 125 },
+        ]);
+
+        // A debt can never be a child's savings: the bank's type wins, and the mark comes off.
+        provided = [{ ...at(provided, 0), type: "Loan", balance: 130 }];
+        await finance.syncBankConnection(USER, connection.id);
+        expect(await marked()).toMatchObject([
+          { type: "Loan", account_subtype: null, child_money: false },
+        ]);
       });
     });
 

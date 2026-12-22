@@ -220,6 +220,51 @@ describe("Accounts", () => {
     expect(screen.getByText("Not counting your student loan.")).toBeOnTheScreen();
   });
 
+  const FAMILY = household([
+    { name: "Current account", type: "Current", balance: 1000 },
+    { name: "Easy access savings", type: "Saving", balance: 5000 },
+    { name: "For Sam", type: "Saving", balance: 2000, childMoney: true },
+    { name: "Sam's fund", type: "Investment", balance: 3000, childMoney: true },
+  ]);
+
+  it("lists a child's money apart, with its own total and out of the page's figure", async () => {
+    await accounts(fakeApi(routes(FAMILY)));
+    // 1,000 + 5,000, without the child's 2,000 + 3,000.
+    expect(await screen.findByLabelText("Total of the accounts listed, £6,000")).toBeOnTheScreen();
+    expect(rowsIn("accounts-own")).toHaveLength(2);
+    expect(rowsIn("accounts-children").map((r) => String(r).split(",")[0])).toEqual([
+      "For Sam",
+      "Sam's fund",
+    ]);
+    expect(screen.getByLabelText("Total children's savings, £5,000")).toBeOnTheScreen();
+    expect(screen.queryByTestId("accounts-not-counted")).toBeNull();
+    expect(screen.getByText("Not counting your children's savings.")).toBeOnTheScreen();
+  });
+
+  it("with Hide amounts on, a child's money is still listed once, in its own group", async () => {
+    const { ui } = withApi(
+      <HideAmountsChoiceContext.Provider value={{ on: true, setOn: jest.fn() }}>
+        <Accounts
+          onSignOut={jest.fn()}
+          onOpenAccount={jest.fn()}
+          onAddAccount={jest.fn()}
+          onAddEstimate={jest.fn()}
+          onOpenHistory={jest.fn()}
+          onOpenCheckIn={jest.fn()}
+          onChangeWhatCounts={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          notice={null}
+          now={NOW}
+        />
+      </HideAmountsChoiceContext.Provider>,
+      fakeApi(routes(FAMILY)).client,
+    );
+    await render(ui);
+    await screen.findByTestId("accounts-children");
+    expect(rowsIn("accounts-own")).toHaveLength(2);
+    expect(rowsIn("accounts-children")).toHaveLength(2);
+  });
+
   it("nothing left out but a choice applies: Change what counts on its own, opening the app's setting (S9)", async () => {
     const { onChangeWhatCounts } = await accounts(fakeApi(routes(personaHousehold(HOMEOWNER))));
     await userEvent.setup().press(await screen.findByRole("link", { name: "Change what counts" }));

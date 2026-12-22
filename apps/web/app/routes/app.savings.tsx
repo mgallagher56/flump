@@ -61,6 +61,8 @@ export const action = async (args: ActionFunctionArgs) => {
           monthlyContribution !== null && monthlyContribution !== ""
             ? roundTo2dp(Number(monthlyContribution))
             : null,
+        // Left out of the request unless the switch is on.
+        childMoney: formData.get("childMoney") === "true" || undefined,
         ...ownershipFields(formData),
       };
       await backendFetch(`/accounts`, {
@@ -86,6 +88,10 @@ export const action = async (args: ActionFunctionArgs) => {
       }
       if (accountSubtype !== null && accountSubtype !== undefined) {
         updatePayload.accountSubtype = accountSubtype !== "" ? accountSubtype : null;
+      }
+      const childMoney = formData.get("childMoney");
+      if (childMoney === "true" || childMoney === "false") {
+        updatePayload.childMoney = childMoney === "true";
       }
       // Sent only when the ownership or share changed (a joint account saved as an ISA is sole).
       Object.assign(updatePayload, ownershipFields(formData));

@@ -1,4 +1,6 @@
 import type { HouseholdViewAccount } from "@flump/api-contract";
+import { ACCOUNT } from "@flump/copy/accounts";
+import { accountCategory } from "@flump/finance-engine";
 import { Users } from "@flump/icons/web";
 import {
   Button,
@@ -117,6 +119,10 @@ export const HouseholdDashboardView: FC<HouseholdDashboardViewProps> = ({ data }
               {nonPensions.map((account, index) => {
                 const typeLabel = TYPE_LABEL[account.type] ?? account.type;
                 const ownershipPart = account.ownership === "joint" ? ", joint" : "";
+                const childPart =
+                  accountCategory(account) === "childSavings"
+                    ? `, ${ACCOUNT.childMoneyShared}`
+                    : "";
                 return (
                   <li
                     className={accountRow()}
@@ -126,7 +132,8 @@ export const HouseholdDashboardView: FC<HouseholdDashboardViewProps> = ({ data }
                       <p className={accountName()}>{account.name}</p>
                       <p className={accountMeta()}>
                         {typeLabel}
-                        {ownershipPart} · {addedByLabel(account.addedBy, data.withName)}
+                        {ownershipPart}
+                        {childPart} · {addedByLabel(account.addedBy, data.withName)}
                       </p>
                     </div>
                     <div className={accountBalances()}>

@@ -1,4 +1,5 @@
-import { categorizeAccountType } from "./account-category.js";
+import { accountCategory, categorizeAccountType } from "./account-category.js";
+import type { AccountCategoryInput } from "./account-category.js";
 import { applyAccountShare } from "./joint-share.js";
 import type { AccountOwnership, AccountShareInput } from "./joint-share.js";
 import type { NetWorthLeftOut } from "./net-worth-basis.js";
@@ -344,12 +345,15 @@ export const ACCOUNT_TYPE_ORDER: ReadonlyArray<string> = [
   "Student Loan",
 ];
 
-/** True when the user's net worth choices leave an account of this type out. */
+/** True when this account is outside net worth: by the user's choices, or as a child's money. */
 export function isLeftOutOfNetWorth(
-  type: string | null | undefined,
+  account: AccountCategoryInput,
   leftOut: ReadonlyArray<NetWorthLeftOut>,
 ): boolean {
-  const category = categorizeAccountType(type);
+  const category = accountCategory(account);
+  if (category === "childSavings") {
+    return true;
+  }
   if (category === "property") {
     return leftOut.includes("property");
   }
@@ -380,6 +384,10 @@ export interface AccountGroups<T> {
    * One that cannot be overdrawn (not a Current account) carries `belowZeroToCheck`.
    */
   owe: Array<T & BelowZeroToCheck>;
+  /** Accounts marked as a child's money, never counted in net worth. */
+  children: Array<T>;
+  /** The children group's shown balances added up. */
+  childrenTotal: number;
   /** What the user's net worth choices leave out. */
   notCounted: Array<T>;
 }
@@ -395,12 +403,14 @@ const typeRank = (type: string | null | undefined): number => {
  * a negative asset, so it sits under what you owe as the amount owed and each total adds up.
  * `rows` carry shown balances (`selectAccountBalance`).
  */
-export function selectAccountGroups<T extends { type?: string | null; balance?: number | null }>(
+export function selectAccountGroups<T extends AccountCategoryInput & { balance?: number | null }>(
   rows: ReadonlyArray<T>,
   leftOut: ReadonlyArray<NetWorthLeftOut>,
 ): AccountGroups<T> {
   const byType = (a: T, b: T) => typeRank(a.type) - typeRank(b.type);
-  const counted = rows.filter((row) => !isLeftOutOfNetWorth(row.type, leftOut));
+  const counted = rows.filter((row) => !isLeftOutOfNetWorth(row, leftOut));
+  const isChilds = (row: T) => accountCategory(row) === "childSavings";
+  const children = rows.filter(isChilds).sort(byType);
   const overdrawn = (row: T) => !isOwedAccountType(row.type) && (row.balance ?? 0) < 0;
   return {
     own: counted.filter((row) => !isOwedAccountType(row.type) && !overdrawn(row)).sort(byType),
@@ -424,6 +434,10 @@ export function selectAccountGroups<T extends { type?: string | null; balance?: 
         ];
       })
       .sort(byType),
-    notCounted: rows.filter((row) => isLeftOutOfNetWorth(row.type, leftOut)).sort(byType),
+    children,
+    childrenTotal: children.reduce((sum, row) => sum + (row.balance ?? 0), 0),
+    notCounted: rows
+      .filter((row) => !isChilds(row) && isLeftOutOfNetWorth(row, leftOut))
+      .sort(byType),
   };
 }

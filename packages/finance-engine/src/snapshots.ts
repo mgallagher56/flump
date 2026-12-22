@@ -1,4 +1,4 @@
-import { categorizeAccountType, isLiabilityCategory } from "./account-category.js";
+import { accountCategory, categorizeAccountType, isLiabilityCategory } from "./account-category.js";
 import { applyAccountShare } from "./joint-share.js";
 import type { AccountShareInput } from "./joint-share.js";
 import { countsTowardNetWorth } from "./net-worth-basis.js";
@@ -30,7 +30,9 @@ export interface SnapshotRow {
  * `PortfolioSnapshot` does, so the series matches the net worth on every other page.
  */
 export type SnapshotAccount = Pick<RawAccount, "id" | "type"> &
-  Partial<Pick<RawAccount, "name" | "accountSubtype" | "ownership" | "sharePercent">>;
+  Partial<
+    Pick<RawAccount, "name" | "accountSubtype" | "childMoney" | "ownership" | "sharePercent">
+  >;
 
 export interface SnapshotAccountValue {
   accountId: string;
@@ -134,7 +136,7 @@ export function selectNetWorthSeries(
       continue;
     }
     const type = String(a.type ?? "other");
-    if (!countsTowardNetWorth(categorizeAccountType(type), basis)) {
+    if (!countsTowardNetWorth(accountCategory({ type, childMoney: a.childMoney }), basis)) {
       continue;
     }
     types.set(String(a.id), type);

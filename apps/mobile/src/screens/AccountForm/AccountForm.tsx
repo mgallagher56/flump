@@ -454,6 +454,20 @@ function Fields({
             />
           </FormField>
         ) : null}
+        {fieldSet.childMoney ? (
+          <Switch
+            label={ACCOUNT_FORM.childMoney}
+            hint={
+              fieldSet.childMoney.fixedOn
+                ? ACCOUNT_FORM.childMoneyJuniorIsa
+                : ACCOUNT_FORM.childMoneyHint
+            }
+            value={fieldSet.childMoney.fixedOn || values.childMoney}
+            onValueChange={(on) => form.set("childMoney", on)}
+            disabled={!editable || fieldSet.childMoney.fixedOn}
+            testID="account-form-child-money"
+          />
+        ) : null}
         {fieldSet.studentLoanPlan ? (
           <FormField label={ACCOUNT_FORM.repaymentPlan} error={errors.studentLoanPlan}>
             <SelectField

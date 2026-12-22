@@ -59,6 +59,7 @@ const VisibleAccountRow = z.object({
   name: z.string().nullable(),
   type: z.string().nullable(),
   account_subtype: z.string().nullable(),
+  child_money: z.boolean().nullable(),
   balance: z.string().nullable(),
   interest_rate: z.string().nullable(),
   monthly_contribution: z.string().nullable(),
@@ -102,6 +103,7 @@ export interface HouseholdVisibleAccount {
   name: string;
   type: string;
   accountSubtype: string | null;
+  childMoney: boolean;
   balance: number;
   interestRate: number | null;
   monthlyContribution: number | null;
@@ -137,7 +139,7 @@ export async function householdVisibleAccounts(
     "household.view.accounts",
     VisibleAccountRow,
     await manager.query(
-      `SELECT v."household_id", a."id", a."user_id", a."name", a."type", a."account_subtype",
+      `SELECT v."household_id", a."id", a."user_id", a."name", a."type", a."account_subtype", a."child_money",
               a."balance", a."interest_rate", a."monthly_contribution", a."credit_limit",
               to_char(a."promo_zero_percent_until", 'YYYY-MM-DD') AS "promo_zero_percent_until",
               a."term_months", to_char(a."fixed_rate_end_date", 'YYYY-MM-DD') AS "fixed_rate_end_date",
@@ -176,6 +178,7 @@ export async function householdVisibleAccounts(
       name: r.name ?? "",
       type: r.type ?? "",
       accountSubtype: r.account_subtype,
+      childMoney: r.child_money === true,
       balance: Number(r.balance ?? 0),
       interestRate: toNumberOrNull(r.interest_rate),
       monthlyContribution: toNumberOrNull(r.monthly_contribution),

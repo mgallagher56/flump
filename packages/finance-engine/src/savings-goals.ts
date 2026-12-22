@@ -15,6 +15,7 @@
  *   on the same monthly basis as "Time to a target" (`calculateMonthsToSavingsGoal`).
  */
 
+import { accountCategory } from "./account-category.js";
 import { calculateMonthsToSavingsGoal, futureValue } from "./forecast.js";
 import { applyAccountShare } from "./joint-share.js";
 import { selectSavingsTotals } from "./picture/selectors/savings-totals.js";
@@ -76,11 +77,14 @@ export interface SavingsGoalView {
   /** Whole percent of the amount saved, 0 to 100; null without an amount above 0. */
   percent: number | null;
   time: SavingsGoalTime;
-  /** The person's savings total with their share of the amount spent today; null without one. */
+  /**
+   * The person's savings total with their share of the amount spent today; null without one,
+   * and for a goal on a child's account, which is not met from the person's savings.
+   */
   afterToday: number | null;
   /**
    * The person's savings total at `time.reachBy` with their share of the amount spent then; null
-   * unless `time.status` is "months".
+   * unless `time.status` is "months", and for a goal on a child's account.
    */
   afterAtReach: number | null;
 }
@@ -98,7 +102,7 @@ export interface SavingsGoals {
   goals: Array<SavingsGoalView>;
   /** The person's savings total (the Savings page total). */
   savingsTotal: number;
-  /** The person's share of every goal amount added up; 0 with none. */
+  /** The person's share of every goal amount on their own accounts added up; 0 with none. */
   goalsTotal: number;
   /** The savings total with every goal spent today; null without a goal amount. */
   afterAllToday: number | null;
@@ -198,7 +202,9 @@ export function selectSavingsGoals(input: SavingsGoalsInput): SavingsGoals {
     const saved = Math.max(0, finite(account.balance));
     const time = goalTime(account, target, input.today);
     const shareOfTarget = target === null ? 0 : applyAccountShare(target, account);
-    if (target !== null) {
+    // A child's goal is met from the child's own money, so it never comes off the person's total.
+    const fromOwnSavings = target !== null && accountCategory(account) !== "childSavings";
+    if (fromOwnSavings) {
       anyAmount = true;
       goalsTotal += shareOfTarget;
     }
@@ -214,9 +220,9 @@ export function selectSavingsGoals(input: SavingsGoalsInput): SavingsGoals {
       percent:
         target === null || target <= 0 ? null : Math.min(100, Math.floor((saved / target) * 100)),
       time,
-      afterToday: target === null ? null : savingsTotal - shareOfTarget,
+      afterToday: fromOwnSavings ? savingsTotal - shareOfTarget : null,
       afterAtReach:
-        time.status === "months"
+        fromOwnSavings && time.status === "months"
           ? projectedSavingsTotal(shared, time.months) - shareOfTarget
           : null,
     });

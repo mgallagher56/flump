@@ -628,3 +628,35 @@ describe("SavingsContainer outside the UK", () => {
     expect(screen.queryByRole("link", { name: "See mortgage estimates" })).toBeNull();
   });
 });
+
+describe("children's savings", () => {
+  const CHILDS = { id: "c1", name: "For Sam", type: "Saving", balance: 2000, childMoney: true };
+
+  afterEach(() => {
+    loader.accounts = [];
+  });
+
+  it("shows a child's account apart, in none of the page's figures", () => {
+    loader.accounts = [...FILLED, CHILDS];
+    const { container } = render(<SavingsContainer />);
+    // 9,000 + 12,000, without the child's 2,000 (£23,000 with it).
+    expect(container.textContent).toContain("£21,000");
+    expect(container.textContent).not.toContain("£23,000");
+    expect(screen.getByRole("list", { name: "Children's savings" }).textContent).toContain(
+      "For Sam",
+    );
+    expect(
+      screen.getByRole("list", { name: "Savings and investment accounts" }).textContent,
+    ).not.toContain("For Sam");
+  });
+
+  it("with only a child's account shows its list, never the empty page or a total of £0", () => {
+    loader.accounts = [CHILDS];
+    render(<SavingsContainer />);
+    expect(screen.getByRole("list", { name: "Children's savings" })).toBeDefined();
+    expect(screen.queryByText("No savings accounts yet")).toBeNull();
+    expect(screen.queryByText(SUMMARY.total)).toBeNull();
+    expect(screen.queryByRole("region", { name: "Estimate a change" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Add account" }).length).toBeGreaterThan(0);
+  });
+});

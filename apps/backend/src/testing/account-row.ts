@@ -8,6 +8,7 @@ export const accountRow = (fields: Partial<Account> & Pick<Account, "id" | "user
   name: "Account",
   type: "Current",
   accountSubtype: null,
+  childMoney: false,
   balance: 0,
   interestRate: null,
   monthlyContribution: null,

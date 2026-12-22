@@ -1065,7 +1065,7 @@
     "apps/web/app/containers/tax/TaxSourceContainer.tsx": 2,
     "apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx": 14,
     "apps/web/app/features/onboarding/useSeedHydration.ts": 3,
-    "apps/web/app/routes/_index.tsx": 16,
+    "apps/web/app/routes/_index.tsx": 14,
     "apps/web/app/routes/app.accounts.history.tsx": 1,
     "apps/web/app/routes/app.self-assessment_.$source.tsx": 1,
     "apps/web/app/routes/app.self-assessment.tsx": 1,

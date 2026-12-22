@@ -31,10 +31,11 @@ const FALLBACK_TILE: AccountTile = { name: "wallet", tone: "teal" };
 
 export const accountTypeTile = (type: string): AccountTile => TYPE_TILE[type] ?? FALLBACK_TILE;
 
-/** The three groups' header tiles: web's Wallet (accounts), CreditCard (debt) and EyeOff (the page's ink). */
+/** The groups' header tiles: web's Wallet (accounts), CreditCard (debt), Sprout and EyeOff (the page's ink). */
 export const GROUP_TILE = {
   own: { name: "wallet", tone: "accent" },
   owe: { name: "credit-card", tone: "apricot" },
+  children: { name: "sprout", tone: "accent" },
   notCounted: { name: "eye-off", tone: "accent" },
 } as const satisfies Record<string, AccountTile>;
 

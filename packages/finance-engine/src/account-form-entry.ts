@@ -23,6 +23,7 @@ export {
   accountFieldSet,
   accountFieldsFromValues,
   accountFormFromSaved,
+  accountFormIsChildMoney,
   accountFormNeedsPlan,
   accountFormToSend,
   accountFormTypeOptions,

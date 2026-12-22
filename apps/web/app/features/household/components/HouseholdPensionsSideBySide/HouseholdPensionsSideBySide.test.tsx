@@ -13,6 +13,7 @@ const pension = (
   accountId: null,
   type: "Pension",
   accountSubtype: null,
+  childMoney: false,
   ownership: "sole",
   myShare: null,
   history: [],

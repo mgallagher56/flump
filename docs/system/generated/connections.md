@@ -413,6 +413,15 @@ flowchart LR
   f_account_type -.-> s_account_service
   f_account_type -.-> s_mcp_read
   f_account_type -.-> s_mobile_accounts
+  f_account_child_money(["Savings kept for a child"])
+  s_accounts --> f_account_child_money
+  s_savings --> f_account_child_money
+  s_account_service --> f_account_child_money
+  s_mobile_account_form --> f_account_child_money
+  f_account_child_money -.-> s_picture
+  f_account_child_money -.-> s_mcp_read
+  f_account_child_money -.-> s_mobile_accounts
+  f_account_child_money -.-> s_mobile_savings
   f_investment_return(["Estimated yearly return on an investment account"])
   s_savings --> f_investment_return
   s_accounts --> f_investment_return

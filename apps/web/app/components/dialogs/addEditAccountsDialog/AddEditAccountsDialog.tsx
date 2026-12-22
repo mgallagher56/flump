@@ -66,6 +66,7 @@ import { useFetcher, useLoaderData } from "react-router";
 import { AccountTypeEnum, isLiabilityType } from "~/containers/accounts/utils";
 import type { AccountType } from "~/containers/accounts/utils";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
+import { ChildMoneyField } from "~/features/accounts/components/ChildMoneyField/ChildMoneyField";
 import { HomeFormFields } from "~/features/accounts/components/HomeFormFields/HomeFormFields";
 import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields/JointOwnershipFields";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
@@ -866,6 +867,13 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                         />
                       )}
                     </FormField>
+                  ) : null}
+                  {fieldSet.childMoney ? (
+                    <ChildMoneyField
+                      checked={formInput.childMoney}
+                      fixedOn={fieldSet.childMoney.fixedOn}
+                      onChange={(checked) => update("childMoney", checked)}
+                    />
                   ) : null}
                   {fieldSet.studentLoanPlan ? (
                     <FormField error={planError ?? undefined} label={ACCOUNT_FORM.repaymentPlan}>

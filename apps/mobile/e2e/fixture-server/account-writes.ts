@@ -80,6 +80,7 @@ function newAccount(body: CreateAccountRequest, iso: string): AccountWithDetails
     fixedRateEndDate: body.fixedRateEndDate ?? null,
     ratePeriods: null,
     isCurrent: true,
+    childMoney: body.childMoney === true || body.accountSubtype === "junior_isa",
     currency: body.currency ?? "GBP",
     studentLoanPlan: body.studentLoanPlan ?? null,
     ownership,

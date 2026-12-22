@@ -42,6 +42,23 @@ const balanceEdit = (source: string): StagedChange => ({
 const names = (source: string) =>
   balanceHandler.project(balanceEdit(source), null, null).fields.map((f) => f.name);
 
+/** The review of a saver changed to a Junior ISA: each field with its value before and after. */
+const juniorIsaReview = (childMoney: boolean) =>
+  accountHandler
+    .project(
+      {
+        ref: "e",
+        kind: "account",
+        action: "edit",
+        targetId: uuid(1),
+        fields: { accountSubtype: "junior_isa" },
+        prior: { type: "Saving", accountSubtype: "easy_access", childMoney },
+      },
+      null,
+      null,
+    )
+    .fields.map((f) => [f.name, f.before, f.after]);
+
 describe("account change schema (UpdateAccountChangeRequest)", () => {
   it.each([
     "name",
@@ -119,6 +136,24 @@ describe("accountHandler.editSnapshot", () => {
     expect(accountHandler.editSnapshot(prior, { interestRate: 6.2 })).toEqual({
       interestRate: null,
     });
+  });
+
+  it("reads an edit staged before the child's money mark existed as unmarked", () => {
+    const prior = { type: "Saving", accountSubtype: null, interestRate: 4 };
+    const after = { type: "Saving", accountSubtype: null, interestRate: 5, childMoney: false };
+    expect(accountHandler.editSnapshot(prior, { interestRate: 5 }, { after })).toEqual({
+      interestRate: 4,
+    });
+    const junior = { ...prior, accountSubtype: "junior_isa", childMoney: true };
+    expect(
+      accountHandler.editSnapshot(prior, { accountSubtype: "junior_isa" }, { after: junior }),
+    ).toEqual({ accountSubtype: null, childMoney: false });
+  });
+
+  it("shows on the review that a change to Junior ISA marks the account as a child's money", () => {
+    const kind = ["accountSubtype", "easy_access", "junior_isa"];
+    expect(juniorIsaReview(false)).toEqual([kind, ["childMoney", false, true]]);
+    expect(juniorIsaReview(true)).toEqual([kind]);
   });
 
   it("keeps a type change's re-sign of every month up to the months bound", () => {

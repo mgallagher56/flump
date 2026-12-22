@@ -727,13 +727,15 @@ describe("selectAccountChangeEffect", () => {
 
 describe("isLeftOutOfNetWorth", () => {
   it("leaves each type out only under its own choice", () => {
-    expect(isLeftOutOfNetWorth("Property", ["property"])).toBe(true);
-    expect(isLeftOutOfNetWorth("Property", ["mortgage", "studentLoan"])).toBe(false);
-    expect(isLeftOutOfNetWorth("Mortgage", ["mortgage"])).toBe(true);
-    expect(isLeftOutOfNetWorth("Mortgage", ["property", "studentLoan"])).toBe(false);
-    expect(isLeftOutOfNetWorth("Student Loan", ["studentLoan"])).toBe(true);
-    expect(isLeftOutOfNetWorth("Student Loan", ["property", "mortgage"])).toBe(false);
-    expect(isLeftOutOfNetWorth("Saving", ["property", "mortgage", "studentLoan"])).toBe(false);
+    expect(isLeftOutOfNetWorth({ type: "Property" }, ["property"])).toBe(true);
+    expect(isLeftOutOfNetWorth({ type: "Property" }, ["mortgage", "studentLoan"])).toBe(false);
+    expect(isLeftOutOfNetWorth({ type: "Mortgage" }, ["mortgage"])).toBe(true);
+    expect(isLeftOutOfNetWorth({ type: "Mortgage" }, ["property", "studentLoan"])).toBe(false);
+    expect(isLeftOutOfNetWorth({ type: "Student Loan" }, ["studentLoan"])).toBe(true);
+    expect(isLeftOutOfNetWorth({ type: "Student Loan" }, ["property", "mortgage"])).toBe(false);
+    expect(isLeftOutOfNetWorth({ type: "Saving" }, ["property", "mortgage", "studentLoan"])).toBe(
+      false,
+    );
   });
 });
 

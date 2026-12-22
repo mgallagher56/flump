@@ -180,4 +180,20 @@ describe("<SavingsAccountsList /> editing a joint account (SD-1, JO-1)", () => {
     const balance = screen.getByLabelText("Current balance") as HTMLInputElement;
     expect(balance.value.replaceAll(/[^0-9.]/g, "")).toBe("7600");
   });
+
+  test("lists the children's savings under their own heading, with a total for more than one", () => {
+    const childs: Array<Account> = [
+      { id: "c1", name: "For Sam", type: "Saving", balance: 2000.4 },
+      { id: "c2", name: "For Ali", type: "Saving", balance: 3000 },
+    ];
+    const { rerender } = customRender(
+      <SavingsAccountsList accounts={childs} childrenTotal={5000.4} />,
+    );
+    expect(screen.getByRole("heading", { name: "Children's savings" })).toBeDefined();
+    expect(screen.getByText(/They are not in your savings total/)).toBeDefined();
+    expect(screen.getByTestId("savings-children-total").textContent).toBe("£5,000");
+    rerender(<SavingsAccountsList accounts={childs.slice(0, 1)} childrenTotal={2000.4} />);
+    // A total that repeats its one row is noise.
+    expect(screen.queryByTestId("savings-children-total")).toBeNull();
+  });
 });

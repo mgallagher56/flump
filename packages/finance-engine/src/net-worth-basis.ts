@@ -1,4 +1,4 @@
-import { categorizeAccountType } from "./account-category.js";
+import { accountCategory, categorizeAccountType } from "./account-category.js";
 import type { AccountCategory } from "./account-category.js";
 import { isBuyToLetAccount } from "./picture/selectors/loan-to-value.js";
 
@@ -82,7 +82,8 @@ export function countsTowardNetWorth(category: AccountCategory, basis: NetWorthB
   if (category === "pensions") {
     return basis.countPension;
   }
-  return true;
+  // A child's money is never the person's own, so no choice brings it in.
+  return category !== "childSavings";
 }
 
 /**
@@ -90,6 +91,7 @@ export function countsTowardNetWorth(category: AccountCategory, basis: NetWorthB
  * has accounts for appear.
  *
  * - `property`, `mortgage`, `studentLoan`, `pension`: accounts of that kind exist and the basis leaves them out.
+ * - `childSavings`: accounts marked as a child's money, which never count.
  * - `homeValueMissing`: property counts and a mortgage with a balance has no Property value saved
  *   for it (main home and buy-to-let checked separately, buy-to-let known by name). The mortgage
  *   still counts; surfaces ask for a home value instead of showing a leave-out line.
@@ -99,6 +101,7 @@ export type NetWorthLeftOut =
   | "mortgage"
   | "studentLoan"
   | "pension"
+  | "childSavings"
   | "homeValueMissing";
 
 export const NET_WORTH_LEFT_OUT_ORDER: ReadonlyArray<NetWorthLeftOut> = [
@@ -106,6 +109,7 @@ export const NET_WORTH_LEFT_OUT_ORDER: ReadonlyArray<NetWorthLeftOut> = [
   "mortgage",
   "studentLoan",
   "pension",
+  "childSavings",
   "homeValueMissing",
 ];
 
@@ -115,6 +119,7 @@ export interface NetWorthScopeAccount {
   name?: string | null;
   type?: string | null;
   balance?: number | string | null;
+  childMoney?: boolean | null;
 }
 
 export interface NetWorthScope {
@@ -146,7 +151,7 @@ export function resolveNetWorthScope(
 
   accounts.forEach((acc, index) => {
     const id = String(acc.id ?? `acc_${index}`);
-    const category = categorizeAccountType(acc.type ?? "other");
+    const category = accountCategory(acc);
     present.add(category);
     if (countsTowardNetWorth(category, basis)) {
       counted.add(id);
@@ -174,6 +179,9 @@ export function resolveNetWorthScope(
   if (!basis.countPension && present.has("pensions")) {
     leftOut.push("pension");
   }
+  if (present.has("childSavings")) {
+    leftOut.push("childSavings");
+  }
   if (basis.countProperty && Object.values(groups).some((g) => g.mortgage > 0 && g.value <= 0)) {
     leftOut.push("homeValueMissing");
   }
@@ -190,6 +198,7 @@ const LEFT_OUT_WORDS: Record<Exclude<NetWorthLeftOut, "homeValueMissing">, strin
   mortgage: "mortgage",
   studentLoan: "student loan",
   pension: "pension",
+  childSavings: "children's savings",
 };
 
 /** Which of the net worth choices apply to a user: only those they hold an account for. */
@@ -233,4 +242,17 @@ export function joinNetWorthLeftOut(leftOut: ReadonlyArray<NetWorthLeftOut>): st
     return words.join("");
   }
   return `${words.slice(0, -1).join(", ")} or ${words.slice(-1).join("")}`;
+}
+
+/**
+ * What a net worth figure's working says it leaves out, or null when nothing is. A child's money is
+ * said apart, since the account's own mark leaves it out and no net worth choice does.
+ */
+export function netWorthLeftOutNote(leftOut: ReadonlyArray<NetWorthLeftOut>): string | null {
+  const chosen = joinNetWorthLeftOut(leftOut.flatMap((k) => (k === "childSavings" ? [] : [k])));
+  const notes = [
+    ...(chosen ? [`Accounts you have chosen not to count (${chosen}) are left out.`] : []),
+    ...(leftOut.includes("childSavings") ? ["Children's savings are not included."] : []),
+  ];
+  return notes.length > 0 ? notes.join(" ") : null;
 }

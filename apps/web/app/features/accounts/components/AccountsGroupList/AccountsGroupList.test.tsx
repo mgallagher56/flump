@@ -1,5 +1,6 @@
 import { selectNetWorthTrend } from "@flump/finance-engine";
 import { dataListRowLink } from "@repo/ui";
+import { within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
 import { OutsideUk } from "~/testUtils/outsideUk";
@@ -487,5 +488,30 @@ describe("<AccountsGroupList /> by country", () => {
     });
     expect(abroad.getByText("Student loans are in this total and your net worth.")).toBeDefined();
     expect(abroad.queryByText(/Repayments come out of your pay/)).toBeNull();
+  });
+
+  test("lists a child's accounts apart from what you own, with their own total and no ISA link", () => {
+    const { getByRole, getByTestId, queryByText } = customRender(
+      <AccountsGroupList
+        {...props}
+        leftOut={["childSavings"]}
+        rows={[
+          row({ id: "a1", name: "Monzo current", balance: 2000 }),
+          row({ id: "c1", name: "Junior ISA", type: "Saving", balance: 1500, childMoney: true }),
+          row({ id: "c2", name: "Fund", type: "Investment", balance: 500, childMoney: true }),
+        ]}
+      />,
+    );
+    const names = (list: string) =>
+      within(getByRole("list", { name: list }))
+        .getAllByRole("link")
+        .map((link) => link.textContent);
+    expect(names("What you own")).toEqual(["Monzo current"]);
+    expect(names("Children's savings")).toEqual(["Junior ISA", "Fund"]);
+    // 1,500 + 500.
+    expect(getByTestId("accounts-total-children").textContent).toBe("£2,000");
+    // The allowance is the person's own, so a child's ISA never links to it.
+    expect(queryByText("See your ISA allowance")).toBeNull();
+    expect(queryByText("Not counted in net worth")).toBeNull();
   });
 });

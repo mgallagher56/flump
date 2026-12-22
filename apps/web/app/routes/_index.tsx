@@ -1,4 +1,5 @@
 import {
+  accountCategory,
   budgetRefusalNotice,
   getCurrentUKTaxYear,
   isFigureKnown,
@@ -96,7 +97,10 @@ export const loader = async (args: LoaderFunctionArgs) => {
 
   // Savings accounts data
   const savingsAccounts = Array.isArray(accounts)
-    ? accounts.filter((a: any) => a.type === "Saving" || a.type === "Investment")
+    ? accounts.filter((a: { type: string; childMoney?: boolean }) =>
+        // The person's own: a child's money is not in the savings total beside this count.
+        ["savings", "investments"].includes(accountCategory(a)),
+      )
     : [];
   // At the user's share, as the Savings page and net worth read them (SD-2). No balance means no
   // weighted rate, never a default one.

@@ -2,7 +2,7 @@ import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
 import { FIGURE_WORKINGS_BUILT, OMITTED_FIGURE_WORKING } from "../../figure-workings-switch.js";
 import {
   countsTowardNetWorth,
-  joinNetWorthLeftOut,
+  netWorthLeftOutNote,
   resolveNetWorthScope,
 } from "../../net-worth-basis.js";
 import type { NetWorthBasis, NetWorthLeftOut } from "../../net-worth-basis.js";
@@ -77,16 +77,15 @@ export function selectHomeEstimate(snapshot: PortfolioSnapshot): number {
 /** The scope of a snapshot's own accounts under the basis. */
 export function resolveSnapshotNetWorthScope(snapshot: PortfolioSnapshot, basis: NetWorthBasis) {
   return resolveNetWorthScope(
-    snapshot
-      .getResolvedAccounts()
-      .map((a) => ({ id: a.id, name: a.name, type: a.rawType, balance: a.nominalBalance })),
+    snapshot.getResolvedAccounts().map((a) => ({
+      id: a.id,
+      name: a.name,
+      type: a.rawType,
+      balance: a.nominalBalance,
+      childMoney: a.category === "childSavings",
+    })),
     basis,
   );
-}
-
-function leftOutAccountNote(leftOut: ReadonlyArray<NetWorthLeftOut>): string | null {
-  const joined = joinNetWorthLeftOut(leftOut);
-  return joined ? `Accounts you have chosen not to count (${joined}) are left out.` : null;
 }
 
 /**
@@ -198,7 +197,7 @@ function netWorthWorkings(
 ): NetWorthWorkings {
   const resolved = snapshot.getResolvedAccounts();
 
-  const leftOutNote = leftOutAccountNote(scope.leftOut);
+  const leftOutNote = netWorthLeftOutNote(scope.leftOut);
   const ownAccounts = resolved.filter(
     (a) => a.isAsset && countsTowardNetWorth(a.category, basis) && a.nominalBalance > 0,
   );

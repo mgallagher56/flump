@@ -246,6 +246,7 @@ const toRawAccount = (a: HouseholdVisibleAccount): RawAccount => ({
   name: a.name,
   type: a.type,
   accountSubtype: a.accountSubtype,
+  childMoney: a.childMoney,
   linkedAccountId: a.linkedAccountId,
   repaymentType:
     a.repaymentType === "interest-only" || a.repaymentType === "repayment" ? a.repaymentType : null,
@@ -785,6 +786,7 @@ export class HouseholdService {
         type: StoredAccountType.parse(a.type),
         // A subtype the contract does not know is shown as none rather than failing the view.
         accountSubtype: knownSubtype(a.accountSubtype),
+        childMoney: a.childMoney,
         ownership,
         wholeBalance: a.balance,
         myShare:

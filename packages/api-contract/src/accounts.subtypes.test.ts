@@ -20,10 +20,18 @@ const importRow = (type: string) => ImportAccount.safeParse({ ref: "od", name: "
 
 describe("account subtypes by type", () => {
   // A subtype on any other type is refused (account-intake.service.ts), so a subtype no type
-  // takes could never be saved, and one taken by two types would be ambiguous.
-  it.each(ACCOUNT_SUBTYPES)("%s is taken by exactly one account type", (subtype) => {
-    expect(typesTaking(subtype)).toHaveLength(1);
+  // takes could never be saved, and one taken by two types would be ambiguous. A Junior ISA is the
+  // one kind that may hold cash or shares, so the account's own type says which.
+  it("junior_isa is taken by savings and investments", () => {
+    expect(typesTaking("junior_isa")).toEqual(["Saving", "Investment"]);
   });
+
+  it.each(ACCOUNT_SUBTYPES.filter((s) => s !== "junior_isa"))(
+    "%s is taken by exactly one account type",
+    (subtype) => {
+      expect(typesTaking(subtype)).toHaveLength(1);
+    },
+  );
 
   it("files each subtype under the account it describes", () => {
     // ISAs and notice accounts are savings; a stocks and shares ISA is an investment; a

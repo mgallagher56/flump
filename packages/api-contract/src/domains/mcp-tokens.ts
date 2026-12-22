@@ -461,6 +461,8 @@ const McpInputAccount = z.strictObject({
   promoZeroPercentUntil: IsoDate.nullable().optional(),
   /** A mortgage's repayment type; null or left out where none is saved (read as repayment). */
   repaymentType: z.enum(["repayment", "interest-only"]).nullable().optional(),
+  /** Sent only on an account marked as a child's money, which no total counts. */
+  childMoney: z.literal(true).optional(),
 });
 
 /**

@@ -6,9 +6,14 @@
  */
 
 import { isOwedAccountType } from "./account-balance.js";
+import { categorizeAccountType, takesChildMoney } from "./account-category.js";
 import { isOverdrawableAccountType } from "./account-type-change.js";
 import { BUY_TO_LET_PROPERTY_LABEL, isBuyToLetAccount } from "./buy-to-let.js";
-import { canAccountBeJoint, DEFAULT_JOINT_SHARE_PERCENT } from "./joint-share.js";
+import {
+  canAccountBeJoint,
+  DEFAULT_JOINT_SHARE_PERCENT,
+  JUNIOR_ISA_SUBTYPE,
+} from "./joint-share.js";
 import type { AccountOwnership } from "./joint-share.js";
 import { HOME_ESTIMATE_LABEL } from "./picture/selectors/portfolio-totals.js";
 
@@ -41,6 +46,7 @@ const UK_ONLY_ACCOUNT_KINDS: ReadonlySet<string> = new Set([
   "cash_isa",
   "lifetime_isa",
   "stocks_and_shares_isa",
+  JUNIOR_ISA_SUBTYPE,
 ]);
 
 /** For a form shown to a person whose country may not use UK rules. Defaults to the UK. */
@@ -93,11 +99,13 @@ export const SAVINGS_SUBTYPE_OPTIONS = [
   { value: "general_savings", label: "General savings" },
   { value: "cash_isa", label: "Cash ISA" },
   { value: "lifetime_isa", label: "Lifetime ISA (LISA)" },
+  { value: JUNIOR_ISA_SUBTYPE, label: "Junior ISA" },
 ] as const;
 
 export const INVESTMENT_SUBTYPE_OPTIONS = [
   { value: "stocks_and_shares_isa", label: "Stocks and shares ISA" },
   { value: "general_investment", label: "General investment account" },
+  { value: JUNIOR_ISA_SUBTYPE, label: "Junior ISA" },
 ] as const;
 
 export const MORTGAGE_SUBTYPE_OPTIONS = [
@@ -196,6 +204,11 @@ export interface AccountFieldSet {
   } | null;
   /** Ownership and share, where the engine allows a joint account (never an ISA or a pension). */
   joint: boolean;
+  /**
+   * The "This is a child's money" switch (Saving and Investment), or null. A Junior ISA is always a
+   * child's, so its switch is on and cannot be turned off (`fixedOn`).
+   */
+  childMoney: { fixedOn: boolean } | null;
 }
 
 /** A pension pot's status, in web's Pension dialog words (E12 S12 ruling 2). */
@@ -220,8 +233,8 @@ export const CURRENT_ACCOUNT_OVERDRAFT = {
 export const CURRENT_ACCOUNT_BALANCE_HINT = "This can be below zero if the account is overdrawn.";
 
 function base(
-  fields: Partial<Omit<AccountFieldSet, "joint">> = {},
-): Omit<AccountFieldSet, "joint"> {
+  fields: Partial<Omit<AccountFieldSet, "joint" | "childMoney">> = {},
+): Omit<AccountFieldSet, "joint" | "childMoney"> {
   return {
     kind: null,
     interestRate: null,
@@ -236,7 +249,7 @@ function base(
   };
 }
 
-const BY_TYPE: Record<string, Omit<AccountFieldSet, "joint">> = {
+const BY_TYPE: Record<string, Omit<AccountFieldSet, "joint" | "childMoney">> = {
   Current: base({
     overdraft: CURRENT_ACCOUNT_OVERDRAFT,
     balanceHint: CURRENT_ACCOUNT_BALANCE_HINT,
@@ -293,7 +306,18 @@ export function accountFieldSet(account: {
       type: account.type ?? undefined,
       accountSubtype: account.accountSubtype || null,
     }),
+    childMoney: takesChildMoney(categorizeAccountType(account.type))
+      ? { fixedOn: account.accountSubtype === JUNIOR_ISA_SUBTYPE }
+      : null,
   };
+}
+
+/** Whether the form's account is a child's money: its switch is on, or it is a Junior ISA. */
+export function accountFormIsChildMoney(
+  state: Pick<AccountFormState, "type" | "accountSubtype" | "childMoney">,
+): boolean {
+  const { childMoney } = accountFieldSet(state);
+  return childMoney !== null && (childMoney.fixedOn || state.childMoney);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -472,6 +496,8 @@ export interface AccountFormState {
    * amount as before and posts no status.
    */
   isCurrent: boolean | null;
+  /** The switch as set. A Junior ISA counts as on whatever it holds (`accountFormIsChildMoney`). */
+  childMoney: boolean;
 }
 
 /** A saved account, as stored, that the edit form opens with. */
@@ -494,6 +520,8 @@ export interface SavedAccountForForm {
   sharePercent?: number | null;
   /** Pension only: false for a past pot. */
   isCurrent?: boolean | null;
+  /** Saving and Investment only: the person marked it as a child's money. */
+  childMoney?: boolean | null;
   /** The saved account's version, sent with an edit so a change made elsewhere is not overwritten. */
   updatedAt?: string;
 }
@@ -547,6 +575,7 @@ export function accountFormFromSaved(
     ownership: account.ownership === "joint" ? "joint" : "sole",
     sharePercent: account.sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT,
     isCurrent: potStatus ? account.isCurrent !== false : null,
+    childMoney: account.childMoney === true,
   };
 }
 
@@ -573,6 +602,7 @@ export function newAccountForm(
     ownership: prefill.initialOwnership === "joint" ? "joint" : "sole",
     sharePercent: prefill.initialSharePercent ?? DEFAULT_JOINT_SHARE_PERCENT,
     isCurrent: potStatus ? true : null,
+    childMoney: false,
   };
 }
 
@@ -640,7 +670,9 @@ const termMonthsText = (years: string, months: string): string => {
  * an edit that changes the type clears what the new type does not take. The balance is the shown
  * figure here; it is converted to the stored one only when it is sent. On a form that shows the
  * pot status, a pension also has its status ("true" or "false"), and a past pot's monthly amount is
- * empty, as web's Pension dialog; a form without it (isCurrent null) posts neither change.
+ * empty, as web's Pension dialog; a form without it (isCurrent null) posts neither change. A child's
+ * money is "true" or "false" for a type that can be one, and absent for any other: the server drops
+ * the mark itself when the type changes.
  */
 export function accountFormValues(state: AccountFormState): Record<string, string> {
   const set = accountFieldSet({
@@ -669,7 +701,11 @@ export function accountFormValues(state: AccountFormState): Record<string, strin
     ownership,
     sharePercent: share === null ? "" : String(share),
   };
-  return showsStatus ? { ...values, isCurrent: String(state.isCurrent) } : values;
+  return {
+    ...values,
+    ...(showsStatus && { isCurrent: String(state.isCurrent) }),
+    ...(set.childMoney && { childMoney: String(accountFormIsChildMoney(state)) }),
+  };
 }
 
 /** A student loan cannot be saved without its repayment plan. */
@@ -780,9 +816,17 @@ export function accountFormToSend(input: {
             (key === "promoZeroPercentUntil" && set.creditFields) ||
             (key === "studentLoanPlan" && set.studentLoanPlan) ||
             // A new pot is current unless marked past: the stored default, so only "false" is sent.
-            (key === "isCurrent" ? value === "false" : value !== ""),
+            (key === "childMoney"
+              ? value === "true"
+              : key === "isCurrent"
+                ? value === "false"
+                : value !== ""),
         ),
       );
+  // Off is what an account without the mark already is, so it is sent only to take the mark away.
+  if (editing && toSend.childMoney === "false" && !accountFormIsChildMoney(opened)) {
+    delete toSend.childMoney;
+  }
   if (editing && "ownership" in toSend && current.sharePercent !== "") {
     toSend.sharePercent = current.sharePercent as string;
   }
@@ -837,6 +881,8 @@ export interface AccountFormFields {
   linkedAccountId?: string | null;
   /** Pension only: false for a past pot. */
   isCurrent?: boolean;
+  /** Saving and Investment only. */
+  childMoney?: boolean;
 }
 
 /** Money and percentages to 2 decimals: the API contract (E21) refuses more. */
@@ -920,6 +966,7 @@ export function accountFieldsFromValues(get: (key: string) => string | null): Ac
     repaymentType: optionalRepaymentType(get("repaymentType")),
     linkedAccountId: optionalText(get("linkedAccountId")),
     isCurrent: optionalFlag(get("isCurrent")),
+    childMoney: optionalFlag(get("childMoney")),
   };
   return Object.fromEntries(
     Object.entries(fields).filter(([, value]) => value !== undefined),

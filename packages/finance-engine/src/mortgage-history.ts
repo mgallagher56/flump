@@ -1,4 +1,8 @@
-import { categorizeAccountType, countsTowardBreathingRoom } from "./account-category.js";
+import {
+  accountCategory,
+  categorizeAccountType,
+  countsTowardBreathingRoom,
+} from "./account-category.js";
 import { isBuyToLetAccount } from "./buy-to-let.js";
 import { calculateCheckInBalance, monthsBetween, toSnapshotRows } from "./check-in.js";
 import type { AccountDetailInput, CheckInMonth } from "./check-in.js";
@@ -505,7 +509,7 @@ export function selectMortgageHistory(input: MortgageHistoryInput): MortgageHist
   }
 
   // Savings against the mortgage.
-  const savers = accounts.filter((a) => countsTowardBreathingRoom(categorizeAccountType(a.type)));
+  const savers = accounts.filter((a) => countsTowardBreathingRoom(accountCategory(a)));
   const saverValues = savers.map((a) => ({
     account: a,
     values: valuesByMonth(recorded.get(idOf(a)), toNumber(a.balance), first, end, current),
@@ -553,7 +557,7 @@ export function selectMortgageHistory(input: MortgageHistoryInput): MortgageHist
       ...(joint ? [SHARE_NOTE] : []),
     ];
     const categories = (["cash", "savings", "investments"] as const).filter((category) =>
-      savers.some((a) => categorizeAccountType(a.type) === category),
+      savers.some((a) => accountCategory(a) === category),
     );
     savings = {
       rows,
@@ -571,7 +575,7 @@ export function selectMortgageHistory(input: MortgageHistoryInput): MortgageHist
           amount: round2(
             saverValues.reduce((sum, s) => {
               const v = s.values.at(-1);
-              return categorizeAccountType(s.account.type) === category && v
+              return accountCategory(s.account) === category && v
                 ? sum + Math.max(0, applyAccountShare(v.value, shareInput(s.account)))
                 : sum;
             }, 0),

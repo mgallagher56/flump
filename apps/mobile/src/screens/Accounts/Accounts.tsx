@@ -336,6 +336,21 @@ function Body({
             {owe.map(row)}
           </AccountGroup>
         ) : null}
+        {list.children.length > 0 ? (
+          <AccountGroup
+            title={ACCOUNTS.childrenTitle}
+            description={ACCOUNTS.childrenDescription}
+            tile={GROUP_TILE.children}
+            total={
+              list.children.length > 1
+                ? { label: ACCOUNTS.childrenTotal, value: list.childrenTotal }
+                : null
+            }
+            testID="accounts-children"
+          >
+            {list.children.map(row)}
+          </AccountGroup>
+        ) : null}
         {list.notCounted.length > 0 ? (
           <AccountGroup
             title={ACCOUNTS.notCountedTitle}

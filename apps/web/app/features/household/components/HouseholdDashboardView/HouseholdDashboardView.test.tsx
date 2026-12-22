@@ -40,6 +40,7 @@ describe("<HouseholdDashboardView />", () => {
             name: "Bills account",
             type: "Current",
             accountSubtype: null,
+            childMoney: false,
             ownership: "joint",
             wholeBalance: 2400,
             myShare: 1200,
@@ -51,6 +52,7 @@ describe("<HouseholdDashboardView />", () => {
             name: "Sam SIPP",
             type: "Pension",
             accountSubtype: null,
+            childMoney: false,
             ownership: "sole",
             wholeBalance: 38_000,
             myShare: null,
@@ -66,6 +68,31 @@ describe("<HouseholdDashboardView />", () => {
     expect(screen.getByText("Bills account")).toBeDefined();
     expect(screen.getByText(/Your share:/)).toBeDefined();
     expect(screen.getByText("Sam's pensions")).toBeDefined();
+  });
+
+  it("says a shared child's account is not counted", () => {
+    const shared = {
+      accountId: null,
+      accountSubtype: null,
+      ownership: "sole" as const,
+      myShare: null,
+      addedBy: "other" as const,
+      history: [],
+    };
+    renderView({
+      withName: "Sam",
+      view: {
+        accounts: [
+          { ...shared, name: "For Ali", type: "Saving", childMoney: true, wholeBalance: 900 },
+          { ...shared, name: "Rainy day", type: "Saving", childMoney: false, wholeBalance: 500 },
+        ],
+        netWorth: { netWorth: 500, totalAssets: 500, totalLiabilities: 0 },
+        netWorthHistory: [],
+      },
+    });
+    const rows = screen.getAllByRole("listitem").map((row) => row.textContent);
+    expect(rows[0]).toContain("a child's money, not counted");
+    expect(rows[1]).not.toContain("child's money");
   });
 
   it("says why no figures show when the two people use different currencies, not that a load failed", () => {

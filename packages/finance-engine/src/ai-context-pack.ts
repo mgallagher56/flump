@@ -1,4 +1,5 @@
 import { currencySymbol, displayCurrency } from "@flump/format";
+import { categorizeAccountType } from "./account-category.js";
 import {
   anonymousAccountType,
   createBudgetCategoryAnonymiser,
@@ -62,11 +63,31 @@ import {
 import { calculateUkTax as computeUkTax } from "./uk-tax.js";
 import type { WorkplacePensionInput } from "./workplace-pension.js";
 
-/** What the context pack's v1 `netWorthLeavesOut` may hold: every leave-out but "pension". */
-export type ContextPackLeftOut = Exclude<NetWorthLeftOut, "pension">;
+/**
+ * What the context pack's v1 `netWorthLeavesOut` may hold: every leave-out but "pension" and
+ * "childSavings". A child's account says so in its name instead (`contextPackAccount`).
+ */
+export type ContextPackLeftOut = Exclude<NetWorthLeftOut, "pension" | "childSavings">;
 
 function isContextPackLeftOut(item: NetWorthLeftOut): item is ContextPackLeftOut {
-  return item !== "pension";
+  return item !== "pension" && item !== "childSavings";
+}
+
+/** What follows a child's account name in the pack, so an AI never counts it as the person's. */
+export const CONTEXT_PACK_CHILD_MONEY = "(a child's money, not in any total)";
+
+/**
+ * An account as the v1 pack holds it. Installed apps parse the pack's closed list of categories,
+ * so a child's account keeps the category of its type and its name says whose money it is.
+ */
+function contextPackAccount(account: ResolvedAccount): ResolvedAccount {
+  return account.category === "childSavings"
+    ? {
+        ...account,
+        name: `${account.name} ${CONTEXT_PACK_CHILD_MONEY}`,
+        category: categorizeAccountType(account.rawType),
+      }
+    : account;
 }
 
 export interface AnonymizationOptions {
@@ -861,7 +882,7 @@ export function buildFlumpAiContextPack(
       monthlySavingsContributions: picture.savings.monthlyContributions,
       weightedSavingsRate: picture.savings.weightedRate,
       monthlyHistory,
-      accounts: resolvedAccounts,
+      accounts: resolvedAccounts.map(contextPackAccount),
       netWorthBasis: picture.netWorth.basis,
       netWorthLeavesOut: picture.netWorth.leftOut.filter(isContextPackLeftOut),
     },

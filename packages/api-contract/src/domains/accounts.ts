@@ -46,6 +46,8 @@ export const ACCOUNT_SUBTYPES = [
   "lifetime_isa",
   "stocks_and_shares_isa",
   "general_investment",
+  /** A child's ISA, on a Saving or an Investment account: always the child's money. */
+  "junior_isa",
   "residential_mortgage",
   "btl_mortgage",
   /** Property kinds (system audit slice 4, L71): the home, or a property let out. */
@@ -70,8 +72,9 @@ export const ACCOUNT_SUBTYPES_BY_TYPE: Readonly<
     "general_savings",
     "cash_isa",
     "lifetime_isa",
+    "junior_isa",
   ],
-  Investment: ["stocks_and_shares_isa", "general_investment"],
+  Investment: ["stocks_and_shares_isa", "general_investment", "junior_isa"],
   Mortgage: ["residential_mortgage", "btl_mortgage"],
   Property: ["home", "rental"],
   Loan: ["car_finance", "buy_now_pay_later", "other_loan"],
@@ -151,6 +154,11 @@ export const CreateAccountRequest = z.strictObject({
   /** Optional subtype (e.g. easy_access, cash_isa, stocks_and_shares_isa, residential_mortgage, btl_mortgage). */
   accountSubtype: AccountSubtype.nullish(),
   /**
+   * Saving and Investment accounts only: the money is a child's, so no total of the person's own
+   * counts it. Always true for a Junior ISA.
+   */
+  childMoney: z.boolean().optional(),
+  /**
    * Either sign is accepted. The backend stores a liability (Mortgage, Credit Card, Loan,
    * Student Loan) as minus its absolute value and keeps any other type's sign (BE-05
    * stored-balance rule, E23 C-15).
@@ -194,6 +202,8 @@ export const UpdateAccountRequest = z.strictObject({
   name: EncryptedStoreName.optional(),
   type: AccountType.optional(),
   accountSubtype: AccountSubtype.nullish(),
+  /** Saving and Investment accounts only; a type change to any other type clears it. */
+  childMoney: z.boolean().optional(),
   /** Either sign is accepted; stored by the same rule as on create (a type change re-signs it). */
   balance: Money.optional(),
   currency: Currency.nullish(),
@@ -344,6 +354,8 @@ const accountShape = {
   type: StoredAccountType,
   /** Optional so a response from a backend without the column still parses. */
   accountSubtype: AccountSubtype.nullish(),
+  /** A child's money, in none of the person's totals. False from a backend without the column. */
+  childMoney: z.boolean().default(false),
   /**
    * Signed: a liability (Mortgage, Credit Card, Loan, Student Loan) is always negative
    * (BE-05 stored-balance rule, enforced by a database check); other types keep their sign.
@@ -544,9 +556,10 @@ export const ResolvedAccountDto = z.strictObject({
 export type ResolvedAccountDto = z.infer<typeof ResolvedAccountDto>;
 
 /**
- * finance-engine `ContextPackLeftOut`: every `NetWorthLeftOut` but "pension". The list is closed,
- * so a new value would break apps built before it; a left-out pension is read from
- * `netWorthBasis.countPension` instead.
+ * finance-engine `ContextPackLeftOut`: every `NetWorthLeftOut` but "pension" and
+ * "childSavings". The list is closed, so a new value would break apps built before it; a left-out
+ * pension is read from `netWorthBasis.countPension` instead, and a child's account says so in
+ * its name.
  */
 export const NetWorthLeftOut = z.enum(["property", "mortgage", "studentLoan", "homeValueMissing"]);
 export type NetWorthLeftOut = z.infer<typeof NetWorthLeftOut>;
@@ -579,6 +592,7 @@ export type DeleteHomePairRequest = z.infer<typeof DeleteHomePairRequest>;
 export const UpdateAccountChangeRequest = UpdateAccountRequest.pick({
   type: true,
   accountSubtype: true,
+  childMoney: true,
   interestRate: true,
   monthlyContribution: true,
   creditLimit: true,

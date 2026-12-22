@@ -9,7 +9,13 @@ import {
   RatePeriods,
 } from "@flump/api-contract";
 import type { MortgageRepaymentType } from "@flump/api-contract";
-import { canAccountBeJoint, DEFAULT_JOINT_SHARE_PERCENT } from "@flump/finance-engine";
+import {
+  canAccountBeJoint,
+  categorizeAccountType,
+  DEFAULT_JOINT_SHARE_PERCENT,
+  JUNIOR_ISA_SUBTYPE,
+  takesChildMoney,
+} from "@flump/finance-engine";
 import type { AccountOwnership } from "@flump/finance-engine";
 import { DEFAULT_CURRENCY } from "@flump/format";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
@@ -44,6 +50,8 @@ export interface CreateAccountDto {
   name: string;
   type: AccountType | string;
   accountSubtype?: AccountSubtype | string | null;
+  /** Saving and Investment accounts only: a child's money. Always true for a Junior ISA. */
+  childMoney?: boolean;
   balance: number;
   /** null or "" means "not provided" (create defaults it, update keeps it). */
   currency?: string | null;
@@ -160,6 +168,25 @@ function subtypeAppliesTo(type: string | undefined, subtype: string): boolean {
   return Boolean(allowed && (allowed as ReadonlyArray<string>).includes(subtype));
 }
 
+/** Only a savings or investment account can be marked as a child's money (the engine's rule). */
+function mayBeChildMoney(type: string | undefined): boolean {
+  return takesChildMoney(categorizeAccountType(type));
+}
+
+function validateChildMoney(value: unknown): boolean | undefined {
+  if (value === undefined || typeof value === "boolean") {
+    return value;
+  }
+  throw new BadRequestException("childMoney must be true or false");
+}
+
+/** A Junior ISA is always a child's money, so a request that says otherwise is refused. */
+function assertJuniorIsaIsChilds(subtype: string | null | undefined, sent: boolean | undefined) {
+  if (subtype === JUNIOR_ISA_SUBTYPE && sent === false) {
+    throw new BadRequestException("A Junior ISA is a child's money, so childMoney must be true");
+  }
+}
+
 /** A card's limit, or a current account's arranged overdraft limit. */
 function takesCreditLimit(type: string | undefined): boolean {
   return Boolean(type && (CREDIT_LIMIT_ACCOUNT_TYPES as ReadonlyArray<string>).includes(type));
@@ -184,6 +211,9 @@ function assertTypeScopedFields(type: string | undefined, fields: Partial<Accoun
   const subtype = fields.accountSubtype;
   if (typeof subtype === "string" && !subtypeAppliesTo(type, subtype)) {
     throw new BadRequestException(`accountSubtype ${subtype} does not apply to a ${type} account`);
+  }
+  if (fields.childMoney === true && !mayBeChildMoney(type)) {
+    throw new BadRequestException("childMoney applies to Saving and Investment accounts only");
   }
   if (!takesCreditLimit(type) && fields.creditLimit !== undefined && fields.creditLimit !== null) {
     throw new BadRequestException("creditLimit applies to Credit Card and Current accounts only");
@@ -311,6 +341,7 @@ export function toAccountResponse(account: Account): Account {
     name: account.name,
     type: account.type,
     accountSubtype: account.accountSubtype ?? null,
+    childMoney: account.childMoney === true,
     balance: Number(account.balance),
     interestRate: nullableNumber(account.interestRate),
     monthlyContribution: nullableNumber(account.monthlyContribution),
@@ -426,6 +457,7 @@ function pickAccountFields(
     name: body.name,
     type: validateAccountType(body.type),
     accountSubtype: validateAccountSubtype(body.accountSubtype),
+    childMoney: validateChildMoney(body.childMoney),
     balance: validateBalance(body.balance),
     currency: body.currency,
     interestRate: body.interestRate,
@@ -485,6 +517,7 @@ export function newAccountFields(body: CreateAccountDto, currency: string): Part
   assertOneCurrency(body.currency, [currency]);
   const fields = pickAccountFields(body, true);
   assertTypeScopedFields(fields.type, fields);
+  assertJuniorIsaIsChilds(fields.accountSubtype, fields.childMoney);
   if (fields.balance !== undefined) {
     fields.balance = storedBalance(fields.type, Number(fields.balance));
   }
@@ -501,6 +534,7 @@ export function newAccountFields(body: CreateAccountDto, currency: string): Part
   }
   return {
     ...fields,
+    childMoney: fields.childMoney === true || fields.accountSubtype === JUNIOR_ISA_SUBTYPE,
     ownership,
     sharePercent:
       ownership === "joint" ? (fields.sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT) : null,
@@ -584,6 +618,7 @@ export async function updateAccountWith(
   // is cleared below, so the joint check must not lean on it (the engine never would).
   const nextSubtype =
     requestedSubtype && subtypeAppliesTo(nextType, requestedSubtype) ? requestedSubtype : null;
+  assertJuniorIsaIsChilds(nextSubtype, picked.childMoney);
   // Omitted ownership and share stay as saved. A rename or type change that makes a joint
   // account an ISA or pension is refused unless the same request says sole (E34), so joint
   // ownership is never dropped without the caller asking. Checked before any field changes.
@@ -612,6 +647,10 @@ export async function updateAccountWith(
   if (account.accountSubtype && !subtypeAppliesTo(account.type, account.accountSubtype)) {
     account.accountSubtype = null;
   }
+  // The mark goes with a type that cannot hold a child's savings, and comes with a Junior ISA.
+  account.childMoney =
+    mayBeChildMoney(account.type) &&
+    (account.childMoney === true || account.accountSubtype === JUNIOR_ISA_SUBTYPE);
   if (!takesCreditLimit(account.type)) {
     account.creditLimit = null;
   }
@@ -960,6 +999,8 @@ export interface AccountRestore {
     name: string;
     type: Account["type"];
     accountSubtype: string | null;
+    /** Absent in a snapshot taken before the mark existed: not a child's money. */
+    childMoney?: boolean;
     balance: number;
     interestRate: number | null;
     monthlyContribution: number | null;
@@ -1048,9 +1089,9 @@ export async function restoreAccountIn(
        "interest_rate", "monthly_contribution", "credit_limit", "promo_zero_percent_until",
        "term_months", "fixed_rate_end_date", "is_current", "currency", "student_loan_plan",
        "ownership", "share_percent", "linked_account_id", "repayment_type", "connection_id",
-       "external_account_id", "created_at", "updated_at", "rate_periods")
+       "external_account_id", "created_at", "updated_at", "rate_periods", "child_money")
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19,
-       NULL, NULL, $20, now(), $21::jsonb)`,
+       NULL, NULL, $20, now(), $21::jsonb, $22)`,
     [
       a.id,
       userId,
@@ -1073,6 +1114,7 @@ export async function restoreAccountIn(
       a.repaymentType,
       a.createdAt,
       a.ratePeriods && a.ratePeriods.length > 0 ? JSON.stringify(a.ratePeriods) : null,
+      a.childMoney === true,
     ],
   );
   if (restore.details.length > 0) {
