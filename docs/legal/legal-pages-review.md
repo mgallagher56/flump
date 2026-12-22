@@ -10,12 +10,12 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 
 ## The pages
 
-| Page                        | Route            | Source                                                             | Verdict                                                                                                               |
-| --------------------------- | ---------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19) |
-| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14)                                                      |
-| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look; 0.5 approved with changes (rounds 17, 18)                                                 |
-| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                                                                           |
+| Page                        | Route            | Source                                                             | Verdict                                                                                                                                                      |
+| --------------------------- | ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19); 0.12 approved with changes (round 21) |
+| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14)                                                                                             |
+| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look; 0.5 approved with changes (rounds 17, 18)                                                                                        |
+| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                                                                                                                  |
 
 Names, paths and version lines live in `packages/business-details/src/index.ts` (`LEGAL_PAGES`). Change a page's wording and its version together, and add a row to "Review rounds".
 
@@ -182,13 +182,13 @@ Conditions: round 19's still apply. Open for the owner: the lawful basis for peo
 
 Fable decider sign-off: `fable-decider`, 22 December 2026, approved with changes (applied verbatim). Not legal advice; Fable is not a solicitor.
 
-### Round 21: RevenueCat gets the account reference only when the person asks (privacy notice 0.11, edited in place)
+### Round 21: RevenueCat gets the account reference only when the person asks (privacy notice 0.12)
 
 The owner chose a "See plans" button (22 December 2026): the phone app no longer reads the prices when someone opens Settings, Security. It gives RevenueCat the Flump user id only when the person presses "See plans" or "Restore purchases" there (`apps/mobile/src/features/plus/usePlusPurchase.ts`, `apps/mobile/src/components/PlanAction/PlanAction.tsx`). This answers round 20's open question on the lawful basis.
 
-Privacy notice 0.11 is still unreleased, so it is edited in place: no 0.12, same dates. If the release PR merges first, this becomes 0.12 (see the sign-off). Changed: the same five places as round 20, and the lawful basis line. Conditions: round 19's still apply. From the first press the app logs the person in to RevenueCat at each launch until they sign out. Not checked: what else RevenueCat's SDK sends, and whether app-store-privacy-labels.md must name it.
+The release that publishes 0.11 goes first (owner, 22 December 2026), so this is a new version, 0.12, written 22 December 2026 and applying with 0.10 and 0.11 from 5 January 2027. 0.11's version line and summary stay as released. Changed: the same five places as round 20, and the lawful basis line. Conditions: round 19's still apply. From the first press the app logs the person in to RevenueCat at each launch until they sign out. Not checked: what else RevenueCat's SDK sends, and whether app-store-privacy-labels.md must name it.
 
-Fable decider sign-off: `fable-decider`, 22 December 2026, approved with changes (applied verbatim). Not legal advice; Fable is not a solicitor.
+Fable decider sign-off: `fable-decider`, 22 December 2026, approved with changes (applied verbatim), including the 0.12 wording for the case where the release goes first. Not legal advice; Fable is not a solicitor.
 
 ## Judgement calls the reviewer made
 

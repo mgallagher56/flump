@@ -209,6 +209,13 @@ export const LEGAL_PAGE_LINKS: ReadonlyArray<LegalPageLink> = [
 /** Every version of each legal page, newest first. */
 const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageVersion>>> = {
   privacy: [
+    // 0.12 (RevenueCat hears of a person only on "See plans" or "Restore purchases") applies with
+    // 0.10 and 0.11, so people are still asked to agree once, on 5 January 2027.
+    {
+      version: "0.12",
+      updated: "22 December 2026",
+      effectiveFrom: AI_ANSWERS_EFFECTIVE_FROM,
+    },
     // 0.11 (counting visits with Flump's own Umami) was written the same day as 0.10 and applies
     // with it, so people are still asked to agree once, on 5 January 2027, not twice.
     {
