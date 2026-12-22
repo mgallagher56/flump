@@ -26,14 +26,17 @@ export function baselineRaises(
   } catch {
     return { raises: [], skipped: `${baselineRelPath} is not on origin/main here` };
   }
-  return { raises: compareBaselines(onMain, baseline, renamesSinceMain()) };
+  return { raises: compareBaselines(onMain, baseline, renamesSince(repoRoot, "origin/main")) };
 }
 
-/** Each file moved since origin/main, new path to old path, as `git diff -M` sees it. */
-function renamesSinceMain(): Record<string, string> {
+/**
+ * Each file moved between `base` and the working tree in `cwd`, new path to old path, as
+ * `git diff -M` sees it. Exported for the tests.
+ */
+export function renamesSince(cwd: string, base: string): Record<string, string> {
   try {
-    const out = execFileSync("git", ["diff", "-M", "--name-status", "origin/main"], {
-      cwd: repoRoot,
+    const out = execFileSync("git", ["diff", "-M", "--name-status", base], {
+      cwd,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
     });
@@ -60,12 +63,14 @@ export function compareBaselines(
   baseline: Record<string, number>,
   renames: Readonly<Record<string, string>> = {},
 ): Array<string> {
-  // A moved file's old allowance follows it, once: if the old path still has an entry here, the
-  // allowance stays there and the new path gets none.
+  // A moved file takes its old path's allowance, once, in place of anything main lists for the new
+  // path (a stale entry there must not add to it). If the old path still has an entry here, the
+  // allowance stays there and the new path is judged as any other.
   const allowed = (file: string): number => {
     const from = renames[file];
-    const carried = from !== undefined && baseline[from] === undefined ? (onMain[from] ?? 0) : 0;
-    return (onMain[file] ?? 0) + carried;
+    return from !== undefined && baseline[from] === undefined
+      ? (onMain[from] ?? 0)
+      : (onMain[file] ?? 0);
   };
   return Object.entries(baseline)
     .filter(([file, n]) => n > allowed(file))
