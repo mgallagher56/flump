@@ -35,6 +35,12 @@
       "import": "./dist/selfAssessment.js",
       "default": "./src/selfAssessment.ts"
     },
+    "./calculators": {
+      "types": "./dist/calculators.d.ts",
+      "bun": "./src/calculators.ts",
+      "import": "./dist/calculators.js",
+      "default": "./src/calculators.ts"
+    },
     "./debt": {
       "types": "./dist/debt.d.ts",
       "bun": "./src/debt.ts",

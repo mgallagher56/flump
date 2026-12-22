@@ -1,3 +1,4 @@
+import { DEBT_METHODS, debtLegend, editDebtLabel, removeDebtLabel } from "@flump/copy/calculators";
 import {
   canAddDebt,
   canRemoveDebt,
@@ -8,7 +9,6 @@ import {
 import type { DebtMethodsRow } from "@flump/finance-engine/calculators";
 import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import { DEBT_METHODS, debtLegend, editDebtLabel, removeDebtLabel } from "../../copy/calculators";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";

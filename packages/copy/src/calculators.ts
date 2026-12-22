@@ -1,13 +1,14 @@
 /**
- * The Calculators words (E12 S14, plan 9.10g), copied word for word from web's tools so both apps
- * say the same: each calculator's `*_COPY` and announcement (`packages/ui/src/calculators`), and
- * the `/tools` index's title and line. Web's `calculatorsCopyParity.test.tsx` pins each one to
- * web's own. The tool names and the line under each are in `src/navigation/toolItems.ts`.
+ * The Calculators words (E12 S14, plan 9.10g). Phone: every word here is shown by the phone only.
+ * Web's tools keep their own words in `@repo/ui` (`packages/ui/src/calculators`, the tools index
+ * and `TakeHomeDeltaPanel/copy.ts`), which this package may not depend on, so these say the same
+ * words again, and web's `calculatorsCopyParity.test.tsx` pins each one to web's own. The tool
+ * names and the line under each are in the phone's `src/navigation/toolItems.ts`.
  *
- * Mobile-only words: the website link to each tool's guide and common questions (ruling 3), and
- * what to type when a field cannot be read (web's sliders cannot hold such a value). The
- * index line leaves out "No account needed": the app is signed in (ruling 1). Web's sign-up button
- * and its short forms are not here (rulings 2 and scope).
+ * Words web has no version of: the website link to each tool's guide and common questions
+ * (ruling 3), and what to type when a field cannot be read (web's sliders cannot hold such a
+ * value). The index line leaves out "No account needed": the app is signed in (ruling 1). Web's
+ * sign-up button and its short forms are not here (rulings 2 and scope).
  *
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks or em dashes. Facts only:
  * neither side of a comparison is named the better one (advice policy R1). Every figure comes from
@@ -15,25 +16,25 @@
  */
 import { formatCurrency } from "@flump/format";
 
-/** Web's `formatMoney(n).text`: whole pounds, "£1,200". */
+/** As `formatMoney(n).text` in `@repo/ui`: whole pounds, "£1,200". */
 const money = (n: number) => formatCurrency(n, undefined, { fractionDigits: 0 });
 
 /** The list's title and line: web's `TOOLS_INDEX_TITLE` and `TOOLS_INDEX_DESCRIPTION`. */
 export const CALCULATORS = {
   title: "UK money calculators, free during the beta",
   description: "Calculators for UK debt, mortgages, student loans and tax.",
-  /** Web's full `TOOLS_INDEX_DESCRIPTION`, shown when opened signed out (E12 S17). */
+  /** `TOOLS_INDEX_DESCRIPTION`'s words in full, shown when opened signed out (E12 S17). */
   signedOutDescription:
     "Calculators for UK debt, mortgages, student loans and tax. No account needed.",
   /** Way back to sign in or create an account from the signed-out calculators (E12 S17). */
   signedOutAccountNote: "Sign in or create an account to save your own figures.",
   goToSignIn: "Go to sign in",
-  /** Mobile-only: the website's tool page holds the guide and FAQ (ruling 3). */
+  /** Phone only: the website's tool page holds the guide and FAQ (ruling 3). */
   guideOnWebsite: "Guide and common questions on the website",
 } as const;
 
 /**
- * Mobile only: under a typed percentage or whole number the field cannot read ("24.95" where one
+ * Phone only: under a typed percentage or whole number the field cannot read ("24.95" where one
  * decimal place is taken). An amount uses the account forms' `FIELD_ERRORS.amount`. The outcome
  * keeps the last figure it could read until the field is fixed.
  */
@@ -44,7 +45,7 @@ export const toolPercentError = (decimals: number) =>
       ? "Enter a percentage with up to 1 decimal place, such as 24.9."
       : `Enter a percentage with up to ${decimals} decimal places, such as 4.25.`;
 export const TOOL_WHOLE_NUMBER_ERROR = "Enter a whole number, such as 12.";
-/** Mobile only: under a typed number with decimals and no % (a term in years, an income multiple). */
+/** Phone only: under a typed number with decimals and no % (a term in years, an income multiple). */
 export const TOOL_NUMBER_ERROR = "Enter a number with up to 2 decimal places, such as 4.5.";
 
 const UP_TO_TWO_PLACES = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
@@ -53,7 +54,7 @@ const UP_TO_TWO_PLACES = new Intl.NumberFormat("en-GB", { maximumFractionDigits:
 const singular = (unit: string) => (unit.endsWith("s") ? unit.slice(0, -1) : unit);
 
 /**
- * Mobile only: under a typed figure outside its limit, which the tool holds at the nearest end
+ * Phone only: under a typed figure outside its limit, which the tool holds at the nearest end
  * (S22 device check: a term of 4009 years became 40 with no word). Web's sliders cannot go past
  * their ends, so web has no such line.
  */
@@ -75,7 +76,7 @@ export const toolLimitError = (
   return `Enter ${what} from ${shown(limit.min)} to ${shown(limit.max)}. Until then, ${shown(held)} is used.`;
 };
 
-/** Web's `DEBT_SNOWBALL_COPY`, the words the full tool shows. */
+/** The same words as `DEBT_SNOWBALL_COPY` in `@repo/ui`. */
 export const DEBT_METHODS = {
   balance: "Balance",
   rate: "Interest rate (APR)",
@@ -124,7 +125,7 @@ interface MethodPayoff {
   totalInterest: number;
 }
 
-/** Web's `debtSnowballAnnouncement`, branch by branch (the engine picks the branch). */
+/** As `debtSnowballAnnouncement` in `@repo/ui`, branch by branch (the engine picks the branch). */
 export const debtMethodsAnnouncement = (
   branch: "nothingOwed" | "notPaidOff" | "both",
   avalanche: MethodPayoff,
@@ -143,7 +144,7 @@ export const debtMethodsAnnouncement = (
   )}`;
 };
 
-/** Web's `ZERO_PERCENT_COPY`. */
+/** The same as `ZERO_PERCENT_COPY`. */
 export const ZERO_PERCENT = {
   balance: "Balance on the 0% card",
   months: "Months left on the 0% deal",
@@ -169,14 +170,14 @@ export const ZERO_PERCENT = {
     "The interest estimate is for the first year after the deal ends, on the amount left, at the rate you entered.",
 } as const;
 
-/** Web's `zeroPercentAnnouncement`. */
+/** The same as `zeroPercentAnnouncement`. */
 export const zeroPercentAnnouncement = (monthly: number) =>
   `Illustration: ${money(monthly)} a month pays off the balance before the 0% deal ends`;
-/** Web's `ZERO_PERCENT_NOTHING_OWED_ANNOUNCEMENT`. */
+/** The same as `ZERO_PERCENT_NOTHING_OWED_ANNOUNCEMENT`. */
 export const ZERO_PERCENT_NOTHING_OWED_ANNOUNCEMENT =
   "Illustration: there is no balance to pay off";
 
-/** Web's `OVERDRAFT_COPY`. */
+/** The same as `OVERDRAFT_COPY`. */
 export const OVERDRAFT = {
   balance: "Average amount overdrawn",
   rate: "Overdraft interest rate (EAR)",
@@ -191,11 +192,11 @@ export const OVERDRAFT = {
 
 /** "£40 a month, charged to your current account." */
 export const overdraftMonthLine = (monthly: number) => `${money(monthly)} ${OVERDRAFT.monthLine}`;
-/** Web's `overdraftAnnouncement`. */
+/** The same as `overdraftAnnouncement`. */
 export const overdraftAnnouncement = (annual: number) =>
   `Illustration: estimated overdraft interest ${money(annual)} a year`;
 
-/** Web's `MORTGAGE_ISA_COPY`, the words the full tool shows. */
+/** The same as `MORTGAGE_ISA_COPY`, the words the full tool shows. */
 export const MORTGAGE_ISA = {
   balance: "Mortgage balance",
   rate: "Mortgage interest rate",
@@ -221,18 +222,18 @@ export const MORTGAGE_ISA = {
 /** "Overpaying pays the mortgage off 5 years 4 months sooner, if the rate stays the same." */
 export const mortgageIsaSooner = (sooner: string) =>
   `Overpaying pays the mortgage off ${sooner} sooner, if the rate stays the same.`;
-/** Web's `mortgageIsaAnnouncement`. */
+/** The same as `mortgageIsaAnnouncement`. */
 export const mortgageIsaAnnouncement = (interestSaved: number, isaGrowth: number) =>
   `Illustration: overpaying, estimated interest saved ${money(interestSaved)}. ISA, estimated growth ${money(isaGrowth)}.`;
 
 /**
- * Web's `DELTA_PANEL_COPY.unverifiedBanner`: the projection notice's lead on Section 24, and on
+ * The same words as `DELTA_PANEL_COPY.unverifiedBanner` in `@repo/ui`: the projection notice's lead on Section 24, and on
  * income above £100,000 when a rule it uses is not yet signed off.
  */
 export const UNVERIFIED_LEAD =
   "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them.";
 
-/** Web's `STUDENT_LOAN_COPY`, the words the tool shows. */
+/** The same as `STUDENT_LOAN_COPY`, the words the tool shows. */
 export const STUDENT_LOAN = {
   plan: "Student loan plan",
   salary: "Yearly salary before tax",
@@ -251,7 +252,7 @@ export const STUDENT_LOAN = {
     "This is a rough check, not a year-by-year projection. It assumes interest of 6.5% a year and that your salary stays the same.",
 } as const;
 
-/** Web's `STUDENT_LOAN_COPY.plans`, in web's order. */
+/** The same as `STUDENT_LOAN_COPY.plans`, in web's order. */
 export const STUDENT_LOAN_PLANS = [
   { value: "plan1", label: "Plan 1 (England or Wales before 2012, Northern Ireland)" },
   { value: "plan2", label: "Plan 2 (2012–2023 England/Wales)" },
@@ -265,11 +266,11 @@ export const studentLoanWrittenOff = (years: number) => `Written off after ${yea
 /** "Repayments on this plan are 9% of pay above £29,385 a year." */
 export const studentLoanRate = (ratePercent: number, threshold: number) =>
   `Repayments on this plan are ${new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 }).format(ratePercent)}% of pay above ${money(threshold)} a year.`;
-/** Web's `studentLoanAnnouncement`. */
+/** The same as `studentLoanAnnouncement`. */
 export const studentLoanAnnouncement = (monthly: number, annual: number) =>
   `Illustration: estimated repayment ${money(monthly)} a month, ${money(annual)} a year`;
 
-/** Web's `SECTION24_COPY`, the words the tool shows. */
+/** The same as `SECTION24_COPY`, the words the tool shows. */
 export const SECTION24 = {
   rentalIncome: "Rental income a year, before costs",
   mortgageInterest: "Mortgage interest a year",
@@ -295,14 +296,14 @@ export const SECTION24 = {
     "Tax is worked out before mortgage interest is taken off. So the tax can be more than the cash the property makes, and the cash left can be below zero.",
 } as const;
 
-/** Web's `section24CarriedForward`. */
+/** The same as `section24CarriedForward`. */
 export const section24CarriedForward = (amount: number) =>
   `${money(amount)} of mortgage interest could not be used this year. It carries forward to next year.`;
-/** Web's `section24Announcement`: a cash loss keeps its minus sign. */
+/** The same as `section24Announcement`: a cash loss keeps its minus sign. */
 export const section24Announcement = (tax: number, cash: number) =>
   `Illustration: estimated tax on rental income ${money(tax)} a year. Estimated cash left ${money(cash)} a year.`;
 
-/** Web's `TAX_TRAP_COPY` (`TaxTrapCalculator/copy.ts`), the words the tool shows. */
+/** The same as `TAX_TRAP_COPY` (`TaxTrapCalculator/copy.ts`), the words the tool shows. */
 export const TAX_TRAP = {
   grossIncome: "Pay before tax a year",
   contribution: "Pension contribution a year",
@@ -328,38 +329,38 @@ export const TAX_TRAP = {
   assumptionsHeading: "How this is worked out",
 } as const;
 
-/** Web's `TAX_TRAP_COPY.regionOptions`. */
+/** The same as `TAX_TRAP_COPY.regionOptions`. */
 export const TAX_TRAP_REGIONS = {
   ENGLAND_NI_WALES: "England, Wales or Northern Ireland",
   SCOTLAND: "Scotland",
 } as const;
 
 /**
- * Web's `TAX_TRAP_COPY.childcareNote`, with the income line from the engine
+ * As `TAX_TRAP_COPY.childcareNote` in `@repo/ui`, with the income line from the engine
  * (`TAX_TRAP_CHILDCARE_LIMIT`) so no tax figure is typed here.
  */
 export const taxTrapChildcareNote = (limit: number) =>
   `Tax-Free Childcare and the extended funded childcare hours for working parents in England are not available if either parent's adjusted net income is over ${money(limit)}. The universal 15 hours for 3- and 4-year-olds are not income-tested.`;
 /**
- * Web's `childcareSource` without "(opens in a new tab)": on a phone the link opens the browser.
- * Mobile only, pinned to web's words by the parity test.
+ * `childcareSource` in `@repo/ui` without "(opens in a new tab)": on a phone the link opens the browser.
+ * Phone's own, pinned to web's words by web's parity test.
  */
 export const TAX_TRAP_CHILDCARE_LINK = "Childcare rules on GOV.UK";
-/** Web's `CHILDCARE_URL`. */
+/** The same as `CHILDCARE_URL`. */
 export const TAX_TRAP_CHILDCARE_URL = "https://www.gov.uk/tax-free-childcare";
 
-/** Web's `factLine`. `taperStart` is the engine's, from the year's rules. */
+/** The same as `factLine`. `taperStart` is the engine's, from the year's rules. */
 export const taxTrapFactLine = (taperStart: number) =>
   `Above ${money(taperStart)} of adjusted net income, the Personal Allowance goes down as adjusted net income rises. A pension contribution lowers adjusted net income.`;
-/** Web's `taperNote` then `taperRange`, as the details show them, one after the other. */
+/** The same as `taperNote` then `taperRange`, as the details show them, one after the other. */
 export const taxTrapTaperNote = (taperStart: number, taperEnd: number) =>
   `The Personal Allowance goes down by £1 for every £2 of adjusted net income over ${money(taperStart)}, until it reaches £0. Taper: adjusted net income from ${money(taperStart)} to ${money(taperEnd)}.`;
-/** Web's `childcareStatus`, with the line from the engine (`TAX_TRAP_CHILDCARE_LIMIT`). */
+/** The same as `childcareStatus`, with the line from the engine (`TAX_TRAP_CHILDCARE_LIMIT`). */
 export const taxTrapChildcareStatus = (ani: number, over: boolean, limit: number) =>
   over
     ? `With this contribution, adjusted net income is an estimated ${money(ani)}: over ${money(limit)}.`
     : `With this contribution, adjusted net income is an estimated ${money(ani)}: ${money(limit)} or less.`;
-/** Web's `pensionPreviewSentence`, the tool's announcement. */
+/** The same as `pensionPreviewSentence`, the tool's announcement. */
 export const taxTrapAnnouncement = (
   contribution: number,
   takeHomeChange: number,
@@ -367,7 +368,7 @@ export const taxTrapAnnouncement = (
 ) =>
   `An extra ${money(contribution)} a year into your pension would lower take-home by an estimated ${money(takeHomeChange)}, and ${money(reaches)} would reach your pension.`;
 
-/** Web's `ASSUMPTION_COPY`: each assumption the engine names under "How this is worked out". */
+/** The same as `ASSUMPTION_COPY`: each assumption the engine names under "How this is worked out". */
 export const TAX_ASSUMPTIONS = {
   annualMethod: "Worked out on a full year's pay, not pay period by pay period.",
   regionAssumed: "Uses England, Wales and Northern Ireland rates because no region is set.",
@@ -392,10 +393,10 @@ export const TAX_ASSUMPTIONS = {
     "How student loans work under the April 2029 change is not yet known.",
 } as const;
 export type TaxAssumptionCode = keyof typeof TAX_ASSUMPTIONS;
-/** Web's `DELTA_PANEL_COPY.notConfirmed`, after an assumption whose rule is not yet signed off. */
+/** The same as `DELTA_PANEL_COPY.notConfirmed`, after an assumption whose rule is not yet signed off. */
 export const NOT_CONFIRMED = "(not yet confirmed)";
 
-/** Web's `EXPLORER_COPY` (`TakeHomeDeltaPanel/copy.ts`), the words the pay rise tool shows. */
+/** The same as `EXPLORER_COPY` (`TakeHomeDeltaPanel/copy.ts`), the words the pay rise tool shows. */
 export const PAY_RISE = {
   grossPay: "Pay before tax a year",
   bonus: "Bonus a year",
@@ -430,7 +431,7 @@ export const PAY_RISE_HOUSEHOLD = {
     "This applies if you are married or civil partners and not separated, or living together as a couple.",
 } as const;
 
-/** Web's `EXPLORER_COPY.pensionMethodOptions`, in web's order. */
+/** The same as `EXPLORER_COPY.pensionMethodOptions`, in web's order. */
 export const PAY_RISE_PENSION_METHODS = {
   none: "None",
   "salary-sacrifice": "Salary sacrifice",
@@ -438,7 +439,7 @@ export const PAY_RISE_PENSION_METHODS = {
   "relief-at-source": "Relief at source",
 } as const;
 
-/** Web's `STUDENT_LOAN_PLAN_LABELS`: the pay rise tool's plan switches. */
+/** The same as `STUDENT_LOAN_PLAN_LABELS`: the pay rise tool's plan switches. */
 export const PAY_RISE_PLAN_LABELS = {
   plan1: "Plan 1",
   plan2: "Plan 2",
@@ -447,13 +448,13 @@ export const PAY_RISE_PLAN_LABELS = {
   postgrad: "Postgraduate loan",
 } as const;
 
-/** Web's `DELTA_PANEL_COPY`, the words of the deductions list and its drawers. */
+/** The same as `DELTA_PANEL_COPY`, the words of the deductions list and its drawers. */
 export const DEDUCTIONS = {
   tableCaption: "Where the next £1,000 goes",
   assumptionsHeading: "How this is worked out",
 } as const;
 
-/** Web's `DELTA_TABLE_ROWS`: each deduction's name, in web's order. */
+/** The same as `DELTA_TABLE_ROWS`: each deduction's name, in web's order. */
 export const DEDUCTION_ROWS = [
   { key: "incomeTax", label: "Income Tax" },
   { key: "nationalInsurance", label: "National Insurance" },
@@ -463,7 +464,7 @@ export const DEDUCTION_ROWS = [
 ] as const;
 
 /**
- * Mobile only: over the inputs when the tool is opened from Pay, which hands over the saved pay
+ * Phone only: over the inputs when the tool is opened from Pay, which hands over the saved pay
  * details to start from (ruling 6). Nothing typed here goes back to them.
  */
 export const PAY_RISE_FROM_PAY =
@@ -473,7 +474,7 @@ export const PAY_RISE_FROM_PAY =
 const pounds = (n: number, digits: 0 | 2) =>
   formatCurrency(n, undefined, { fractionDigits: digits });
 
-/** Web's `pensionPreviewSentence`, with the three figures in pence when any has some. */
+/** As `pensionPreviewSentence` in `@repo/ui`, with the three figures in pence when any has some. */
 export const payRisePensionSentence = (
   contribution: number,
   takeHomeChange: number,
@@ -482,6 +483,6 @@ export const payRisePensionSentence = (
 ) =>
   `An extra ${pounds(contribution, digits)} a year into your pension would lower take-home by an estimated ${pounds(takeHomeChange, digits)}, and ${pounds(reaches, digits)} would reach your pension.`;
 
-/** Web's `liveTakeHomeMessage`, the pay rise tool's announcement. */
+/** The same as `liveTakeHomeMessage`, the pay rise tool's announcement. */
 export const payRiseAnnouncement = (takeHome: number, digits: 0 | 2) =>
   `Take-home from the next £1,000: an estimated ${pounds(takeHome, digits)}`;
