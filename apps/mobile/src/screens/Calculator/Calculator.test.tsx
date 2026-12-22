@@ -87,9 +87,33 @@ function treeText(): string {
   });
 }
 
+/** The page with its title handed over, as the header does, and a block short enough to hold. */
+const showUnderTitle = async (routeKey: string) => {
+  setScrollingTitle(routeKey, "Debt payoff methods compared");
+  await show(DEBT, { routeKey });
+  await fireEvent(
+    screen.getByTestId("calculator-held"),
+    "layout",
+    layout(Dimensions.get("window").height / 3 - 1),
+  );
+};
+const expectTitleFirst = () =>
+  expect(screen.getAllByTestId(/^(page-title|calculator-description|calculator-outcome)$/)).toEqual(
+    [
+      screen.getByTestId("page-title"),
+      screen.getByTestId("calculator-description"),
+      screen.getByTestId("calculator-outcome"),
+    ],
+  );
+
+/** The phone's text size; Jest's own window starts at 200%. */
+const textSize = (fontScale: number) =>
+  jest.spyOn(Dimensions, "get").mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
+
 describe("Calculator", () => {
   let fetchSpy: jest.SpyInstance;
   beforeEach(() => {
+    textSize(1);
     jest.useFakeTimers({ now: NOW });
     jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     fetchSpy = jest.spyOn(globalThis, "fetch").mockRejectedValue(new Error("no network"));
@@ -353,38 +377,24 @@ describe("Calculator", () => {
       expect(screen.getAllByTestId("calculator-description")).toHaveLength(1);
     });
 
-    it("when the page title scrolls with the page, nothing is held and the title comes first", async () => {
+    it("the page title scrolls away first, then the outcome is held", async () => {
       const routeKey = "calculator-debt-1";
-      setScrollingTitle(routeKey, "Debt payoff methods compared");
       try {
-        await show(DEBT, { routeKey });
-        const screenHeight = Dimensions.get("window").height;
-        await fireEvent(
-          screen.getByTestId("calculator-held"),
-          "layout",
-          layout(screenHeight / 3 - 1),
-        );
-        expect(screen.queryByTestId(`calculator-${DEBT}-header`)).toBeNull();
-        expect(
-          screen.getAllByTestId(/^(page-title|calculator-description|calculator-outcome)$/),
-        ).toEqual([
-          screen.getByTestId("page-title"),
-          screen.getByTestId("calculator-description"),
-          screen.getByTestId("calculator-outcome"),
-        ]);
-
-        await act(async () => setScrollingTitle(routeKey, null));
+        await showUnderTitle(routeKey);
         expect(screen.getByTestId(`calculator-${DEBT}-header`)).toBeOnTheScreen();
+        expectTitleFirst();
+      } finally {
+        await act(async () => setScrollingTitle(routeKey, null));
+      }
+    });
 
-        await act(async () => setScrollingTitle(routeKey, "Debt payoff methods compared"));
+    it("at large text nothing is held, however short the block", async () => {
+      textSize(1.5);
+      const routeKey = "calculator-debt-1";
+      try {
+        await showUnderTitle(routeKey);
         expect(screen.queryByTestId(`calculator-${DEBT}-header`)).toBeNull();
-        expect(
-          screen.getAllByTestId(/^(page-title|calculator-description|calculator-outcome)$/),
-        ).toEqual([
-          screen.getByTestId("page-title"),
-          screen.getByTestId("calculator-description"),
-          screen.getByTestId("calculator-outcome"),
-        ]);
+        expectTitleFirst();
       } finally {
         await act(async () => setScrollingTitle(routeKey, null));
       }

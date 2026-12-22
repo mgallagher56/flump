@@ -217,6 +217,8 @@ import { PageGrid } from "../../components/PageGrid/PageGrid";
 import { pageGridStates } from "../../components/PageGrid/PageGrid.states";
 import { PageHelp } from "../../components/PageHelp/PageHelp";
 import { pageHelpStates } from "../../components/PageHelp/PageHelp.states";
+import { PageTitle } from "../../components/PageTitle/PageTitle";
+import { pageTitleStates } from "../../components/PageTitle/PageTitle.states";
 import { ParentalLeavePlanner } from "../../components/ParentalLeavePlanner/ParentalLeavePlanner";
 import { parentalLeavePlannerStates } from "../../components/ParentalLeavePlanner/ParentalLeavePlanner.states";
 import { PauseMotionButton } from "../../components/PauseMotionButton/PauseMotionButton";
@@ -754,6 +756,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("TabBar", TabBar, tabBarStates),
   entry("Sidebar", SidebarPreview, sidebarStates),
   entry("AppHeader", AppHeader, appHeaderStates),
+  entry("PageTitle", PageTitle, pageTitleStates),
   entry("OrbGroup", OrbGroupPreview, orbGroupStates),
   entry("ListRow", ListRow, listRowStates),
   entry("IconTile", IconTile, iconTileStates),

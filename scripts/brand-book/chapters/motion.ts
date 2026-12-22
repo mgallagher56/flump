@@ -314,6 +314,7 @@ export function renderMotionChapter(tokens: BrandTokens): string {
               <li>Set-up rings and goal bars filling to a new share when it changes, never on first view</li>
               <li>The check-in as a sequence: each account slides on to the next, the line under its place in the list fills, and the last step ends with its picture settling</li>
               <li>In the phone app, things that follow a finger: an account row swiped to show its two actions, and a sheet pulled down to close, which holds on to a form with something typed in it</li>
+              <li>In the phone app, a page's title and orbs scrolling away with the page, and its name fading into the bar in their place, so the figures get the room</li>
             </ul>
             <div>${renderUiStatusBadgesSpecimen()}</div>
           </article>

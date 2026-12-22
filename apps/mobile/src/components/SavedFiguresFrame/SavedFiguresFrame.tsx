@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import { SAVED_FIGURES } from "../../copy/offline";
 import { useRouteWideSide } from "../../navigation/routeColumn";
+import { useKeepTitleInHeader } from "../../navigation/scrollingTitle";
 import { useWindowPageSides } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -59,6 +60,8 @@ export function SavedFiguresFrame({
   // One paragraph, read out as written: two Text nodes were joined by the screen reader as
   // "just now., Changes". Try again sits in the same box, so at 200% text the notice takes less room.
   const message = when === null ? null : `${SAVED_FIGURES.lastUpdated(when)} ${changesNote}`;
+  // The page's title comes first, then the notice, then the page.
+  useKeepTitleInHeader(message !== null || Boolean(checks));
   return (
     <View style={styles.frame}>
       {message === null ? null : (

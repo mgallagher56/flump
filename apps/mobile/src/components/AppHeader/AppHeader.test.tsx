@@ -8,13 +8,16 @@ import {
 } from "react-native-safe-area-context";
 import { memoryMotionPreferenceStore } from "../../device/motionPreference";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
-import { stringProp } from "../../testing/hostTree";
+import { callProp, stringProp } from "../../testing/hostTree";
+import { animateOnJsDriver } from "../../testing/motion";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { MotionProvider } from "../../theme/MotionProvider/MotionProvider";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { SavedFiguresFrame } from "../SavedFiguresFrame/SavedFiguresFrame";
 import { Screen } from "../Screen/Screen";
+import { SheetModal } from "../SheetModal/SheetModal";
 import { Text } from "../Text/Text";
 import { AppHeader } from "./AppHeader";
 import { appHeaderStates } from "./AppHeader.states";
@@ -29,9 +32,14 @@ const pageTitle = () => within(screen.getByTestId("page")).queryByRole("header")
 const stickyTitle = () => within(screen.getByTestId("header-shell")).queryByRole("header");
 
 // The header and its page, as the tab and stack navigators draw them.
-const page = (textScale: number, routeKey?: string) => (
+const page = (textScale: number, routeKey?: string, back = true) => (
   <ThemeProvider scheme="light" textScale={textScale}>
-    <AppHeader title="Net worth history" onBack={() => {}} routeKey={routeKey} />
+    <AppHeader
+      title="Net worth history"
+      onBack={back ? () => {} : undefined}
+      orbArea="accounts"
+      routeKey={routeKey}
+    />
     <Screen edges={[]} testID="page">
       <Text>First line of the page</Text>
     </Screen>
@@ -107,6 +115,56 @@ const drawInWindow = (
   );
 const shellTop = () => viewStyle(screen.getByTestId("header-shell").props.style).paddingTop;
 const rowStart = () => viewStyle(screen.getByTestId("header-bar").props.style).marginLeft;
+
+const inBar = () => screen.getByTestId("header-bar-title", { includeHiddenElements: true });
+const opacity = (id: string) =>
+  viewStyle(screen.getByTestId(id, { includeHiddenElements: true }).props.style).opacity;
+const settle = () => act(async () => jest.advanceTimersByTime(1000));
+/** The title laid out right under the bar, 45 points tall. */
+const open = async () => {
+  await render(page(1, "accounts-1"));
+  await act(async () => {});
+  await fireEvent(screen.getByTestId("page-title-block"), "layout", {
+    nativeEvent: { layout: { x: 16, y: 0, width: 358, height: 45 } },
+  });
+};
+/** Scrolls the page to `y`, with no time passing. */
+const scrollPage = (y: number) =>
+  act(async () => {
+    const scroller = screen
+      .getByTestId("page")
+      .queryAll((node) => typeof node.props.onScroll === "function")[0];
+    callProp(scroller, "onScroll", { nativeEvent: { contentOffset: { y } } });
+  });
+const scrollTo = async (y: number) => {
+  await scrollPage(y);
+  await settle();
+};
+
+const offline = (savedAt: number | null) => (
+  <ThemeProvider scheme="light">
+    <AppHeader title="Accounts" onBack={() => {}} routeKey="accounts-1" />
+    <SavedFiguresFrame savedAt={savedAt} now={1000} checking={false} onTryAgain={() => {}}>
+      <Screen edges={[]} testID="page">
+        <Text>Figures</Text>
+      </Screen>
+    </SavedFiguresFrame>
+  </ThemeProvider>
+);
+
+const keyed = (key: string) => (
+  <ThemeProvider scheme="light">
+    <AppHeader key={key} title="Accounts" onBack={() => {}} routeKey="accounts-1" />
+    <Screen edges={[]} testID="page">
+      <Text>Figures</Text>
+    </Screen>
+  </ThemeProvider>
+);
+
+const layTitleOut = () =>
+  fireEvent(screen.getByTestId("page-title-block"), "layout", {
+    nativeEvent: { layout: { x: 16, y: 0, width: 358, height: 45 } },
+  });
 
 describe("AppHeader", () => {
   it("names the screen as a header and has a named 48 point menu button that opens More", async () => {
@@ -395,37 +453,15 @@ describe("AppHeader", () => {
       expect(pause()).toBeNull();
     });
 
-    it("is absent where the title, and its orbs with it, scrolls with the page", async () => {
-      // The same page with its title in the header: orbs, so Pause motion.
-      await draw({ title: "Mortgage estimates", onBack: () => {}, orbArea: "mortgage" });
-      expect(screen.getByTestId("header-orbs", { includeHiddenElements: true })).toBeTruthy();
-      expect(pause()).toBeOnTheScreen();
-      // Its title always scrolls with the page (Mortgage estimates): no orbs are drawn anywhere.
-      await draw({
-        title: "Mortgage estimates",
-        onBack: () => {},
-        orbArea: "mortgage",
-        routeKey: "mortgage-estimates-1",
-        titleAlwaysScrolls: true,
-      });
-      expect(screen.queryByTestId("header-orbs", { includeHiddenElements: true })).toBeNull();
-      expect(pause()).toBeNull();
-    });
-
-    it("is absent where the header measured too tall keeps the title, and its orbs, out", async () => {
+    it("stays in the bar while the title and its orbs scroll with the page", async () => {
       await draw({
         title: "Accounts",
         onOpenMenu: () => {},
         orbArea: "accounts",
         routeKey: "accounts-1",
       });
-      expect(pause()).toBeOnTheScreen();
-      // Over a quarter of the 844 point screen: the title leaves for the page.
-      await fireEvent(screen.getByTestId("header-shell"), "layout", {
-        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 300 } },
-      });
       expect(screen.queryByTestId("header-orbs", { includeHiddenElements: true })).toBeNull();
-      expect(pause()).toBeNull();
+      expect(pause()).toBeOnTheScreen();
     });
 
     it("is absent where no orbs show: Settings, no area, and large text", async () => {
@@ -438,6 +474,192 @@ describe("AppHeader", () => {
       phone(1.5);
       await draw({ title: "Accounts", onOpenMenu: () => {}, orbArea: "accounts" });
       expect(pause()).toBeNull();
+    });
+  });
+  describe("the title folds into the bar (owner, 22 December 2026)", () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      animateOnJsDriver();
+      phone(1);
+      jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(false);
+      jest.spyOn(AccessibilityInfo, "isHighTextContrastEnabled").mockResolvedValue(false);
+      jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it("starts at the top of the page with its orbs, right under the buttons, with no line and no name in the bar", async () => {
+      await open();
+      expect(stickyTitle()).toBeNull();
+      expect(pageTitle()).toHaveTextContent("Net worth history");
+      expect(
+        within(screen.getByTestId("page")).getByTestId("header-orbs", {
+          includeHiddenElements: true,
+        }),
+      ).toBeTruthy();
+      // Up over the page's own top space.
+      expect(viewStyle(screen.getByTestId("page-title-block").props.style).marginTop).toBe(
+        -spacing["page.top.sm"],
+      );
+      expect(viewStyle(screen.getByTestId("header-shell").props.style).borderBottomColor).toBe(
+        "transparent",
+      );
+      expect([opacity("header-bar-title"), opacity("header-line")]).toEqual([0, 0]);
+    });
+
+    it("once it is under the bar the name and the line fade in, and out again at the top", async () => {
+      await open();
+      await scrollTo(30);
+      expect([opacity("header-bar-title"), opacity("header-line")]).toEqual([0, 0]);
+      await scrollTo(40);
+      expect([opacity("header-bar-title"), opacity("header-line")]).toEqual([1, 1]);
+      expect(
+        within(inBar()).getByText("Net worth history", { includeHiddenElements: true }),
+      ).toBeTruthy();
+      await scrollTo(0);
+      expect([opacity("header-bar-title"), opacity("header-line")]).toEqual([0, 0]);
+    });
+
+    it("a screen reader meets the name once: the bar's copy is hidden", async () => {
+      await open();
+      await scrollTo(200);
+      expect(screen.getAllByText("Net worth history")).toHaveLength(1);
+      expect(screen.getAllByRole("header")).toHaveLength(1);
+    });
+
+    it("with reduced motion the name is there at once", async () => {
+      await render(
+        <MotionProvider store={memoryMotionPreferenceStore(true)}>
+          {page(1, "accounts-1")}
+        </MotionProvider>,
+      );
+      await act(async () => {});
+      await fireEvent(screen.getByTestId("page-title-block"), "layout", {
+        nativeEvent: { layout: { x: 16, y: 0, width: 358, height: 45 } },
+      });
+      await scrollPage(60);
+      expect(opacity("header-bar-title")).toBe(1);
+    });
+
+    it("at large text the title only scrolls away: no name beside the buttons", async () => {
+      phone(1.5);
+      await render(page(1, "accounts-1"));
+      await act(async () => {});
+      expect(screen.queryByTestId("header-bar-title", { includeHiddenElements: true })).toBeNull();
+    });
+
+    it("a sheet over the page never repeats the page's title", async () => {
+      await render(
+        <ThemeProvider scheme="light">
+          <AppHeader title="Net worth history" onBack={() => {}} routeKey="accounts-1" />
+          <SheetModal visible>
+            <Screen testID="sheet">
+              <Text>In the sheet</Text>
+            </Screen>
+          </SheetModal>
+        </ThemeProvider>,
+      );
+      await act(async () => {});
+      expect(screen.getByText("In the sheet")).toBeOnTheScreen();
+      expect(within(screen.getByTestId("sheet")).queryByRole("header")).toBeNull();
+    });
+
+    it("a page that does not scroll (a list, panes side by side) leaves the title, and the line, in the header", async () => {
+      await render(
+        <ThemeProvider scheme="light">
+          <AppHeader title="Imports" onBack={() => {}} routeKey="accounts-1" />
+          <Screen edges={[]} scroll={false} testID="page">
+            <Text>A list</Text>
+          </Screen>
+        </ThemeProvider>,
+      );
+      await act(async () => {});
+      expect(stickyTitle()).toHaveTextContent("Imports");
+      expect(pageTitle()).toBeNull();
+      expect(viewStyle(screen.getByTestId("header-shell").props.style).borderBottomColor).toBe(
+        light.colors.border,
+      );
+    });
+
+    it("the offline notice comes after the title, which goes back to the page once it is gone", async () => {
+      const view = await render(offline(0));
+      await act(async () => {});
+      expect(stickyTitle()).toHaveTextContent("Accounts");
+      expect(pageTitle()).toBeNull();
+      await view.rerender(offline(null));
+      await act(async () => {});
+      expect(stickyTitle()).toBeNull();
+      expect(pageTitle()).toHaveTextContent("Accounts");
+    });
+
+    it("folded, then offline and back at the top: the name leaves the bar with the title back on the page", async () => {
+      const view = await render(offline(null));
+      await act(async () => {});
+      await layTitleOut();
+      await scrollTo(200);
+      expect(opacity("header-bar-title")).toBe(1);
+      await view.rerender(offline(0));
+      await settle();
+      await scrollTo(0);
+      await view.rerender(offline(null));
+      await act(async () => {});
+      await layTitleOut();
+      await settle();
+      expect(pageTitle()).toHaveTextContent("Accounts");
+      expect([opacity("header-bar-title"), opacity("header-line")]).toEqual([0, 0]);
+    });
+
+    it("a page under its title never clears the status bar again (Loading keeps every edge)", async () => {
+      await render(
+        <ThemeProvider scheme="light">
+          <AppHeader title="Accounts" onBack={() => {}} routeKey="accounts-1" />
+          <Screen centred testID="page">
+            <Text>Loading</Text>
+          </Screen>
+        </ThemeProvider>,
+      );
+      await act(async () => {});
+      expect(pageTitle()).toHaveTextContent("Accounts");
+      expect(screen.getByTestId("page").props.edges).toMatchObject({ top: "off" });
+    });
+
+    it("a page of panes turned wide and back starts unfolded", async () => {
+      const panes = (
+        <ThemeProvider scheme="light">
+          <AppHeader title="Settings" onBack={() => {}} routeKey="accounts-1" />
+          <Screen edges={[]} column="wide" fillWhenWide testID="page">
+            <Text>Panes</Text>
+          </Screen>
+        </ThemeProvider>
+      );
+      await render(panes);
+      await layPageOut(800);
+      await layTitleOut();
+      await scrollTo(200);
+      expect(opacity("header-bar-title")).toBe(1);
+      await layPageOut(1100);
+      await settle();
+      expect(stickyTitle()).toHaveTextContent("Settings");
+      await layPageOut(800);
+      await layTitleOut();
+      await settle();
+      expect(pageTitle()).toHaveTextContent("Settings");
+      expect(opacity("header-bar-title")).toBe(0);
+    });
+
+    it("a header replaced by another on the same route still hands its title over", async () => {
+      const view = await render(keyed("a"));
+      await view.rerender(keyed("b"));
+      await act(async () => {});
+      expect(pageTitle()).toHaveTextContent("Accounts");
+    });
+
+    it("a new page on the route starts unfolded", async () => {
+      await open();
+      await scrollTo(200);
+      await screen.unmount();
+      await open();
+      await settle();
+      expect(opacity("header-bar-title")).toBe(0);
     });
   });
   describe("the sticky part stays small at large text (M1 step 5 round 2, iOS AX5: 40%)", () => {
@@ -463,10 +685,9 @@ describe("AppHeader", () => {
       ).toBeTruthy();
     });
 
-    it("below 150% it stays in the header while the header is at most a quarter of the screen", async () => {
+    it("with no button for the bar, below 150%, the header keeps it while it is at most a quarter of the screen", async () => {
       phone(1);
-      await render(page(1.4, "accounts-1"));
-      await act(async () => {});
+      await render(page(1.4, "accounts-1", false));
       await fireEvent(screen.getByTestId("header-shell"), "layout", {
         nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 211 } },
       });
@@ -478,12 +699,7 @@ describe("AppHeader", () => {
       phone(1);
       await render(
         <ThemeProvider scheme="light" textScale={1}>
-          <AppHeader
-            title="Net worth history"
-            onBack={() => {}}
-            routeKey="accounts-1"
-            titleAlwaysScrolls
-          />
+          <AppHeader title="Net worth history" routeKey="accounts-1" titleAlwaysScrolls />
           <Screen edges={[]} testID="page">
             <Text>First line of the page</Text>
           </Screen>
@@ -496,7 +712,7 @@ describe("AppHeader", () => {
 
     it("a header measured past a quarter of the screen hands its title to the page", async () => {
       phone(1);
-      await render(page(1.4, "accounts-1"));
+      await render(page(1.4, "accounts-1", false));
       await fireEvent(screen.getByTestId("header-shell"), "layout", {
         nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 212 } },
       });

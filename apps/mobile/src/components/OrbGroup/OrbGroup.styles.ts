@@ -72,9 +72,8 @@ export const ORB_IMAGES: Record<OrbTone, Record<Theme["scheme"], ImageSourceProp
 
 /**
  * The phone geometry: web's phone group (`orbGroup` and `orbSlots` `base` in packages/ui
- * OrbGroup.styles.ts, 112 by 56) at five sevenths of its size. The app's header stays put while the
- * page scrolls, where web's scrolls away, so its band is only as tall as the title's one line
- * (owner, 22 December 2026).
+ * OrbGroup.styles.ts, 112 by 56) at five sevenths of its size, so the band is only as tall as the
+ * title's one line and the page's figures start higher (owner, 22 December 2026).
  */
 export const ORB_GROUP_BOX = { width: 80, height: 40 } as const;
 export const ORB_SLOTS = [

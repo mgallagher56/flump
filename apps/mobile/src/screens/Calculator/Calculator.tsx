@@ -145,12 +145,12 @@ import type { ToolField } from "../../components/ToolInputs/ToolInputs";
 import { ToolOutcome, useSettledAnnouncement } from "../../components/ToolOutcome/ToolOutcome";
 import type { ToolFigure } from "../../components/ToolOutcome/ToolOutcome";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
-import { useScrollingTitle } from "../../navigation/scrollingTitle";
 import { findTool } from "../../navigation/toolItems";
 import type { ToolSlug } from "../../navigation/toolItems";
 import type { WebLink } from "../../navigation/webLink";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { createStyles } from "./Calculator.styles";
 
 export interface CalculatorProps {
@@ -190,7 +190,7 @@ const EDGES = ["right", "bottom", "left"] as const;
 
 /**
  * The held block (description and outcome) stays in view while the inputs scroll only when the
- * page title sits in the app header and the whole held block takes under this share of the
+ * text is under 150% and the whole held block takes under this share of the
  * screen's height (ruling 9); otherwise it scrolls with the page.
  */
 const PIN_SHARE = 1 / 3;
@@ -288,7 +288,7 @@ function ToolPage({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const tool = findTool(slug);
-  const scrollingTitle = useScrollingTitle();
+  const largeText = useLargeText();
   const { height: screenHeight } = useWindowDimensions();
   const [heldMeasure, setHeldMeasure] = useState<HeldMeasure | null>(null);
   // Whether the page came out wide: only `Screen` knows, so the held block reads it and says.
@@ -303,7 +303,7 @@ function ToolPage({
   // is never seen and the held block is not remounted by it (the outer View stays the same element).
   const pinned =
     !wide &&
-    scrollingTitle === null &&
+    !largeText &&
     outcome !== undefined &&
     heldHeight !== null &&
     heldHeight < screenHeight * PIN_SHARE;

@@ -153,8 +153,8 @@ export type AmbientMotionState = "running" | "paused" | "still";
  * Whether ambient motion (the orbs' slow drift, `durations.drift`; STYLE-GUIDE 11.1, UX-GUIDELINES
  * AT1) may run, as web's `useAmbientMotion`: `still` while the phone asks for reduced motion or the
  * person chose Reduce motion (the orbs go back to rest), `paused` while the app is in the background
- * (they hold their place), otherwise `running`. The header's orbs are always on screen while their
- * page is, so there is no off-screen case.
+ * (they hold their place), otherwise `running`. Orbs scrolled out of sight with their page's title
+ * are paused by `OrbGroup` itself.
  */
 export function useAmbientMotion(): AmbientMotionState {
   const { system, chosen, active } = useMotionState();

@@ -1,6 +1,7 @@
 import { useCallback, useContext, useState } from "react";
 import type { ComponentProps } from "react";
 import { Modal, Platform, StyleSheet, View } from "react-native";
+import { InSheetContext } from "../../navigation/scrollingTitle";
 import { SwitcherCoverContext } from "../../navigation/switcherCover";
 import { NARROW_PAGE_LAYOUT, PageLayoutContext } from "../../theme/pageColumn";
 import { SheetEditContext } from "./sheetEdit";
@@ -15,7 +16,8 @@ export type SheetModalProps = ComponentProps<typeof Modal>;
  * view marked `accessibilityViewIsModal` so VoiceOver cannot read the page under it either. The
  * cover is iOS only, so Android needs no `importantForAccessibility` on the page. A sheet is
  * narrower than a wide page under it, so what it holds is laid out as one column (tablet plan,
- * piece 3), whether or not it holds a `Screen` of its own.
+ * piece 3), whether or not it holds a `Screen` of its own, and that `Screen` never draws the title
+ * of the page under it.
  *
  * On iOS the sheet follows a finger that pulls it down and closes when let go, by the platform's
  * own gesture (Marc, 22 Dec 2026; STYLE-GUIDE 11.1). Once something in it is typed or chosen
@@ -47,7 +49,7 @@ export function SheetModal({ children, visible, onRequestClose, ...props }: Shee
     >
       <SheetEditContext.Provider value={markEdited}>
         <PageLayoutContext.Provider value={NARROW_PAGE_LAYOUT}>
-          {children}
+          <InSheetContext.Provider value>{children}</InSheetContext.Provider>
         </PageLayoutContext.Provider>
       </SheetEditContext.Provider>
       {cover ? (
