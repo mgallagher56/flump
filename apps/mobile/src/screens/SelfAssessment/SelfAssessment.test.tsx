@@ -697,6 +697,35 @@ describe("SelfAssessment", () => {
         ...over,
       });
 
+      it.each<[string, ReadonlyArray<string> | null, boolean]>([
+        [
+          "offers to fill in an expense from its receipt while the flag is on",
+          ["selfAssessment", "receiptReading"],
+          true,
+        ],
+        ["does not while the flag is off", ["selfAssessment"], false],
+        ["does not while the flags are not known", null, false],
+      ])("%s", async (_what, features, offered) => {
+        const api = fakeApi(
+          routesFor({
+            overrides: {
+              "GET /tax-records": () => [],
+              "GET /features": () => (features ? { features } : fail("unavailable")),
+              "GET /receipt-reading/status": () => ({ enabled: true, optedIn: true }),
+            },
+          }),
+        );
+        await selfAssessment(api, { receipts: device() });
+        await screen.findByTestId("self-assessment-empty");
+        await user().press(screen.getByRole("button", { name: "Add income or expense" }));
+        await user().press(screen.getByRole("button", { name: "Expense" }));
+        await user().press(await screen.findByTestId("tax-record-form-receipt-add"));
+        await chooseReceiptSource(user(), "photos");
+        await settle();
+        expect(screen.getByText("till.jpg")).toBeOnTheScreen();
+        expect(screen.queryByTestId("receipt-reader-fill") !== null).toBe(offered);
+      });
+
       it("views the stored receipt in the app (no website link), and deletes its file on close", async () => {
         const receipts = device();
         const api = fakeApi(routesFor({ records: [withReceipt] }));

@@ -1,7 +1,10 @@
+import type { ReadReceiptResponse, ReceiptReading } from "@flump/api-contract";
 import { act, render, screen, userEvent, within } from "@testing-library/react-native";
+import type { ReceiptReadingClient } from "../../data/receiptReading";
 import { chooseReceiptSource } from "../../testing/receiptSource";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { receiptReaderClient } from "../ReceiptReader/ReceiptReader.states";
 import { SheetEditContext } from "../SheetModal/sheetEdit";
 import { TaxRecordForm } from "./TaxRecordForm";
 import type { TaxRecordFormProps } from "./TaxRecordForm";
@@ -236,6 +239,153 @@ describe("TaxRecordForm", () => {
     expect(screen.getByTestId("tax-record-form-offline")).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByTestId("tax-record-form-save"));
     expect(onSave).not.toHaveBeenCalled();
+  });
+
+  describe("filled in from its receipt", () => {
+    const READING = {
+      merchant: "Bell Hardware",
+      date: "2026-07-14",
+      amount: 29.74,
+      currency: "GBP",
+      category: "travel_costs",
+    };
+    /** The form with a read the test ends, and its receipt chosen. */
+    const withReceipt = async (props: Partial<TaxRecordFormProps> = {}) => {
+      const read = deferred<ReadReceiptResponse>();
+      const client = {
+        ...receiptReaderClient(true),
+        read: jest.fn<Promise<ReadReceiptResponse>, Parameters<ReceiptReadingClient["read"]>>(
+          () => read.promise,
+        ),
+      };
+      const onSave = jest.fn();
+      await draw({
+        ...taxRecordFormStates.addFromReceipt,
+        receiptReading: client,
+        onSave,
+        ...props,
+      });
+      const user = userEvent.setup();
+      await user.press(screen.getByTestId("tax-record-form-receipt-add"));
+      await chooseReceiptSource(user, "photos");
+      const answer = (over: Partial<ReceiptReading> = {}) =>
+        act(async () => read.resolve({ status: "read", reading: { ...READING, ...over } }));
+      return { client, onSave, user, answer };
+    };
+
+    it("fills in one payment on the receipt's date to check, and saves only on Save", async () => {
+      const { onSave, user, answer } = await withReceipt();
+      await user.press(screen.getByTestId("receipt-reader-fill"));
+      // Save waits for the read.
+      await user.press(screen.getByTestId("tax-record-form-save"));
+      expect(onSave).not.toHaveBeenCalled();
+      await answer();
+      expect(screen.getByTestId("receipt-reader-line")).toHaveTextContent(
+        "Filled in the name, amount, date and category. Check them before you save.",
+      );
+      expect(screen.getByTestId("tax-record-form-category")).toBeOnTheScreen();
+      expect(screen.getByTestId("tax-record-form-date-month").props.value).toBe("7");
+      expect(onSave).not.toHaveBeenCalled();
+      await user.press(screen.getByTestId("tax-record-form-save"));
+      expect(onSave.mock.calls).toEqual([
+        [
+          {
+            name: "Bell Hardware",
+            source: "self-employed",
+            type: "expense",
+            category: "travel_costs",
+            amount: 29.74,
+            date: "2026-07-14",
+            frequency: "one-off",
+            endDate: "",
+            notes: "",
+          },
+          { kind: "upload", file: expect.objectContaining({ name: "till.jpg" }) },
+        ],
+      ]);
+    });
+
+    it("keeps what the person entered, a half-typed amount and date included", async () => {
+      const { user, answer } = await withReceipt();
+      await user.type(screen.getByTestId("tax-record-form-name"), "Shelves");
+      await user.type(screen.getByTestId("tax-record-form-amount"), "12.345");
+      await user.clear(screen.getByTestId("tax-record-form-date-day"));
+      await user.press(screen.getByTestId("receipt-reader-fill"));
+      await answer();
+      expect(screen.getByTestId("tax-record-form-name").props.value).toBe("Shelves");
+      expect(screen.getByTestId("tax-record-form-amount").props.value).toBe("12.345");
+      expect(screen.getByTestId("tax-record-form-date-month").props.value).toBe("4");
+      expect(screen.getByTestId("receipt-reader-line")).toHaveTextContent(
+        "Filled in the category. Check it before you save.",
+      );
+    });
+
+    it("clears the starting date it could not read, and never takes another currency's total", async () => {
+      const { user, answer } = await withReceipt();
+      await user.press(screen.getByTestId("receipt-reader-fill"));
+      await answer({ date: null, amount: null, currency: "EUR" });
+      expect(screen.getByTestId("tax-record-form-date-day").props.value).toBe("");
+      expect(screen.getByTestId("tax-record-form-amount").props.value).toBe("");
+      expect(screen.getByTestId("receipt-reader-line")).toHaveTextContent(
+        "Filled in the name and category. Check them before you save. This receipt is not in pounds, so add the amount in pounds yourself. We could not read the date.",
+      );
+    });
+
+    it("another receipt starts again: the read before it is dropped, and its amount does not stay", async () => {
+      const { client, user, answer } = await withReceipt({
+        pickReceipt: jest.fn(async () => ready(2)).mockImplementationOnce(async () => ready(1)),
+      });
+      await user.press(screen.getByTestId("receipt-reader-fill"));
+      await answer();
+      expect(screen.getByTestId("tax-record-form-amount").props.value).toBe("29.74");
+      const replace = async () => {
+        await user.press(screen.getByTestId("tax-record-form-receipt-replace"));
+        await chooseReceiptSource(user, "photos");
+      };
+      await replace();
+      client.read.mockResolvedValueOnce({
+        status: "read",
+        reading: { ...READING, amount: null, currency: "EUR" },
+      });
+      await user.press(screen.getByTestId("receipt-reader-fill"));
+      expect(client.read.mock.lastCall?.[0]).toEqual(file(2));
+      expect(screen.getByTestId("tax-record-form-amount").props.value).toBe("");
+
+      client.read.mockImplementationOnce(neverSettles);
+      await user.press(screen.getByTestId("receipt-reader-fill"));
+      await user.press(screen.getByTestId("tax-record-form-type-income"));
+      expect(client.read.mock.lastCall?.[2].aborted).toBe(true);
+    });
+
+    it("keeps what is typed while the receipt is read", async () => {
+      const { user, answer } = await withReceipt();
+      await user.press(screen.getByTestId("receipt-reader-fill"));
+      await user.type(screen.getByTestId("tax-record-form-amount"), "12");
+      await answer();
+      expect(screen.getByTestId("tax-record-form-amount").props.value).toBe("12");
+      expect(screen.getByTestId("tax-record-form-name").props.value).toBe("Bell Hardware");
+    });
+
+    it.each([
+      ["first on an expense it can fill in", taxRecordFormStates.addFromReceipt, true],
+      ["last without reading", taxRecordFormStates.addWithReceipt, false],
+    ])("puts the receipt %s", async (_where, props, first) => {
+      await draw(props);
+      const order = screen
+        .getAllByTestId(/^tax-record-form-(name|receipt)$/)
+        .map((node) => String(node.props.testID));
+      expect(order[0] === "tax-record-form-receipt").toBe(first);
+    });
+
+    it.each<[string, Partial<TaxRecordFormProps>]>([
+      ["reading is off", { receiptReading: null }],
+      ["the record is income", { initial: taxRecordFormStates.add.initial }],
+      ["a saved record is being edited", { mode: "edit" }],
+    ])("offers no reading when %s", async (_why, props) => {
+      await withReceipt(props);
+      expect(screen.getByText("till.jpg")).toBeOnTheScreen();
+      expect(screen.queryByTestId("receipt-reader")).toBeNull();
+    });
   });
 
   describe("the receipt", () => {

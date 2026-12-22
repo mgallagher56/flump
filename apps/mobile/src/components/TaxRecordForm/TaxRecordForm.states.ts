@@ -1,3 +1,4 @@
+import { receiptReaderClient } from "../ReceiptReader/ReceiptReader.states";
 import type { ReceiptPick, TaxRecordFormProps } from "./TaxRecordForm";
 
 const noop = () => undefined;
@@ -59,6 +60,18 @@ export const taxRecordFormStates = {
     mode: "add",
     initial: blank,
     pickReceipt: cancelledPick,
+    onSave: noop,
+    onCancel: noop,
+  },
+  /** Adding an expense while receipts can be read: the receipt comes first, to fill in the rest. */
+  addFromReceipt: {
+    mode: "add",
+    initial: { ...blank, type: "expense", category: "office_costs" },
+    pickReceipt: async (): Promise<ReceiptPick> => ({
+      kind: "ready",
+      file: { uri: "file:///cache/till.jpg", name: "till.jpg", mimeType: "image/jpeg" },
+    }),
+    receiptReading: receiptReaderClient(true),
     onSave: noop,
     onCancel: noop,
   },

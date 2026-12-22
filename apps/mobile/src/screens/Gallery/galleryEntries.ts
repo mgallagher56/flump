@@ -266,6 +266,10 @@ import { QuickBalanceUpdate } from "../../components/QuickBalanceUpdate/QuickBal
 import { quickBalanceUpdateStates } from "../../components/QuickBalanceUpdate/QuickBalanceUpdate.states";
 import { RateChangeTool } from "../../components/RateChangeTool/RateChangeTool";
 import { rateChangeToolStates } from "../../components/RateChangeTool/RateChangeTool.states";
+import { ReceiptReader } from "../../components/ReceiptReader/ReceiptReader";
+import { receiptReaderStates } from "../../components/ReceiptReader/ReceiptReader.states";
+import { ReceiptReadingSetting } from "../../components/ReceiptReadingSetting/ReceiptReadingSetting";
+import { receiptReadingSettingStates } from "../../components/ReceiptReadingSetting/ReceiptReadingSetting.states";
 import { ReceiptSourceSheet } from "../../components/ReceiptSourceSheet/ReceiptSourceSheet";
 import type { ReceiptSourceSheetProps } from "../../components/ReceiptSourceSheet/ReceiptSourceSheet";
 import { receiptSourceSheetStates } from "../../components/ReceiptSourceSheet/ReceiptSourceSheet.states";
@@ -790,6 +794,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("AppLockSetting", AppLockSetting, appLockSettingStates),
   entry("HideAmountsSetting", HideAmountsSetting, hideAmountsSettingStates),
   entry("AiAnswersSetting", AiAnswersSetting, aiAnswersSettingStates),
+  entry("ReceiptReadingSetting", ReceiptReadingSetting, receiptReadingSettingStates),
+  entry("ReceiptReader", ReceiptReader, receiptReaderStates),
   entry("VisitCountSetting", VisitCountSetting, visitCountSettingStates),
   entry("CheckInEmailReminder", CheckInEmailReminder, checkInEmailReminderStates),
   entry("HouseholdRetirement", HouseholdRetirement, householdRetirementStates),

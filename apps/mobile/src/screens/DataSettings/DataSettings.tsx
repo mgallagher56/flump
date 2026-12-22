@@ -24,6 +24,8 @@ export interface DataSettingsProps {
    * so this page reads no flags itself; it draws nothing while AI questions are closed.
    */
   aiAnswers?: ReactNode;
+  /** The "Receipt reading" switch, after the AI answers switch as on web. A slot, as that one is. */
+  receiptReading?: ReactNode;
   /**
    * The "Count my visits" switch (web's privacy choices, privacy notice 0.11), before the AI
    * answers switch as on web. A slot, so this page reads no stored choice itself.
@@ -34,8 +36,8 @@ export interface DataSettingsProps {
 /**
  * Settings, Data (E12 S9, plan 9.10): web's Data tab less its browser storage switch. Download your
  * data, Delete your account, and the four legal pages from `LEGAL_PAGES`, opened in the system
- * browser as on the sign-in screen. The Count my visits and AI answers switches sit before the
- * legal pages, as on web. Its sections sit a section apart, as web's Data tab at 390 (A9).
+ * browser as on the sign-in screen. The Count my visits, AI answers and Receipt reading switches
+ * sit before the legal pages, as on web. Its sections sit a section apart, as web's Data tab at 390 (A9).
  */
 export function DataSettings({
   offline = false,
@@ -43,6 +45,7 @@ export function DataSettings({
   onOpenDelete,
   onOpenReset,
   aiAnswers = null,
+  receiptReading = null,
   visitCount = null,
 }: DataSettingsProps) {
   const theme = useTheme();
@@ -58,6 +61,7 @@ export function DataSettings({
         />
         {visitCount}
         {aiAnswers}
+        {receiptReading}
         <View style={styles.legal} testID="data-settings-legal">
           <Text accessibilityRole="header" textStyle="heading.sm">
             {DATA_PAGE.legalHeading}
