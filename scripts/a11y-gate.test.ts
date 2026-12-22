@@ -111,7 +111,7 @@ describe("a11y gate wiring", () => {
 
   test("the workflow is advisory and pins third-party actions to a commit", () => {
     const yml = readFileSync(resolve(repoRoot, ".github/workflows/a11y-gate.yml"), "utf8");
-    expect(yml).toContain("continue-on-error: true");
+    expect(yml).toContain("continue-on-error: ${{ github.event_name != 'schedule' }}");
     expect(yml).toContain("workflow_dispatch:");
     expect(yml).toContain("A11Y_UPDATE_BASELINE");
     for (const [, ref] of yml.matchAll(/uses:\s*([^\s#]+)/g)) {

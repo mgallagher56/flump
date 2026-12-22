@@ -11,9 +11,18 @@ on:
   pull_request:
     branches:
       - main
+  # After a merge, only when something the roundtrip uses changed.
   push:
     branches:
       - main
+    paths:
+      - "scripts/ops/**"
+      - "apps/backend/**"
+      - "packages/**"
+      - "package.json"
+      - "bun.lock"
+      - ".github/actions/**"
+      - ".github/workflows/backup.yml"
   # Weekly (Wednesdays 05:41 UTC): catches drift in the runner image or the Postgres 18 image.
   schedule:
     - cron: "41 5 * * 3"

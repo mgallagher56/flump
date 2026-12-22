@@ -21,7 +21,7 @@ permissions:
 jobs:
   migration-clash:
     name: 🗂️ Migration clash
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
       contents: read

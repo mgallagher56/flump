@@ -329,8 +329,9 @@ Every run also writes its merged baseline to `test-results-a11y-findings/baselin
 `a11y-baseline` artifact in CI). While the committed file says `"generated": false` the suite
 records and writes the baseline instead of failing, so the first run produces it.
 
-It runs in its own workflow, `.github/workflows/a11y-gate.yml` ("Accessibility gate"), on pull
-requests and by hand. It is **advisory**: `continue-on-error: true` and not a required check.
+It runs in its own workflow, `.github/workflows/a11y-gate.yml` ("Accessibility gate"), when a
+pull request opens, daily on `main` and by hand. On pull requests it is **advisory**:
+`continue-on-error` and not a required check. The daily run fails for real.
 Make it required the same way as the visual suite once the baseline has stayed stable for about
 20 pull requests. The committed baseline is generated in the CI container (Linux): contrast and reflow counts
 can differ a little on macOS because fonts differ, so treat a local run as a preview; pick free `E2E_*_PORT` values and a database whose name contains `e2e`.
@@ -414,5 +415,6 @@ saves steps):
 Look at the changed numbers in the diff before committing; that review is the point. When a flow
 fails because a page changed, update its steps in `interaction/flows.ts` in the same pull request.
 
-It runs in its own workflow, `.github/workflows/interaction-cost.yml` ("Interaction cost"), on pull
-requests and by hand, with `continue-on-error: true` and not as a required check.
+It runs in its own workflow, `.github/workflows/interaction-cost.yml` ("Interaction cost"), when a
+pull request opens, daily on `main` and by hand. On pull requests it has `continue-on-error` and
+is not a required check. The daily run fails for real.
