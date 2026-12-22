@@ -17,7 +17,16 @@ const openAllBut = (...closed: Array<FeatureKey>): Array<FeatureKey> =>
 /** Only the rollout flags named on. */
 const onlyOpen = (...open: Array<FeatureKey>): Array<FeatureKey> => open;
 
-const ALL_PAGES = ["accounts", "budget", "debt", "savings", "pension", "mortgage", "tax"];
+const ALL_PAGES = [
+  "accounts",
+  "budget",
+  "debt",
+  "savings",
+  "pension",
+  "mortgage",
+  "tax",
+  "splitCosts",
+];
 const NO_BAR: ReadonlySet<string> = new Set();
 const keysOf = (entries: ReturnType<typeof moreEntries>) =>
   entries.flatMap((entry) =>

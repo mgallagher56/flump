@@ -66,6 +66,7 @@ export const SAVE = {
       "We could not change the Landlord and buy to let section. Nothing has changed. Try again.",
     invoicing:
       "We could not change the Self-employed and business invoicing section. Nothing has changed. Try again.",
+    splitCosts: "We could not change the Group expenses section. Nothing has changed. Try again.",
   } satisfies Record<SettingsSwitchKey, string>,
   /** Refused with 412, the saved profile read again. */
   conflict: CONFLICT_MESSAGE,

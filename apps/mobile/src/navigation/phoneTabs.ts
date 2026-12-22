@@ -14,7 +14,7 @@ import { useProfile } from "../data/profile";
 import { profileEmploymentType } from "../data/profile";
 import { HOME_TAB_ITEM, MORE_TAB_ITEM, PHONE_TAB_ITEMS, TABS } from "./navItems";
 import type { TabItem } from "./navItems";
-import { isAreaOpen, isPageShown, isSelfEmployedWorkVisible, pageArea } from "./pageSwitches";
+import { isAreaOpen, isPageShown, pageArea } from "./pageSwitches";
 import type { MoreNavFacts } from "./pageSwitches";
 import { useShell } from "./shell";
 import { useSidebarNav } from "./sidebarMode";
@@ -82,7 +82,7 @@ export function isPhoneTabInCountry(key: PhoneTabKey, country: string | null | u
 
 /**
  * Whether a phone tab's page is on for this person (web's `isPhoneTabEnabled`). Take-home pay is
- * on unless its area is closed (rollout flags); Work log and invoicing follows `isSelfEmployedWorkVisible`, as in More.
+ * on unless its area is closed (rollout flags).
  */
 export function isPhoneTabEnabled(
   enabledPages: ReadonlyArray<string> | null | undefined,
@@ -92,9 +92,7 @@ export function isPhoneTabEnabled(
   if (key === "takeHome") {
     return isAreaOpen(facts, "pay");
   }
-  return key === "invoicing"
-    ? isSelfEmployedWorkVisible(enabledPages, facts)
-    : isPageShown(enabledPages, key, facts);
+  return isPageShown(enabledPages, key, facts);
 }
 
 /** A phone tab's short English label, as the bar shows it ("Income", "Tax", "Debt"). */

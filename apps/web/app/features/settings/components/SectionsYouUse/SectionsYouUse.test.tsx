@@ -19,6 +19,7 @@ describe("<SectionsYouUse />", () => {
       "section-switch-mortgage",
       "section-switch-landlord",
       "section-switch-invoicing",
+      "section-switch-splitCosts",
     ]);
     expect(screen.getByRole("switch", { name: "Landlord and buy to let" })).toBeDefined();
     expect(screen.getByText("Create invoices for clients and log the work you do.")).toBeDefined();

@@ -1,3 +1,4 @@
+import { openSettingsSwitches } from "@flump/api-contract";
 import type { CheckInRemindersResponse } from "@flump/api-contract";
 import { netWorthBasisFromProfile } from "@flump/finance-engine";
 import type { NetWorthChoicesAvailable } from "@flump/finance-engine";
@@ -16,7 +17,7 @@ import { tabGrid } from "~/features/settings/settings.styles";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
-import { isFeatureOn, openSettingsSwitches } from "~/utils/rollout";
+import { isFeatureOn } from "~/utils/rollout";
 import { generalStack } from "./GeneralTab.styles";
 
 export interface GeneralTabProps {

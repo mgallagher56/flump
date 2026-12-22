@@ -47,6 +47,10 @@ export const SECTION_SWITCH_COPY: Readonly<Record<SettingsSwitchKey, SectionSwit
     label: "Self-employed and business invoicing",
     description: "Create invoices for clients and log the work you do.",
   },
+  splitCosts: {
+    label: "Group expenses",
+    description: "Shared costs and who owes what.",
+  },
 };
 
 /** One tour area screen: area name, the note on the example, the heading and two short points. */

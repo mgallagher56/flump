@@ -2079,7 +2079,7 @@ Read by:
 - Id: `quick-actions` (stored fact)
 - Verdict: Holds. Findings: none. Links: none.
 - Source of truth: `user_profiles.quick_actions` in `apps/backend/src/entities/user-profile.entity.ts`
-- Note: Marc, 10 Dec 2026 (button placement build spec). Up to four distinct keys, or null for DEFAULT_QUICK_ACTIONS; an empty list shows none. resolveQuickActions in packages/api-contract/src/domains/quick-actions.ts turns it into the list to show, dropping pages switched off and Log work unless isSelfEmployedWorkVisible. Saved through PATCH /user-profile. Web (Settings, General and the phone plus menu) and the mobile app (Settings, Preferences and the plus menu) read and write it.
+- Note: Marc, 10 Dec 2026 (button placement build spec). Up to four distinct keys, or null for DEFAULT_QUICK_ACTIONS; an empty list shows none. resolveQuickActions in packages/api-contract/src/domains/quick-actions.ts turns it into the list to show, dropping pages switched off and Log work unless the invoicing switch is on. Saved through PATCH /user-profile. Web (Settings, General and the phone plus menu) and the mobile app (Settings, Preferences and the plus menu) read and write it.
 
 Other stores:
 

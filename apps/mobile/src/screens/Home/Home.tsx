@@ -73,8 +73,8 @@ export interface HomeProps {
   onOpenSetupStep: (key: ChecklistStepKey) => void;
   /**
    * Opens Work log and invoicing at its add sheet, from the "Log work" row. The row shows only when
-   * this is given: the route passes it for people who work for themselves (web's rule,
-   * `isSelfEmployedWorkVisible`).
+   * this is given: the route passes it for people who have the invoicing switch on (web's
+   * rule).
    */
   onLogWork?: () => void;
   /** Injected clock for tests. */

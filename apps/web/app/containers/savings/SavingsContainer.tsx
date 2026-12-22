@@ -1,3 +1,4 @@
+import { isPageEnabled } from "@flump/api-contract";
 import type { AccountGoalDto } from "@flump/api-contract";
 import { SAVINGS, SAVINGS_EMPTY, ZONE } from "@flump/copy/savings";
 import {
@@ -56,7 +57,6 @@ import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { useUkRules } from "~/hooks/useUkRules";
 import { useUserProfile } from "~/hooks/useUserProfile";
-import { isPageEnabled } from "~/utils/pageConfig";
 import { isFeatureOn } from "~/utils/rollout";
 import { emptyWrap, toolPanel, zoneSummary } from "./SavingsContainer.styles";
 

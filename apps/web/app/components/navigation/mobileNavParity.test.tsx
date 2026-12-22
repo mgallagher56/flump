@@ -1,6 +1,11 @@
 // @vitest-environment node
 import { fileURLToPath } from "node:url";
-import { FEATURE_KEYS } from "@flump/api-contract";
+import {
+  FEATURE_KEYS,
+  isPageEnabled,
+  OWN_PAGE_KEYS,
+  SETTINGS_SWITCH_KEYS,
+} from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import { Ellipsis, webGlyphs } from "@flump/icons/web";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Minus } from "lucide-react";
@@ -8,12 +13,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { withoutBarPages } from "~/components/structure/header/MobileNavDrawer/MobileNavDrawer";
-import {
-  ALL_PAGE_KEYS,
-  FOLLOWING_PAGE_KEYS,
-  isPageEnabled,
-  SECTION_ONLY_KEYS,
-} from "~/utils/pageConfig";
 import enCommon from "../../../public/locales/en/common.json";
 import {
   AUTH_NAV_ROUTES,
@@ -65,7 +64,6 @@ interface MobileSwitches {
     barPageKeys?: ReadonlySet<string>,
     facts?: { selfEmployed?: boolean; features?: ReadonlyArray<string> | null },
   ): Array<MobileEntry>;
-  isPageEnabled(enabledPages: ReadonlyArray<string> | null | undefined, key: string): boolean;
 }
 
 const loadMobile = async () => {
@@ -189,7 +187,7 @@ const routesTheAppHas = AUTH_NAV_ROUTES.map((route) =>
 
 /** Web's phone drawer for a stored page list, as `MobileNavDrawer` builds it when signed in. */
 const drawerFor = (enabled: Array<string>, facts: NavRouteFacts = {}) =>
-  withoutBarPages(filterNavRoutes(routesTheAppHas, enabled, isPageEnabled, facts)).map((route) =>
+  withoutBarPages(filterNavRoutes(routesTheAppHas, enabled, facts)).map((route) =>
     route.children
       ? {
           kind: "group",
@@ -202,14 +200,13 @@ const drawerFor = (enabled: Array<string>, facts: NavRouteFacts = {}) =>
 
 describe("the mobile More list mirrors the phone drawer", () => {
   /**
-   * Every subset of the switchable pages and the section switches that are not pages (landlord,
-   * invoicing), stored as web stores them: the following page (Retirement) is never switched on
-   * its own, so it is left out, as Profile and onboarding write the list. 2^9 lists, the empty one
+   * Every subset of the pages and the switches that are not pages (landlord, invoicing, Group
+   * expenses), stored as web stores them: the following page (Retirement) is never switched on
+   * its own, so it is left out, as Profile and onboarding write the list. 2^10 lists, the empty one
    * included.
    */
   const SWITCHABLE: Array<string> = [
-    ...ALL_PAGE_KEYS.filter((key) => !(key in FOLLOWING_PAGE_KEYS)),
-    ...SECTION_ONLY_KEYS,
+    ...new Set<string>([...OWN_PAGE_KEYS, ...SETTINGS_SWITCH_KEYS]),
   ];
   const ALL_LISTS: Array<Array<string>> = Array.from(
     { length: 2 ** SWITCHABLE.length },
@@ -226,8 +223,8 @@ describe("the mobile More list mirrors the phone drawer", () => {
         ["debt", "invoicing", "mortgage", "pension", "retirement", "tax"].sort(),
       );
     }
-    expect(SWITCHABLE.length).toBe(9);
-    expect(ALL_LISTS).toHaveLength(512);
+    expect(SWITCHABLE.length).toBe(10);
+    expect(ALL_LISTS).toHaveLength(1024);
   });
 
   const EARLY_ACCESS: ReadonlyArray<FeatureKey> = ["pay", "budget", "calculators", "checkIn"];
@@ -287,16 +284,6 @@ describe("the mobile More list mirrors the phone drawer", () => {
       expect(mobileFor(moreEntries(list))).toEqual(drawerFor(list));
     }
   });
-
-  it.each([...ALL_LISTS, ["retirement"], ["forecast"]].map((l) => [l.join(",") || "(empty)", l]))(
-    "agrees with web's isPageEnabled for every page key and section switch, for %s",
-    async (_name, list) => {
-      const { isPageEnabled: mobileIsPageEnabled } = await loadMobile();
-      for (const key of [...ALL_PAGE_KEYS, ...SECTION_ONLY_KEYS]) {
-        expect([key, mobileIsPageEnabled(list, key)]).toEqual([key, isPageEnabled(list, key)]);
-      }
-    },
-  );
 
   it("ends with the drawer's footer rows: Accounts, Settings, Connect AI, Calculators and Money guides", async () => {
     const { MORE_FOOTER } = await loadMobile();

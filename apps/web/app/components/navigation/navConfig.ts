@@ -1,6 +1,9 @@
 import {
+  areaOfKey,
   DEFAULT_PHONE_TABS,
   featureAllowedInCountry,
+  isEnabledKey,
+  isPageEnabled,
   resolvePhoneTabs,
   usesUkRules,
 } from "@flump/api-contract";
@@ -24,9 +27,7 @@ import {
   Wallet,
 } from "@flump/icons/web";
 import type { IconComponent } from "@flump/icons/web";
-import { isPageEnabled } from "~/utils/pageConfig";
-import type { AppPageKey } from "~/utils/pageConfig";
-import { isFeatureOn, pageFeatureOf } from "~/utils/rollout";
+import { isFeatureOn } from "~/utils/rollout";
 import type { RolloutFeatures } from "~/utils/rollout";
 
 export interface NavRouteItem {
@@ -37,8 +38,8 @@ export interface NavRouteItem {
   /** Not a switchable module: always shown (e.g. Take-home pay), while its `feature` is on. */
   alwaysOn?: boolean;
   /**
-   * The rollout flag of an item that is not a switchable page (switchable pages use
-   * `PAGE_FEATURE`). While the area is off for the person, the item is left out.
+   * The rollout flag of an item that is not a page or a switch (those are in the contract's list,
+   * `areaOfKey`). While the area is off for the person, the item is left out.
    */
   feature?: FeatureKey;
   /**
@@ -46,11 +47,6 @@ export interface NavRouteItem {
    * area nobody chose, so there is nothing of theirs to keep in place. Unknown flags leave it out.
    */
   onlyOnceOpen?: boolean;
-  /**
-   * Shown by the invoicing section switch (`isSelfEmployedWorkVisible`), which is not a page of
-   * its own.
-   */
-  showWhen?: "selfEmployedWork";
   /** Translation key for the visible label when it differs from `key` (which stays the module key). */
   label?: string;
   /** When a group collapses to one link: keep the group's label ("group") or the page's ("child"). */
@@ -130,8 +126,6 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
         route: "/app/split-costs",
         description: "navSplitCostsDesc",
         icon: Users,
-        alwaysOn: true,
-        feature: "splitCosts",
         onlyOnceOpen: true,
       },
     ],
@@ -161,8 +155,6 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
         route: "/app/invoicing",
         description: "navInvoicingDesc",
         icon: ClipboardList,
-        showWhen: "selfEmployedWork",
-        feature: "workLog",
       },
     ],
   },
@@ -232,24 +224,12 @@ export interface NavRouteFacts {
 
 /** An item's area: its own `feature`, else its page's flag when it is a page. */
 const areaOfNavItem = (item: NavRouteItem): FeatureKey | undefined =>
-  item.feature ?? pageFeatureOf(item.key);
+  item.feature ?? areaOfKey(item.key);
 
 /** Whether an item's area is on for this person. */
 function isNavItemAreaOn(item: NavRouteItem, features: RolloutFeatures = null): boolean {
   const area = areaOfNavItem(item);
   return area === undefined || isFeatureOn(features, area);
-}
-
-/**
- * Whether Work log and invoicing is the person's: the invoicing section switch alone decides it
- * (owner, 16 Dec 2026, replacing "self-employed, or Self Assessment on"). Nothing stored reads as
- * the default set, which leaves it off. Its area (rollout flag `workLog`) is checked apart. The
- * mobile app's `isSelfEmployedWorkVisible` applies the same rule (mobileNavParity.test.tsx).
- */
-export function isSelfEmployedWorkVisible(
-  enabled: ReadonlyArray<string> | null | undefined,
-): boolean {
-  return isPageEnabled(enabled, "invoicing");
 }
 
 /**
@@ -261,14 +241,11 @@ export function isSelfEmployedWorkVisible(
 export function filterNavRoutes(
   routes: Array<NavRouteItem>,
   enabled: Array<string>,
-  isEnabled: (enabled: Array<string>, key: AppPageKey) => boolean,
   facts: NavRouteFacts = {},
 ): Array<NavRouteItem> {
   const features = facts.features ?? null;
   const isChosen = (item: NavRouteItem) =>
-    item.showWhen === "selfEmployedWork"
-      ? isSelfEmployedWorkVisible(enabled)
-      : Boolean(item.alwaysOn) || isEnabled(enabled, item.key as AppPageKey);
+    Boolean(item.alwaysOn) || (isEnabledKey(item.key) && isPageEnabled(enabled, item.key));
   const inCountry = (item: NavRouteItem) => {
     const area = areaOfNavItem(item);
     return area === undefined || featureAllowedInCountry(area, facts.country);
@@ -333,22 +310,15 @@ export const PHONE_TABS: Readonly<Record<PhoneTabKey, BottomBarTab>> = {
   },
 };
 
-/** The rollout flag of each phone tab that is not a switchable page. */
-const PHONE_TAB_FEATURE: Partial<Record<PhoneTabKey, FeatureKey>> = {
-  takeHome: "pay",
-  invoicing: "workLog",
-};
-
 /** Whether a phone tab's area is on (rollout flags). */
 export const isPhoneTabAreaOn = (key: PhoneTabKey, features: RolloutFeatures): boolean => {
-  const area = PHONE_TAB_FEATURE[key] ?? pageFeatureOf(key);
+  const area = key === "takeHome" ? "pay" : areaOfKey(key);
   return area === undefined || isFeatureOn(features, area);
 };
 
 /**
- * Whether a phone tab's page is on for this person. Take-home pay is always on; Work log and
- * invoicing follows the invoicing switch (`isSelfEmployedWorkVisible`), as in the menus. A tab whose area is off (rollout
- * flags) is never on.
+ * Whether a phone tab's page is on for this person. Take-home pay is always on. A tab whose
+ * area is off (rollout flags) is never on.
  */
 export const isPhoneTabEnabled = (
   enabledPages: Array<string> | null | undefined,
@@ -359,12 +329,7 @@ export const isPhoneTabEnabled = (
   if (!isPhoneTabAreaOn(key, features)) {
     return false;
   }
-  return (
-    key === "takeHome" ||
-    (key === "invoicing"
-      ? isSelfEmployedWorkVisible(enabledPages)
-      : isPageEnabled(enabledPages, key))
-  );
+  return key === "takeHome" || isPageEnabled(enabledPages, key);
 };
 
 /** The profile fields the phone bar reads. */

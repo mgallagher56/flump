@@ -1,10 +1,9 @@
-import { FEATURE_KEYS } from "@flump/api-contract";
+import { FEATURE_KEYS, isPageEnabled } from "@flump/api-contract";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { vi } from "vite-plus/test";
 import { AUTH_NAV_ROUTES, bottomBarTabs, filterNavRoutes } from "~/components/navigation/navConfig";
 import type { PhoneBarProfile } from "~/components/navigation/navConfig";
 import customRender from "~/testUtils/customRender";
-import { isPageEnabled } from "~/utils/pageConfig";
 import MobileNavDrawer, {
   barRoutesOf,
   currentFooterRow,
@@ -334,7 +333,7 @@ describe("<MobileNavDrawer /> current page", () => {
 
 /** Every listed group and row with where it hides: [key, hide, child keys with theirs]. */
 const layoutFor = (profile: PhoneBarProfile) => {
-  const routes = filterNavRoutes(AUTH_NAV_ROUTES, profile.enabledPages ?? [], isPageEnabled);
+  const routes = filterNavRoutes(AUTH_NAV_ROUTES, profile.enabledPages ?? []);
   const { routes: listed, hideAt } = drawerLayout(routes, barRoutesOf(bottomBarTabs(profile)));
   return listed.map((route) => [
     route.key,
@@ -397,7 +396,7 @@ describe("drawerLayout: the signed-in drawer beside the person's phone tabs", ()
       ["tax", "accounts", "budget"],
     ] as const) {
       const profile = { phoneTabs: phoneTabs === null ? null : [...phoneTabs], enabledPages: [] };
-      const routes = filterNavRoutes(AUTH_NAV_ROUTES, [], isPageEnabled);
+      const routes = filterNavRoutes(AUTH_NAV_ROUTES, []);
       const bar = barRoutesOf(bottomBarTabs(profile));
       const { routes: listed, hideAt } = drawerLayout(routes, bar);
       const onPhones = listed.flatMap((route) => {

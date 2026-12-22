@@ -66,7 +66,6 @@ export interface NavManifestOptions {
   /** Signed in. Signed-out visitors only get Home. */
   signedIn: boolean;
   enabledPages: Array<string>;
-  isPageEnabled: (enabled: Array<string>, key: never) => boolean;
   /** The areas on for this person (rollout flags); null shows every area. */
   features?: RolloutFeatures;
   /** The person's country: an area it does not have is left out. */
@@ -78,7 +77,6 @@ export interface NavManifestOptions {
 export function buildNavManifest({
   signedIn,
   enabledPages,
-  isPageEnabled,
   features = null,
   country,
   t,
@@ -89,12 +87,7 @@ export function buildNavManifest({
   if (!signedIn) {
     return [home];
   }
-  const routes = filterNavRoutes(
-    AUTH_NAV_ROUTES,
-    enabledPages,
-    isPageEnabled as Parameters<typeof filterNavRoutes>[2],
-    { features, country },
-  );
+  const routes = filterNavRoutes(AUTH_NAV_ROUTES, enabledPages, { features, country });
   return [home, ...routes.map((route) => toItem(t, route))];
 }
 

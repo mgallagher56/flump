@@ -1,7 +1,6 @@
-import { FEATURE_KEYS } from "@flump/api-contract";
+import { FEATURE_KEYS, isPageEnabled } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
-import { isPageEnabled } from "~/utils/pageConfig";
 import {
   buildBottomBarItems,
   buildNavManifest,
@@ -12,7 +11,7 @@ import {
 import { bottomBarTabs } from "./navConfig";
 
 const t = (key: string, fallback?: string) => fallback ?? key;
-const base = { enabledPages: [] as Array<string>, isPageEnabled, t };
+const base = { enabledPages: [] as Array<string>, t };
 
 describe("buildNavManifest", () => {
   it("signed out: Home only", () => {
@@ -133,10 +132,11 @@ describe("active keys", () => {
       ["Mortgage estimates", "/app/mortgage-estimates"],
     ]);
   });
-  it("marks Group expenses under Budget once it is open, alone with Budget off, and nothing before", () => {
-    expect(keyWith(FEATURE_KEYS, ["budget"])).toBe("splitCosts");
-    expect(keyWith(FEATURE_KEYS, ["savings"])).toBe("splitCosts");
-    expect(keyWith(null, ["budget"])).toBeUndefined();
+  it("marks Group expenses under Budget once it is open and picked, alone with Budget off, and nothing before", () => {
+    expect(keyWith(FEATURE_KEYS, ["budget", "splitCosts"])).toBe("splitCosts");
+    expect(keyWith(FEATURE_KEYS, ["budget"])).toBeUndefined();
+    expect(keyWith(FEATURE_KEYS, ["savings", "splitCosts"])).toBe("splitCosts");
+    expect(keyWith(null, ["budget", "splitCosts"])).toBeUndefined();
   });
   it("matches Home only on exactly /", () => {
     expect(findActiveNavKey(items, "/")).toBe("home");

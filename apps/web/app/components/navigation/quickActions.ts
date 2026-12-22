@@ -1,5 +1,10 @@
-import { resolveQuickActions } from "@flump/api-contract";
-import type { FeatureKey, QuickActionKey } from "@flump/api-contract";
+import {
+  areaOfKey,
+  QUICK_ACTION_PLACE,
+  isPageEnabled,
+  resolveQuickActions,
+} from "@flump/api-contract";
+import type { QuickActionKey } from "@flump/api-contract";
 import {
   CalendarCheck,
   ClipboardList,
@@ -10,11 +15,8 @@ import {
   Wallet,
 } from "@flump/icons/web";
 import type { IconComponent } from "@flump/icons/web";
-import { isPageEnabled } from "~/utils/pageConfig";
-import type { AppPageKey } from "~/utils/pageConfig";
-import { isFeatureOn, PAGE_FEATURE } from "~/utils/rollout";
+import { isFeatureOn } from "~/utils/rollout";
 import type { RolloutFeatures } from "~/utils/rollout";
-import { isSelfEmployedWorkVisible } from "./navConfig";
 import type { NavRouteFacts } from "./navConfig";
 
 /** Where "Log work" goes: the invoicing page, opened at its add form with the description focused. */
@@ -68,51 +70,23 @@ export const QUICK_ACTION_ICONS: Readonly<Record<QuickActionKey, IconComponent>>
   addSavingsAccount: PiggyBank,
 };
 
-/** The page whose Sections you use switch decides a quick action (logWork has its own rule). */
-const QUICK_ACTION_PAGE: Readonly<Record<Exclude<QuickActionKey, "logWork">, AppPageKey>> = {
-  addAccount: "accounts",
-  checkIn: "accounts",
-  addExpense: "budget",
-  addDebt: "debt",
-  addPensionPot: "pension",
-  addSavingsAccount: "savings",
-};
-
-/** Each quick action's own rollout flag, beside its page's (`PAGE_FEATURE`). */
-const QUICK_ACTION_FEATURE: Readonly<Partial<Record<QuickActionKey, FeatureKey>>> = {
-  logWork: "workLog",
-  checkIn: "checkIn",
-};
-
-/** Whether a quick action's area is on (rollout flags): its own flag and its page's. */
+/** Whether a quick action's area is on (rollout flags): its own, if it has one, and its page's. */
 export const isQuickActionAreaOn = (key: QuickActionKey, features: RolloutFeatures): boolean => {
-  const own = QUICK_ACTION_FEATURE[key];
-  if (own !== undefined && !isFeatureOn(features, own)) {
-    return false;
-  }
-  return key === "logWork" || isFeatureOn(features, PAGE_FEATURE[QUICK_ACTION_PAGE[key]]);
+  const { page, area } = QUICK_ACTION_PLACE[key];
+  return [area, areaOfKey(page)].every((k) => k === undefined || isFeatureOn(features, k));
 };
 
 /**
  * Whether a quick action's page is on for this person: off when its page is switched off in
- * Sections you use or its area is off (rollout flags); Log work only with the invoicing switch on
- * (`isSelfEmployedWorkVisible`).
+ * Sections you use or its area is off (rollout flags).
  */
 export const isQuickActionAvailable = (
   enabledPages: Array<string> | null | undefined,
   key: QuickActionKey,
   facts: NavRouteFacts = {},
-): boolean => {
-  const features = facts.features ?? null;
-  if (!isQuickActionAreaOn(key, features)) {
-    return false;
-  }
-  const isChosen = (list: Array<string> | null | undefined, page: AppPageKey) =>
-    isPageEnabled(list, page) && isFeatureOn(features, PAGE_FEATURE[page]);
-  return key === "logWork"
-    ? isSelfEmployedWorkVisible(enabledPages)
-    : isChosen(enabledPages, QUICK_ACTION_PAGE[key]);
-};
+): boolean =>
+  isQuickActionAreaOn(key, facts.features ?? null) &&
+  isPageEnabled(enabledPages, QUICK_ACTION_PLACE[key].page);
 
 /** The profile fields the quick actions read. */
 export interface QuickActionsProfile {

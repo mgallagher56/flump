@@ -1,4 +1,4 @@
-import { usesUkRules } from "@flump/api-contract";
+import { DEFAULT_ENABLED_PAGES, usesUkRules } from "@flump/api-contract";
 import { CHECKLIST, HOME } from "@flump/copy/home";
 import { getUkTaxYearContext, netWorthBasisFromProfile } from "@flump/finance-engine";
 import type {
@@ -37,7 +37,6 @@ import type { DebtSummary } from "~/utils/debtSummary";
 import {
   ALL_DASHBOARD_WIDGET_KEYS,
   DEFAULT_DASHBOARD_WIDGETS,
-  DEFAULT_ENABLED_PAGES,
   isDashboardWidgetKey,
 } from "~/utils/pageConfig";
 import type { AppPageKey, DashboardWidgetKey } from "~/utils/pageConfig";

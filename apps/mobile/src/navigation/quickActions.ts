@@ -1,18 +1,20 @@
 import {
+  areaOfKey,
   featureAllowedInCountry,
+  QUICK_ACTION_PLACE,
   DEFAULT_QUICK_ACTIONS,
   QUICK_ACTION_LABELS,
   resolveQuickActions,
 } from "@flump/api-contract";
-import type { FeatureKey, QuickActionKey } from "@flump/api-contract";
+import type { QuickActionKey } from "@flump/api-contract";
 import { router } from "expo-router";
 import { useCallback } from "react";
 import type { RolloutFeatures } from "../data/features";
 import { profileEmploymentType } from "../data/profile";
 import { leaveChildcareHandOver } from "./childcareHandOver";
 import { useOpenTab } from "./openTab";
-import { isAreaOpen, isPageShown, isSelfEmployedWorkVisible, pageArea } from "./pageSwitches";
-import type { MoreNavFacts, PageKey } from "./pageSwitches";
+import { isAreaOpen, isPageShown } from "./pageSwitches";
+import type { MoreNavFacts } from "./pageSwitches";
 import { OPENER_PARAM } from "./sidebarNav";
 import type { SharedPageOpener } from "./sidebarNav";
 
@@ -84,32 +86,12 @@ export const CHILDCARE_REQUEST_PREFIX = "childcare";
  */
 export const QUICK_ACTIONS_SETTINGS_FOCUS = "quick-actions";
 
-/**
- * The page each quick action belongs to: hidden while that page is switched off (Sections you
- * use). Log work follows `isSelfEmployedWorkVisible`, as Work log and invoicing does in More. The
- * check-in is Accounts' own (web starts it there), so it goes with Accounts, as on web.
- */
-/** A quick action's own rollout area, beside its page's: the check-in has its own flag. */
-const QUICK_ACTION_AREA: Readonly<Partial<Record<QuickActionKey, FeatureKey>>> = {
-  checkIn: "checkIn",
-};
-
-const QUICK_ACTION_PAGE: Readonly<Record<QuickActionKey, PageKey | "selfEmployedWork">> = {
-  addAccount: "accounts",
-  addExpense: "budget",
-  logWork: "selfEmployedWork",
-  checkIn: "accounts",
-  addDebt: "debt",
-  addPensionPot: "pension",
-  addSavingsAccount: "savings",
-};
-
 /** Whether this country has a quick action's page: a pension pot is only for the UK. */
 export function isQuickActionInCountry(
   key: QuickActionKey,
   country: string | null | undefined,
 ): boolean {
-  const area = pageArea(QUICK_ACTION_PAGE[key]);
+  const area = areaOfKey(QUICK_ACTION_PLACE[key].page);
   return area === undefined || featureAllowedInCountry(area, country);
 }
 
@@ -119,14 +101,8 @@ export function isQuickActionAvailable(
   key: QuickActionKey,
   facts: MoreNavFacts = {},
 ): boolean {
-  const page = QUICK_ACTION_PAGE[key];
-  const own = QUICK_ACTION_AREA[key];
-  if (own !== undefined && !isAreaOpen(facts, own)) {
-    return false;
-  }
-  return page === "selfEmployedWork"
-    ? isSelfEmployedWorkVisible(enabledPages, facts)
-    : isPageShown(enabledPages, page, facts);
+  const { page, area } = QUICK_ACTION_PLACE[key];
+  return (area === undefined || isAreaOpen(facts, area)) && isPageShown(enabledPages, page, facts);
 }
 
 /**

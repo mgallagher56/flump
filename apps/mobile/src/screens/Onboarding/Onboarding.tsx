@@ -1,4 +1,4 @@
-import { usesUkRules } from "@flump/api-contract";
+import { openSectionSwitches, openTourAreas, usesUkRules } from "@flump/api-contract";
 import {
   COST_FIELD,
   EMPLOYMENT_OPTIONS,
@@ -78,12 +78,7 @@ import { parseOnboardingProfile, useProfile } from "../../data/profile";
 import type { OnboardingProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { trackAppEvent } from "../../data/visitCounting";
-import {
-  tourDue,
-  openSectionSwitches,
-  openTourAreas,
-  pagesToSaveOnFinish,
-} from "../../features/intro/introProfile";
+import { tourDue, pagesToSaveOnFinish } from "../../features/intro/introProfile";
 import { useFinishTour } from "../../features/intro/useFinishTour";
 import { useShownOnline } from "../../features/offline/useShownOnline";
 import { useOnboardingForm } from "../../features/onboarding/useOnboardingForm";

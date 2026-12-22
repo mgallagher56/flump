@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { profileEmploymentType } from "../../../src/data/profile";
-import { isSelfEmployedWorkVisible } from "../../../src/navigation/pageSwitches";
+import { isPageShown } from "../../../src/navigation/pageSwitches";
 import { usePhoneTabs } from "../../../src/navigation/phoneTabs";
 import { openLogWork } from "../../../src/navigation/quickActions";
 import { FocusedScreen } from "../../../src/navigation/screenFocus";
@@ -24,7 +24,7 @@ const FROM_HOME = { [OPENER_PARAM]: "home" } as const;
 export default function HomeTab() {
   const shell = useShell();
   const { profile, features } = usePhoneTabs();
-  const showsLogWork = isSelfEmployedWorkVisible(profile.data?.enabledPages, {
+  const showsLogWork = isPageShown(profile.data?.enabledPages, "invoicing", {
     selfEmployed: profileEmploymentType(profile.data) === "self-employed",
     features,
     country: profile.data?.country,

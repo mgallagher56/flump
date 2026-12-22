@@ -3,9 +3,6 @@ import type { OnboardingValues } from "@flump/finance-engine/onboarding";
 import {
   hasSeenIntro,
   introsSeenWith,
-  openSectionSwitches,
-  openSettingsSwitches,
-  openTourAreas,
   pagesToSaveOnFinish,
   tourDue,
   tourProfileUpdate,
@@ -43,35 +40,6 @@ describe("tourDue", () => {
     // A backend that sends no list could not save the tour as seen: set-up shows instead.
     expect(tourDue({})).toBe(false);
     expect(tourDue(null)).toBe(false);
-  });
-});
-
-describe("openTourAreas and openSectionSwitches", () => {
-  it("with the flags unknown, every area and switch is open", () => {
-    expect(openTourAreas(null)).toEqual(["pay", "budget", "debt", "savings", "accounts"]);
-    expect(openSectionSwitches(null)).toEqual(["tax", "mortgage", "landlord", "invoicing"]);
-  });
-
-  it("leaves out each closed area: Accounts by accountsList, the switches by their area", () => {
-    expect(openTourAreas(["pay", "debt", "accountsList"])).toEqual(["pay", "debt", "accounts"]);
-    // Mortgage's area holds two switches; Work log holds invoicing.
-    expect(openSectionSwitches(["mortgage"])).toEqual(["mortgage", "landlord"]);
-    expect(openSectionSwitches(["selfAssessment", "workLog"])).toEqual(["tax", "invoicing"]);
-    expect(openSectionSwitches([])).toEqual([]);
-  });
-
-  it("Settings adds Cards and loans and Pension, each by its own area, Pension in the UK only", () => {
-    expect(openSettingsSwitches(null)).toEqual([
-      "debt",
-      "pension",
-      "tax",
-      "mortgage",
-      "landlord",
-      "invoicing",
-    ]);
-    expect(openSettingsSwitches(["debt"])).toEqual(["debt"]);
-    expect(openSettingsSwitches(["retirement"])).toEqual([]);
-    expect(openSettingsSwitches(null, "IE")).toEqual(["debt", "mortgage", "invoicing"]);
   });
 });
 
@@ -126,6 +94,13 @@ describe("pagesToSaveOnFinish", () => {
     expect(pages).toContain("tax");
     // A page that is not a switch is the answers' to decide.
     expect(pages).toEqual(expect.not.arrayContaining(["mortgage"]));
+  });
+
+  it("keeps Group expenses once the tour is seen, since only the person switches it on", () => {
+    const saved = { enabledPages: ["budget", "splitCosts"] };
+    expect(pagesToSaveOnFinish(values(), { introsSeen: ["tour"], ...saved })).toContain(
+      "splitCosts",
+    );
   });
 
   it("switches the landlord section on for saved rental income", () => {

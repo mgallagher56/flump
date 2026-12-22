@@ -1,8 +1,8 @@
+import { isPageEnabled } from "@flump/api-contract";
 import { PiggyBank } from "@flump/icons/web";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
-import { isPageEnabled } from "~/utils/pageConfig";
 import { AUTH_NAV_ROUTES, filterNavRoutes } from "../navConfig";
 import NavMenu from "./NavMenu";
 import type { NavRouteItem } from "./NavMenu";
@@ -119,7 +119,7 @@ describe("<NavMenu />", () => {
   });
 
   it("keeps Debt and borrowing a group with Mortgage estimates while the Mortgage page is off", () => {
-    customRender(<NavMenu routes={filterNavRoutes(AUTH_NAV_ROUTES, ["debt"], isPageEnabled)} />);
+    customRender(<NavMenu routes={filterNavRoutes(AUTH_NAV_ROUTES, ["debt"])} />);
     fireEvent.click(screen.getByTestId("nav-dropdown-trigger-borrowing"));
     const panel = screen.getByTestId("nav-dropdown-panel-borrowing");
     expect(

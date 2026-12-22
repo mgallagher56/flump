@@ -45,7 +45,7 @@ describe("isQuickActionAvailable", () => {
     expect(isQuickActionAvailable(["savings", "debt", "budget"], "addAccount")).toBe(false);
   });
 
-  it("offers Log work only when isSelfEmployedWorkVisible: the invoicing switch on", () => {
+  it("offers Log work only with the invoicing switch on", () => {
     expect(isQuickActionAvailable([], "logWork")).toBe(false);
     expect(isQuickActionAvailable(["accounts", "invoicing"], "logWork")).toBe(true);
     // Self Assessment alone no longer brings it (owner, 16 Dec 2026).

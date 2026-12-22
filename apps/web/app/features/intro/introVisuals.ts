@@ -9,6 +9,7 @@ import {
   Briefcase,
   CreditCard,
   FileText,
+  HandCoins,
   House,
   KeyRound,
   Landmark,
@@ -35,6 +36,7 @@ const TILES = {
   tax: { icon: FileText, domain: "tax" },
   mortgage: { icon: House, domain: "mortgage" },
   landlord: { icon: KeyRound, domain: "mortgage" },
+  splitCosts: { icon: HandCoins, domain: "accounts" },
 } as const satisfies Record<string, IntroTile>;
 
 /** Each tour area's example picture and stamp. */
@@ -56,6 +58,7 @@ export const SECTION_SWITCH_TILE: Readonly<Record<SettingsSwitchKey, IntroTile>>
   mortgage: TILES.mortgage,
   landlord: TILES.landlord,
   invoicing: TILES.takeHomePay,
+  splitCosts: TILES.splitCosts,
 };
 
 /**

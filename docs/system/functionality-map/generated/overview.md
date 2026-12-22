@@ -563,7 +563,7 @@
 - Purpose:
   - See the groups you share costs with and where you stand in each, and start a new group from people's names.
   - Free for everyone.
-  - Closed until the splitCosts rollout flag is on.
+  - Closed until the splitCosts rollout flag is on, then listed in the menu once the person switches Group expenses on in Settings.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1623,7 +1623,7 @@
   - See every group you share costs with and your balance in each, with settled groups apart, and start a new group from a name and the people in it.
   - Free for everyone.
   - With no signal it lists the groups as last read, with any cost not sent yet counted in; a new group needs a connection.
-  - Reached by its link until the menu entry lands, and closed until the splitCosts rollout flag is on.
+  - Listed under Budget in More once the splitCosts rollout flag is on and the person switches Group expenses on in Settings; its link opens it either way.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |

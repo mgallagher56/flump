@@ -1,3 +1,4 @@
+import { sectionSwitchUpdate } from "@flump/api-contract";
 import {
   ADD_MENU,
   addableEstimateFact,
@@ -90,7 +91,6 @@ import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useSectionIntroProfile } from "../../features/intro/useSectionIntroProfile";
 import { useSelfAssessmentData } from "../../features/tax/useSelfAssessmentData";
 import type { SelfAssessmentDataState } from "../../features/tax/useSelfAssessmentData";
-import { sectionSwitchUpdate } from "../../navigation/pageSwitches";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";

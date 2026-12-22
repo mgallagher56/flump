@@ -1,9 +1,10 @@
+import type { EnabledKey } from "@flump/api-contract";
 import {
   AccountListResponse,
   BudgetEntryListResponse,
   BudgetEntryResponse,
+  chosenSwitches,
   CreateAccountResponse,
-  SECTION_SWITCH_KEYS,
   usesUkRules,
 } from "@flump/api-contract";
 import { SAVE_ERRORS } from "@flump/copy/onboarding";
@@ -17,7 +18,7 @@ import { trackAppEvent } from "~/services/analytics";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { buildOnboardingSeedJobs } from "~/services/onboarding-seed";
 import { isDashboardWidgetKey } from "~/utils/pageConfig";
-import type { DashboardWidgetKey, EnabledKey } from "~/utils/pageConfig";
+import type { DashboardWidgetKey } from "~/utils/pageConfig";
 import type { OnboardingSummary } from "./deriveOnboardingSummary";
 import { inferModules } from "./inferModules";
 import { useOnboardingNotify } from "./notify";
@@ -72,11 +73,8 @@ export function pagesToSaveOnFinish(
     hasRentalIncome: saved?.hasRentalIncome ?? false,
     country: saved?.country,
   });
-  const chosen = hasSeenIntro(saved, "tour") ? (saved?.enabledPages ?? []) : [];
-  const savedSwitches = SECTION_SWITCH_KEYS.filter(
-    (key) => chosen.includes(key) && !inferred.includes(key),
-  );
-  return [...inferred, ...savedSwitches];
+  const chosen = saved && hasSeenIntro(saved, "tour") ? chosenSwitches(saved) : [];
+  return [...inferred, ...chosen.filter((key) => !inferred.includes(key))];
 }
 
 /**

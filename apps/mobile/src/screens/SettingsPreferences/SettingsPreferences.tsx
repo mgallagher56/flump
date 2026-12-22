@@ -1,3 +1,4 @@
+import { isPageEnabled, openSettingsSwitches, sectionSwitchUpdate } from "@flump/api-contract";
 import type { SettingsSwitchKey } from "@flump/api-contract";
 import { DATE_REMINDERS } from "@flump/copy/dateReminders";
 import {
@@ -54,13 +55,11 @@ import { useDelayedLoading } from "../../data/useDelayedLoading";
 import type { CheckInReminder, CheckInReminderState } from "../../device/checkInReminder";
 import type { DateReminders } from "../../device/dateReminders";
 import { useToday } from "../../device/useToday";
-import { openSettingsSwitches } from "../../features/intro/introProfile";
 import { useShownOnline } from "../../features/offline/useShownOnline";
 import { reminderKinds } from "../../features/reminders/reminderDates";
 import { useDateRemindersState } from "../../features/reminders/useDateReminderSync";
 import { useProfileSaves } from "../../features/settings/useProfileSaves";
 import type { ProfileSaves } from "../../features/settings/useProfileSaves";
-import { isPageEnabled, sectionSwitchUpdate } from "../../navigation/pageSwitches";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { Offline } from "../Offline/Offline";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
