@@ -1,8 +1,8 @@
+import { CALCULATORS } from "@flump/copy/calculators";
 import type { ReactNode } from "react";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import { ToolList } from "../../components/ToolList/ToolList";
-import { CALCULATORS } from "../../copy/calculators";
 import { TOOL_DOMAIN_TONE, TOOL_ITEMS } from "../../navigation/toolItems";
 
 export interface CalculatorsProps {

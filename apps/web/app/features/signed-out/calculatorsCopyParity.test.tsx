@@ -24,14 +24,12 @@ import { TOOLS_INDEX_DESCRIPTION, TOOLS_INDEX_TITLE } from "@repo/ui/tools";
 import { describe, expect, it } from "vite-plus/test";
 
 /**
- * The mobile Calculators screens say what web's tools say (E12 S14, plan 9.10g). The app keeps its
- * words in `apps/mobile/src/copy/calculators.ts`; this test, run by web's suite so a web-only
- * change fails at once, pins each one to web's own `*_COPY` constant and announcement. The mobile
- * file sits outside this project, so it is loaded by path. The
- * mobile-only words are the website link to each tool's guide (ruling 3); the index line leaves out
- * "No account needed", since the app is signed in (ruling 1).
+ * The mobile Calculators screens say what web's tools say (E12 S14, plan 9.10g). The phone's words
+ * are in `@flump/copy/calculators` and web's are in `@repo/ui`, which `@flump/copy` may not depend
+ * on; this test, run by web's suite so a web-only change fails at once, pins each one to web's own
+ * `*_COPY` constant and announcement. The phone's own words are pinned by the shared file's test.
+ * The index line leaves out "No account needed", since the app is signed in (ruling 1).
  */
-const MOBILE_SRC = new URL("../../../../mobile/src/", import.meta.url);
 /** The tax trap tool's words are in its own `copy.ts`, which no package entry exports. */
 const TAX_TRAP_DIR = new URL(
   "../../../../../packages/ui/src/calculators/TaxTrapCalculator/",
@@ -39,67 +37,6 @@ const TAX_TRAP_DIR = new URL(
 );
 
 type Words = Record<string, string>;
-interface Payoff {
-  debtFreeDate: string;
-  totalInterest: number;
-}
-interface MobileCalculators {
-  CALCULATORS: Words;
-  DEBT_METHODS: Words;
-  ZERO_PERCENT: Words;
-  OVERDRAFT: Words;
-  MORTGAGE_ISA: Words;
-  ZERO_PERCENT_NOTHING_OWED_ANNOUNCEMENT: string;
-  debtLegend(n: number, kind?: string): string;
-  editDebtLabel(n: number): string;
-  removeDebtLabel(n: number): string;
-  dateAvalancheSooner(date: string): string;
-  dateSnowballSooner(date: string): string;
-  debtMethodsAnnouncement(
-    branch: "nothingOwed" | "notPaidOff" | "both",
-    avalanche: Payoff,
-    snowball: Payoff,
-  ): string;
-  zeroPercentAnnouncement(monthly: number): string;
-  overdraftMonthLine(monthly: number): string;
-  overdraftAnnouncement(annual: number): string;
-  mortgageIsaSooner(sooner: string): string;
-  mortgageIsaAnnouncement(interestSaved: number, isaGrowth: number): string;
-  UNVERIFIED_LEAD: string;
-  STUDENT_LOAN: Words;
-  STUDENT_LOAN_PLANS: ReadonlyArray<{ value: string; label: string }>;
-  studentLoanWrittenOff(years: number): string;
-  studentLoanRate(ratePercent: number, threshold: number): string;
-  studentLoanAnnouncement(monthly: number, annual: number): string;
-  SECTION24: Words;
-  section24CarriedForward(amount: number): string;
-  section24Announcement(tax: number, cash: number): string;
-  TAX_TRAP: Words;
-  TAX_TRAP_REGIONS: Words;
-  TAX_TRAP_CHILDCARE_LINK: string;
-  TAX_TRAP_CHILDCARE_URL: string;
-  taxTrapChildcareNote(limit: number): string;
-  taxTrapFactLine(taperStart: number): string;
-  taxTrapTaperNote(taperStart: number, taperEnd: number): string;
-  taxTrapChildcareStatus(ani: number, over: boolean, limit: number): string;
-  taxTrapAnnouncement(contribution: number, takeHomeChange: number, reaches: number): string;
-  TAX_ASSUMPTIONS: Words;
-  NOT_CONFIRMED: string;
-  PAY_RISE: Words;
-  PAY_RISE_HOUSEHOLD: Words;
-  PAY_RISE_PENSION_METHODS: Words;
-  PAY_RISE_PLAN_LABELS: Words;
-  DEDUCTIONS: Words;
-  DEDUCTION_ROWS: ReadonlyArray<{ key: string; label: string }>;
-  PAY_RISE_FROM_PAY: string;
-  payRisePensionSentence(
-    contribution: number,
-    takeHomeChange: number,
-    reaches: number,
-    digits: 0 | 2,
-  ): string;
-  payRiseAnnouncement(takeHome: number, digits: 0 | 2): string;
-}
 
 /** The pay rise tool's words (`TakeHomeDeltaPanel/copy.ts`), which no package entry exports whole. */
 interface WebPayRise {
@@ -141,12 +78,7 @@ const loadTaxTrap = async (): Promise<WebTaxTrap> => {
   return words;
 };
 
-const load = async (): Promise<MobileCalculators> => {
-  const words: MobileCalculators = await import(
-    /* @vite-ignore */ fileURLToPath(new URL("copy/calculators.ts", MOBILE_SRC))
-  );
-  return words;
-};
+const load = () => import("@flump/copy/calculators");
 
 /** A web `*_COPY` constant: words, functions that put figures into words, and option lists. */
 type WebWords = Readonly<
@@ -198,8 +130,6 @@ describe("the mobile Calculators say what web's tools say", () => {
     expect(CALCULATORS.signedOutDescription).toBe(
       "Calculators for UK debt, mortgages, student loans and tax. No account needed.",
     );
-    // Mobile-only: the guide and common questions stay on the website (ruling 3).
-    expect(CALCULATORS.guideOnWebsite).toBe("Guide and common questions on the website");
   });
 
   it("debt payoff methods: every word, the row names and the announcement's branches", async () => {
@@ -339,10 +269,5 @@ describe("the mobile Calculators say what web's tools say", () => {
     );
     expect(m.payRiseAnnouncement(720, 0)).toBe(web.liveTakeHomeMessage("£720"));
     expect(m.payRiseAnnouncement(611.8, 2)).toBe(web.liveTakeHomeMessage("£611.80"));
-    // Mobile only: the line opened from Pay. Neither app has a chart (owner, 18 December 2026).
-    expect(m).not.toHaveProperty("PAY_RISE_CHART_ON_WEBSITE");
-    expect(m.PAY_RISE_FROM_PAY).toBe(
-      "This starts from your saved pay details. Nothing you change here is saved.",
-    );
   });
 });

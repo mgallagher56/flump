@@ -1,14 +1,14 @@
 import { FIELD_ERRORS } from "@flump/copy/accountForms";
-import { holdAtLimit } from "@flump/finance-engine/calculators";
-import type { ToolLimit } from "@flump/finance-engine/calculators";
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { View } from "react-native";
 import {
   TOOL_NUMBER_ERROR,
   TOOL_WHOLE_NUMBER_ERROR,
   toolLimitError,
   toolPercentError,
-} from "../../copy/calculators";
+} from "@flump/copy/calculators";
+import { holdAtLimit } from "@flump/finance-engine/calculators";
+import type { ToolLimit } from "@flump/finance-engine/calculators";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
 import { FieldResets, FormField } from "../FormField/FormField";

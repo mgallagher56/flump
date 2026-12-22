@@ -1,0 +1,14 @@
+import { describe, expect, it } from "vite-plus/test";
+import { CALCULATORS, PAY_RISE_FROM_PAY } from "./calculators.js";
+
+describe("Calculators words only the phone shows", () => {
+  it("the website link to each tool's guide (ruling 3)", () => {
+    expect(CALCULATORS.guideOnWebsite).toBe("Guide and common questions on the website");
+  });
+
+  it("the line over the pay rise tool when opened from Pay (ruling 6)", () => {
+    expect(PAY_RISE_FROM_PAY).toBe(
+      "This starts from your saved pay details. Nothing you change here is saved.",
+    );
+  });
+});

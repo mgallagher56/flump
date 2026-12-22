@@ -1,6 +1,6 @@
+import { CALCULATORS } from "@flump/copy/calculators";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { CALCULATORS } from "../../copy/calculators";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";

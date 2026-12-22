@@ -1,5 +1,5 @@
+import { CALCULATORS } from "@flump/copy/calculators";
 import { Stack } from "expo-router";
-import { CALCULATORS } from "../../src/copy/calculators";
 import { useReturnToSignIn } from "../../src/navigation/signedOutReturn";
 import { useSignedOutStackOptions } from "../../src/navigation/stackOptions";
 
