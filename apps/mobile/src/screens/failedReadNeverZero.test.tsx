@@ -323,6 +323,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         marketingOrigin={ORIGIN}
         links={{ ageAndPay: LINK }}
         onOpenPension={noop}
+        onOpenSavings={noop}
         onOpenPayCalculator={noop}
         now={NOW}
       />
@@ -482,6 +483,7 @@ beforeAll(async () => {
           marketingOrigin={ORIGIN}
           links={{ ageAndPay: LINK }}
           onOpenPension={noop}
+          onOpenSavings={noop}
           onOpenPayCalculator={noop}
           now={NOW}
         />

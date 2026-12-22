@@ -6,14 +6,21 @@ import { FEATURE_DEFAULTS, featuresOnFor, isOnFor, stateOf } from "./feature-fla
 const saved = (entries: Array<[FeatureKey, FeatureState]>) => new Map(entries);
 
 describe("rollout flag rules", () => {
-  it("every area that existed on 12 Dec 2026 defaults to on, and plus, ask, budgetDates and driveReceipts default to off", () => {
+  it("every area that existed on 12 Dec 2026 defaults to on, and plus, ask, budgetDates, driveReceipts and parentalLeave default to off", () => {
     expect(Object.keys(FEATURE_DEFAULTS).sort()).toEqual([...FEATURE_KEYS].sort());
     expect(FEATURE_DEFAULTS.plus).toBe("off");
     expect(FEATURE_DEFAULTS.ask).toBe("off");
     expect(FEATURE_DEFAULTS.budgetDates).toBe("off");
     expect(FEATURE_DEFAULTS.driveReceipts).toBe("off");
+    expect(FEATURE_DEFAULTS.parentalLeave).toBe("off");
     for (const key of FEATURE_KEYS) {
-      if (key === "plus" || key === "ask" || key === "budgetDates" || key === "driveReceipts") {
+      if (
+        key === "plus" ||
+        key === "ask" ||
+        key === "budgetDates" ||
+        key === "driveReceipts" ||
+        key === "parentalLeave"
+      ) {
         continue;
       }
       expect(FEATURE_DEFAULTS[key], key).toBe("on");
@@ -51,8 +58,9 @@ describe("rollout flag rules", () => {
     expect(everyone).not.toContain("budgetDates");
     expect(everyone).not.toContain("driveReceipts");
     expect(everyone.slice(0, 3)).toEqual(["pay", "budget", "checkIn"]);
-    // savings, debt, plus, ask, budgetDates and driveReceipts are off for everyone.
-    expect(everyone).toHaveLength(FEATURE_KEYS.length - 6);
+    expect(everyone).not.toContain("parentalLeave");
+    // savings, debt, plus, ask, budgetDates, driveReceipts and parentalLeave are off for everyone.
+    expect(everyone).toHaveLength(FEATURE_KEYS.length - 7);
 
     const tester = featuresOnFor(states, true);
     expect(tester).toContain("savings");
@@ -60,7 +68,8 @@ describe("rollout flag rules", () => {
     expect(tester).not.toContain("plus");
     expect(tester).not.toContain("budgetDates");
     expect(tester).not.toContain("driveReceipts");
-    // debt, plus, ask, budgetDates and driveReceipts are off for a tester too.
-    expect(tester).toHaveLength(FEATURE_KEYS.length - 5);
+    expect(tester).not.toContain("parentalLeave");
+    // debt, plus, ask, budgetDates, driveReceipts and parentalLeave are off for a tester too.
+    expect(tester).toHaveLength(FEATURE_KEYS.length - 6);
   });
 });

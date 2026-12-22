@@ -488,6 +488,7 @@
 | `employment-type` | `mobile.mobile-onboarding.step-review` | mobile/mobile-onboarding | `/onboarding` |
 | `employment-type` | `mobile.mobile-pay.child-benefit` | mobile/mobile-pay | `/pay` |
 | `employment-type` | `mobile.mobile-pay.hero-and-kpis` | mobile/mobile-pay | `/pay` |
+| `employment-type` | `mobile.mobile-pay.parental-leave` | mobile/mobile-pay | `/pay` |
 | `employment-type` | `mobile.mobile-pay.pay-details-sheet` | mobile/mobile-pay | `/pay` |
 | `employment-type` | `mobile.mobile-retirement.rules` | mobile/mobile-retirement | `/retirement` |
 | `employment-type` | `mobile.mobile-self-assessment-source.estimate-notice` | mobile/mobile-self-assessment-source | `/self-assessment/:source` |
@@ -505,6 +506,7 @@
 | `employment-type` | `web.settings.quick-actions` | web/settings | `/app/settings` |
 | `employment-type` | `web.take-home.child-benefit` | web/take-home | `/app/take-home` |
 | `employment-type` | `web.take-home.hero-and-kpis` | web/take-home | `/app/take-home` |
+| `employment-type` | `web.take-home.parental-leave` | web/take-home | `/app/take-home` |
 | `enabled-pages-and-widgets` | `mobile.mobile-invoicing.section-intro` | mobile/mobile-invoicing | `/invoicing` |
 | `enabled-pages-and-widgets` | `mobile.mobile-more-page.self-assessment-opt-in-gate` | mobile/mobile-more-page | `/page/:key` |
 | `enabled-pages-and-widgets` | `mobile.mobile-more.list` | mobile/mobile-more | `/more` |
@@ -733,6 +735,7 @@
 | `pension-rates` | `mobile.mobile-pay.breakdown` | mobile/mobile-pay | `/pay` |
 | `pension-rates` | `mobile.mobile-pay.child-benefit` | mobile/mobile-pay | `/pay` |
 | `pension-rates` | `mobile.mobile-pay.hero-and-kpis` | mobile/mobile-pay | `/pay` |
+| `pension-rates` | `mobile.mobile-pay.parental-leave` | mobile/mobile-pay | `/pay` |
 | `pension-rates` | `mobile.mobile-pay.pay-details-sheet` | mobile/mobile-pay | `/pay` |
 | `pension-rates` | `mobile.mobile-pay.scenario-zone` | mobile/mobile-pay | `/pay` |
 | `pension-rates` | `mobile.mobile-pension.details` | mobile/mobile-pension | `/pension` |
@@ -762,6 +765,7 @@
 | `pension-rates` | `web.take-home.breakdown` | web/take-home | `/app/take-home` |
 | `pension-rates` | `web.take-home.child-benefit` | web/take-home | `/app/take-home` |
 | `pension-rates` | `web.take-home.hero-and-kpis` | web/take-home | `/app/take-home` |
+| `pension-rates` | `web.take-home.parental-leave` | web/take-home | `/app/take-home` |
 | `pension-rates` | `web.take-home.scenario-zone` | web/take-home | `/app/take-home` |
 | `phone-tabs` | `mobile.mobile-more.list` | mobile/mobile-more | `/more` |
 | `phone-tabs` | `mobile.mobile-settings-preferences.phone-tabs` | mobile/mobile-settings-preferences | `/settings/preferences` |
@@ -834,6 +838,7 @@
 | `salary` | `mobile.mobile-pay.breakdown` | mobile/mobile-pay | `/pay` |
 | `salary` | `mobile.mobile-pay.child-benefit` | mobile/mobile-pay | `/pay` |
 | `salary` | `mobile.mobile-pay.hero-and-kpis` | mobile/mobile-pay | `/pay` |
+| `salary` | `mobile.mobile-pay.parental-leave` | mobile/mobile-pay | `/pay` |
 | `salary` | `mobile.mobile-pay.pay-details-sheet` | mobile/mobile-pay | `/pay` |
 | `salary` | `mobile.mobile-pay.scenario-zone` | mobile/mobile-pay | `/pay` |
 | `salary` | `mobile.mobile-pension.details` | mobile/mobile-pension | `/pension` |
@@ -869,6 +874,7 @@
 | `salary` | `web.take-home.breakdown` | web/take-home | `/app/take-home` |
 | `salary` | `web.take-home.child-benefit` | web/take-home | `/app/take-home` |
 | `salary` | `web.take-home.hero-and-kpis` | web/take-home | `/app/take-home` |
+| `salary` | `web.take-home.parental-leave` | web/take-home | `/app/take-home` |
 | `salary` | `web.take-home.scenario-zone` | web/take-home | `/app/take-home` |
 | `setup-checklist` | `mobile.sign-in.setup-checklist` | mobile/sign-in | `/` |
 | `setup-checklist` | `web.dashboard.housekeeping` | web/dashboard | `/` |
@@ -881,6 +887,7 @@
 | `student-loan-plan` | `mobile.mobile-pay.breakdown` | mobile/mobile-pay | `/pay` |
 | `student-loan-plan` | `mobile.mobile-pay.child-benefit` | mobile/mobile-pay | `/pay` |
 | `student-loan-plan` | `mobile.mobile-pay.hero-and-kpis` | mobile/mobile-pay | `/pay` |
+| `student-loan-plan` | `mobile.mobile-pay.parental-leave` | mobile/mobile-pay | `/pay` |
 | `student-loan-plan` | `mobile.mobile-pay.pay-details-sheet` | mobile/mobile-pay | `/pay` |
 | `student-loan-plan` | `mobile.mobile-pay.scenario-zone` | mobile/mobile-pay | `/pay` |
 | `student-loan-plan` | `mobile.mobile-pension.scenario-zone` | mobile/mobile-pension | `/pension` |
@@ -892,6 +899,7 @@
 | `student-loan-plan` | `web.take-home.breakdown` | web/take-home | `/app/take-home` |
 | `student-loan-plan` | `web.take-home.child-benefit` | web/take-home | `/app/take-home` |
 | `student-loan-plan` | `web.take-home.hero-and-kpis` | web/take-home | `/app/take-home` |
+| `student-loan-plan` | `web.take-home.parental-leave` | web/take-home | `/app/take-home` |
 | `student-loan-plan` | `web.take-home.scenario-zone` | web/take-home | `/app/take-home` |
 | `tax-records` | `mobile.mobile-more-page.mortgage-btl-overview` | mobile/mobile-more-page | `/page/:key` |
 | `tax-records` | `mobile.mobile-more-page.self-assessment-calculation-sheet` | mobile/mobile-more-page | `/page/:key` |
@@ -946,6 +954,7 @@
 | `tax-region` | `mobile.mobile-pay.breakdown` | mobile/mobile-pay | `/pay` |
 | `tax-region` | `mobile.mobile-pay.child-benefit` | mobile/mobile-pay | `/pay` |
 | `tax-region` | `mobile.mobile-pay.hero-and-kpis` | mobile/mobile-pay | `/pay` |
+| `tax-region` | `mobile.mobile-pay.parental-leave` | mobile/mobile-pay | `/pay` |
 | `tax-region` | `mobile.mobile-pay.pay-details-sheet` | mobile/mobile-pay | `/pay` |
 | `tax-region` | `mobile.mobile-pay.scenario-zone` | mobile/mobile-pay | `/pay` |
 | `tax-region` | `mobile.mobile-pension.scenario-zone` | mobile/mobile-pension | `/pension` |
@@ -968,6 +977,7 @@
 | `tax-region` | `web.take-home.breakdown` | web/take-home | `/app/take-home` |
 | `tax-region` | `web.take-home.child-benefit` | web/take-home | `/app/take-home` |
 | `tax-region` | `web.take-home.hero-and-kpis` | web/take-home | `/app/take-home` |
+| `tax-region` | `web.take-home.parental-leave` | web/take-home | `/app/take-home` |
 | `tax-region` | `web.take-home.scenario-zone` | web/take-home | `/app/take-home` |
 | `typed-take-home` | `mobile.mobile-budget.overview` | mobile/mobile-budget | `/budget` |
 | `typed-take-home` | `mobile.mobile-more-page.mortgage-estimates-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
@@ -1137,6 +1147,8 @@
 | `net-worth-over-time` | `web.history.history-chart` | web/history | `/app/accounts/history` |
 | `net-worth-trend` | `mobile.mobile-accounts.net-worth-summary` | mobile/mobile-accounts | `/accounts` |
 | `net-worth-trend` | `web.accounts.net-worth-summary` | web/accounts | `/app/accounts` |
+| `parental-leave-plan` | `mobile.mobile-pay.parental-leave` | mobile/mobile-pay | `/pay` |
+| `parental-leave-plan` | `web.take-home.parental-leave` | web/take-home | `/app/take-home` |
 | `paye-tax-estimate` | `mobile.mobile-tax.calculation-sheet` | mobile/mobile-tax | `/tax` |
 | `paye-tax-estimate` | `web.self-assessment.calculation-dialog` | web/self-assessment | `/app/self-assessment` |
 | `pension-going-in` | `mobile.mobile-more-page.pension-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |

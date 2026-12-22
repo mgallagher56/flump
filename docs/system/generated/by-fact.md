@@ -132,6 +132,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Whose saved income is higher in a household, for the Child Benefit charge](#household-income-comparison) | figure | pay | Not checked |
 | [Net worth trend bars (recent months)](#net-worth-trend) | figure | accounts | Not checked |
 | [Pay page (take-home breakdown and pay rise what-if)](#pay-page) | figure | pay | Not checked |
+| [Parental leave pay plan (take-home pay month by month during leave)](#parental-leave-plan) | figure | pay | Not checked |
 | [Pension page (pots total, going in, contribution what-if, tax trap)](#pension-page) | figure | pay | Not checked |
 | [Savings page (totals, interest, ISA allowance, recorded returns, forecast)](#savings-page) | figure | savings | Not checked |
 | [Mortgage estimates starting figures (left before housing, saved salary, residential mortgage)](#mortgage-estimates-saved) | figure | mortgage | Not checked |
@@ -631,6 +632,25 @@ Shown on:
 
 - Take-home: `apps/web/app/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator.tsx`
 - Mobile app Pay: `apps/mobile/src/features/pay/usePayData.ts`
+
+### Parental leave pay plan (take-home pay month by month during leave)
+
+<a id="parental-leave-plan"></a>
+
+- Id: `parental-leave-plan` (derived figure)
+- Verdict: Not checked. Findings: none. Links: L24.
+- Computed by: `selectParentalLeavePlan` in `packages/finance-engine/src/parental-leave-plan.ts`
+- Built from: `salary`, `employment-type`, `tax-region`, `student-loan-plan`, `pension-rates`
+- Note: Statutory rates and kinds of leave are data in uk-parental-leave-rules.ts, the one place to edit when they change. What is typed is never stored: it would reveal a pregnancy or an adoption. Behind the parentalLeave switch. Added after the audit; not checked by it.
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
+- Take-home: `apps/web/app/features/take-home/components/ParentalLeavePlanner/ParentalLeavePlanner.tsx`
+- Mobile app Pay: `apps/mobile/src/components/ParentalLeavePlanner/ParentalLeavePlanner.tsx`
 
 ### Pension page (pots total, going in, contribution what-if, tax trap)
 

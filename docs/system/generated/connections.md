@@ -227,6 +227,14 @@ flowchart LR
   f_pension_rates ==> g_pay_page
   g_pay_page -.-> s_take_home
   g_pay_page -.-> s_mobile_pay
+  g_parental_leave_plan{{"Parental leave pay plan (take-home pay month by month during leave)"}}
+  f_salary ==> g_parental_leave_plan
+  f_employment_type ==> g_parental_leave_plan
+  f_tax_region ==> g_parental_leave_plan
+  f_student_loan_plan ==> g_parental_leave_plan
+  f_pension_rates ==> g_parental_leave_plan
+  g_parental_leave_plan -.-> s_take_home
+  g_parental_leave_plan -.-> s_mobile_pay
   g_pension_page{{"Pension page (pots total, going in, contribution what-if, tax trap)"}}
   f_salary ==> g_pension_page
   f_pension_rates ==> g_pension_page

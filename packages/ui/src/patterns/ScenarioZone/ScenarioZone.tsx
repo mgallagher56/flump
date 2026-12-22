@@ -181,8 +181,12 @@ export const ScenarioZone: FC<ScenarioZoneProps> = ({
       )}
       {extra}
       {hasActions || resolvedNotice ? (
-        // id and data-testid pair (component guidelines); a page has one scenario zone.
-        <div className={slots.footer} data-testid="scenario-zone-footer" id="scenario-zone-footer">
+        // A page can hold two zones, so the footer's id follows the zone's own.
+        <div
+          className={slots.footer}
+          data-testid="scenario-zone-footer"
+          id={id ? `${id}-footer` : "scenario-zone-footer"}
+        >
           {hasActions ? (
             <div className={slots.footerActions}>
               {showReset ? (

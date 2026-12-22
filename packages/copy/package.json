@@ -77,6 +77,12 @@
       "import": "./dist/pay.js",
       "default": "./src/pay.ts"
     },
+    "./parentalLeave": {
+      "types": "./dist/parentalLeave.d.ts",
+      "bun": "./src/parentalLeave.ts",
+      "import": "./dist/parentalLeave.js",
+      "default": "./src/parentalLeave.ts"
+    },
     "./mortgage": {
       "types": "./dist/mortgage.d.ts",
       "bun": "./src/mortgage.ts",

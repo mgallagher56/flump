@@ -2,10 +2,12 @@ import { selectPayPage } from "@flump/finance-engine";
 import { findFigures } from "@repo/ui/testing";
 import { fireEvent, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { DEFAULT_PROFILE } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { withRootLoader } from "~/test/rootLoaderRouter";
 import customRender from "~/testUtils/customRender";
+import type { RolloutFeatures } from "~/utils/rollout";
 import { TakeHomeCalculator } from "./TakeHomeCalculator";
 
 // The real router: the saved profile is the root loader's (audit slice 8), and links render as links.
@@ -441,5 +443,33 @@ describe("<TakeHomeCalculator /> outside the UK", () => {
     );
     expect(container.textContent).toMatch(/take-home pay/i);
     expect(container.textContent).not.toMatch(/£|salary/i);
+  });
+});
+
+const drawWithFeatures = (features: RolloutFeatures, salary: number | null = 32_000) =>
+  customRender(
+    <RolloutFeaturesContext.Provider value={features}>
+      <TakeHomeCalculator initialSalary={salary} />
+    </RolloutFeaturesContext.Provider>,
+    withProfile(),
+  );
+
+describe("<TakeHomeCalculator /> parental leave pay", () => {
+  const NAME = { name: "Parental leave pay" };
+
+  test("shows under the pay what-if only while its own switch is on", () => {
+    const { getByRole } = drawWithFeatures(["pay", "parentalLeave"]);
+    expect(getByRole("heading", NAME)).toBeDefined();
+  });
+
+  test.each<[string, RolloutFeatures]>([
+    ["off", ["pay"]],
+    ["not known", null],
+  ])("stays hidden while the switch is %s", (_label, features) => {
+    expect(drawWithFeatures(features).queryByRole("heading", NAME)).toBeNull();
+  });
+
+  test("stays hidden with no take-home pay to start from", () => {
+    expect(drawWithFeatures(["parentalLeave"], null).queryByRole("heading", NAME)).toBeNull();
   });
 });

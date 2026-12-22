@@ -2,6 +2,7 @@ import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { useCallback, useEffect } from "react";
 import { useOutboxContext } from "../../../src/data/OutboxProvider";
 import { AreaGate, useAreaClosed } from "../../../src/navigation/areaGate";
+import { useOpenPage } from "../../../src/navigation/openPage";
 import { openPayRiseFromPay } from "../../../src/navigation/payRiseHandOver";
 import { SALARY_WEB_ROUTE, useShell, webLink } from "../../../src/navigation/shell";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
@@ -16,6 +17,7 @@ import { Pay } from "../../../src/screens/Pay/Pay";
  */
 export default function PayTab() {
   const shell = useShell();
+  const openPage = useOpenPage();
   const { edit } = useLocalSearchParams<{ edit?: string }>();
   const forgetEdit = useCallback(() => router.setParams({ edit: undefined }), []);
   // Restored offline the page may be the Offline screen, which cannot act on the request: drop it
@@ -44,6 +46,7 @@ export default function PayTab() {
             ageAndPay: webLink(shell, SALARY_WEB_ROUTE),
           }}
           onOpenPension={() => router.push({ pathname: "/page/[key]", params: { key: "pension" } })}
+          onOpenSavings={() => openPage("savings")}
           onOpenPayCalculator={(page) => openPayRiseFromPay(router, page)}
         />
       </OfflineReading>
