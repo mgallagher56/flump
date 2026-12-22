@@ -11,7 +11,7 @@ Decisions: open. The owner decisions in section 11 are not answered here.
 | Item                    | State                                                                                                                    |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | Prepared                | 2026-11-25, AI draft                                                                                                     |
-| Owner sign-off          | Not signed (section 12)                                                                                                  |
+| Owner sign-off          | This document: not signed. Addenda 12A and 12B: approved on 22 December 2026 (section 12)                                |
 | Solicitor review        | Not done. Questions are in [`legal-pages-review.md`](./legal-pages-review.md), "E34 households"                          |
 | Specialist charity view | Not sought yet. The pack is [`E34-safety-review-pack.md`](../audit/plans/E34-safety-review-pack.md)                      |
 | Evidence base           | The plan, and the C3 code behind its off switch (26 November 2026); not yet re-checked line by line (section 10, item 8) |
@@ -275,6 +275,17 @@ Likelihood and severity are the AI drafter's estimate on a low, medium, high sca
 | Solicitor                                         |      |                                       |      |       |
 | Specialist charity (view on the safety pack, CD7) |      |                                       |      |       |
 
+### Addenda
+
+Each addendum is approved on its own. These rows do not sign sections 0 to 11, and the household switch stays off.
+
+| Addendum                                                  | Role                                   | Name | Decision            | Date       | What was approved                      |
+| --------------------------------------------------------- | -------------------------------------- | ---- | ------------------- | ---------- | -------------------------------------- |
+| 12A, retirement estimate sharing and the household target | Owner, for Flump Tech Ltd (controller) | Marc | Accept with changes | 2026-12-22 | The addendum with corrections A1 to A4 |
+| 12B, income comparison for the Child Benefit charge       | Owner, for Flump Tech Ltd (controller) | Marc | Accept with changes | 2026-12-22 | The addendum with corrections B1 to B6 |
+
+The owner gave both approvals in the Flump project on 22 December 2026, from a page that set out both addenda and their corrections in plain words and in full. An AI model recorded them here.
+
 ### AI review record
 
 | Reviewer                                                                        | Date       | Verdict                                                               |
@@ -285,9 +296,9 @@ The reviewer required four changes, all made in this version: an existing "joint
 
 An AI review is not a legal opinion and does not stand in for any row of the sign-off table.
 
-## 12A. Addendum: C6 retirement estimate sharing and the household target (unsigned)
+## 12A. Addendum: C6 retirement estimate sharing and the household target (approved by the owner)
 
-> **Unsigned AI draft, 20 December 2026, written by Claude (an AI model) from the C6 backend code behind the off switch.** Not reviewed by the owner, a solicitor or the specialist charity. The sign-off table in section 12 does not cover this addendum until the owner signs it.
+> **AI draft, 20 December 2026, written by Claude (an AI model) from the C6 backend code behind the off switch. Approved by the owner on 22 December 2026 with corrections A1 to A4 below (section 12, "Addenda").** Not reviewed by a solicitor or the specialist charity. The approval covers this addendum only, not the rest of this document.
 
 **What is newly stored.** `household_members.shares_retirement_estimate` (off by default) records whether a person shares their own retirement estimate with their household. `households.retirement_target_yearly_gbp` holds one yearly retirement income target for the household, which either member can set or clear. Who set it is not stored (G4). Both go when the household closes, on leaving or erasure, so a later household starts with nothing shared.
 
@@ -306,21 +317,37 @@ The combined block carries the two incomes added together per case and a flag th
 
 **Risks for the owner to weigh.** The target could be used to pressure a partner about money in later life (risk H17 applies). An estimate shared under coercion shows the other person a figure built from income and pension details (H14, H17). Stopping sharing and leaving are at once and silent (G5). No new risk ID is added; the solicitor question, if any, is whether a target either member can edit needs any wording in the privacy notice.
 
-## 12B. Addendum: C6 income comparison for the Child Benefit charge (unsigned)
+### Corrections to 12A (22 December 2026, approved with it)
 
-> **Unsigned AI draft, 21 December 2026, written by Claude (an AI model) from the C6 backend code behind the off switch.** Not reviewed by the owner, a solicitor or the specialist charity. The sign-off table in section 12 does not cover this addendum until the owner signs it.
+- **A1.** The figures are worked out afresh from the member's saved rows each time the view is read. A change to one member's pay, savings, pension or plan can move the figures the other member sees. Nothing says what changed, when, or that the other member changed it (G4).
+- **A2.** A member who lives outside the UK is left out with no placeholder, as one who does not share is. A household in two currencies is shown no figures.
+- **A3.** The phone app has the same view, target and switch. They work online only, and the household's answers are never written to the phone's offline copy.
+- **A4.** The help line (G10) was removed from the household screens on 22 December 2026 (owner), so it is not a safeguard for this addendum. The owner has not yet said what replaces it.
+
+## 12B. Addendum: C6 income comparison for the Child Benefit charge (approved by the owner)
+
+> **AI draft, 21 December 2026, written by Claude (an AI model) from the C6 backend code behind the off switch. Approved by the owner on 22 December 2026 with corrections B1 to B6 below (section 12, "Addenda").** Not reviewed by a solicitor or the specialist charity. The approval covers this addendum only, not the rest of this document.
 
 **What is newly stored.** `household_members.shares_income_comparison` (off by default) records whether a person lets their household compare their income for the High Income Child Benefit Charge. It goes with the member row when the household closes, on leaving or erasure, so a later household starts with it off. The household row keeps the last answer, so it is worked out at most once every 30 days (owner, 21 December 2026): `households.income_comparison_higher_slot` (which of the two members' places, 1 or 2, had the higher income, empty for equal; never a user id or an amount) and `households.income_comparison_worked_out_at` (when). It goes with the household on leaving or erasure; switching the comparison off and on again keeps it. Nothing else is stored: not an income, the children or who claims Child Benefit. The claimant stays in the person's own browser session (DECISIONS E25 D4). Since 22 December 2026 a person may save the number of children they get Child Benefit for on their own profile (DECISIONS, "Child Benefit on Income"); it is never read for the household or shown to the other member.
 
 **What the other member learns.** Only when both members have switched the comparison on, and only one of three answers from their own side: their income is higher ("you"), the other member's is ("other"), or the two are equal ("equal"). Each income is that member's adjusted net income worked out from their own saved profile (salary, pension and region), never from Budget. No amount, percentage, salary or income leaves. When either switch is off, or either member has no usable saved salary, the answer is empty, and the empty answer is the same whichever of those it is.
 
-**The other member can narrow an income down.** This is not hidden. One answer says whether the other member's income is above or below your own. A member could change their own saved salary again and again and watch the answer flip, and so narrow the other member's income down to a small range, a search by halves. To slow this, the owner decided on 21 December 2026 that the answer is worked out at most once every 30 days. Within 30 days of an answer, Flump gives that answer again without reading either salary, so a changed salary changes nothing until the 30 days are up. Switching the comparison off and on again does not start a new answer; only the household's end clears it. Both members leaving and forming a new household does start afresh, but that needs the other member to act too. An answer that cannot be worked out (a missing salary) is not stored. The residual risk: the search by halves still works, at roughly one step a month, so narrowing an income to within a few thousand pounds takes most of a year rather than minutes. The cost the owner accepted: after a real pay change the answer can be up to 30 days old. The switch says the answer is checked at most once every 30 days, and that the other member could still narrow the income down over many months.
+**The other member can narrow an income down.** This is not hidden. One answer says whether the other member's income is above or below your own. A member could change their own saved salary again and again and watch the answer flip, and so narrow the other member's income down to a small range, a search by halves. To slow this, the owner decided on 21 December 2026 that the answer is worked out at most once every 30 days. Within 30 days of an answer, Flump gives that answer again without reading either salary, so a changed salary changes nothing until the 30 days are up. Switching the comparison off and on again does not start a new answer; only the household's end clears it. Both members leaving and forming a new household does start afresh, but that needs the other member to act too. An answer that cannot be worked out (a missing salary) is not stored. The residual risk: the search by halves still works, at roughly one step a month, so narrowing an income to within a few thousand pounds takes about three to five months rather than minutes (B1). The cost the owner accepted: after a real pay change the answer can be up to 30 days old. The switch says the answer is checked at most once every 30 days, and that the other member could still narrow the income down over many months.
 
 **The answer can change without notice (G4).** When the other member edits their own saved salary, the answer can flip once the 30 days since the last answer are up. Flump tells neither member that the other changed anything, and nothing records who changed what.
 
 **Rights.** Each person's export notes their own comparison choice and the household's last answer, from their own side and with no date. The stored time is kept only to run the 30 days: it is often the day the other member opened the pay rise page, or the Child Benefit section of their Income page, so showing it would reveal their activity (G4). The stored tax year shows the same thing only around 6 April, and is not exported either. AI connections read none of it (G9): the route is not in the AI tools, and nothing about the comparison is in the context pack.
 
 **Risks for the owner to weigh.** Under coercion, a partner could pressure the other to switch the comparison on and then use the search by halves above to learn their income (H14, H17). Stopping and leaving are at once and silent (G5). No new risk ID is added. Item 14 of [legal-pages-review.md](legal-pages-review.md) (whether one neutral line on the Child Benefit charge for two incomes is within the advice boundary) is still open.
+
+### Corrections to 12B (22 December 2026, approved with it)
+
+- **B1.** Narrowing an income to within a few thousand pounds takes about three to five months, not most of a year as first drafted (corrected above). For example, from a starting guess of £40,000 to £100,000, four answers over 90 days narrow it to about £4,000 and five over 120 days to about £2,000.
+- **B2.** Within 30 days of an answer neither salary is read, so an answer that turns empty in that time tells the other member that this member has switched the comparison off or now lives outside the UK. Stopping is unannounced, but it can be noticed.
+- **B3.** The last answer stays stored, and stays in both members' exports, after either member switches the comparison off. Only the household's end clears it.
+- **B4.** Each income is worked out from the member's saved employment type, salary, pension and region. Student loan plans are read with them and do not change it. Other income, such as rent or savings interest, is not counted, so the answer can be wrong for a member who has it. A member who is not saved as employed gives an empty answer.
+- **B5.** The answer is also empty when either member lives outside the UK. A household in two currencies gets no comparison.
+- **B6.** The switch and the answer are also on the phone app, online only, and never written to its offline copy. The help line (G10) was removed on 22 December 2026 (owner), so it is not a safeguard for this addendum.
 
 ## 13. Sources read on 25 November 2026
 
