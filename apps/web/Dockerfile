@@ -18,6 +18,8 @@ RUN find apps packages -name node_modules -type d -prune -exec rm -rf {} + ; \
 # apps/web/vite.config.mts resolves react-helmet-async via ../marketing/package.json.
 FROM base AS deps
 COPY package.json bun.lock ./
+# The install below needs the files package.json lists in patchedDependencies.
+COPY patches ./patches
 COPY --from=manifests /app/apps ./apps
 COPY --from=manifests /app/packages ./packages
 RUN bun install --frozen-lockfile --ignore-scripts --filter './' --filter '@flump/web' --filter 'marketing' --filter './packages/*'

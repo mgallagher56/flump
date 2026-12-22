@@ -440,6 +440,9 @@
       },
     },
   },
+  "patchedDependencies": {
+    "@vitest/browser@5.1.2": "patches/@vitest%2Fbrowser@5.1.2.patch",
+  },
   "overrides": {
     "@nestjs/common": "12.6.3",
     "@nestjs/core": "12.6.3",
