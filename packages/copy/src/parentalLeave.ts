@@ -7,6 +7,7 @@
  * (`selectParentalLeavePlan`); these functions only put them into words.
  */
 import type {
+  ParentalLeaveChoices,
   ParentalLeaveMonth,
   ParentalLeaveNote,
   ParentalLeavePlan,
@@ -31,8 +32,10 @@ export const PARENTAL_LEAVE = {
   title: "Parental leave pay",
   intro: "See your estimated take-home pay each month while you are on leave.",
   show: "Show estimate: parental leave pay",
-  /** While closed. */
-  summarySaved: "Starting from your saved salary and take-home pay above.",
+  hide: "Hide estimate: parental leave pay",
+  /** Screen reader names for the two halves of the open section. */
+  inputs: "Parental leave details",
+  result: "Parental leave estimate",
   type: "Type of leave",
   startMonth: "Month leave starts",
   startHint: "Counted from the first of the month.",
@@ -48,8 +51,9 @@ export const PARENTAL_LEAVE = {
   onTopHint: "Up to your usual pay. Your employer's policy says which applies.",
   /** No weeks typed: the plan has nothing to show. */
   noWeeks: "Enter the weeks off to see an estimate.",
-  shortfall: "Less than usual during leave",
-  noShortfall: "The same as usual during leave",
+  /** An allowance with no amount typed: blank is never £0. */
+  noAllowance: "Enter the weekly allowance to see an estimate.",
+  percentError: "Enter a percentage from 0 to 100.",
   monthsHeading: "Month by month",
   noPayLabel: "Months with no pay",
   showAllMonths: "Show the later months",
@@ -62,9 +66,11 @@ export const PARENTAL_LEAVE = {
 /** What the figures rest on: the same list for everyone, in the drawer. */
 export const LEAVE_ASSUMPTIONS: ReadonlyArray<string> = [
   "Your average weekly earnings are your saved salary divided by 52. Employers use about 8 weeks of actual pay before a set date.",
+  "With salary sacrifice, average earnings are counted after it, and none is taken from statutory pay.",
+  "A Maternity Allowance amount stays as you type it for every paid week, even when rates change in April.",
   "Leave starts on the first of the month and pay arrives at the end of it.",
   "Tax is worked out over the tax year so far, with a normal tax code. A lower month can bring some tax back.",
-  "Your pension percentage stays the same and comes off what you are paid.",
+  "Any other pension contribution stays at the same percentage and comes off what you are paid.",
   "Shared parental leave and pay are shared between both parents. Maternity or adoption pay already taken comes off the total.",
   "If you are self-employed, days off take away that share of your usual take-home pay. Your tax bill is not worked out again.",
   "Bonuses, pay rises, other income and employer pension contributions are left out.",
@@ -82,8 +88,33 @@ export const weeksHint = (paid: number, most: number) =>
     ? `Up to ${count(most, "week")}, all paid.`
     : `Up to ${most}. Up to ${paid} are paid.`;
 
+/** What the weeks field says when it cannot use what was typed. */
+export const weeksError = (most: number) => `Enter a whole number up to ${most}.`;
+
+/** What to fill in before there is an estimate. */
+export const leavePrompt = (choices: Pick<ParentalLeaveChoices, "weeksOff">) =>
+  choices.weeksOff ? PARENTAL_LEAVE.noAllowance : PARENTAL_LEAVE.noWeeks;
+
 const payName = (plan: ParentalLeavePlan) =>
   plan.basis === "take-home" ? "take-home pay" : "pay before tax";
+
+/** How the whole of the leave compares with usual pay: its label, and the figure with no sign. */
+export function leaveHeadline(plan: ParentalLeavePlan): { label: string; amount: number } {
+  const { shortfall } = plan.totals;
+  const label =
+    shortfall > 0 ? "Less than usual" : shortfall < 0 ? "More than usual" : "The same as usual";
+  return { label: `${label} during leave`, amount: Math.abs(shortfall) };
+}
+
+/** "an estimated £2,630 less than usual", or "the same as usual". */
+function comparedWithUsual(plan: ParentalLeavePlan): string {
+  const { shortfall } = plan.totals;
+  const words =
+    shortfall === 0
+      ? "the same as usual"
+      : `an estimated ${pounds(Math.abs(shortfall))} ${shortfall > 0 ? "less" : "more"} than usual`;
+  return plan.basis === "before-tax" ? `${words} before tax` : words;
+}
 
 /** Under the headline figure. */
 export const leaveTotals = (plan: ParentalLeavePlan) =>
@@ -123,20 +154,17 @@ export function leaveNote(note: ParentalLeaveNote): string {
       return `Later statutory rates are not published yet, so the ${note.taxYear} rate is used.`;
     case "latestTaxRatesUsed":
       return `Later tax rates are not published yet, so the ${note.taxYear} rates are used.`;
+    case "beforeTax":
+      return `Scottish Income Tax rates for ${note.taxYear} are not published yet, so every month is shown before tax, usual pay included.`;
     case "engine":
       return note.text;
   }
 }
 
-/** Said when a plan has to be shown before tax. */
-export const BEFORE_TAX_NOTE = "Every month is shown before tax, usual pay included.";
-
 /** The closed zone's line once something has changed, and the announcement. */
 export const leaveSummary = (plan: ParentalLeavePlan) =>
-  plan.totals.shortfall > 0
-    ? `Your illustration: an estimated ${pounds(plan.totals.shortfall)} less than usual over ${count(plan.weeksOff, "week")} of leave.`
-    : `Your illustration: the same as usual over ${count(plan.weeksOff, "week")} of leave.`;
-export const leaveAnnouncement = (plan: ParentalLeavePlan | null) =>
-  plan === null
-    ? ""
-    : `estimated ${pounds(Math.max(0, plan.totals.shortfall))} less than usual during leave`;
+  `Your illustration: ${comparedWithUsual(plan)} over ${count(plan.weeksOff, "week")} of leave.`;
+export const leaveAnnouncement = (
+  plan: ParentalLeavePlan | null,
+  choices: Pick<ParentalLeaveChoices, "weeksOff">,
+) => (plan ? `${comparedWithUsual(plan)} during leave` : leavePrompt(choices));

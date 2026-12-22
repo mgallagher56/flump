@@ -42,7 +42,7 @@ import {
   getUkTaxYearForDate,
   isSupportedUkTaxYear,
 } from "./uk-tax-year-calendar.js";
-import { calculateUkTax } from "./uk-tax.js";
+import { calculateUkTax, ukPensionMethodOf } from "./uk-tax.js";
 
 /** One run of weeks an employer pays above the statutory amount. */
 export interface EmployerLeavePay {
@@ -60,8 +60,8 @@ export interface ParentalLeaveInput {
   employerPay?: ReadonlyArray<EmployerLeavePay>;
   /** True when statutory pay is added on top of `employerPay`, up to usual pay. */
   statutoryOnTop?: boolean;
-  /** The weekly Maternity Allowance typed, for an allowance type. */
-  allowanceWeekly?: number;
+  /** The weekly Maternity Allowance typed, for an allowance type. No plan while it is blank. */
+  allowanceWeekly?: number | null;
 }
 
 export interface ParentalLeaveMonth {
@@ -90,7 +90,9 @@ export type ParentalLeaveNote =
   | { code: "latestLeaveRateUsed"; taxYear: string }
   /** Leave runs past the last tax year Flump has rates for, whose rates are used. */
   | { code: "latestTaxRatesUsed"; taxYear: string }
-  /** The engine's own words: a student loan left out, or why there is no take-home figure. */
+  /** A year's rates for this person are not published, so every figure is before tax. */
+  | { code: "beforeTax"; taxYear: string }
+  /** The engine's own words: what the take-home figures leave out (a student loan). */
   | { code: "engine"; text: string };
 
 export interface ParentalLeavePlan {
@@ -195,6 +197,16 @@ export function defaultParentalLeaveChoices(
   };
 }
 
+/**
+ * What the person changed, while it still fits them: null once their saved employment type no
+ * longer has that kind of leave (they became self-employed), so the form starts again.
+ */
+export const keptLeaveChoices = (
+  changed: ParentalLeaveChoices | null,
+  employmentType: string | null | undefined,
+): ParentalLeaveChoices | null =>
+  changed && leaveTypesFor(employmentType).includes(changed.type) ? changed : null;
+
 /** The choices with another kind of leave, at that kind's paid weeks; everything else stays. */
 export const withLeaveType = (
   choices: ParentalLeaveChoices,
@@ -210,7 +222,7 @@ export const parentalLeaveInputFrom = (choices: ParentalLeaveChoices): ParentalL
     ? choices.employerPay.map((run) => ({ weeks: run.weeks ?? 0, percent: run.percent ?? 0 }))
     : [],
   statutoryOnTop: choices.statutoryOnTop,
-  allowanceWeekly: choices.allowanceWeekly ?? 0,
+  allowanceWeekly: choices.allowanceWeekly,
 });
 
 const held = (value: number, max: number): number =>
@@ -308,7 +320,8 @@ function employerPercentIn(week: number, runs: ReadonlyArray<EmployerLeavePay>):
 /**
  * The plan for a person whose take-home pay Flump can work out, from the Income page's own saved
  * figures (`selectPayPage`). `today` is the UK calendar date (ISO). Null when there is no
- * worked-out pay to start from, or the leave asked for has no days.
+ * worked-out pay to start from, the leave asked for has no days or is not one this person is offered,
+ * or an allowance has no amount yet.
  */
 export function selectParentalLeavePlan(
   page: PayPage,
@@ -318,17 +331,20 @@ export function selectParentalLeavePlan(
   const start = monthIndex(input.startMonth);
   const type: UkLeaveType = UK_LEAVE_TYPES[input.type];
   const weeksOff = held(Math.floor(input.weeksOff), type.maxWeeksOff);
-  const { pensionPercent } = page.facts;
+  const { pensionPercent, employmentType } = page.facts;
+  const allowanceWeekly = held(input.allowanceWeekly ?? 0, Number.MAX_SAFE_INTEGER);
   if (
     page.state.kind !== "workedOut" ||
     pensionPercent === null ||
     start === null ||
-    weeksOff === 0
+    weeksOff === 0 ||
+    !leaveTypesFor(employmentType).includes(input.type) ||
+    (type.pay.kind === "allowance" && (input.allowanceWeekly ?? null) === null)
   ) {
     return null;
   }
 
-  const selfEmployed = page.facts.employmentType === "self-employed";
+  const selfEmployed = employmentType === "self-employed";
   const monthlySalary = page.savedSalary / MONTHS_IN_YEAR;
   const pensionShare = held(pensionPercent, 100) / 100;
   const notes: Array<ParentalLeaveNote> = [];
@@ -353,7 +369,7 @@ export function selectParentalLeavePlan(
       const inputs = takeHomeTaxInputs(page.facts, pensionPercent, ratesYear);
       inputsFor.set(label, inputs);
       if (inputs.refusal) {
-        note({ code: "engine", text: inputs.refusal.notice });
+        note({ code: "beforeTax", taxYear: ratesYear });
       } else {
         if (latestUsed) {
           note({ code: "latestTaxRatesUsed", taxYear: ratesYear });
@@ -369,10 +385,7 @@ export function selectParentalLeavePlan(
   const takeHomeBasis = [...inputsFor.values()].every((i) => i.refusal === null);
 
   const sacrifices = [...inputsFor.values()].some(
-    (i) =>
-      i.refusal === null &&
-      (i.input.pensionMethod ?? (i.input.isSalarySacrifice ? "salary-sacrifice" : null)) ===
-        "salary-sacrifice",
+    (i) => i.refusal === null && ukPensionMethodOf(i.input) === "salary-sacrifice",
   );
   const weeklyEarnings = (page.savedSalary * (sacrifices ? 1 - pensionShare : 1)) / WEEKS_IN_YEAR;
   const earningsRelated = roundUpPence(weeklyEarnings * STATUTORY_LEAVE_EARNINGS_SHARE);
@@ -401,8 +414,9 @@ export function selectParentalLeavePlan(
   const payOnDay = (leaveDay: number, day: string, usualDay: number): DayPay => {
     const week = Math.floor(leaveDay / DAYS_IN_WEEK);
     if (type.pay.kind === "allowance") {
-      const weekly = held(input.allowanceWeekly ?? 0, Number.MAX_SAFE_INTEGER);
-      return week < type.maxWeeksPaid ? { ...NO_PAY, allowance: weekly / DAYS_IN_WEEK } : NO_PAY;
+      return week < type.maxWeeksPaid
+        ? { ...NO_PAY, allowance: allowanceWeekly / DAYS_IN_WEEK }
+        : NO_PAY;
     }
     const statutory = statutoryWeekly(week, day) / DAYS_IN_WEEK;
     const percent = employerPercentIn(week, input.employerPay ?? []);

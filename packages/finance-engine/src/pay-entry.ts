@@ -36,6 +36,7 @@ export {
   leaveTypesFor,
   type ParentalLeaveChoices,
   type ParentalLeaveInput,
+  keptLeaveChoices,
   parentalLeaveInputFrom,
   type ParentalLeaveMonth,
   type ParentalLeaveNote,

@@ -8,12 +8,15 @@ import {
   LEAVE_TYPE_NAME,
   leaveAnnouncement,
   leaveGuideLabel,
+  leaveHeadline,
   leaveMonthDetail,
   leaveMonthName,
   leaveNote,
+  leavePrompt,
   leaveSummary,
   leaveTotals,
   PARENTAL_LEAVE,
+  weeksError,
   weeksHint,
 } from "./parentalLeave.js";
 
@@ -40,6 +43,13 @@ const plan: ParentalLeavePlan = {
   notes: [],
 };
 
+/** Everywhere the whole of the leave is compared with usual pay. */
+const said = (p: ParentalLeavePlan) => [
+  leaveHeadline(p),
+  leaveSummary(p),
+  leaveAnnouncement(p, { weeksOff: 39 }),
+];
+
 describe("the parental leave words", () => {
   it("names every kind of leave in the engine's rules", () => {
     expect(Object.keys(LEAVE_TYPE_NAME)).toEqual([...UK_LEAVE_TYPE_IDS]);
@@ -61,6 +71,7 @@ describe("the parental leave words", () => {
   it("says how many weeks there are and how many are paid", () => {
     expect(weeksHint(39, 52)).toBe("Up to 52. Up to 39 are paid.");
     expect(weeksHint(2, 2)).toBe("Up to 2 weeks, all paid.");
+    expect(weeksError(52)).toBe("Enter a whole number up to 52.");
   });
 
   it("puts the totals and the months before leave into words", () => {
@@ -96,18 +107,40 @@ describe("the parental leave words", () => {
     expect(leaveNote({ code: "latestTaxRatesUsed", taxYear: "2027/28" })).toBe(
       "Later tax rates are not published yet, so the 2027/28 rates are used.",
     );
+    expect(leaveNote({ code: "beforeTax", taxYear: "2027/28" })).toBe(
+      "Scottish Income Tax rates for 2027/28 are not published yet, so every month is shown before tax, usual pay included.",
+    );
     expect(leaveNote({ code: "engine", text: "As the engine says." })).toBe("As the engine says.");
   });
 
-  it("summarises and announces a shortfall, none, and no plan", () => {
-    const same = { ...plan, weeksOff: 1, totals: { ...plan.totals, shortfall: 0 } };
-    expect(leaveSummary(plan)).toBe(
+  it("says whether leave brings in less than usual, the same or more, wherever it is said", () => {
+    const of = (shortfall: number) => ({ ...plan, totals: { ...plan.totals, shortfall } });
+    expect(said(plan)).toEqual([
+      { label: "Less than usual during leave", amount: 2630 },
       "Your illustration: an estimated £2,630 less than usual over 39 weeks of leave.",
+      "an estimated £2,630 less than usual during leave",
+    ]);
+    expect(said({ ...of(0), weeksOff: 1 })).toEqual([
+      { label: "The same as usual during leave", amount: 0 },
+      "Your illustration: the same as usual over 1 week of leave.",
+      "the same as usual during leave",
+    ]);
+    expect(said(of(-1578))).toEqual([
+      { label: "More than usual during leave", amount: 1578 },
+      "Your illustration: an estimated £1,578 more than usual over 39 weeks of leave.",
+      "an estimated £1,578 more than usual during leave",
+    ]);
+    expect(leaveSummary({ ...plan, basis: "before-tax" })).toBe(
+      "Your illustration: an estimated £2,630 less than usual before tax over 39 weeks of leave.",
     );
-    expect(leaveSummary(same)).toBe("Your illustration: the same as usual over 1 week of leave.");
-    expect(leaveAnnouncement(plan)).toBe("estimated £2,630 less than usual during leave");
-    expect(leaveAnnouncement(same)).toBe("estimated £0 less than usual during leave");
-    expect(leaveAnnouncement(null)).toBe("");
+  });
+
+  it("asks for the blank field, on screen and aloud", () => {
+    expect(leavePrompt({ weeksOff: null })).toBe("Enter the weeks off to see an estimate.");
+    expect(leavePrompt({ weeksOff: 39 })).toBe("Enter the weekly allowance to see an estimate.");
+    expect(leaveAnnouncement(null, { weeksOff: null })).toBe(
+      "Enter the weeks off to see an estimate.",
+    );
   });
 
   it("keeps every assumption to sentences of 25 words or fewer", () => {

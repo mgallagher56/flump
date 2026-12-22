@@ -428,4 +428,17 @@ describe("ScenarioZone footer and heading", () => {
       consoleError.mockRestore();
     }
   });
+
+  it("gives each of two zones on a page its own footer id, from the zone's id", () => {
+    render(
+      <>
+        <ScenarioZone title="One" />
+        <ScenarioZone id="second" title="Two" />
+      </>,
+    );
+    expect(screen.getAllByTestId("scenario-zone-footer").map((footer) => footer.id)).toEqual([
+      "scenario-zone-footer",
+      "second-footer",
+    ]);
+  });
 });

@@ -34,8 +34,10 @@ export interface UkLeaveType {
    *   person's own National Insurance record, so they type it; it is not taxed.
    */
   pay: { kind: "statutory"; earningsRelatedWeeks: number } | { kind: "allowance" };
-  /** The GOV.UK page a person can read, and where the figures come from. */
+  /** The GOV.UK page the figures come from. */
   source: string;
+  /** The GOV.UK page on who can get it, linked beside the estimate. */
+  eligibility: string;
 }
 
 export const UK_LEAVE_TYPES: Readonly<Record<UkLeaveTypeId, UkLeaveType>> = {
@@ -44,12 +46,14 @@ export const UK_LEAVE_TYPES: Readonly<Record<UkLeaveTypeId, UkLeaveType>> = {
     maxWeeksPaid: 39,
     pay: { kind: "statutory", earningsRelatedWeeks: 6 },
     source: "https://www.gov.uk/maternity-pay-leave/pay",
+    eligibility: "https://www.gov.uk/maternity-pay-leave/eligibility",
   },
   adoption: {
     maxWeeksOff: 52,
     maxWeeksPaid: 39,
     pay: { kind: "statutory", earningsRelatedWeeks: 6 },
     source: "https://www.gov.uk/adoption-pay-leave/pay",
+    eligibility: "https://www.gov.uk/adoption-pay-leave/eligibility",
   },
   // Up to 50 weeks of leave and 37 of pay, between both parents.
   sharedParental: {
@@ -57,6 +61,8 @@ export const UK_LEAVE_TYPES: Readonly<Record<UkLeaveTypeId, UkLeaveType>> = {
     maxWeeksPaid: 37,
     pay: { kind: "statutory", earningsRelatedWeeks: 0 },
     source: "https://www.gov.uk/shared-parental-leave-and-pay/what-youll-get",
+    // The guide's first page: birth parents and adopters each have an eligibility page under it.
+    eligibility: "https://www.gov.uk/shared-parental-leave-and-pay",
   },
   // The 2 weeks: https://www.gov.uk/paternity-pay-leave/leave
   paternity: {
@@ -64,6 +70,7 @@ export const UK_LEAVE_TYPES: Readonly<Record<UkLeaveTypeId, UkLeaveType>> = {
     maxWeeksPaid: 2,
     pay: { kind: "statutory", earningsRelatedWeeks: 0 },
     source: "https://www.gov.uk/paternity-pay-leave/pay",
+    eligibility: "https://www.gov.uk/paternity-pay-leave/eligibility",
   },
   // Not taxed: HMRC EIM76100 (ITEPA 2003 s.677(1) Table B).
   maternityAllowance: {
@@ -71,6 +78,7 @@ export const UK_LEAVE_TYPES: Readonly<Record<UkLeaveTypeId, UkLeaveType>> = {
     maxWeeksPaid: 39,
     pay: { kind: "allowance" },
     source: "https://www.gov.uk/maternity-allowance/what-youll-get",
+    eligibility: "https://www.gov.uk/maternity-allowance/eligibility",
   },
 };
 

@@ -1,22 +1,24 @@
 import {
-  BEFORE_TAX_NOTE,
   beforeLeaveFigure,
   beforeLeaveLabel,
   LEAVE_ASSUMPTIONS,
   LEAVE_TYPE_NAME,
   leaveAnnouncement,
   leaveGuideLabel,
+  leaveHeadline,
   leaveMonthDetail,
   leaveMonthName,
   leaveNote,
+  leavePrompt,
   leaveSummary,
   leaveTotals,
   PARENTAL_LEAVE,
   weeksHint,
 } from "@flump/copy/parentalLeave";
-import { ZONE } from "@flump/copy/pay";
+import { ZONE, zoneSummarySaved } from "@flump/copy/pay";
 import {
   defaultParentalLeaveChoices,
+  keptLeaveChoices,
   leaveStartMonths,
   leaveTypesFor,
   parentalLeaveInputFrom,
@@ -76,7 +78,8 @@ export function ParentalLeavePlanner({
     () => defaultParentalLeaveChoices(employmentType, today),
     [employmentType, today],
   );
-  const [changed, setChanged] = useState<ParentalLeaveChoices | null>(null);
+  const [typed, setChanged] = useState<ParentalLeaveChoices | null>(null);
+  const changed = keptLeaveChoices(typed, employmentType);
   const choices = changed ?? start;
   const plan = useMemo(
     () => selectParentalLeavePlan(page, parentalLeaveInputFrom(choices), today),
@@ -88,10 +91,11 @@ export function ParentalLeavePlanner({
       intro={PARENTAL_LEAVE.intro}
       collapsible
       showLabel={PARENTAL_LEAVE.show}
-      summary={changed && plan ? leaveSummary(plan) : PARENTAL_LEAVE.summarySaved}
+      hideLabel={PARENTAL_LEAVE.hide}
+      summary={changed && plan ? leaveSummary(plan) : zoneSummarySaved(page.savedSalary)}
       isModified={changed !== null}
       onReset={() => setChanged(null)}
-      announcement={changed ? leaveAnnouncement(plan) : ""}
+      announcement={changed ? leaveAnnouncement(plan, choices) : ""}
       noticeLead={ZONE.unverifiedBanner}
       result={
         <LeaveResult choices={choices} plan={plan} onOpenSavings={onOpenSavings} testID={testID} />
@@ -314,8 +318,8 @@ function LeaveResult({
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const { source } = UK_LEAVE_TYPES[choices.type];
-  const short = plan !== null && plan.totals.shortfall > 0;
+  const { eligibility } = UK_LEAVE_TYPES[choices.type];
+  const headline = plan ? leaveHeadline(plan) : null;
   const rows =
     plan?.months.map((month) => ({
       id: month.month,
@@ -328,25 +332,20 @@ function LeaveResult({
     <View style={styles.results}>
       <ToolOutcome
         headline={
-          plan
+          plan && headline
             ? {
-                label: short ? PARENTAL_LEAVE.shortfall : PARENTAL_LEAVE.noShortfall,
-                value: { kind: "money", amount: short ? plan.totals.shortfall : 0 },
+                label: headline.label,
+                value: { kind: "money", amount: headline.amount },
                 caption: leaveTotals(plan),
               }
             : {
-                label: PARENTAL_LEAVE.shortfall,
-                value: { kind: "text", text: PARENTAL_LEAVE.noWeeks },
+                label: PARENTAL_LEAVE.title,
+                value: { kind: "text", text: leavePrompt(choices) },
               }
         }
         supporting={plan ? supportingFigures(plan) : []}
         testID={`${testID}-outcome`}
       />
-      {plan?.basis === "before-tax" ? (
-        <Text textStyle="body.sm" color="secondary">
-          {BEFORE_TAX_NOTE}
-        </Text>
-      ) : null}
       {plan?.notes.map((note) => (
         <Text key={leaveNote(note)} textStyle="body.sm" color="secondary" tabular>
           {leaveNote(note)}
@@ -379,9 +378,9 @@ function LeaveResult({
         accessibilityRole="link"
         style={styles.link}
         testID={`${testID}-guide`}
-        onPress={() => void Linking.openURL(source)}
+        onPress={() => void Linking.openURL(eligibility)}
       />
-      {short && onOpenSavings ? (
+      {onOpenSavings ? (
         <Button
           label={PARENTAL_LEAVE.goals}
           variant="link"

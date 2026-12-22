@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import {
   defaultLeaveStartMonth,
   defaultParentalLeaveChoices,
+  keptLeaveChoices,
   leaveStartMonths,
   leaveTypesFor,
   parentalLeaveInputFrom,
@@ -24,6 +25,7 @@ vi.mock("./uk-parental-leave-rules.js", async (original) => {
   const rules = await original<typeof import("./uk-parental-leave-rules.js")>();
   return {
     ...rules,
+    UK_LEAVE_TYPE_IDS: [...rules.UK_LEAVE_TYPE_IDS, "madeUp"],
     UK_LEAVE_TYPES: {
       ...rules.UK_LEAVE_TYPES,
       madeUp: {
@@ -31,6 +33,7 @@ vi.mock("./uk-parental-leave-rules.js", async (original) => {
         maxWeeksPaid: 3,
         pay: { kind: "statutory", earningsRelatedWeeks: 1 },
         source: "https://www.gov.uk/",
+        eligibility: "https://www.gov.uk/",
       },
     },
   };
@@ -208,10 +211,23 @@ describe("Maternity Allowance", () => {
     expect(column(p, "pay")).toEqual([620, 1909]);
   });
 
-  it("counts every day as unpaid while no amount is typed", () => {
-    const p = planned({ type: "maternityAllowance", weeksOff: 5 });
+  it("has no plan while no amount is typed, and counts a typed £0 as no pay", () => {
+    expect(plan({ type: "maternityAllowance", weeksOff: 5 })).toBeNull();
+    expect(plan({ type: "maternityAllowance", weeksOff: 5, allowanceWeekly: null })).toBeNull();
+    const p = planned({ type: "maternityAllowance", weeksOff: 5, allowanceWeekly: 0 });
     expect(p.months[0]).toMatchObject({ payBeforeTax: 0, unpaidDays: 31 });
     expect(p.monthsWithNoPay).toBe(1);
+  });
+
+  it("can bring in more than usual, as a negative shortfall", () => {
+    // £8,000 of profit has no tax: £666.67 a month. January's 31 days at £27.76 are £860.56.
+    const p = planned(
+      { type: "maternityAllowance", allowanceWeekly: 194.32, weeksOff: 4 },
+      { employmentType: "self-employed" },
+      8000,
+    );
+    // Four weeks: 28 x 27.76 = 777.28, and 3 of 31 days' profit, 64.52.
+    expect(p.totals).toEqual({ pay: 842, usualPay: 667, shortfall: -175 });
   });
 });
 
@@ -272,7 +288,11 @@ describe("pension, student loan and region", () => {
   it("gives tax back at the rate it was paid, after the pension already paid that year", () => {
     // £60,000 with 10% to a pension: £4,500 a month is taxed, 628.33 at 20% and 124.33 at 40%, so
     // nine months paid 6,774.00. Over ten months 40,500 less 10,475 is all taxed at 20%, 6,005.00.
-    const p = planned({ type: "maternityAllowance", weeksOff: 5 }, { pensionPercent: 10 }, 60_000);
+    const p = planned(
+      { type: "maternityAllowance", allowanceWeekly: 0, weeksOff: 5 },
+      { pensionPercent: 10 },
+      60_000,
+    );
     expect(p.months[0]).toMatchObject({ payBeforeTax: 0, pay: 769, taxBack: 769 });
   });
 
@@ -280,6 +300,29 @@ describe("pension, student loan and region", () => {
     // Net pay arrangement: 5% of £861.90 in June is £43.10, and no tax is due.
     const p = planned({}, { pensionPercent: 5 });
     expect(p.months[5]).toMatchObject({ payBeforeTax: 862, pay: 819 });
+  });
+
+  it("takes relief at source at 4% for a 5% pension", () => {
+    const page = selectPayPage({
+      profile: {
+        employmentType: "employed",
+        pensionPercent: 5,
+        isSalarySacrifice: false,
+        taxRegion: "ENGLAND",
+        studentLoanPlans: [],
+      },
+      annualSalary: 32_000,
+      taxYear: "2026/27",
+    });
+    // The facts can say so; no saved answer asks for it yet.
+    const facts = { ...page.facts, pensionMethod: "relief-at-source" as const };
+    const p = selectParentalLeavePlan(
+      { ...page, facts },
+      { type: "sharedParental", startMonth: "2027-04", weeksOff: 5 },
+      TODAY,
+    );
+    // April: 5 days at £27.76 and 25 at £28.73 = £857.05, under the allowance, less 4% (£34.28).
+    expect(p?.months[0]).toMatchObject({ payBeforeTax: 857, pay: 823 });
   });
 
   it("takes a student loan only from months above the monthly threshold", () => {
@@ -298,13 +341,16 @@ describe("pension, student loan and region", () => {
     // May: 9 days at £28.73 and 22 of 31 days' salary = 258.57 + 1,892.47.
     expect(column(p, "pay")).toEqual([861, 857, 2151]);
     expect(column(p, "usualPay")).toEqual([2667, 2667, 2667]);
-    expect(p.notes[0]).toMatchObject({ code: "engine" });
+    expect(p.notes[0]).toEqual({ code: "beforeTax", taxYear: "2027/28" });
   });
 
   it("gives a Scottish take-home figure while the leave stays in a published year", () => {
     const p = planned({ type: "paternity", weeksOff: 2 }, { taxRegion: "SCOTLAND" });
     expect(p.basis).toBe("take-home");
     expect(p.notes).toEqual([]);
+    // Usual: 2,666.67 less Scottish tax of 3,871.07 / 12 (322.59) and 129.53. January: £1,851.01
+    // less 64.28 National Insurance and 151.30 tax (ten months' 3,054.60 less nine months' 2,903.30).
+    expect(p.months[0]).toMatchObject({ usualPay: 2215, pay: 1635 });
   });
 });
 
@@ -338,6 +384,12 @@ describe("what the tax was worked out on", () => {
   });
 });
 
+it("does not name a proposed rate that 90% of earnings only equals", () => {
+  // 11,619.50 / 52 x 90% = 201.1067, up to £201.11: the 2027/28 rate exactly.
+  const p = planned({ type: "sharedParental", startMonth: "2027-05", weeksOff: 4 }, {}, 11_619.5);
+  expect(p.notes).toEqual([]);
+});
+
 describe("the months before leave", () => {
   it.each([
     // January and February are whole months before a March start.
@@ -369,6 +421,7 @@ describe("when there is no plan", () => {
     ["no salary", [{}, {}, null]],
     ["no pension answer", [{}, { pensionPercent: null }]],
     ["no weeks", [{ weeksOff: 0 }]],
+    ["statutory pay for a self-employed person", [{}, { employmentType: "self-employed" }]],
     ["weeks that are not a number", [{ weeksOff: Number.NaN }]],
     ["a month that does not exist", [{ startMonth: "2027-13" }]],
     ["a full date", [{ startMonth: "2027-01-15" }]],
@@ -419,6 +472,14 @@ describe("the form's choices", () => {
     });
   });
 
+  it("keeps what was changed until the person is no longer offered that kind of leave", () => {
+    const allowance = withLeaveType(start, "maternityAllowance");
+    expect(keptLeaveChoices(null, "employed")).toBeNull();
+    expect(keptLeaveChoices(start, "employed")).toBe(start);
+    expect(keptLeaveChoices(start, "self-employed")).toBeNull();
+    expect(keptLeaveChoices(allowance, "self-employed")).toBe(allowance);
+  });
+
   it("counts the employer's runs only while switched on, and a blank as none", () => {
     const typed = {
       ...start,
@@ -437,7 +498,7 @@ describe("the form's choices", () => {
         { weeks: 0, percent: 0 },
       ],
       statutoryOnTop: false,
-      allowanceWeekly: 0,
+      allowanceWeekly: null,
     });
   });
 });

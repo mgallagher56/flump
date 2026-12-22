@@ -4623,24 +4623,23 @@ Stryker on `packages/finance-engine/src/deposit-timeline.ts`: 55 killed, 1 survi
 
 ## Parental leave pay plan (22 December 2026)
 
-Measured by a forced run of the one file on 22 December 2026: 391 faults, 18 not caught, all below.
+Measured by a forced run of the one file on 22 December 2026: 404 faults, 17 not caught, all below.
 
 ### `src/parental-leave-plan.ts`
 
 | Line | Fault                                            | Class             | Reason                                                                                                              |
 | ---- | ------------------------------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------- |
-| L183 | StringLiteral `?? ""`                            | Not worth killing | Unreachable: both lists of leave types hold at least one, and the fallback is only there for the type               |
-| L254 | ObjectLiteral and ArrowFunction on `nothingYet`  | Equivalent        | The first month always starts a tax year, which sets both running totals before they are read                       |
-| L259 | `true`, `period.pay >= 0`                        | Equivalent        | With no pay the pension is 0 too, and the tax calculation takes the resulting `NaN` percentage as 0                 |
-| L324 | `false` for `pensionPercent === null`            | Equivalent        | A page with no pension answer is never `workedOut`, so the line above already refuses it. The check is for the type |
-| L352 | `true` for `!inputsFor.has(label)`               | Equivalent        | Works the same year out again to the same inputs, and `note` drops repeats                                          |
-| L362 | `true` for the known check, both fallback arrays | Equivalent        | A `workedOut` page always has a known take-home with its assumptions. The check is for the type                     |
-| L381 | `false` for `type.pay.kind !== "statutory"`      | Equivalent        | `payOnDay` returns before this for the only other kind. The check is for the type                                   |
-| L389 | EqualityOperator `<`                             | Equivalent        | When the two weekly amounts are equal, either branch pays the same                                                  |
-| L408 | ArrayDeclaration `?? ["Stryker was here"]`       | Equivalent        | A run with no weeks never covers a week, so it pays 0 like no run                                                   |
-| L417 | StringLiteral on `year`                          | Equivalent        | Any text that is not a tax year starts the first year                                                               |
-| L448 | `true`, `inputs.refusal`                         | Equivalent        | `takeHomeBasis` is only true when every year has inputs and none is refused. The check is for the type              |
-| L459 | `true`, `monthNumber >= 1`                       | Equivalent        | In April there are no earlier months, and the tax calculation takes the resulting `NaN` pay as 0                    |
+| L185 | StringLiteral `?? ""`                            | Not worth killing | Unreachable: both lists of leave types hold at least one, and the fallback is only there for the type               |
+| L266 | ObjectLiteral and ArrowFunction on `nothingYet`  | Equivalent        | The first month always starts a tax year, which sets both running totals before they are read                       |
+| L271 | `true`, `period.pay >= 0`                        | Equivalent        | With no pay the pension is 0 too, and the tax calculation takes the resulting `NaN` percentage as 0                 |
+| L338 | `false` for `pensionPercent === null`            | Equivalent        | A page with no pension answer is never `workedOut`, so the line above already refuses it. The check is for the type |
+| L368 | `true` for `!inputsFor.has(label)`               | Equivalent        | Works the same year out again to the same inputs, and `note` drops repeats                                          |
+| L378 | `true` for the known check, both fallback arrays | Equivalent        | A `workedOut` page always has a known take-home with its assumptions. The check is for the type                     |
+| L398 | `false` for `type.pay.kind !== "statutory"`      | Equivalent        | `payOnDay` returns before this for the only other kind. The check is for the type                                   |
+| L426 | ArrayDeclaration `?? ["Stryker was here"]`       | Equivalent        | A run with no weeks never covers a week, so it pays 0 like no run                                                   |
+| L435 | StringLiteral on `year`                          | Equivalent        | Any text that is not a tax year starts the first year                                                               |
+| L466 | `true`, `inputs.refusal`                         | Equivalent        | `takeHomeBasis` is only true when every year has inputs and none is refused. The check is for the type              |
+| L477 | `true`, `monthNumber >= 1`                       | Equivalent        | In April there are no earlier months, and the tax calculation takes the resulting `NaN` pay as 0                    |
 
 ## Budget lines with dates (22 December 2026)
 

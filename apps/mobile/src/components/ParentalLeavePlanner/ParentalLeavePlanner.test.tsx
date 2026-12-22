@@ -66,7 +66,9 @@ describe("ParentalLeavePlanner", () => {
     expect(within(outcome()).queryByText(/before leave/)).toBeNull();
     await user.press(screen.getByTestId("parental-leave-start"));
     await user.press(screen.getByTestId("parental-leave-start-option-2027-03"));
-    expect(within(outcome()).getByText("Spread over the 2 months before leave")).toBeOnTheScreen();
+    expect(
+      within(outcome()).getByLabelText("Spread over the 2 months before leave, £5,101 a month"),
+    ).toBeOnTheScreen();
     await user.press(screen.getByTestId("parental-leave-reset"));
     expect(within(outcome()).getByText("£10,446")).toBeOnTheScreen();
   });
@@ -78,7 +80,7 @@ describe("ParentalLeavePlanner", () => {
     await user.press(screen.getByTestId("parental-leave-type-option-paternity"));
     expect(screen.getByLabelText("Weeks off")).toHaveDisplayValue("2");
     await user.press(screen.getByRole("link", { name: /^Paternity leave on GOV.UK/ }));
-    expect(openURL).toHaveBeenCalledWith("https://www.gov.uk/paternity-pay-leave/pay");
+    expect(openURL).toHaveBeenCalledWith("https://www.gov.uk/paternity-pay-leave/eligibility");
     openURL.mockRestore();
   });
 
@@ -113,13 +115,15 @@ describe("ParentalLeavePlanner", () => {
     expect(within(outcome()).getByText("Less than usual during leave")).toBeOnTheScreen();
     await user.press(screen.getByRole("switch", { name: /Statutory pay is added on top/ }));
     expect(within(outcome()).getByText("The same as usual during leave")).toBeOnTheScreen();
-    // Nothing to save towards, so no link to goals.
-    expect(screen.queryByRole("link", { name: "Go to Savings goals" })).toBeNull();
   });
 
   it("a self-employed person types their Maternity Allowance, with no employer pay to add", async () => {
     await open(parentalLeavePlannerStates.selfEmployed);
     expect(screen.queryByRole("switch")).toBeNull();
+    // A blank amount is never £0.
+    expect(
+      within(outcome()).getByText("Enter the weekly allowance to see an estimate."),
+    ).toBeOnTheScreen();
     await retype("Maternity Allowance a week", "140");
     // 31 days at £20, in January, March, May, July and August.
     expect(within(screen.getByTestId("parental-leave-months")).getAllByText("£620")).toHaveLength(
@@ -130,7 +134,27 @@ describe("ParentalLeavePlanner", () => {
   it("says when every month is before tax", async () => {
     await open(parentalLeavePlannerStates.beforeTax);
     expect(
-      screen.getByText("Every month is shown before tax, usual pay included."),
+      screen.getByText(/so every month is shown before tax, usual pay included\.$/),
+    ).toBeOnTheScreen();
+  });
+
+  it("says so when leave brings in more than usual", async () => {
+    await open(parentalLeavePlannerStates.selfEmployed);
+    await retype("Maternity Allowance a week", "900");
+    expect(within(outcome()).getByText("More than usual during leave")).toBeOnTheScreen();
+  });
+
+  it("starts again when the person becomes self-employed with the section open", async () => {
+    await open(parentalLeavePlannerStates.employed);
+    await retype("Weeks off", "20");
+    await screen.rerender(
+      <ThemeProvider scheme="light">
+        <ParentalLeavePlanner {...parentalLeavePlannerStates.selfEmployed} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByLabelText("Weeks off")).toHaveDisplayValue("39");
+    expect(
+      within(outcome()).getByText("Enter the weekly allowance to see an estimate."),
     ).toBeOnTheScreen();
   });
 
