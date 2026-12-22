@@ -627,7 +627,8 @@ function expectedOutcome(status: string, mode: string): string {
     case "committed":
       return changes ? "4 saved" : "4 saved";
     case "reverted":
-      return changes ? "7 changes" : "6 monthly balances";
+      // What had been saved (4), not everything the import proposed.
+      return changes ? "4 changes" : "4 monthly balances";
     default:
       return "Cleared without saving";
   }

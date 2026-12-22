@@ -308,7 +308,7 @@ Say what happened, in the reader's words, and what to do. Do not blame. Do not a
 - A notice states a fact about the service. It never states regulatory status (E7).
 - A sample-data surface says so, once, near the figures: "Sample data: illustrative figures, not yours."
 - Do not use a notice to excuse copy. Copy that breaks R2 stays broken beside a notice.
-- Information notices are quiet. The words "Warning" and "Important" and the danger style are for data loss and security only.
+- Information notices are quiet. The words "Warning" and "Important" and the danger style are for data loss and security only. A save or an action that failed is an error (5.6), not a notice, and shows in the danger style.
 
 ### 5.8 Tooltips and hint text
 

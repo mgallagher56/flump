@@ -46,7 +46,7 @@ describe("Imports", () => {
     ).toBeOnTheScreen();
     expect(
       screen.getByRole("link", {
-        name: "View import received 13 Nov 2026. Undone. 6 monthly balances.",
+        name: "View import received 13 Nov 2026. Undone. 4 monthly balances.",
       }),
     ).toBeOnTheScreen();
     expect(

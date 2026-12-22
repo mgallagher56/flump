@@ -190,6 +190,10 @@ export function TaxRecordForm({
     savedReceipt ? { kind: "saved", receipt: savedReceipt } : { kind: "none", cleared: false },
   );
   const [choosing, setChoosing] = useState(false);
+  // Losing the connection closes the choice for good: it must not reopen by itself later.
+  if (offline && choosing) {
+    setChoosing(false);
+  }
   const [preparing, setPreparing] = useState(false);
   const [receiptError, setReceiptError] = useState<string | null>(null);
   // A newer pick wins: an older one still shrinking is dropped when it ends (web's `receiptPick`).
@@ -538,7 +542,7 @@ export function TaxRecordForm({
             </View>
           )}
           <ReceiptSourceSheet
-            visible={choosing && !offline}
+            visible={choosing}
             onClose={() => setChoosing(false)}
             onChoose={(source) => void pick(source)}
             testID={`${testID}-receipt-source`}
