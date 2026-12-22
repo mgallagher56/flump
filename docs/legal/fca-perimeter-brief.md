@@ -142,6 +142,7 @@ From E19 section 5.2 (read from primary sources by an earlier agent; PERG 15 cou
 **Data entry**
 
 16. Data entry: are E17 data-entry writes (an AI client stages the user's own figures or proposes changes to the user's own records, including deletes; only the user saves them in Flump) gated by the DPIA addendum and the terms of use 0.2 AI section, rather than by a written FCA opinion? Is that terms wording adequate?
+17. Does a fixed signpost to GOV.UK benefits pages on the Budget page, the same for every UK user and never triggered by figures, raise any advice, targeted support or other issue?
 
 **Planning and benefits (added 22 December 2026)**
 

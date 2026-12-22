@@ -422,6 +422,8 @@ Component: `BudgetContainer`. Status: Usable.
 - **Entries with dates** (22 December 2026): an entry can have a first month, a last month and new amounts from later months (`EntryDates`, `BudgetDatesDialog`).
   New dates need the `budgetDates` rollout area, Off by default; dates already saved always count, show and can be removed.
   The page counts this month's entries at this month's amounts, and `DatedBudgetLines` lists what changes over the next 12 months, the entries coming up and those that have ended.
+- **Help with living costs** (`LivingCostsHelp`), behind the `helpSignposts` switch (off by default, UK only): a quiet note above the debt help line with GOV.UK's benefits calculators, its Council Tax Reduction page and the money guide of the same name.
+  It is the same for everyone in the UK, whatever their budget, and never says who can get anything.
 
 #### `/app/take-home`
 
@@ -716,6 +718,7 @@ Web's Budget page: left over each month with safe to spend, money in, going out 
 Both hold **Costs for children** (`ChildCosts`), as on web.
 **Entries with dates** (22 December 2026): as on web, an entry can have a first month, a last month and new amounts from later months, set in its form while the `budgetDates` rollout area is on.
 The page lists what changes next, the entries coming up and those that have ended (`DatedBudgetLines`), and moves on to a new month while the app stays open.
+Behind the `helpSignposts` switch (off by default, UK only), web's **Help with living costs** note (`LivingCostsHelp`) sits above the debt help line; its guide opens in the app.
 
 #### Income: `/pay`
 

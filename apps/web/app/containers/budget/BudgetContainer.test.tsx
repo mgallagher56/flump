@@ -88,6 +88,7 @@ vi.mock("recharts", async () => {
   };
 });
 
+import type { FeatureKey } from "@flump/api-contract";
 import { budgetMonthLabel } from "@flump/copy/budget";
 import { addBudgetMonths } from "@flump/finance-engine";
 import { getUkMonth } from "@flump/finance-engine/budget";
@@ -230,6 +231,19 @@ beforeAll(async () => {
   await fetchBudgetSetupWizard();
 });
 
+/** The page with these rollout areas on (null: not read), for a person in the UK or outside it. */
+const showBudget = (features: ReadonlyArray<FeatureKey> | null, outsideUk = false) =>
+  render(
+    <RolloutFeaturesContext.Provider value={features}>
+      <BudgetContainer />
+    </RolloutFeaturesContext.Provider>,
+    outsideUk ? { wrapper: OutsideUk } : undefined,
+  );
+
+/** Money in is 4,000: rent of 1,200 leaves plenty, rent of 4,900 leaves the month short. */
+const budgetWithRent = (amount: number) =>
+  withBudget.map((entry) => (entry.category === "housing" ? { ...entry, amount } : entry));
+
 describe("BudgetContainer", () => {
   beforeEach(() => {
     // Each test starts from the sections' defaults, not one an earlier test opened.
@@ -368,6 +382,57 @@ describe("BudgetContainer", () => {
     expect(screen.queryByText(/Add your income and spending/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Set up your budget" })).toBeNull();
     expect(screen.getByRole("button", { name: "Add common budget items" })).toBeDefined();
+  });
+
+  describe("the Help with living costs note", () => {
+    const TITLE = "Help with living costs";
+    it("is the same for a budget with money left, a short one and none, above the debt line", () => {
+      const notes = [budgetWithRent(1200), budgetWithRent(4900), []].map((budgetEntries) => {
+        mockLoaderData = {
+          ...baseLoaderData,
+          userProfile: { ...baseLoaderData.userProfile, monthlyTakeHome: null },
+          budgetEntries,
+        };
+        const { unmount } = showBudget(["budget", "helpSignposts"]);
+        const note = screen.getByRole("region", { name: TITLE });
+        const surplus = document.querySelector('[data-figure="budget.surplus"]')?.textContent;
+        // The debt line is the very next thing on the page, and keeps its own words.
+        const next = note.nextElementSibling?.textContent;
+        const { outerHTML } = note;
+        unmount();
+        return { outerHTML, next, surplus };
+      });
+      expect(notes[0]?.surplus).toBe("£2,500");
+      expect(notes[1]?.surplus).toMatch(/1,200/);
+      expect(notes[2]?.surplus).toBeUndefined();
+      expect(new Set(notes.map(({ outerHTML }) => outerHTML)).size).toBe(1);
+      for (const { next } of notes) {
+        expect(next).toBe(
+          "Free, impartial debt help is available from MoneyHelper (opens in a new tab).",
+        );
+      }
+    });
+
+    it("stays while the budget is edited", () => {
+      mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
+      showBudget(["budget", "helpSignposts"]);
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+      expect(screen.getByRole("region", { name: TITLE })).toBeDefined();
+    });
+
+    it("is hidden while its area is off or unknown, and outside the UK", () => {
+      mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
+      for (const [features, outsideUk] of [
+        [["budget"], false],
+        [null, false],
+        [["budget", "helpSignposts"], true],
+      ] as const) {
+        const { unmount } = showBudget(features, outsideUk);
+        expect(screen.queryByText(TITLE)).toBeNull();
+        expect(screen.getByRole("heading", { level: 1 })).toBeDefined();
+        unmount();
+      }
+    });
   });
 
   it("opens Add Category modal and allows adding a new category", async () => {

@@ -60,6 +60,7 @@ import type { ChildcareEntryDialogComponent } from "~/features/budget/components
 import { DatedBudgetLines } from "~/features/budget/components/DatedBudgetLines/DatedBudgetLines";
 import { GoingOutShareLabel } from "~/features/budget/components/GoingOutShareLabel/GoingOutShareLabel";
 import { goingOutShareWithAmount } from "~/features/budget/components/GoingOutShareLabel/GoingOutShareLabel.styles";
+import { LivingCostsHelp } from "~/features/budget/components/LivingCostsHelp/LivingCostsHelp";
 import { RunwayCalculator } from "~/features/budget/components/RunwayCalculator/RunwayCalculator";
 import { linkedSourceText, pageBudgetEntries } from "~/features/budget/linkedEntries";
 import type { LinkableAccount } from "~/features/budget/linkedEntries";
@@ -125,8 +126,11 @@ const BudgetContainer: FC = () => {
 
   const { updateProfile, markChecklistStep } = useUserProfile();
   const ukRules = useUkRules();
+  const features = useRolloutFeatures();
   // Setting dates is behind its own area; dates already saved count and show whether it is on.
-  const canSetDates = isFeatureOn(useRolloutFeatures(), "budgetDates");
+  const canSetDates = isFeatureOn(features, "budgetDates");
+  // Unknown flags (null) count as off: the note stays hidden until the owner opens it.
+  const showLivingCostsHelp = ukRules && features?.includes("helpSignposts") === true;
   const [month] = useState(() => getUkMonth(new Date()));
 
   const [view, setView] = useState<BudgetView>("budget");
@@ -872,6 +876,9 @@ const BudgetContainer: FC = () => {
               }
             />
           )}
+
+          {/* The same note for every UK user, never triggered by their figures (advice policy R3, R4). */}
+          {showLivingCostsHelp ? <LivingCostsHelp /> : null}
 
           {/* The same line for every user, never triggered by their figures (ruling 1, R3, R4).
               MoneyHelper is the UK's service, so it is left out elsewhere. */}

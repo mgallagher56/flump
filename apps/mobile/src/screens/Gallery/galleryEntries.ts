@@ -170,6 +170,8 @@ import { ListDetailLayout } from "../../components/ListDetailLayout/ListDetailLa
 import { listDetailLayoutStates } from "../../components/ListDetailLayout/ListDetailLayout.states";
 import { ListRow } from "../../components/ListRow/ListRow";
 import { listRowStates } from "../../components/ListRow/ListRow.states";
+import { LivingCostsHelp } from "../../components/LivingCostsHelp/LivingCostsHelp";
+import { livingCostsHelpStates } from "../../components/LivingCostsHelp/LivingCostsHelp.states";
 import { MarkPaidForm } from "../../components/MarkPaidForm/MarkPaidForm";
 import { markPaidFormStates } from "../../components/MarkPaidForm/MarkPaidForm.states";
 import { McpConnectedApps } from "../../components/McpConnectedApps/McpConnectedApps";
@@ -870,6 +872,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("RetirementPotChart", RetirementPotChart, retirementPotChartStates),
   entry("RetirementYearList", RetirementYearList, retirementYearListStates),
   entry("RulesDrawer", RulesDrawer, rulesDrawerStates),
+  entry("LivingCostsHelp", LivingCostsHelp, livingCostsHelpStates),
   entry("MoneyHelperGuidance", MoneyHelperGuidance, moneyHelperGuidanceStates),
   entry("TaxWorkings", TaxWorkings, taxWorkingsStates),
   entry("PaymentDates", PaymentDates, paymentDatesStates),
