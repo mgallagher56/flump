@@ -1,0 +1,437 @@
+import { describe, expect, it } from "vite-plus/test";
+import { convertCost, groupBalances, MAX_SHARES, settleUp, splitCost } from "./split-costs.js";
+import type { GroupCost, SplitCostInput } from "./split-costs.js";
+
+const equal = (amount: number, people: Array<string>, costId = "c"): SplitCostInput => ({
+  costId,
+  amount,
+  method: "equal",
+  people: people.map((personId) => ({ personId })),
+});
+
+function partsOf(input: SplitCostInput): Record<string, number> {
+  const result = splitCost(input);
+  if (!result.ok) {
+    throw new Error(`not split: ${result.problem.code}`);
+  }
+  return Object.fromEntries(result.parts.map((part) => [part.personId, part.amount]));
+}
+
+const amounts = (input: SplitCostInput) => Object.values(partsOf(input)).sort((a, b) => a - b);
+
+const withShares = (shares: number | null | undefined) =>
+  splitCost({
+    costId: "c",
+    amount: 10,
+    method: "shares",
+    people: [{ personId: "a", shares }],
+  });
+
+const exact = (...parts: Array<number | null | undefined>): SplitCostInput => ({
+  costId: "c",
+  amount: 50,
+  method: "exact",
+  people: parts.map((amount, index) => ({ personId: `p${index}`, amount })),
+});
+
+const fiverOf = (paidBy: string, personId: string): GroupCost => ({
+  paidBy,
+  amount: 5,
+  parts: [{ personId, amount: 5 }],
+});
+
+const settle = (balances: Record<string, number>) =>
+  settleUp(Object.entries(balances).map(([personId, balance]) => ({ personId, balance })));
+
+describe("splitCost, equally", () => {
+  it("gives everyone the same when it divides", () => {
+    // 480 / 4 = 120
+    expect(partsOf(equal(480, ["you", "priya", "tom", "sam"]))).toEqual({
+      you: 120,
+      priya: 120,
+      tom: 120,
+      sam: 120,
+    });
+  });
+
+  it("gives the odd pennies to as many people as there are pennies", () => {
+    // 9650p / 4 = 2412p each, 2p over: two people pay 24.13
+    expect(amounts(equal(96.5, ["you", "priya", "tom", "sam"]))).toEqual([
+      24.12, 24.12, 24.13, 24.13,
+    ]);
+    // 1000p / 3 = 333p each, 1p over
+    expect(amounts(equal(10, ["a", "b", "c"]))).toEqual([3.33, 3.33, 3.34]);
+  });
+
+  it("splits less than a penny each: 2p between three", () => {
+    expect(amounts(equal(0.02, ["a", "b", "c"]))).toEqual([0, 0.01, 0.01]);
+  });
+
+  it("gives one person the whole cost", () => {
+    expect(partsOf(equal(12.34, ["a"]))).toEqual({ a: 12.34 });
+  });
+
+  it("lists the parts by person id, whatever order the people come in", () => {
+    const one = splitCost(equal(10, ["b", "c", "a"]));
+    const other = splitCost(equal(10, ["a", "b", "c"]));
+    expect(one).toEqual(other);
+    expect(one.ok && one.parts.map((part) => part.personId)).toEqual(["a", "b", "c"]);
+  });
+
+  it("moves the odd penny between people from cost to cost, and each person takes some", () => {
+    const takers = { a: 0, b: 0, c: 0 };
+    for (let cost = 0; cost < 300; cost += 1) {
+      const parts = partsOf(equal(10, ["a", "b", "c"], `cost-${cost}`));
+      for (const id of ["a", "b", "c"] as const) {
+        takers[id] += parts[id] === 3.34 ? 1 : 0;
+      }
+    }
+    // One taker a cost, 300 costs: about 100 each. Nobody far from a third.
+    expect(takers.a + takers.b + takers.c).toBe(300);
+    expect(Math.min(...Object.values(takers))).toBeGreaterThan(70);
+  });
+
+  it("picks who takes the odd penny from the cost's id, the same in every version of Flump", () => {
+    // FNV-1a of the id, worked out outside this code, over three people: trip-1 is 3993263260 and
+    // leaves 1 (b), trip-3 is 4026818498 and leaves 2 (c). A saved cost must not change its parts
+    // when it is opened on another device, so these never change.
+    expect(partsOf(equal(10, ["a", "b", "c"], "trip-1"))).toEqual({ a: 3.33, b: 3.34, c: 3.33 });
+    expect(partsOf(equal(10, ["a", "b", "c"], "trip-3"))).toEqual({ a: 3.33, b: 3.33, c: 3.34 });
+    // Two odd pennies go to the next person along too, back round to the start of the list.
+    expect(partsOf(equal(0.02, ["a", "b", "c"], "trip-1"))).toEqual({ a: 0, b: 0.01, c: 0.01 });
+    expect(partsOf(equal(0.02, ["a", "b", "c"], "trip-3"))).toEqual({ a: 0.01, b: 0, c: 0.01 });
+  });
+});
+
+describe("splitCost, by shares", () => {
+  it("gives a couple two parts of three", () => {
+    // 90 / 3 shares = 30 a share
+    expect(
+      partsOf({
+        costId: "c",
+        amount: 90,
+        method: "shares",
+        people: [
+          { personId: "couple", shares: 2 },
+          { personId: "sam", shares: 1 },
+        ],
+      }),
+    ).toEqual({ couple: 60, sam: 30 });
+  });
+
+  it("gives the odd penny to whoever lost most in the rounding, whatever the id", () => {
+    // 100p by 1 and 2: 33.33p and 66.67p. Rounded down, 1p is over; the 0.67 loses most.
+    for (const costId of ["c", "d", "e", "f"]) {
+      expect(
+        partsOf({
+          costId,
+          amount: 1,
+          method: "shares",
+          people: [
+            { personId: "a", shares: 1 },
+            { personId: "b", shares: 2 },
+          ],
+        }),
+      ).toEqual({ a: 0.33, b: 0.67 });
+    }
+  });
+
+  it("shares the last odd penny fairly between those who tie for it, and only them", () => {
+    // 5p over 6 shares: a and b lose 5/6 of a penny, c and d get 1p and lose 4/6. Three pennies are
+    // over: a and b take one each, and c and d tie for the last. FNV-1a over those two: trip-1
+    // leaves 0 (c), trip-2 leaves 1 (d).
+    const people = [
+      { personId: "a", shares: 1 },
+      { personId: "b", shares: 1 },
+      { personId: "c", shares: 2 },
+      { personId: "d", shares: 2 },
+    ];
+    const split = (costId: string) => partsOf({ costId, amount: 0.05, method: "shares", people });
+    expect(split("trip-1")).toEqual({ a: 0.01, b: 0.01, c: 0.02, d: 0.01 });
+    expect(split("trip-2")).toEqual({ a: 0.01, b: 0.01, c: 0.01, d: 0.02 });
+  });
+
+  it("takes shares from 1 to the most allowed, and refuses either side", () => {
+    expect(withShares(1)).toEqual({ ok: true, parts: [{ personId: "a", amount: 10 }] });
+    expect(withShares(MAX_SHARES)).toEqual({ ok: true, parts: [{ personId: "a", amount: 10 }] });
+    for (const shares of [0, -1, 1.5, MAX_SHARES + 1, Number.NaN, null, undefined]) {
+      expect(withShares(shares)).toEqual({ ok: false, problem: { code: "shares" } });
+    }
+  });
+
+  it("stays exact at the largest amount and shares", () => {
+    // 999,999,999,999p over 1,003 shares: 1,000 of them are 997,008,973,079p and 763/1003 over,
+    // 3 of them are 2,991,026,919p and 240/1003 over. The odd penny goes to the larger remainder.
+    expect(
+      partsOf({
+        costId: "c",
+        amount: 9_999_999_999.99,
+        method: "shares",
+        people: [
+          { personId: "a", shares: 1000 },
+          { personId: "b", shares: 3 },
+        ],
+      }),
+    ).toEqual({ a: 9_970_089_730.8, b: 29_910_269.19 });
+  });
+});
+
+describe("splitCost, exact amounts", () => {
+  it("keeps the amounts typed, zero included", () => {
+    expect(partsOf(exact(32.15, 17.85, 0))).toEqual({ p0: 32.15, p1: 17.85, p2: 0 });
+  });
+
+  it("lists the parts by person id", () => {
+    const result = splitCost({
+      costId: "c",
+      amount: 5,
+      method: "exact",
+      people: [
+        { personId: "b", amount: 2 },
+        { personId: "a", amount: 3 },
+      ],
+    });
+    expect(result).toEqual({
+      ok: true,
+      parts: [
+        { personId: "a", amount: 3 },
+        { personId: "b", amount: 2 },
+      ],
+    });
+  });
+
+  it("reads a typed -0 as zero", () => {
+    expect(partsOf(exact(50, -0))).toEqual({ p0: 50, p1: 0 });
+  });
+
+  it("says how much is left to give out, or how much is too much", () => {
+    // 50 - 49.99 = 0.01; 50 - 50.01 = -0.01
+    expect(splitCost(exact(49.99))).toEqual({ ok: false, problem: { code: "total", left: 0.01 } });
+    expect(splitCost(exact(30, 20.01))).toEqual({
+      ok: false,
+      problem: { code: "total", left: -0.01 },
+    });
+  });
+
+  it("refuses a missing, negative or part-penny amount", () => {
+    for (const bad of [null, undefined, -0.01, 0.005, Number.NaN]) {
+      expect(splitCost(exact(50, bad))).toEqual({ ok: false, problem: { code: "part" } });
+    }
+  });
+});
+
+describe("splitCost refuses", () => {
+  it("an amount that is not one", () => {
+    for (const amount of [0, -5, 1.005, Number.NaN, Number.POSITIVE_INFINITY, 10_000_000_000]) {
+      expect(splitCost(equal(amount, ["a"]))).toEqual({ ok: false, problem: { code: "amount" } });
+    }
+    expect(partsOf(equal(0.01, ["a"]))).toEqual({ a: 0.01 });
+  });
+
+  it("nobody, and the same person twice", () => {
+    expect(splitCost(equal(5, []))).toEqual({ ok: false, problem: { code: "nobody" } });
+    expect(splitCost(equal(5, ["a", "b", "a"]))).toEqual({
+      ok: false,
+      problem: { code: "duplicate" },
+    });
+  });
+});
+
+describe("convertCost", () => {
+  it("divides by what one unit of the group's currency buys", () => {
+    // 30 euros at 1.16 to the pound: 25.862 -> 25.86
+    expect(convertCost(30, 1.16)).toBe(25.86);
+    // 5,000 yen at 190 to the pound: 26.3157 -> 26.32
+    expect(convertCost(5000, 190)).toBe(26.32);
+  });
+
+  it("rounds half a penny up", () => {
+    // 0.25 / 2 = 0.125 -> 0.13; 0.24 / 2 = 0.12
+    expect(convertCost(0.25, 2)).toBe(0.13);
+    expect(convertCost(0.24, 2)).toBe(0.12);
+    // 0.07 / 0.56 = 0.125 -> 0.13; 723.87 / 0.56 = 1292.625 -> 1292.63 (neither is exact in a
+    // computer's own division)
+    expect(convertCost(0.07, 0.56)).toBe(0.13);
+    expect(convertCost(723.87, 0.56)).toBe(1292.63);
+  });
+
+  it("stays exact for the large amounts of rupiah and dong", () => {
+    // 90,072,171 / 27,705.605705 = 3251.0450036 -> 3251.05
+    // 58,257,384.73 / 0.012531 = 4649061106.8549996 -> 4649061106.85
+    expect(convertCost(90_072_171, 27_705.605705)).toBe(3251.05);
+    expect(convertCost(58_257_384.73, 0.012531)).toBe(4_649_061_106.85);
+  });
+
+  it("takes a rate with six decimal places and refuses seven", () => {
+    // 100 / 1.163421 = 85.953408 -> 85.95
+    expect(convertCost(100, 1.163421)).toBe(85.95);
+    expect(convertCost(100, 1.1634215)).toBeNull();
+  });
+
+  it("is null for figures it cannot use, or that come to nothing", () => {
+    for (const [amount, rate] of [
+      [0, 1.2],
+      [-3, 1.2],
+      [3.005, 1.2],
+      [3, 0],
+      [3, -1],
+      [-3, -1],
+      [3, Number.NaN],
+      [3, Number.POSITIVE_INFINITY],
+      // 1p at 3 to one is a third of a penny
+      [0.01, 3],
+      // 5 billion at a rate of a half is 10 billion, one over the most a cost can be
+      [5_000_000_000, 0.5],
+    ] as const) {
+      expect(convertCost(amount, rate)).toBeNull();
+    }
+    // 1p at 2 to one is half a penny, which goes up
+    expect(convertCost(0.01, 2)).toBe(0.01);
+  });
+});
+
+/** The plan's worked example: a flat, a dinner and a taxi Sam did not take. */
+const GROUP = ["you", "priya", "tom", "sam"];
+const COSTS: Array<GroupCost> = [
+  {
+    paidBy: "priya",
+    amount: 480,
+    parts: GROUP.map((personId) => ({ personId, amount: 120 })),
+  },
+  {
+    paidBy: "you",
+    amount: 96.5,
+    parts: [
+      { personId: "you", amount: 24.13 },
+      { personId: "priya", amount: 24.13 },
+      { personId: "tom", amount: 24.12 },
+      { personId: "sam", amount: 24.12 },
+    ],
+  },
+  {
+    paidBy: "tom",
+    amount: 25.8,
+    parts: ["you", "priya", "tom"].map((personId) => ({ personId, amount: 8.6 })),
+  },
+];
+
+describe("groupBalances", () => {
+  it("works out the Lisbon example", () => {
+    // you:   paid 96.50, cost 120 + 24.13 + 8.60 = 152.73, balance -56.23
+    // priya: paid 480,   cost 152.73, balance +327.27
+    // tom:   paid 25.80, cost 120 + 24.12 + 8.60 = 152.72, balance -126.92
+    // sam:   paid 0,     cost 120 + 24.12 = 144.12, balance -144.12
+    expect(groupBalances(GROUP, COSTS, [])).toEqual([
+      { personId: "you", paid: 96.5, cost: 152.73, balance: -56.23 },
+      { personId: "priya", paid: 480, cost: 152.73, balance: 327.27 },
+      { personId: "tom", paid: 25.8, cost: 152.72, balance: -126.92 },
+      { personId: "sam", paid: 0, cost: 144.12, balance: -144.12 },
+    ]);
+  });
+
+  it("counts a payment in the balance only, not in what anyone paid or their cost", () => {
+    // you send priya 20 of 56.23: -36.23 left; priya is owed 307.27
+    const [you, priya] = groupBalances(GROUP, COSTS, [{ from: "you", to: "priya", amount: 20 }]);
+    expect(you).toEqual({ personId: "you", paid: 96.5, cost: 152.73, balance: -36.23 });
+    expect(priya).toEqual({ personId: "priya", paid: 480, cost: 152.73, balance: 307.27 });
+  });
+
+  it("is zero for everyone in a group with no costs, and empty for nobody", () => {
+    expect(groupBalances(["a", "b"], [], [])).toEqual([
+      { personId: "a", paid: 0, cost: 0, balance: 0 },
+      { personId: "b", paid: 0, cost: 0, balance: 0 },
+    ]);
+    expect(groupBalances([], [], [])).toEqual([]);
+  });
+
+  it("refuses someone outside the group, as payer, sharer, sender or receiver", () => {
+    const outside = "names someone outside the group";
+    expect(() => groupBalances(["a"], [fiverOf("x", "a")], [])).toThrow(outside);
+    expect(() => groupBalances(["a"], [fiverOf("a", "x")], [])).toThrow(outside);
+    expect(() => groupBalances(["a"], [], [{ from: "x", to: "a", amount: 5 }])).toThrow(outside);
+    expect(() => groupBalances(["a"], [], [{ from: "a", to: "x", amount: 5 }])).toThrow(outside);
+  });
+
+  it("refuses parts that do not add up, and part pennies", () => {
+    const parts = [{ personId: "a", amount: 4.99 }];
+    expect(() => groupBalances(["a"], [{ paidBy: "a", amount: 5, parts }], [])).toThrow(
+      "do not add up to its amount",
+    );
+    expect(() => groupBalances(["a"], [{ paidBy: "a", amount: 4.995, parts }], [])).toThrow(
+      "at most two decimal places",
+    );
+  });
+});
+
+describe("settleUp", () => {
+  it("settles the Lisbon example in three payments, largest first", () => {
+    expect(settleUp(groupBalances(GROUP, COSTS, []))).toEqual([
+      { from: "sam", to: "priya", amount: 144.12 },
+      { from: "tom", to: "priya", amount: 126.92 },
+      { from: "you", to: "priya", amount: 56.23 },
+    ]);
+  });
+
+  it("matches people who owe exactly what someone is owed before anyone else", () => {
+    // Largest first alone sends c's 6 to a, and takes four payments: c to a 6, d to b 4, e to b 2
+    // and e to a 1.
+    expect(settle({ a: 7, b: 6, c: -6, d: -4, e: -3 })).toEqual([
+      { from: "c", to: "b", amount: 6 },
+      { from: "d", to: "a", amount: 4 },
+      { from: "e", to: "a", amount: 3 },
+    ]);
+  });
+
+  it("carries on with what is left after each payment", () => {
+    // d owes 10: 6 to a clears a, the last 4 to b clears both
+    expect(settle({ a: 6, b: 4, d: -10 })).toEqual([
+      { from: "d", to: "a", amount: 6 },
+      { from: "d", to: "b", amount: 4 },
+    ]);
+  });
+
+  it("looks again for whoever is owed the most, and owes the most, after each payment", () => {
+    // c sends a 10 of 12, so b's 7 is now the most owed: d's 9 goes 7 to b, then 2 to a.
+    expect(settle({ a: 12, b: 7, c: -10, d: -9 })).toEqual([
+      { from: "c", to: "a", amount: 10 },
+      { from: "d", to: "b", amount: 7 },
+      { from: "d", to: "a", amount: 2 },
+    ]);
+    // c sends a 10 of its 12, so d's 7 is now the most owing: it goes to b, then c's last 2.
+    expect(settle({ a: 10, b: 9, c: -12, d: -7 })).toEqual([
+      { from: "c", to: "a", amount: 10 },
+      { from: "d", to: "b", amount: 7 },
+      { from: "c", to: "b", amount: 2 },
+    ]);
+  });
+
+  it("gives the same list whatever order the balances come in, ties by person id", () => {
+    const expected = [
+      { from: "c", to: "a", amount: 5 },
+      { from: "d", to: "b", amount: 5 },
+    ];
+    expect(settle({ a: 5, b: 5, c: -5, d: -5 })).toEqual(expected);
+    expect(settle({ d: -5, b: 5, c: -5, a: 5 })).toEqual(expected);
+  });
+
+  it("settles balances larger than one cost can be", () => {
+    // Two costs of 9,999,999,999.99, both paid by a for b: b owes 19,999,999,999.98
+    const cost = {
+      paidBy: "a",
+      amount: 9_999_999_999.99,
+      parts: [{ personId: "b", amount: 9_999_999_999.99 }],
+    };
+    const list = settleUp(groupBalances(["a", "b"], [cost, cost], []));
+    expect(list).toEqual([{ from: "b", to: "a", amount: 19_999_999_999.98 }]);
+    expect(groupBalances(["a", "b"], [cost, cost], list).map((row) => row.balance)).toEqual([0, 0]);
+  });
+
+  it("is empty when everyone is settled, and for nobody", () => {
+    expect(settle({ a: 0, b: 0 })).toEqual([]);
+    expect(settle({})).toEqual([]);
+  });
+
+  it("refuses balances that do not add up to zero", () => {
+    expect(() => settle({ a: 5, b: -4.99 })).toThrow("do not add up to zero");
+  });
+});
