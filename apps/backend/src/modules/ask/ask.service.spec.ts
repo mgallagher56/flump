@@ -991,6 +991,38 @@ describe("AskService consent and status", () => {
     ]);
   });
 
+  it("shows and saves nothing when the choice cannot be read after the review", async () => {
+    let reviewed = false;
+    model.review.mockImplementation(async () => {
+      reviewed = true;
+      return haiku("pass");
+    });
+    const failing = new AskService(
+      store,
+      { read: async () => SOURCES },
+      { current: () => model },
+      { isEnabled: async () => true },
+      { allowance: async () => allowance },
+      {
+        enabledSets: async () => {
+          if (reviewed) {
+            throw new Error("database down");
+          }
+          return ["budget"];
+        },
+      },
+    );
+    expect(await failing.ask(USER, { questionId: "budget-improve" }, NOW)).toEqual({
+      status: "fallback",
+      questionId: "budget-improve",
+      reason: "error",
+    });
+    expect(store.answers.size).toBe(0);
+    expect(store.rows.map((r) => r.result)).toMatchObject([
+      { outcome: "fallback", reason: "unsettled", costMicroUsd: BOTH_COST },
+    ]);
+  });
+
   it("does not write the answer a second time once the set is switched off", async () => {
     model.review.mockImplementation(async () => {
       shared = [];
