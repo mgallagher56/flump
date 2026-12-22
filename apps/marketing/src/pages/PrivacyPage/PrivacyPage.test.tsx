@@ -69,6 +69,7 @@ describe("PrivacyPage", () => {
       "Notes you send from the app",
       "Flump Plus and payments",
       "Emails about changes to our terms or this notice",
+      "News and offers by email",
       "Counting visits",
       "What we do not hold",
     ]);
@@ -77,8 +78,9 @@ describe("PrivacyPage", () => {
     // group for the questions after a check-in went with them (privacy notice 0.5); "Send
     // feedback" notes came in privacy notice 0.8, Flump Plus and payments in 0.9 (one basis for
     // Stripe plans and one for phone purchases) with the emails about changes; AI answers in 0.10
-    // (one sentence naming consent, contract and legitimate interest); counting visits in 0.11.
-    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(14);
+    // (one sentence naming consent, contract and legitimate interest); counting visits in 0.11;
+    // news and offers by email in 0.13.
+    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(15);
     // The emails about changes give two bases, one for the terms and one for this notice.
     expect(what.textContent).toContain(
       "Lawful basis for emails about our terms: our contract with you",
@@ -164,7 +166,7 @@ describe("PrivacyPage", () => {
     );
     const rights = sectionText("Your rights");
     expect(rights).toContain(
-      "invite records, notes you send from the app, counting visits, the cost part of the log of AI questions and emails about this notice.",
+      "invite records, notes you send from the app, counting visits, the cost part of the log of AI questions, emails about this notice, the record of news emails you have stopped and the one-way code for a website sign-up.",
     );
   });
 
@@ -285,7 +287,7 @@ describe("PrivacyPage", () => {
     const [newest13, newest12, newest11, newest, previous, older] =
       within(changes).getAllByRole("listitem");
     expect(newest13?.textContent).toBe(
-      "Version 0.13, 22 December 2026: adds the number of children you get Child Benefit for, which you can choose to save. We never ask for names or ages.",
+      "Version 0.13, 22 December 2026: adds the number of children you get Child Benefit for, which you can choose to save. We never ask for names or ages. Adds news and offers by email, which we send only if you ask. Resend holds that list.",
     );
     expect(newest12?.textContent).toBe(
       "Version 0.12, 22 December 2026: names the company that runs Flump, Flump Tech Ltd, and its address. Our phone app gives RevenueCat your account reference only when you choose to see the plans or restore purchases, no longer when you open Security in Settings. This replaces version 0.11's line about prices. No longer mentions a lifetime plan, because Flump Plus is now monthly or annual only.",
@@ -320,6 +322,38 @@ describe("PrivacyPage", () => {
     );
     expect(sectionText("Other things to know")).toContain(
       "We do not knowingly hold a child's personal data. The number of children you get Child Benefit for, if you save it, does not name or describe any child.",
+    );
+  });
+
+  it("says what happens to an address given for news and offers, and how to stop", () => {
+    renderPage();
+    const what = sectionText("What we hold and why");
+    expect(what).toContain(
+      "If you ask us to, we email you about new features, releases and offers",
+    );
+    expect(what).toContain("held on a list at Resend, not in our database");
+    expect(what).toContain("We add you only when you confirm.");
+    expect(what).toContain(
+      "a one-way code made from your address with your record, never the address",
+    );
+    expect(what).toContain("Lawful basis: your consent. For the one-way code, our legitimate");
+    expect(what).toContain("how many confirm emails our website form sends to one email address");
+    expect(sectionText("Who we share data with")).toContain(
+      "it also holds our list, with your email address and whether you have stopped the emails",
+    );
+    const howLong = sectionText("How long we keep it");
+    for (const promise of [
+      "Resend keeps your address, marked as stopped, for 12 months",
+      "Without an account, we delete the record of your choice at the same time.",
+      "Deleting your account removes the record and your address from the list.",
+      "If you ask on our website and do not confirm, you are never added.",
+    ]) {
+      expect(howLong).toContain(promise);
+    }
+    const rights = sectionText("Your rights");
+    expect(rights).toContain("Turn off news and offers by email in Settings, or use the link");
+    expect(rights).toContain(
+      "the record of news emails you have stopped and the one-way code for a website sign-up",
     );
   });
 
@@ -363,7 +397,7 @@ describe("PrivacyPage", () => {
       "Turn off AI answers in Settings and we stop sending your figures and delete your saved answers.",
     );
     expect(rights).toContain(
-      "notes you send from the app, counting visits, the cost part of the log of AI questions and emails about this notice",
+      "notes you send from the app, counting visits, the cost part of the log of AI questions, emails about this notice, the record of news emails you have stopped and the one-way code for a website sign-up",
     );
   });
 

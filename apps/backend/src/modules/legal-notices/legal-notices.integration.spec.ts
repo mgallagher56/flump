@@ -161,7 +161,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
       version: "0.13",
       // 0.10 to 0.13 all apply from 5 January 2027, so the email says all four changes.
       summary: expect.stringMatching(
-        /^Adds AI answers, .* Adds counting visits to our website, .* Names the company that runs Flump, Flump Tech Ltd, and its address\. Our phone app gives RevenueCat your account reference only when you choose .* Adds the number of children you get Child Benefit for, which you can choose to save\. We never ask for names or ages\.$/,
+        /^Adds AI answers, .* Adds counting visits to our website, .* Names the company that runs Flump, Flump Tech Ltd, and its address\. Our phone app gives RevenueCat your account reference only when you choose .* Adds the number of children you get Child Benefit for, which you can choose to save\. We never ask for names or ages\. Adds news and offers by email, which we send only if you ask\.$/,
       ),
       pending: 2,
     });
