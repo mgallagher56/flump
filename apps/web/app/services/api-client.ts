@@ -1,9 +1,11 @@
 import { callBackend, callBackendAll } from "@flump/api-client";
-import type { ContractSchema, HttpMethod, TransportConfig } from "@flump/api-client";
+import type { ContractSchema, HttpMethod, RawUpload, TransportConfig } from "@flump/api-client";
 
 interface ApiFetchBase {
   method?: HttpMethod;
   body?: unknown;
+  /** Raw bytes in place of a JSON body, for the few routes the proxy lists an `upload` for. */
+  upload?: RawUpload;
   /** Caller cancellation. A caller abort is rethrown as is, never reported as a backend failure. */
   signal?: AbortSignal;
   /** Timeout in milliseconds. Defaults to 15000. A timeout is reported as `unavailable`. */

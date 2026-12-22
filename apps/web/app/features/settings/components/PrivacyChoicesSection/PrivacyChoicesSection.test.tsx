@@ -1,6 +1,7 @@
 import { OPTIONAL_STORAGE_KEY, STORAGE_PREFERENCE_LABEL } from "@repo/ui";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { receiptReadingClient } from "~/features/tax/receiptReading";
 import { VISIT_COUNT_SWITCH_LABEL } from "../VisitCountSetting/VisitCountSetting";
 import { PrivacyChoicesSection } from "./PrivacyChoicesSection";
 
@@ -9,6 +10,9 @@ vi.mock("react-router", () => ({
 }));
 
 describe("<PrivacyChoicesSection />", () => {
+  beforeEach(() => {
+    vi.spyOn(receiptReadingClient, "status").mockResolvedValue({ enabled: false, optedIn: false });
+  });
   afterEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();

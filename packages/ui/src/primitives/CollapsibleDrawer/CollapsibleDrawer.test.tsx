@@ -3,7 +3,25 @@ import { describe, expect, it } from "vite-plus/test";
 import { domAs } from "../../testing";
 import { CollapsibleDrawer, quietOpenLabel } from "./CollapsibleDrawer";
 
+const drawer = (openSignal: number) => (
+  <CollapsibleDrawer openSignal={openSignal} title="Category and notes" variant="quiet">
+    <p>Inside</p>
+  </CollapsibleDrawer>
+);
+
 describe("CollapsibleDrawer Primitive", () => {
+  it("opens each time its signal changes, and can be closed in between", () => {
+    const { rerender } = render(drawer(0));
+    expect(screen.queryByText("Inside")).toBeNull();
+    rerender(drawer(1));
+    expect(screen.getByText("Inside")).toBeDefined();
+    fireEvent.click(screen.getByRole("button"));
+    rerender(drawer(1));
+    expect(screen.queryByText("Inside")).toBeNull();
+    rerender(drawer(2));
+    expect(screen.getByText("Inside")).toBeDefined();
+  });
+
   it("expands and collapses children when trigger button is clicked", () => {
     render(
       <CollapsibleDrawer subtitle="36-month amortisation schedule" title="Repayment Breakdown">

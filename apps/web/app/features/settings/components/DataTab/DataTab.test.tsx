@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { receiptReadingClient } from "~/features/tax/receiptReading";
 import { CountryContext } from "~/hooks/useUkRules";
 import { USER_STORAGE_KEYS } from "~/utils/userStorage";
 import { DeleteAccountSection } from "../DeleteAccountSection/DeleteAccountSection";
@@ -73,6 +74,7 @@ vi.mock("~/hooks/useUserProfile", async () => {
 
 describe("<DataTab />", () => {
   beforeEach(() => {
+    vi.spyOn(receiptReadingClient, "status").mockResolvedValue({ enabled: false, optedIn: false });
     vi.clearAllMocks();
     fetcher.state = "idle";
     fetcher.data = undefined;

@@ -265,3 +265,18 @@ describe("useTaxRecordEditor: receipts from Google Drive", () => {
     expect(sent.has("receiptDriveFileId")).toBe(false);
   });
 });
+
+describe("useTaxRecordEditor: receipt reading", () => {
+  it.each<[RolloutFeatures, boolean]>([
+    [["selfAssessment", "receiptReading"], true],
+    [["selfAssessment"], false],
+    // Flags that could not be read count as off.
+    [null, false],
+  ])("with the flags %j, puts the receipt first: %s", async (features, first) => {
+    const dialog = await openWith(features, null);
+    const order = within(dialog)
+      .getByLabelText("Upload a file")
+      .compareDocumentPosition(within(dialog).getByLabelText(/^Name/));
+    expect(order).toBe(first ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING);
+  });
+});

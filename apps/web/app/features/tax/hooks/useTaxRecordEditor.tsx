@@ -14,6 +14,7 @@ import type { TaxRecordDraft } from "../components/TaxRecordDialog/TaxRecordDial
 import { driveReceiptsFor, isDriveFileId } from "../driveReceipts";
 import type { DriveReceiptsConfig } from "../driveReceipts";
 import type { CalculatedInterestOffer, TaxAccount } from "../linkedAccounts";
+import { isReceiptReadingOn, receiptReadingClient } from "../receiptReading";
 import { recordAmount, selectableCategories } from "../tax-labels";
 
 const emptyTaxRecordDraft = (
@@ -119,7 +120,8 @@ export function useTaxRecordEditor({
 }: UseTaxRecordEditorOptions) {
   const fetcher = useFetcher();
   // "Choose from Google Drive" only while its rollout flag is on and the config is set.
-  const drive = driveReceiptsFor(useRolloutFeatures(), driveReceipts);
+  const features = useRolloutFeatures();
+  const drive = driveReceiptsFor(features, driveReceipts);
   const [isRecordDialogOpen, setIsRecordDialogOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<TaxRecord | null>(null);
   const [draft, setDraft] = useState<TaxRecordDraft>(() =>
@@ -292,6 +294,7 @@ export function useTaxRecordEditor({
         pending={saveOutcome.pending}
         saveError={saveOutcome.error}
         driveReceipts={drive}
+        receiptReading={isReceiptReadingOn(features) ? receiptReadingClient : null}
       />
       <TaxReceiptDialog record={receiptRecord} onClose={() => setReceiptRecord(null)} />
       <ConfirmDialog

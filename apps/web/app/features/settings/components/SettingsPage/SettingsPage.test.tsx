@@ -4,6 +4,7 @@ import { renderToString } from "react-dom/server";
 import { createMemoryRouter, MemoryRouter, RouterProvider, useNavigate } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { parseSettingsTab, settingsRedirectForProfileUrl } from "~/features/settings/settings-tabs";
+import { receiptReadingClient } from "~/features/tax/receiptReading";
 import { DEFAULT_PROFILE } from "~/hooks/useUserProfile";
 import { SettingsPage } from "./SettingsPage";
 
@@ -65,6 +66,7 @@ const renderInRouter = () => {
 
 describe("<SettingsPage />", () => {
   beforeEach(() => {
+    vi.spyOn(receiptReadingClient, "status").mockResolvedValue({ enabled: false, optedIn: false });
     vi.clearAllMocks();
     window.history.pushState({}, "", "/");
   });

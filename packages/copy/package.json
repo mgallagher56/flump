@@ -215,6 +215,12 @@
       "import": "./dist/feedback.js",
       "default": "./src/feedback.ts"
     },
+    "./receiptReading": {
+      "types": "./dist/receiptReading.d.ts",
+      "bun": "./src/receiptReading.ts",
+      "import": "./dist/receiptReading.js",
+      "default": "./src/receiptReading.ts"
+    },
     "./savingsGoals": {
       "types": "./dist/savingsGoals.d.ts",
       "bun": "./src/savingsGoals.ts",
