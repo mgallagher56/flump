@@ -14,9 +14,16 @@ describe("rollout flag rules", () => {
     expect(FEATURE_DEFAULTS.driveReceipts).toBe("off");
     expect(FEATURE_DEFAULTS.parentalLeave).toBe("off");
     expect(FEATURE_DEFAULTS.splitCosts).toBe("off");
-    const dark = ["plus", "ask", "budgetDates", "driveReceipts", "parentalLeave", "splitCosts"];
+    const dark = new Set<FeatureKey>([
+      "plus",
+      "ask",
+      "budgetDates",
+      "driveReceipts",
+      "parentalLeave",
+      "splitCosts",
+    ]);
     for (const key of FEATURE_KEYS) {
-      if (dark.includes(key)) {
+      if (dark.has(key)) {
         continue;
       }
       expect(FEATURE_DEFAULTS[key], key).toBe("on");
