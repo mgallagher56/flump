@@ -139,6 +139,21 @@ describe("budget-wizard helpers", () => {
       { id: "d1", name: "Barclaycard", monthly: 40 },
     ]);
   });
+
+  it("has the take-home pay in the budget while the only income entry has yet to start", () => {
+    const entries = [
+      { id: "new", name: "New job", amount: 3000, isIncome: true, startMonth: "2027-04" },
+    ];
+    const totals = (month: string) =>
+      selectBudgetWizardTotals(entries, {
+        monthlyTakeHome: 2600,
+        housingPayment: null,
+        accounts: null,
+        month,
+      });
+    expect(totals("2027-03")).toMatchObject({ takeHomeInBudget: true, totalIncome: 2600 });
+    expect(totals("2027-04")).toMatchObject({ takeHomeInBudget: false, totalIncome: 3000 });
+  });
 });
 
 describe("common items by country", () => {
