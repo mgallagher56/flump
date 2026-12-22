@@ -15,6 +15,7 @@ import {
   groupTotalLine,
   leaveGroupTitle,
   markPaidLabel,
+  moneyIn,
   NOT_IN_IT,
   originalLine,
   paidByLine,
@@ -25,11 +26,12 @@ import {
   SPLIT_CONFIRM,
   SPLIT_COSTS_PAGE,
   SPLIT_GROUP_PAGE as COPY,
+  splitPersonName as nameOf,
   yourCostLine,
   yourPartLine,
 } from "@flump/copy/splitCosts";
 import { getUkCalendarDate } from "@flump/finance-engine";
-import { groupStanding } from "@flump/finance-engine/split-costs";
+import { groupChanges, groupStanding } from "@flump/finance-engine/split-costs";
 import { HandCoins, History, Pencil, Plus, Receipt, Trash2, Users } from "@flump/icons/web";
 import {
   Button,
@@ -54,7 +56,7 @@ import { cx } from "@repo/ui/styled-system/css";
 import { useState } from "react";
 import type { FC } from "react";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
-import { moneyIn, nameOf, SPLIT_COSTS_ROUTE } from "../../splitCosts";
+import { SPLIT_COSTS_ROUTE } from "../../splitCosts";
 import type { SaveState, SplitCostsSave } from "../../splitCosts";
 import { CostDialog } from "../CostDialog/CostDialog";
 import { EditGroupDialog } from "../EditGroupDialog/EditGroupDialog";
@@ -152,12 +154,8 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
     }
     return p.to === group.you ? "to" : null;
   };
-  const inUse = new Set([
-    ...group.costs.flatMap((c) => [c.paidBy, ...c.parts.map((p) => p.personId)]),
-    ...group.payments.flatMap((p) => [p.from, p.to]),
-  ]);
+  const { inUse, canChangeCurrency, leavingDeletes } = groupChanges(group, activity);
   const others = group.people.filter((p) => p.id !== group.you);
-  const lastWithFlump = !others.some((p) => p.hasFlump);
 
   const send = (request: SplitCostsSave, another = false) => {
     // One at a time: a second would throw away the first one's answer.
@@ -517,11 +515,7 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
         }
       />
       <EditGroupDialog
-        canChangeCurrency={
-          group.costs.length === 0 &&
-          group.payments.length === 0 &&
-          activity.every((a) => a.costId === null)
-        }
+        canChangeCurrency={canChangeCurrency}
         currency={group.currency}
         formKey={open?.kind === "group" ? open.form : ""}
         name={group.name}
@@ -533,18 +527,18 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
         }
       />
       <ConfirmDialog
-        confirmLabel={lastWithFlump ? SPLIT_CONFIRM.deleteGroup : SPLIT_CONFIRM.leave}
+        confirmLabel={leavingDeletes ? SPLIT_CONFIRM.deleteGroup : SPLIT_CONFIRM.leave}
         description={
-          lastWithFlump ? SPLIT_CONFIRM.deleteDescription : SPLIT_CONFIRM.leaveDescription
+          leavingDeletes ? SPLIT_CONFIRM.deleteDescription : SPLIT_CONFIRM.leaveDescription
         }
         error={error}
         id="split-leave"
         open={open?.kind === "leave"}
         pending={state.saving}
         scope="bulk"
-        title={lastWithFlump ? deleteTitle(group.name) : leaveGroupTitle(group.name)}
-        tone={lastWithFlump ? "danger" : "default"}
-        onConfirm={() => send({ intent: "leave-group", payload: { deletesGroup: lastWithFlump } })}
+        title={leavingDeletes ? deleteTitle(group.name) : leaveGroupTitle(group.name)}
+        tone={leavingDeletes ? "danger" : "default"}
+        onConfirm={() => send({ intent: "leave-group", payload: { deletesGroup: leavingDeletes } })}
         onOpenChange={(next) => !next && close()}
       />
       <ConfirmDialog

@@ -1,0 +1,14 @@
+id: mobile-split-costs
+app: mobile
+route: /split-costs
+title: Split costs
+auth: required
+purpose: See every group you share costs with and your balance in each, with settled groups apart, and start a new group from a name and the people in it. Free for everyone. Online only for now, reached by its link until the menu entry lands, and closed until the splitCosts rollout flag is on.
+route_file: apps/mobile/app/(app)/split-costs/index.tsx
+
+sections:
+  - id: groups
+    component: apps/mobile/src/screens/SplitCosts/SplitCosts.tsx
+
+  - id: new-group-form
+    component: apps/mobile/src/components/SplitNewGroupForm/SplitNewGroupForm.tsx

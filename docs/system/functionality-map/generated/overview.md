@@ -1253,6 +1253,29 @@
 | `calculators-list` | `apps/mobile/src/components/ToolList/ToolList.tsx` | - | - |
 | `account-prompt` | `apps/mobile/src/components/SignedOutAccountPrompt/SignedOutAccountPrompt.tsx` | - | - |
 
+### mobile-split-costs: Split costs
+
+- Route: `/split-costs` (auth: `required`, file: `apps/mobile/app/(app)/split-costs/index.tsx`)
+- Purpose: See every group you share costs with and your balance in each, with settled groups apart, and start a new group from a name and the people in it. Free for everyone. Online only for now, reached by its link until the menu entry lands, and closed until the splitCosts rollout flag is on.
+
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `groups` | `apps/mobile/src/screens/SplitCosts/SplitCosts.tsx` | - | - |
+| `new-group-form` | `apps/mobile/src/components/SplitNewGroupForm/SplitNewGroupForm.tsx` | - | - |
+
+### mobile-split-costs-group: Split costs group
+
+- Route: `/split-costs/:id` (auth: `required`, file: `apps/mobile/app/(app)/split-costs/[id].tsx`)
+- Purpose: See your balance and your own cost in one group, one way to settle up, every cost, the people, the payments and what changed. Add and edit costs (equally, by shares or exact amounts, in any currency), record payments, and leave or delete the group. The figures come from the group alone and count towards nothing else in Flump. Online only for now, and closed until the splitCosts rollout flag is on.
+
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `group` | `apps/mobile/src/screens/SplitGroup/SplitGroup.tsx` | - | - |
+| `cost-form` | `apps/mobile/src/components/SplitCostForm/SplitCostForm.tsx` | - | - |
+| `payment-form` | `apps/mobile/src/components/SplitPaymentForm/SplitPaymentForm.tsx` | - | - |
+| `person-form` | `apps/mobile/src/components/SplitPersonForm/SplitPersonForm.tsx` | - | - |
+| `group-form` | `apps/mobile/src/components/SplitEditGroupForm/SplitEditGroupForm.tsx` | - | - |
+
 ### mobile-tax: Self Assessment
 
 - Route: `/tax` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/tax.tsx`)

@@ -381,3 +381,56 @@ export function groupStanding(group: GroupForStanding): GroupStanding {
     allSettled: group.costs.length > 0 && toSettle.length === 0,
   };
 }
+
+/** What decides which changes a group's page offers: the API's group fits as it is. */
+export interface GroupForChanges {
+  you: string;
+  people: ReadonlyArray<{ id: string; hasFlump: boolean }>;
+  costs: ReadonlyArray<GroupCost>;
+  payments: ReadonlyArray<GroupPayment>;
+}
+
+export interface GroupChanges {
+  /** In a cost or a payment, so they cannot be taken out again. */
+  inUse: ReadonlySet<string>;
+  /** No amount has ever been typed in the group's currency, so it can still change. */
+  canChangeCurrency: boolean;
+  /** Nobody else has a Flump account, so the reader leaving deletes the group. */
+  leavingDeletes: boolean;
+}
+
+/** `activity` tells of a deleted cost, whose amount comes back when it is put back. */
+export function groupChanges(
+  group: GroupForChanges,
+  activity: ReadonlyArray<{ costId?: string | null }>,
+): GroupChanges {
+  return {
+    inUse: new Set([
+      ...group.costs.flatMap((cost) => [cost.paidBy, ...cost.parts.map((part) => part.personId)]),
+      ...group.payments.flatMap((payment) => [payment.from, payment.to]),
+    ]),
+    canChangeCurrency:
+      group.costs.length === 0 &&
+      group.payments.length === 0 &&
+      activity.every((line) => (line.costId ?? null) === null),
+    leavingDeletes: !group.people.some((person) => person.hasFlump && person.id !== group.you),
+  };
+}
+
+/** The rate last typed for a currency in this group, so it is typed once a trip. */
+export function lastRate(
+  costs: ReadonlyArray<{
+    original?: { currency: string; rate?: number | null } | null;
+    createdAt: string;
+  }>,
+  currency: string,
+): number | null {
+  let latest: { rate: number; at: string } | null = null;
+  for (const { original, createdAt } of costs) {
+    const rate = original?.currency === currency ? (original.rate ?? null) : null;
+    if (rate !== null && (latest === null || createdAt > latest.at)) {
+      latest = { rate, at: createdAt };
+    }
+  }
+  return latest?.rate ?? null;
+}

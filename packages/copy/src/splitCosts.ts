@@ -7,7 +7,7 @@
  */
 
 import type { SplitProblem } from "@flump/finance-engine/split-costs";
-import { DEFAULT_CURRENCY } from "@flump/format";
+import { DEFAULT_CURRENCY, formatCurrency } from "@flump/format";
 
 const countFormat = new Intl.NumberFormat("en-GB");
 
@@ -106,6 +106,27 @@ export function paidLine(from: string, to: string, you: "from" | "to" | null): s
   return you === "to" ? `${from} paid you` : `${from} paid ${to}`;
 }
 
+/** What a person is called: the name typed for them, or what is left once their account is deleted. */
+export const splitPersonName = (person: { name?: string | null } | undefined): string =>
+  person?.name ?? SPLIT_GROUP_PAGE.formerMember;
+
+/** Writes an amount in the group's own currency, pennies always shown. */
+export const moneyIn =
+  (currency: string) =>
+  (amount: number): string =>
+    formatCurrency(amount, currency, { fractionDigits: 2 });
+
+/** The word beside a group's figure in the list of groups. */
+export function groupBalanceWord(balance: number, costs: number): string {
+  if (costs === 0) {
+    return SPLIT_GROUP_PAGE.noCostsTitle;
+  }
+  if (balance === 0) {
+    return SPLIT_GROUP_PAGE.settled;
+  }
+  return balance > 0 ? SPLIT_GROUP_PAGE.youAreOwed : SPLIT_GROUP_PAGE.youOwe;
+}
+
 export const BALANCE_WORDS = { owed: "Is owed", owes: "Owes", youOwed: "Are owed", youOwe: "Owe" };
 
 export const SPLIT_COST_FORM = {
@@ -138,6 +159,17 @@ export const SPLIT_COST_FORM = {
   dateMissing: "Enter a date.",
   rateMissing: "Enter a rate above zero, with up to 6 decimal places.",
 } as const;
+
+/** The contract's ceiling for an amount. */
+const AMOUNT_BELOW = 1e10;
+
+/** What is wrong with the amount of a cost or a payment, if anything. */
+export function amountProblem(value: number | null): string | undefined {
+  if (value === null || value <= 0 || Math.round(value * 100) / 100 !== value) {
+    return SPLIT_COST_FORM.amountMissing;
+  }
+  return value < AMOUNT_BELOW ? undefined : SPLIT_COST_FORM.amountTooBig;
+}
 
 /** Currency codes, so it reads the same for every pair: "EUR for 1 GBP". */
 export const rateLabel = (other: string, group: string) => `${other} for 1 ${group}`;
@@ -251,6 +283,35 @@ export const SPLIT_PAYMENT_RECORDED =
 /** The person is in a cost or a payment, or in a deleted cost that can still be put back. */
 export const SPLIT_PERSON_IN_USE =
   "They are in a cost or a payment, or in a deleted cost that can still be put back, so they cannot be removed. You can mark that they have left instead.";
+
+/** The words only the phone needs, where the website has a page of its own or a browser's. */
+export const SPLIT_PHONE = {
+  loadingGroups: "Loading your groups",
+  groupsErrorTitle: "We could not load your groups",
+  loadingGroup: "Loading this group",
+  groupErrorTitle: "We could not load this group",
+  loadErrorBody: "Nothing has changed. Check your connection and try again.",
+  goneTitle: "This group is not here",
+  goneBody: "It may have been deleted, or you may have left it.",
+  /** No clear answer. Sending the same thing again never adds it twice. */
+  saveFailed: "We could not save that. Check your connection and try again.",
+  olderCosts: "Show older costs",
+  hideOlderCosts: "Hide older costs",
+  openGroup: "Opens the group",
+  editCost: "Opens the cost to change or delete",
+  editPerson: "Opens this person to change",
+} as const;
+
+/** Why a save was refused, in words that fit what was being done. */
+export function splitRefusedLine(intent: string | undefined, status: number | undefined): string {
+  if (intent === "create-group") {
+    return SPLIT_GROUP_REFUSED;
+  }
+  if (status === 409 && intent === "remove-person") {
+    return SPLIT_PERSON_IN_USE;
+  }
+  return status === 409 && intent === "add-payment" ? SPLIT_PAYMENT_RECORDED : SPLIT_REFUSED;
+}
 
 type ActivityKind =
   | "personAdded"

@@ -57,6 +57,15 @@ export const queryKeys = {
    * the offline cache: it says something about the other member's income.
    */
   householdHigherIncome: () => [...all, "household", "child-benefit-charge"] as const,
+  /**
+   * Every Split costs read, for one invalidation after a change. Not in the offline cache: it holds
+   * other people's names.
+   */
+  splitCosts: () => [...all, "split-costs"] as const,
+  /** The person's groups (`GET /split-groups`). */
+  splitGroups: () => [...all, "split-costs", "groups"] as const,
+  /** One group with its activity. */
+  splitGroup: (id: string) => [...all, "split-costs", "group", id] as const,
   /** Every import read, for one invalidation after a commit or an undo. Not in the offline cache. */
   imports: () => [...all, "imports"] as const,
   /** The person's imports, newest first (`GET /imports`, every page). */

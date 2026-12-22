@@ -1,5 +1,9 @@
 import type { AddSplitPaymentRequest, SplitPersonDto } from "@flump/api-contract";
-import { SPLIT_PAYMENT_FORM as COPY } from "@flump/copy/splitCosts";
+import {
+  amountProblem,
+  SPLIT_PAYMENT_FORM as COPY,
+  splitPersonName as nameOf,
+} from "@flump/copy/splitCosts";
 import { currencySymbol } from "@flump/format";
 import {
   Button,
@@ -14,7 +18,7 @@ import {
 } from "@repo/ui";
 import { useState } from "react";
 import type { FC, FormEvent } from "react";
-import { amountProblem, dateProblem, nameOf } from "../../splitCosts";
+import { dateProblem } from "../../splitCosts";
 import type { SaveState } from "../../splitCosts";
 import { useFormCheck } from "../../useFormCheck";
 import { paymentForm } from "./PaymentDialog.styles";

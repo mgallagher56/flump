@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  splitRefusedLine,
+  splitPersonName,
+  SPLIT_REFUSED,
+  SPLIT_PERSON_IN_USE,
+  SPLIT_PAYMENT_RECORDED,
+  SPLIT_GROUP_REFUSED,
+  moneyIn,
+  groupBalanceWord,
+  amountProblem,
   activityLine,
   costCount,
   paidByLine,
@@ -80,5 +89,45 @@ describe("the Split costs words", () => {
     expect(new Set(SPLIT_CURRENCIES.map((c) => c.code)).size).toBe(SPLIT_CURRENCIES.length);
     expect(splitCurrencyOptions("GBP")).toHaveLength(SPLIT_CURRENCIES.length);
     expect(splitCurrencyOptions("XOF")[0]).toEqual({ value: "XOF", label: "XOF" });
+  });
+});
+
+describe("the lines worked out from a figure or an answer", () => {
+  it("writes pennies in the group's own currency", () => {
+    expect(moneyIn("GBP")(35)).toBe("£35.00");
+    expect(moneyIn("EUR")(1234.5)).toBe("€1,234.50");
+  });
+
+  it("calls a person by their name, or a former member once it is gone", () => {
+    expect(splitPersonName({ name: "Tom" })).toBe("Tom");
+    expect(splitPersonName({ name: null })).toBe("Former member");
+    expect(splitPersonName(undefined)).toBe("Former member");
+  });
+
+  it("puts a word to a group's figure", () => {
+    expect(groupBalanceWord(35, 2)).toBe("You are owed");
+    expect(groupBalanceWord(-5, 2)).toBe("You owe");
+    expect(groupBalanceWord(0, 2)).toBe("Settled");
+    expect(groupBalanceWord(0, 0)).toBe("No costs yet");
+  });
+
+  it("asks for a whole number of pennies above zero and below the limit", () => {
+    expect(amountProblem(0.01)).toBeUndefined();
+    expect(amountProblem(9_999_999_999.99)).toBeUndefined();
+    for (const wrong of [null, 0, -1, 1.005]) {
+      expect(amountProblem(wrong)).toBe("Enter an amount above zero, such as 12.50.");
+    }
+    expect(amountProblem(10_000_000_000)).toBe("Enter an amount below 10,000,000,000.");
+  });
+
+  it("says why a save was refused in words that fit it", () => {
+    expect(splitRefusedLine("create-group", 409)).toBe(SPLIT_GROUP_REFUSED);
+    expect(splitRefusedLine("remove-person", 409)).toBe(SPLIT_PERSON_IN_USE);
+    expect(splitRefusedLine("add-payment", 409)).toBe(SPLIT_PAYMENT_RECORDED);
+    // Any other answer, or any other change, has the plain line.
+    expect(splitRefusedLine("remove-person", 404)).toBe(SPLIT_REFUSED);
+    expect(splitRefusedLine("add-payment", 400)).toBe(SPLIT_REFUSED);
+    expect(splitRefusedLine("add-cost", 409)).toBe(SPLIT_REFUSED);
+    expect(splitRefusedLine(undefined, 400)).toBe(SPLIT_REFUSED);
   });
 });

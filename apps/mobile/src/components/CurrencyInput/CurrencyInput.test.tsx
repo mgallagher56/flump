@@ -48,6 +48,11 @@ describe("parseMoneyInput", () => {
   it.each(["", "  ", "12.345", "-5", "abc", "£", "1.2.3", "12a"])("reads %p as null", (text) => {
     expect(parseMoneyInput(text)).toBeNull();
   });
+
+  it("reads another currency's sign as that amount's, and not the person's own", () => {
+    expect(parseMoneyInput("€12.50", false, "EUR")).toBe(12.5);
+    expect(parseMoneyInput("£12.50", false, "EUR")).toBeNull();
+  });
 });
 
 const style = () => textStyle(input().props.style);
@@ -340,4 +345,14 @@ describe("CurrencyInput: the number pad's Done button", () => {
       });
     },
   );
+});
+
+describe("CurrencyInput in another currency", () => {
+  it("shows that currency's sign and reads what is typed after it", async () => {
+    const { ui, onValueChange } = renderInput({ currency: "EUR" });
+    await render(ui());
+    expect(screen.getByText("€", { includeHiddenElements: true })).toBeOnTheScreen();
+    await fireEvent.changeText(input(), "€8.20");
+    expect(onValueChange).toHaveBeenLastCalledWith(8.2, "€8.20");
+  });
 });

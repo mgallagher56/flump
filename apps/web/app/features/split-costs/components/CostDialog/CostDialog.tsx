@@ -6,15 +6,18 @@ import type {
 } from "@flump/api-contract";
 import { SPLIT_WHAT_MAX } from "@flump/api-contract";
 import {
+  amountProblem,
   convertedLine,
+  moneyIn,
   partLabel,
   rateLabel,
   sharesLabel,
   SPLIT_COST_FORM as COPY,
   splitCurrencyOptions,
+  splitPersonName as nameOf,
   splitProblemLine,
 } from "@flump/copy/splitCosts";
-import { convertCost, MAX_SHARES, splitCost } from "@flump/finance-engine/split-costs";
+import { convertCost, lastRate, MAX_SHARES, splitCost } from "@flump/finance-engine/split-costs";
 import type { SplitMethod } from "@flump/finance-engine/split-costs";
 import { currencySymbol } from "@flump/format";
 import {
@@ -34,7 +37,7 @@ import {
 } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC, FormEvent, RefObject } from "react";
-import { amountProblem, dateProblem, lastRate, moneyIn, nameOf } from "../../splitCosts";
+import { dateProblem } from "../../splitCosts";
 import type { SaveState } from "../../splitCosts";
 import { useFormCheck } from "../../useFormCheck";
 import {
@@ -265,7 +268,7 @@ const CostForm: FC<
               value={currency}
               onChange={(e) => {
                 setCurrency(e.target.value);
-                setRate(lastRate(group, e.target.value));
+                setRate(lastRate(group.costs, e.target.value));
               }}
             />
           )}

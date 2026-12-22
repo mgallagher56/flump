@@ -321,6 +321,18 @@ import { SimulatorSplitLayout } from "../../components/SimulatorSplitLayout/Simu
 import { simulatorSplitLayoutStates } from "../../components/SimulatorSplitLayout/SimulatorSplitLayout.states";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
 import { skeletonStates } from "../../components/Skeleton/Skeleton.states";
+import { SplitCostForm } from "../../components/SplitCostForm/SplitCostForm";
+import { splitCostFormStates } from "../../components/SplitCostForm/SplitCostForm.states";
+import { SplitEditGroupForm } from "../../components/SplitEditGroupForm/SplitEditGroupForm";
+import { splitEditGroupFormStates } from "../../components/SplitEditGroupForm/SplitEditGroupForm.states";
+import { SplitNewGroupForm } from "../../components/SplitNewGroupForm/SplitNewGroupForm";
+import { splitNewGroupFormStates } from "../../components/SplitNewGroupForm/SplitNewGroupForm.states";
+import { SplitPaymentForm } from "../../components/SplitPaymentForm/SplitPaymentForm";
+import { splitPaymentFormStates } from "../../components/SplitPaymentForm/SplitPaymentForm.states";
+import { SplitPersonForm } from "../../components/SplitPersonForm/SplitPersonForm";
+import { splitPersonFormStates } from "../../components/SplitPersonForm/SplitPersonForm.states";
+import { SplitRow } from "../../components/SplitRow/SplitRow";
+import { splitRowStates } from "../../components/SplitRow/SplitRow.states";
 import { StampDutyEstimate } from "../../components/StampDutyEstimate/StampDutyEstimate";
 import { stampDutyEstimateStates } from "../../components/StampDutyEstimate/StampDutyEstimate.states";
 import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
@@ -858,6 +870,12 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("InvoiceEditForm", InvoiceEditForm, invoiceEditFormStates),
   entry("MarkPaidForm", MarkPaidForm, markPaidFormStates),
   entry("InvoicingSettingsForm", InvoicingSettingsForm, invoicingSettingsFormStates),
+  entry("SplitRow", SplitRow, splitRowStates),
+  entry("SplitCostForm", SplitCostForm, splitCostFormStates),
+  entry("SplitPaymentForm", SplitPaymentForm, splitPaymentFormStates),
+  entry("SplitPersonForm", SplitPersonForm, splitPersonFormStates),
+  entry("SplitNewGroupForm", SplitNewGroupForm, splitNewGroupFormStates),
+  entry("SplitEditGroupForm", SplitEditGroupForm, splitEditGroupFormStates),
   entry("TickBox", TickBox, tickBoxStates),
   entry("AccountMappingPanel", AccountMappingPanel, accountMappingPanelStates),
   entry("ReviewFieldRow", ReviewFieldRow, reviewFieldRowStates),

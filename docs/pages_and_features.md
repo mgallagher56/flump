@@ -506,7 +506,7 @@ Rate changes live on Mortgage only: owners with a saved balance get a link to `/
 
 #### `/app/split-costs`, `/app/split-costs/:group`
 
-Components: `SplitGroupList`, `SplitGroupView`. Status: Closed (`splitCosts` rollout flag, off). No menu entry yet: that comes with the phone app's screens.
+Components: `SplitGroupList`, `SplitGroupView`. Status: Closed (`splitCosts` rollout flag, off). The phone app has the same pages at `flump://split-costs` and `flump://split-costs/<id>`, online only for now. No menu entry yet on either: that comes once the phone can add a cost offline.
 
 Free for everyone, always, with no Flump Plus check.
 The list shows each group with your balance in it, keeps settled groups apart, and starts a new group from a name and the people in it.

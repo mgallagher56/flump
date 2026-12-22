@@ -2,7 +2,9 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   convertCost,
   groupBalances,
+  groupChanges,
   groupStanding,
+  lastRate,
   MAX_SHARES,
   settleUp,
   splitCost,
@@ -477,5 +479,67 @@ describe("groupStanding", () => {
     expect(() => groupStanding({ you: "jo", people, costs: [], payments: [] })).toThrow(
       "the reader is not in the group",
     );
+  });
+});
+
+describe("groupChanges", () => {
+  const sam = { id: "sam", hasFlump: true };
+  const priya = { id: "priya", hasFlump: false };
+  const tom = { id: "tom", hasFlump: false };
+  const bare = { you: "sam", people: [sam, priya, tom], costs: [], payments: [] };
+  const taxi = { paidBy: "sam", amount: 10, parts: [{ personId: "priya", amount: 10 }] };
+
+  it("counts who paid, who shares and who is in a payment as in use, and nobody else", () => {
+    const payments = [{ from: "tom", to: "sam", amount: 1 }];
+    const people = [sam, priya, tom, { id: "ana", hasFlump: false }];
+    const { inUse } = groupChanges({ ...bare, people, costs: [taxi], payments }, []);
+    expect(inUse).toEqual(new Set(["priya", "sam", "tom"]));
+    expect([...groupChanges({ ...bare, payments }, []).inUse]).toEqual(["tom", "sam"]);
+  });
+
+  it("lets the currency change only while no amount was ever typed", () => {
+    const can = (group: Partial<typeof bare>, activity: Array<{ costId: string | null }> = []) =>
+      groupChanges({ ...bare, ...group }, activity).canChangeCurrency;
+    expect(can({})).toBe(true);
+    expect(can({}, [{ costId: null }])).toBe(true);
+    // Added and then deleted: it can still be put back.
+    expect(can({}, [{ costId: null }, { costId: "taxi" }])).toBe(false);
+    expect(groupChanges({ ...bare, costs: [taxi] }, []).canChangeCurrency).toBe(false);
+    const payments = [{ from: "tom", to: "sam", amount: 1 }];
+    expect(groupChanges({ ...bare, payments }, []).canChangeCurrency).toBe(false);
+  });
+
+  it("says leaving deletes the group only when nobody else has an account", () => {
+    expect(groupChanges(bare, []).leavingDeletes).toBe(true);
+    const people = [sam, { id: "priya", hasFlump: true }];
+    expect(groupChanges({ ...bare, people }, []).leavingDeletes).toBe(false);
+  });
+});
+
+const foreign = (createdAt: string, currency: string, rate: number | null) => ({
+  createdAt,
+  original: { currency, rate },
+});
+
+describe("lastRate", () => {
+  it("is the newest rate typed for that currency, wherever it is in the list", () => {
+    const costs = [
+      foreign("2026-12-02T10:00:00.000Z", "EUR", 1.15),
+      foreign("2026-12-03T10:00:00.000Z", "EUR", 1.16),
+      foreign("2026-12-01T10:00:00.000Z", "EUR", 1.14),
+      foreign("2026-12-04T10:00:00.000Z", "USD", 1.3),
+      // The person typed what their bank charged, so there is no rate to use again.
+      foreign("2026-12-05T10:00:00.000Z", "EUR", null),
+      { createdAt: "2026-12-06T10:00:00.000Z", original: null },
+    ];
+    expect(lastRate(costs, "EUR")).toBe(1.16);
+    expect(lastRate(costs, "USD")).toBe(1.3);
+    expect(lastRate(costs, "JPY")).toBeNull();
+    expect(lastRate([], "EUR")).toBeNull();
+  });
+
+  it("takes the first in the list of two costs added at the same moment", () => {
+    const at = "2026-12-02T10:00:00.000Z";
+    expect(lastRate([foreign(at, "EUR", 1.15), foreign(at, "EUR", 1.16)], "EUR")).toBe(1.15);
   });
 });
