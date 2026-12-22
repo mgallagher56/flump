@@ -569,6 +569,18 @@
           "attestation": {}
         }
       ]
+    },
+    {
+      "id": "penetration-test",
+      "text": "External penetration test done, or the owner has recorded that its trigger is not met",
+      "epic": "E36",
+      "evidence": [
+        {
+          "kind": "owner",
+          "label": "Penetration test done or trigger recorded",
+          "attestation": {}
+        }
+      ]
     }
   ]
 }

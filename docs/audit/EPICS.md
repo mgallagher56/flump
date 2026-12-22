@@ -785,7 +785,7 @@ Source: independent Fable review of the epic portfolio against `main` at e4ff6c3
     - a feedback mailto and a contact page (#507, #615).
   - `bun scripts/check-launch-readiness.ts` reports 11 pass, 3 fail and 11 unattested. The stale paths in `docs/launch/readiness.json` (pricing page, HSTS sources, rollback runbook, E2E spec folder) were fixed in BE-01, and a test now fails if a scanned path does not exist. The three failures are real gaps: legal pages (`/privacy`, `/terms`), placeholder business details (`isPlaceholder: true`) and the accessibility statement (`/accessibility`).
   - Owner actions: the domain and email, real company details, and the launch attestations.
-- **Status (2026-12-22, checked against `origin/main` at 0f394047):** `bun run check:launch` reports 11 pass, 0 fail and 21 unattested of 32. Seven items were added that day (see the end of the checklist below); the three failures of 14 November are closed. Every unattested item waits for the owner.
+- **Status (2026-12-22, checked against `origin/main` at 0f394047):** `bun run check:launch` reports 11 pass, 0 fail and 22 unattested of 33. Eight items were added that day (see the end of the checklist below); the three failures of 14 November are closed. Every unattested item waits for the owner.
 - **Severity:** Important.
 - **Blocked by:** E18, E19, E20.
 - **Done when:** a pricing or free-beta decision stated truthfully on the pricing page; entitlements designed if paid; a production-build guard that fails on placeholder text once a launch flag is set (`apps/marketing/src/utils/placeholders.ts` holds `£X`, a placeholder company and `security@example.invalid`); a custom domain and email; `noindex` and robots disallow removed deliberately at launch; privacy-first analytics after the cookie decision; a feedback loop and support channel; the launch-readiness checklist below passes.
@@ -837,7 +837,8 @@ Checked against `origin/main` on 2026-11-14. A box is ticked only where there is
   - Owner action: the perimeter view (E29b).
   - Done: bank connect is owner-only (#414), and the guidance notice is in place (#417).
 - [ ] No placeholder text in the production build; real company details, security contact and support mailbox
-  - Owner action: the guard is built (#489, #526), but `packages/business-details` still holds placeholders.
+  - Done (checked 2026-12-22): the guard is built (#489, #526) and `packages/business-details` holds no placeholder.
+  - Owner attestation pending: the security contact and the support mailbox.
 - [ ] Custom domain live; cookie domain logic corrected; noindex removed deliberately
   - Owner action: the domain.
   - Done: the cookie logic is fixed (E20), and the launch-gated noindex switch is ready (#506).
@@ -855,7 +856,7 @@ Checked against `origin/main` on 2026-11-14. A box is ticked only where there is
 - [x] Feedback route sends to a real destination
   - Done: "Send feedback" posts to the API and the privacy notice describes it (checked 2026-12-22).
 - [x] Analytics load only after the notice
-  - Done: no third-party analytics script is in the web app or the marketing site (checked 2026-12-22).
+  - Done: no third-party analytics script is in the web app or the marketing site (checked 2026-12-22). Self-hosted Umami is in the code and off until it is configured, and goes on only once cookies 0.5 is live.
 - [x] Entitlements design present (deferred, docs only)
   - Done: `docs/launch/entitlements-design.md`.
 - [ ] Sign-up mode matches the WorkOS setting
@@ -877,6 +878,8 @@ Added 2026-12-22 at the owner's request ("ensure the solicitors questions and la
   - Owner action: `docs/runbooks/email.md`.
 - [ ] Every feature switch is set deliberately for launch, and each feature ruled before launch is on or moved by the owner
   - Owner action: the list is `docs/launch/before-launch-features.md`.
+- [ ] External penetration test done, or the owner has recorded that its trigger is not met
+  - Owner action: DECISIONS round 3 item 16 ties the test to a trigger such as charging, and E36 asks for an external test before real production.
 
 # Added 2026-11-12 from the UK market research (E25 to E29)
 
