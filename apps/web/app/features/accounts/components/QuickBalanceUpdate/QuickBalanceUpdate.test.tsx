@@ -69,7 +69,13 @@ describe("<QuickBalanceUpdate />", () => {
     expect(spy).toHaveBeenCalledWith(750);
     const button = await screen.findByRole("button", { name: "Update balance" });
     expect(document.activeElement).toBe(button);
+    expect(button.dataset.saved).toBe("true");
     expect(screen.queryByRole("textbox", { name: "New balance" })).toBeNull();
+    // A mistyped figure can be put right at once, and leaving again does not say "Saved" twice.
+    await userEvent.click(button);
+    expect(field()).toBeDefined();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: "Update balance" }).dataset.saved).toBeUndefined();
   });
 
   it("closes on Escape without saving and gives focus back", async () => {

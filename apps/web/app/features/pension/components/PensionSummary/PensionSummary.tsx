@@ -66,6 +66,7 @@ export const PensionSummary: FC<PensionSummaryProps> = ({
         frameValue={(value) => <SharedFigure name="pension-total">{value}</SharedFigure>}
         label={SUMMARY.total}
         subline={inPots(potsCount)}
+        saved
         value={hasPots ? totalValue : null}
         valueFormat={{ fractionDigits: 0 }}
         working={workings?.totalValue}

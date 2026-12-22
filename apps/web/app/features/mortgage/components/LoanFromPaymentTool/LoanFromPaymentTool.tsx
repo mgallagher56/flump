@@ -21,6 +21,7 @@ import type {
 import {
   Button,
   CurrencyInput,
+  DisclosurePanel,
   controlProps,
   FormField,
   Icon,
@@ -29,7 +30,7 @@ import {
   SliderField,
 } from "@repo/ui";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import type { FC } from "react";
 import { wholePoundsText } from "~/utils/roundEstimate";
 import {
@@ -93,6 +94,7 @@ export const LoanFromPaymentTool: FC<LoanFromPaymentToolProps> = ({
   propertyTax = null,
   referenceDate = new Date(),
 }) => {
+  const depositPanelId = useId();
   const [depositOpen, setDepositOpen] = useState(() =>
     depositDrawerStartsOpen(depositGbp, buyingCostsGbp),
   );
@@ -187,6 +189,7 @@ export const LoanFromPaymentTool: FC<LoanFromPaymentToolProps> = ({
 
       <div className={depositToggleRow}>
         <Button
+          aria-controls={depositOpen ? depositPanelId : undefined}
           aria-expanded={depositOpen}
           size="sm"
           variant="outline"
@@ -196,30 +199,28 @@ export const LoanFromPaymentTool: FC<LoanFromPaymentToolProps> = ({
           <Icon aria-hidden icon={depositOpen ? ChevronUp : ChevronDown} size="sm" />
         </Button>
 
-        {depositOpen ? (
-          <div className={depositPanel}>
-            <FormField label={DEPOSIT.deposit}>
-              {(field) => (
-                <CurrencyInput
-                  {...controlProps(field)}
-                  placeholder="0"
-                  value={depositGbp}
-                  onValueChange={onDepositChange}
-                />
-              )}
-            </FormField>
-            <FormField hint={DEPOSIT.buyingCostsHint} label={DEPOSIT.buyingCosts}>
-              {(field) => (
-                <CurrencyInput
-                  {...controlProps(field)}
-                  placeholder="0"
-                  value={buyingCostsGbp}
-                  onValueChange={onBuyingCostsChange}
-                />
-              )}
-            </FormField>
-          </div>
-        ) : null}
+        <DisclosurePanel className={depositPanel} gap="3" id={depositPanelId} open={depositOpen}>
+          <FormField label={DEPOSIT.deposit}>
+            {(field) => (
+              <CurrencyInput
+                {...controlProps(field)}
+                placeholder="0"
+                value={depositGbp}
+                onValueChange={onDepositChange}
+              />
+            )}
+          </FormField>
+          <FormField hint={DEPOSIT.buyingCostsHint} label={DEPOSIT.buyingCosts}>
+            {(field) => (
+              <CurrencyInput
+                {...controlProps(field)}
+                placeholder="0"
+                value={buyingCostsGbp}
+                onValueChange={onBuyingCostsChange}
+              />
+            )}
+          </FormField>
+        </DisclosurePanel>
       </div>
     </div>
   );

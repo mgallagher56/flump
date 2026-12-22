@@ -404,3 +404,13 @@ describe("Button surface (app redesign 2.5)", () => {
     }
   });
 });
+
+describe("the lift on hover", () => {
+  it("needs a pointer that can hover, so a tap never leaves a button raised", () => {
+    const motion = buttonRecipe.raw()._motionSafe;
+    expect(motion).not.toHaveProperty("_hover");
+    expect(motion?.["@media (hover: hover) and (pointer: fine)"]).toEqual({
+      _hover: { transform: "translateY(-2px)" },
+    });
+  });
+});

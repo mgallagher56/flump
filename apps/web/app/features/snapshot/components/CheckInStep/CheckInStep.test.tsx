@@ -236,7 +236,9 @@ describe("CheckInStep", () => {
       await user.hover(same);
       // The lift is Button's own: a 2px translate under the device's motion-allowed condition,
       // so it never moves the layout and the system's reduced motion stops it.
-      expect(same.className.split(" ")).toContain("motionSafe:hover:trf_translateY(-2px)");
+      expect(same.className.split(" ")).toContain(
+        "motionSafe:[@media_(hover:_hover)_and_(pointer:_fine)]:hover:trf_translateY(-2px)",
+      );
       // Flump's own Pause motion (useMotionPreference, data-motion on <html>) stops it too, for
       // every check-in button.
       for (const emphasis of ["update", "secondary"] as const) {

@@ -15,16 +15,6 @@ export const collapsibleSection = sva({
       flexDirection: "column",
       gap: "4",
       minWidth: "0",
-      // Closed hides the content on screen; printing shows every section.
-      "&[data-state='closed']": { display: "none", _print: { display: "flex" } },
-      // A fade when the reader opens a section, only under motion-safe (STYLE-GUIDE 11).
-      "&[data-animate][data-state='open']": {
-        _motionSafe: {
-          animationName: "fadeIn",
-          animationDuration: "base",
-          animationTimingFunction: "enter",
-        },
-      },
     },
     /**
      * The title as a disclosure button: it looks like the heading, with a chevron after the last

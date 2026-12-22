@@ -1,10 +1,20 @@
 import { materialGradients } from "@flump/tokens";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { appLookRule } from "../../testing/appLookRules";
 import { HeroFigure } from "./HeroFigure";
 import { heroFigure } from "./HeroFigure.styles";
+
+const savingsHero = (value: number, saved: boolean) => (
+  <HeroFigure figureKey="savings.total" label="Total savings" saved={saved} value={value} />
+);
+const heroRoot = () => screen.getByTestId("hero-figure");
+const figure = () => heroRoot().querySelector("[data-figure='savings.total']");
+const wait = (ms: number) =>
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
 
 describe("HeroFigure", () => {
   it("draws the one hero block with the label and value, and no decoration", () => {
@@ -452,6 +462,31 @@ describe("HeroFigure surface (G1; app redesign 2.3)", () => {
     const btn = screen.getByRole("button", { name: "How total savings is worked out" });
     expect(btn.getAttribute("data-working-id")).toBe("savings-total-working");
     expect(btn.id).toBe("savings-total-working-trigger");
+  });
+
+  describe("a saved figure that changes", () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it("arrives still, then swaps to the new figure behind one wash", () => {
+      const { rerender } = render(savingsHero(500, true));
+      expect(heroRoot().hasAttribute("data-wash")).toBe(false);
+      rerender(savingsHero(750, true));
+      expect(figure()?.hasAttribute("data-out")).toBe(true);
+      wait(120);
+      expect(figure()?.textContent).toBe("£750");
+      expect(heroRoot().hasAttribute("data-wash")).toBe(true);
+      wait(900);
+      expect(heroRoot().hasAttribute("data-wash")).toBe(false);
+    });
+
+    it("a calculator's answer changes at once, with no wash", () => {
+      const { rerender } = render(savingsHero(500, false));
+      rerender(savingsHero(750, false));
+      expect(figure()?.textContent).toBe("£750");
+      wait(120);
+      expect(heroRoot().hasAttribute("data-wash")).toBe(false);
+    });
   });
 });
 

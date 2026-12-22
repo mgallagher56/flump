@@ -297,6 +297,7 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
           id="accounts-net-worth"
           frameValue={(value) => <SharedFigure name="net-worth">{value}</SharedFigure>}
           label={ACCOUNTS_LIST_COPY.heroLabel}
+          saved
           value={netWorth}
           working={workings?.netWorth}
           // The same trend bars as Home's hero (Trello backlog, 18 Dec 2026): the recorded months

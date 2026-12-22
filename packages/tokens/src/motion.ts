@@ -90,15 +90,22 @@ export const motionKeyframes = {
     from: { opacity: "0", transform: "translateX(24px)" },
     to: { opacity: "1", transform: "translateX(0)" },
   },
-  // Sheets slide in solid: fading one in let the page show through it while it moved (phone check,
-  // 27 November 2026). The same distances as slideUp and slideInRight, with no opacity.
+  // Sheets and the navigation drawer slide in solid, all the way from their edge: fading one in let
+  // the page show through it while it moved (phone check, 27 November 2026), and a short hop in
+  // followed by a full slide out read as two different things (owner, 22 December 2026).
   sheetUp: {
-    from: { transform: "translateY(8px)" },
+    from: { transform: "translateY(100%)" },
     to: { transform: "translateY(0)" },
   },
   sheetInRight: {
-    from: { transform: "translateX(24px)" },
+    from: { transform: "translateX(100%)" },
     to: { transform: "translateX(0)" },
+  },
+  // slideUp's 8px with no opacity, for content that must be readable from its first frame (the
+  // onboarding step's form).
+  settleUp: {
+    from: { transform: "translateY(8px)" },
+    to: { transform: "translateY(0)" },
   },
   scaleIn: {
     from: { opacity: "0", transform: "scale(0.96)" },
@@ -127,6 +134,28 @@ export const motionKeyframes = {
   sheetOutRight: {
     from: { transform: "translateX(0)" },
     to: { transform: "translateX(100%)" },
+  },
+  // A disclosure (DisclosurePanel) growing to its content's height and back: the panel is a one-row
+  // grid, so no height is measured. `--disclosure-gap` is the space its parent puts above it, taken
+  // back while it is shut so nothing jumps as it mounts or leaves. Clipped only while it moves, so
+  // focus rings inside are never cut at rest.
+  discloseOpen: {
+    from: {
+      gridTemplateRows: "0fr",
+      marginTop: "calc(var(--disclosure-gap, 0px) * -1)",
+      opacity: "0",
+      overflow: "hidden",
+    },
+    to: { gridTemplateRows: "1fr", marginTop: "0", opacity: "1", overflow: "hidden" },
+  },
+  discloseClose: {
+    from: { gridTemplateRows: "1fr", marginTop: "0", opacity: "1", overflow: "hidden" },
+    to: {
+      gridTemplateRows: "0fr",
+      marginTop: "calc(var(--disclosure-gap, 0px) * -1)",
+      opacity: "0",
+      overflow: "hidden",
+    },
   },
   // A gentle placeholder pulse for skeletons and the navigation bar: run it with `durations.loop`
   // and `animationDirection: alternate` (a 1.6s breath), never a sweep.

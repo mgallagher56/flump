@@ -121,7 +121,7 @@ exports[`<Header /> > renders as expected by default 1`] = `
           </ul>
         </nav>
         <div
-          class="d_flex ai_center ml_auto flex-sh_0 gap_3 navWide:gap_2 navSpacious:gap_3 [@media_(pointer:_coarse)]:navWide:gap_1 [@media_(pointer:_coarse)]:navSpacious:gap_3"
+          class="d_flex ai_center ml_auto flex-sh_0 gap_3 navWide:gap_2 navWideTouch:gap_1 navSpacious:gap_3"
         >
           <button
             aria-pressed="false"
@@ -601,7 +601,7 @@ exports[`<Header /> > renders as expected by default 1`] = `
           <button
             aria-expanded="false"
             aria-label="Open navigation menu"
-            class="pos_relative d_inline-flex ai_center jc_center gap_2 bdr_xl bd-w_1.5px border-style_solid bd-c_transparent fw_bold cursor_pointer lh_1.25 ta_center td_none py_2 [@media_(pointer:_coarse)]:min-h_touch [@media_(pointer:_coarse)]:min-w_touch motionSafe:trs-prop_background-color,_border-color,_box-shadow,_transform,_opacity motionSafe:trs-dur_fast motionSafe:trs-tmf_standard motionSafe:hover:trf_translateY(-2px) motionSafe:active:trf_scale(0.97) [&:is(:disabled,_[disabled])]:bg_transparent [&:is(:disabled,_[disabled])]:c_text.muted [&:is(:disabled,_[disabled])]:bd-c_transparent [&:is(:disabled,_[disabled])]:cursor_not-allowed [&:is(:disabled,_[disabled])]:bx-sh_none [&[aria-busy=true]]:cursor_progress focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px bg_transparent c_text.primary hover:bg_surface.subtle h_10 w_10 px_0 d_inline-flex min-w_touch min-h_touch navWide:d_none"
+            class="pos_relative d_inline-flex ai_center jc_center gap_2 bdr_xl bd-w_1.5px border-style_solid bd-c_transparent fw_bold cursor_pointer lh_1.25 ta_center td_none py_2 [@media_(pointer:_coarse)]:min-h_touch [@media_(pointer:_coarse)]:min-w_touch motionSafe:trs-prop_background-color,_border-color,_box-shadow,_transform,_opacity motionSafe:trs-dur_fast motionSafe:trs-tmf_standard motionSafe:[@media_(hover:_hover)_and_(pointer:_fine)]:hover:trf_translateY(-2px) motionSafe:active:trf_scale(0.97) [&:is(:disabled,_[disabled])]:bg_transparent [&:is(:disabled,_[disabled])]:c_text.muted [&:is(:disabled,_[disabled])]:bd-c_transparent [&:is(:disabled,_[disabled])]:cursor_not-allowed [&:is(:disabled,_[disabled])]:bx-sh_none [&[aria-busy=true]]:cursor_progress focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px bg_transparent c_text.primary hover:bg_surface.subtle h_10 w_10 px_0 d_inline-flex min-w_touch min-h_touch navWide:d_none"
             data-variant="ghost"
             type="button"
           >
@@ -1258,7 +1258,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
           </ul>
         </nav>
         <div
-          class="d_flex ai_center ml_auto flex-sh_0 gap_3 navWide:gap_2 navSpacious:gap_3 [@media_(pointer:_coarse)]:navWide:gap_1 [@media_(pointer:_coarse)]:navSpacious:gap_3"
+          class="d_flex ai_center ml_auto flex-sh_0 gap_3 navWide:gap_2 navWideTouch:gap_1 navSpacious:gap_3"
         >
           <button
             aria-pressed="false"
@@ -1384,7 +1384,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
             class="d_none md:d_block flex-sh_0 [&_>_button]:px_4 [&_>_button]:navWide:px_0 [&_>_button]:navSpacious:px_4 [&_>_button]:w_auto [&_>_button]:navWide:w_10 [&_>_button]:navSpacious:w_auto [&_>_button]:[@container_top-bar_(max-width:_40rem)]:px_0 [&_>_button]:[@container_top-bar_(max-width:_40rem)]:w_10 [&_>_button]:[@media_(pointer:_coarse)]:min-h_touch [&_>_button]:[@media_(pointer:_coarse)]:min-w_touch"
           >
             <button
-              class="pos_relative d_inline-flex ai_center jc_center gap_2 bdr_xl bd-w_1.5px border-style_solid bd-c_transparent fw_bold cursor_pointer lh_1.25 ta_center td_none py_2 [@media_(pointer:_coarse)]:min-h_touch motionSafe:trs-prop_background-color,_border-color,_box-shadow,_transform,_opacity motionSafe:trs-dur_fast motionSafe:trs-tmf_standard motionSafe:hover:trf_translateY(-2px) motionSafe:active:trf_scale(0.97) [&:is(:disabled,_[disabled])]:bg_surface.sunken [&:is(:disabled,_[disabled])]:dark:bg_surface.subtle [&:is(:disabled,_[disabled])]:systemDark:bg_surface.subtle [&:is(:disabled,_[disabled])]:c_text.muted [&:is(:disabled,_[disabled])]:bd-c_border.subtle [&:is(:disabled,_[disabled])]:cursor_not-allowed [&:is(:disabled,_[disabled])]:bx-sh_none [&[aria-busy=true]]:cursor_progress focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px bg_primary.solid c_primary.foreground bx-sh_raised hover:bg_primary.hover px_4 fs_sm min-h_density.control.md"
+              class="pos_relative d_inline-flex ai_center jc_center gap_2 bdr_xl bd-w_1.5px border-style_solid bd-c_transparent fw_bold cursor_pointer lh_1.25 ta_center td_none py_2 [@media_(pointer:_coarse)]:min-h_touch motionSafe:trs-prop_background-color,_border-color,_box-shadow,_transform,_opacity motionSafe:trs-dur_fast motionSafe:trs-tmf_standard motionSafe:[@media_(hover:_hover)_and_(pointer:_fine)]:hover:trf_translateY(-2px) motionSafe:active:trf_scale(0.97) [&:is(:disabled,_[disabled])]:bg_surface.sunken [&:is(:disabled,_[disabled])]:dark:bg_surface.subtle [&:is(:disabled,_[disabled])]:systemDark:bg_surface.subtle [&:is(:disabled,_[disabled])]:c_text.muted [&:is(:disabled,_[disabled])]:bd-c_border.subtle [&:is(:disabled,_[disabled])]:cursor_not-allowed [&:is(:disabled,_[disabled])]:bx-sh_none [&[aria-busy=true]]:cursor_progress focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px bg_primary.solid c_primary.foreground bx-sh_raised hover:bg_primary.hover px_4 fs_sm min-h_density.control.md"
               data-testid="header-add-button"
               data-variant="primary"
               id="header-add-button"
@@ -1951,7 +1951,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
           <button
             aria-expanded="false"
             aria-label="Open navigation menu"
-            class="pos_relative d_inline-flex ai_center jc_center gap_2 bdr_xl bd-w_1.5px border-style_solid bd-c_transparent fw_bold cursor_pointer lh_1.25 ta_center td_none py_2 [@media_(pointer:_coarse)]:min-h_touch [@media_(pointer:_coarse)]:min-w_touch motionSafe:trs-prop_background-color,_border-color,_box-shadow,_transform,_opacity motionSafe:trs-dur_fast motionSafe:trs-tmf_standard motionSafe:hover:trf_translateY(-2px) motionSafe:active:trf_scale(0.97) [&:is(:disabled,_[disabled])]:bg_transparent [&:is(:disabled,_[disabled])]:c_text.muted [&:is(:disabled,_[disabled])]:bd-c_transparent [&:is(:disabled,_[disabled])]:cursor_not-allowed [&:is(:disabled,_[disabled])]:bx-sh_none [&[aria-busy=true]]:cursor_progress focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px bg_transparent c_text.primary hover:bg_surface.subtle h_10 w_10 px_0 d_inline-flex min-w_touch min-h_touch navWide:d_none"
+            class="pos_relative d_inline-flex ai_center jc_center gap_2 bdr_xl bd-w_1.5px border-style_solid bd-c_transparent fw_bold cursor_pointer lh_1.25 ta_center td_none py_2 [@media_(pointer:_coarse)]:min-h_touch [@media_(pointer:_coarse)]:min-w_touch motionSafe:trs-prop_background-color,_border-color,_box-shadow,_transform,_opacity motionSafe:trs-dur_fast motionSafe:trs-tmf_standard motionSafe:[@media_(hover:_hover)_and_(pointer:_fine)]:hover:trf_translateY(-2px) motionSafe:active:trf_scale(0.97) [&:is(:disabled,_[disabled])]:bg_transparent [&:is(:disabled,_[disabled])]:c_text.muted [&:is(:disabled,_[disabled])]:bd-c_transparent [&:is(:disabled,_[disabled])]:cursor_not-allowed [&:is(:disabled,_[disabled])]:bx-sh_none [&[aria-busy=true]]:cursor_progress focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px bg_transparent c_text.primary hover:bg_surface.subtle h_10 w_10 px_0 d_inline-flex min-w_touch min-h_touch navWide:d_none"
             data-variant="ghost"
             type="button"
           >
@@ -2151,7 +2151,7 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
           </ul>
         </nav>
         <div
-          class="d_flex ai_center ml_auto flex-sh_0 gap_3 navWide:gap_2 navSpacious:gap_3 [@media_(pointer:_coarse)]:navWide:gap_1 [@media_(pointer:_coarse)]:navSpacious:gap_3"
+          class="d_flex ai_center ml_auto flex-sh_0 gap_3 navWide:gap_2 navWideTouch:gap_1 navSpacious:gap_3"
         >
           <button
             aria-pressed="false"
@@ -2631,7 +2631,7 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
           <button
             aria-expanded="false"
             aria-label="Open navigation menu"
-            class="pos_relative d_inline-flex ai_center jc_center gap_2 bdr_xl bd-w_1.5px border-style_solid bd-c_transparent fw_bold cursor_pointer lh_1.25 ta_center td_none py_2 [@media_(pointer:_coarse)]:min-h_touch [@media_(pointer:_coarse)]:min-w_touch motionSafe:trs-prop_background-color,_border-color,_box-shadow,_transform,_opacity motionSafe:trs-dur_fast motionSafe:trs-tmf_standard motionSafe:hover:trf_translateY(-2px) motionSafe:active:trf_scale(0.97) [&:is(:disabled,_[disabled])]:bg_transparent [&:is(:disabled,_[disabled])]:c_text.muted [&:is(:disabled,_[disabled])]:bd-c_transparent [&:is(:disabled,_[disabled])]:cursor_not-allowed [&:is(:disabled,_[disabled])]:bx-sh_none [&[aria-busy=true]]:cursor_progress focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px bg_transparent c_text.primary hover:bg_surface.subtle h_10 w_10 px_0 d_inline-flex min-w_touch min-h_touch navWide:d_none"
+            class="pos_relative d_inline-flex ai_center jc_center gap_2 bdr_xl bd-w_1.5px border-style_solid bd-c_transparent fw_bold cursor_pointer lh_1.25 ta_center td_none py_2 [@media_(pointer:_coarse)]:min-h_touch [@media_(pointer:_coarse)]:min-w_touch motionSafe:trs-prop_background-color,_border-color,_box-shadow,_transform,_opacity motionSafe:trs-dur_fast motionSafe:trs-tmf_standard motionSafe:[@media_(hover:_hover)_and_(pointer:_fine)]:hover:trf_translateY(-2px) motionSafe:active:trf_scale(0.97) [&:is(:disabled,_[disabled])]:bg_transparent [&:is(:disabled,_[disabled])]:c_text.muted [&:is(:disabled,_[disabled])]:bd-c_transparent [&:is(:disabled,_[disabled])]:cursor_not-allowed [&:is(:disabled,_[disabled])]:bx-sh_none [&[aria-busy=true]]:cursor_progress focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px bg_transparent c_text.primary hover:bg_surface.subtle h_10 w_10 px_0 d_inline-flex min-w_touch min-h_touch navWide:d_none"
             data-variant="ghost"
             type="button"
           >

@@ -1,6 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { domAs } from "../../testing";
 import { CollapsibleDrawer, quietOpenLabel } from "./CollapsibleDrawer";
 
 const drawer = (openSignal: number) => (
@@ -8,6 +7,8 @@ const drawer = (openSignal: number) => (
     <p>Inside</p>
   </CollapsibleDrawer>
 );
+
+const panel = () => screen.getByText("Body").closest("[data-state]");
 
 describe("CollapsibleDrawer Primitive", () => {
   it("opens each time its signal changes, and can be closed in between", () => {
@@ -69,14 +70,17 @@ describe("CollapsibleDrawer Primitive", () => {
     expect(screen.getByText("1 year")).toBeDefined();
   });
 
-  it("animates the body only under motion-safe", () => {
+  it("opens still on first paint, and moves only once the reader presses it", () => {
     render(
       <CollapsibleDrawer defaultOpen title="Schedule">
         <div>Body</div>
       </CollapsibleDrawer>,
     );
-    const body = domAs(screen.getByText("Body").parentElement, HTMLElement);
-    expect(body.className).toContain("motionSafe:");
+    expect(panel()?.hasAttribute("data-animate")).toBe(false);
+    const trigger = screen.getByRole("button", { name: /Schedule/ });
+    fireEvent.click(trigger);
+    fireEvent.click(trigger);
+    expect(panel()?.hasAttribute("data-animate")).toBe(true);
   });
 
   it("draws the card trigger as the B14 outline pill with a chevron inside the header", () => {
@@ -156,8 +160,8 @@ describe("CollapsibleDrawer Primitive", () => {
       expect(trigger.getAttribute("aria-controls")).toBeNull();
       fireEvent.click(trigger);
       expect(trigger.getAttribute("aria-expanded")).toBe("true");
-      const body = domAs(screen.getByText("Detail row").parentElement, HTMLElement);
-      expect(trigger.getAttribute("aria-controls")).toBe(body.id);
+      const panel = screen.getByText("Detail row").closest("[data-state=open]");
+      expect(trigger.getAttribute("aria-controls")).toBe(panel?.id);
       // The visible label (and so the name) switches; aria-expanded still carries the state.
       expect(trigger.textContent).toBe("Hide details");
       expect(screen.getByRole("button", { name: "Hide details" })).toBe(trigger);

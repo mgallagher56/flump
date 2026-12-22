@@ -61,7 +61,9 @@ export const DebtSummary: FC<DebtSummaryProps> = ({
         id="debt-total"
         label={SUMMARY.total}
         subline={acrossDebts(debtCount)}
-        value={<span data-figure="debt.total">{formatCurrency(Math.abs(totalDebt))}</span>}
+        saved
+        figureKey="debt.total"
+        value={formatCurrency(Math.abs(totalDebt))}
         working={workings?.totalDebt ?? undefined}
       />
       <div className={stripGroup}>

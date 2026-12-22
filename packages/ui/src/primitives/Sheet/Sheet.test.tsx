@@ -162,6 +162,11 @@ describe("Sheet primitive", () => {
     expect(sheetFooterRecipe.raw().flexShrink).toBe(0);
   });
 
+  it("comes all the way from its edge, as far as it goes on the way out", () => {
+    expect(motionKeyframes.sheetUp.from).toEqual(motionKeyframes.sheetDown.to);
+    expect(motionKeyframes.sheetInRight.from).toEqual(motionKeyframes.sheetOutRight.to);
+  });
+
   it("slides in solid: the sheet never fades, so the page never shows through it", () => {
     const bottom = sheetContentRecipe.raw({ side: "bottom" })._motionSafe;
     expect(bottom?.animationName).toBe("sheetUp");

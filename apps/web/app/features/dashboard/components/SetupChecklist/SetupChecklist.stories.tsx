@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { SetupChecklist } from "./SetupChecklist";
 
 const incomplete = {
@@ -49,7 +49,8 @@ export const Expanded: Story = {
     }
     await userEvent.click(toggle);
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await expect(within(canvasElement).getAllByText("Add your savings rates")[0]).toBeVisible();
+    const step = within(canvasElement).getAllByText("Add your savings rates")[0];
+    await waitFor(() => expect(step).toBeVisible());
   },
 };
 

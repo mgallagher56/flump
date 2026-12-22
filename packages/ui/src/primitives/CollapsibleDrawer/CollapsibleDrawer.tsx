@@ -2,6 +2,7 @@ import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
+import { DisclosurePanel } from "../DisclosurePanel/DisclosurePanel";
 import { Icon } from "../Icon/Icon";
 import {
   drawerAction,
@@ -133,11 +134,9 @@ export const CollapsibleDrawer: FC<CollapsibleDrawerProps> = ({
             <Icon icon={ChevronDown} size="sm" />
           </span>
         </button>
-        {isOpen && (
-          <div className={drawerQuietBody()} id={bodyId}>
-            {children}
-          </div>
-        )}
+        <DisclosurePanel className={drawerQuietBody()} id={bodyId} open={isOpen}>
+          {children}
+        </DisclosurePanel>
       </div>
     );
   }
@@ -168,11 +167,9 @@ export const CollapsibleDrawer: FC<CollapsibleDrawerProps> = ({
         </span>
       </button>
 
-      {isOpen && (
-        <div className={cx(drawerBody())} id={bodyId}>
-          {children}
-        </div>
-      )}
+      <DisclosurePanel className={drawerBody()} id={bodyId} open={isOpen}>
+        {children}
+      </DisclosurePanel>
     </div>
   );
 };

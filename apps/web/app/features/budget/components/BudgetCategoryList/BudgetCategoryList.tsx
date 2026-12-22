@@ -2,7 +2,16 @@ import { CATEGORIES, openPage } from "@flump/copy/budget";
 import { isSavingsCategory, rankBudgetCategories } from "@flump/finance-engine";
 import type { BudgetCategoryRank } from "@flump/finance-engine";
 import { ChartPie, Pencil, Plus } from "@flump/icons/web";
-import { Button, Card, Icon, IconTile, Money, PageSection, VisuallyHidden } from "@repo/ui";
+import {
+  Button,
+  Card,
+  DisclosurePanel,
+  Icon,
+  IconTile,
+  Money,
+  PageSection,
+  VisuallyHidden,
+} from "@repo/ui";
 import type { PageAction } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { ArrowRight, ChevronDown } from "lucide-react";
@@ -194,7 +203,7 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
     return (
       <li className={slots.item} data-list-row="" key={row.category}>
         <button
-          aria-controls={panelId}
+          aria-controls={open ? panelId : undefined}
           aria-expanded={open}
           className={cx(slots.row, open ? openRow() : undefined)}
           data-testid={`budget-category-${row.category}`}
@@ -209,9 +218,9 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
           )}
         </button>
         {notice}
-        <div className={entriesPanel()} hidden={!open} id={panelId}>
-          {open ? renderEntries(row.category) : null}
-        </div>
+        <DisclosurePanel className={entriesPanel()} id={panelId} open={open}>
+          {renderEntries(row.category)}
+        </DisclosurePanel>
       </li>
     );
   };

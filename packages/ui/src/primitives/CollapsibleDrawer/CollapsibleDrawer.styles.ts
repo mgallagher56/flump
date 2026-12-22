@@ -112,11 +112,6 @@ export const drawerBody = cva({
     backgroundColor: "surface.card",
     overflowX: "auto",
     fontVariantNumeric: "tabular-nums",
-    _motionSafe: {
-      animationName: "fadeIn",
-      animationDuration: "base",
-      animationTimingFunction: "enter",
-    },
   },
 });
 
@@ -169,10 +164,5 @@ export const drawerQuietBody = cva({
     pt: "5",
     overflowX: "auto",
     fontVariantNumeric: "tabular-nums",
-    _motionSafe: {
-      animationName: "fadeIn",
-      animationDuration: "base",
-      animationTimingFunction: "enter",
-    },
   },
 });

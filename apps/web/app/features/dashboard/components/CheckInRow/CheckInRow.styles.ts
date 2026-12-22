@@ -20,6 +20,7 @@ export const row = cva({
     _motionSafe: {
       transitionProperty: "border-color, box-shadow",
       transitionDuration: "fast",
+      transitionTimingFunction: "standard",
     },
     _motionReduce: { transition: "none" },
     ":root[data-motion='reduce'] &": { transition: "none" },

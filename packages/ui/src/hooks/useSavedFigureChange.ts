@@ -57,6 +57,11 @@ export function useSavedFigureChange<T>(
     }
 
     if (Object.is(previousValue.current, value)) {
+      // Motion switched off part way through the fade: show the figure now rather than leave it out.
+      if (reducedMotion) {
+        setDisplayedValue(value);
+        setIsOut(false);
+      }
       return;
     }
 
@@ -73,6 +78,8 @@ export function useSavedFigureChange<T>(
 
     // Step 1: Fade out old figure over fadeMs
     setIsOut(true);
+    // A wash still running from the save before ends here, so this save gets its own.
+    setIsWashed(false);
 
     const fadeTimer = setTimeout(() => {
       // Step 2: Swap displayed value, fade figure in, start wash

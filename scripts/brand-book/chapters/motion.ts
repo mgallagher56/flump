@@ -293,6 +293,8 @@ export function renderMotionChapter(tokens: BrandTokens): string {
               <li>Still textures: the grain, the stamps and lit edges</li>
               <li>Still document pictures</li>
               <li>The round add button on phones fading away while the page scrolls down, and back when it stops or turns</li>
+              <li>Menus, tips and messages that fade away in ${appMinMs} milliseconds, sheets and the menu drawer that slide back to the edge they came from, and sections that open and close to their full height so the page moves with them</li>
+              <li>A small lift on buttons under a mouse, never after a tap</li>
               <li>Crisp focus rings and quiet hover lights (Home's section cards and check-in row add a fine-pointer light with no tilt, off under reduced motion while keyboard focus keeps a still light centred at the top with no transition)</li>
             </ul>
           </article>

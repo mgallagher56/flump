@@ -10,7 +10,6 @@ import type {
 import { SlidersHorizontal } from "@flump/icons/web";
 import {
   Button,
-  formatMoney,
   HeroFigure,
   Icon,
   PageBody,
@@ -137,23 +136,6 @@ const SHOW_HIDE_LABEL = "Choose what shows here";
 
 const finiteOrNull = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
-
-/** The hero value with its `data-figure` hook; a minus is spoken as "minus". */
-const heroValue = (netWorth: number) => {
-  const formatted = formatMoney(netWorth, { fractionDigits: 0 });
-  return (
-    <span data-figure="netWorth">
-      {formatted.spoken ? (
-        <>
-          <span aria-hidden="true">{formatted.text}</span>
-          <VisuallyHidden>{formatted.spoken}</VisuallyHidden>
-        </>
-      ) : (
-        formatted.text
-      )}
-    </span>
-  );
-};
 
 /**
  * The dashboard (E16 PR 4, R2-4): h1, the net worth hero with at most one delta, the setup and
@@ -514,7 +496,10 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
                 delta={delta}
                 frameValue={(value) => <SharedFigure name="net-worth">{value}</SharedFigure>}
                 label={heroLabel}
-                value={netWorth === null ? null : heroValue(netWorth)}
+                saved
+                figureKey="netWorth"
+                value={netWorth}
+                valueFormat={{ fractionDigits: 0 }}
                 working={heroWorking}
                 workingId="home-net-worth-working"
               />
@@ -534,7 +519,10 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
                 emptyPrompt={accountsListOn ? HERO_EMPTY_PROMPT : HERO_EMPTY_PROMPT_ACCOUNTS_CLOSED}
                 frameValue={(value) => <SharedFigure name="net-worth">{value}</SharedFigure>}
                 label={heroLabel}
-                value={netWorth === null ? null : heroValue(netWorth)}
+                saved
+                figureKey="netWorth"
+                value={netWorth}
+                valueFormat={{ fractionDigits: 0 }}
                 working={heroWorking}
                 workingId="home-net-worth-working"
               />

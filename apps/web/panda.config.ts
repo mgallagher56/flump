@@ -30,7 +30,15 @@ export default defineConfig({
 
   // Files to exclude: tests ship no styles, and a test that builds a recipe from variants it
   // picks at run time (`buttonRecipe.raw(...)`) cannot be extracted, which Panda warns about.
+  // Stories and the foundations pages exist only in Storybook, so the app never ships their styles.
   exclude: [
+    ...(process.env.STORYBOOK === "true"
+      ? []
+      : [
+          "./app/**/*.stories.tsx",
+          "../../packages/ui/src/**/*.stories.tsx",
+          "../../packages/ui/src/foundations/**",
+        ]),
     "./app/**/*.test.{ts,tsx}",
     "../../packages/ui/src/**/*.test.{ts,tsx}",
     "../marketing/src/**/*.test.{ts,tsx}",

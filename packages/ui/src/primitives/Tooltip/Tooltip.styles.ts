@@ -1,4 +1,5 @@
 import { cva } from "../../../styled-system/css";
+import { floatingFadeMotion } from "../FloatingPanel/floatingMotion";
 
 /** Short label bubble. Above Dialog (200) and popovers (250). */
 export const tooltipContentRecipe = cva({
@@ -15,10 +16,6 @@ export const tooltipContentRecipe = cva({
     paddingY: "1.5",
     maxWidth: "min(260px, calc(100vw - 32px))",
     userSelect: "none",
-    _motionSafe: {
-      animationName: "fadeIn",
-      animationDuration: "fast",
-      animationTimingFunction: "enter",
-    },
+    _motionSafe: floatingFadeMotion,
   },
 });

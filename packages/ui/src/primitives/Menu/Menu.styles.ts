@@ -1,4 +1,5 @@
 import { cva } from "../../../styled-system/css";
+import { floatingMenuMotion } from "../FloatingPanel/floatingMotion";
 
 export const menuContentRecipe = cva({
   base: {
@@ -13,11 +14,8 @@ export const menuContentRecipe = cva({
     boxShadow: "overlay",
     padding: "1.5",
     outline: "none",
-    _motionSafe: {
-      animationName: "fadeIn",
-      animationDuration: "fast",
-      animationTimingFunction: "enter",
-    },
+    transformOrigin: "var(--radix-dropdown-menu-content-transform-origin)",
+    _motionSafe: floatingMenuMotion,
   },
 });
 

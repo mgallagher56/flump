@@ -823,7 +823,7 @@ describe("PensionContainer", () => {
       expect(screen.getByTestId("pension-rules").textContent).not.toContain("a year is paid in");
     });
 
-    it("shows the latest loader data after it changes", () => {
+    it("shows the latest loader data after it changes", async () => {
       useFixture(FILLED);
       const view = render(<PensionContainer />);
       useFixture({
@@ -849,8 +849,11 @@ describe("PensionContainer", () => {
         },
       });
       view.rerender(<PensionContainer />);
-      // 96,000 + 4,000 = £100,000 in the pots.
-      expect(document.querySelector("[data-tone='hero']")?.textContent).toContain("£100,000");
+      // 96,000 + 4,000 = £100,000 in the pots. The saved figure fades before it swaps (STYLE-GUIDE
+      // 11.1).
+      await waitFor(() =>
+        expect(document.querySelector("[data-tone='hero']")?.textContent).toContain("£100,000"),
+      );
       // Employer 5% of 110,000 = 5,500 a year, 458.33 a month, plus the new pot's £25: about £483.
       expect(strip()?.textContent).toContain("Going in each month£483");
       // 110,000 with nothing sacrificed is inside the £100,000 band, with the saved region.

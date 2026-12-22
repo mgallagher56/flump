@@ -289,6 +289,9 @@ const AccountDetailContainer: FC = () => {
       />
 
       <HeroFigure
+        // A page of its own per account: moving to another account is not a change to this one.
+        key={String(account.id ?? "")}
+        saved
         label={isLiability ? ACCOUNT_DETAIL_COPY.owedLabel : ACCOUNT_DETAIL_COPY.balanceLabel}
         subline={heroSentences(jointLine, dateLine, notCounted) ?? undefined}
         value={current}

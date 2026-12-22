@@ -1,3 +1,4 @@
+import { Presence } from "@radix-ui/react-presence";
 import { X } from "lucide-react";
 import {
   createContext,
@@ -8,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { FC, FocusEvent, KeyboardEvent, PointerEvent, ReactNode } from "react";
+import type { FC, FocusEvent, KeyboardEvent, PointerEvent, ReactNode, Ref } from "react";
 import { cx } from "../../../styled-system/css";
 import { Icon } from "../Icon/Icon";
 import { INLINE_ALERT_TONE_META } from "../InlineAlert/InlineAlert";
@@ -91,15 +92,30 @@ export const useOptionalToast = (): ToastApi | null => useContext(ToastContext);
 
 interface ToastEntry extends ToastOptions {
   id: string;
+  /** Dismissed and fading out; off the list once it has unmounted. */
+  leaving?: boolean;
 }
 
 interface ToastItemProps {
+  /** Given by Presence, which watches the fade to know when the toast has left. */
+  ref?: Ref<HTMLLIElement>;
   entry: ToastEntry;
   dismissLabel: string;
   onDismiss: (id: string) => void;
+  /** The toast is on screen, so it can fade out when it goes. */
+  onShown: (id: string) => void;
+  /** The toast has faded out and unmounted. */
+  onGone: (id: string) => void;
 }
 
-const ToastItem: FC<ToastItemProps> = ({ entry, dismissLabel, onDismiss }) => {
+const ToastItem: FC<ToastItemProps> = ({
+  ref,
+  entry,
+  dismissLabel,
+  onDismiss,
+  onShown,
+  onGone,
+}) => {
   const tone = entry.tone ?? "neutral";
   const meta = INLINE_ALERT_TONE_META[tone];
   const longText = entry.title.length + (entry.description?.length ?? 0) > TOAST_LONG_TEXT_CHARS;
@@ -108,10 +124,16 @@ const ToastItem: FC<ToastItemProps> = ({ entry, dismissLabel, onDismiss }) => {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [docHidden, setDocHidden] = useState(typeof document !== "undefined" && document.hidden);
-  const paused = hovered || focused || docHidden;
+  const leaving = entry.leaving ?? false;
+  const paused = hovered || focused || docHidden || leaving;
   const remaining = useRef(duration);
   const onDismissRef = useRef(onDismiss);
   onDismissRef.current = onDismiss;
+
+  useEffect(() => {
+    onShown(entry.id);
+    return () => onGone(entry.id);
+  }, [entry.id, onShown, onGone]);
 
   useEffect(() => {
     const onVisibility = () => setDocHidden(document.hidden);
@@ -161,7 +183,10 @@ const ToastItem: FC<ToastItemProps> = ({ entry, dismissLabel, onDismiss }) => {
     // the controls inside it. Announcements go through the live regions, not through this node.
     <li
       className={toastRecipe({ tone })}
+      data-state={leaving ? "closed" : "open"}
       data-tone={tone}
+      inert={leaving}
+      ref={ref}
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
       onFocus={() => setFocused(true)}
@@ -243,15 +268,33 @@ const useAnnouncer = () => {
   return { message, announce };
 };
 
-/** Drops the oldest non-error toast first; errors only go when nothing else can. */
-const evict = (list: Array<ToastEntry>, max: number): Array<ToastEntry> => {
-  const next = [...list];
-  while (next.length > max) {
-    const older = next.slice(0, -1);
+/** The chosen toasts fade out; one that never reached the screen has nothing to fade, so it goes. */
+const leave = (
+  list: Array<ToastEntry>,
+  chosen: (entry: ToastEntry) => boolean,
+  onScreen: ReadonlySet<string>,
+): Array<ToastEntry> =>
+  list.flatMap((t) => {
+    if (!chosen(t)) {
+      return [t];
+    }
+    return onScreen.has(t.id) ? [{ ...t, leaving: true }] : [];
+  });
+
+/** Sends the oldest non-error toast away first; errors only go when nothing else can. */
+const evict = (
+  list: Array<ToastEntry>,
+  max: number,
+  onScreen: ReadonlySet<string>,
+): Array<ToastEntry> => {
+  const staying = list.filter((t) => !t.leaving);
+  while (staying.length > max) {
+    const older = staying.slice(0, -1);
     const index = older.findIndex((t) => t.tone !== "danger");
-    next.splice(index === -1 ? 0 : index, 1);
+    staying.splice(index === -1 ? 0 : index, 1);
   }
-  return next;
+  const kept = new Set(staying.map((t) => t.id));
+  return leave(list, (t) => !kept.has(t.id), onScreen);
 };
 
 export const ToastProvider: FC<ToastProviderProps> = ({
@@ -265,20 +308,32 @@ export const ToastProvider: FC<ToastProviderProps> = ({
   const polite = useAnnouncer();
   const assertive = useAnnouncer();
   const counter = useRef(0);
+  const onScreen = useRef(new Set<string>());
   const announcePolite = polite.announce;
   const announceAssertive = assertive.announce;
 
   const dismiss = useCallback((id: string) => {
-    setToasts((current) => current.filter((t) => t.id !== id));
+    setToasts((current) => leave(current, (t) => t.id === id, onScreen.current));
   }, []);
-  const dismissAll = useCallback(() => setToasts([]), []);
+  const markShown = useCallback((id: string) => {
+    onScreen.current.add(id);
+  }, []);
+  // Only a dismissed toast: React's strict mode unmounts and remounts a live one.
+  const forget = useCallback((id: string) => {
+    onScreen.current.delete(id);
+    setToasts((current) => current.filter((t) => t.id !== id || !t.leaving));
+  }, []);
+  const dismissAll = useCallback(
+    () => setToasts((current) => leave(current, () => true, onScreen.current)),
+    [],
+  );
 
   const toast = useCallback(
     (options: ToastOptions | string) => {
       const opts = typeof options === "string" ? { title: options } : options;
       counter.current += 1;
       const id = `toast-${counter.current}`;
-      setToasts((current) => evict([...current, { ...opts, id }], maxVisible));
+      setToasts((current) => evict([...current, { ...opts, id }], maxVisible, onScreen.current));
       const tone = opts.tone ?? "neutral";
       const body = opts.description ? `${opts.title}. ${opts.description}` : opts.title;
       // Same tone word as InlineAlert, so meaning does not rest on the icon colour.
@@ -318,12 +373,15 @@ export const ToastProvider: FC<ToastProviderProps> = ({
       {toasts.length > 0 ? (
         <ol aria-label={label} className={cx(toastViewportRecipe(), viewportClassName)}>
           {toasts.map((entry) => (
-            <ToastItem
-              key={entry.id}
-              entry={entry}
-              dismissLabel={dismissLabel}
-              onDismiss={dismiss}
-            />
+            <Presence key={entry.id} present={!entry.leaving}>
+              <ToastItem
+                entry={entry}
+                dismissLabel={dismissLabel}
+                onDismiss={dismiss}
+                onShown={markShown}
+                onGone={forget}
+              />
+            </Presence>
           ))}
         </ol>
       ) : null}

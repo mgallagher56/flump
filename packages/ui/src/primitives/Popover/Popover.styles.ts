@@ -1,4 +1,5 @@
 import { cva } from "../../../styled-system/css";
+import { floatingFadeMotion } from "../FloatingPanel/floatingMotion";
 
 /**
  * Direction C overlay look: surface.overlay, soft large radius, floating shadow. Z-index sits above
@@ -20,11 +21,7 @@ export const popoverContentRecipe = cva({
     gap: "2",
     maxWidth: "min(360px, calc(100vw - 32px))",
     outline: "none",
-    _motionSafe: {
-      animationName: "fadeIn",
-      animationDuration: "fast",
-      animationTimingFunction: "enter",
-    },
+    _motionSafe: floatingFadeMotion,
   },
   variants: {
     size: {

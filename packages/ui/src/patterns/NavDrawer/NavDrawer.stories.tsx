@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, userEvent, within } from "@storybook/test";
+import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { useState } from "react";
 import { HomeLogo } from "../HomeLogo/HomeLogo";
 import { NavDrawer } from "./NavDrawer";
@@ -47,7 +47,8 @@ const play: Story["play"] = async ({ canvasElement }) => {
   const page = canvasElement.ownerDocument.body;
   await expect(page).toHaveAttribute("data-scroll-locked");
   await userEvent.click(body.getByRole("button", { name: "Close navigation menu" }));
-  await expect(body.queryByRole("dialog")).toBeNull();
+  // It slides out before it goes.
+  await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
   await expect(page).not.toHaveAttribute("data-scroll-locked");
 };
 

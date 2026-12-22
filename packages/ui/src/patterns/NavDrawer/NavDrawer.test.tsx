@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { APP_LOOK_CSS, appLookRule } from "../../testing/appLookRules";
 import { NavDrawer } from "./NavDrawer";
-import { navDrawerLink } from "./NavDrawer.styles";
+import { navDrawerBackdrop, navDrawerLink, navDrawerPanel } from "./NavDrawer.styles";
 
 const renderDrawer = (isOpen = true) => {
   const onClose = vi.fn();
@@ -27,6 +27,31 @@ const renderDrawer = (isOpen = true) => {
 const unwrap = (selector: string) => selector.replace(/:where\((.*?)\)( |\+)/, "$1$2");
 
 describe("NavDrawer", () => {
+  it("slides out the way it came, and its scrim fades with it", () => {
+    const panel = navDrawerPanel.raw()._motionSafe;
+    expect(panel?.animationName).toBe("sheetInRight");
+    expect(panel?._closed?.animationName).toBe("sheetOutRight");
+    const scrim = navDrawerBackdrop.raw()._motionSafe;
+    expect(scrim?._closed?.animationName).toBe("fadeOut");
+    expect(scrim?._closed?.animationDuration).toBe(panel?._closed?.animationDuration);
+  });
+
+  it("moves focus to the close button when it opens after the page has loaded", () => {
+    const { rerender } = render(
+      <NavDrawer isOpen={false} onClose={vi.fn()}>
+        <a href="/one">One</a>
+      </NavDrawer>,
+    );
+    rerender(
+      <NavDrawer isOpen onClose={vi.fn()}>
+        <a href="/one">One</a>
+      </NavDrawer>,
+    );
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Close navigation menu" }),
+    );
+  });
+
   it("renders nothing while closed", () => {
     renderDrawer(false);
     expect(screen.queryByRole("dialog")).toBeNull();
