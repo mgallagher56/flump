@@ -123,7 +123,7 @@ const GROUPS: ReadonlyArray<MoneyHelpGroup> = [
     entries: [
       {
         name: "Mental Health & Money Advice",
-        url: "https://www.mentalhealthandmoneyadvice.org/",
+        url: "https://mentalhealthandmoneyadvice.org/",
         line: "A free website about money and mental health. Run by Mental Health UK, a charity.",
         nations: "UK",
       },
@@ -170,9 +170,9 @@ const GROUPS: ReadonlyArray<MoneyHelpGroup> = [
         nations: "UK",
       },
       {
-        name: "Ofcom: reporting scam texts and calls",
-        url: "https://www.ofcom.org.uk/phones-telecoms-and-internet/advice-for-consumers/scams/7726-reporting-scam-texts-and-calls",
-        line: "Ofcom is the UK's communications regulator. Its page explains 7726, a free number for reporting scam texts and calls to a mobile provider.",
+        name: "Ofcom: what to do about a scam call, text or message",
+        url: "https://www.ofcom.org.uk/phones-and-broadband/scam-calls-and-messages/what-to-do-about-a-scam-call-text-or-message",
+        line: "Ofcom is the UK's communications regulator. Its page covers scam calls, texts and messages. It explains 7726, a free number for forwarding scam texts to a mobile provider.",
         nations: "UK",
       },
       {
