@@ -72,21 +72,15 @@ const SAVINGS_KIND_GROUPS: ReadonlyArray<SavingsKindGroup> = [
   },
 ];
 
-/**
- * The kinds offered here: outside the UK no ISAs, except the one an account is already saved as, so
- * an ISA kept after a move still shows its kind on its own edit. A group left empty goes.
- */
-export const savingsKindGroupsFor = (
-  ukRules: boolean,
-  savedSubtype?: string | null,
-): ReadonlyArray<SavingsKindGroup> => {
+/** The kinds offered here: outside the UK no ISAs. A group left empty goes. */
+export const savingsKindGroupsFor = (ukRules: boolean): ReadonlyArray<SavingsKindGroup> => {
   if (ukRules) {
     return SAVINGS_KIND_GROUPS;
   }
   return SAVINGS_KIND_GROUPS.flatMap((group) => {
     const offered = accountKindOptions(
       group.kinds.map((k) => ({ value: k.subtype, kind: k })),
-      savedSubtype,
+      null,
       { ukRules },
     );
     return offered.length > 0 ? [{ ...group, kinds: offered.map((o) => o.kind) }] : [];
@@ -98,16 +92,3 @@ const ALL_KINDS = SAVINGS_KIND_GROUPS.flatMap((g) => g.kinds);
 /** The kind a select value names, or null for the empty "choose" option or an unknown value. */
 export const savingsKindFromValue = (value: string): SavingsKind | null =>
   ALL_KINDS.find((k) => k.value === value) ?? null;
-
-/**
- * The select value for a saved account. A subtype that does not belong to its type, or none,
- * becomes that type's "Other" kind: a subtype is never guessed from the name.
- */
-export const savingsKindValueFor = (
-  type: string | null | undefined,
-  subtype: string | null | undefined,
-): string => {
-  const accountType: SavingsAccountType = type === "Investment" ? "Investment" : "Saving";
-  const match = ALL_KINDS.find((k) => k.type === accountType && k.subtype === (subtype ?? ""));
-  return match ? match.value : `${accountType}:`;
-};

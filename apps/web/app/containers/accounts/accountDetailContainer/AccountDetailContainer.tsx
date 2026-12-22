@@ -21,11 +21,12 @@ import type { NetWorthBasis } from "@flump/finance-engine";
 import { Button, HeroFigure, PageBody, PageHeader } from "@repo/ui";
 import { useMemo, useState } from "react";
 import type { FC } from "react";
-import { Link, useFetcher, useLoaderData } from "react-router";
+import { Link, useFetcher, useLoaderData, useLocation } from "react-router";
 import AccountDetails from "~/components/accounts/AccountDetails/AccountDetails";
 import AddEditAccountsDialogBtn from "~/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { isLiabilityType } from "~/containers/accounts/utils";
+import { accountWayBack } from "~/features/accounts/accountWayBack";
 import { AccountGoalSection } from "~/features/accounts/components/AccountGoalSection/AccountGoalSection";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import { QuickBalanceUpdate } from "~/features/accounts/components/QuickBalanceUpdate/QuickBalanceUpdate";
@@ -112,9 +113,11 @@ export const ownerPageFor = (type: unknown): { to: string; label: string } | nul
   return null;
 };
 
-const BackToAccounts: FC = () => (
-  <BackLink to="/app/accounts">{ACCOUNT_DETAIL_COPY.backToAccounts}</BackLink>
-);
+/** Back to the list the account was opened from (`AccountRows` says which), else Accounts. */
+const WayBack: FC = () => {
+  const { to, label } = accountWayBack(useLocation().state);
+  return <BackLink to={to}>{label}</BackLink>;
+};
 
 const AccountDetailContainer: FC = () => {
   const {
@@ -201,7 +204,7 @@ const AccountDetailContainer: FC = () => {
   if (!account) {
     return (
       <PageBody>
-        <BackToAccounts />
+        <WayBack />
         <p className={notFound()}>{ACCOUNT_DETAIL_COPY.notFound}</p>
       </PageBody>
     );
@@ -248,7 +251,7 @@ const AccountDetailContainer: FC = () => {
 
   return (
     <PageBody>
-      <BackToAccounts />
+      <WayBack />
 
       {/* One action, Edit, which holds the account's saved details and its deletion (R2-5). */}
       <PageHeader
@@ -275,6 +278,7 @@ const AccountDetailContainer: FC = () => {
               ownership: account.ownership === "joint" ? "joint" : "sole",
               sharePercent: account.sharePercent ?? null,
               childMoney: account.childMoney === true,
+              isCurrent: account.isCurrent ?? null,
               ...versionField(account, "updatedAt"),
             }}
             accountId={String(account.id ?? "")}

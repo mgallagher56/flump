@@ -1,4 +1,5 @@
 import { ACCOUNT_FORM, DELETE_ACCOUNT } from "@flump/copy/accountForms";
+import { PAST_POT_MONTHLY } from "@flump/copy/pension";
 import {
   ACCOUNT_FORM_TYPES,
   accountFieldSet,
@@ -31,6 +32,7 @@ import {
   STUDENT_LOAN_PLAN_OPTIONS,
   typeChangeFlipsSign,
   withAccountType,
+  withPotStatus,
 } from "@flump/finance-engine";
 import type {
   AccountFormPrefill,
@@ -55,6 +57,7 @@ import {
   Icon,
   InfoTip,
   PercentInput,
+  RadioCardGroup,
   Select,
   TextInput,
   useOptionalToast,
@@ -231,6 +234,9 @@ interface AddEditAccountsDialogBtnProp {
   offersBuyToLet?: boolean;
 }
 
+/** The form shows a pension's "Pot status", as the phone's does. */
+const POT_STATUS = { potStatus: true } as const;
+
 type FormState = AccountFormState;
 type Prefill = AccountFormPrefill;
 
@@ -342,7 +348,9 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
   const addPrefill: Prefill =
     prefill.initialType === "Mortgage" ? { ...prefill, initialType: HOME_FORM_TYPE } : prefill;
   const [formInput, setFormInput] = useState<FormState>(() =>
-    isEditAccount ? accountFormFromSaved(selectedAccount) : newAccountForm(addPrefill),
+    isEditAccount
+      ? accountFormFromSaved(selectedAccount, POT_STATUS)
+      : newAccountForm(addPrefill, POT_STATUS),
   );
   const homeStart = (): HomeStart =>
     homeStartFor({
@@ -391,14 +399,16 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
   useEffect(() => {
     const latest = reopenWith.current;
     if (openRequestKey > 0 && !latest.isEditAccount) {
-      latest.resetForOpen(newAccountForm(latest.addPrefill), latest.homeStart());
+      latest.resetForOpen(newAccountForm(latest.addPrefill, POT_STATUS), latest.homeStart());
     }
   }, [openRequestKey]);
 
   const handleOpenModal = (e: { stopPropagation: () => void }) => {
     e.stopPropagation();
     resetForOpen(
-      isEditAccount ? accountFormFromSaved(selectedAccount) : newAccountForm(addPrefill),
+      isEditAccount
+        ? accountFormFromSaved(selectedAccount, POT_STATUS)
+        : newAccountForm(addPrefill, POT_STATUS),
       homeStart(),
     );
   };
@@ -414,6 +424,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
     name: formInput.name,
     accountSubtype: formInput.accountSubtype,
   });
+  const pastPot = fieldSet.potStatus !== null && formInput.isCurrent === false;
   const values = accountFormValues(formInput);
   // accountFormValues always writes "joint" or "sole" here.
   const effectiveOwnership: AccountOwnership = values.ownership === "joint" ? "joint" : "sole";
@@ -916,7 +927,10 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                     )}
                   </FormField>
                   {fieldSet.interestRate ? (
-                    <FormField label={fieldSet.interestRate.label}>
+                    <FormField
+                      hint={fieldSet.interestRate.hint}
+                      label={fieldSet.interestRate.label}
+                    >
                       {(field) => (
                         <PercentInput
                           {...controlProps(field)}
@@ -931,11 +945,27 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                       )}
                     </FormField>
                   ) : null}
+                  {fieldSet.potStatus ? (
+                    <RadioCardGroup
+                      legend={fieldSet.potStatus.legend}
+                      name="pot-status"
+                      options={fieldSet.potStatus.options}
+                      value={pastPot ? "past" : "current"}
+                      onValueChange={(next) =>
+                        setFormInput((prev) => withPotStatus(prev, next === "current"))
+                      }
+                    />
+                  ) : null}
                   {fieldSet.monthlyContribution ? (
-                    <FormField label={fieldSet.monthlyContribution.label}>
+                    <FormField
+                      hint={pastPot ? PAST_POT_MONTHLY : undefined}
+                      label={fieldSet.monthlyContribution.label}
+                    >
                       {(field) => (
                         <CurrencyInput
                           {...controlProps(field)}
+                          // A past pot takes no regular payment.
+                          disabled={pastPot}
                           min={0}
                           name="monthlyContribution"
                           value={

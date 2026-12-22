@@ -49,7 +49,7 @@ export function PotList({ pots, onEdit, testID = "pot-list" }: PotListProps) {
       showBalance={showBalances}
       tile={{ name: "coins", tone: "sky" }}
       onPress={onEdit ? () => onEdit(pot.id) : undefined}
-      // Web's edit button is named "Edit Workplace pension"; the row is that control here.
+      // Read out as "Edit Workplace pension": the row opens the edit form here; web's opens the account's page.
       accessibilityHint={onEdit ? editPot(pot.name) : undefined}
       testID={`${testID}-row-${pot.id}`}
     />

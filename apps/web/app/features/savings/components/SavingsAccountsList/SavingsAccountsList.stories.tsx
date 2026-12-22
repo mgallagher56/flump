@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, within } from "storybook/test";
 import { SavingsAccountsList } from "./SavingsAccountsList";
 
 const accounts = [
@@ -43,12 +43,7 @@ export const Children: Story = {
 
 export const Default: Story = {
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getAllByRole("button", { name: "Edit Easy access saver" })[0]);
-    const dialog = (await within(document.body).findAllByRole("dialog"))[0];
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete account" }));
-    await expect(
-      within(document.body).getAllByRole("alertdialog", { name: "Delete Easy access saver?" })[0],
-    ).toBeDefined();
+    const links = within(canvasElement).getAllByRole("link", { name: "Easy access saver" });
+    await expect(links[0]).toHaveProperty("pathname", "/app/accounts/a1");
   },
 };

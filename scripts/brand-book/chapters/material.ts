@@ -58,7 +58,7 @@ export function renderMaterialChapter(tokens: BrandTokens): string {
             Solid resting cards hold saved figures, soft glass cards wrap navigation and marketing tiles, and ruled paper cards carry sample statements with a readable "Example" tag.
           </p>
           <p class="prose">
-            In the web app, glass goes only on cards holding no figure. Two lists are the exception, as the approved design draws them: the Accounts group list and the Savings accounts list keep glass with their amounts. No other card holding a figure may carry glass.
+            In the web app, glass goes only on cards holding no figure. Lists of accounts are the exception. Accounts, Savings, Debt, Pension and Household all draw the same one: an icon, the name and type, one figure and an arrow, on glass. The whole row opens the account, apart from Household's shared ones, which have no page to open and so no arrow. No other card holding a figure may carry glass.
           </p>
         </div>
         ${renderUiCardsSpecimen()}

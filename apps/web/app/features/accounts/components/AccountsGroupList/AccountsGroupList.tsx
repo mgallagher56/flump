@@ -17,31 +17,10 @@ import type {
   NetWorthTrend,
   NetWorthWorkings,
 } from "@flump/finance-engine";
-import {
-  CreditCard,
-  EyeOff,
-  HandCoins,
-  Home,
-  LineChart,
-  PiggyBank,
-  ShieldCheck,
-  Sprout,
-  Users,
-  Wallet,
-} from "@flump/icons/web";
+import { CreditCard, EyeOff, Sprout, Wallet } from "@flump/icons/web";
 import type { IconComponent } from "@flump/icons/web";
-import {
-  Card,
-  DataList,
-  dataListRowLink,
-  FigureWorking,
-  HeroFigure,
-  IconTile,
-  Money,
-  PageActions,
-  PageSection,
-} from "@repo/ui";
-import type { DataListItem, IconTileDomain, PageAction } from "@repo/ui";
+import { FigureWorking, HeroFigure, Money, PageActions, PageSection } from "@repo/ui";
+import type { IconTileDomain, PageAction } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
@@ -50,17 +29,14 @@ import { AccountTypeEnum } from "~/containers/accounts/utils";
 import { NetWorthTrendBars } from "~/features/dashboard/components/NetWorthTrendBars/NetWorthTrendBars";
 import { useUkRules } from "~/hooks/useUkRules";
 import type { AccountRow } from "../../accountRows";
+import { AccountRows } from "../AccountRows/AccountRows";
+import type { AccountRowsItem } from "../AccountRows/AccountRows";
+import { accountExtraLink } from "../AccountRows/AccountRows.styles";
 import { NetWorthBasisLine } from "../NetWorthBasisLine/NetWorthBasisLine";
 import { basisLink } from "../NetWorthBasisLine/NetWorthBasisLine.styles";
 import {
-  accountCell,
-  accountLink,
-  accountName,
-  accountType,
   groupsGrid,
   historyLink,
-  isaLink,
-  listInCard,
   listRoot,
   netWorthActions,
   netWorthAfter,
@@ -119,96 +95,32 @@ const basisLeftOut = (
   return hasHome ? leftOut.filter((item) => item !== "homeValueMissing") : leftOut;
 };
 
-const {
-  CURRENT,
-  SAVING,
-  INVESTMENT,
-  PENSION,
-  PROPERTY,
-  OWED,
-  CREDIT_CARD,
-  MORTGAGE,
-  LOAN,
-  STUDENT_LOAN,
-} = AccountTypeEnum;
+const { STUDENT_LOAN } = AccountTypeEnum;
 
 export { TYPE_LABEL };
-
-const TYPE_ICON: Record<string, IconComponent> = {
-  [CURRENT]: Wallet,
-  [SAVING]: PiggyBank,
-  [INVESTMENT]: LineChart,
-  [PENSION]: ShieldCheck,
-  [PROPERTY]: Home,
-  [OWED]: Users,
-  [MORTGAGE]: Home,
-  [CREDIT_CARD]: CreditCard,
-  [LOAN]: HandCoins,
-  [STUDENT_LOAN]: HandCoins,
-};
-
-const TYPE_DOMAIN: Record<string, IconTileDomain> = {
-  [CURRENT]: "savings",
-  [SAVING]: "savings",
-  [INVESTMENT]: "savings",
-  [PENSION]: "pension",
-  [PROPERTY]: "mortgage",
-  [OWED]: "savings",
-  // Under "What you owe" every debt shares one tint; the home itself keeps the mortgage tint.
-  [MORTGAGE]: "debt",
-  [CREDIT_CARD]: "debt",
-  [LOAN]: "debt",
-  [STUDENT_LOAN]: "debt",
-};
-
-/** Law 3: a list over eight rows keeps the rest behind "Show all". */
-const VISIBLE_ROWS = 8;
 
 /** An ISA is named as one by the user; its allowance lives on the savings page. */
 const isIsa = (row: AccountRow) => /\bisas?\b/i.test(row.name);
 
-const toItem = (row: AccountRow & { belowZeroToCheck?: true }, ukRules: boolean): DataListItem => {
-  const type = typeLine(row);
-  return {
-    id: row.id,
-    label: (
-      <span className={accountCell()}>
-        <IconTile
-          domain={TYPE_DOMAIN[row.type] ?? "net-worth"}
-          icon={TYPE_ICON[row.type] ?? Wallet}
-        />
-        <span className={accountName()}>
-          <Link
-            aria-describedby={row.belowZeroToCheck ? `below-zero-${row.id}` : undefined}
-            className={cx(dataListRowLink(), accountLink())}
-            // The ring is drawn round the row by dataListRowLink, not round the name.
-            data-focus-managed=""
-            to={`/app/accounts/${row.id}`}
-          >
-            {row.name}
-          </Link>
-          {type ? <span className={accountType()}>{type}</span> : null}
-          {row.belowZeroToCheck ? (
-            <span
-              className={accountType()}
-              data-testid={`below-zero-${row.id}`}
-              id={`below-zero-${row.id}`}
-            >
-              {ACCOUNTS_LIST_COPY.belowZeroToCheck}
-            </span>
-          ) : null}
-          {ukRules && isIsa(row) && !row.childMoney ? (
-            <Link className={isaLink()} to="/app/savings">
-              See your ISA allowance
-            </Link>
-          ) : null}
-        </span>
-      </span>
-    ),
-    value: row.balance ?? null,
-    valueProps: { size: "sm" },
-  };
-};
+const toRow = (
+  row: AccountRow & { belowZeroToCheck?: true },
+  ukRules: boolean,
+): AccountRowsItem => ({
+  id: row.id,
+  name: row.name,
+  type: row.type,
+  detail: typeLine(row),
+  note: row.belowZeroToCheck
+    ? { id: `below-zero-${row.id}`, text: ACCOUNTS_LIST_COPY.belowZeroToCheck }
+    : undefined,
+  extra:
+    ukRules && isIsa(row) && !row.childMoney ? (
+      <Link className={accountExtraLink()} to="/app/savings">
+        See your ISA allowance
+      </Link>
+    ) : undefined,
+  value: row.balance ?? null,
+});
 
 interface GroupProps {
   id: string;
@@ -234,15 +146,7 @@ const Group: FC<GroupProps> = ({ id, title, description, icon, domain, rows, tot
       title={title}
       tone={domain ? undefined : "neutral"}
     >
-      <Card grain="standard" material="glass" padding="none">
-        <DataList
-          className={listInCard()}
-          interactive
-          items={rows.map((row) => toItem(row, ukRules))}
-          label={title}
-          limit={VISIBLE_ROWS}
-          noun={{ one: "account", other: "accounts" }}
-        />
+      <AccountRows label={title} rows={rows.map((row) => toRow(row, ukRules))}>
         {total ? (
           <dl className={totalRow()}>
             <dt className={totalLabel()}>
@@ -256,7 +160,7 @@ const Group: FC<GroupProps> = ({ id, title, description, icon, domain, rows, tot
             </dd>
           </dl>
         ) : null}
-      </Card>
+      </AccountRows>
       {footnote ? <p className={note()}>{footnote}</p> : null}
     </PageSection>
   );

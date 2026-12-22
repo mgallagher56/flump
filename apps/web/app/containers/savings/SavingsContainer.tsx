@@ -252,12 +252,7 @@ const SavingsContainer: FC = () => {
               {/* Breathing room belongs to Budget; Savings says it once and links there (2C). */}
               <BreathingRoomLine months={budgetShown ? breathingRoomMonths : null} />
 
-              <SavingsAccountsList
-                accounts={saved.accounts}
-                pageActions={pageActions}
-                partnerMode={partnerMode}
-                savedAccounts={saved.savedAccounts}
-              />
+              <SavingsAccountsList accounts={saved.accounts} pageActions={pageActions} />
             </>
           ) : null}
 
@@ -266,8 +261,6 @@ const SavingsContainer: FC = () => {
               accounts={saved.childAccounts}
               childrenTotal={saved.childTotal}
               pageActions={hasOwnAccounts ? undefined : pageActions}
-              partnerMode={partnerMode}
-              savedAccounts={saved.savedAccounts}
             />
           ) : null}
 

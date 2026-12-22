@@ -60,7 +60,7 @@ export function DebtList({
       typeLine={debt.detail}
       balance={debt.balance}
       onPress={onEdit ? () => onEdit(debt.id) : undefined}
-      // Web's edit button is named "Edit Credit card"; the row is that control here.
+      // Read out as "Edit Credit card": the row opens the edit form here; web's opens the account's page.
       accessibilityHint={onEdit ? editDebt(debt.name) : undefined}
       testID={`${testID}-row-${debt.id}`}
     />

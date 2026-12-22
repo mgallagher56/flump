@@ -262,7 +262,7 @@ export const PensionDetails: FC<PensionDetailsProps> = ({
     >
       <div className={detailsRoot()}>
         {children}
-        {/* Each thing has one edit button: pots on their rows, salary and contributions inside
+        {/* Each thing has one edit button: a pot on its own page, salary and contributions inside
           their own drawer, which the form replaces while editing. */}
         {isEditing ? (
           <DetailsForm

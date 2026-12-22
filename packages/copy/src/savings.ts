@@ -75,7 +75,7 @@ export const SUMMARY = {
   isaCaption: "From what you save each month, since 6 April",
   isaNone: "None",
   promptTitle: "Add what you save each month and your interest rates to see more here",
-  promptDescription: "Edit an account in the list below to add them.",
+  promptDescription: "Select an account in the list below to add them.",
 } as const;
 
 /** "Across 3 savings and investment accounts". */

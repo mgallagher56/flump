@@ -40,19 +40,10 @@ describe("app.savings action: a child's money", () => {
     backendFetch.mockResolvedValue({ id: "a1" });
   });
   const create = { intent: "createSavingsAccount", name: "For Sam", type: "Saving", balance: "10" };
-  const update = { intent: "updateSavingsAccount", accountId: "a1" };
 
   it("creates a marked account, and leaves the mark out when the switch is off", async () => {
     expect(await sent({ ...create, childMoney: "true" })).toContain('"childMoney":true');
     backendFetch.mockClear();
     expect(await sent(create)).not.toContain("childMoney");
-  });
-
-  it("changes the mark either way, and only when it was sent", async () => {
-    expect(await sent({ ...update, childMoney: "true" })).toBe('{"childMoney":true}');
-    backendFetch.mockClear();
-    expect(await sent({ ...update, childMoney: "false" })).toBe('{"childMoney":false}');
-    backendFetch.mockClear();
-    expect(await sent({ ...update, balance: "5" })).toBe('{"balance":5}');
   });
 });

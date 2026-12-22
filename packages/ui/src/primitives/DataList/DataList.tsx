@@ -134,6 +134,8 @@ export const DataList: FC<DataListProps> = ({
           return (
             <li
               className={dataListRow({ centred, interactive, total: item.total || undefined })}
+              // A row that opens something is one of the user's own things, budgeted per row (P1.4).
+              data-list-row={interactive ? "" : undefined}
               key={item.id}
               ref={isFirstRevealed ? firstRevealedRef : undefined}
               onBlur={focusTarget === item.id ? () => setFocusTarget(null) : undefined}

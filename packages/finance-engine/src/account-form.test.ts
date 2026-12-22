@@ -1147,7 +1147,10 @@ describe("the field set of every type (each label as web shows it)", () => {
       {
         ...none,
         kind: kindOf("Kind of account (optional)"),
-        interestRate: { label: "Estimated annual return (%)" },
+        interestRate: {
+          label: "Estimated annual return (%)",
+          hint: "Investment returns can go down as well as up.",
+        },
         monthlyContribution: { label: "Saved each month" },
         childMoney: { fixedOn: false },
       },

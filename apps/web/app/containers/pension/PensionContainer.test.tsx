@@ -180,9 +180,6 @@ const edit = () => {
   fireEvent.click(screen.getByRole("button", { name: "Edit salary and contributions" }));
 };
 
-const growth = () =>
-  (within(screen.getByRole("dialog")).getByLabelText(/growth/i) as HTMLInputElement).value;
-
 const saved = (annualSalary: number, extra: Partial<UserProfile> = {}) =>
   loadFixture({
     ...FILLED,
@@ -253,11 +250,11 @@ describe("PensionContainer", () => {
       ]);
       const pots = details.querySelectorAll("[data-list-row]");
       expect(pots).toHaveLength(1);
-      // With one pot the hero carries the balance, so the row shows the name and one edit button.
+      // With one pot the hero carries the balance, so the row shows the name and opens the pot.
       expect(pots[0]?.textContent).not.toContain("£96,000");
       const row = within(pots[0] as HTMLElement);
-      expect(row.getAllByRole("button", { name: /^Edit / })).toHaveLength(1);
-      expect(row.queryByRole("button", { name: /^Delete / })).toBeNull();
+      expect(row.getAllByRole("link")).toHaveLength(1);
+      expect(row.queryByRole("button")).toBeNull();
     });
 
     it("empty: the header and one prompt, with no strip, zone or drawer", () => {
@@ -640,23 +637,6 @@ describe("PensionContainer", () => {
       expect(pots).toHaveLength(1);
       expect(pots[0]?.textContent).toContain("Workplace pot");
       expect(details.textContent).not.toContain("Rainy day");
-    });
-
-    it("opens a pot's edit form with its saved growth rate, and blank when none is saved", () => {
-      useFixture({
-        ...FILLED,
-        accounts: [
-          { ...FILLED.accounts[0], interestRate: 5 },
-          { ...FILLED.accounts[0], id: "w2", name: "Old pot", interestRate: null },
-        ],
-      });
-      render(<PensionContainer />);
-      openDetails();
-      fireEvent.click(screen.getByRole("button", { name: "Edit Workplace pot" }));
-      expect(growth()).toBe("5");
-      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
-      fireEvent.click(screen.getByRole("button", { name: "Edit Old pot" }));
-      expect(growth()).toBe("");
     });
 
     it("reads the root profile when the loader sends no profile", async () => {

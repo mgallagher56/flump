@@ -1,14 +1,10 @@
-import {
-  CreateAccountResponse,
-  DeleteAccountResponse,
-  UpdateAccountResponse,
-} from "@flump/api-contract";
+import { CreateAccountResponse } from "@flump/api-contract";
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
 import PensionContainer from "~/containers/pension/PensionContainer";
 import { backendFetch, loadWorkspaceSnapshot } from "~/services/backend-client.server";
-import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
+import { revalidateOnConflict } from "~/services/conflict";
 import { actionErrorResponse } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 import { roundTo2dp } from "~/utils/roundTo2dp";
@@ -19,7 +15,6 @@ export const action = async (args: ActionFunctionArgs) => {
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
   const formData = await args.request.formData();
   const intent = formData.get("intent");
-  const accountId = formData.get("accountId");
 
   const token = requireAccessToken({ accessToken });
 
@@ -50,47 +45,6 @@ export const action = async (args: ActionFunctionArgs) => {
           isCurrent: isCurrentBool,
         },
       });
-    } else if (intent === "updatePensionAccount") {
-      const name = formData.get("name");
-      const balance = formData.get("balance");
-      const interestRate = formData.get("interestRate");
-      const monthlyContribution = formData.get("monthlyContribution");
-      const isCurrent = formData.get("isCurrent");
-
-      const updatePayload: PensionAccountUpdate = {};
-      if (name !== null && name !== undefined) {
-        updatePayload.name = name;
-      }
-      if (balance !== null && balance !== undefined) {
-        updatePayload.balance = roundTo2dp(Number(balance));
-      }
-      if (interestRate !== null && interestRate !== undefined) {
-        updatePayload.interestRate = interestRate !== "" ? roundTo2dp(Number(interestRate)) : null;
-      }
-      if (isCurrent !== null && isCurrent !== undefined) {
-        updatePayload.isCurrent = isCurrent === "true";
-      }
-      if (monthlyContribution !== null && monthlyContribution !== undefined) {
-        updatePayload.monthlyContribution =
-          monthlyContribution !== "" ? roundTo2dp(Number(monthlyContribution)) : null;
-      }
-      if (updatePayload.isCurrent === false) {
-        updatePayload.monthlyContribution = null;
-      }
-
-      await backendFetch(`/accounts/${encodeURIComponent(String(accountId ?? ""))}`, {
-        schema: UpdateAccountResponse,
-        accessToken: token,
-        method: "PATCH",
-        body: updatePayload,
-        ifMatch: ifMatchFromForm(formData),
-      });
-    } else if (intent === "deletePensionAccount") {
-      await backendFetch(`/accounts/${encodeURIComponent(String(accountId ?? ""))}`, {
-        schema: DeleteAccountResponse,
-        accessToken: token,
-        method: "DELETE",
-      });
     }
 
     return data({ success: true });
@@ -101,15 +55,6 @@ export const action = async (args: ActionFunctionArgs) => {
 
 // A save refused with 412 reloads the saved data, so the form shows and sends the latest version.
 export const shouldRevalidate = revalidateOnConflict;
-
-/** The fields an update-pension request sends; each only when the form carried it. */
-interface PensionAccountUpdate {
-  name?: FormDataEntryValue;
-  balance?: number;
-  interestRate?: number | null;
-  isCurrent?: boolean;
-  monthlyContribution?: number | null;
-}
 
 export const loader = async (args: LoaderFunctionArgs) => {
   const { accounts, accountDetails, userProfile, user } = await loadWorkspaceSnapshot(args);

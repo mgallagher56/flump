@@ -237,23 +237,6 @@ const cases: Array<Case> = [
     },
   },
   {
-    route: "pension",
-    action: pensionAction,
-    intent: "updatePensionAccount",
-    fields: { accountId: "p1", name: "Work", balance: "2000", isCurrent: "false" },
-    method: "PATCH",
-    path: "/accounts/p1",
-    body: { name: "Work", balance: 2000, isCurrent: false, monthlyContribution: null },
-  },
-  {
-    route: "pension",
-    action: pensionAction,
-    intent: "deletePensionAccount",
-    fields: { accountId: "p1" },
-    method: "DELETE",
-    path: "/accounts/p1",
-  },
-  {
     route: "savings",
     action: savingsAction,
     intent: "createSavingsAccount",
@@ -271,42 +254,6 @@ const cases: Array<Case> = [
   {
     route: "savings",
     action: savingsAction,
-    intent: "updateSavingsAccount",
-    fields: { accountId: "s1", name: "Rainy day", interestRate: "2" },
-    method: "PATCH",
-    path: "/accounts/s1",
-    body: { name: "Rainy day", interestRate: 2 },
-  },
-  {
-    // A saved joint account saved as an ISA: the dialog sends sole, and no share (the backend
-    // clears the share of a sole account).
-    route: "savings",
-    action: savingsAction,
-    intent: "updateSavingsAccount",
-    fields: {
-      accountId: "s1",
-      name: "Joint saver",
-      type: "Saving",
-      accountSubtype: "cash_isa",
-      ownership: "sole",
-    },
-    method: "PATCH",
-    path: "/accounts/s1",
-    body: { name: "Joint saver", type: "Saving", accountSubtype: "cash_isa", ownership: "sole" },
-  },
-  {
-    // A saver made joint from the Savings page (SD-8).
-    route: "savings",
-    action: savingsAction,
-    intent: "updateSavingsAccount",
-    fields: { accountId: "s1", ownership: "joint", sharePercent: "40" },
-    method: "PATCH",
-    path: "/accounts/s1",
-    body: { ownership: "joint", sharePercent: 40 },
-  },
-  {
-    route: "savings",
-    action: savingsAction,
     intent: "createSavingsAccount",
     fields: { name: "Our pot", balance: "100", ownership: "joint", sharePercent: "50" },
     method: "POST",
@@ -320,14 +267,6 @@ const cases: Array<Case> = [
       ownership: "joint",
       sharePercent: 50,
     },
-  },
-  {
-    route: "savings",
-    action: savingsAction,
-    intent: "deleteAccount",
-    fields: { accountId: "s1" },
-    method: "DELETE",
-    path: "/accounts/s1",
   },
   {
     route: "tax",
@@ -1262,15 +1201,6 @@ describe("path segment encoding", () => {
     ).toEqual([`${base}/bank-connections/c%2F1`]);
     expect(await run(accountsAction, { intent: "syncConnection", connectionId: "c?1" })).toEqual([
       `${base}/bank-connections/c%3F1/refresh`,
-    ]);
-  });
-
-  it("encodes accountId in savings and pension", async () => {
-    expect(await run(savingsAction, { intent: "deleteAccount", accountId: "s/1" })).toEqual([
-      `${base}/accounts/s%2F1`,
-    ]);
-    expect(await run(pensionAction, { intent: "deletePensionAccount", accountId: "p/1" })).toEqual([
-      `${base}/accounts/p%2F1`,
     ]);
   });
 

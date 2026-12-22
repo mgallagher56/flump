@@ -18,11 +18,13 @@ vi.mock("~/utils/auth.server", () => ({
 import { apiConfig } from "~/config.server";
 import { CONFLICT_MESSAGE, PROFILE_VERSION_FIELD, VERSION_FIELD } from "~/services/conflict";
 import { contractFetch } from "~/test/fixtures/contractResponses";
+import {
+  action as accountAction,
+  shouldRevalidate as accountShouldRevalidate,
+} from "./app.accounts.$account";
 import * as accountsRoute from "./app.accounts._index";
 import * as debtRoute from "./app.debt";
 import * as onboardingRoute from "./app.onboarding";
-import * as pensionRoute from "./app.pension";
-import * as savingsRoute from "./app.savings";
 import * as taxRoute from "./app.self-assessment";
 
 /** What an edit action answers: data(), a redirect Response, or a plain object. */
@@ -47,7 +49,7 @@ interface Case {
 
 /**
  * Every server action that edits a saved record (BE-16, audit M7): accounts from the accounts,
- * debt, savings and pension pages, tax records, and the profile fields the tax page saves.
+ * account and debt pages, tax records, and the profile fields the tax page saves.
  */
 const cases: Array<Case> = [
   {
@@ -59,26 +61,18 @@ const cases: Array<Case> = [
     path: `/accounts/${ID}`,
   },
   {
+    name: "an account's page: update",
+    action: accountAction,
+    shouldRevalidate: accountShouldRevalidate,
+    fields: { intent: "update", accountId: ID, name: "Saver", type: "Saving", balance: "120" },
+    versionField: VERSION_FIELD,
+    path: `/accounts/${ID}`,
+  },
+  {
     name: "debt: updateDebt",
     action: debtRoute.action,
     shouldRevalidate: debtRoute.shouldRevalidate,
     fields: { intent: "updateDebt", accountId: ID, name: "Barclaycard", interestRate: "19.9" },
-    versionField: VERSION_FIELD,
-    path: `/accounts/${ID}`,
-  },
-  {
-    name: "savings: updateSavingsAccount",
-    action: savingsRoute.action,
-    shouldRevalidate: savingsRoute.shouldRevalidate,
-    fields: { intent: "updateSavingsAccount", accountId: ID, name: "ISA", balance: "500" },
-    versionField: VERSION_FIELD,
-    path: `/accounts/${ID}`,
-  },
-  {
-    name: "pension: updatePensionAccount",
-    action: pensionRoute.action,
-    shouldRevalidate: pensionRoute.shouldRevalidate,
-    fields: { intent: "updatePensionAccount", accountId: ID, name: "Pot", balance: "9000" },
     versionField: VERSION_FIELD,
     path: `/accounts/${ID}`,
   },

@@ -216,7 +216,7 @@ export const FLOWS: Array<Flow> = [
       await actor.press(add.getByRole("button", { name: "Add debt", exact: true }));
       await expect(add).toBeHidden();
 
-      await actor.press(page.getByRole("button", { name: "Edit Store card" }));
+      await actor.press(page.getByRole("button", { name: "Add a rate" }));
       const edit = page.getByRole("dialog", { name: "Edit debt" });
       await actor.type(edit.getByRole("textbox", { name: /^Minimum payment each month/ }), "25");
       await actor.press(edit.getByRole("button", { name: /^Save/ }));

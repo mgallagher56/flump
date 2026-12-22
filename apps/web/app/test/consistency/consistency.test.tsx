@@ -41,6 +41,7 @@ vi.mock("react-router", async () => {
     Link: ({ children }: { children: unknown }) => children,
     useLoaderData: () => loaderState.data,
     useRouteLoaderData: () => undefined,
+    useLocation: () => ({ pathname: "/", search: "", hash: "", state: null, key: "default" }),
     useNavigate: () => vi.fn(),
     useSearchParams: () => [new URLSearchParams(), vi.fn()],
     useFetcher: () => ({ state: "idle", data: undefined, submit: vi.fn(), load: vi.fn() }),

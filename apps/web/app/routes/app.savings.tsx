@@ -1,8 +1,4 @@
-import {
-  CreateAccountResponse,
-  DeleteAccountResponse,
-  UpdateAccountResponse,
-} from "@flump/api-contract";
+import { CreateAccountResponse } from "@flump/api-contract";
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
@@ -10,7 +6,7 @@ import SavingsContainer from "~/containers/savings/SavingsContainer";
 import { accountFieldsFromForm } from "~/features/accounts/accountFormBody";
 import { isGoalIntent, loadUserGoals, runGoalIntent } from "~/features/savings/goalActions.server";
 import { backendFetch, loadWorkspacePicture } from "~/services/backend-client.server";
-import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
+import { revalidateOnConflict } from "~/services/conflict";
 import { actionErrorResponse } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 import { knownOrNull } from "~/utils/financialPicture";
@@ -33,7 +29,6 @@ export const action = async (args: ActionFunctionArgs) => {
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
   const formData = await args.request.formData();
   const intent = formData.get("intent");
-  const accountId = formData.get("accountId");
 
   const token = requireAccessToken({ accessToken });
 
@@ -70,54 +65,6 @@ export const action = async (args: ActionFunctionArgs) => {
         accessToken: token,
         method: "POST",
         body: createBody,
-      });
-    } else if (intent === "updateSavingsAccount") {
-      const name = formData.get("name");
-      const type = formData.get("type");
-      const accountSubtype = formData.get("accountSubtype");
-      const balance = formData.get("balance");
-      const interestRate = formData.get("interestRate");
-      const monthlyContribution = formData.get("monthlyContribution");
-
-      const updatePayload: Record<string, any> = {};
-      if (name !== null && name !== undefined) {
-        updatePayload.name = name;
-      }
-      if (type !== null && type !== undefined) {
-        updatePayload.type = type;
-      }
-      if (accountSubtype !== null && accountSubtype !== undefined) {
-        updatePayload.accountSubtype = accountSubtype !== "" ? accountSubtype : null;
-      }
-      const childMoney = formData.get("childMoney");
-      if (childMoney === "true" || childMoney === "false") {
-        updatePayload.childMoney = childMoney === "true";
-      }
-      // Sent only when the ownership or share changed (a joint account saved as an ISA is sole).
-      Object.assign(updatePayload, ownershipFields(formData));
-      if (balance !== null && balance !== undefined) {
-        updatePayload.balance = roundTo2dp(Number(balance));
-      }
-      if (interestRate !== null && interestRate !== undefined) {
-        updatePayload.interestRate = interestRate !== "" ? roundTo2dp(Number(interestRate)) : null;
-      }
-      if (monthlyContribution !== null && monthlyContribution !== undefined) {
-        updatePayload.monthlyContribution =
-          monthlyContribution !== "" ? roundTo2dp(Number(monthlyContribution)) : null;
-      }
-
-      await backendFetch(`/accounts/${encodeURIComponent(String(accountId ?? ""))}`, {
-        schema: UpdateAccountResponse,
-        accessToken: token,
-        method: "PATCH",
-        body: updatePayload,
-        ifMatch: ifMatchFromForm(formData),
-      });
-    } else if (intent === "deleteAccount") {
-      await backendFetch(`/accounts/${encodeURIComponent(String(accountId ?? ""))}`, {
-        schema: DeleteAccountResponse,
-        accessToken: token,
-        method: "DELETE",
       });
     }
 
