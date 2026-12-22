@@ -63,6 +63,16 @@ describe("BreathingRoom", () => {
     expect(section.closest('[data-testid="scenario-zone"]')).toBeNull();
   });
 
+  it("remembers whether the section was opened under its own key", () => {
+    render(<BreathingRoom figure={known(1.5, 4200)} />);
+    const toggle = screen.getByRole("button", { name: "How long your money lasts" });
+    fireEvent.click(toggle);
+    expect(localStorage.getItem(SECTION_OPEN_STORAGE_KEY)).toBe('{"budget.money-lasts":true}');
+    // Closed is the default, so closing it again stores nothing.
+    fireEvent.click(toggle);
+    expect(localStorage.getItem(SECTION_OPEN_STORAGE_KEY)).toBeNull();
+  });
+
   it("puts the edit button in the section's corner, shown while the section is closed", () => {
     render(
       <BreathingRoom

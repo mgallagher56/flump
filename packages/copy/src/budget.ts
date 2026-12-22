@@ -11,7 +11,7 @@
  * the engine; these functions only put them into words.
  */
 import type { BreathingRoomFixedReason, LinkedBudgetSource } from "@flump/finance-engine/budget";
-import { PROJECTION_NOTICE_SHORT } from "@flump/finance-engine/disclaimers";
+import { PROJECTION_NOTICE, PROJECTION_NOTICE_SHORT } from "@flump/finance-engine/disclaimers";
 import { formatCurrency } from "@flump/format";
 import { BREATHING_ROOM_WORDS, categoryLabel } from "./budgetShared.js";
 import { CONFLICT_MESSAGE } from "./conflict.js";
@@ -241,8 +241,7 @@ export const SCENARIO = {
   /** The button that shows the rest of the notice. */
   noticeMore: "About these estimates",
   /** The full wording. */
-  notice:
-    "Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
+  notice: PROJECTION_NOTICE,
 } as const;
 
 /** The runway what-if. */

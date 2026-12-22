@@ -2,6 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import {
   ACCOUNT_SUBTYPE_LABEL,
   selectRecordedMonthComparison,
@@ -55,7 +56,6 @@ import {
   historySourceLabel,
   nextCheckInDate,
 } from "~/features/snapshot/snapshotModel";
-import { stringRecord } from "~/test/parse-body";
 
 /**
  * The mobile app's accounts list, account page and net worth history say what web's say (E12 S6,
@@ -64,13 +64,6 @@ import { stringRecord } from "~/test/parse-body";
  * The mobile files sit outside this project, so they are loaded by path (as `homeCopyParity`).
  */
 const MOBILE_SRC = new URL("../../../../mobile/src/", import.meta.url);
-/** Web's i18n strings, where the add button's words live. */
-const COMMON = stringRecord(
-  JSON.parse(
-    readFileSync(new URL("../../../public/locales/en/common.json", import.meta.url), "utf8"),
-  ),
-);
-
 type Fn<A extends Array<unknown>, R> = (...args: A) => R;
 interface MobileAccounts {
   historySummary(months: number): string;
@@ -151,8 +144,8 @@ describe("the mobile accounts list says what web's says", () => {
     expect(ACCOUNTS.emptyTitle).toBe(ACCOUNTS_EMPTY.title);
     expect(ACCOUNTS.emptyDescription).toBe(ACCOUNTS_EMPTY.description);
     expect(ACCOUNTS.startCheckIn).toBe(HISTORY_COPY.startCheckIn);
-    // Web's `t("addAccount")` (E12 S8: the app opens its own add form).
-    expect(ACCOUNTS.addAccount).toBe(COMMON.addAccount);
+    // Web's add form title (E12 S8: the app opens its own add form).
+    expect(ACCOUNTS.addAccount).toBe(ACCOUNT_FORM.addTitle);
   });
 
   it("the student loan words and the type labels", async () => {
