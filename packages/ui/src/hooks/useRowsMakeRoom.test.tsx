@@ -78,6 +78,14 @@ describe("useRowsMakeRoom", () => {
     expect(animations.played).toHaveLength(0);
   });
 
+  it("folds away a row that Show all had revealed", () => {
+    const { rerender } = render(<Rows ids={["Current", "Cash ISA", "Pension"]} shown={1} />);
+    rerender(<Rows ids={["Current", "Cash ISA", "Pension"]} />);
+    rerender(<Rows ids={["Current", "Pension"]} />);
+    expect(animations.played[0]?.element).toBe(screen.getByText("Pension"));
+    expect(animations.played[0]?.keyframes[0]).toEqual({ marginTop: "56px" });
+  });
+
   it("changes at once with reduced motion", () => {
     document.documentElement.setAttribute("data-motion", "reduce");
     const { rerender } = render(<Rows ids={["Current"]} />);

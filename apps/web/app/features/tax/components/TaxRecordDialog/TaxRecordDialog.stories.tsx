@@ -229,7 +229,9 @@ const driveBusyPlay: Story["play"] = async () => {
   const scope = within(within(document.body).getByRole("dialog"));
   await userEvent.click(scope.getByRole("button", { name: "Choose from Google Drive" }));
   const back = within(await within(document.body).findByRole("dialog"));
-  await expect(await back.findByText("Getting the file ready.")).toBeVisible();
+  // The form comes back with the dialog's own fade, so its first frame is not visible yet.
+  const waiting = await back.findByText("Getting the file ready.");
+  await waitFor(() => expect(waiting).toBeVisible());
   await expect(back.getByRole("button", { name: "Choose from Google Drive" })).toBeDisabled();
   await expect(back.getByLabelText("Upload a file")).toBeDisabled();
 };

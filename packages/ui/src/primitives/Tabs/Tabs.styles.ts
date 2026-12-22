@@ -121,8 +121,7 @@ export const tabTrigger = cva({
     // The raise is its own layer behind the label, so it can slide from tab to tab
     // (`useSlidingMarker`).
     "&[data-state='active']": { color: "text.primary" },
-    "&[data-state='active']::before": {
-      content: '""',
+    _before: {
       position: "absolute",
       inset: "0",
       zIndex: "-1",
@@ -133,6 +132,8 @@ export const tabTrigger = cva({
       boxShadow: "tabCurrent",
       _highContrast: { backgroundImage: "none" },
     },
+    // Only the current one has a layer to draw.
+    "&[data-state='active']::before": { content: '""' },
     _hover: {
       color: "text.primary",
     },

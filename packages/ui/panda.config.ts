@@ -1,5 +1,5 @@
 import { defineConfig } from "@pandacss/dev";
-import { appLookTheme, colorSchemeConditions, flumpPreset } from "./panda.preset";
+import { appLookTheme, colorSchemeConditions, flumpColoursOnly, flumpPreset } from "./panda.preset";
 
 export default defineConfig({
   // File extension for generated javascript files
@@ -17,6 +17,7 @@ export default defineConfig({
 
   // Utilize the shared preset
   presets: ["@pandacss/preset-base", "@pandacss/preset-panda", flumpPreset],
+  plugins: [flumpColoursOnly],
 
   // Useful for theme customization
   conditions: {

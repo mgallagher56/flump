@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { domAs } from "../../testing";
+import { fakeAnimations } from "../../testing/fakeAnimations";
 import { ResultBlock } from "./ResultBlock";
 
 describe("ResultBlock", () => {
@@ -125,5 +126,19 @@ describe("ResultBlock with no figure", () => {
       expect(screen.getByTestId("rb").getAttribute("data-known")).toBe("false");
       unmount();
     }
+  });
+});
+
+describe("ResultBlock when its figure changes", () => {
+  it("fades from the old result to the new one", () => {
+    const animations = fakeAnimations();
+    const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
+    const { rerender } = render(<ResultBlock figure="£388,000" label="Pot at 67" />);
+    clock.mockReturnValue(3000);
+    rerender(<ResultBlock figure="£402,000" label="Pot at 67" />);
+    expect(screen.getByText("£402,000")).toBeDefined();
+    expect(animations.played).toHaveLength(2);
+    clock.mockRestore();
+    animations.restore();
   });
 });

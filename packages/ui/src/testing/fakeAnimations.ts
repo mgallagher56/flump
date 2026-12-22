@@ -10,6 +10,8 @@ export interface FakeAnimation {
   progress: number;
   /** Ends it, as the browser does. */
   finish: () => void;
+  /** How often it was cancelled. */
+  cancelled: number;
 }
 
 /**
@@ -30,6 +32,7 @@ export function fakeAnimations(): { played: Array<FakeAnimation>; restore: () =>
       options,
       playState: "running",
       progress: 0,
+      cancelled: 0,
       finish: () => {
         animation.playState = "finished";
         animation.progress = 1;
@@ -44,6 +47,10 @@ export function fakeAnimations(): { played: Array<FakeAnimation>; restore: () =>
         return animation.playState;
       },
       effect: { getComputedTiming: () => ({ progress: animation.progress }) },
+      cancel: () => {
+        animation.playState = "idle";
+        animation.cancelled += 1;
+      },
       addEventListener: (_type: string, listener: () => void) => onFinish.push(listener),
     };
   });

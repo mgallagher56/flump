@@ -1,5 +1,6 @@
 import { materialGradients } from "@flump/tokens";
 import { fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { describe, expect, it } from "vite-plus/test";
 import { appLookRule } from "../../testing/appLookRules";
 import { HeroFigure } from "./HeroFigure";
@@ -440,5 +441,18 @@ describe("HeroFigure surface (G1; app redesign 2.3)", () => {
     const btn = screen.getByRole("button", { name: "How total savings is worked out" });
     expect(btn.getAttribute("data-working-id")).toBe("savings-total-working");
     expect(btn.id).toBe("savings-total-working-trigger");
+  });
+});
+
+const frame = (value: ReactNode) => <span data-testid="frame">{value}</span>;
+
+describe("HeroFigure frameValue", () => {
+  it("wraps the drawn figure, and nothing when there is none", () => {
+    const { rerender } = render(
+      <HeroFigure frameValue={frame} label="Net worth" value={241_000} />,
+    );
+    expect(screen.getByTestId("frame").textContent).toContain("£241,000");
+    rerender(<HeroFigure frameValue={frame} label="Net worth" value={null} />);
+    expect(screen.queryByTestId("frame")).toBeNull();
   });
 });

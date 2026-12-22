@@ -2,6 +2,7 @@ import { materialGradients } from "@flump/tokens";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { domAs } from "../../testing";
+import { fakeAnimations } from "../../testing/fakeAnimations";
 import {
   hasFocusableContent,
   SegmentedTabs,
@@ -447,8 +448,9 @@ describe("Tabs track and current tab (app redesign 2.6)", () => {
 
   it("raises the current tab with a lit top: 32% in light, 4% in Midnight", () => {
     // A layer behind the label, so it can slide from tab to tab.
-    const active = tabTrigger.raw({})["&[data-state='active']::before"];
+    const active = tabTrigger.raw({})._before;
     expect(active?.zIndex).toBe("-1");
+    expect(tabTrigger.raw({})["&[data-state='active']::before"]).toEqual({ content: '""' });
     expect(active?.boxShadow).toBe("tabCurrent");
     expect(active?.backgroundColor).toBe("surface.card");
     // A token that switches with the theme.
@@ -459,5 +461,25 @@ describe("Tabs track and current tab (app redesign 2.6)", () => {
         "linear-gradient(180deg, color-mix(in oklab, {colors.text.onContrast} 4%, transparent), transparent)",
     });
     expect(active?._highContrast).toEqual({ backgroundImage: "none" });
+  });
+});
+
+describe("Tabs marker", () => {
+  it("slides from the tab that was chosen to the next one", () => {
+    const animations = fakeAnimations();
+    const box = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect(0, 0, 80, 32));
+    const items = [
+      { value: "a", label: "Monthly" },
+      { value: "b", label: "Yearly" },
+    ];
+    const { rerender } = render(<Tabs items={items} onValueChange={vi.fn()} value="a" />);
+    rerender(<Tabs items={items} onValueChange={vi.fn()} value="b" />);
+    expect(animations.played).toHaveLength(1);
+    expect(animations.played[0]?.element).toBe(screen.getByRole("tab", { name: "Yearly" }));
+    expect(animations.played[0]?.options.pseudoElement).toBe("::before");
+    box.mockRestore();
+    animations.restore();
   });
 });

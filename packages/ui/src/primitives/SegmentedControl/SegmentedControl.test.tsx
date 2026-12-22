@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { fakeAnimations } from "../../testing/fakeAnimations";
 import { SegmentedControl } from "./SegmentedControl";
 
 const options = [
@@ -71,5 +72,23 @@ describe("SegmentedControl", () => {
     expect(legend.tagName).toBe("LEGEND");
     expect(legend.className).toContain("pos_absolute");
     expect(screen.getByRole("group", { name: "Rent in retirement" })).toBeTruthy();
+  });
+});
+
+describe("SegmentedControl marker", () => {
+  it("slides from the segment that was chosen to the next one", () => {
+    const animations = fakeAnimations();
+    const box = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect(0, 0, 80, 32));
+    const { rerender } = render(
+      <SegmentedControl legend="Yearly target" options={options} value="typed" />,
+    );
+    rerender(<SegmentedControl legend="Yearly target" options={options} value="budget" />);
+    expect(animations.played).toHaveLength(1);
+    expect(animations.played[0]?.element.contains(radio("From budget lines"))).toBe(true);
+    expect(animations.played[0]?.options.pseudoElement).toBe("::before");
+    box.mockRestore();
+    animations.restore();
   });
 });

@@ -11,7 +11,6 @@ import {
   chartFigureData,
   chartFigureLegend,
   chartFigureNotice,
-  chartFigurePlot,
   chartFigurePrompt,
   chartFigureRoot,
   chartFigureSummary,
@@ -263,7 +262,7 @@ export const ChartFigure: FC<ChartFigureProps> = ({
       ) : (
         <>
           <ChartFigureContext.Provider value={config}>
-            <div aria-hidden="true" className={chartFigurePlot()} data-draw={draw} ref={chartRef}>
+            <div aria-hidden="true" data-draw={draw} ref={chartRef}>
               {children}
             </div>
           </ChartFigureContext.Provider>

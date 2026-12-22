@@ -368,7 +368,8 @@ describe("TopBar surface (app redesign 2.11)", () => {
     const link = topBarLink.raw();
     expect(link['&[aria-current="page"]']?.color).toBe("primary");
     // The pill is a layer behind the words, so it can slide from link to link.
-    const pill = link['&[aria-current="page"]::before'];
+    const pill = link._before;
+    expect(link['&[aria-current="page"]::before']).toEqual({ content: '""' });
     expect(pill?.backgroundColor).toBe("primary.subtle");
     expect(pill?.zIndex).toBe("-1");
     expect(pill?.boxShadow).toBeUndefined();

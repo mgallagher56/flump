@@ -27,6 +27,7 @@ import {
   withSystemDark,
   zIndex,
 } from "@flump/tokens";
+import { definePlugin } from "@pandacss/dev";
 import type { Preset } from "@pandacss/dev";
 
 // Re-exported so each app's panda.config.ts declares the same dark conditions (D30).
@@ -148,5 +149,36 @@ export const flumpMarketingPreset = {
     },
   },
 } satisfies Preset;
+
+/** The stock colours Flump uses by name. */
+const PLAIN_COLOURS = new Set(["current", "transparent", "black", "white"]);
+
+/**
+ * Takes the stock Panda preset's palettes (zinc, amber, rose and 20 more) out of a config. Flump's
+ * colours are its own tokens, and Panda writes every token it knows into the stylesheet, so the
+ * unused palettes cost each page about 3 KB gzipped. With them gone from the types too, a stock
+ * colour no longer type checks.
+ */
+export const flumpColoursOnly = definePlugin({
+  name: "flump-colours-only",
+  hooks: {
+    "preset:resolved": ({ name, preset }) => {
+      const colors = preset.theme?.tokens?.colors;
+      if (name !== "@pandacss/preset-panda" || !colors) {
+        return preset;
+      }
+      const kept = Object.fromEntries(
+        Object.entries(colors).filter(([key]) => PLAIN_COLOURS.has(key)),
+      );
+      return {
+        ...preset,
+        theme: {
+          ...preset.theme,
+          tokens: { ...preset.theme?.tokens, colors: kept },
+        },
+      };
+    },
+  },
+});
 
 export default flumpPreset;

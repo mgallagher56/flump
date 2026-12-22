@@ -56,13 +56,20 @@ export function useRowsMakeRoom(
   ids: ReadonlyArray<string>,
 ): void {
   const seen = useRef<{ ids: ReadonlyArray<string>; heights: Map<string, number> } | null>(null);
+  const drawnRows = useRef(0);
   const order = ids.join("\n");
 
+  // No deps: "Show all" draws more rows with the same `ids`, and their heights are needed if one is
+  // deleted. A render that changes neither stops at the first check.
   useIsomorphicLayoutEffect(() => {
     const root = list.current;
-    if (!root) {
+    if (
+      !root ||
+      (seen.current?.ids.join("\n") === order && drawnRows.current === root.children.length)
+    ) {
       return;
     }
+    drawnRows.current = root.children.length;
     const now = order === "" ? [] : order.split("\n");
     const rows = new Map<string, HTMLElement>();
     for (const [at, row] of [...root.children].entries()) {
@@ -104,5 +111,5 @@ export function useRowsMakeRoom(
     if (gap > 0) {
       close(gap, undefined, root);
     }
-  }, [list, order]);
+  });
 }

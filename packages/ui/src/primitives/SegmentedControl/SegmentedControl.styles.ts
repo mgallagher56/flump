@@ -56,7 +56,7 @@ export const segmentedControlRecipe = sva({
       "@media (pointer: coarse)": { minHeight: "touch" },
       _motionSafe: {
         transitionProperty: "background-color, color",
-        transitionDuration: "base",
+        transitionDuration: "fast",
         transitionTimingFunction: "standard",
       },
       "@media (hover: hover)": {
@@ -70,8 +70,7 @@ export const segmentedControlRecipe = sva({
         color: "primary",
         "&, &:hover": { backgroundColor: "transparent" },
       },
-      "&:has(input:checked)::before": {
-        content: '""',
+      _before: {
         position: "absolute",
         // Over the segment's own clear border.
         inset: "-1px",
@@ -83,6 +82,8 @@ export const segmentedControlRecipe = sva({
         backgroundColor: "surface.card",
         boxShadow: "xs",
       },
+      // Only the chosen one has a layer to draw.
+      "&:has(input:checked)::before": { content: '""' },
       "&:has(input:focus-visible)": {
         outlineWidth: "2px",
         outlineStyle: "solid",

@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
-import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import type { ReactNode } from "react";
+import { createMemoryRouter, Outlet, RouterProvider, useMatches } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { PageTransition } from "./PageTransition";
 import {
   PAGE_ARRIVE,
@@ -9,8 +10,17 @@ import {
   pageTransitionGlobalCss,
 } from "./PageTransition.styles";
 
+const transition = vi.hoisted(() => vi.fn());
+vi.mock("react", async (original) => ({
+  ...(await original<typeof import("react")>()),
+  ViewTransition: ({ children, ...props }: { children: ReactNode }) => {
+    transition(props);
+    return children;
+  },
+}));
+
 const Root = () => (
-  <PageTransition>
+  <PageTransition page={useMatches().at(-1)?.id}>
     <Outlet />
   </PageTransition>
 );
@@ -53,14 +63,22 @@ describe("PageTransition", () => {
     expect(await screen.findByLabelText("Note")).toBe(field);
   });
 
-  it("fades over base, keeps the top bar still and lets a tap through", () => {
-    const base = { animationDuration: "token(durations.base)" };
-    expect(pageTransitionGlobalCss).toMatchObject({
-      [`::view-transition-old(.${PAGE_LEAVE})`]: base,
-      [`::view-transition-new(.${PAGE_ARRIVE})`]: base,
-      [`::view-transition-group(.${PAGE_FIGURE})`]: base,
-      "::view-transition-new(top-bar)": { animation: "none" },
-      "::view-transition": { pointerEvents: "none" },
-    });
+  it("fades one page into the next, and not with reduced motion", () => {
+    open("/savings");
+    expect(transition).toHaveBeenLastCalledWith(
+      expect.objectContaining({ enter: PAGE_ARRIVE, exit: PAGE_LEAVE, default: "none" }),
+    );
+    document.documentElement.setAttribute("data-motion", "reduce");
+    open("/savings");
+    expect(transition).toHaveBeenLastCalledWith(
+      expect.objectContaining({ enter: "none", exit: "none" }),
+    );
+  });
+
+  it("keeps the bars, the add button and toasts over the page and a carried figure", () => {
+    expect(pageTransitionGlobalCss["::view-transition-group(.page-bar)"].zIndex).toBe("2");
+    expect(pageTransitionGlobalCss[`::view-transition-group(.${PAGE_FIGURE})`]?.zIndex).toBe("1");
+    expect(pageTransitionGlobalCss["::view-transition-new(.page-bar)"].animation).toBe("none");
+    expect(pageTransitionGlobalCss["::view-transition"].pointerEvents).toBe("none");
   });
 });

@@ -22,6 +22,8 @@ import { actions, date, root } from "./TaxHeadline.styles";
 
 export interface TaxHeadlineProps {
   taxYear: string;
+  /** True for the year Home's card shows, so its figure and this one are the same (SharedFigure). */
+  onHome?: boolean;
   /** The engine's estimate for the year; undefined when there is none to show. */
   result: TaxCalculationResult | undefined;
   /** The page's "Add income" control, offered when the year has no income outside PAYE. */
@@ -68,6 +70,7 @@ export const allowanceLine = (
  */
 export const TaxHeadline: FC<TaxHeadlineProps> = ({
   taxYear,
+  onHome = false,
   result,
   emptyAction,
   onAddExpense,
@@ -110,7 +113,9 @@ export const TaxHeadline: FC<TaxHeadlineProps> = ({
         explainOpens={
           onOpenWorkings ? { label: WORKINGS_TITLE, onOpen: onOpenWorkings } : undefined
         }
-        frameValue={(value) => <SharedFigure name="tax-due">{value}</SharedFigure>}
+        frameValue={(value) =>
+          onHome ? <SharedFigure name="tax-due">{value}</SharedFigure> : value
+        }
         label={HERO.label}
         // The allowance changes this figure, so the line about it sits here.
         subline={hasIncome ? (allowance ?? HERO.subline) : undefined}

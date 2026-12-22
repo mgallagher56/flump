@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { NavigationType, useLocation, useNavigationType } from "react-router";
 
 /**
@@ -18,7 +18,9 @@ export function useRouteFocus(mainId = "main-content"): void {
   const latest = useRef({ hash, navigationType });
   latest.current = { hash, navigationType };
 
-  useEffect(() => {
+  // A layout effect: a page change is a view transition, and other effects wait until it is over, so
+  // a Tab pressed during the fade would start from the old page.
+  useLayoutEffect(() => {
     // The first render, and a change of query or hash on the same page, keep focus where it is.
     if (lastPathname.current === pathname) {
       return;

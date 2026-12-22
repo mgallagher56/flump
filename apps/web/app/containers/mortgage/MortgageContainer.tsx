@@ -57,7 +57,6 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { useLoaderData, useNavigate, useRevalidator, useSearchParams } from "react-router";
 import { LazyAddEditAccountsDialog } from "~/components/dialogs/lazyAddEditAccountsDialog";
-import { SharedFigure } from "~/components/motion/SharedFigure/SharedFigure";
 import { ACCOUNTS_ACTION, ACCOUNTS_ROUTE } from "~/components/navigation/navConfig";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { SectionIntro } from "~/features/intro/components/SectionIntro/SectionIntro";
@@ -1047,7 +1046,6 @@ const MortgageContainer: FC = () => {
             }
             emptyPrompt={FIGURES.heroEmptyPrompt}
             id="mortgage-hero"
-            frameValue={(value) => <SharedFigure name="mortgage-balance">{value}</SharedFigure>}
             label={FIGURES.balance}
             subline={jointBalanceNote ? `${heroSubline}. ${jointBalanceNote}` : heroSubline}
             value={loanAmount > 0 ? loanAmount : null}

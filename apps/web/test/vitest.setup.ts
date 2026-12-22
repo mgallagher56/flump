@@ -22,6 +22,18 @@ beforeAll(() => {
   }
 });
 
+// A browser marks a cancelled animation's `finished` promise as handled (Web Animations, "cancel an
+// animation"), so ending a fade early reports nothing. happy-dom rejects it as unhandled, which
+// fails the whole run whenever a test changes a figure twice within one fade.
+if (typeof Animation !== "undefined") {
+  window.Animation = class extends Animation {
+    override cancel() {
+      this.finished.catch(() => undefined);
+      super.cancel();
+    }
+  };
+}
+
 vi.mock("react-router", async () => {
   const actual = await vi.importActual<typeof import("react-router")>("react-router");
   const mockSubmit = vi.fn();

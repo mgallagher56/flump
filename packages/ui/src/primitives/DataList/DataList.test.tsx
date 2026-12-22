@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { domAs } from "../../testing";
+import { fakeAnimations } from "../../testing/fakeAnimations";
 import { DataList } from "./DataList";
 import type { DataListItem } from "./DataList";
 import { dataListChevron, dataListLabel, dataListRow, dataListValue } from "./DataList.styles";
@@ -150,5 +151,15 @@ describe("DataList focus and values", () => {
     const items: Array<DataListItem> = [{ id: "x", label: "Pensions", valueDisplay: "3 accounts" }];
     render(<DataList items={items} label="Accounts" />);
     expect(screen.getByText("3 accounts")).toBeDefined();
+  });
+});
+
+describe("DataList when its rows change", () => {
+  it("opens a space for a new row", () => {
+    const animations = fakeAnimations();
+    const { rerender } = render(<DataList items={makeItems(2)} label="Accounts" />);
+    rerender(<DataList items={makeItems(3)} label="Accounts" />);
+    expect(animations.played.map((a) => a.element)).toEqual([screen.getAllByRole("listitem")[2]]);
+    animations.restore();
   });
 });

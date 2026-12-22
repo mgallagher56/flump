@@ -166,14 +166,14 @@ export const topBarLink = cva({
       color: "primary",
       "&, &:hover": { backgroundColor: "transparent" },
     },
-    '&[aria-current="page"]::before': {
-      content: '""',
+    _before: {
       position: "absolute",
       inset: "0",
       zIndex: "-1",
       borderRadius: "inherit",
       backgroundColor: "primary.subtle",
     },
+    '&[aria-current="page"]::before': { content: '""' },
   },
 });
 
