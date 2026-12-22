@@ -69,7 +69,14 @@ export const childcareNote = cva({
     color: "text.secondary",
     fontVariantNumeric: "tabular-nums",
     "& p": { margin: "0" },
-    "& ul": { margin: "0", paddingLeft: "5", display: "flex", flexDirection: "column", gap: "1" },
+    "& ul": {
+      listStyle: "disc",
+      margin: "0",
+      paddingLeft: "5",
+      display: "flex",
+      flexDirection: "column",
+      gap: "1",
+    },
   },
 });
 
