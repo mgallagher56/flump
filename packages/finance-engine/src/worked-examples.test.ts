@@ -85,9 +85,9 @@ describe("worked examples: the engine gives every published figure", () => {
       paymentOnAccount: tax.payments.paymentOnAccount,
       januaryPayment: january.amount,
       julyPayment: july.amount,
+      januaryDate: january.date,
+      julyDate: july.date,
     }).toEqual(figures);
-    // The page says when: 31 January and 31 July after the tax year ends.
-    expect([january.date, july.date]).toEqual(["2028-01-31", "2028-07-31"]);
     expect({
       incomeTaxPercent: percent(rules.ewni.basicRate),
       class4StartsAt: rules.ni.class4.lowerProfitsLimit,

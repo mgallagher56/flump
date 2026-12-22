@@ -361,6 +361,42 @@ export function chunksEveryPageLoads(dir: string, pages: ReadonlyArray<string>):
   return (first ?? []).filter((rel) => rest.every((files) => files.includes(rel)));
 }
 
+/**
+ * The first ring of chunks that import each other at load, as manifest keys, or [] when there is
+ * none. The site groups some modules by hand (PAGE_PARTS in apps/marketing/vite.config.ts) without
+ * the bundler's strict order, which would bring three.js to every page; in a ring, a chunk could
+ * then run before one it needs.
+ */
+export function chunkRing(
+  manifest: Readonly<Record<string, { readonly imports?: ReadonlyArray<string> }>>,
+): Array<string> {
+  const done = new Set<string>();
+  const visit = (key: string, path: ReadonlyArray<string>): Array<string> => {
+    const at = path.indexOf(key);
+    if (at !== -1) {
+      return path.slice(at);
+    }
+    if (done.has(key)) {
+      return [];
+    }
+    for (const next of manifest[key]?.imports ?? []) {
+      const ring = visit(next, [...path, key]);
+      if (ring.length > 0) {
+        return ring;
+      }
+    }
+    done.add(key);
+    return [];
+  };
+  for (const key of Object.keys(manifest)) {
+    const ring = visit(key, []);
+    if (ring.length > 0) {
+      return ring;
+    }
+  }
+  return [];
+}
+
 export interface WeightRow {
   readonly measure: Measure;
   readonly measured: number;
@@ -419,6 +455,13 @@ if (import.meta.main) {
   );
   if (unhashed.length > 0) {
     over.push("a manifest file name with no content hash the check can take out");
+  }
+  const ring = chunkRing(manifest);
+  console.log(
+    `${ring.length === 0 ? "ok  " : "FAIL"} no chunks import each other in a ring${ring.length ? `: ${ring.join(", ")}` : ""}`,
+  );
+  if (ring.length > 0) {
+    over.push("chunks that import each other in a ring");
   }
   const setPiece = chunksShared(resolve(dir), "AreaPage", "HomePage", SET_PIECE_MARKER);
   console.log(

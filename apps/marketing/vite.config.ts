@@ -28,10 +28,12 @@ const openAreasFor = (command: string) =>
 // chunk as soon as one more page shares it, and many small files compress worse than one: the
 // "How we check our figures" page put the area pages over their first-load weight that way. Keep
 // out anything that reaches three.js (TiltLight, PageHero): the still pages must never load it.
+// check-marketing-weight.ts fails if grouping ever leaves two chunks importing each other.
 const PAGE_PARTS = new RegExp(
   [
     "marketing/src/components/(SoftCard|StillHeroOrbs|HeroBand)/",
-    "marketing/src/motion/moments/bandMoments",
+    "marketing/src/motion/moments/(arrive|bandMoments)",
+    "packages/format/(src|dist)/(currency|displayCurrency)",
     "packages/ui/src/patterns/ProjectionNotice/",
     "packages/ui/src/patterns/TakeHomeDeltaPanel/copy",
   ].join("|"),
@@ -44,8 +46,8 @@ export default defineConfig(({ command, isSsrBuild }) => ({
     // working builders and the FigureWorking trigger (packages/finance-engine
     // figure-workings-switch.ts, HeroFigure and KpiCard in packages/ui).
     "globalThis.__FLUMP_OMIT_FIGURE_WORKINGS__": "true",
-    // Nor does it link to a tax rule's GOV.UK or legislation page, so the engine's rule sources
-    // registry drops its URLs (RULE_SOURCE_LINKS_BUILT in figure-workings-switch.ts).
+    // Nor does any page read a link from the engine's rule sources registry ("How we check our
+    // figures" writes its own GOV.UK links), so the registry drops its URLs (RULE_SOURCE_LINKS_BUILT in figure-workings-switch.ts).
     "globalThis.__FLUMP_OMIT_RULE_SOURCE_LINKS__": "true",
     // The areas on for everyone, as a JSON literal (src/utils/openAreas.ts); null when not read.
     "globalThis.__FLUMP_OPEN_AREAS__": openAreasFor(command) || "null",
