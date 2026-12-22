@@ -60,11 +60,13 @@ appId: app.flump.mobile
     element:
       id: "ai-data-access-save"
     direction: DOWN
-    timeout: 10000
+    centerElement: true
+    speed: 10
+    timeout: 15000
 - tapOn:
     id: "ai-data-access-save"
-# "Saved" shows at the foot of the page for a while, over whatever is there, and a tap on a button
-# under it does nothing: both buttons are brought to the middle first.
+# "Saved", and later "Disconnected", stays at the foot of the page, over whatever is there, and a
+# tap on a button under it does nothing: each button is brought to the middle first.
 - scrollUntilVisible:
     element:
       id: "generate-token-trigger"
@@ -95,7 +97,9 @@ appId: app.flump.mobile
     element:
       id: "revoke-token-.*"
     direction: DOWN
-    timeout: 10000
+    centerElement: true
+    speed: 10
+    timeout: 15000
 - tapOn:
     id: "revoke-token-.*"
 - extendedWaitUntil:
@@ -115,7 +119,9 @@ appId: app.flump.mobile
     element:
       id: "how-to-connect-toggle"
     direction: DOWN
-    timeout: 10000
+    centerElement: true
+    speed: 10
+    timeout: 15000
 - tapOn:
     id: "how-to-connect-toggle"
 - scrollUntilVisible:
