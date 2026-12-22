@@ -24,7 +24,7 @@ export const SECTION_SWITCH_COPY: Readonly<Record<SettingsSwitchKey, SectionSwit
   debt: {
     label: "Cards and loans",
     description:
-      "Your credit cards, loans and overdrafts, with an estimated date each is paid off.",
+      "Your credit cards, loans and overdrafts, and when the cards and loans could be paid off.",
   },
   pension: {
     label: "Pension and retirement",

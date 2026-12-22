@@ -553,6 +553,7 @@ describe("SettingsPreferences", () => {
 
   it("Self Assessment writes the page and section lists, keeping the default pages on", async () => {
     const h = household(OWNER);
+    h.profile.dashboardWidgets = ["budget"];
     const api = fakeApi(
       routes(h, { "PATCH /user-profile": (body) => patchProfile(h.profile, body) }),
     );
@@ -564,7 +565,7 @@ describe("SettingsPreferences", () => {
     await settle();
     const defaults = ["accounts", "budget", "debt", "savings", "pension", "mortgage", "tax"];
     expect(patches(api).map((c) => c.body)).toEqual([
-      { enabledPages: defaults, dashboardWidgets: defaults },
+      { enabledPages: defaults, dashboardWidgets: ["budget", "tax"] },
     ]);
     expect(
       screen.getByRole("switch", { name: "Self Assessment" }).props.accessibilityState.checked,
@@ -607,6 +608,7 @@ describe("SettingsPreferences", () => {
 
   it("switching Property and mortgage off writes the page and Home section lists", async () => {
     const h = household(OWNER);
+    h.profile.dashboardWidgets = ["budget", "mortgage"];
     const api = fakeApi(
       routes(h, { "PATCH /user-profile": (body) => patchProfile(h.profile, body) }),
     );
@@ -618,7 +620,7 @@ describe("SettingsPreferences", () => {
     await settle();
     const rest = ["accounts", "budget", "debt", "savings", "pension"];
     expect(patches(api).map((c) => c.body)).toEqual([
-      { enabledPages: rest, dashboardWidgets: rest },
+      { enabledPages: rest, dashboardWidgets: ["budget"] },
     ]);
   });
 
