@@ -62,7 +62,10 @@ import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { SectionIntro } from "~/features/intro/components/SectionIntro/SectionIntro";
 import { BtlOverview } from "~/features/mortgage/components/BtlOverview/BtlOverview";
 import { MortgageAlerts } from "~/features/mortgage/components/MortgageAlerts/MortgageAlerts";
-import { LazyMortgageEditDialog } from "~/features/mortgage/components/MortgageEditDialog/lazyMortgageEditDialog";
+import {
+  LazyMortgageEditDialog,
+  preloadMortgageEditDialog,
+} from "~/features/mortgage/components/MortgageEditDialog/lazyMortgageEditDialog";
 import { MortgageRecordedHistory } from "~/features/mortgage/components/MortgageRecordedHistory/MortgageRecordedHistory";
 import { MortgageScenarioInputs } from "~/features/mortgage/components/MortgageScenarioInputs/MortgageScenarioInputs";
 import { MortgageSummary } from "~/features/mortgage/components/MortgageSummary/MortgageSummary";
@@ -194,6 +197,7 @@ const MortgageContainer: FC = () => {
   const [isEditing, setIsEditing] = useState(false);
   // The form is mounted on the first request and stays, so closing it runs as before.
   const [editRequested, setEditRequested] = useState(false);
+  useEffect(preloadMortgageEditDialog, []);
   // Mortgage adds its own account in place (owner, 12 Dec 2026: Accounts is the shared data, not
   // where an area sends people to add): the home form, opened on this kind, saved by Accounts'
   // action. "?add=1" (Home's "Add your mortgage") opens it on arrival.
