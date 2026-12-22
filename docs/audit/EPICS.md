@@ -785,6 +785,7 @@ Source: independent Fable review of the epic portfolio against `main` at e4ff6c3
     - a feedback mailto and a contact page (#507, #615).
   - `bun scripts/check-launch-readiness.ts` reports 11 pass, 3 fail and 11 unattested. The stale paths in `docs/launch/readiness.json` (pricing page, HSTS sources, rollback runbook, E2E spec folder) were fixed in BE-01, and a test now fails if a scanned path does not exist. The three failures are real gaps: legal pages (`/privacy`, `/terms`), placeholder business details (`isPlaceholder: true`) and the accessibility statement (`/accessibility`).
   - Owner actions: the domain and email, real company details, and the launch attestations.
+- **Status (2026-12-22, checked against `origin/main` at 0f394047):** `bun run check:launch` reports 11 pass, 0 fail and 21 unattested of 32. Seven items were added that day (see the end of the checklist below); the three failures of 14 November are closed. Every unattested item waits for the owner.
 - **Severity:** Important.
 - **Blocked by:** E18, E19, E20.
 - **Done when:** a pricing or free-beta decision stated truthfully on the pricing page; entitlements designed if paid; a production-build guard that fails on placeholder text once a launch flag is set (`apps/marketing/src/utils/placeholders.ts` holds `£X`, a placeholder company and `security@example.invalid`); a custom domain and email; `noindex` and robots disallow removed deliberately at launch; privacy-first analytics after the cookie decision; a feedback loop and support channel; the launch-readiness checklist below passes.
@@ -825,8 +826,8 @@ Checked against `origin/main` on 2026-11-14. A box is ticked only where there is
   - Owner action: the rotation.
   - Done: the issuer is pinned (#530), and gitleaks runs in CI (#462).
 - [ ] Privacy policy, terms and cookie position published; ICO fee paid; DPIA done
-  - Not met: there are no legal pages.
-  - Owner action: pay the ICO fee and sign the DPIA (still a v0.2 draft).
+  - Done (checked 2026-12-22): the privacy, terms and cookies pages are published on the marketing site.
+  - Owner action: attest the ICO fee and the signed DPIA.
 - [x] Account deletion and data export work end to end, including the WorkOS user
   - Done (#668, #725): deletion includes the WorkOS user and export writes an audit row first. (Deletion returns 503 until `DELETION_TOMBSTONE_KEY` is set.)
 - [ ] Data region decided (EU or UK) or the transfer documented
@@ -845,9 +846,37 @@ Checked against `origin/main` on 2026-11-14. A box is ticked only where there is
 - [x] Docker images build in CI, run non-root, and shared-package changes trigger a deploy
   - Done in #465 and #484, plus the watch patterns.
 - [ ] axe passes on kept screens in light and dark; accessibility statement published
-  - Not met: there is no accessibility statement, and the Storybook a11y job is advisory until 2026-11-25.
+  - Done (checked 2026-12-22): the accessibility statement is published.
+  - Owner attestation pending: the axe pass on kept screens.
 - [ ] Features marked cut by E16 are removed or flagged off, not merely hidden
   - Owner attestation pending: E16 PRs 1 to 8 merged (#399 to #410).
+- [ ] Support channel live
+  - Owner attestation pending: the runbook is `docs/runbooks/support-and-feedback.md`.
+- [x] Feedback route sends to a real destination
+  - Done: "Send feedback" posts to the API and the privacy notice describes it (checked 2026-12-22).
+- [x] Analytics load only after the notice
+  - Done: no third-party analytics script is in the web app or the marketing site (checked 2026-12-22).
+- [x] Entitlements design present (deferred, docs only)
+  - Done: `docs/launch/entitlements-design.md`.
+- [ ] Sign-up mode matches the WorkOS setting
+  - Owner attestation pending.
+
+Added 2026-12-22 at the owner's request ("ensure the solicitors questions and launch checklist are fully up to date"). These cover what has changed since November: Flump Plus payments, the phone apps' store release, email sending, the features ruled "before launch" and the single list of solicitor questions.
+
+- [ ] Solicitor has reviewed the terms, privacy notice and DPIAs and answered the launch questions
+  - Owner action: the one list of questions is `docs/legal/solicitor-questions.md`. The FCA perimeter line above stays its own item.
+- [ ] Data processing agreements in place with every processor named in the privacy notice
+  - Owner action: `docs/legal/ropa.md` records which are accepted and which are open.
+- [ ] Professional indemnity and cyber insurance in place before the first payment or the first user who is not a friend
+  - Owner action: the trigger is DECISIONS round 3 item 16.
+- [ ] Flump Plus purchase, renewal, cancellation and refund tested end to end on web and in both app stores
+  - Owner action: built, and not yet tested on a device or in the stores' sandboxes (`docs/runbooks/revenuecat.md`).
+- [ ] Phone apps approved in the App Store and Google Play, with privacy labels that match the privacy notice
+  - Owner action: the store steps (E12 S19), and the Android end-to-end run on the release build.
+- [ ] Email sending verified on the launch domain; reminder emails stay off until the PECR opinion allows them
+  - Owner action: `docs/runbooks/email.md`.
+- [ ] Every feature switch is set deliberately for launch, and each feature ruled before launch is on or moved by the owner
+  - Owner action: the list is `docs/launch/before-launch-features.md`.
 
 # Added 2026-11-12 from the UK market research (E25 to E29)
 
