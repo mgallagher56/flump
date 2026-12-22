@@ -53,6 +53,7 @@ import {
   childcareLink,
   childcareNote,
   childcareOutcomes,
+  childcareOutcomeText,
   childcareRoot,
   childcareSection,
   childcareSectionTitle,
@@ -134,6 +135,11 @@ export const ChildcareCostCalculator: FC<ChildcareCostCalculatorProps> = ({
     [values, nowTime],
   );
   const { rules, rulesYear, calendarYear, isFallback } = tool.context;
+  // Words rather than a £0 that would read as an estimate.
+  const noEstimate =
+    tool.outcome === "nothingEntered" ? (
+      <span className={childcareOutcomeText()}>{CHILDCARE.noEstimate}</span>
+    ) : null;
   const SectionHeading = embedded ? "h2" : "h3";
 
   const handleSave = () => {
@@ -229,18 +235,30 @@ export const ChildcareCostCalculator: FC<ChildcareCostCalculatorProps> = ({
         <StatusBadge variant="neutral">{childcareRulesYear(rulesYear)}</StatusBadge>
       </div>
       {isFallback ? (
-        <p className={childcareNote()} data-testid="childcare-rules-out-of-date">
+        <p
+          className={childcareNote()}
+          data-testid="childcare-rules-out-of-date"
+          id="childcare-rules-out-of-date"
+        >
           {childcareRulesOutOfDate(rulesYear, calendarYear)}
         </p>
       ) : null}
       {/* Illustration outcomes, not saved figures, so plain outcome cards rather than a KpiStrip. */}
-      <div className={childcareOutcomes()} data-density="compact" data-testid="childcare-outcomes">
+      <div
+        className={childcareOutcomes()}
+        data-density="compact"
+        data-testid="childcare-outcomes"
+        id="childcare-outcomes"
+      >
         <KpiCard
           label={CHILDCARE.kpiMonth}
           subtext={childcareMonthCaption(tool.outcome)}
-          value={tool.monthlyCost}
+          value={noEstimate ?? tool.monthlyCost}
         />
-        <KpiCard label={CHILDCARE.kpiYear} value={<Money size="lg" value={tool.annualCost} />} />
+        <KpiCard
+          label={CHILDCARE.kpiYear}
+          value={noEstimate ?? <Money size="lg" value={tool.annualCost} />}
+        />
       </div>
 
       <Button className={childcareCta()} size="md" variant="primary" onClick={handleSave}>
@@ -309,16 +327,12 @@ export const ChildcareCostCalculator: FC<ChildcareCostCalculatorProps> = ({
       </CollapsibleDrawer>
 
       <ProjectionNotice />
-      <LiveRegion
-        debounceMs={1000}
-        message={childcareAnnouncement(tool.monthlyCost)}
-        visuallyHidden
-      />
+      <LiveRegion debounceMs={1000} message={childcareAnnouncement(tool)} visuallyHidden />
     </div>
   );
 
   return (
-    <div className={childcareRoot()} data-testid="childcare-cost-tool">
+    <div className={childcareRoot()} data-testid="childcare-cost-tool" id="childcare-cost-tool">
       {embedded ? null : (
         <div className={childcareHeader()}>
           <h2 className={childcareTitle()}>{CHILDCARE.title}</h2>

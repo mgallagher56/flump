@@ -25,11 +25,18 @@ Pages: https://www.gov.uk/tax-free-childcare, https://www.gov.uk/tax-free-childc
 
 Working conditions: England's follow Tax-Free Childcare's. Wales asks for the same earnings and gross income of £100,000 or less for each parent, or certain study or leave. Scotland and Northern Ireland have no work condition for the year or years before school.
 
+Start dates and charges:
+
+- England: from the term after the child reaches the age. Providers may charge for meals, nappies and trips, and may spread the hours over more than 38 weeks (https://www.beststartinlife.gov.uk/childcare-early-years-education/15-and-30-hours-support/faqs).
+- Scotland: depends on the child's birthday (https://www.citizensadvice.org.uk/scotland/education_s/education_school_and_pre_school_education_s/pre-school_education_scotland.htm).
+- Northern Ireland: the calculator links to https://www.nidirect.gov.uk/articles/pre-school-education-places, which covers applying for a funded pre-school place.
+- Wales: usually from the term after the third birthday (the Childcare Offer page above).
+
 ## Northern Ireland Childcare Subsidy Scheme
 
 Pages: https://www.nidirect.gov.uk/articles/help-paying-approved-childcare, https://www.early-years.org/nicss (Early Years runs the scheme for the Department of Education), https://www.education-ni.gov.uk/node/424281
 
-- 15% off the bill, taken off by the provider, up to £203 a month for each child from 1 April 2026 (£406 at the higher disability rate). The Department says the 2025/26 limit of £184 rose by 10%.
+- 15% off the bill, taken off by the provider, up to £203 a month for each child from 1 April 2026, or £406 for a child who gets the higher Tax-Free Childcare limit. Early Years asks for evidence that the child meets HMRC's Tax-Free Childcare test for a disabled child (https://www.early-years.org/nicss/parentsfaq), so one choice sets both higher limits. The Department says the 2025/26 limit of £184 rose by 10%.
 - Parents must be using Tax-Free Childcare. From birth to 11.
 - Order: the scheme's own example takes 15% off first, then Tax-Free Childcare covers 20% of what is left. £1,000 less £150 is £850, less £170 is £680.
 
@@ -45,6 +52,7 @@ Pages: https://www.nidirect.gov.uk/articles/help-paying-approved-childcare, http
 
 `fable-decider` (an independent Fable decider, not the owner) read these rules, the order of the sum and the calculator's words against the official pages on 22 December 2026 and signed them, with three wording corrections since made. Its hand-worked cases are the tests in `src/childcare-support.test.ts`.
 
+- The words written after that were checked the same day by a second independent decider and signed, with three corrections to the Wales lines, since made. It also approved one switch for both higher limits.
 - The calculator carries the standard projection notice and the tax year of its rules. It does not carry the "Unverified estimate" lead, whose fixed words are about tax figures.
 - Funded hours start from each nation's larger figure, with the smaller one and "Enter 0 for none" beside the field.
 - Not confirmed by a Department of Education page: the £203 and £406 amounts. The Department confirms only the 10% rise from 1 April 2026; the amounts are Early Years'.

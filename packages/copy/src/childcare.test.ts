@@ -31,18 +31,18 @@ const stepsFor = (change: Partial<ChildcareToolInput>, higherLimit = false) =>
   ).map(({ id, figure, note }) => [id, figure, note]);
 
 describe("childcare calculator words", () => {
-  it("puts each nation's own hours beside the field, always with a way to enter none", () => {
+  it("puts each nation's own hours beside the field", () => {
     expect(childcareFundedHint("england", rules)).toBe(
-      "30 hours a week in term time is 1,140 a year, and 15 is 570. Enter 0 for none.",
+      "Up to 1,140 for working parents, or 570 for every child aged 3 or 4.",
     );
     expect(childcareFundedHint("scotland", rules)).toBe(
-      "The full amount is 1,140 a year. Enter 0 for none.",
+      "Up to 1,140 for children aged 3 to 5 who have not started school.",
     );
     expect(childcareFundedHint("wales", rules)).toBe(
-      "30 hours a week for 48 weeks is 1,440 a year, counting nursery education. Enter 0 for none.",
+      "Up to 1,440 for working parents of children aged 3 and 4, counting nursery education.",
     );
     expect(childcareFundedHint("northernIreland", rules)).toBe(
-      "A full-time pre-school place is about 855 a year, and part-time about 475. Enter 0 for none.",
+      "About 855 for a full-time pre-school place, or 475 for part-time.",
     );
   });
 
@@ -56,7 +56,7 @@ describe("childcare calculator words", () => {
     );
     expect(childcareNiSubsidyConditions(rules).slice(0, 2)).toEqual([
       "The provider takes 15% off the bill, up to £203 a month for each child.",
-      "The limit is £406 a month at the higher disability rate.",
+      "The limit is £406 a month for a child who gets the higher Tax-Free Childcare limit.",
     ]);
     expect(childcareTaxFreeAtLimit(500)).toBe(
       "Tax-Free Childcare is at its limit of £500 every 3 months.",
@@ -125,7 +125,13 @@ describe("childcare calculator words", () => {
     expect(childcareHoursLine({ fundedHoursUsed: 1140, hoursPerYear: 2002.5 })).toBe(
       "1,140 of 2,002.5 hours a year are funded.",
     );
-    expect(childcareAnnouncement(401.33)).toBe(
+    expect(childcareAnnouncement({ monthlyCost: 0, outcome: "nothingEntered" })).toBe(
+      "Enter hours, weeks and a cost an hour to see an estimate.",
+    );
+    expect(childcareAnnouncement({ monthlyCost: 0, outcome: "fullyFunded" })).toBe(
+      "Illustration: estimated childcare cost £0 a month. Funded hours cover all the hours entered.",
+    );
+    expect(childcareAnnouncement({ monthlyCost: 401.33, outcome: "cost" })).toBe(
       "Illustration: estimated childcare cost £401 a month",
     );
     expect(childcareRulesOutOfDate("2026/27", "2027/28")).toBe(

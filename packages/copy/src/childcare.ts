@@ -31,12 +31,13 @@ export const CHILDCARE = {
   weeksPerYear: "Weeks of childcare a year",
   hourlyRate: "Cost an hour",
   hourlyRateHelp: "For a daily price, divide it by the hours in the day.",
-  fundedHours: "Funded hours a year",
+  fundedHours: "Funded hours a year (0 if none)",
   taxFree: "Include Tax-Free Childcare",
   higherLimit: "Use the limit for a disabled child",
   niSubsidy: "Include the Northern Ireland subsidy",
   kpiMonth: "Estimated cost a month",
   kpiYear: "Estimated cost a year",
+  noEstimate: "No estimate yet",
   nothingEntered: "Enter hours, weeks and a cost an hour to see an estimate.",
   fullyFunded: "Funded hours cover all the hours entered.",
   monthCaption: "For one child, spread evenly over the year.",
@@ -74,17 +75,17 @@ export const CHILDCARE_NATION_LABELS = {
 
 /** Beside the funded hours field: what the nation publishes, so the person can type their own. */
 export function childcareFundedHint(nation: ChildcareNation, rules: ChildcareSupportRules): string {
-  const most = rules.fundedHours[nation];
+  const most = hours(rules.fundedHours[nation]);
   const smaller = rules.smallerFundedHours;
   switch (nation) {
     case "england":
-      return `30 hours a week in term time is ${hours(most)} a year, and 15 is ${hours(smaller.england)}. Enter 0 for none.`;
+      return `Up to ${most} for working parents, or ${hours(smaller.england)} for every child aged 3 or 4.`;
     case "scotland":
-      return `The full amount is ${hours(most)} a year. Enter 0 for none.`;
+      return `Up to ${most} for children aged 3 to 5 who have not started school.`;
     case "wales":
-      return `30 hours a week for 48 weeks is ${hours(most)} a year, counting nursery education. Enter 0 for none.`;
+      return `Up to ${most} for working parents of children aged 3 and 4, counting nursery education.`;
     default:
-      return `A full-time pre-school place is about ${hours(most)} a year, and part-time about ${hours(smaller.northernIreland)}. Enter 0 for none.`;
+      return `About ${most} for a full-time pre-school place, or ${hours(smaller.northernIreland)} for part-time.`;
   }
 }
 
@@ -102,18 +103,21 @@ export function childcareFundedConditions(nation: ChildcareNation): ReadonlyArra
       return [
         "Every child aged 3 to 5 who has not started school can get funded hours, whatever their parents earn.",
         "Some children aged 2 can get them too.",
-        "The start date depends on the child's birthday and the local council.",
+        "The start date depends on the child's birthday.",
       ];
     case "wales":
       return [
         "Every child can get at least 10 hours a week of nursery education from the term after they turn 3.",
-        "Working parents, and some who study, can get up to 30 hours a week in total, for up to 48 weeks.",
+        "Working parents of children aged 3 and 4 can get up to 30 hours a week in total.",
+        "This is for up to 48 weeks a year, and some parents who study can get it too.",
         `For the 30 hours, each parent's income before tax must be ${money(TAX_TRAP_CHILDCARE_LIMIT)} or less.`,
+        "Each parent usually needs to earn at least the minimum wage for 16 hours a week.",
       ];
     default:
       return [
         "A pre-school place is for the year before a child starts primary school, whatever their parents earn.",
-        "Places are usually at least 12.5 hours a week, or 22.5 full time, for 38 weeks, depending on the setting.",
+        "Places are usually at least 12.5 hours a week, or 22.5 full time.",
+        "They run for 38 weeks a year.",
       ];
   }
 }
@@ -132,7 +136,7 @@ export const childcareNiSubsidyConditions = (
   rules: ChildcareSupportRules,
 ): ReadonlyArray<string> => [
   `The provider takes ${percent(rules.niSubsidy.share)} off the bill, up to ${money(rules.niSubsidy.monthlyLimit)} a month for each child.`,
-  `The limit is ${money(rules.niSubsidy.monthlyLimitDisabled)} a month at the higher disability rate.`,
+  `The limit is ${money(rules.niSubsidy.monthlyLimitDisabled)} a month for a child who gets the higher Tax-Free Childcare limit.`,
   "Parents need to be using Tax-Free Childcare, and the provider must offer the scheme.",
 ];
 
@@ -190,8 +194,13 @@ export const childcareMonthCaption = (outcome: ChildcareTool["outcome"]): string
       : CHILDCARE.monthCaption;
 
 /** Spoken once typing settles. */
-export const childcareAnnouncement = (monthlyCost: number) =>
-  `Illustration: estimated childcare cost ${money(monthlyCost)} a month`;
+export const childcareAnnouncement = (tool: Pick<ChildcareTool, "monthlyCost" | "outcome">) => {
+  if (tool.outcome === "nothingEntered") {
+    return CHILDCARE.nothingEntered;
+  }
+  const estimate = `Illustration: estimated childcare cost ${money(tool.monthlyCost)} a month`;
+  return tool.outcome === "fullyFunded" ? `${estimate}. ${CHILDCARE.fullyFunded}` : estimate;
+};
 
 export interface ChildcareStep {
   id: "full" | "funded" | "niSubsidy" | "taxFree" | "cost";

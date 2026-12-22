@@ -96,8 +96,8 @@ export const TOOL_GUIDES: Readonly<Record<ToolSlug, ToolGuideContent>> = {
         heading: "Funded hours in each nation",
         body: [
           "In England, working parents can get 30 hours a week in term time from 9 months. Every child aged 3 or 4 can get 15 hours. In Scotland, children aged 3 to 5 who have not started school can get up to 1,140 hours a year.",
-          "In Wales, the Childcare Offer is up to 30 hours a week for up to 48 weeks for working parents of children aged 3 and 4. That includes nursery education.",
-          "In Northern Ireland, funded pre-school places are for the year before primary school. A separate subsidy takes 15% off the bill for parents using Tax-Free Childcare, up to a monthly limit.",
+          "In Wales, the Childcare Offer is for working parents of children aged 3 and 4. It is up to 30 hours a week for up to 48 weeks, including nursery education.",
+          "In Northern Ireland, funded pre-school places are for the year before primary school. A separate subsidy takes 15% off the bill for parents using Tax-Free Childcare, up to a monthly limit. It comes off after funded hours and before Tax-Free Childcare.",
         ],
       },
     ],
@@ -108,7 +108,7 @@ export const TOOL_GUIDES: Readonly<Record<ToolSlug, ToolGuideContent>> = {
       },
       {
         q: "Why might a nursery bill be higher than this estimate?",
-        a: "Providers may charge extra for meals, nappies and trips, and their prices can differ by age or session. The calculator uses only the hours and cost entered.",
+        a: "Providers may charge extra for meals, nappies and trips that funded hours do not cover. The calculator uses only the hours and cost entered.",
       },
       {
         q: "Does the calculator include Universal Credit?",

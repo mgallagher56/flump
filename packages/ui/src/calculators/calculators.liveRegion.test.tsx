@@ -61,7 +61,7 @@ const CASES: Array<{
     name: "ChildcareCostCalculator",
     // A date the rules held cover, so the figure does not move with the calendar.
     element: <ChildcareCostCalculator now={new Date("2026-12-22T12:00:00Z")} />,
-    control: () => screen.getByRole("slider", { name: "Funded hours a year" }),
+    control: () => screen.getByRole("slider", { name: "Funded hours a year (0 if none)" }),
     value: "0",
     // 2,000 hours x £7 = £14,000, less Tax-Free Childcare at its £2,000 limit, / 12.
     expected: /^Illustration: estimated childcare cost £1,000 a month$/,

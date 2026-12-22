@@ -832,30 +832,38 @@ function ChildcareCost({ page }: { page: Page }) {
     limit: CHILDCARE_LIMITS[key],
     value: values[key],
   });
+  // Words rather than a £0 that would read as an estimate.
+  const figure = (amount: number) =>
+    tool.outcome === "nothingEntered"
+      ? ({ kind: "text", text: CHILDCARE.noEstimate } as const)
+      : ({ kind: "money", amount } as const);
   const change = (key: ChildcareKey, value: number | null) => set({ [key]: value });
   return (
     <ToolLayout
       page={page}
-      announcement={childcareAnnouncement(tool.monthlyCost)}
+      announcement={childcareAnnouncement(tool)}
       outcome={
         <View style={styles.outcome}>
           <View style={styles.badge}>
             <StatusBadge label={childcareRulesYear(rulesYear)} testID="childcare-year" />
           </View>
           {isFallback ? (
-            <Text textStyle="body.sm" color="secondary" testID="childcare-rules-out-of-date">
+            <Text
+              textStyle="body.sm"
+              color="secondary"
+              tabular
+              testID="childcare-rules-out-of-date"
+            >
               {childcareRulesOutOfDate(rulesYear, calendarYear)}
             </Text>
           ) : null}
           <ToolOutcome
             headline={{
               label: CHILDCARE.kpiMonth,
-              value: { kind: "money", amount: tool.monthlyCost },
+              value: figure(tool.monthlyCost),
               caption: childcareMonthCaption(tool.outcome),
             }}
-            supporting={[
-              { label: CHILDCARE.kpiYear, value: { kind: "money", amount: tool.annualCost } },
-            ]}
+            supporting={[{ label: CHILDCARE.kpiYear, value: figure(tool.annualCost) }]}
           />
         </View>
       }
@@ -893,7 +901,7 @@ function ChildcareCost({ page }: { page: Page }) {
                   field(
                     "fundedHoursPerYear",
                     CHILDCARE.fundedHours,
-                    "whole",
+                    "number",
                     childcareFundedHint(values.nation, rules),
                   ),
                 ]}

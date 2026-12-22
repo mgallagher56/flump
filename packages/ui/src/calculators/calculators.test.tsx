@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { domAs } from "../testing";
 import {
+  ChildcareCostCalculator,
   DebtSnowballCalculator,
   MarginalRateExplorerStandalone,
   MortgageVsIsaCalculator,
@@ -162,6 +163,7 @@ describe("UI Calculators", () => {
 
   describe("persistSeed", () => {
     const calculators = [
+      ["ChildcareCostCalculator", ChildcareCostCalculator],
       ["DebtSnowballCalculator", DebtSnowballCalculator],
       ["MortgageVsIsaCalculator", MortgageVsIsaCalculator],
       ["OverdraftCostCalculator", OverdraftCostCalculator],
@@ -270,6 +272,7 @@ describe("UI Calculators", () => {
 
   describe("sign-up button with no callback", () => {
     const calculators = [
+      ["ChildcareCostCalculator", ChildcareCostCalculator],
       ["DebtSnowballCalculator", DebtSnowballCalculator],
       ["MortgageVsIsaCalculator", MortgageVsIsaCalculator],
       ["OverdraftCostCalculator", OverdraftCostCalculator],
