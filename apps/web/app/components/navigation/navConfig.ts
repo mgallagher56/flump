@@ -120,7 +120,7 @@ export const HOME_NAV_ROUTE: NavRouteItem = { key: "home", route: "/", icon: Hou
  */
 export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
   {
-    // One link to Budget until Split costs opens to the person; then a group of the two.
+    // One link to Budget until Group expenses opens to the person; then a group of the two.
     key: "budget",
     icon: Wallet,
     children: [

@@ -1,6 +1,6 @@
 /**
- * The Split costs words (owner, 22 December 2026), for the web page and the phone screens, so one
- * edit here changes both.
+ * The Group expenses words (owner, 22 December 2026), for the web page and the phone screens, so one
+ * edit here changes both. The area was first called Split costs, and its code still is.
  *
  * Copy guide rules: plain en-GB, sentence case, no em dashes or exclamation marks. Nobody is "in
  * debt" or "late", and nobody is ranked by what they spent or owe.
@@ -12,7 +12,7 @@ import { DEFAULT_CURRENCY, formatCurrency } from "@flump/format";
 const countFormat = new Intl.NumberFormat("en-GB");
 
 export const SPLIT_COSTS_PAGE = {
-  title: "Split costs",
+  title: "Group expenses",
   description: "Share the costs of a trip, a home or anything else, and see who owes what.",
   newGroup: "New group",
   openGroups: "Your groups",
@@ -21,7 +21,7 @@ export const SPLIT_COSTS_PAGE = {
   emptyDescription:
     "Add what each person paid and Flump works out who owes what, free for everyone.",
   allGroupsSettled: "Every group is settled.",
-  back: "Back to Split costs",
+  back: "Back to Group expenses",
 } as const;
 
 export const SPLIT_GROUP_FORM = {

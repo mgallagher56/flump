@@ -1,7 +1,7 @@
 id: split-costs-group
 app: web
 route: /app/split-costs/:group
-title: Split costs group
+title: Group expenses group
 auth: required
 purpose: |-
   See your balance and your own cost in one group, one way to settle up, every cost, the people, the payments and what changed.

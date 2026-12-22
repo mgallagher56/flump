@@ -533,7 +533,7 @@
 | `household-joint-summary` | `apps/web/app/features/household/components/JointSummaryList/JointSummaryList.tsx` | - | `household-joint-summary` |
 | `household-leave` | `apps/web/app/features/household/components/LeaveHouseholdSection/LeaveHouseholdSection.tsx` | - | - |
 
-### split-costs: Split costs
+### split-costs: Group expenses
 
 - Route: `/app/split-costs` (auth: `required`, file: `apps/web/app/routes/app.split-costs._index.tsx`)
 - Purpose:
@@ -546,7 +546,7 @@
 | `groups` | `apps/web/app/features/split-costs/components/SplitGroupList/SplitGroupList.tsx` | - | - |
 | `new-group` | `apps/web/app/features/split-costs/components/NewGroupDialog/NewGroupDialog.tsx` | - | - |
 
-### split-costs-group: Split costs group
+### split-costs-group: Group expenses group
 
 - Route: `/app/split-costs/:group` (auth: `required`, file: `apps/web/app/routes/app.split-costs.$group.tsx`)
 - Purpose:
@@ -1528,7 +1528,7 @@
 | `calculators-list` | `apps/mobile/src/components/ToolList/ToolList.tsx` | - | - |
 | `account-prompt` | `apps/mobile/src/components/SignedOutAccountPrompt/SignedOutAccountPrompt.tsx` | - | - |
 
-### mobile-split-costs: Split costs
+### mobile-split-costs: Group expenses
 
 - Route: `/split-costs` (auth: `required`, file: `apps/mobile/app/(app)/split-costs/index.tsx`)
 - Purpose:
@@ -1542,7 +1542,7 @@
 | `groups` | `apps/mobile/src/screens/SplitCosts/SplitCosts.tsx` | - | - |
 | `new-group-form` | `apps/mobile/src/components/SplitNewGroupForm/SplitNewGroupForm.tsx` | - | - |
 
-### mobile-split-costs-group: Split costs group
+### mobile-split-costs-group: Group expenses group
 
 - Route: `/split-costs/:id` (auth: `required`, file: `apps/mobile/app/(app)/split-costs/[id].tsx`)
 - Purpose:

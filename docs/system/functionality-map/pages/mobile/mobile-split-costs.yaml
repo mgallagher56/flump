@@ -1,7 +1,7 @@
 id: mobile-split-costs
 app: mobile
 route: /split-costs
-title: Split costs
+title: Group expenses
 auth: required
 purpose: |-
   See every group you share costs with and your balance in each, with settled groups apart, and start a new group from a name and the people in it.

@@ -39,7 +39,7 @@ const soonOf = (entries: ReturnType<typeof moreEntries>) =>
 describe("rollout flags in the phone's navigation", () => {
   it("leaves More, the tabs and quick actions as they are while every area is open or unknown", () => {
     const profile = { enabledPages: ALL_PAGES, quickActions: null, phoneTabs: null };
-    // Split costs alone shows only once it is known to be open (below).
+    // Group expenses alone shows only once it is known to be open (below).
     expect(moreEntries(ALL_PAGES, NO_BAR, { features: openAllBut("splitCosts") })).toEqual(
       moreEntries(ALL_PAGES, NO_BAR, { features: null }),
     );
@@ -63,7 +63,7 @@ describe("rollout flags in the phone's navigation", () => {
     expect(soonOf(moreEntries(ALL_PAGES, NO_BAR, { features: openAllBut() }))).toEqual([]);
   });
 
-  it("lists Split costs under Budget only once it is open, never as coming soon", () => {
+  it("lists Group expenses under Budget only once it is open, never as coming soon", () => {
     const budgetOf = (features: Array<FeatureKey> | null) =>
       moreEntries(ALL_PAGES, NO_BAR, { features })[0];
     expect(budgetOf(null)).toMatchObject({ kind: "row", pageKey: "budget" });
@@ -72,9 +72,9 @@ describe("rollout flags in the phone's navigation", () => {
     expect(open[0]).toMatchObject({
       kind: "group",
       key: "budget",
-      pages: [{ key: "budget" }, { key: "splitCosts", label: "Split costs" }],
+      pages: [{ key: "budget" }, { key: "splitCosts", label: "Group expenses" }],
     });
-    // Budget on the tab bar leaves Split costs in More.
+    // Budget on the tab bar leaves Group expenses in More.
     expect(
       keysOf(moreEntries(ALL_PAGES, new Set(["budget"]), { features: openAllBut() })),
     ).toContain("splitCosts");

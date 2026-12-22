@@ -7,8 +7,8 @@ import { useShell } from "../../../src/navigation/shell";
 import { SplitCosts } from "../../../src/screens/SplitCosts/SplitCosts";
 
 /**
- * The person's Split costs groups, also opened by `flump://split-costs`, as web's
- * `/app/split-costs`. More's "Split costs" opens it; in a closed area it says it is coming soon.
+ * The person's Group expenses groups, also opened by `flump://split-costs`, as web's
+ * `/app/split-costs`. More's "Group expenses" opens it; in a closed area it says it is coming soon.
  */
 export default function SplitCostsRoute() {
   const shell = useShell();

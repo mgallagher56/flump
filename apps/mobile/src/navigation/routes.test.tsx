@@ -1049,12 +1049,12 @@ describe("the signed-in routes", () => {
     expect(router.getPathname()).toBe("/imports");
   });
 
-  it("More lists Split costs under Budget once it is open, and its row opens the groups", async () => {
+  it("More lists Group expenses under Budget once it is open, and its row opens the groups", async () => {
     const { router } = await openApp("/more", { status: "signedIn" }, data, undefined, {
       "GET /features": () => ({ features: [...FEATURE_KEYS] }),
       "GET /split-groups": () => ({ groups: [] }),
     });
-    await userEvent.setup().press(await screen.findByRole("link", { name: "Split costs" }));
+    await userEvent.setup().press(await screen.findByRole("link", { name: "Group expenses" }));
     expect(await screen.findByText("Start your first group")).toBeOnTheScreen();
     expect(router.getPathname()).toBe("/split-costs");
     // Back goes to More: the redirect leaves no page of its own behind.
@@ -1894,7 +1894,7 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
   it.each([
     ["a sidebar row of its own once it is open: no Back", true],
     ["no row while it is not open yet: Back stays", false],
-  ])("Split costs has %s", async (_name, open) => {
+  ])("Group expenses has %s", async (_name, open) => {
     await openApp("/split-costs", { status: "signedIn" }, household(), undefined, {
       "GET /split-groups": () => ({ groups: [] }),
       "GET /features": () => ({

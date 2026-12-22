@@ -235,7 +235,7 @@ describe("the mobile More list mirrors the phone drawer", () => {
     ["flags unknown", {}],
     // Early access (rollout plan stage 1): the other chosen pages are listed "Coming soon".
     ["early access", { features: EARLY_ACCESS }],
-    // With every flag known to be on, Split costs is there too (it shows only once it is open).
+    // With every flag known to be on, Group expenses is there too (it shows only once it is open).
     ["every flag on", { features: FEATURE_KEYS }],
   ];
 

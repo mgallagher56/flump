@@ -103,7 +103,7 @@ describe("buildNavManifest", () => {
   });
 });
 
-/** The marked key on a Split costs group's page. */
+/** The marked key on a Group expenses group's page. */
 const keyWith = (features: ReadonlyArray<FeatureKey> | null, enabledPages: Array<string>) =>
   findActiveNavKey(
     buildNavManifest({ ...base, signedIn: true, enabledPages, features }),
@@ -133,7 +133,7 @@ describe("active keys", () => {
       ["Mortgage estimates", "/app/mortgage-estimates"],
     ]);
   });
-  it("marks Split costs under Budget once it is open, alone with Budget off, and nothing before", () => {
+  it("marks Group expenses under Budget once it is open, alone with Budget off, and nothing before", () => {
     expect(keyWith(FEATURE_KEYS, ["budget"])).toBe("splitCosts");
     expect(keyWith(FEATURE_KEYS, ["savings"])).toBe("splitCosts");
     expect(keyWith(null, ["budget"])).toBeUndefined();
