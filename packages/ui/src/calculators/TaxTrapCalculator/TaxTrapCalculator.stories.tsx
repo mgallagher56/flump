@@ -1,3 +1,4 @@
+import { TAX_TRAP_MORE, taxTrapReachTitle } from "@flump/copy/calculators";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "@storybook/test";
 import { domAs } from "../../testing";
@@ -75,3 +76,17 @@ export const FallbackRates: Story = {
 export const Scotland: Story = { args: { initialRegion: "SCOTLAND" } };
 
 export const NoContribution: Story = { args: { initialContribution: 0 } };
+
+/** Benefits and Gift Aid filled in, with their drawer and the details open. */
+export const BenefitsAndGiftAid: Story = {
+  args: { embedded: true, initialTaxableBenefits: 5000, initialGiftAid: 800 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: TAX_TRAP_MORE.drawer }));
+    await userEvent.click(canvas.getByRole("button", { name: TAX_TRAP_COPY.details }));
+    // 115,000 + 5,000 - 800 x 1.25 - 100,000 = 19,000.
+    await expect(
+      within(canvas.getByRole("list", { name: taxTrapReachTitle(100_000) })).getByText("£19,000"),
+    ).toBeInTheDocument();
+  },
+};

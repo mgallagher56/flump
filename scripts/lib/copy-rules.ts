@@ -62,6 +62,7 @@ const ALLOWED_PHRASES: Array<{ phrase: RegExp; reason: string }> = [
   { phrase: /\bCouncil Tax\b/g, reason: "statutory name" },
   { phrase: /\bUniversal Credit\b/g, reason: "statutory name" },
   { phrase: /\bChild Benefit\b/g, reason: "statutory name" },
+  { phrase: /\bGift Aid\b/g, reason: "statutory name" },
   { phrase: /\bState Pension\b/g, reason: "statutory name" },
   { phrase: /\bMarriage Allowance\b/g, reason: "statutory name" },
   {

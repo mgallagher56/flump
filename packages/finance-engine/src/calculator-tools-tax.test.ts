@@ -203,6 +203,8 @@ describe("taxTrapTool: limits and the contribution cap", () => {
     expect(TAX_TRAP_LIMITS).toEqual({
       grossIncome: { min: 0, max: 200_000, step: 500 },
       contribution: { min: 0, max: 60_000, step: 500 },
+      taxableBenefits: { min: 0, max: 30_000, step: 100 },
+      giftAid: { min: 0, max: 20_000, step: 50 },
     });
     expect(TAX_TRAP_EXAMPLE).toEqual({
       grossIncome: 115_000,
@@ -324,6 +326,127 @@ describe("taxTrapTool: figures", () => {
   });
 });
 
+describe("taxTrapTool: taxable benefits and Gift Aid", () => {
+  const WITH_BOTH = {
+    ...TAX_TRAP_EXAMPLE,
+    taxableBenefits: 5000,
+    giftAid: 800,
+    taxYear: "2026/27",
+  } as const;
+
+  it("counts both in adjusted net income and tax, and neither in NI or take-home pay", () => {
+    // 2026/27, England. £800 of Gift Aid is 800 x 1.25 = £1,000 with basic rate tax.
+    // Before: adjusted net income 115,000 + 5,000 - 1,000 = £119,000, allowance 12,570 - 9,500 =
+    // £3,070. Gift Aid does not lower taxable income: 120,000 - 3,070 = £116,930. It raises the
+    // basic rate limit to 38,700: 7,740 + 78,230 x 40% (31,292) = £39,032.
+    // NI on the £115,000 of cash pay: 37,700 x 8% (3,016) + 64,730 x 2% (1,294.60) = £4,310.60.
+    // Take-home: 115,000 - 39,032 - 4,310.60 = £71,657.40 (the £5,000 is not cash).
+    const { change, inputs } = taxTrapTool(WITH_BOTH);
+    expect(inputs).toMatchObject({ taxableBenefits: 5000, giftAid: 800 });
+    expect(change.before).toMatchObject({
+      grossPay: 115_000,
+      adjustedNetIncome: 119_000,
+      personalAllowance: 3070,
+      taxableIncome: 116_930,
+      incomeTax: 39_032,
+      nationalInsurance: 4310.6,
+      takeHome: 71_657.4,
+    });
+    // With £10,000 sacrificed: adjusted net income £109,000, allowance £8,070, taxable £101,930:
+    // 7,740 + 63,230 x 40% (25,292) = £33,032. NI: 3,016 + 54,730 x 2% (1,094.60) = £4,110.60.
+    // Take-home: 105,000 - 33,032 - 4,110.60 = £67,857.40.
+    expect(change.after).toMatchObject({
+      adjustedNetIncome: 109_000,
+      personalAllowance: 8070,
+      taxableIncome: 101_930,
+      incomeTax: 33_032,
+      nationalInsurance: 4110.6,
+      takeHome: 67_857.4,
+    });
+  });
+
+  it("raises the Scottish limits from the basic rate up by the Gift Aid", () => {
+    // 2026/27, Scotland, no contribution: taxable £116,930 as above. The £1,000 raises every limit
+    // from the 20% band up: 3,967 at 19% (753.73), to 17,956 at 20% (13,989: 2,797.80), to 32,092
+    // at 21% (14,136: 2,968.56), to 63,430 at 42% (31,338: 13,161.96), the rest at 45% (53,500:
+    // 24,075). Together £43,757.05. Take-home: 115,000 - 43,757.05 - 4,310.60 = £66,932.35.
+    const { change } = taxTrapTool({ ...WITH_BOTH, contribution: 0, region: "SCOTLAND" });
+    expect(change.before.incomeTax).toBe(43_757.05);
+    expect(change.before.takeHome).toBe(66_932.35);
+  });
+
+  it("reads a blank or negative figure as none", () => {
+    const plain = taxTrapTool({ ...TAX_TRAP_EXAMPLE, taxYear: "2026/27" });
+    const blank = taxTrapTool({
+      ...TAX_TRAP_EXAMPLE,
+      taxableBenefits: null,
+      giftAid: -100,
+      taxYear: "2026/27",
+    });
+    expect(blank).toEqual(plain);
+    expect(plain.inputs).toMatchObject({ taxableBenefits: 0, giftAid: 0 });
+  });
+
+  it("gives the year's Gift Aid gross-up and annual allowance for the working", () => {
+    expect(taxTrapTool(WITH_BOTH)).toMatchObject({
+      giftAidGrossUp: 1.25,
+      pensionAnnualAllowance: 60_000,
+    });
+  });
+});
+
+const at = (grossIncome: number, more: { taxableBenefits?: number; giftAid?: number } = {}) =>
+  taxTrapTool({
+    grossIncome,
+    contribution: 10_000,
+    region: "ENGLAND_NI_WALES",
+    taxYear: "2026/27",
+    ...more,
+  });
+
+describe("taxTrapTool: the contribution where adjusted net income is £100,000", () => {
+  it("gives the pounds, the share of pay rounded up and the whole drop in take-home pay", () => {
+    // Adjusted net income £119,000, so £19,000: 19,000 / 115,000 = 16.52%, up to 16.6%.
+    // Allowance £12,570, taxable 101,000 - 12,570 = £88,430: 7,740 + 49,730 x 40% (19,892) =
+    // £27,632. NI: 3,016 + 45,730 x 2% (914.60) = £3,930.60. Take-home 96,000 - 27,632 -
+    // 3,930.60 = £64,437.40, which is 71,657.40 - 64,437.40 = £7,220 below no contribution, not
+    // below the £10,000 typed.
+    const tool = at(115_000, { taxableBenefits: 5000, giftAid: 800 });
+    expect(tool.reach).toEqual({
+      kind: "estimate",
+      contribution: 19_000,
+      sharePercent: 16.6,
+      takeHomeReduction: 7220,
+    });
+    // 10,000 / 115,000 = 8.696%, to the nearest tenth.
+    expect(tool.contributionSharePercent).toBe(8.7);
+  });
+
+  it("does not round up a share that is exact", () => {
+    // 25,000 / 125,000 = 20%.
+    expect(at(125_000).reach).toMatchObject({ contribution: 25_000, sharePercent: 20 });
+  });
+
+  it("rounds a part pound up, so the line is reached", () => {
+    // Gift Aid of £1 is £1.25: 110,000 - 1.25 - 100,000 = £9,998.75, up to £9,999.
+    expect(at(110_000, { giftAid: 1 }).reach).toMatchObject({ contribution: 9999 });
+  });
+
+  it("gives none at £100,000 or below", () => {
+    expect(at(100_000).reach).toEqual({ kind: "notAbove", adjustedNetIncome: 100_000 });
+    expect(at(100_001).reach).toMatchObject({ kind: "estimate", contribution: 1 });
+    // £800 of Gift Aid brings £101,000 to £100,000.
+    expect(at(101_000, { giftAid: 800 }).reach.kind).toBe("notAbove");
+    expect(at(0).reach).toEqual({ kind: "notAbove", adjustedNetIncome: 0 });
+    expect(at(0).contributionSharePercent).toBe(0);
+  });
+
+  it("says when it would take more than the £60,000 the calculator holds", () => {
+    expect(at(160_000).reach).toMatchObject({ kind: "estimate", contribution: 60_000 });
+    expect(at(160_001).reach).toEqual({ kind: "overLimit", maxContribution: 60_000 });
+  });
+});
+
 describe("taxTrapTool: the year and the rates banner", () => {
   it("uses today's year for an unknown one, with no banner", () => {
     const tool = taxTrapTool({ ...TAX_TRAP_EXAMPLE, taxYear: "1999/00" });
@@ -360,5 +483,17 @@ describe("taxTrapTool: the year and the rates banner", () => {
     });
     const chosen = taxTrapTool({ ...TAX_TRAP_EXAMPLE, now: AFTER_LATEST, taxYear: "2026/27" });
     expect(chosen.banner).toMatchObject({ show: false, isFallback: false });
+  });
+});
+
+describe("taxTrapTool when tax on benefits is more than the pay", () => {
+  it("gives one line, never take-home pay below £0", () => {
+    // 30,000 of benefits on no pay: (30,000 - 12,570) x 20% = 3,486 of tax and nothing to take it from.
+    expect(at(0, { taxableBenefits: 30_000 }).refusal?.notice).toMatch(
+      /^With these benefits, Income Tax/,
+    );
+    // 10,000 pay less the 10,000 contribution leaves nothing for the same tax.
+    expect(at(10_000, { taxableBenefits: 30_000 }).refusal).not.toBeNull();
+    expect(at(115_000, { taxableBenefits: 30_000 }).refusal).toBeNull();
   });
 });

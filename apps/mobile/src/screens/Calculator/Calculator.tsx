@@ -32,11 +32,17 @@ import {
   TAX_TRAP,
   TAX_TRAP_CHILDCARE_LINK,
   TAX_TRAP_CHILDCARE_URL,
+  TAX_TRAP_MORE,
   TAX_TRAP_REGIONS,
   taxTrapAnnouncement,
+  taxTrapAnnualAllowance,
   taxTrapChildcareNote,
   taxTrapChildcareStatus,
   taxTrapFactLine,
+  taxTrapGiftAidWorking,
+  taxTrapReachNotAbove,
+  taxTrapReachOverLimit,
+  taxTrapReachTitle,
   taxTrapTaperNote,
   UNVERIFIED_LEAD,
   ZERO_PERCENT,
@@ -71,6 +77,15 @@ import {
   childcareTaxFreeConditions,
 } from "@flump/copy/childcare";
 import { asAtTaxYear } from "@flump/copy/pension";
+import {
+  STUDENT_LOAN_PAYMENT_LINES,
+  STUDENT_LOAN_PENSION,
+  STUDENT_LOAN_PENSION_LINES,
+  studentLoanPensionAnnouncement,
+  studentLoanPensionNotice,
+  studentLoanPensionRows,
+  studentLoanPensionWorking,
+} from "@flump/copy/studentLoanPension";
 import {
   CHILD_BENEFIT_TOOL_EXAMPLE,
   CHILD_BENEFIT_TOOL_LIMITS,
@@ -108,8 +123,11 @@ import {
   SECTION24_TOOL_EXAMPLE,
   SECTION24_TOOL_LIMITS,
   section24Tool,
+  STUDENT_LOAN_PENSION_EXAMPLE,
+  STUDENT_LOAN_PENSION_LIMITS,
   STUDENT_LOAN_TOOL_EXAMPLE,
   STUDENT_LOAN_TOOL_LIMITS,
+  studentLoanPensionTool,
   studentLoanTool,
   SUPPORTED_UK_TAX_YEARS,
   TAX_TRAP_CHILDCARE_LIMIT,
@@ -130,6 +148,7 @@ import type {
   PayRisePensionMethod,
   PayRiseSaved,
   PayRiseValues,
+  StudentLoanPensionInput,
   StudentLoanToolPlan,
   UkTaxRegion,
 } from "@flump/finance-engine/calculators";
@@ -252,6 +271,8 @@ export function Calculator({
       return <MortgageOrIsa page={page} />;
     case "uk-student-loan-overpay-or-invest-calculator":
       return <StudentLoan page={page} />;
+    case "student-loan-or-pension-calculator":
+      return <StudentLoanOrPension page={page} />;
     case "section-24-landlord-tax-calculator":
       return <Section24 page={page} />;
     case "uk-100k-tax-trap-calculator":
@@ -416,7 +437,7 @@ function Explainer({
     <CollapsibleDrawer label={title} openLabel={title} testID={testID}>
       <View style={styles.paragraphs}>
         {paragraphs.map((paragraph) => (
-          <Text key={paragraph} textStyle="body.sm" color="secondary">
+          <Text key={paragraph} textStyle="body.sm" color="secondary" tabular>
             {paragraph}
           </Text>
         ))}
@@ -1379,6 +1400,154 @@ function StudentLoan({ page }: { page: Page }) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Student loan or pension (closed until STUDENT_LOAN_PENSION_SWITCH opens it)
+
+type LoanOrPensionKey = "salary" | "balance" | "monthly";
+
+/**
+ * Web's `StudentLoanPensionCalculator`: the same engine tool and words. The two sides are two lists
+ * of the same rows in the same style, one under the other, since a row's second figure is drawn
+ * smaller than its first and would give one side less weight (advice policy R1).
+ */
+function StudentLoanOrPension({ page }: { page: Page }) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const [values, setValues] = useState<StudentLoanPensionInput>(STUDENT_LOAN_PENSION_EXAMPLE);
+  const set = (change: Partial<StudentLoanPensionInput>) =>
+    setValues((was) => ({ ...was, ...change }));
+  const { year, banner, state } = useMemo(() => studentLoanPensionTool(values), [values]);
+  const field = (key: LoanOrPensionKey, label: string): ToolField<LoanOrPensionKey> => ({
+    key,
+    label,
+    kind: "money",
+    limit: STUDENT_LOAN_PENSION_LIMITS[key],
+    value: values[key],
+  });
+  const inputs = (
+    <>
+      <FormField label={STUDENT_LOAN_PENSION.plan}>
+        <SelectField
+          label={STUDENT_LOAN_PENSION.plan}
+          options={STUDENT_LOAN_PLANS}
+          value={values.plan}
+          onChange={(plan) => set({ plan })}
+          testID="loan-pension-plan"
+        />
+      </FormField>
+      {values.plan === "postgrad" ? null : (
+        <Switch
+          label={STUDENT_LOAN_PENSION.alsoPostgrad}
+          value={values.alsoPostgrad}
+          onValueChange={(alsoPostgrad) => set({ alsoPostgrad })}
+          testID="loan-pension-postgrad"
+        />
+      )}
+      <ToolInputs
+        fields={[
+          field("salary", STUDENT_LOAN_PENSION.salary),
+          field("balance", STUDENT_LOAN_PENSION.balance),
+          field("monthly", STUDENT_LOAN_PENSION.monthly),
+        ]}
+        onChange={(key, value) => set({ [key]: value })}
+      />
+      <FormField label={STUDENT_LOAN_PENSION.region}>
+        <SelectField
+          label={STUDENT_LOAN_PENSION.region}
+          options={REGION_OPTIONS}
+          value={values.region}
+          onChange={(region) => set({ region })}
+          testID="loan-pension-region"
+        />
+      </FormField>
+    </>
+  );
+  if (state.kind !== "estimate") {
+    const notice = studentLoanPensionNotice(state) ?? "";
+    return (
+      <ToolLayout
+        page={page}
+        announcement={notice}
+        outcome={
+          <View style={styles.outcome}>
+            <View style={styles.badge}>
+              <StatusBadge label={asAtTaxYear(year)} testID="loan-pension-year" />
+            </View>
+            <Refusal text={notice} />
+          </View>
+        }
+        inputs={inputs}
+        notice={false}
+      />
+    );
+  }
+  const rows = studentLoanPensionRows(state);
+  const sides = [
+    { id: "loan", title: STUDENT_LOAN_PENSION.loan, lines: STUDENT_LOAN_PAYMENT_LINES },
+    { id: "pension", title: STUDENT_LOAN_PENSION.pension, lines: STUDENT_LOAN_PENSION_LINES },
+  ] as const;
+  return (
+    <ToolLayout
+      page={page}
+      announcement={studentLoanPensionAnnouncement(state)}
+      noticeLead={state.unverified ? UNVERIFIED_LEAD : undefined}
+      outcome={
+        <View style={styles.outcome}>
+          <View style={styles.badge}>
+            <StatusBadge label={asAtTaxYear(year)} testID="loan-pension-year" />
+          </View>
+          {banner.show ? (
+            <TaxRatesStatusBanner
+              rates={{
+                calendarYear: banner.calendarYear,
+                ratesYear: year,
+                isFallback: banner.isFallback,
+                kind: banner.kind,
+              }}
+            />
+          ) : null}
+          <ToolOutcome
+            headline={{
+              label: STUDENT_LOAN_PENSION.lessTakeHome,
+              value: { kind: "money", amount: state.loan.lessTakeHome },
+              caption: STUDENT_LOAN_PENSION.lessTakeHomeNote,
+            }}
+          />
+        </View>
+      }
+      inputs={inputs}
+      drawers={
+        <>
+          {sides.map((side) => (
+            <View key={side.id} style={styles.paragraphs}>
+              <DataList
+                caption={side.title}
+                captionHeading
+                rows={rows.map((row) => ({
+                  id: row.id,
+                  label: row.label,
+                  figure: row[side.id],
+                }))}
+                testID={`loan-pension-${side.id}`}
+              />
+              {side.lines.map((line) => (
+                <Text key={line} textStyle="body.sm" color="secondary" tabular>
+                  {line}
+                </Text>
+              ))}
+            </View>
+          ))}
+          <Explainer
+            title={STUDENT_LOAN_PENSION.working}
+            paragraphs={studentLoanPensionWorking(state)}
+            testID="loan-pension-working"
+          />
+        </>
+      }
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
 // Tax on rental income under Section 24
 
 type Section24Key =
@@ -1495,7 +1664,7 @@ function Section24({ page }: { page: Page }) {
 // ---------------------------------------------------------------------------------------------
 // Income above £100,000 (pensions and the Personal Allowance)
 
-type TaxTrapKey = "grossIncome" | "contribution";
+type TaxTrapKey = "grossIncome" | "contribution" | "taxableBenefits" | "giftAid";
 
 const REGION_OPTIONS: ReadonlyArray<{ value: UkTaxRegion; label: string }> = [
   { value: "ENGLAND_NI_WALES", label: TAX_TRAP_REGIONS.ENGLAND_NI_WALES },
@@ -1513,9 +1682,12 @@ function TaxTrap({ page }: { page: Page }) {
   const [values, setValues] = useState<Record<TaxTrapKey, number | null>>({
     grossIncome: TAX_TRAP_EXAMPLE.grossIncome,
     contribution: TAX_TRAP_EXAMPLE.contribution,
+    taxableBenefits: 0,
+    giftAid: 0,
   });
   const [region, setRegion] = useState<UkTaxRegion>(TAX_TRAP_EXAMPLE.region);
-  // Refused, never carried forward: Scotland in a year with no Scottish rates has no estimate.
+  // Refused: Scotland in a year with no Scottish rates (never carried forward), or more tax than
+  // the pay left to take it from.
   const tool = useMemo(() => taxTrapTool({ ...values, region }), [values, region]);
   const { refusal, change, nextBefore, nextAfter } = tool;
   const { before, after } = change;
@@ -1538,6 +1710,24 @@ function TaxTrap({ page }: { page: Page }) {
       value: values.contribution === null ? null : tool.sacrifice,
     },
   ];
+  const moreFields: ReadonlyArray<ToolField<TaxTrapKey>> = [
+    {
+      key: "taxableBenefits",
+      label: TAX_TRAP_MORE.taxableBenefits,
+      hint: TAX_TRAP_MORE.taxableBenefitsHelp,
+      kind: "money",
+      limit: TAX_TRAP_LIMITS.taxableBenefits,
+      value: values.taxableBenefits,
+    },
+    {
+      key: "giftAid",
+      label: TAX_TRAP_MORE.giftAid,
+      hint: TAX_TRAP_MORE.giftAidHelp,
+      kind: "money",
+      limit: TAX_TRAP_LIMITS.giftAid,
+      value: values.giftAid,
+    },
+  ];
   const inputs = (
     <>
       <ToolInputs
@@ -1553,13 +1743,23 @@ function TaxTrap({ page }: { page: Page }) {
           testID="tax-trap-region"
         />
       </FormField>
+      <CollapsibleDrawer
+        label={TAX_TRAP_MORE.drawer}
+        openLabel={TAX_TRAP_MORE.drawer}
+        testID="tax-trap-more"
+      >
+        <ToolInputs
+          fields={moreFields}
+          onChange={(key, value) => setValues((was) => ({ ...was, [key]: value }))}
+        />
+      </CollapsibleDrawer>
     </>
   );
   if (refusal) {
     return (
       <ToolLayout
         page={page}
-        announcement={undefined}
+        announcement={refusal.notice}
         outcome={
           <View style={styles.outcome}>
             <View style={styles.badge}>
@@ -1601,7 +1801,14 @@ function TaxTrap({ page }: { page: Page }) {
       before: share(nextBefore.effectiveMarginalRatePct),
       after: share(nextAfter.effectiveMarginalRatePct),
     },
+    {
+      id: "share",
+      label: TAX_TRAP_MORE.factShare,
+      before: share(0),
+      after: share(tool.contributionSharePercent),
+    },
   ];
+  const { reach } = tool;
   return (
     <ToolLayout
       page={page}
@@ -1678,6 +1885,42 @@ function TaxTrap({ page }: { page: Page }) {
               }))}
               testID="tax-trap-facts"
             />
+            {reach.kind === "estimate" ? (
+              <>
+                <Text textStyle="label.md" accessibilityRole="header" tabular>
+                  {taxTrapReachTitle(tool.taperStart)}
+                </Text>
+                <DataList
+                  rows={[
+                    {
+                      id: "contribution",
+                      label: TAX_TRAP_MORE.reachContribution,
+                      figure: formatWholePounds(reach.contribution),
+                    },
+                    {
+                      id: "share",
+                      label: TAX_TRAP_MORE.reachShare,
+                      figure: share(reach.sharePercent),
+                    },
+                    {
+                      id: "takeHome",
+                      label: TAX_TRAP_MORE.reachTakeHome,
+                      figure: formatWholePounds(reach.takeHomeReduction),
+                    },
+                  ]}
+                  testID="tax-trap-reach"
+                />
+                <Text textStyle="body.sm" color="secondary" tabular>
+                  {taxTrapAnnualAllowance(tool.pensionAnnualAllowance)}
+                </Text>
+              </>
+            ) : (
+              <Text textStyle="body.sm" color="secondary" tabular testID="tax-trap-reach">
+                {reach.kind === "notAbove"
+                  ? taxTrapReachNotAbove(reach.adjustedNetIncome, tool.taperStart)
+                  : taxTrapReachOverLimit(reach.maxContribution, tool.taperStart)}
+              </Text>
+            )}
             <Text textStyle="body.sm" color="secondary" tabular testID="tax-trap-taper-note">
               {taxTrapTaperNote(tool.taperStart, tool.taperEnd)}
             </Text>
@@ -1716,6 +1959,16 @@ function TaxTrap({ page }: { page: Page }) {
                       : TAX_ASSUMPTIONS[a.code]}
                   </Text>
                 ))}
+                {tool.inputs.taxableBenefits > 0 ? (
+                  <Text textStyle="body.sm" color="secondary">
+                    {TAX_TRAP_MORE.benefitsWorking}
+                  </Text>
+                ) : null}
+                {tool.inputs.giftAid > 0 ? (
+                  <Text textStyle="body.sm" color="secondary" tabular>
+                    {taxTrapGiftAidWorking(tool.giftAidGrossUp)}
+                  </Text>
+                ) : null}
               </>
             ) : null}
           </View>

@@ -1,3 +1,7 @@
+import {
+  STUDENT_LOAN_PENSION_ENTRY,
+  STUDENT_LOAN_PENSION_SWITCH,
+} from "@flump/copy/studentLoanPension";
 import type { IconTileTone } from "../components/IconTile/IconTile.styles";
 import type { IconName } from "./navItems";
 
@@ -12,7 +16,7 @@ import type { IconName } from "./navItems";
 /** The money domain a tool belongs to, which picks its tile's colour. */
 export type ToolDomain = "debt" | "budget" | "mortgage" | "pay" | "tax";
 
-export interface ToolItem {
+interface ToolItem {
   /** Web's slug: the deep link `flump://calculators/<slug>` and the website's `/tools/<slug>`. */
   readonly slug: string;
   readonly title: string;
@@ -21,7 +25,8 @@ export interface ToolItem {
   readonly icon: IconName;
 }
 
-export const TOOL_ITEMS = [
+/** Every tool built, open or closed. */
+const ALL_TOOL_ITEMS = [
   {
     slug: "uk-debt-snowball-vs-avalanche-calculator",
     title: "Debt payoff methods compared",
@@ -78,6 +83,12 @@ export const TOOL_ITEMS = [
     icon: "graduation-cap",
   },
   {
+    slug: "student-loan-or-pension-calculator",
+    ...STUDENT_LOAN_PENSION_ENTRY,
+    domain: "pay",
+    icon: "graduation-cap",
+  },
+  {
     slug: "uk-pay-rise-take-home-calculator",
     title: "What you keep from a pay rise",
     description:
@@ -103,7 +114,12 @@ export const TOOL_ITEMS = [
   },
 ] as const satisfies ReadonlyArray<ToolItem>;
 
-export type ToolSlug = (typeof TOOL_ITEMS)[number]["slug"];
+export type ToolSlug = (typeof ALL_TOOL_ITEMS)[number]["slug"];
+
+/** The tools people can open. A closed one is in no list and `findTool` does not know it. */
+export const TOOL_ITEMS: ReadonlyArray<(typeof ALL_TOOL_ITEMS)[number]> = ALL_TOOL_ITEMS.filter(
+  ({ slug }) => slug !== "student-loan-or-pension-calculator" || STUDENT_LOAN_PENSION_SWITCH.open,
+);
 
 /** Web's `ICON_TILE_DOMAIN_TONE` for the tool domains: debt apricot, never rose (S14). */
 export const TOOL_DOMAIN_TONE = {

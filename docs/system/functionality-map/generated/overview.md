@@ -631,6 +631,8 @@
   - The childcare cost calculator estimates one child's childcare for a year and a month after funded hours (which differ by nation), Tax-Free Childcare and, in Northern Ireland, its subsidy; it lists the main conditions in the same words for everyone, links to the official pages, and saves nothing typed.
   - With Budget on, a signed-in person in the UK sees "Add to budget" in place of the waitlist; it hands the cost a month to Budget in memory, never in the address, where a filled-in entry opens for the person to save.
   - The Child Benefit calculator estimates what it pays a year for a number of children, the charge on the higher income and what is left; it says beside the figures that it does not check who can get it, and saves nothing typed.
+  - The calculator for income above £100,000 also counts taxable benefits from work and Gift Aid, and its details show the pension contribution where adjusted net income is £100,000, in pounds and as a share of pay, with the drop in take-home pay beside it.
+  - A student loan or pension calculator is built but closed (`STUDENT_LOAN_PENSION_SWITCH`): it is in no list and its address is a 404.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1054,6 +1056,8 @@
   - Online, the pay rise tool also says whose saved income the Child Benefit charge falls on, when the household has shared it and both members are in the UK (E34 C6), as web's does signed in, and holds the person's own "Compare my income" switch, which web has in Settings.
   - The childcare cost tool has web's nation choice, support switches, working and official links, and names the limit a support reached; online, from the UK and with Budget on, its "Add to budget" hands the cost a month to Budget in memory (never in the link), where a filled-in entry opens for the person to save.
   - The Child Benefit tool has web's number of children, higher income, charge and what is left, and says beside the figures that it does not check who can get it.
+  - The tool for income above £100,000 has web's taxable benefits and Gift Aid inputs in a closed drawer, and in its details the pension contribution where adjusted net income is £100,000, as a share of pay and with the drop in take-home pay.
+  - The student loan or pension tool is built but closed (`STUDENT_LOAN_PENSION_SWITCH`): it is in no list and its slug shows not found.
   - An unknown slug shows not found with one way back, to More.
 
 | Section | Component | Facts read | Figures |

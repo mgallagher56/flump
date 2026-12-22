@@ -4,11 +4,16 @@
  * sitemap, canonical links). Pure data with no React, so either app's server can import it.
  */
 
+import {
+  STUDENT_LOAN_PENSION_ENTRY,
+  STUDENT_LOAN_PENSION_SWITCH,
+} from "@flump/copy/studentLoanPension";
+
 /**
  * Display order (E31, E16 PR 11): everyday money first. The income-above-£100,000 tool is always
  * last and is never featured (owner rule). The slug keeps its old wording because it is a URL.
  */
-export const TOOL_SLUGS = [
+const ALL_TOOL_SLUGS = [
   "uk-debt-snowball-vs-avalanche-calculator",
   "0-percent-balance-transfer-payoff-calculator",
   "overdraft-cost-and-payoff-calculator",
@@ -16,12 +21,20 @@ export const TOOL_SLUGS = [
   "child-benefit-calculator",
   "mortgage-overpayment-vs-isa-calculator",
   "uk-student-loan-overpay-or-invest-calculator",
+  "student-loan-or-pension-calculator",
   "uk-pay-rise-take-home-calculator",
   "section-24-landlord-tax-calculator",
   "uk-100k-tax-trap-calculator",
 ] as const;
 
-export type ToolSlug = (typeof TOOL_SLUGS)[number];
+export type ToolSlug = (typeof ALL_TOOL_SLUGS)[number];
+
+/** Built, but in no list and with no page: `isCanonicalToolSlug` does not know a closed tool. */
+const isOpen = (slug: ToolSlug): boolean =>
+  slug !== "student-loan-or-pension-calculator" || STUDENT_LOAN_PENSION_SWITCH.open;
+
+/** The tools people can open, in display order. */
+export const TOOL_SLUGS: ReadonlyArray<ToolSlug> = ALL_TOOL_SLUGS.filter(isOpen);
 
 /** The money domain a tool belongs to. Picks its `IconTile` colour (see ICON_TILE_DOMAIN_TONE). */
 export type ToolDomain = "debt" | "budget" | "mortgage" | "pay" | "tax";
@@ -113,6 +126,13 @@ const ENTRIES: Record<ToolSlug, Omit<ToolCatalogueEntry, "slug">> = {
     description:
       "Estimate whether a Plan 1, 2, 4 or 5 student loan is paid off or written off first.",
     metaTitle: "Student loan repayment calculator (Plans 1, 2, 4 and 5)",
+    domain: "pay",
+    icon: "graduation-cap",
+  },
+  "student-loan-or-pension-calculator": {
+    ...STUDENT_LOAN_PENSION_ENTRY,
+    shortTitle: "Student loan or pension",
+    metaTitle: "Student loan or pension calculator: one year side by side",
     domain: "pay",
     icon: "graduation-cap",
   },

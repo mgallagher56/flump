@@ -9,6 +9,7 @@ import {
   OverdraftCostCalculator,
   Section24Calculator,
   StudentLoanCalculator,
+  StudentLoanPensionCalculator,
   TaxTrapCalculator,
   ZeroPercentCliffCalculator,
 } from "./index";
@@ -50,6 +51,15 @@ const CASES: Array<{
     value: "25000",
     expected:
       /^Illustration: estimated tax on rental income £7,600 a year\. Estimated cash left £7,400 a year\.$/,
+  },
+  {
+    name: "StudentLoanPensionCalculator",
+    element: <StudentLoanPensionCalculator now={new Date("2026-12-22T12:00:00Z")} />,
+    control: () => screen.getByRole("slider", { name: "Less take-home pay a month" }),
+    value: "200",
+    // 2,400 / 0.63 = 3,809.52
+    expected:
+      /^For £2,400 less take-home pay a year: £2,400 extra paid to the loan, or £3,810 paid into a pension\.$/,
   },
   {
     name: "StudentLoanCalculator",

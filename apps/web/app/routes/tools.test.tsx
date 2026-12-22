@@ -305,11 +305,12 @@ describe("Tools Routes", () => {
     ]);
   });
 
-  it("404s an unknown slug with the plain not-found line", async () => {
+  it.each([
+    ["an unknown slug", "unknown-calc"],
+    ["a calculator that is not open yet", "student-loan-or-pension-calculator"],
+  ])("404s %s with the plain not-found line", async (_name, slug) => {
     const thrown = await thrownBy(
-      slugLoader(
-        loaderArgs(new Request("http://localhost/tools/unknown-calc"), { slug: "unknown-calc" }),
-      ),
+      slugLoader(loaderArgs(new Request(`http://localhost/tools/${slug}`), { slug })),
     );
     expect(thrown.status).toBe(404);
     expect(await thrown.text()).toBe("We cannot find that calculator.");

@@ -1,6 +1,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  TAX_TRAP_MORE,
+  taxTrapAnnualAllowance,
+  taxTrapGiftAidWorking,
+  taxTrapReachNotAbove,
+  taxTrapReachOverLimit,
+  taxTrapReachTitle,
+} from "@flump/copy/calculators";
+import {
   ADVICE_PATTERNS,
   getLatestSupportedUkTaxYear,
   whatIfGrossChange,
@@ -271,7 +279,15 @@ describe("TaxTrapCalculator", () => {
   it("has no advice wording", () => {
     const banned =
       /\b(escape|reclaim|save tax|saved|optimal|should|recommend|best|guarantee[ds]?|trap)\b/i;
-    for (const s of allTaxTrapCopyStrings()) {
+    const shared = [
+      ...Object.values(TAX_TRAP_MORE),
+      taxTrapReachTitle(100_000),
+      taxTrapReachNotAbove(90_000, 100_000),
+      taxTrapReachOverLimit(60_000, 100_000),
+      taxTrapAnnualAllowance(60_000),
+      taxTrapGiftAidWorking(1.25),
+    ];
+    for (const s of [...allTaxTrapCopyStrings(), ...shared]) {
       expect(s, s).not.toMatch(banned);
       for (const p of ADVICE_PATTERNS) {
         expect(s, `${p.id}: ${s}`).not.toMatch(p.pattern);
@@ -426,6 +442,36 @@ describe("TaxTrapCalculator outcome captions", () => {
   });
 });
 
+describe("TaxTrapCalculator when tax on benefits is more than the pay left", () => {
+  it("shows and reads out one line, with no figure", () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <TaxTrapCalculator
+          initialContribution={10_000}
+          initialGrossIncome={40_000}
+          initialTaxableBenefits={30_000}
+          persistSeed={false}
+          taxYear="2026/27"
+        />,
+      );
+      fireEvent.change(screen.getByRole("slider", { name: TAX_TRAP_COPY.grossIncome }), {
+        target: { value: "10000" },
+      });
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      const line = screen.getByTestId("tax-trap-refusal").textContent;
+      expect(line).toMatch(/^With these benefits, Income Tax and National Insurance come to more/);
+      expect(screen.getByRole("status").textContent).toBe(line);
+      expect(screen.queryByTestId("tax-trap-outcomes")).toBeNull();
+      expect(screen.queryByTestId("projection-notice")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("TaxTrapCalculator in 2027/28 (Scottish rates not published)", () => {
   it("shows the refusal line in place of the results for Scotland, and England still works", () => {
     render(
@@ -460,6 +506,61 @@ describe("TaxTrapCalculator in 2027/28 (Scottish rates not published)", () => {
     render(<TaxTrapCalculator now={new Date("2028-05-01T12:00:00Z")} persistSeed={false} />);
     expect(screen.getByTestId("tax-rates-status-banner").textContent).toContain(
       "2028/29 rates are not in Flump yet",
+    );
+  });
+});
+
+/** A table's body, as the text of each cell. */
+const cells = (name: string) =>
+  within(screen.getByRole("table", { name }))
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) => [...row.children].map((cell) => cell.textContent));
+
+describe("TaxTrapCalculator with benefits and Gift Aid", () => {
+  it("keeps both inputs in a closed drawer, and changes the figures once filled in", () => {
+    render(<TaxTrapCalculator taxYear="2026/27" />);
+    expect(screen.queryByRole("slider", { name: TAX_TRAP_MORE.giftAid })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: TAX_TRAP_MORE.drawer }));
+    fireEvent.change(slider(TAX_TRAP_MORE.taxableBenefits), { target: { value: "5000" } });
+    fireEvent.change(slider(TAX_TRAP_MORE.giftAid), { target: { value: "800" } });
+    openDetails();
+    // 115,000 + 5,000 - 800 x 1.25 = 119,000; less 10,000 = 109,000.
+    // Allowance: 12,570 - 19,000 / 2 = 3,070; 12,570 - 9,000 / 2 = 8,070.
+    // Tax: 38,700 at 20% + 78,230 at 40% = 39,032. NI on 115,000: 4,310.60. Left 71,657.40.
+    // With it: 38,700 at 20% + 63,230 at 40% = 33,032. NI 4,110.60. Left 67,857.40.
+    expect(cells(TAX_TRAP_COPY.factsCaption).slice(0, 3)).toEqual([
+      [TAX_TRAP_COPY.factAdjustedNetIncome, "£119,000", "£109,000"],
+      [TAX_TRAP_COPY.factPersonalAllowance, "£3,070", "£8,070"],
+      [TAX_TRAP_COPY.factTakeHome, "£71,657", "£67,857"],
+    ]);
+    // 119,000 - 100,000 = 19,000; / 115,000 = 16.52%, rounded up. 71,657.40 - 64,437.40 = 7,220.
+    const reach = within(screen.getByRole("list", { name: taxTrapReachTitle(100_000) }));
+    expect(
+      reach.getAllByRole("listitem").map((r) => [...r.children].map((cell) => cell.textContent)),
+    ).toEqual([
+      [TAX_TRAP_MORE.reachContribution, "£19,000"],
+      [TAX_TRAP_MORE.reachShare, "16.6%"],
+      [TAX_TRAP_MORE.reachTakeHome, "£7,220"],
+    ]);
+    expect(screen.getByText(TAX_TRAP_MORE.benefitsWorking)).toBeDefined();
+    expect(screen.getByText(taxTrapGiftAidWorking(1.25))).toBeDefined();
+  });
+
+  it("leaves their working out while both are £0", () => {
+    render(<TaxTrapCalculator taxYear="2026/27" />);
+    openDetails();
+    expect(screen.queryByText(TAX_TRAP_MORE.benefitsWorking)).toBeNull();
+    expect(screen.queryByText(taxTrapGiftAidWorking(1.25))).toBeNull();
+  });
+
+  it("puts one line in place of the table where the contribution is over the limit", () => {
+    // 200,000 - 100,000 is over the calculator's 60,000.
+    render(<TaxTrapCalculator initialGrossIncome={200_000} taxYear="2026/27" />);
+    openDetails();
+    expect(screen.queryByRole("list", { name: taxTrapReachTitle(100_000) })).toBeNull();
+    expect(screen.getByTestId("tax-trap-reach").textContent).toBe(
+      taxTrapReachOverLimit(60_000, 100_000),
     );
   });
 });

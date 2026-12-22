@@ -814,3 +814,12 @@ Idea F10 in the owner's feature plan was signposts to official help "from Budget
 - **Never because a budget is short.** Everyone in the UK sees the same note in the same place, so "when money is tight" is dropped.
 - **Left out.** The Warm Home Discount (mostly taken off the bill without a claim, and not in Northern Ireland) and help with NHS costs (the rules differ by nation). The guide mentions both. The nidirect benefits calculator is held until someone reads the page and the owner allows nidirect by name.
 - **Rollout.** The `helpSignposts` area, off by default and UK only.
+
+## Benefits and Gift Aid above £100,000, and student loan beside a pension (22 December 2026)
+
+The owner said on 22 December 2026 that the ideas in the roadmap proposal can start in parallel, before launch, with the ones close to personal advice checked by Fable first. The design is [`E25-calculator-extensions-design.md`](./E25-calculator-extensions-design.md).
+
+- **Decision.** The calculator for income above £100,000 counts taxable benefits from work and Gift Aid. Its details show the pension contribution where adjusted net income is £100,000 in pounds, as a share of pay, and the drop in take-home pay, in rows of the same size. It stays last in the list and is not promoted.
+- **Built and closed.** A student loan or pension calculator shows one tax year of extra loan payments beside a pension contribution that lowers take-home pay by the same amount. It has no winner, difference or total. All of its figures stay in view, an exception to the first-view limit of three, because hiding some would give one side less weight. `STUDENT_LOAN_PENSION_SWITCH` keeps it out of every list, and its address is not found, on web and the phone.
+- **Open for the owner.** Whether that calculator may open waits for the solicitor, with the lines under each side. It gives no estimate from 6 April 2029, until the engine applies the £2,000 National Insurance limit on salary sacrifice.
+- **April 2029 limit.** The Act that allows it received Royal Assent on 29 April 2026 (2026 c. 15). The regulations that apply it are not made yet, so the engine still treats it as an illustration, used only when asked for.

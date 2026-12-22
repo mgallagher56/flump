@@ -313,7 +313,9 @@ Slugs match case-insensitively with 301 redirects from aliases to canonical slug
 - `uk-student-loan-overpay-or-invest-calculator`
 - `uk-pay-rise-take-home-calculator`
 - `section-24-landlord-tax-calculator`
-- `uk-100k-tax-trap-calculator`
+- `uk-100k-tax-trap-calculator`: also counts taxable benefits from work and Gift Aid, and its details show the pension contribution where adjusted net income is £100,000, in pounds and as a share of pay, with the drop in take-home pay
+
+Built but closed until a solicitor has answered (`STUDENT_LOAN_PENSION_SWITCH` in `@flump/copy/studentLoanPension`): `student-loan-or-pension-calculator`. It is in no list and its address is a 404.
 
 Signed in, and only for the pay rise calculator, the loader reads the session without redirecting and asks the household whose saved income is higher (`GET /household/child-benefit-charge`); with an answer and Child Benefit on, the calculator says whose the charge is.
 Signed out it asks nothing and the page is unchanged; every response is `no-store`.
