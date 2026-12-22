@@ -4,9 +4,11 @@ import { EDITOR } from "@flump/copy/budget";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { Alert, AppState, Keyboard, Linking, ScrollView, StyleSheet } from "react-native";
 import { OFFLINE_EDITS } from "../../copy/offline";
+import type { AppBudgetEntry } from "../../data/budget";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { QueuedEdit } from "../../data/outbox";
 import { OutboxProvider } from "../../data/OutboxProvider";
+import { queryKeys } from "../../data/queryKeys";
 import { memorySectionOpenStore } from "../../device/sectionOpen";
 import type { SectionOpenStore } from "../../device/sectionOpen";
 import {
@@ -1822,13 +1824,15 @@ describe("the Add an expense quick action (?add=)", () => {
     leaveChildcareHandOver(401);
     const post = jest.fn((body: unknown) => savedFrom({ id: "childcare-1" }, body));
     const api = fakeApi(routes(renterHousehold(), { "POST /budget-entries": post }));
-    await budget(api, NOW, { addRequest: "expense-1" });
+    await budget(api, NOW, { addRequest: "childcare-1" });
     expect(await screen.findByText("Add to children")).toBeOnTheScreen();
     expect(screen.getByTestId("budget-entry-form-name")).toHaveDisplayValue("Childcare or nursery");
     expect(screen.getByTestId("budget-entry-form-amount")).toHaveDisplayValue("401");
     expect(screen.getByTestId("budget-entry-form-note")).toHaveTextContent(
       "This is the calculator's estimate for one child. Change it to what is paid, then save.",
     );
+    // Children is offered and chosen, though the budget has nothing under it yet.
+    expect(screen.getByRole("radio", { name: "Children" })).toBeChecked();
     expect(peekChildcareHandOver()).toBeUndefined();
     expect(post).not.toHaveBeenCalled();
     await user().press(screen.getByRole("button", { name: "Save" }));
@@ -1861,12 +1865,33 @@ describe("the Add an expense quick action (?add=)", () => {
       linkKind: null,
     };
     leaveChildcareHandOver(401);
-    await budget(fakeApi(routes({ ...h, budgetEntries: [...h.budgetEntries, nursery] })), NOW, {
-      addRequest: "expense-1",
-    });
+    const { queryClient } = await budget(
+      fakeApi(routes({ ...h, budgetEntries: [...h.budgetEntries, nursery] })),
+      NOW,
+      {
+        addRequest: "childcare-1",
+      },
+    );
     expect(await screen.findByText("Edit entry")).toBeOnTheScreen();
     expect(screen.getByTestId("budget-entry-form-name")).toHaveDisplayValue("Nursery");
     expect(screen.getByTestId("budget-entry-form-amount")).toHaveDisplayValue("401");
+    // An amount saved elsewhere arrives while the sheet is open: it is said, and never replaced.
+    await act(async () => {
+      queryClient.setQueryData<Array<AppBudgetEntry>>(queryKeys.budgetEntries(), (rows) =>
+        rows?.map((r) => (r.id === nursery.id ? { ...r, amount: 300, frequency: "monthly" } : r)),
+      );
+    });
+    expect(await screen.findByText("Add to children")).toBeOnTheScreen();
+    expect(screen.getByTestId("budget-entry-form-note")).toHaveTextContent(
+      /already has £300 a month for childcare/,
+    );
+    expect(screen.getByTestId("budget-entry-form-amount")).toHaveDisplayValue("401");
+  });
+
+  it("Add an expense never opens a cost the childcare calculator left behind", async () => {
+    leaveChildcareHandOver(401);
+    await budget(fakeApi(routes(renterHousehold())), NOW, { addRequest: "expense-1" });
+    expect(await screen.findByText("Add to expenses")).toBeOnTheScreen();
   });
 
   it("a new request opens the sheet again on the page kept mounted as a tab", async () => {

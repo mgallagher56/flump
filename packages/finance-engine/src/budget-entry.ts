@@ -127,6 +127,7 @@ export {
 export {
   buildWizardCommonEntryPayload,
   CHILD_COST_ITEMS,
+  type ChildcareBudgetPlan,
   childcareBudgetPlan,
   type CommonEntryKey,
   hasCommonEntry,
