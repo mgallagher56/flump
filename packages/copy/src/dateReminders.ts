@@ -21,6 +21,12 @@ const dayFormat = new Intl.DateTimeFormat("en-GB", {
 /** "31 March 2027" from "2027-03-31". */
 const longDay = (iso: string) => dayFormat.format(new Date(`${iso}T12:00:00Z`));
 
+/** "2025 to 2026" from "2025/26", as a sentence says it. */
+const taxYearInWords = (taxYear: string) => {
+  const from = Number(taxYear.slice(0, 4));
+  return `${from} to ${from + 1}`;
+};
+
 export const DATE_REMINDERS = {
   title: "Date reminders",
   get description() {
@@ -59,7 +65,7 @@ export const DATE_REMINDER_WORDS: Readonly<Record<DateReminderKind, KindWords>> 
 
 /** Under the Self Assessment switch. */
 export const SELF_ASSESSMENT_DATES_HINT =
-  "31 January and 31 July each year. 31 July is for payments on account. You get both reminders whether or not you have tax to pay.";
+  "Reminders for 31 January and 31 July each year, whether or not you have tax to pay.";
 
 export const DATE_REMINDER_LEAD_LABEL: Readonly<Record<DateReminderLead, string>> = {
   "1w": "1 week before",
@@ -97,7 +103,7 @@ export function dateReminderNotification(date: ReminderDate): { title: string; b
     title: "Self Assessment payment date",
     body:
       date.payment === "january"
-        ? `Self Assessment tax for ${date.taxYear} is due by ${day}, if you owe any. So is a first payment on account, if you make them.`
+        ? `Self Assessment tax for the ${taxYearInWords(date.taxYear)} tax year is due by ${day}, if you owe any. So is a first payment on account, if you make them.`
         : `If you make payments on account, the second one is due by ${day}.`,
   };
 }

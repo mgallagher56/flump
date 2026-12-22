@@ -73,6 +73,7 @@ function harness(over: { account?: () => Promise<AccountCheck> } = {}) {
   const browser = jest.fn(successBrowser);
   const serverSignOut = jest.fn(async (_token: string): Promise<ServerSignOutResult> => "ended");
   const wipeDevice = jest.fn(async () => {});
+  const clearReminders = jest.fn(async () => {});
   const account = jest.fn(over.account ?? (async (): Promise<AccountCheck> => "ok"));
   const deps: SessionDeps = {
     config,
@@ -83,11 +84,60 @@ function harness(over: { account?: () => Promise<AccountCheck> } = {}) {
     checkAccount: account,
     endServerSession: serverSignOut,
     wipeDevice,
+    clearReminders,
   };
-  return { deps, tokens, workos, browser, serverSignOut, wipeDevice, exchanges, account };
+  return {
+    deps,
+    tokens,
+    workos,
+    browser,
+    serverSignOut,
+    wipeDevice,
+    clearReminders,
+    exchanges,
+    account,
+  };
 }
 
 type H = ReturnType<typeof harness>;
+
+describe("scheduled reminders", () => {
+  it.each([
+    ["account-deleted", "deletionPending", 1],
+    ["not-invited", "notInvited", 1],
+    // The person accepts the terms and carries on: their reminders stay.
+    ["terms-not-accepted", "termsRequired", 0],
+  ] as const)(
+    "%s at sign-in: cleared only where Flump holds or shows no figures",
+    async (account, status, cleared) => {
+      const h = harness({ account: async () => account });
+      const session = createSession(h.deps);
+      await session.restore();
+      h.clearReminders.mockClear();
+      await session.signIn();
+      expect(session.getState().status).toBe(status);
+      expect(h.clearReminders).toHaveBeenCalledTimes(cleared);
+    },
+  );
+
+  it("an account erased while the login remains clears them and keeps the rest of the device", async () => {
+    const h = harness();
+    const session = await signedIn(h);
+    h.clearReminders.mockClear();
+    session.deletionPending();
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    expect(h.clearReminders).toHaveBeenCalledTimes(1);
+    expect(h.wipeDevice).not.toHaveBeenCalled();
+  });
+
+  it("a launch with no stored session clears any left by a wipe cut short", async () => {
+    const h = harness();
+    await createSession(h.deps).restore();
+    expect(h.clearReminders).toHaveBeenCalledTimes(1);
+  });
+});
 
 /** Signed in as `user_a`, with the first exchange's tokens. */
 async function signedIn(h: H, first = tokensFor("user_a")): Promise<Session> {

@@ -163,6 +163,43 @@ describe("date reminders", () => {
     expect(reminders.getState()).toEqual({ ready: true, choices: {}, permissionDenied: false });
   });
 
+  it("choices that cannot be read stay unknown, and are neither shown off nor written over", async () => {
+    const store = memorySecureStore({ [DATE_REMINDERS_KEY]: '{"zeroPercent":"2w"}' });
+    const reminders = createDateReminders({
+      store,
+      accessible: 1,
+      notifications: fakeLocalNotifications(true).adapter,
+      now,
+    });
+    const read = jest.spyOn(store, "getItemAsync").mockRejectedValue(new Error("locked"));
+    await expect(reminders.start()).rejects.toThrow("locked");
+    await expect(reminders.turnOn("fixedRate", "1m")).rejects.toThrow("locked");
+    expect(reminders.getState().ready).toBe(false);
+    read.mockRestore();
+    await reminders.turnOn("fixedRate", "1m");
+    expect(reminders.getState().choices).toEqual({ zeroPercent: "2w", fixedRate: "1m" });
+  });
+
+  it("clear() during a sync still ends with nothing scheduled", async () => {
+    const reminders = memoryDateReminders({ choices: { fixedRate: "1m" }, now });
+    const { adapter } = reminders.fakeNotifications;
+    const schedule = adapter.schedule.bind(adapter);
+    let cleared: Promise<void> | undefined;
+    // Signed out while the phone is still taking the reminder.
+    jest.spyOn(adapter, "schedule").mockImplementationOnce(async (id, request) => {
+      cleared = reminders.clear();
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 5);
+      });
+      await schedule(id, request);
+    });
+    await reminders.sync([FIX]);
+    expect(cleared).toBeDefined();
+    await cleared;
+    expect(pending(reminders)).toEqual({});
+    expect(reminders.getState().choices).toEqual({});
+  });
+
   it("clear() leaves nothing scheduled, shown or saved, and not the check-in reminder's", async () => {
     const fake = fakeLocalNotifications(true);
     const reminders = memoryDateReminders({

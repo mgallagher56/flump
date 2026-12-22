@@ -33,7 +33,13 @@ async function quietly(step: (() => Promise<void>) | undefined) {
 }
 
 export function createDeviceHousekeeping(deps: HousekeepingDeps) {
+  /** The scheduled reminders alone: also when the account is erased but the login remains. */
+  async function clearReminders() {
+    await quietly(deps.clearCheckInReminder);
+    await quietly(deps.clearDateReminders);
+  }
   return {
+    clearReminders,
     async onLaunch() {
       await quietly(deps.reinstallWipe);
       await quietly(deps.sweepExports);
@@ -42,8 +48,7 @@ export function createDeviceHousekeeping(deps: HousekeepingDeps) {
     async wipe() {
       await quietly(deps.clearLock);
       await quietly(deps.clearHideAmounts);
-      await quietly(deps.clearCheckInReminder);
-      await quietly(deps.clearDateReminders);
+      await clearReminders();
       await quietly(deps.sweepExports);
       await quietly(deps.sweepHttpCache);
     },

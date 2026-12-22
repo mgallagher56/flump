@@ -582,8 +582,15 @@ function DateReminderChoices({
   const reminders = givenReminders ?? sessionReminders;
   const state = useDateRemindersState(reminders);
   const today = useToday(now);
-  const [busy, setBusy] = useState<DateReminderKind | null>(null);
-  if (!reminders?.available || !accounts || !features) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (reminders && !state.ready) {
+      void reminders.start().catch(() => undefined);
+    }
+  }, [reminders, state.ready]);
+  // Until the saved choices are read, a switch would show off while its reminders may still come.
+  if (!reminders?.available || !state.ready || !accounts || !features) {
     return null;
   }
   const kinds = reminderKinds({
@@ -600,17 +607,22 @@ function DateReminderChoices({
     if (busy) {
       return;
     }
-    setBusy(kind);
+    setBusy(true);
+    setFailed(false);
     try {
       await (lead ? reminders.turnOn(kind, lead) : reminders.turnOff(kind));
+    } catch {
+      // The phone's own notification calls failed: the choice is as it was.
+      setFailed(true);
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   };
   return (
     <Group
       title={DATE_REMINDERS.title}
       description={DATE_REMINDERS.description}
+      error={failed ? SAVE.failed : undefined}
       testID="settings-date-reminders"
     >
       {kinds.map(({ kind, dates }) => (
@@ -620,7 +632,7 @@ function DateReminderChoices({
           lead={state.choices[kind] ?? null}
           dates={dates}
           now={now()}
-          busy={busy === kind}
+          busy={busy}
           onToggle={(on) => void change(kind, on ? DATE_REMINDER_DEFAULT_LEAD : null)}
           onLead={(lead) => void change(kind, lead)}
         />

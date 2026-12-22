@@ -24,7 +24,7 @@ describe("date reminder notifications", () => {
       }),
     ).toEqual({
       title: "Self Assessment payment date",
-      body: "Self Assessment tax for 2025/26 is due by 31 January 2027, if you owe any. So is a first payment on account, if you make them.",
+      body: "Self Assessment tax for the 2025 to 2026 tax year is due by 31 January 2027, if you owe any. So is a first payment on account, if you make them.",
     });
     expect(
       dateReminderNotification({ kind: "selfAssessment", date: "2027-07-31", payment: "july" }),

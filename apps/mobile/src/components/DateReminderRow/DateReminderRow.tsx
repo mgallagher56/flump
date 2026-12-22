@@ -82,7 +82,7 @@ export function DateReminderRow({
           ) : null}
           {dates.length > 0 ? (
             dates.map((date) => (
-              <Text key={date.date} textStyle="body.sm" color="secondary">
+              <Text key={date.date} textStyle="body.sm" color="secondary" tabular>
                 {dateReminderLine(
                   date,
                   dateReminderDay(date.date, lead),

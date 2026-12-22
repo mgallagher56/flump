@@ -96,6 +96,13 @@ export interface SessionDeps {
    * file is sealed for its person. Must not throw.
    */
   clearEdits?(): Promise<void>;
+  /**
+   * Cancels the reminders scheduled on this phone and forgets their choices. `wipeDevice` does it
+   * too; this runs where the rest of the device is kept but no reminder may still come: Flump says
+   * the person is not invited or the account is erased, and a launch with no stored session, in case
+   * a wipe was cut short.
+   */
+  clearReminders?(): Promise<void>;
 }
 
 export interface Session {
@@ -185,7 +192,7 @@ export function createSession(deps: SessionDeps): Session {
     try {
       await deps.wipeDevice?.();
     } catch {
-      // The tokens are gone already; a flag or file left behind is swept on the next launch.
+      // The tokens are gone already; files and reminders left behind go on the next launch.
     }
   }
 
@@ -195,6 +202,15 @@ export function createSession(deps: SessionDeps): Session {
       await deps.clearEdits?.();
     } catch {
       // A stand-in might throw; the real one never does.
+    }
+  }
+
+  /** The scheduled reminders alone. Their failure stops nothing. */
+  async function clearReminders() {
+    try {
+      await deps.clearReminders?.();
+    } catch {
+      // Tried again on the next launch with no session.
     }
   }
 
@@ -284,8 +300,10 @@ export function createSession(deps: SessionDeps): Session {
     dispatch(event);
     await clearCache();
     // New terms to accept: the edits wait for the person, who is still this session's.
+    // So do the reminders. Otherwise a reminder would name a date Flump no longer holds or shows.
     if (event.type !== "TERMS_REQUIRED") {
       await clearEdits();
+      await clearReminders();
     }
   }
 
@@ -358,6 +376,7 @@ export function createSession(deps: SessionDeps): Session {
       // Nobody is signed in: a cache left by a wipe that failed, or a restored backup, goes now.
       await clearCache();
       await clearEdits();
+      await clearReminders();
       return dispatch({ type: "NO_SESSION" });
     }
     const outcome = await refresh();

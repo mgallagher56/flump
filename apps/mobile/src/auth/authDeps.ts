@@ -279,6 +279,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     endServerSession: createServerSignOut(config.api.apiBaseUrl),
     beforeFirstRestore: housekeeping.onLaunch,
     wipeDevice: housekeeping.wipe,
+    clearReminders: housekeeping.clearReminders,
     clearCache: async () => {
       await offlineCache?.wipe();
     },
