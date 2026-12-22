@@ -267,6 +267,21 @@ const backendEnvSchema = z.looseObject({
       .trim()
       .refine((v) => STRIPE_PORTAL_CONFIG_ID_PATTERN.test(v), "must start with bpc_"),
   ),
+
+  // RevenueCat's API (billing/revenuecat.client.ts), used only to delete the customer of a deleted
+  // account. Both or neither; REVENUECAT_WEBHOOK_AUTH is separate (docs/runbooks/revenuecat.md).
+  REVENUECAT_SECRET_KEY: optional(
+    z
+      .string()
+      .trim()
+      .regex(/^sk_\S+$/, "must be a RevenueCat secret key starting with sk_"),
+  ),
+  REVENUECAT_PROJECT_ID: optional(
+    z
+      .string()
+      .trim()
+      .regex(/^\S{1,255}$/, "must be a RevenueCat project id with no spaces"),
+  ),
 });
 
 export type BackendEnv = z.infer<typeof backendEnvSchema>;

@@ -37,6 +37,7 @@ import { McpToken } from "../entities/mcp-token.entity";
 import { PayHoursEntry } from "../entities/pay-hours-entry.entity";
 import { ReceiptObjectDeletion } from "../entities/receipt-object-deletion.entity";
 import { RetirementPlan } from "../entities/retirement-plan.entity";
+import { RevenueCatCustomerDeletion } from "../entities/revenuecat-customer-deletion.entity";
 import { SnapshotCheckin } from "../entities/snapshot-checkin.entity";
 import { StripeCustomerDeletion } from "../entities/stripe-customer-deletion.entity";
 import { TaxRecord } from "../entities/tax-record.entity";
@@ -96,6 +97,7 @@ export const ENTITIES: Array<abstract new (...args: never) => object> = [
   EntitlementGrant,
   BillingEvent,
   StripeCustomerDeletion,
+  RevenueCatCustomerDeletion,
 ];
 
 // Relative to this file so it resolves under both `bun src/...` (ts) and dist/ (js).

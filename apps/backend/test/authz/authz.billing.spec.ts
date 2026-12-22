@@ -11,6 +11,9 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 import type { RevenueCatEvent } from "../../src/billing/revenuecat";
+import { RevenueCatCleanup } from "../../src/billing/revenuecat-cleanup";
+import { REVENUECAT_CLIENT } from "../../src/billing/revenuecat.client";
+import type { RevenueCatClient } from "../../src/billing/revenuecat.client";
 import { StripeCleanup } from "../../src/billing/stripe-cleanup";
 import { BILLING_STRIPE_CLIENT } from "../../src/billing/stripe.client";
 import type { BillingStripeClient, BillingStripeEvent } from "../../src/billing/stripe.client";
@@ -62,6 +65,14 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
   let verifyShouldFail = false;
   const canceledSubscriptions: Array<string> = [];
   const deletedCustomers: Array<string> = [];
+  const deletedRevenueCatCustomers: Array<string> = [];
+
+  const fakeRevenueCat: RevenueCatClient = {
+    deleteCustomer: async (appUserId) => {
+      deletedRevenueCatCustomers.push(appUserId);
+      return "gone";
+    },
+  };
 
   const fakeStripe: BillingStripeClient = {
     createCustomer: async () => ({ id: nextCusId || tok("cus") }),
@@ -200,7 +211,12 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
         STRIPE_PORTAL_CONFIG_ID: testPortalConfig,
         WEB_ORIGIN: "https://app.flump.uk",
       },
-      overrides: (builder) => builder.overrideProvider(BILLING_STRIPE_CLIENT).useValue(fakeStripe),
+      overrides: (builder) =>
+        builder
+          .overrideProvider(BILLING_STRIPE_CLIENT)
+          .useValue(fakeStripe)
+          .overrideProvider(REVENUECAT_CLIENT)
+          .useValue(fakeRevenueCat),
     });
   }, 60_000);
 
@@ -717,7 +733,12 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
         confirmation: "DELETE",
       });
       expect(delRes.status).toBe(200);
+      // The erasure deletes B's RevenueCat customer, and an event that still names B does so again
+      await h.app.get(RevenueCatCleanup).run();
+      expect(deletedRevenueCatCustomers).toEqual([USER_B]);
       await sendRc(rcEvent({ app_user_id: USER_B }));
+      await h.app.get(RevenueCatCleanup).run();
+      expect(deletedRevenueCatCustomers).toEqual([USER_B, USER_B]);
       const afterDelete = await h.dataSource.query<Array<{ count: string }>>(
         `SELECT count(*)::text AS count FROM entitlement_grants WHERE user_id = $1`,
         [USER_B],

@@ -12,7 +12,11 @@ import { TaxRecord } from "../../entities/tax-record.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
-import { allowAllPlanService, countingStripeCleanup } from "../../testing/billingDeps";
+import {
+  allowAllPlanService,
+  countingRevenueCatCleanup,
+  countingStripeCleanup,
+} from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
@@ -95,6 +99,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           revoker,
           countingReceiptCleanup(),
           countingStripeCleanup(),
+          countingRevenueCatCleanup(),
         ),
       );
       // The provider registry and config are only used by bank sync, which load() never calls.

@@ -14,6 +14,8 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+import { RevenueCatCleanup } from "../../billing/revenuecat-cleanup";
+import type { RevenueCatDeletion } from "../../billing/revenuecat.client";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { AccountDeletionTombstone } from "../../entities/account-deletion-tombstone.entity";
 import { AccountDetail } from "../../entities/account-detail.entity";
@@ -50,7 +52,7 @@ import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { ReceiptCleanup } from "../../receipts/receipt-cleanup";
 import { InMemoryReceiptObjectStore, newReceiptKey } from "../../receipts/receipt-object-store";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
-import { countingStripeCleanup } from "../../testing/billingDeps";
+import { countingRevenueCatCleanup, countingStripeCleanup } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
@@ -64,6 +66,7 @@ import { AccountExportService, ExportDeadlineError } from "./account-export.serv
 import { tombstoneSubjectHash } from "./tombstone-key";
 import {
   CASCADE_ONLY_TABLES,
+  ERASURE_QUEUE_COLUMNS,
   NOT_USER_LINK_COLUMNS,
   USER_DATA_REGISTRY,
   USER_LINKED_TABLES,
@@ -130,6 +133,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       new LoggingBankConsentRevoker(),
       receiptCleanup,
       countingStripeCleanup(),
+      countingRevenueCatCleanup(),
     );
     exporter = new AccountExportService(ds, receiptStore);
     vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
@@ -530,10 +534,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
 
   it("no table outside the registry has a user- or owner-like column or a foreign key into it", async () => {
     const registryTables = USER_DATA_REGISTRY.map((t) => ds.getMetadata(t.entity).tableName);
-    const userLike: Array<{ table_name: string; column_name: string }> = await ds.query(
+    const userColumns: Array<{ table_name: string; column_name: string }> = await ds.query(
       `SELECT table_name, column_name FROM information_schema.columns
        WHERE table_schema = 'public' AND table_name <> 'migrations'
          AND column_name ~* '(user|owner)' ORDER BY table_name, column_name`,
+    );
+    // An erasure queue holds an erased account's id in its one declared column.
+    const userLike = userColumns.filter(
+      (c) => ERASURE_QUEUE_COLUMNS[c.table_name]?.column !== c.column_name,
     );
     // Inside the registry, user_id is the only user link; a linked table's link is its one
     // declared user column.
@@ -1090,6 +1098,76 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     for (const [table, n] of Object.entries(await countsFor(USER_A))) {
       expect(n, table).toBe(0);
     }
+  });
+
+  const queuedAtRevenueCat = async (): Promise<Array<unknown>> => {
+    const rows: Array<unknown> = await ds.query(
+      `SELECT app_user_id FROM revenuecat_customer_deletions ORDER BY 1`,
+    );
+    return rows;
+  };
+
+  describe("the RevenueCat customer of an erased account", () => {
+    beforeEach(() => {
+      vi.stubEnv("REVENUECAT_WEBHOOK_AUTH", "Bearer test");
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("is queued by the erasure, kept while RevenueCat works, and forgotten once it is gone", async () => {
+      await seed(USER_A, "A");
+      await seed(USER_B, "B");
+      await deletion.deleteAccount(USER_A);
+      expect(await queuedAtRevenueCat()).toEqual([{ app_user_id: USER_A }]);
+
+      const answers: Array<RevenueCatDeletion> = ["requested", "gone"];
+      const asked: Array<string> = [];
+      const cleanup = new RevenueCatCleanup(ds, {
+        deleteCustomer: async (id) => {
+          asked.push(id);
+          return must(answers.shift(), "answer");
+        },
+      });
+      const start = new Date(Date.now() + 1000);
+      expect(await cleanup.drain(start)).toEqual({ requested: 1, gone: 0, failed: 0 });
+      expect(await queuedAtRevenueCat()).toEqual([{ app_user_id: USER_A }]);
+      // The 10-minute lease: not asked again a millisecond before it ends, asked again when it does.
+      expect(await cleanup.drain(new Date(start.getTime() + 599_999))).toEqual({
+        requested: 0,
+        gone: 0,
+        failed: 0,
+      });
+      expect(await cleanup.drain(new Date(start.getTime() + 600_000))).toEqual({
+        requested: 0,
+        gone: 1,
+        failed: 0,
+      });
+      expect(asked).toEqual([USER_A, USER_A]);
+      expect(await queuedAtRevenueCat()).toEqual([]);
+    });
+
+    it("is not queued by an erasure that rolls back, nor where RevenueCat is not in use", async () => {
+      await seed(USER_A, "A");
+      // The tombstone is written after the queue row, so failing it undoes a row already written.
+      await ds.query(`CREATE FUNCTION rc_fail() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN RAISE EXCEPTION 'rc forced failure'; END $$`);
+      await ds.query(
+        "CREATE TRIGGER rc_fail BEFORE INSERT ON account_deletion_tombstones FOR EACH ROW EXECUTE FUNCTION rc_fail()",
+      );
+      try {
+        await expect(deletion.deleteAccount(USER_A)).rejects.toThrow(/rc forced failure/);
+      } finally {
+        await ds.query("DROP TRIGGER rc_fail ON account_deletion_tombstones");
+        await ds.query("DROP FUNCTION rc_fail()");
+      }
+      expect(await queuedAtRevenueCat()).toEqual([]);
+
+      vi.stubEnv("REVENUECAT_WEBHOOK_AUTH", "");
+      await expect(deletion.deleteAccount(USER_A)).resolves.toEqual({ status: "deleted" });
+      expect(await queuedAtRevenueCat()).toEqual([]);
+    });
   });
 
   it("rolls everything back when a delete fails mid-transaction", async () => {

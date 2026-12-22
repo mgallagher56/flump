@@ -1,12 +1,14 @@
 import type { EntityManager } from "typeorm";
 import { DataSource } from "typeorm";
 import { PlanService } from "../billing/plan.service";
+import { RevenueCatCleanup } from "../billing/revenuecat-cleanup";
+import type { RevenueCatDrainReport } from "../billing/revenuecat-cleanup";
 import { StripeCleanup } from "../billing/stripe-cleanup";
 import type { StripeDrainReport } from "../billing/stripe-cleanup";
 import { FeatureStatesService } from "../features/feature-states.service";
 
 const NO_DATABASE = {
-  query: () => Promise.reject(new Error("CountingStripeCleanup runs no SQL")),
+  query: () => Promise.reject(new Error("A counting clean-up runs no SQL")),
 };
 
 /** A Stripe clean-up that only counts its kicks: unit tests run no scheduled work. */
@@ -33,6 +35,31 @@ export class CountingStripeCleanup extends StripeCleanup {
 export const countingStripeCleanup = (
   cleanup: CountingStripeCleanup = new CountingStripeCleanup(),
 ): StripeCleanup => cleanup;
+
+/** A RevenueCat clean-up that only counts its kicks: unit tests run no scheduled work. */
+export class CountingRevenueCatCleanup extends RevenueCatCleanup {
+  kicks = 0;
+
+  constructor() {
+    super(NO_DATABASE, null);
+  }
+
+  override onApplicationBootstrap(): void {
+    // No schedule in unit tests.
+  }
+
+  override kick(): void {
+    this.kicks += 1;
+  }
+
+  override run(): Promise<RevenueCatDrainReport> {
+    return Promise.resolve({ requested: 0, gone: 0, failed: 0 });
+  }
+}
+
+export const countingRevenueCatCleanup = (
+  cleanup: CountingRevenueCatCleanup = new CountingRevenueCatCleanup(),
+): RevenueCatCleanup => cleanup;
 
 /** A PlanService stand-in that allows every feature and limit check (for unit tests). */
 export function allowAllPlanService(

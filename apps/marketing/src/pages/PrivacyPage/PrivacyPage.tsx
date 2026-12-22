@@ -414,10 +414,12 @@ export const PrivacyPage: FC = () => (
           was deleted, for 24 months. It holds a one-way code, not your details. If you have a
           customer record at Stripe, we cancel any subscription at once and ask Stripe to delete the
           record. We keep trying until that is done. Stripe may keep its own records of your
-          payments, under its own privacy notice. We do not yet delete the record RevenueCat holds
-          for us when you delete your account. It holds your account reference and what you bought.
-          The store keeps its own records, under its own privacy notice. Deleting your account does
-          not cancel a store subscription. You cancel it in the store where you bought it.
+          payments, under its own privacy notice. If you have signed in to our phone app, RevenueCat
+          may hold a record for us with your account reference and what you bought. We ask
+          RevenueCat to delete it, and keep trying until that is done. Until then we keep your
+          account reference so that we can ask. The store keeps its own records, under its own
+          privacy notice. Deleting your account does not cancel a store subscription. You cancel it
+          in the store where you bought it.
         </li>
         <li>
           <strong>Flump Plus records:</strong> until you delete your account. Deleting your

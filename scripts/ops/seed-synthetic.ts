@@ -149,7 +149,9 @@ export const USER_DATA_TABLES = [
  * off. So are the rollout review records (area, step, a typed name, no user id), which the owner
  * keeps by hand. The Stripe webhook idempotency log (event ids and types, no user id) and the Stripe
  * customer deletion queue (Stripe customer ids, no user id) are kept for the same reason as the
- * receipt queue: clearing the queue would leave the deleted customers behind in Stripe.
+ * receipt queue: clearing the queue would leave the deleted customers behind in Stripe. The RevenueCat
+ * customer deletion queue is kept for that reason too; it holds only the ids of erased accounts, until
+ * RevenueCat has deleted them.
  */
 const OPERATIONAL_TABLES: ReadonlySet<string> = new Set([
   "migrations",
@@ -159,6 +161,7 @@ const OPERATIONAL_TABLES: ReadonlySet<string> = new Set([
   "feature_reviews",
   "billing_events",
   "stripe_customer_deletions",
+  "revenuecat_customer_deletions",
 ]);
 
 export type PersonaAssignment = Partial<Record<PersonaKey, string>>;

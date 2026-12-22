@@ -195,6 +195,22 @@ describe("RevenueCatWebhookService", () => {
     }
   });
 
+  it("queues an erased user's RevenueCat customer again when an event still names them", async () => {
+    const queued = (db: ReturnType<typeof makeDb>) =>
+      db.calls
+        .filter((c) => c.sql.includes('INSERT INTO "revenuecat_customer_deletions"'))
+        .map((c) => c.params);
+    const erased = makeDb({ erased: [USER] });
+    await new RevenueCatWebhookService(erased.ds).handleWebhook(body(purchase()), secret);
+    expect(queued(erased)).toEqual([[USER]]);
+
+    // A live account and an id Flump never knew are never queued.
+    for (const db of [makeDb(), makeDb({ knownUsers: [] })]) {
+      await new RevenueCatWebhookService(db.ds).handleWebhook(body(purchase()), secret);
+      expect(queued(db)).toEqual([]);
+    }
+  });
+
   it("records an ignored event (anonymous id) and writes no grant", async () => {
     const db = makeDb();
     await new RevenueCatWebhookService(db.ds).handleWebhook(

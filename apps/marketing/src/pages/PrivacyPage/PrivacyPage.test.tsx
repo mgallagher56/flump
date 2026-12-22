@@ -382,6 +382,12 @@ describe("PrivacyPage", () => {
     expect(kept).toContain(
       "we cancel any subscription at once and ask Stripe to delete the record. We keep trying until that is done.",
     );
+    // AccountDeletionService queues the user id in revenuecat_customer_deletions, and
+    // RevenueCatCleanup asks RevenueCat until it answers that the customer is gone.
+    expect(kept).toContain(
+      "We ask RevenueCat to delete it, and keep trying until that is done. Until then we keep your account reference so that we can ask.",
+    );
+    expect(kept).not.toContain("We do not yet delete");
     expect(kept).toContain("We have not yet set a period for removing it.");
     // The export has billingCustomer and entitlementGrants.
     expect(sectionText("Your rights")).toContain("The file includes your Flump Plus records.");
