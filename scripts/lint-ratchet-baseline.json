@@ -1508,7 +1508,6 @@
     "apps/web/app/features/imports/components/ImportDiffTable/ImportDiffTable.test.tsx": 1,
     "apps/web/app/features/imports/components/ImportsListPage/ImportsListPage.tsx": 1,
     "apps/web/app/features/mortgage/components/OverpayVsSaveCompare/OverpayVsSaveCompare.test.tsx": 4,
-    "apps/web/app/features/mortgage/mortgageCopyParity.test.tsx": 1,
     "apps/web/app/features/onboarding/components/IncomeStep/IncomeStep.test.tsx": 2,
     "apps/web/app/features/onboarding/useSeedHydration.test.ts": 4,
     "apps/web/app/features/pension/components/AddPensionAccountDialog/AddPensionAccountDialog.test.tsx": 4,

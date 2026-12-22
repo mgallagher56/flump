@@ -6,6 +6,19 @@ import {
 } from "@flump/api-contract";
 import type { UpdateAccountRequest } from "@flump/api-contract";
 import {
+  ADD_DETAILS,
+  COST,
+  emptyWords,
+  FIGURES,
+  lastUpdatedWords,
+  MORTGAGE,
+  partialPrompt,
+  ZONE,
+  zoneAnnouncement,
+  zoneSummaryModified,
+  zoneSummarySaved,
+} from "@flump/copy/mortgage";
+import {
   BUY_TO_LET_PROPERTY_LABEL,
   btlAccountTerm as btlAccountTermFrom,
   firstResidentialFigures,
@@ -108,14 +121,6 @@ const formatList = (items: Array<string>): string =>
 export const HOME_VALUE_NOT_SAVED =
   "We saved your mortgage details but could not save your home value. Try again.";
 
-/** Why loan to value is left out when more than one property could be the home (HM-3). */
-const AMBIGUOUS_HOME_TEXT =
-  "You have more than one property on Accounts, so we cannot tell which is your home.";
-
-/** Why loan to value is left out when more than one rental could be the one this mortgage is on. */
-const AMBIGUOUS_RENTAL_TEXT =
-  "You have more than one rental property on Accounts, so we cannot tell which this mortgage is on.";
-
 /** The account row fields this page reads and the saves write. */
 type PropertyRow = MortgagePageRow;
 
@@ -123,14 +128,14 @@ type ScenarioTool = "overpayment" | "rate-change" | "overpay-vs-save";
 type PropertyCategory = "residential" | "btl";
 
 const SCENARIO_TOOLS = [
-  { value: "overpayment", label: "Overpay" },
-  { value: "rate-change", label: "Rate change" },
-  { value: "overpay-vs-save", label: "Overpay or save" },
+  { value: "overpayment", label: ZONE.overpay },
+  { value: "rate-change", label: ZONE.rateChange },
+  { value: "overpay-vs-save", label: ZONE.overpayOrSave },
 ] as const;
 
 const CATEGORY_TABS = [
-  { value: "residential", label: "Residential" },
-  { value: "btl", label: "Buy to let" },
+  { value: "residential", label: MORTGAGE.residential },
+  { value: "btl", label: MORTGAGE.btl },
 ] as const;
 
 const isScenarioTool = (value: string | null): value is ScenarioTool =>
@@ -140,9 +145,6 @@ const isPropertyCategory = (value: string): value is PropertyCategory =>
   CATEGORY_TABS.some((tab) => tab.value === value);
 
 const SCENARIO_ZONE_ID = "mortgage-scenario";
-
-/** The rate in the closed zone summary: up to 2 decimals, en-GB. */
-const YEARS_AND_RATE = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 
 const scrollToId = (id: string) => {
   document.getElementById(id)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
@@ -760,13 +762,13 @@ const MortgageContainer: FC = () => {
       return null;
     }
     if (at.kind === "day") {
-      return `Last updated ${longDate(at.iso)}`;
+      return lastUpdatedWords(longDate(at.iso));
     }
     const month = new Date(at.year, at.month - 1, 1).toLocaleDateString("en-GB", {
       month: "long",
       year: "numeric",
     });
-    return `Last updated ${month}`;
+    return lastUpdatedWords(month);
   }, [page.lastUpdated]);
 
   // Scenario outputs. These read scenario values only, and nothing above reads them.
@@ -783,16 +785,12 @@ const MortgageContainer: FC = () => {
   );
   const scenarioAnnouncement =
     scenario.isModified && scenarioPayment > 0
-      ? `Monthly payment ${formatCurrency(withOverpayment)}${
-          scenarioValues.overpayment > 0
-            ? `, including ${formatCurrency(scenarioValues.overpayment)} extra a month`
-            : ""
-        }`
+      ? zoneAnnouncement(withOverpayment, scenarioValues.overpayment)
       : "";
 
   const { selectedAccount } = page;
   // The page shows the whole loan; net worth elsewhere counts the user's share (E34).
-  const jointBalanceNote = page.jointBalance ? "Whole loan, held jointly" : undefined;
+  const jointBalanceNote = page.jointBalance ? FIGURES.jointBalance : undefined;
 
   // Two or more possible properties: the value comes from Accounts, where each one is kept.
   const homeFromAccounts = homeAmbiguous;
@@ -887,24 +885,22 @@ const MortgageContainer: FC = () => {
               variant="outline"
               onClick={() => void navigate("/app/mortgage-estimates")}
             >
-              Mortgage estimates
+              {MORTGAGE.estimates}
             </Button>
           ) : undefined
         }
         description={
           // The empty state carries the explanation, as on the debt page, so both empty pages
           // start at the same height.
-          noAccount
-            ? undefined
-            : "What you owe on your mortgage, what it costs each month and when the term ends."
+          noAccount ? undefined : MORTGAGE.description
         }
         // The page icon, empty or filled in; the empty state has none, so one is in view.
         illustration="empty-accounts"
-        title="Your mortgage"
+        title={MORTGAGE.title}
       />
       {showCategoryTabs ? (
         <Tabs
-          aria-label="Property type"
+          aria-label={MORTGAGE.propertyType}
           items={[...CATEGORY_TABS]}
           value={propertyCategory}
           onValueChange={(value) => {
@@ -922,12 +918,12 @@ const MortgageContainer: FC = () => {
   if (!isComplete) {
     const known: Array<{ label: string; value: ReactNode }> = page.partialFigures.map((figure) =>
       figure.kind === "balance"
-        ? { label: "Remaining balance", value: <Money size="md" value={figure.value} /> }
+        ? { label: FIGURES.balance, value: <Money size="md" value={figure.value} /> }
         : figure.kind === "payment"
-          ? { label: "Monthly payment", value: <Money size="md" value={figure.value} /> }
+          ? { label: FIGURES.payment, value: <Money size="md" value={figure.value} /> }
           : figure.kind === "rate"
             ? {
-                label: "Interest rate",
+                label: FIGURES.rate,
                 value: (
                   <Num
                     fractionDigits={rateFractionDigits(figure.value)}
@@ -937,47 +933,26 @@ const MortgageContainer: FC = () => {
                   />
                 ),
               }
-            : { label: "Years left", value: formatYearsLeft(figure.value) },
+            : { label: FIGURES.yearsLeft, value: formatYearsLeft(figure.value) },
     );
     const prompt = {
-      title: isBtl
-        ? `Add your buy to let mortgage ${formatList(missingMortgageDetails)} to see your monthly payment and what overpaying would change`
-        : `Add your ${formatList(missingMortgageDetails)} to see when the term ends and what overpaying would change`,
+      title: partialPrompt(isBtl, missingMortgageDetails),
     };
 
     // EMPTY STATE: no mortgage account of the shown kind. Full width, with its illustration and
     // one button. Buy to let is never made up from older profile figures (HM-4).
     if (noAccount) {
+      const empty = emptyWords(isBtl ? "btl" : assumesNoMortgage ? "none" : "noAccount");
       return (
         <PageBody className={pageRoot()}>
           {editDialog}
           <div className={partialStack()}>
             {header}
             <EmptyState
-              action={
-                <Button onClick={openAddMortgage}>
-                  {isBtl
-                    ? "Add a buy to let mortgage"
-                    : assumesNoMortgage
-                      ? "Add a mortgage"
-                      : "Add mortgage account"}
-                </Button>
-              }
-              description={
-                isBtl
-                  ? "If a property you let has a mortgage, add it to see its payment and loan to value here."
-                  : assumesNoMortgage
-                    ? "If you have a mortgage, add it to see your payment and when the term ends."
-                    : "Your details say you have a mortgage, but no mortgage account has been added. Add one to see your figures here."
-              }
+              action={<Button onClick={openAddMortgage}>{empty.action}</Button>}
+              description={empty.description}
               id="mortgage-empty"
-              title={
-                isBtl
-                  ? "No buy to let mortgage added"
-                  : assumesNoMortgage
-                    ? "No mortgage added"
-                    : "No mortgage account added"
-              }
+              title={empty.title}
             />
           </div>
         </PageBody>
@@ -1011,7 +986,7 @@ const MortgageContainer: FC = () => {
                 {prompt.title}
               </h2>
               <div>
-                <Button onClick={startEditing}>Add mortgage details</Button>
+                <Button onClick={startEditing}>{ADD_DETAILS}</Button>
               </div>
               {saveMessage ? (
                 // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
@@ -1038,7 +1013,7 @@ const MortgageContainer: FC = () => {
       {header}
 
       <section
-        aria-label="Your saved mortgage figures"
+        aria-label={FIGURES.savedFigures}
         className={savedSection()}
         data-testid="mortgage-saved"
         id="mortgage-saved"
@@ -1046,7 +1021,7 @@ const MortgageContainer: FC = () => {
         {heroIsPayment ? (
           <HeroFigure
             id="mortgage-hero"
-            label="Monthly payment"
+            label={FIGURES.payment}
             subline={heroSubline}
             value={Math.round(storedPayment)}
             valueFormat={{ fractionDigits: 0 }}
@@ -1055,12 +1030,12 @@ const MortgageContainer: FC = () => {
           <HeroFigure
             emptyAction={
               <Button size="sm" variant="ghost" onClick={startEditing}>
-                Add your balance
+                {FIGURES.addBalance}
               </Button>
             }
-            emptyPrompt="Add your remaining balance to see it here."
+            emptyPrompt={FIGURES.heroEmptyPrompt}
             id="mortgage-hero"
-            label="Remaining balance"
+            label={FIGURES.balance}
             subline={jointBalanceNote ? `${heroSubline}. ${jointBalanceNote}` : heroSubline}
             value={loanAmount > 0 ? loanAmount : null}
           />
@@ -1068,7 +1043,7 @@ const MortgageContainer: FC = () => {
         <KpiStrip columns={3}>
           {heroIsPayment ? (
             <KpiCard
-              label="Remaining balance"
+              label={FIGURES.balance}
               subtext={jointBalanceNote}
               value={loanAmount > 0 ? loanAmount : null}
               valueFormat={{ fractionDigits: 0 }}
@@ -1077,22 +1052,18 @@ const MortgageContainer: FC = () => {
             <KpiCard
               emptyAction={
                 <Button size="sm" variant="ghost" onClick={startEditing}>
-                  Edit your details
+                  {FIGURES.editDetails}
                 </Button>
               }
-              explain={
-                isBtl
-                  ? "Worked out from your balance and interest rate."
-                  : "Worked out from your balance, interest rate and years left."
-              }
-              label="Monthly payment"
-              subtext="Estimate"
+              explain={isBtl ? FIGURES.paymentExplainBtl : FIGURES.paymentExplain}
+              label={FIGURES.payment}
+              subtext={FIGURES.estimate}
               value={knownMonthlyPayment === null ? null : Math.round(knownMonthlyPayment)}
               valueFormat={{ fractionDigits: 0 }}
             />
           )}
           <KpiCard
-            label="Interest rate"
+            label={FIGURES.rate}
             value={
               <Num
                 fractionDigits={rateFractionDigits(interestRate)}
@@ -1106,28 +1077,24 @@ const MortgageContainer: FC = () => {
             emptyAction={
               homeFromAccounts ? (
                 isBtl ? (
-                  AMBIGUOUS_RENTAL_TEXT
+                  FIGURES.ambiguousRental
                 ) : (
-                  AMBIGUOUS_HOME_TEXT
+                  FIGURES.ambiguousHome
                 )
               ) : isBtl ? (
                 // The edit form holds the property value, saved on the rental's account.
                 <Button size="sm" variant="ghost" onClick={startEditing}>
-                  Add the property value
+                  {FIGURES.addPropertyValue}
                 </Button>
               ) : (
                 // The edit form holds the home's value too, as it does a rental's.
                 <Button size="sm" variant="ghost" onClick={startEditing}>
-                  Add your home&apos;s value
+                  {FIGURES.addHomeValue}
                 </Button>
               )
             }
-            explain={
-              isBtl
-                ? "Your buy to let mortgage balance divided by the property value you saved."
-                : "Your mortgage balance divided by the home value you saved."
-            }
-            label="Loan to value"
+            explain={isBtl ? FIGURES.ltvExplainBtl : FIGURES.ltvExplain}
+            label={FIGURES.ltv}
             value={
               page.loanToValue ? (
                 <Num
@@ -1159,7 +1126,9 @@ const MortgageContainer: FC = () => {
       ) : null}
 
       <MortgageSummary
-        accountName={selectedAccount ? String(selectedAccount.name ?? "Mortgage") : null}
+        accountName={
+          selectedAccount ? String(selectedAccount.name ?? MORTGAGE.accountFallback) : null
+        }
         // Not with two or more homes: one mortgage set against several would misstate it.
         homeEquity={page.homeEquity}
         lastUpdated={lastUpdated}
@@ -1179,19 +1148,19 @@ const MortgageContainer: FC = () => {
         isModified={scenario.isModified}
         notice={<ProjectionNotice />}
         open={scenarioOpen}
-        intro="See how a new rate or an overpayment would change your mortgage."
-        showLabel="Show estimate: overpay or a new rate"
+        intro={ZONE.intro}
+        showLabel={ZONE.show}
         summary={
           scenarioAnnouncement
-            ? `Your illustration: ${scenarioAnnouncement}.`
-            : `Starting from your mortgage of ${formatCurrency(loanAmount)} at ${YEARS_AND_RATE.format(interestRate)}% with ${formatYearsLeft(remainingTerm)} left.`
+            ? zoneSummaryModified(scenarioAnnouncement)
+            : zoneSummarySaved(loanAmount, interestRate, remainingTerm)
         }
-        title="Estimate a change"
+        title={ZONE.title}
         onOpenChange={setScenarioOpen}
         onReset={scenario.reset}
       >
         <Tabs
-          aria-label="Mortgage change tools"
+          aria-label={ZONE.tools}
           items={[...SCENARIO_TOOLS]}
           panelClassName={tabPanel()}
           panels={{
@@ -1236,7 +1205,7 @@ const MortgageContainer: FC = () => {
             }
           }}
         />
-        <CollapsibleDrawer title="Starting figures" variant="quiet">
+        <CollapsibleDrawer title={ZONE.startingFigures} variant="quiet">
           <MortgageScenarioInputs
             isEdited={scenario.isEdited}
             values={scenarioValues}
@@ -1246,7 +1215,7 @@ const MortgageContainer: FC = () => {
       </ScenarioZone>
 
       {!isBtl ? (
-        <CollapsibleDrawer title="Show cost details" variant="quiet">
+        <CollapsibleDrawer title={COST.show} variant="quiet">
           <MortgageTracker
             interestRate={interestRate}
             loanAmount={loanAmount}

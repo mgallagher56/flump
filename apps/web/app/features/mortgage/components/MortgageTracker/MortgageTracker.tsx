@@ -1,3 +1,4 @@
+import { COST, interestLegend, interestShare, loanLegend } from "@flump/copy/mortgage";
 import { calculateMortgageCostSummary } from "@flump/finance-engine";
 import { ProgressBar } from "@repo/ui";
 import type { FC } from "react";
@@ -28,11 +29,6 @@ export interface MortgageTrackerProps {
   mortgageType?: "repayment" | "interest-only";
 }
 
-const percentFormat = new Intl.NumberFormat("en-GB", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
 export const MortgageTracker: FC<MortgageTrackerProps> = ({
   loanAmount,
   interestRate,
@@ -53,7 +49,7 @@ export const MortgageTracker: FC<MortgageTrackerProps> = ({
   if (costSummary === null) {
     return (
       <p className={summaryText} id="tracker-empty">
-        Add your balance, interest rate and years left to see what your mortgage costs.
+        {COST.empty}
       </p>
     );
   }
@@ -64,16 +60,16 @@ export const MortgageTracker: FC<MortgageTrackerProps> = ({
     <div className={resultsBody()} data-testid="mortgage-cost-details">
       <dl className={costList()}>
         <div className={costRow()}>
-          <dt className={costLabel()}>Total interest (estimate)</dt>
+          <dt className={costLabel()}>{COST.totalInterest}</dt>
           <dd className={costValue()}>{formatCurrency(totalInterest)}</dd>
         </div>
         <div className={costRow()}>
-          <dt className={costLabel()}>Total to pay (estimate)</dt>
+          <dt className={costLabel()}>{COST.totalPaid}</dt>
           <dd className={costValue()}>{formatCurrency(totalPaid)}</dd>
         </div>
         {isInterestOnly ? (
           <div className={costRow()}>
-            <dt className={costLabel()}>Loan to repay at the end of the term</dt>
+            <dt className={costLabel()}>{COST.loanAtEnd}</dt>
             <dd className={costValue()}>{formatCurrency(loanAmount)}</dd>
           </div>
         ) : null}
@@ -85,23 +81,18 @@ export const MortgageTracker: FC<MortgageTrackerProps> = ({
           label="Cost split"
           value={interestPercentage}
           valueDisplay={
-            <span className={interestShareText}>
-              {`${percentFormat.format(interestPercentage)}% of the total is interest`}
-            </span>
+            <span className={interestShareText}>{interestShare(interestPercentage)}</span>
           }
           variant="neutral"
         />
         <div className={legendRow()}>
           <span className={legendItem()}>
             <span aria-hidden="true" className={legendDot({ kind: "principal" })} />
-            <span>
-              {isInterestOnly ? "Loan to repay at the end" : "Loan repaid"}:{" "}
-              {formatCurrency(loanAmount)}
-            </span>
+            <span>{loanLegend(isInterestOnly, loanAmount)}</span>
           </span>
           <span className={legendItem()}>
             <span aria-hidden="true" className={legendDot({ kind: "interest" })} />
-            <span>Interest: {formatCurrency(totalInterest)}</span>
+            <span>{interestLegend(totalInterest)}</span>
           </span>
         </div>
       </div>

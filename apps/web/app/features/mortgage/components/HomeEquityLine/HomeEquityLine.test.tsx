@@ -1,6 +1,7 @@
+import { equityShareSubline } from "@flump/copy/mortgage";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { equityShareSubline, HomeEquityLine } from "./HomeEquityLine";
+import { HomeEquityLine } from "./HomeEquityLine";
 
 describe("<HomeEquityLine />", () => {
   it("shows nothing until a home value is known", () => {

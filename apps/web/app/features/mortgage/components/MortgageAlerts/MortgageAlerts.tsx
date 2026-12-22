@@ -1,3 +1,4 @@
+import { FIXED_RATE } from "@flump/copy/mortgage";
 import { fixedRateEndSentence } from "@flump/finance-engine";
 import type { RefinanceWarning } from "@flump/finance-engine";
 import { Button } from "@repo/ui";
@@ -29,11 +30,10 @@ export const MortgageAlerts: FC<MortgageAlertsProps> = ({
       id="mortgage-refinance-warning"
     >
       <p className={alertText()}>
-        {fixedRateEndSentence(refinanceWarning)} After a fixed rate ends, the rate your lender
-        charges can change.
+        {fixedRateEndSentence(refinanceWarning)} {FIXED_RATE.after}
       </p>
       <Button size="sm" variant="ghost" onClick={onModelRateChange}>
-        Model a rate change
+        {FIXED_RATE.model}
       </Button>
     </div>
   );

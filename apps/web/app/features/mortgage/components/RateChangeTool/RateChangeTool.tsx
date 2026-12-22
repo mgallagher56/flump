@@ -1,6 +1,15 @@
 import {
+  higherLabel,
+  higherValue,
+  lowerLabel,
+  lowerValue,
+  paymentAt,
+  RATE_CHANGE,
+  rateChangeBasis,
+  rateChangeNote,
+} from "@flump/copy/mortgage";
+import {
   DEFAULT_RATE_CHANGE_DELTA_PCT,
-  formatLongMonthYear as formatMonthYear,
   RATE_CHANGE_LIMITS,
   rateChangeFixEnd,
   rateChangeView,
@@ -33,8 +42,6 @@ export interface RateChangeToolProps {
   onRateChange?: (value: number | null) => void;
   onDeltaChange?: (value: number) => void;
 }
-
-const rateFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 
 /**
  * Compares monthly mortgage payments at the current/chosen rate, plus N percentage points, and
@@ -102,8 +109,6 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
 
   // The comparison (from the balance at a future fix end when there is one), its rounding and the
   // fix end's month are the engine's; null until loan, rate and (for repayment) term are known.
-  // The engine's `view.note` and `view.deltaUnit` make the same choices as the note and unit
-  // below, which stay written out here because `mortgageCopyParity.test.tsx` pins these lines.
   const view = useMemo(
     () =>
       rateChangeView({
@@ -128,7 +133,6 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
   const { calculation } = view;
   const hasValidInputs = calculation !== null;
 
-  const deltaUnit = effectiveDelta === 1 ? "point" : "points";
   const loanSliderMax = Math.max(500_000, Math.ceil((effectiveLoan ?? 200_000) / 50_000) * 100_000);
 
   const controls = (
@@ -158,20 +162,14 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
           />
         </>
       ) : hasValidInputs && effectiveLoan !== null && effectiveRate !== null ? (
-        <p className={basisText}>
-          Starting from {formatCurrency(effectiveLoan)} at {rateFormat.format(effectiveRate)}%
-          {fixFact && !fixFact.ended && formatMonthYear(fixFact.date)
-            ? `, fixed until ${formatMonthYear(fixFact.date)}`
-            : ""}
-          .
-        </p>
+        <p className={basisText}>{rateChangeBasis(effectiveLoan, effectiveRate, fixFact)}</p>
       ) : null}
 
       <SliderField
         format="percent"
         fractionDigits={2}
-        helperText="Shows payments if rates rise or fall by this amount."
-        label="Rate change, in percentage points"
+        helperText={RATE_CHANGE.deltaHint}
+        label={RATE_CHANGE.delta}
         max={RATE_CHANGE_LIMITS.deltaPct.max}
         min={RATE_CHANGE_LIMITS.deltaPct.min}
         step={RATE_CHANGE_LIMITS.deltaPct.step}
@@ -183,12 +181,14 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
 
   const rates = calculation?.rates;
   const shown = calculation?.shown;
-  const noteText =
-    calculation?.fixEndLabel && calculation.balanceAtFixEndGbp !== null
-      ? `Starting from your estimated balance of ${formatCurrency(Math.round(calculation.balanceAtFixEndGbp))} when your fixed rate ends in ${calculation.fixEndLabel}.`
-      : hasValidInputs && termYears !== null && termYears > 0
-        ? `Over ${rateFormat.format(termYears)} years, ${mortgageType === "interest-only" ? "interest-only" : "repayment"}.`
-        : undefined;
+  const noteText = calculation
+    ? rateChangeNote({
+        fixEndDate: calculation.fixEndDate,
+        balanceAtFixEnd: calculation.balanceAtFixEndGbp,
+        termYears,
+        interestOnly: mortgageType === "interest-only",
+      })
+    : undefined;
 
   return (
     <SimulatorSplitLayout
@@ -197,12 +197,10 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
       content={
         <div className={outcomeColumn()}>
           <ResultBlock
-            emptyPrompt="Add a loan amount, interest rate and term to see how rate changes affect the payment."
+            emptyPrompt={RATE_CHANGE.emptyPrompt}
             figure={shown ? formatCurrency(shown.base) : null}
             id="rate-change-result"
-            label={
-              rates ? `Payment at ${rateFormat.format(rates.baseRatePct)}%` : "Monthly payment"
-            }
+            label={rates ? paymentAt(rates.baseRatePct) : RATE_CHANGE.monthlyPayment}
             note={noteText}
           />
           {rates && shown ? (
@@ -213,25 +211,16 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
             >
               <div className={comparisonRow}>
                 <dt className={comparisonLabel}>
-                  Payment at {rateFormat.format(rates.higherRatePct)}%,{" "}
-                  {rateFormat.format(rates.deltaPct)} {deltaUnit} higher
+                  {higherLabel(rates.higherRatePct, rates.deltaPct)}
                 </dt>
-                <dd className={comparisonValue}>
-                  {formatCurrency(shown.higher)} (+
-                  {formatCurrency(shown.higherChange)})
-                </dd>
+                <dd className={comparisonValue}>{higherValue(shown.higher, shown.higherChange)}</dd>
               </div>
               <div className={comparisonRow}>
                 <dt className={comparisonLabel}>
-                  Payment at {rateFormat.format(rates.lowerRatePct)}%,{" "}
-                  {rateFormat.format(rates.deltaPct)} {deltaUnit} lower
+                  {lowerLabel(rates.lowerRatePct, rates.deltaPct)}
                 </dt>
                 <dd className={comparisonValue}>
-                  {formatCurrency(shown.lower)} (
-                  {shown.lowerSame
-                    ? formatCurrency(0)
-                    : `\u2212${formatCurrency(shown.lowerChange)}`}
-                  )
+                  {lowerValue(shown.lower, shown.lowerChange, shown.lowerSame)}
                 </dd>
               </div>
             </dl>

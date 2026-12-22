@@ -1,8 +1,8 @@
+import { DETAILS, equityShareSubline, MORTGAGE } from "@flump/copy/mortgage";
 import { estimateHomeEquity, formatYearsLeft } from "@flump/finance-engine/mortgage";
 import { useMemo } from "react";
 import { View } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
-import { DETAILS, equityShareSubline, MORTGAGE } from "../../copy/mortgage";
 import { factGridStyles } from "../../theme/factGrid";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";

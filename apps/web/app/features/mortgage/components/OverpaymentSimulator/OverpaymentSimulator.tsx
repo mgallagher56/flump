@@ -1,4 +1,13 @@
-import { formatDuration, formatRate, selectOverpayment } from "@flump/finance-engine";
+import {
+  OVERPAY,
+  overpayEmptyPrompt,
+  overpayNote,
+  overpayOutcome,
+  overpaySummary,
+  overpayTableCaption,
+  rateAssumption,
+} from "@flump/copy/mortgage";
+import { selectOverpayment } from "@flump/finance-engine";
 import {
   CHART_INK,
   ChartFigure,
@@ -23,7 +32,7 @@ import { ChartTooltip } from "~/features/charts/components/ChartTooltip/ChartToo
 import { chartCursorProps } from "~/features/charts/utils/chartProps";
 import { evenYearTicks, maxYearTicks } from "~/features/mortgage/chartAxis";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
-import { formatEstimate } from "~/utils/roundEstimate";
+import { roundEstimate } from "~/utils/roundEstimate";
 import {
   chartWrap,
   controlsBody,
@@ -51,22 +60,18 @@ const BalanceByYearTable: FC<{
   });
   return (
     <table className={dataTable()}>
-      <caption>
-        {hasOverpayment
-          ? "Mortgage balance by year, no overpayment and with overpayment"
-          : "Mortgage balance by year"}
-      </caption>
+      <caption>{overpayTableCaption(hasOverpayment)}</caption>
       <thead>
         <tr>
           <Th bare scope="col" {...getSortProps("year")}>
-            Year
+            {OVERPAY.year}
           </Th>
           <Th bare scope="col" {...getSortProps("standard")}>
-            {hasOverpayment ? "Balance owed, no overpayment" : "Balance owed"}
+            {hasOverpayment ? OVERPAY.noOverpayment : OVERPAY.balanceOwed}
           </Th>
           {hasOverpayment ? (
             <Th bare scope="col" {...getSortProps("overpay")}>
-              Balance owed, with overpayment
+              {OVERPAY.withOverpayment}
             </Th>
           ) : null}
         </tr>
@@ -94,39 +99,6 @@ export interface OverpaymentSimulatorProps {
   onOverpaymentChange: (val: number) => void;
   mortgageType?: "repayment" | "interest-only";
 }
-
-/**
- * The early repayment charge fact, behind the info button beside the overpayment slider. The button
- * renders it hidden too, so the slider names it in `aria-describedby` and it is read with the field.
- */
-export const OVERPAYMENT_ERC_NOTE =
-  "Many fixed-rate deals allow overpayments of up to 10% of the balance a year with no charge. Above that, an early repayment charge (ERC) may apply. Your lender's terms set out the limit.";
-
-/**
- * The empty prompt names only the figures still missing (P40): a buy to let with its balance and
- * rate saved is asked for the years left alone, which "Starting figures" below takes.
- */
-export const overpayEmptyPrompt = (
-  loanAmount: number,
-  interestRate: number,
-  remainingTerm: number,
-): string => {
-  const missing = [
-    loanAmount > 0 ? null : "balance",
-    interestRate > 0 ? null : "interest rate",
-    remainingTerm > 0 ? null : "years left",
-  ].filter((x): x is string => x !== null);
-  // Every figure is there but the engine still has no answer (for example no scheduled payment).
-  if (missing.length === 0) {
-    return "Check your starting figures to see what overpaying would change.";
-  }
-  if (missing.length === 1 && missing[0] === "years left") {
-    return "Add the years left under Starting figures to see what overpaying would change.";
-  }
-  const list =
-    missing.length > 1 ? `${missing.slice(0, -1).join(", ")} and ${missing.at(-1)}` : missing[0];
-  return `Add your ${list} to see what overpaying would change.`;
-};
 
 /**
  * The overpayment slider range, shared with the overpay or save tool so both tabs agree: £20 steps
@@ -341,14 +313,10 @@ export const OverpaymentSimulator: FC<OverpaymentSimulatorProps> = ({
       <SliderField
         describedBy={ercNoteId}
         format="currency"
-        label="Extra each month"
+        label={OVERPAY.extra}
         labelAddon={
-          <InfoTip
-            descriptionId={ercNoteId}
-            label="About overpayment limits"
-            term="Overpayment limits"
-          >
-            {OVERPAYMENT_ERC_NOTE}
+          <InfoTip descriptionId={ercNoteId} label={OVERPAY.limitsLabel} term={OVERPAY.limitsTerm}>
+            {OVERPAY.ercNote}
           </InfoTip>
         }
         bands={OVERPAYMENT_RANGE.bands}
@@ -369,7 +337,7 @@ export const OverpaymentSimulator: FC<OverpaymentSimulatorProps> = ({
             figure={null}
             hideLabel
             id="overpayment-empty"
-            label="Paid off sooner by"
+            label={OVERPAY.soonerBy}
           />
         }
         contentLabel="Overpayment results"
@@ -382,19 +350,18 @@ export const OverpaymentSimulator: FC<OverpaymentSimulatorProps> = ({
 
   const chartData = simulation.chartData;
   const hasOverpayment = overpayment > 0;
-  const standardTermLabel = formatDuration(simulation.totalMonths);
 
-  const outcomeText = showBulletReduced
-    ? `${formatCurrency(simulation.principalReduced)} less`
-    : monthsSaved !== null && monthsSaved > 0
-      ? formatDuration(monthsSaved)
-      : "The same payoff date";
+  const outcomeText = overpayOutcome(
+    showBulletReduced,
+    simulation.principalReduced,
+    monthsSaved ?? 0,
+  );
 
-  const standardName = hasOverpayment ? "No overpayment" : "Balance owed";
+  const standardName = hasOverpayment ? "No overpayment" : OVERPAY.balanceOwed;
   // The slider's value pill names the amount, so the line's name does not repeat it.
   const overpayName = "With overpayment";
   // The one assumption, stated with the result it qualifies (copy guide 4.4).
-  const rateAssumption = `Assumes the rate stays at ${formatRate(interestRate)} for the whole term.`;
+  const assumption = rateAssumption(interestRate);
 
   const content = (
     <div className={outcomeColumn()}>
@@ -402,22 +369,18 @@ export const OverpaymentSimulator: FC<OverpaymentSimulatorProps> = ({
           assumption) and one supporting row. At £0 there is no change to state: one short prompt
           and the assumption (the payment and the term are already on the page). */}
       <ResultBlock
-        emptyPrompt="Move the slider to see what changes"
+        emptyPrompt={OVERPAY.emptyPromptSlider}
         figure={hasOverpayment ? outcomeText : null}
         hideLabel={!hasOverpayment}
         id="overpayment-outcome"
-        label={showBulletReduced ? "Less to repay at the end of the term" : "Paid off sooner by"}
+        label={showBulletReduced ? OVERPAY.lessAtEnd : OVERPAY.soonerBy}
         note={
-          hasOverpayment
-            ? `Less interest in total (estimate): ${formatEstimate(interestSaved ?? 0)}. ${rateAssumption}`
-            : rateAssumption
+          hasOverpayment ? overpayNote(roundEstimate(interestSaved ?? 0), interestRate) : assumption
         }
         row={
           hasOverpayment
             ? {
-                label: isInterestOnly
-                  ? "Interest payment with the extra"
-                  : "Monthly payment with the extra",
+                label: isInterestOnly ? OVERPAY.interestPaymentWithExtra : OVERPAY.paymentWithExtra,
                 value: formatCurrency(simulation.paymentWithExtra),
               }
             : undefined
@@ -445,22 +408,20 @@ export const OverpaymentSimulator: FC<OverpaymentSimulatorProps> = ({
           ) : undefined
         }
         seriesCount={hasOverpayment ? 2 : 1}
-        summary={
-          hasOverpayment && interestSaved !== null && interestSaved > 0
-            ? `Illustration: overpaying ${formatCurrency(overpayment)} a month means ${formatEstimate(interestSaved)} less interest in total${
-                monthsSaved !== null && monthsSaved > 0
-                  ? ` and the mortgage paid off ${formatDuration(monthsSaved)} sooner`
-                  : ""
-              }.`
-            : isInterestOnly
-              ? `Illustration: the balance owed stays at ${formatCurrency(loanAmount)} for the whole term.`
-              : `Illustration: the mortgage is paid off over ${standardTermLabel}.`
-        }
+        summary={overpaySummary({
+          overpayment,
+          savedEstimate: roundEstimate(interestSaved ?? 0),
+          interestSaved: interestSaved ?? 0,
+          monthsSaved: monthsSaved ?? 0,
+          interestOnly: isInterestOnly,
+          loanAmount,
+          totalMonths: simulation.totalMonths,
+        })}
         // The outcome above already says what changes (and at £0 the summary would only repeat
         // the term), so the summary stays for screen readers.
         showSummary={false}
         hideTitle
-        title="Mortgage balance by year"
+        title={OVERPAY.chartTitle}
       >
         <Plot
           gradientId={gradientId}

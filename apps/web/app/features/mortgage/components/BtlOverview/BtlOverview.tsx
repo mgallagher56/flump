@@ -1,3 +1,4 @@
+import { BTL_OVERVIEW, btlPropertyCount, grossYieldLine } from "@flump/copy/mortgage";
 import { Building2 } from "@flump/icons/web";
 import { Button, PageSection } from "@repo/ui";
 import type { FC } from "react";
@@ -22,11 +23,6 @@ interface BtlOverviewProperty {
    */
   yieldPct?: number | null;
 }
-
-const yieldFormat = new Intl.NumberFormat("en-GB", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
 
 export interface BtlOverviewProps {
   /** The rental Property accounts saved on Accounts (system audit slice 4). */
@@ -57,47 +53,37 @@ export const BtlOverview: FC<BtlOverviewProps> = ({ properties, onManage, onAddP
       action={
         adds ? (
           <Button size="sm" variant="outline" onClick={onAddProperty}>
-            Add the property you let
+            {BTL_OVERVIEW.add}
           </Button>
         ) : (
           <Button size="sm" variant="outline" onClick={onManage}>
-            Edit on Accounts
+            {BTL_OVERVIEW.manage}
           </Button>
         )
       }
       className={stackedHeaderSection()}
-      description="The properties you let, as saved on Accounts."
+      description={BTL_OVERVIEW.description}
       domain="mortgage"
       headingId="btl-overview-title"
       icon={Building2}
       id="btl-overview"
-      title="Your buy to let properties"
+      title={BTL_OVERVIEW.title}
     >
       <div className={btlCard()}>
-        <p className={btlSubtitle()}>
-          {count === 0
-            ? "No rental property saved yet"
-            : `${count} ${count === 1 ? "property" : "properties"}`}
-        </p>
+        <p className={btlSubtitle()}>{count === 0 ? BTL_OVERVIEW.none : btlPropertyCount(count)}</p>
         {count > 0 ? (
-          <ul aria-label="Rental properties" className={btlList()}>
+          <ul aria-label={BTL_OVERVIEW.listLabel} className={btlList()}>
             {properties.map((property) => (
               <li className={btlListItem()} key={property.id}>
                 <span className={btlPropertyName()}>{property.name}</span>
                 {hasYield(property) ? (
-                  <span className={btlYieldLine()}>
-                    {`Gross yield ${yieldFormat.format(property.yieldPct ?? 0)}%`}
-                  </span>
+                  <span className={btlYieldLine()}>{grossYieldLine(property.yieldPct ?? 0)}</span>
                 ) : null}
               </li>
             ))}
           </ul>
         ) : null}
-        {anyWithoutRent && ukRules ? (
-          <p className={btlPrompt()}>
-            Add rent in Self Assessment, linked to a property, to see that property&apos;s yield.
-          </p>
-        ) : null}
+        {anyWithoutRent && ukRules ? <p className={btlPrompt()}>{BTL_OVERVIEW.prompt}</p> : null}
       </div>
     </PageSection>
   );

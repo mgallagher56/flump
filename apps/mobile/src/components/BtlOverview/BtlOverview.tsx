@@ -1,7 +1,7 @@
+import { BTL_OVERVIEW, btlPropertyCount, grossYieldLine } from "@flump/copy/mortgage";
 import type { BtlPropertyYield } from "@flump/finance-engine/self-assessment";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { BTL_OVERVIEW, btlPropertyCount, grossYieldLine } from "../../copy/mortgage";
 import { useUkRules } from "../../country/ukRules";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";

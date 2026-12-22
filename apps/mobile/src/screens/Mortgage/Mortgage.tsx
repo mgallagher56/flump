@@ -1,4 +1,25 @@
 import {
+  ADD_DETAILS,
+  accountOption,
+  BTL_PROPERTIES_ON_WEBSITE,
+  COST,
+  emptyWords,
+  FIGURES,
+  FIXED_RATE,
+  interestLegend,
+  interestShare,
+  loanLegend,
+  ltvPercent,
+  MORTGAGE,
+  partialLabel,
+  partialPrompt,
+  savedLine,
+  ZONE,
+  zoneAnnouncement,
+  zoneSummaryModified,
+  zoneSummarySaved,
+} from "@flump/copy/mortgage";
+import {
   calculateMortgageCostSummary,
   fixedRateEndSentence,
   formatRate,
@@ -40,27 +61,6 @@ import { SelectField } from "../../components/SelectField/SelectField";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
-import {
-  ADD_DETAILS,
-  accountOption,
-  BTL_PROPERTIES_ON_WEBSITE,
-  COST,
-  emptyWords,
-  FIGURES,
-  FIXED_RATE,
-  interestLegend,
-  interestShare,
-  loanLegend,
-  ltvPercent,
-  MORTGAGE,
-  partialLabel,
-  partialPrompt,
-  savedLine,
-  ZONE,
-  zoneAnnouncement,
-  zoneSummaryModified,
-  zoneSummarySaved,
-} from "../../copy/mortgage";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { useUkRules } from "../../country/ukRules";
 import { useCheckInQueries } from "../../data/checkIn";

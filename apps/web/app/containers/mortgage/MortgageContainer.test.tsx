@@ -24,7 +24,6 @@ vi.mock("~/features/mortgage/components/MortgageTracker/MortgageTracker", () => 
 }));
 
 vi.mock("~/features/mortgage/components/OverpaymentSimulator/OverpaymentSimulator", () => ({
-  OVERPAYMENT_ERC_NOTE: "Many fixed-rate deals allow overpayments (test note).",
   // The button stands in for the real overpayment slider, so the container's wiring is tested.
   OverpaymentSimulator: ({ onOverpaymentChange }: { onOverpaymentChange: (v: number) => void }) => (
     <div id="mock-simulator">
