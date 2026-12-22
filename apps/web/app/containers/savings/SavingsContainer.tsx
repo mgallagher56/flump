@@ -9,7 +9,7 @@ import {
   selectSavingsGoals,
   selectSavingsPage,
 } from "@flump/finance-engine";
-import type { FigureWorking } from "@flump/finance-engine";
+import type { FigureWorking, TaxAllowances as TaxAllowancesFigures } from "@flump/finance-engine";
 import { Plus } from "@flump/icons/web";
 import {
   Button,
@@ -44,6 +44,7 @@ import {
 import type { SavingsForecastValues } from "~/features/savings/components/SavingsForecast/SavingsForecast";
 import { SavingsGoals } from "~/features/savings/components/SavingsGoals/SavingsGoals";
 import { SavingsSummaryCards } from "~/features/savings/components/SavingsSummaryCards/SavingsSummaryCards";
+import { TaxAllowances } from "~/features/savings/components/TaxAllowances/TaxAllowances";
 import {
   definedFields,
   goalChangeFields,
@@ -67,6 +68,8 @@ interface SavingsLoaderWorkings {
   /** Breathing room from the loader's picture, as Budget shows it (owner answer 2C). */
   breathingRoomMonths?: number | null;
   goals?: Array<AccountGoalDto>;
+  /** The tax year's allowances and what the saved figures use of them; null outside the UK. */
+  taxAllowances?: TaxAllowancesFigures | null;
 }
 
 /** One empty list for every render, so memos that read it do not rerun. */
@@ -81,6 +84,7 @@ const SavingsContainer: FC = () => {
     isaAllowanceWorking = null,
     breathingRoomMonths = null,
     goals: goalRecords = NO_GOALS,
+    taxAllowances = null,
   } = useLoaderData<SavingsLoaderWorkings>() ?? {};
   const { formatCurrency } = useFormatCurrency();
   const { profile } = useUserProfile();
@@ -91,6 +95,8 @@ const SavingsContainer: FC = () => {
   const ukRules = useUkRules();
   const budgetShown =
     isPageEnabled(profile?.enabledPages, "budget") && isFeatureOn(features, "budget");
+  // Off unless the area is known to be open: a failed flags read must not show an unreleased panel.
+  const shownAllowances = ukRules && features?.includes("allowances") ? taxAllowances : null;
   const accounts: Array<Account> = loaderData?.accounts ?? NO_ROWS;
   const accountDetails: Array<any> = loaderData?.accountDetails ?? NO_ROWS;
 
@@ -236,7 +242,8 @@ const SavingsContainer: FC = () => {
               <SavingsSummaryCards
                 accountCount={saved.accountCount}
                 interest={saved.interest}
-                hasIsaAccount={saved.hasIsaAccount}
+                // The allowances panel has the ISA figure while it shows: one figure, one place.
+                hasIsaAccount={saved.hasIsaAccount && !shownAllowances}
                 isaUsed={saved.isaUsed}
                 ukRules={ukRules}
                 monthlySaving={saved.monthly}
@@ -263,6 +270,8 @@ const SavingsContainer: FC = () => {
               pageActions={hasOwnAccounts ? undefined : pageActions}
             />
           ) : null}
+
+          {shownAllowances ? <TaxAllowances allowances={shownAllowances} /> : null}
 
           <SavingsGoals
             accounts={[...saved.accounts, ...saved.childAccounts].map((acc) => ({

@@ -4317,6 +4317,16 @@ figures:
           path: apps/mobile/src/features/savings/useSavingsData.ts,
           note: "selectIsaAllowanceDetails in the savings page",
         }
+      - {
+          surface: savings,
+          path: apps/web/app/features/savings/components/TaxAllowances/TaxAllowances.tsx,
+          note: "in place of the summary card while the allowances switch is on",
+        }
+      - {
+          surface: mobile-savings,
+          path: apps/mobile/src/components/TaxAllowances/TaxAllowances.tsx,
+          note: "in place of the strip card while the allowances switch is on",
+        }
     links: [L41]
     verdict: holds
     findings: [SD-3]
@@ -5027,6 +5037,26 @@ figures:
     links: [L40, L41, L42]
     verdict: not-checked
     note: "Reads savings-total, savings-interest and isa-allowance-used from their own functions. Added after the audit; not checked by it."
+
+  - id: tax-allowances-used
+    name: Personal Savings Allowance and dividend allowance used this tax year
+    area: tax
+    computed_by:
+      { function: selectTaxAllowances, path: packages/finance-engine/src/tax-allowances.ts }
+    other_paths: []
+    inputs: [tax-records, salary, employment-type, tax-region, rental-share-for-tax]
+    shown_on:
+      - {
+          surface: savings,
+          path: apps/web/app/features/savings/components/TaxAllowances/TaxAllowances.tsx,
+        }
+      - {
+          surface: mobile-savings,
+          path: apps/mobile/src/components/TaxAllowances/TaxAllowances.tsx,
+        }
+    links: []
+    verdict: not-checked
+    note: "The Self Assessment estimate's own split (estimateInputsFor and calculateEstimatedTax), for the whole tax year. States what is used, never what is left. Behind the allowances switch. Added after the audit; not checked by it."
 
   - id: mortgage-estimates-saved
     name: Mortgage estimates starting figures (left before housing, saved salary, residential mortgage)

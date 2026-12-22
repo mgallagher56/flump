@@ -12,4 +12,11 @@ Read with WebFetch for E25-T1. WebFetch summarises pages, so values are as repor
 | ISA allowance            | 2026/27            | 20,000 | [ISA]  | VERIFIED                           |
 | ISA allowance            | 2020/21 to 2025/26 | 20,000 | none   | UNVERIFIED: current-year page only |
 
+Capital Gains Tax annual exempt amount (individuals), stated in one line of the Savings page's "Your tax allowances" (`tax-allowances.ts`), never worked with. Read 2026-12-22:
+
+| Figure               | Year    | Value | Source                                          | Status   |
+| -------------------- | ------- | ----- | ----------------------------------------------- | -------- |
+| Annual exempt amount | 2026/27 | 3,000 | https://www.gov.uk/capital-gains-tax/allowances | VERIFIED |
+| Annual exempt amount | 2027/28 | 3,000 | Budget 2026 OOTLAR, Annex A                     | VERIFIED |
+
 The tapered annual allowance (threshold income above 200,000 throughout, and adjusted income above 260,000 from 2023/24 or 240,000 before that) and the money purchase annual allowance are not modelled. Nothing here is owner-signed; no vector covers these keys yet (E25-T2 adds them).

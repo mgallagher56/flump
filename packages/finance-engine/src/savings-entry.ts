@@ -96,4 +96,13 @@ export {
   type SavingsGoalView,
   selectSavingsGoals,
 } from "./savings-goals.js";
+export {
+  type IncomeAllowanceKnown,
+  type IncomeAllowanceUnknown,
+  type IncomeAllowanceUse,
+  type IsaAllowanceUse,
+  selectTaxAllowances,
+  type TaxAllowances,
+  type TaxAllowancesInput,
+} from "./tax-allowances.js";
 export { getUkTaxYearContext, type UkTaxYearContext } from "./uk-tax-year-calendar.js";

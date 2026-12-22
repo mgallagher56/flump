@@ -137,6 +137,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Parental leave pay plan (take-home pay month by month during leave)](#parental-leave-plan) | figure | pay | Not checked |
 | [Pension page (pots total, going in, contribution what-if, tax trap)](#pension-page) | figure | pay | Not checked |
 | [Savings page (totals, interest, ISA allowance, recorded returns, forecast)](#savings-page) | figure | savings | Not checked |
+| [Personal Savings Allowance and dividend allowance used this tax year](#tax-allowances-used) | figure | tax | Not checked |
 | [Mortgage estimates starting figures (left before housing, saved salary, residential mortgage)](#mortgage-estimates-saved) | figure | mortgage | Not checked |
 | [Self Assessment page (sources, estimate, payments on account, workings)](#self-assessment-page) | figure | tax | Not checked |
 | [One Self Assessment source (records, totals and allowance comparison)](#self-assessment-source) | figure | tax | Not checked |
@@ -1461,6 +1462,8 @@ Shown on:
 - Savings: `apps/web/app/features/savings/components/SavingsSummaryCards/SavingsSummaryCards.tsx`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
 - Mobile app Savings: `apps/mobile/src/features/savings/useSavingsData.ts` (selectIsaAllowanceDetails in the savings page)
+- Savings: `apps/web/app/features/savings/components/TaxAllowances/TaxAllowances.tsx` (in place of the summary card while the allowances switch is on)
+- Mobile app Savings: `apps/mobile/src/components/TaxAllowances/TaxAllowances.tsx` (in place of the strip card while the allowances switch is on)
 
 ### Calculated balance offered in the check-in
 
@@ -2883,6 +2886,25 @@ Shown on:
 - Self Assessment: `apps/web/app/routes/app.self-assessment.tsx`
 - Invoicing and work log: `apps/web/app/routes/app.invoicing.tsx`
 - Mobile app Self Assessment: `apps/mobile/src/features/tax/useSelfAssessmentData.ts`
+
+### Personal Savings Allowance and dividend allowance used this tax year
+
+<a id="tax-allowances-used"></a>
+
+- Id: `tax-allowances-used` (derived figure)
+- Verdict: Not checked. Findings: none. Links: none.
+- Computed by: `selectTaxAllowances` in `packages/finance-engine/src/tax-allowances.ts`
+- Built from: `tax-records`, `salary`, `employment-type`, `tax-region`, `rental-share-for-tax`
+- Note: The Self Assessment estimate's own split (estimateInputsFor and calculateEstimatedTax), for the whole tax year. States what is used, never what is left. Behind the allowances switch. Added after the audit; not checked by it.
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
+- Savings: `apps/web/app/features/savings/components/TaxAllowances/TaxAllowances.tsx`
+- Mobile app Savings: `apps/mobile/src/components/TaxAllowances/TaxAllowances.tsx`
 
 ### Self Assessment page (sources, estimate, payments on account, workings)
 

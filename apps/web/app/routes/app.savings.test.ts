@@ -1,7 +1,7 @@
 import { buildFinancialPicture, financialPictureInputFromRows } from "@flump/finance-engine";
 import type { LoaderFunctionArgs } from "react-router";
 import { RouterContextProvider } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // The global test setup stubs parts of react-router; the loader needs the real `data`.
 vi.mock("react-router", async () => await vi.importActual("react-router"));
@@ -32,6 +32,8 @@ const RENT = { id: "b1", name: "Rent", category: "housing", amount: 1000, isEsse
 
 /** The saved breathing room choice these tests set on the profile. */
 interface ProfileRow {
+  country?: string;
+  annualSalary?: number;
   breathingRoomExcludedAccountIds?: Array<string>;
 }
 
@@ -42,7 +44,7 @@ const workspace = (profile: ProfileRow, budgetEntries: Array<typeof RENT>) => {
   return { ...rows, user: { id: "u1" }, userProfile: profile, picture };
 };
 
-const breathingRoom = async () => {
+const loaded = async () => {
   const request = new Request("http://localhost/app/savings");
   const result = await loader({
     request,
@@ -51,8 +53,9 @@ const breathingRoom = async () => {
     params: {},
     context: new RouterContextProvider(),
   });
-  return result.data.breathingRoomMonths;
+  return result.data;
 };
+const breathingRoom = async () => (await loaded()).breathingRoomMonths;
 
 describe("app.savings loader: breathing room as Budget shows it (owner answer 2C)", () => {
   beforeEach(() => loadWorkspacePicture.mockReset());
@@ -72,5 +75,40 @@ describe("app.savings loader: breathing room as Budget shows it (owner answer 2C
   it("sends null with no essential spending to cover", async () => {
     loadWorkspacePicture.mockResolvedValue(workspace({}, []));
     expect(await breathingRoom()).toBeNull();
+  });
+});
+
+describe("app.savings loader: the tax year's allowances", () => {
+  // A fixed day in 2026/27: the records below are dated in it.
+  beforeEach(() => {
+    loadWorkspacePicture.mockReset();
+    vi.useFakeTimers({ now: new Date("2026-12-22T12:00:00Z"), toFake: ["Date"] });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const INTEREST = {
+    id: "t1",
+    name: "Easy access interest",
+    type: "income",
+    source: "savings",
+    category: "savings_interest",
+    amount: 600,
+    frequency: "one-off",
+    date: "2026-06-01",
+  };
+  const load = async (profile: ProfileRow) => {
+    loadWorkspacePicture.mockResolvedValue({ ...workspace(profile, []), taxRecords: [INTEREST] });
+    return loaded();
+  };
+
+  it("works them out from the saved pay and tax records, and keeps the records on the server", async () => {
+    // Basic rate at £30,000, so £600 of the £1,000 allowance.
+    const sent = await load({ annualSalary: 30_000 });
+    expect(sent.taxAllowances?.savingsInterest).toMatchObject({ allowance: 1000, used: 600 });
+    expect(sent).not.toHaveProperty("taxRecords");
+  });
+
+  it("sends none outside the UK", async () => {
+    expect((await load({ annualSalary: 30_000, country: "IE" })).taxAllowances).toBeNull();
   });
 });

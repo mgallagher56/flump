@@ -460,7 +460,7 @@
 ### savings: Your savings
 
 - Route: `/app/savings` (auth: `required`, file: `apps/web/app/routes/app.savings.tsx`)
-- Purpose: View saved savings and investment balances, open an account's page from its row (where it is edited or deleted), add an account, estimated interest earned over the next year, ISA allowance used, breathing room as Budget shows it with a link to Budget's "How long your money lasts" (only while Budget is on and its area is open; the link opens that section), set goals for things being saved for (progress, estimated time to reach each and savings with it spent), and test what-if growth (at the #forecast anchor) or the time to a target, with interest added monthly at the accounts' rate weighted by balance, with a link to mortgage estimates.
+- Purpose: View saved savings and investment balances, open an account's page from its row (where it is edited or deleted), add an account, estimated interest earned over the next year, ISA allowance used, breathing room as Budget shows it with a link to Budget's "How long your money lasts" (only while Budget is on and its area is open; the link opens that section), see how much of the ISA, Personal Savings and dividend allowances the saved figures use this tax year (UK, behind the allowances switch, off by default), set goals for things being saved for (progress, estimated time to reach each and savings with it spent), and test what-if growth (at the #forecast anchor) or the time to a target, with interest added monthly at the accounts' rate weighted by balance, with a link to mortgage estimates.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -469,6 +469,7 @@
 | `hero-and-kpis` | `apps/web/app/features/savings/components/SavingsSummaryCards/SavingsSummaryCards.tsx` | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `account-child-money`, `ownership-share` | `savings-total`, `savings-interest`, `isa-allowance-used` |
 | `breathing-room-line` | `apps/web/app/features/savings/components/BreathingRoomLine/BreathingRoomLine.tsx` | `budget-entries`, `account-balance`, `account-type`, `ownership-share`, `breathing-room-choices` | `months-of-cover` |
 | `accounts-list` | `apps/web/app/features/savings/components/SavingsAccountsList/SavingsAccountsList.tsx` | `account-name`, `account-balance`, `account-type`, `account-child-money`, `ownership-share` | - |
+| `tax-allowances` | `apps/web/app/features/savings/components/TaxAllowances/TaxAllowances.tsx` | `account-monthly-amount`, `account-type`, `account-child-money`, `tax-records`, `salary`, `employment-type`, `tax-region`, `rental-share-for-tax` | `isa-allowance-used`, `tax-allowances-used` |
 | `savings-goals` | `apps/web/app/features/savings/components/SavingsGoals/SavingsGoals.tsx` | `account-goal`, `account-name`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | `savings-goal-progress`, `savings-total` |
 | `scenario-zone` | `apps/web/app/containers/savings/SavingsContainer.tsx` | `account-balance`, `account-monthly-amount`, `account-rate` | `savings-total` |
 | `empty-state` | `apps/web/app/containers/savings/SavingsContainer.tsx` | - | - |
@@ -1182,6 +1183,7 @@
 | `mortgage-cost-details` | `apps/mobile/src/screens/Mortgage/Mortgage.tsx` | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type` | - |
 | `savings-hero-and-kpis` | `apps/mobile/src/screens/Savings/Savings.tsx` | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `ownership-share` | `savings-total`, `savings-interest`, `isa-allowance-used` |
 | `savings-accounts-list` | `apps/mobile/src/components/SavingsList/SavingsList.tsx` | `account-name`, `account-balance`, `account-type`, `ownership-share` | - |
+| `savings-tax-allowances` | `apps/mobile/src/components/TaxAllowances/TaxAllowances.tsx` | `account-monthly-amount`, `account-type`, `account-child-money`, `tax-records`, `salary`, `employment-type`, `tax-region`, `rental-share-for-tax` | `isa-allowance-used`, `tax-allowances-used` |
 | `savings-recorded-returns` | `apps/mobile/src/components/RecordedReturns/RecordedReturns.tsx` | `balance-history`, `investment-return`, `account-monthly-amount` | - |
 | `savings-scenario-zone` | `apps/mobile/src/components/SavingsWhatIf/SavingsWhatIf.tsx` | `account-balance`, `account-monthly-amount`, `account-rate` | `savings-total` |
 | `savings-empty-state` | `apps/mobile/src/screens/Savings/Savings.tsx` | - | - |
@@ -1377,12 +1379,13 @@
 ### mobile-savings: Your savings
 
 - Route: `/savings` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/savings.tsx`)
-- Purpose: Your savings when shown as a tab in the phone bottom bar, rendering the Savings screen with total savings, interest, ISA allowance, account list, your goals (each with progress, an estimated time to reach it and savings with it spent; add, change and remove), recorded returns and savings what-if.
+- Purpose: Your savings when shown as a tab in the phone bottom bar, rendering the Savings screen with total savings, interest, ISA allowance, account list, tax allowances used this tax year (UK, behind the allowances switch, off by default), your goals (each with progress, an estimated time to reach it and savings with it spent; add, change and remove), recorded returns and savings what-if.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
 | `hero-and-kpis` | `apps/mobile/src/screens/Savings/Savings.tsx` | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `account-child-money`, `ownership-share` | `savings-total`, `savings-interest`, `isa-allowance-used` |
 | `accounts-list` | `apps/mobile/src/components/SavingsList/SavingsList.tsx` | `account-name`, `account-balance`, `account-type`, `account-child-money`, `ownership-share` | - |
+| `tax-allowances` | `apps/mobile/src/components/TaxAllowances/TaxAllowances.tsx` | `account-monthly-amount`, `account-type`, `account-child-money`, `tax-records`, `salary`, `employment-type`, `tax-region`, `rental-share-for-tax` | `isa-allowance-used`, `tax-allowances-used` |
 | `savings-goals` | `apps/mobile/src/components/SavingsGoals/SavingsGoals.tsx` | `account-goal`, `account-name`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | `savings-goal-progress`, `savings-total` |
 | `recorded-returns` | `apps/mobile/src/components/RecordedReturns/RecordedReturns.tsx` | `balance-history`, `investment-return`, `account-monthly-amount` | - |
 | `scenario-zone` | `apps/mobile/src/components/SavingsWhatIf/SavingsWhatIf.tsx` | `account-balance`, `account-monthly-amount`, `account-rate` | `savings-total` |

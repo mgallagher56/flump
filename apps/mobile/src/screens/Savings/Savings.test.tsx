@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { FEATURE_KEYS } from "@flump/api-contract";
 import type { AccountGoalDto } from "@flump/api-contract";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { Linking, StyleSheet } from "react-native";
-import { fail, fakeApi, withApi } from "../../data/fakeApi";
-import { household, NOW, routes } from "../../features/check-in/checkInTestData";
+import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import { queryKeys } from "../../data/queryKeys";
+import { household, NOW, routes as everyRoute } from "../../features/check-in/checkInTestData";
 import { ownerHousehold } from "../../features/mortgage/mortgageTestData";
 import {
   savingsOwnerHousehold,
@@ -15,11 +17,17 @@ import { hostElements, stringProp } from "../../testing/hostTree";
 import { pageActionsProbe } from "../../testing/pageActions";
 import { gridLines, wideGridIds } from "../../testing/pageGrid";
 import { layOutScreen } from "../../testing/pageWidth";
+import { refreshControl } from "../../testing/refresh";
 import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Savings } from "./Savings";
 
 type Api = ReturnType<typeof fakeApi>;
+
+/** Every area open but the allowances panel, which has its own tests below. */
+const withoutAllowances = () => ({ features: FEATURE_KEYS.filter((key) => key !== "allowances") });
+const routes: typeof everyRoute = (h, overrides) =>
+  everyRoute(h, { "GET /features": withoutAllowances, ...overrides });
 
 const shell = (offline: boolean): Shell => ({
   offline,
@@ -29,7 +37,10 @@ const shell = (offline: boolean): Shell => ({
   webAppOrigin: null,
 });
 
-async function savings(api: Api, { offline = false }: { offline?: boolean } = {}) {
+async function savings(
+  api: Api,
+  { offline = false, held }: { offline?: boolean; held?: ReturnType<typeof testQueryClient> } = {},
+) {
   const props = {
     onSignOut: jest.fn(),
     onOpenEstimates: jest.fn(),
@@ -47,6 +58,7 @@ async function savings(api: Api, { offline = false }: { offline?: boolean } = {}
       </ThemeProvider>,
     ),
     api.client,
+    held,
   );
   await render(ui);
   return { ...props, probe };
@@ -586,6 +598,141 @@ describe("Savings", () => {
       ).toBeOnTheScreen();
       expect(screen.queryByRole("button", { name: "Add a goal" })).toBeNull();
     });
+  });
+});
+
+const ISA_CARD = /^Paid into ISAs this tax year/;
+const everyArea = () => ({ features: [...FEATURE_KEYS] });
+const INTEREST = {
+  id: randomUUID(),
+  type: "income",
+  source: "savings",
+  category: "savings_interest",
+  name: "Easy access interest",
+  amount: 600,
+  frequency: "one-off",
+  date: "2026-06-01",
+};
+const withPay = () => {
+  const h = savingsOwnerHousehold();
+  return {
+    ...h,
+    profile: { ...h.profile, employmentType: "employed" as const, annualSalary: 30_000 },
+  };
+};
+const allowancesPanel = () => screen.queryByTestId("tax-allowances");
+const recordReads = (api: Api) => api.calls.filter((c) => c.path === "/tax-records").length;
+
+describe("your tax allowances", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("shows after the accounts and before the goals, and takes the ISA card's place", async () => {
+    const api = fakeApi(
+      routes(withPay(), { "GET /features": everyArea, "GET /tax-records": () => [INTEREST] }),
+    );
+    await savings(api);
+    expect(await screen.findByTestId("tax-allowances")).toBeOnTheScreen();
+    // By hand: £100 a month for the 8 months from 6 April to 20 November 2026.
+    expect(screen.getByTestId("tax-allowances-rows-row-isa")).toHaveAccessibleName(
+      /^ISA allowance, £800 of £20,000/,
+    );
+    // Basic rate at £30,000.
+    expect(screen.getByTestId("tax-allowances-rows-row-savings-interest")).toHaveAccessibleName(
+      /^Personal Savings Allowance, £600 of £1,000/,
+    );
+    expect(screen.queryByLabelText(ISA_CARD)).toBeNull();
+    const ids = testIdsInOrder();
+    const at = (id: string) => ids.indexOf(id);
+    expect(at("savings-list")).toBeLessThan(at("tax-allowances"));
+    expect(at("tax-allowances")).toBeLessThan(at("savings-goals"));
+  });
+
+  it("says the records could not be loaded after a failed read, and keeps the ISA figure", async () => {
+    await savings(
+      fakeApi(
+        routes(withPay(), {
+          "GET /features": everyArea,
+          "GET /tax-records": () => fail("client", 400),
+        }),
+      ),
+    );
+    expect(await screen.findByTestId("tax-allowances")).toBeOnTheScreen();
+    expect(screen.getByTestId("tax-allowances-rows-row-dividends")).toHaveAccessibleName(
+      "Dividend allowance, Not worked out, Your Self Assessment records could not be loaded.",
+    );
+    expect(screen.getByTestId("tax-allowances-rows-row-isa")).toHaveAccessibleName(/£800 of/);
+  });
+
+  it("keeps the ISA card until the records are read, then shows the panel", async () => {
+    const held = deferred<Array<typeof INTEREST>>();
+    await savings(
+      fakeApi(
+        routes(withPay(), { "GET /features": everyArea, "GET /tax-records": () => held.promise }),
+      ),
+    );
+    expect(await screen.findByLabelText(ISA_CARD)).toBeOnTheScreen();
+    await settle();
+    expect(allowancesPanel()).toBeNull();
+    await act(async () => held.resolve([INTEREST]));
+    expect(await screen.findByTestId("tax-allowances")).toBeOnTheScreen();
+    expect(screen.queryByLabelText(ISA_CARD)).toBeNull();
+  });
+
+  it("keeps the panel up while a failed read is tried again", async () => {
+    const retry = deferred<Array<typeof INTEREST>>();
+    const answers = [() => fail("client", 400), () => retry.promise];
+    const api = fakeApi(
+      routes(withPay(), {
+        "GET /features": everyArea,
+        "GET /tax-records": () => answers.shift()?.(),
+      }),
+    );
+    await savings(api);
+    expect(await screen.findByTestId("tax-allowances")).toBeOnTheScreen();
+    // Not awaited: the second read is held open.
+    await act(async () => void refreshControl()?.onRefresh());
+    expect(recordReads(api)).toBe(2);
+    expect(allowancesPanel()).toBeOnTheScreen();
+    await act(async () => retry.resolve([INTEREST]));
+    expect(
+      await screen.findByLabelText(/^Personal Savings Allowance, £600 of £1,000/),
+    ).toBeOnTheScreen();
+  });
+
+  it("offline with the area known to be open: asks for no records and says they could not be loaded", async () => {
+    const held = testQueryClient();
+    held.setQueryData(queryKeys.features(), everyArea());
+    const api = fakeApi(routes(withPay()));
+    await savings(api, { offline: true, held });
+    expect(await screen.findByTestId("tax-allowances")).toBeOnTheScreen();
+    expect(screen.getByTestId("tax-allowances-rows-row-savings-interest")).toHaveAccessibleName(
+      /Not worked out, Your Self Assessment records could not be loaded\.$/,
+    );
+    expect(recordReads(api)).toBe(0);
+  });
+
+  it("closed or not known: no panel, the ISA card stays and no records are asked for", async () => {
+    for (const features of [withoutAllowances, () => fail("not-found", 404)]) {
+      const api = fakeApi(routes(withPay(), { "GET /features": features }));
+      await savings(api);
+      expect(await screen.findByLabelText(ISA_CARD)).toBeOnTheScreen();
+      await settle();
+      expect(allowancesPanel()).toBeNull();
+      expect(recordReads(api)).toBe(0);
+      await screen.unmount();
+    }
+  });
+
+  it("never shows outside the UK", async () => {
+    const h = withPay();
+    const abroad = { ...h, profile: { ...h.profile, country: "IE" } };
+    const api = fakeApi(routes(abroad, { "GET /features": everyArea }));
+    await savings(api);
+    expect(await screen.findByTestId("savings-hero")).toBeOnTheScreen();
+    await settle();
+    expect(allowancesPanel()).toBeNull();
+    expect(recordReads(api)).toBe(0);
   });
 });
 
