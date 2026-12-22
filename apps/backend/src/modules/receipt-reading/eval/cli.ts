@@ -90,7 +90,7 @@ export const receiptTrialMain = async (
     return TRIAL_EXIT.refused;
   }
   const apiKey = anthropicApiKey(deps.env);
-  if (apiKey === null) {
+  if (!apiKey) {
     deps.printError("Set ANTHROPIC_API_KEY to run the receipt trial.");
     return TRIAL_EXIT.refused;
   }
