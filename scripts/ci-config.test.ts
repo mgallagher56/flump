@@ -181,7 +181,7 @@ function runsOnPullRequest(condition: string | undefined): boolean {
     .replaceAll("github.event_name", "'pull_request'")
     // A pull_request event has no schedule; a cron string is compared only inside quotes.
     .replaceAll("github.event.schedule", "''")
-    // The already-tested job runs on a push only, so its outputs are empty on a pull request.
+    // The already-tested job runs on a push and the release PR only, so its outputs are empty here.
     .replaceAll(/needs\.already-tested\.outputs\.\w+/g, "''")
     .replaceAll(/'[\d *]+'/g, "'cron'");
   if (!/^[\s'a-z_!=|&()]+$/.test(js)) {
@@ -270,25 +270,44 @@ describe("merge gate (BE-01)", () => {
   // 22 Dec 2026: a push to main skips the jobs a green PR run already did on the same files. A
   // job that waits for already-tested must still run when that job is skipped (every PR), fails
   // or prints anything but true, and the PR run must record the tree it tested.
-  test("only a push whose exact tree a PR run passed skips jobs", () => {
+  test("only a push whose exact tree a PR run passed, or the release PR, skips jobs", () => {
     const { jobs } = readWorkflow("ci-pipeline.yml");
     const gate = jobs["already-tested"];
-    expect(gate?.if).toBe("github.event_name == 'push'");
+    // On a pull request it runs for release-please's own branch only.
+    expect(gate?.if).toBe(
+      "github.event_name == 'push' || (github.event_name == 'pull_request' && github.head_ref == 'release-please--branches--main' && github.event.pull_request.head.repo.full_name == github.repository)",
+    );
     // A fault in the gate must not turn main red once everything has run and passed.
     expect(gate?.["continue-on-error"]).toBe(true);
     expect(gate?.outputs).toEqual({
-      tested: "${{ steps.tree.outputs.tested }}",
-      e2e: "${{ steps.tree.outputs.e2e }}",
-      stories: "${{ steps.tree.outputs.stories }}",
-      mobile: "${{ steps.tree.outputs.mobile }}",
+      tested: "${{ steps.tree.outputs.tested || steps.release.outputs.tested }}",
+      e2e: "${{ steps.tree.outputs.e2e || steps.release.outputs.e2e }}",
+      stories: "${{ steps.tree.outputs.stories || steps.release.outputs.stories }}",
+      mobile: "${{ steps.tree.outputs.mobile || steps.release.outputs.mobile }}",
     });
     expect(gate?.steps?.find((step) => step.id === "tree")?.run).toBe(
       'bash .github/scripts/already-tested.sh | tee -a "$GITHUB_OUTPUT"',
     );
+    expect(gate?.steps?.find((step) => step.id === "tree")?.if).toBe("github.event_name == 'push'");
+    expect(gate?.steps?.find((step) => step.id === "release")?.if).toBe(
+      "github.event_name == 'pull_request'",
+    );
+    expect(gate?.steps?.find((step) => step.id === "release")?.run).toBe(
+      'bash .github/scripts/release-only.sh | tee -a "$GITHUB_OUTPUT"',
+    );
+    // A skipped matrix job never reports its required names, and lint is
+    // the cheap check that bun.lock installs, so both run on every pull request, the release one included.
+    for (const id of ["lint", "storybook-a11y"]) {
+      expect(jobs[id]?.if, id).toContain(
+        "(github.event_name == 'pull_request' || needs.already-tested.outputs.tested != 'true')",
+      );
+    }
 
     const skippedBy: Record<string, string> = {};
     for (const [id, job] of Object.entries(jobs)) {
-      const output = job.if?.match(/&& needs\.already-tested\.outputs\.(\w+) != 'true' \}\}$/)?.[1];
+      const output = job.if?.match(
+        /(?:&&|\|\|) needs\.already-tested\.outputs\.(\w+) != 'true'\)? \}\}$/,
+      )?.[1];
       if (output) {
         expect(job.if, id).toMatch(/!cancelled\(\)|always\(\)/);
         expect(job.needs, id).toContain("already-tested");

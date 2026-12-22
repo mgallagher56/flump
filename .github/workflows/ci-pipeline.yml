@@ -40,10 +40,13 @@ jobs:
   # A push to main whose exact code a pull request run already passed skips the jobs below (about
   # half of merges, 22 Dec 2026). E2E, story screenshots and mobile pass on a pull request that
   # cannot reach them without running, so each has its own output: true only when it really ran.
-  # Skipped on every other event, so pull requests do not wait for it.
+  # The release pull request skips the same jobs while it only changes versions and changelogs: its
+  # merge runs them all on main. Lint (cheap, and it installs from bun.lock) and Storybook a11y (whose
+  # required names exist only when its matrix runs) still run there.
+  # Skipped on every other pull request, so those do not wait for it.
   already-tested:
     name: ♻️ Already tested
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.head_ref == 'release-please--branches--main' && github.event.pull_request.head.repo.full_name == github.repository)
     # A fault here leaves the outputs empty, so everything runs and the workflow can still pass.
     continue-on-error: true
     runs-on: ubuntu-slim
@@ -51,11 +54,12 @@ jobs:
     permissions:
       actions: read
       contents: read
+      pull-requests: read
     outputs:
-      tested: ${{ steps.tree.outputs.tested }}
-      e2e: ${{ steps.tree.outputs.e2e }}
-      stories: ${{ steps.tree.outputs.stories }}
-      mobile: ${{ steps.tree.outputs.mobile }}
+      tested: ${{ steps.tree.outputs.tested || steps.release.outputs.tested }}
+      e2e: ${{ steps.tree.outputs.e2e || steps.release.outputs.e2e }}
+      stories: ${{ steps.tree.outputs.stories || steps.release.outputs.stories }}
+      mobile: ${{ steps.tree.outputs.mobile || steps.release.outputs.mobile }}
     steps:
       - name: ⬇️ Checkout repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,6 +69,7 @@ jobs:
 
       - name: ♻️ Did a pull request run pass on this exact code?
         id: tree
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -73,10 +78,19 @@ jobs:
           SHA: ${{ github.sha }}
         run: bash .github/scripts/already-tested.sh | tee -a "$GITHUB_OUTPUT"
 
+      - name: 📦 Does the release pull request change only versions and changelogs?
+        id: release
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: bash .github/scripts/release-only.sh | tee -a "$GITHUB_OUTPUT"
+
   lint:
     name: ⬣ Lint & Type Check
     needs: [already-tested]
-    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.already-tested.outputs.tested != 'true' }}
+    if: ${{ !cancelled() && github.event_name != 'schedule' && (github.event_name == 'pull_request' || needs.already-tested.outputs.tested != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -373,7 +387,7 @@ jobs:
   storybook-a11y:
     name: ♿ Storybook ${{ matrix.name }}
     needs: [already-tested]
-    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.already-tested.outputs.tested != 'true' }}
+    if: ${{ !cancelled() && github.event_name != 'schedule' && (github.event_name == 'pull_request' || needs.already-tested.outputs.tested != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
