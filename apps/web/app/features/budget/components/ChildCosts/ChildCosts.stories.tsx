@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { ChildCosts } from "./ChildCosts";
 
 const meta: Meta<typeof ChildCosts> = {
@@ -23,6 +23,8 @@ export const Default: Story = {
     await expect(canvas.queryByRole("button", { name: "Add childcare or nursery" })).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "Add school uniform" }));
     await expect(args.onAdd).toHaveBeenCalledTimes(1);
-    await expect(await canvas.findByText("School uniform added under Children.")).toBeVisible();
+    const added = await canvas.findByText("School uniform added under Children.");
+    // The panel fades in as it opens, so on a slow machine it can still be clear at this point.
+    await waitFor(() => expect(added).toBeVisible());
   },
 };
