@@ -417,6 +417,8 @@ describe("E15 motion", () => {
 
   it("defines the motion keyframes", () => {
     expect(Object.keys(motionKeyframes).sort()).toEqual([
+      "discloseClose",
+      "discloseOpen",
       "drawAcross",
       "drawEnd",
       "drawUp",
@@ -429,6 +431,7 @@ describe("E15 motion", () => {
       "scaleOut",
       "sceneGrow",
       "sceneRise",
+      "settleUp",
       "sheetDown",
       "sheetInRight",
       "sheetOutRight",

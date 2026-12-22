@@ -1,4 +1,4 @@
-import { buttonVariants, Icon, IconTile } from "@repo/ui";
+import { buttonVariants, FloatingPanel, Icon, IconTile } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -143,8 +143,14 @@ const DesktopDropdownGroup: FC<{
         <Icon className={triggerChevron({ open: isOpen })} icon={ChevronDown} size="sm" />
       </button>
 
-      {isOpen && item.children && (
-        <div className={flyoutPanel()} data-testid={menuId} id={menuId}>
+      {item.children && (
+        <FloatingPanel
+          className={flyoutPanel()}
+          data-testid={menuId}
+          id={menuId}
+          open={isOpen}
+          origin="topLeft"
+        >
           {item.children.map((child) => {
             if (!child.route) {
               return null;
@@ -177,7 +183,7 @@ const DesktopDropdownGroup: FC<{
               </RouterNavLink>
             );
           })}
-        </div>
+        </FloatingPanel>
       )}
     </div>
   );

@@ -16,6 +16,7 @@ import type { PropertyPriceTaxAnswers } from "@flump/finance-engine/mortgage-est
 import {
   Button,
   CurrencyInput,
+  DisclosurePanel,
   controlProps,
   FormField,
   Icon,
@@ -80,6 +81,7 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
   propertyTax = null,
 }) => {
   const hintId = useId();
+  const depositPanelId = useId();
   const [depositOpen, setDepositOpen] = useState(() =>
     depositDrawerStartsOpen(depositGbp, buyingCostsGbp),
   );
@@ -234,6 +236,7 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
 
       <div className={depositToggleRow}>
         <Button
+          aria-controls={depositOpen ? depositPanelId : undefined}
           aria-expanded={depositOpen}
           size="sm"
           variant="outline"
@@ -243,30 +246,28 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
           <Icon aria-hidden icon={depositOpen ? ChevronUp : ChevronDown} size="sm" />
         </Button>
 
-        {depositOpen ? (
-          <div className={depositPanel}>
-            <FormField label={DEPOSIT.deposit}>
-              {(field) => (
-                <CurrencyInput
-                  {...controlProps(field)}
-                  placeholder="0"
-                  value={depositGbp}
-                  onValueChange={onDepositChange}
-                />
-              )}
-            </FormField>
-            <FormField hint={DEPOSIT.buyingCostsHint} label={DEPOSIT.buyingCosts}>
-              {(field) => (
-                <CurrencyInput
-                  {...controlProps(field)}
-                  placeholder="0"
-                  value={buyingCostsGbp}
-                  onValueChange={onBuyingCostsChange}
-                />
-              )}
-            </FormField>
-          </div>
-        ) : null}
+        <DisclosurePanel className={depositPanel} gap="3" id={depositPanelId} open={depositOpen}>
+          <FormField label={DEPOSIT.deposit}>
+            {(field) => (
+              <CurrencyInput
+                {...controlProps(field)}
+                placeholder="0"
+                value={depositGbp}
+                onValueChange={onDepositChange}
+              />
+            )}
+          </FormField>
+          <FormField hint={DEPOSIT.buyingCostsHint} label={DEPOSIT.buyingCosts}>
+            {(field) => (
+              <CurrencyInput
+                {...controlProps(field)}
+                placeholder="0"
+                value={buyingCostsGbp}
+                onValueChange={onBuyingCostsChange}
+              />
+            )}
+          </FormField>
+        </DisclosurePanel>
       </div>
     </div>
   );

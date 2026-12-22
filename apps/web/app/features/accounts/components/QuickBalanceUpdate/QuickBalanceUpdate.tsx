@@ -1,5 +1,12 @@
 import { QUICK_BALANCE } from "@flump/copy/accountForms";
-import { Button, CurrencyInput, controlProps, FormField, InlineAlert } from "@repo/ui";
+import {
+  Button,
+  CurrencyInput,
+  controlProps,
+  FormField,
+  InlineAlert,
+  useSaveConfirmation,
+} from "@repo/ui";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FC, FormEvent, KeyboardEvent } from "react";
 import type { FetcherOutcomeStatus } from "~/features/feedback/hooks/useFetcherOutcome";
@@ -48,6 +55,8 @@ export const QuickBalanceUpdate: FC<QuickBalanceUpdateProps> = ({
   const returnFocus = useRef(false);
   const submitted = useRef(false);
   const pending = status === "pending";
+  // The Save button goes with the row, so the button left in its place says it was saved.
+  const { isSaved, triggerSaved, resetSaved } = useSaveConfirmation();
 
   const close = () => {
     returnFocus.current = true;
@@ -63,7 +72,8 @@ export const QuickBalanceUpdate: FC<QuickBalanceUpdateProps> = ({
     returnFocus.current = true;
     submitted.current = false;
     setOpen(false);
-  }, [open, status]);
+    triggerSaved();
+  }, [open, status, triggerSaved]);
 
   // In the same frame the row opens or closes, so focus never sits on the page in between.
   useLayoutEffect(() => {
@@ -89,10 +99,13 @@ export const QuickBalanceUpdate: FC<QuickBalanceUpdateProps> = ({
           onClick={() => {
             setValue(current);
             setFieldError(null);
+            resetSaved();
             onOpen?.();
             setOpen(true);
           }}
           ref={openerRef}
+          pressableWhileSaved
+          saved={isSaved}
           size="sm"
           type="button"
           variant="outline"

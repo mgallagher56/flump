@@ -50,6 +50,16 @@ const Many = () => {
   );
 };
 
+/** Raises a toast and takes it back in one press, so it never reaches the screen. */
+const ThinkAgain = () => {
+  const { toast, dismiss } = useToast();
+  return (
+    <button type="button" onClick={() => dismiss(toast("Never seen"))}>
+      Think again
+    </button>
+  );
+};
+
 const setup = (options: ToastOptions | string) =>
   render(
     <ToastProvider>
@@ -415,6 +425,16 @@ describe("Toast timing and dismissal details", () => {
     const items = screen.getAllByRole("listitem");
     expect(items).toHaveLength(1);
     expect(items[0]?.textContent).toContain("Copied");
+  });
+
+  it("drops a toast taken back before it was drawn, list and all", () => {
+    render(
+      <ToastProvider>
+        <ThinkAgain />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Think again" }));
+    expect(screen.queryByRole("list")).toBeNull();
   });
 
   it("dismisses one toast and leaves the others, and clears them all", () => {

@@ -1,4 +1,9 @@
 import { cva } from "../../../styled-system/css";
+import {
+  modalEnterTiming,
+  modalExitTiming,
+  modalOverlayMotion,
+} from "../../primitives/Dialog/modalMotion";
 
 /**
  * The Radix overlay that holds the backdrop and the panel. It lays nothing out itself; it is the
@@ -14,11 +19,9 @@ export const navDrawerBackdrop = cva({
     inset: 0,
     backgroundColor: "surface.scrim",
     zIndex: 90,
-    _motionSafe: {
-      animationName: "fadeIn",
-      animationDuration: "base",
-      animationTimingFunction: "enter",
-    },
+    _motionSafe: modalOverlayMotion,
+    // The page takes presses again from the moment the drawer starts to close.
+    _closed: { pointerEvents: "none" },
   },
 });
 
@@ -48,10 +51,11 @@ export const navDrawerPanel = cva({
     overscrollBehavior: "contain",
     boxShadow: "overlay",
     overflowY: "auto",
+    // Solid from its edge and back, with a sheet's timing (Sheet).
     _motionSafe: {
-      animationName: "slideInRight",
-      animationDuration: "base",
-      animationTimingFunction: "enter",
+      ...modalEnterTiming,
+      animationName: "sheetInRight",
+      _closed: { ...modalExitTiming, animationName: "sheetOutRight" },
     },
   },
 });

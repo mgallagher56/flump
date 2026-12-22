@@ -3,7 +3,7 @@ import { sva } from "@repo/ui/styled-system/css";
 const WIDE_ONBOARDING = "@media (min-width: 70rem)";
 const NARROW_PHONE = "@media (max-width: 22.5rem)";
 
-const stepEnterAnimation = (animationName: "slideUp" | "sheetUp") =>
+const stepEnterAnimation = (animationName: "slideUp" | "settleUp") =>
   ({
     "&[data-step-enter]": {
       _motionSafe: {
@@ -224,7 +224,7 @@ export const onboardingFlowRecipe = sva({
       display: "flex",
       flexDirection: "column",
       gap: "5",
-      ...stepEnterAnimation("sheetUp"),
+      ...stepEnterAnimation("settleUp"),
     },
   },
 });

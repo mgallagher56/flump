@@ -7,6 +7,7 @@ import type { ChecklistStep } from "@flump/finance-engine/onboarding";
 import { Circle, CircleCheck } from "@flump/icons/web";
 import {
   Button,
+  DisclosurePanel,
   budgetSproutShapes,
   Icon,
   InlineAlert,
@@ -232,7 +233,7 @@ export const SetupChecklist: FC<SetupChecklistProps> = (props) => {
         </button>
       </div>
 
-      <div className={stepListWrap()} hidden={!expanded} id={panelId}>
+      <DisclosurePanel keepMounted className={stepListWrap()} id={panelId} open={expanded}>
         {props.skipError ? <InlineAlert tone="danger">{props.skipError}</InlineAlert> : null}
         <ul className={stepList()}>
           {steps.map((step) => {
@@ -274,7 +275,7 @@ export const SetupChecklist: FC<SetupChecklistProps> = (props) => {
             );
           })}
         </ul>
-      </div>
+      </DisclosurePanel>
     </section>
   );
 };

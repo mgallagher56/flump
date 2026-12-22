@@ -14,6 +14,7 @@ import type {
 import {
   Button,
   CurrencyInput,
+  DisclosurePanel,
   controlProps,
   FormField,
   Icon,
@@ -120,78 +121,80 @@ export const StampDutyEstimate: FC<StampDutyEstimateProps> = ({
         <Icon aria-hidden icon={open ? ChevronUp : ChevronDown} size="sm" />
       </Button>
 
-      {open ? (
-        <div className={stampDutyPanel} data-testid={PANEL_ID} id={PANEL_ID}>
-          {usesEstimate ? (
-            <p className={stampDutyNote} data-testid="stamp-duty-basis" id="stamp-duty-basis">
-              {STAMP_DUTY.basis}
-            </p>
-          ) : (
-            <FormField label={STAMP_DUTY.price}>
-              {(field) => (
-                <CurrencyInput
-                  {...controlProps(field)}
-                  placeholder="0"
-                  value={propertyPriceGbp}
-                  onValueChange={onPropertyPriceChange}
-                />
-              )}
-            </FormField>
-          )}
+      <DisclosurePanel
+        className={stampDutyPanel}
+        data-testid={PANEL_ID}
+        gap="3"
+        id={PANEL_ID}
+        open={open}
+      >
+        {usesEstimate ? (
+          <p className={stampDutyNote} data-testid="stamp-duty-basis" id="stamp-duty-basis">
+            {STAMP_DUTY.basis}
+          </p>
+        ) : (
+          <FormField label={STAMP_DUTY.price}>
+            {(field) => (
+              <CurrencyInput
+                {...controlProps(field)}
+                placeholder="0"
+                value={propertyPriceGbp}
+                onValueChange={onPropertyPriceChange}
+              />
+            )}
+          </FormField>
+        )}
 
+        <RadioCardGroup
+          legend={STAMP_DUTY.place}
+          name="stamp-duty-location"
+          options={LOCATION_OPTIONS}
+          value={jurisdiction ?? ""}
+          onValueChange={(value) => {
+            const location = optionValue(LOCATION_OPTIONS, value);
+            if (location) {
+              onJurisdictionChange(location);
+            }
+          }}
+        />
+
+        {asksFtb ? (
           <RadioCardGroup
-            legend={STAMP_DUTY.place}
-            name="stamp-duty-location"
-            options={LOCATION_OPTIONS}
-            value={jurisdiction ?? ""}
-            onValueChange={(value) => {
-              const location = optionValue(LOCATION_OPTIONS, value);
-              if (location) {
-                onJurisdictionChange(location);
-              }
-            }}
+            hint={STAMP_DUTY.firstTimeBuyerHint}
+            legend={STAMP_DUTY.firstTimeBuyer}
+            name="stamp-duty-first-time"
+            options={YES_NO_OPTIONS}
+            value={
+              allFirstTimeBuyersMainHome === null ? "" : allFirstTimeBuyersMainHome ? "yes" : "no"
+            }
+            onValueChange={(value) => onAllFirstTimeBuyersMainHomeChange(value === "yes")}
           />
+        ) : null}
 
-          {asksFtb ? (
-            <RadioCardGroup
-              hint={STAMP_DUTY.firstTimeBuyerHint}
-              legend={STAMP_DUTY.firstTimeBuyer}
-              name="stamp-duty-first-time"
-              options={YES_NO_OPTIONS}
-              value={
-                allFirstTimeBuyersMainHome === null ? "" : allFirstTimeBuyersMainHome ? "yes" : "no"
-              }
-              onValueChange={(value) => onAllFirstTimeBuyersMainHomeChange(value === "yes")}
-            />
-          ) : null}
-
-          {result && figure && lineLabel ? (
-            <div data-testid="stamp-duty-result" id="stamp-duty-result">
-              <p className={stampDutyLine}>
-                {lineLabel}: <span className={stampDutyFigure}>{figure}</span>
-              </p>
-              {shortNote ? (
-                <p className={stampDutyNote} data-testid="stamp-duty-short" id="stamp-duty-short">
-                  {shortNote}
-                </p>
-              ) : null}
-              <p className={stampDutyNote}>
-                {stampDutyDates(view.ratesEffectiveFrom, view.sourcesCheckedOn)}
-              </p>
-            </div>
-          ) : (
-            <p className={stampDutyNote} data-testid="stamp-duty-empty" id="stamp-duty-empty">
-              {emptyPrompt}
+        {result && figure && lineLabel ? (
+          <div data-testid="stamp-duty-result" id="stamp-duty-result">
+            <p className={stampDutyLine}>
+              {lineLabel}: <span className={stampDutyFigure}>{figure}</span>
             </p>
-          )}
+            {shortNote ? (
+              <p className={stampDutyNote} data-testid="stamp-duty-short" id="stamp-duty-short">
+                {shortNote}
+              </p>
+            ) : null}
+            <p className={stampDutyNote}>
+              {stampDutyDates(view.ratesEffectiveFrom, view.sourcesCheckedOn)}
+            </p>
+          </div>
+        ) : (
+          <p className={stampDutyNote} data-testid="stamp-duty-empty" id="stamp-duty-empty">
+            {emptyPrompt}
+          </p>
+        )}
 
-          <p className={stampDutyNote}>{STAMP_DUTY.notIncluded}</p>
+        <p className={stampDutyNote}>{STAMP_DUTY.notIncluded}</p>
 
-          <LiveRegion
-            message={figure && lineLabel ? stampDutyAnnouncement(lineLabel, figure) : ""}
-          />
-        </div>
-      ) : null}
+        <LiveRegion message={figure && lineLabel ? stampDutyAnnouncement(lineLabel, figure) : ""} />
+      </DisclosurePanel>
     </div>
   );
 };

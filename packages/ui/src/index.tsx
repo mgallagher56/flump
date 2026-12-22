@@ -148,6 +148,7 @@ export { DatePicker, type DatePickerProps } from "./primitives/DatePicker/DatePi
 export * from "./primitives/Dialog/Dialog";
 export * from "./primitives/Dialog/Dialog.styles";
 export { focusWithoutJump } from "./primitives/Dialog/useDialogFocusReturn";
+export * from "./primitives/DisclosurePanel/DisclosurePanel";
 export * from "./primitives/DocumentIllustration/DocumentIllustration";
 export * from "./primitives/DocumentIllustration/DocumentIllustration.styles";
 export * from "./primitives/ExampleTag/ExampleTag";
@@ -156,6 +157,7 @@ export * from "./primitives/FigureWorking/FigureWorking";
 export * from "./primitives/FigureWorking/FigureWorking.styles";
 export * from "./primitives/FigureWorkingGroup/FigureWorkingGroup";
 export * from "./primitives/FigureWorkingGroup/FigureWorkingGroup.styles";
+export * from "./primitives/FloatingPanel/FloatingPanel";
 export * from "./primitives/FlumpLogo/FlumpLogo";
 export { flumpLogoRecipe } from "./primitives/FlumpLogo/FlumpLogo.styles";
 export * from "./primitives/FormActions/FormActions";

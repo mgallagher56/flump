@@ -171,6 +171,13 @@ afterEach(async (context) => {
     }
     return;
   }
+  // A panel still opening is not yet its full height, and the shot runs animations to their end:
+  // finish them before measuring, or the picture stops where the panel had got to.
+  for (const animation of document.getAnimations()) {
+    if (animation.effect?.getComputedTiming().endTime !== Infinity) {
+      animation.finish();
+    }
+  }
   const unpin = pinViewportSizes(root);
   // The shot covers the root's box, so that is the height to fit. Measure again after each resize,
   // in case something the pins did not reach still follows the viewport.

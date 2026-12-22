@@ -51,6 +51,13 @@ export const toastRecipe = cva({
       animationName: "slideUp",
       animationDuration: "base",
       animationTimingFunction: "enter",
+      _closed: {
+        animationName: "fadeOut",
+        animationDuration: "fast",
+        animationTimingFunction: "exit",
+        // Holds the last frame until it unmounts.
+        animationFillMode: "forwards",
+      },
     },
   },
   variants: {
@@ -71,8 +78,7 @@ export const toastIconRecipe = cva({
     tone: {
       neutral: { color: "status.neutral.text" },
       info: { color: "status.info.text" },
-      // No tick draw here: a toast's arrival is "second pass" (STYLE-GUIDE 11.1), and the save
-      // confirmation in the pressed button already draws the tick.
+      // No tick draw here: the save confirmation in the pressed button already draws the tick.
       positive: { color: "status.positive.text" },
       warning: { color: "status.warning.text" },
       danger: { color: "status.danger.text" },

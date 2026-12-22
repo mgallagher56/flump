@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { useRememberedOpen } from "../../hooks/useRememberedOpen";
+import { DisclosurePanel } from "../../primitives/DisclosurePanel/DisclosurePanel";
 import { Heading } from "../../primitives/Heading/Heading";
 import { Icon } from "../../primitives/Icon/Icon";
 import { IconTile } from "../../primitives/IconTile/IconTile";
@@ -92,7 +93,7 @@ export const CollapsibleSection: FC<CollapsibleSectionProps> = ({
   const contentId = useId();
   const headingId = headingIdProp ?? generatedId;
   const [rememberedOpen, setRememberedOpen] = useRememberedOpen(persistKey, defaultOpen);
-  // Set by a press, so the fade plays when the reader opens a section, not on first paint.
+  // Set by a press, so it moves when the reader opens or closes it, not on first paint.
   const [pressed, setPressed] = useState(false);
   const isOpen = open ?? rememberedOpen;
   const slots = collapsibleSection();
@@ -201,19 +202,19 @@ export const CollapsibleSection: FC<CollapsibleSectionProps> = ({
         {action ? <div className={headerSlots.action}>{action}</div> : null}
       </div>
       {/* Closed content is kept (what was typed survives) and hidden on screen only: printing
-          shows every section. Not the hidden attribute, which the reset hides even in print. */}
-      <div
-        // Hidden from assistive tech while closed, as display: none hides it on screen, so page
-        // checks and queries see what a reader sees.
-        aria-hidden={isOpen ? undefined : true}
+          shows every section. */}
+      <DisclosurePanel
+        keepMounted
+        printClosed
+        animate={pressed}
         className={slots.content}
-        data-animate={pressed ? "" : undefined}
-        data-state={isOpen ? "open" : "closed"}
         data-testid={`${id}-content`}
+        gap="5"
         id={contentId}
+        open={isOpen}
       >
         {children}
-      </div>
+      </DisclosurePanel>
     </section>
   );
 };

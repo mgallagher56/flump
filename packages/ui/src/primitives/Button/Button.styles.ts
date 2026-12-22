@@ -33,7 +33,11 @@ export const buttonRecipe = cva({
       transitionProperty: "background-color, border-color, box-shadow, transform, opacity",
       transitionDuration: "fast",
       transitionTimingFunction: "standard",
-      _hover: { transform: "translateY(-2px)" },
+      // Only a real pointer lifts it: a tap on a touch screen leaves `:hover` on, so the button
+      // stayed raised until the next tap elsewhere.
+      "@media (hover: hover) and (pointer: fine)": {
+        _hover: { transform: "translateY(-2px)" },
+      },
       _active: { transform: "scale(0.97)" },
     },
     [DISABLED]: {

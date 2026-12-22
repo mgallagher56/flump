@@ -177,21 +177,7 @@ export const scenarioZone = sva({
       _motionSafe: { transition: "transform token(durations.base) token(easings.standard)" },
       "[aria-expanded='true'] > &": { transform: "rotate(180deg)" },
     },
-    /**
-     * Everything under the header. A disclosure arrives over `durations.base` with `easings.enter`
-     * (STYLE-GUIDE 11, UX-GUIDELINES M2), a fade only and only under `_motionSafe`.
-     */
-    panel: {
-      display: "flex",
-      flexDirection: "column",
-      gap: "4",
-      minWidth: "0",
-      _motionSafe: {
-        animationName: "fadeIn",
-        animationDuration: "base",
-        animationTimingFunction: "enter",
-      },
-      _hidden: { display: "none" },
-    },
+    /** Everything under the header. */
+    panel: { display: "flex", flexDirection: "column", gap: "4", minWidth: "0" },
   },
 });

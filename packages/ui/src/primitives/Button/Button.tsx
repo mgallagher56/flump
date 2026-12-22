@@ -37,6 +37,8 @@ export type ButtonProps = ComponentProps<"button"> &
     saved?: boolean;
     /** Label shown during save confirmation. Defaults to "Saved". */
     savedLabel?: string;
+    /** The button still works while it says "Saved": one that opens the form again, not one that saves. */
+    pressableWhileSaved?: boolean;
   };
 
 /**
@@ -53,6 +55,7 @@ const ButtonBase = ({
   pending = false,
   saved,
   savedLabel = "Saved",
+  pressableWhileSaved = false,
   children,
   onClick,
   ...props
@@ -66,7 +69,7 @@ const ButtonBase = ({
   );
   const busy = pending ? ({ "aria-busy": true, "aria-disabled": true } as const) : {};
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
-    if (pending || isSaved) {
+    if (pending || (isSaved && !pressableWhileSaved)) {
       event.preventDefault();
       return;
     }

@@ -1,6 +1,6 @@
 import type { RawAccount } from "@flump/finance-engine";
 import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
-import { fireEvent, within } from "@testing-library/react";
+import { fireEvent, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
@@ -705,7 +705,7 @@ describe("<AccountDetailContainer /> with changing loader data", () => {
   const setLoaderData = (data: DetailLoaderData) =>
     mocks.mockUseLoaderData.mockImplementation(() => data);
 
-  test("the hero follows the saved balance after a reload", () => {
+  test("the hero follows the saved balance after a reload", async () => {
     setLoaderData({
       account: { id: "a1", name: "Easy saver", type: "Savings", balance: 1500 },
       accountDetails: [],
@@ -717,7 +717,8 @@ describe("<AccountDetailContainer /> with changing loader data", () => {
       accountDetails: [],
     });
     view.rerender(<AccountDetailContainer />);
-    expect(view.getByTestId("hero-figure").textContent).toContain("£1,750");
+    // The saved figure fades before it swaps (STYLE-GUIDE 11.1).
+    await waitFor(() => expect(view.getByTestId("hero-figure").textContent).toContain("£1,750"));
   });
 
   test("loader data with no months says nothing is recorded", () => {

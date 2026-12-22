@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import { isValidElement, useId } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
+import { useSavedFigureChange } from "../../hooks/useSavedFigureChange";
 import { IconButton } from "../../primitives/Button/Button";
 import { FigureWorking } from "../../primitives/FigureWorking/FigureWorking";
 import type { FigureWorkingId } from "../../primitives/FigureWorking/FigureWorking";
@@ -95,6 +96,14 @@ interface HeroFigureBaseProps {
    * draws the link's focus ring. Not drawn when the value is unknown.
    */
   cardLink?: ReactNode;
+  /**
+   * The value is a figure the reader saves (a balance, a total of them), not a calculator's answer.
+   * When a save changes it, the new figure fades in and a pale wash passes behind it once
+   * (`useSavedFigureChange`). Never on arrival.
+   */
+  saved?: boolean;
+  /** Names the figure across the app, as `data-figure` ("netWorth"), for the checks that compare it. */
+  figureKey?: string;
   /** Formatting for a numeric `value`. */
   valueFormat?: Pick<MoneyProps, "compact" | "currency" | "fractionDigits" | "signDisplay">;
   /** Replaces "Not set" when the value is unknown. */
@@ -164,6 +173,8 @@ export const HeroFigure: FC<HeroFigureProps> = ({
   value,
   valueFormat,
   frameValue = asIs,
+  saved = false,
+  figureKey,
   explain,
   explainOpens,
   working,
@@ -181,7 +192,11 @@ export const HeroFigure: FC<HeroFigureProps> = ({
   className,
 }) => {
   const labelId = useId();
-  const unknown = isUnknown(value);
+  // An element is a new object on every render, so only plain values can say that they changed.
+  const tracked = saved && !isValidElement(value);
+  const change = useSavedFigureChange(tracked ? value : undefined);
+  const shownValue = tracked ? change.displayedValue : value;
+  const unknown = isUnknown(shownValue);
   const slots = heroFigure({ tone: unknown ? "plain" : "hero" });
 
   if (unknown) {
@@ -255,13 +270,18 @@ export const HeroFigure: FC<HeroFigureProps> = ({
           {estimateLabel}
         </p>
       ) : null}
-      {isValidElement(value) ? (
+      {isValidElement(shownValue) ? (
         <div className={slots.value} data-hero-figure-value="">
-          {frameValue(value)}
+          {frameValue(shownValue)}
         </div>
       ) : (
-        <p className={slots.value} data-hero-figure-value="">
-          {frameValue(renderValue(value, valueFormat))}
+        <p
+          className={slots.value}
+          data-figure={figureKey}
+          data-hero-figure-value=""
+          data-out={change.isOut ? "" : undefined}
+        >
+          {frameValue(renderValue(shownValue, valueFormat))}
         </p>
       )}
       {delta ? (
@@ -284,6 +304,7 @@ export const HeroFigure: FC<HeroFigureProps> = ({
       data-hero-figure=""
       data-testid={id}
       data-tone="hero"
+      data-wash={change.isWashed ? "" : undefined}
       id={id}
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a labelled group of text, not a form fieldset.
       role="group"

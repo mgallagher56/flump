@@ -175,7 +175,9 @@ describe("TaxSourceContainer", () => {
     const [notice] = notices();
     const content = document.querySelector('[data-testid="allowance-self-employed-content"]');
     expect(notice && content?.contains(notice)).toBe(true);
-    expect(content?.firstElementChild?.lastElementChild).toBe(notice);
+    // Through the panel's two wrappers (DisclosurePanel) to the comparison itself.
+    const comparison = content?.firstElementChild?.firstElementChild?.firstElementChild;
+    expect(comparison?.lastElementChild).toBe(notice);
   });
 
   it("uses the rental property's share from Accounts for the property allowance", () => {

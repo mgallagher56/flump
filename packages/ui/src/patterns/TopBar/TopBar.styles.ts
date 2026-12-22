@@ -291,8 +291,7 @@ export const topBarActions = cva({
       // Every nav group is inline from navWide, so the controls sit closer until navSpacious, and
       // closer still on a touch screen, where each one is 44px wide.
       many: {
-        gap: { base: "3", _navWide: "2", _navSpacious: "3" },
-        "@media (pointer: coarse)": { gap: { _navWide: "1", _navSpacious: "3" } },
+        gap: { base: "3", _navWide: "2", _navWideTouch: "1", _navSpacious: "3" },
       },
     },
   },

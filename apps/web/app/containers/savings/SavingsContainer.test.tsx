@@ -1,6 +1,6 @@
 import { SUMMARY } from "@flump/copy/savings";
 import { expectPageRules } from "@repo/ui/testing";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mockNavigate = vi.hoisted(() => vi.fn());
@@ -424,7 +424,7 @@ describe("SavingsContainer", () => {
       expect(card?.textContent).toContain("£2,400");
     });
 
-    it("follows the loader when an account is added, in the figures and the model's starting point", () => {
+    it("follows the loader when an account is added, in the figures and the model's starting point", async () => {
       const { rerender } = render(<SavingsContainer />);
       expect(screen.getByTestId("hero-figure").textContent).toContain("£21,000");
       loader.accounts = [
@@ -440,7 +440,10 @@ describe("SavingsContainer", () => {
       ];
       rerender(<SavingsContainer />);
       // 9,000 + 12,000 + 6,000 = £27,000; 100 + 200 + 100 = £400 a month.
-      expect(screen.getByTestId("hero-figure").textContent).toContain("£27,000");
+      // The saved figure fades before it swaps (STYLE-GUIDE 11.1).
+      await waitFor(() =>
+        expect(screen.getByTestId("hero-figure").textContent).toContain("£27,000"),
+      );
       expect(screen.getAllByText("Regular saver").length).toBeGreaterThan(0);
       openModel();
       expect(screen.getByLabelText("Monthly amount").getAttribute("aria-valuenow")).toMatch(/400/);

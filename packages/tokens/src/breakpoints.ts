@@ -46,4 +46,6 @@ export const navConditions = {
   navWide: `@media screen and (min-width: ${NAV_WIDE_BREAKPOINT})`,
   navRoomy: `@media screen and (min-width: ${NAV_ROOMY_BREAKPOINT})`,
   navSpacious: `@media screen and (min-width: ${NAV_SPACIOUS_BREAKPOINT})`,
+  // Between `navWide` and `navSpacious` on a touch screen, where every control is 44px wide.
+  navWideTouch: `@media screen and (min-width: ${NAV_WIDE_BREAKPOINT}) and (max-width: calc(${NAV_SPACIOUS_BREAKPOINT} - 0.02px)) and (pointer: coarse)`,
 } as const;

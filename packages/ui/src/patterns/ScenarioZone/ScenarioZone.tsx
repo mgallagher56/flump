@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Button } from "../../primitives/Button/Button";
+import { DisclosurePanel } from "../../primitives/DisclosurePanel/DisclosurePanel";
 import { Heading } from "../../primitives/Heading/Heading";
 import type { HeadingSize } from "../../primitives/Heading/Heading";
 import { Icon } from "../../primitives/Icon/Icon";
@@ -258,9 +259,9 @@ export const ScenarioZone: FC<ScenarioZoneProps> = ({
         ) : null}
       </div>
       {collapsible ? (
-        <div className={slots.panel} hidden={!isOpen} id={panelId}>
+        <DisclosurePanel keepMounted className={slots.panel} gap="4" id={panelId} open={isOpen}>
           {everOpened ? content : null}
-        </div>
+        </DisclosurePanel>
       ) : (
         content
       )}

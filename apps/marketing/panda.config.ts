@@ -20,7 +20,11 @@ export default defineConfig({
   // their styles (the web app's look among them, app redesign G11) stay out of its stylesheet.
   // Tests ship no styles either, and a recipe built from variants picked at run time cannot be
   // extracted, which Panda warns about.
+  // Stories are drawn by the web app's Storybook, with its own stylesheet.
   exclude: [
+    "./src/**/*.stories.tsx",
+    "../../packages/ui/src/**/*.stories.tsx",
+    "../../packages/ui/src/foundations/**",
     "./src/**/*.test.{ts,tsx}",
     "../../packages/ui/src/**/*.test.{ts,tsx}",
     "../../packages/ui/src/patterns/{MobileBottomBar,OrbGroup,PageHeader,SectionHeader}/**",

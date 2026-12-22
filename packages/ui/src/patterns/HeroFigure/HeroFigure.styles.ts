@@ -57,6 +57,24 @@ export const heroFigure = sva({
       // The figure steps down its size by the card's own width (NARROW_CARD).
       containerType: "inline-size",
       containerName: "hero-figure",
+      // The wash behind a figure that was just saved (STYLE-GUIDE 11.1): over the fill, under the
+      // words, which the root's own stacking context keeps on top.
+      "&[data-wash]": {
+        _before: {
+          content: '""',
+          position: "absolute",
+          inset: "0",
+          zIndex: "-1",
+          opacity: "0",
+          pointerEvents: "none",
+          backgroundColor: "primary.subtle",
+          _motionSafe: {
+            animationName: "wash",
+            animationDuration: "scene",
+            animationTimingFunction: "settle",
+          },
+        },
+      },
       "&:has([data-hero-card-link] a)": { cursor: "pointer" },
       "&:has([data-hero-card-link] a:focus-visible)": {
         outlineWidth: "2px",
@@ -149,6 +167,12 @@ export const heroFigure = sva({
       whiteSpace: "nowrap",
       [NARROW_CARD]: { textStyle: "numeric.kpi" },
       [NARROWEST_CARD]: { textStyle: "numeric.lg" },
+      "&[data-out]": { opacity: "0" },
+      _motionSafe: {
+        transitionProperty: "opacity",
+        transitionDuration: "fast",
+        transitionTimingFunction: "standard",
+      },
     },
     delta: {
       display: "inline-flex",

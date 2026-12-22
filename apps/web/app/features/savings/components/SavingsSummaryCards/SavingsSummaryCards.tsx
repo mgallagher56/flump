@@ -99,6 +99,7 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
         frameValue={(value) => <SharedFigure name="savings-total">{value}</SharedFigure>}
         label={SUMMARY.total}
         subline={acrossAccounts(accountCount)}
+        saved
         value={totalSavingsBalance}
         valueFormat={{ fractionDigits: 0 }}
         working={workings?.total ?? undefined}

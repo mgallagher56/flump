@@ -126,6 +126,33 @@ describe("useSavedFigureChange", () => {
     expect(result.current.isWashed).toBe(false);
   });
 
+  it("ends a wash still running when the next save starts, so that save gets its own", () => {
+    mockMatchMedia(false);
+    const { result, rerender } = renderHook(({ val }) => useSavedFigureChange(val), {
+      initialProps: { val: 100 },
+    });
+    rerender({ val: 200 });
+    act(() => {
+      vi.advanceTimersByTime(120);
+    });
+    rerender({ val: 300 });
+    expect(result.current.isWashed).toBe(false);
+  });
+
+  it("shows the figure at once when motion is switched off part way through the fade", () => {
+    const media = mockMatchMedia(false);
+    const { result, rerender } = renderHook(({ val }) => useSavedFigureChange(val), {
+      initialProps: { val: 100 },
+    });
+    rerender({ val: 200 });
+    act(() => {
+      vi.advanceTimersByTime(60);
+      media.set(true);
+    });
+    expect(result.current.isOut).toBe(false);
+    expect(result.current.displayedValue).toBe(200);
+  });
+
   it("clears the wash timer on unmount", () => {
     mockMatchMedia(false);
     const { rerender, unmount } = renderHook(({ val }) => useSavedFigureChange(val), {
