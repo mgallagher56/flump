@@ -134,7 +134,7 @@ export function createPlusPurchases<Pkg>(deps: {
    */
   const ensureIdentity = async ({ onlyIfKnown = false } = {}): Promise<boolean> => {
     const wanted = wantedUserId;
-    if (wanted === null || apiKey === null) {
+    if (wanted === null || !apiKey) {
       return false;
     }
     try {
@@ -173,7 +173,7 @@ export function createPlusPurchases<Pkg>(deps: {
     },
     async signOut() {
       wantedUserId = null;
-      if (apiKey === null) {
+      if (!apiKey) {
         return;
       }
       await inOrder(async () => {
@@ -190,7 +190,7 @@ export function createPlusPurchases<Pkg>(deps: {
       });
     },
     async getPackages() {
-      if (apiKey === null) {
+      if (!apiKey) {
         return null;
       }
       // Prices still show when logIn fails: purchase() and restorePurchases() try it again.
