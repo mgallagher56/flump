@@ -81,7 +81,7 @@ export type ZeroPercentSeedPayload = OnboardingSeedPayload & {
 
 export interface ZeroPercentCliffCalculatorProps {
   onSaveAndContinue?: (payload: ZeroPercentSeedPayload) => void;
-  ctaText?: string;
+  ctaText?: string | null;
   /** When false, entered figures are not written to the onboarding seed in local storage. Default true. */
   persistSeed?: boolean;
   /** Starting values (examples, not anyone's saved figures). */
@@ -211,9 +211,11 @@ export const ZeroPercentCliffCalculator: FC<ZeroPercentCliffCalculatorProps> = (
         ) : null}
       </div>
 
-      <Button className={zeroCta()} size="md" variant="primary" onClick={handleSave}>
-        {ctaLabel(ctaText)} <Icon icon={ArrowRight} size="sm" />
-      </Button>
+      {ctaText === null ? null : (
+        <Button className={zeroCta()} size="md" variant="primary" onClick={handleSave}>
+          {ctaLabel(ctaText)} <Icon icon={ArrowRight} size="sm" />
+        </Button>
+      )}
 
       {/* Closed by default: the minimum-payment working adds figures, so it stays out of the
           first view, which keeps to the outcome and two supporting figures. */}

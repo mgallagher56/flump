@@ -152,10 +152,9 @@
 - Route: `/household/join` (auth: `required`, file: `apps/web/app/routes/household.join._index.tsx`)
 - Purpose: Show that joining a household shares nothing, then accept a household invitation link held in the household invitation cookie (E34 C3). When the two people use different currencies it says a household works in one, and nobody joins. The ordinary 404 when the backend's household switch is off.
 
-| Section | Component | Facts read | Figures |
-| --- | --- | --- | --- |
-| `join-household` | `apps/web/app/routes/household.join._index.tsx` | - | - |
-| `household-help-line` | `apps/web/app/features/household/components/SharingHelpLine/SharingHelpLine.tsx` | - | - |
+| Section          | Component                                       | Facts read | Figures |
+| ---------------- | ----------------------------------------------- | ---------- | ------- |
+| `join-household` | `apps/web/app/routes/household.join._index.tsx` | -          | -       |
 
 ### import-review: Review import
 
@@ -473,7 +472,6 @@
 | `household-what-i-share` | `apps/web/app/features/household/components/WhatIShareSection/WhatIShareSection.tsx` | `account-name`, `account-type`, `account-balance`, `ownership-share` | - |
 | `household-joint-summary` | `apps/web/app/features/household/components/JointSummaryList/JointSummaryList.tsx` | - | `household-joint-summary` |
 | `household-leave` | `apps/web/app/features/household/components/LeaveHouseholdSection/LeaveHouseholdSection.tsx` | - | - |
-| `household-help-line` | `apps/web/app/features/household/components/SharingHelpLine/SharingHelpLine.tsx` | - | - |
 
 ### take-home: Income
 

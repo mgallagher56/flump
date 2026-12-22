@@ -52,12 +52,8 @@ export const heroFigure = sva({
       borderStyle: "solid",
       p: { base: "5", md: "6" },
       minWidth: "0",
-      // From md one steady width instead of a full-width band that is mostly empty (R2-5
-      // re-score), the same on every page and breakpoint whatever the figure; the end padding
-      // leaves the decorative disc room beside the figure.
       width: "100%",
       maxWidth: "100%",
-      paddingInlineEnd: { md: "24" },
       // The figure steps down its size by the card's own width (NARROW_CARD).
       containerType: "inline-size",
       containerName: "hero-figure",
@@ -186,12 +182,6 @@ export const heroFigure = sva({
     },
   },
   variants: {
-    // The end padding kept room for a disc that is gone; with an aside the block uses its width.
-    withAside: {
-      true: { root: { paddingInlineEnd: { md: "6" } } },
-      // The label row still reaches the card's right edge, so the info button is in the corner.
-      false: { labelRow: { marginInlineEnd: { md: "-18" } } },
-    },
     tone: {
       hero: {
         root: {
@@ -258,5 +248,5 @@ export const heroFigure = sva({
       },
     },
   },
-  defaultVariants: { tone: "hero", withAside: false },
+  defaultVariants: { tone: "hero" },
 });

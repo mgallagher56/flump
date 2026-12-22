@@ -107,6 +107,3 @@ sections:
 
   - id: household-leave
     component: apps/web/app/features/household/components/LeaveHouseholdSection/LeaveHouseholdSection.tsx
-
-  - id: household-help-line
-    component: apps/web/app/features/household/components/SharingHelpLine/SharingHelpLine.tsx

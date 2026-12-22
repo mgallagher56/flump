@@ -86,7 +86,7 @@ export type MortgageVsIsaSeedPayload = OnboardingSeedPayload & {
 
 export interface MortgageVsIsaCalculatorProps {
   onSaveAndContinue?: (payload: MortgageVsIsaSeedPayload) => void;
-  ctaText?: string;
+  ctaText?: string | null;
   /** When false, entered figures are not written to the onboarding seed in local storage. Default true. */
   persistSeed?: boolean;
   /** Starting values (examples, not anyone's saved figures). */
@@ -285,7 +285,7 @@ export const MortgageVsIsaCalculator: FC<MortgageVsIsaCalculatorProps> = ({
         {shortForm ? differenceCard : null}
       </div>
 
-      {shortForm ? null : (
+      {shortForm || ctaText === null ? null : (
         <Button className={mortgageIsaCta()} size="md" variant="primary" onClick={handleSave}>
           {ctaLabel(ctaText)} <Icon icon={ArrowRight} size="sm" />
         </Button>

@@ -1,4 +1,5 @@
 import type { FC, ReactNode } from "react";
+import { useRootUser } from "~/hooks/useRootUser";
 import { SignedOutFooter } from "../SignedOutFooter/SignedOutFooter";
 import { pageContent, pageRoot } from "./SignedOutPage.styles";
 
@@ -8,10 +9,16 @@ export interface SignedOutPageProps {
   width?: "default" | "wide";
 }
 
-/** Page frame for the public `/tools` pages: centred content column plus the signed-out footer. */
-export const SignedOutPage: FC<SignedOutPageProps> = ({ children, width = "default" }) => (
-  <div className={pageRoot()}>
-    <div className={pageContent({ width })}>{children}</div>
-    <SignedOutFooter />
-  </div>
-);
+/**
+ * Page frame for the public `/tools` and `/learn` pages: centred content column plus the signed-out
+ * footer. Signed in, the app shell draws its own footer, so this one is left out.
+ */
+export const SignedOutPage: FC<SignedOutPageProps> = ({ children, width = "default" }) => {
+  const signedIn = Boolean(useRootUser());
+  return (
+    <div className={pageRoot({ signedIn })}>
+      <div className={pageContent({ width })}>{children}</div>
+      {signedIn ? null : <SignedOutFooter />}
+    </div>
+  );
+};

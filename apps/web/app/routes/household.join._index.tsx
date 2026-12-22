@@ -15,7 +15,6 @@ import {
   useLoaderData,
   useNavigation,
 } from "react-router";
-import { SharingHelpLine } from "~/features/household/components/SharingHelpLine/SharingHelpLine";
 import {
   ALREADY_IN_HOUSEHOLD_MESSAGE,
   INVITE_UNUSABLE_MESSAGE,
@@ -223,7 +222,6 @@ export default function HouseholdJoinRoute() {
             <Link to="/app">Not now</Link>
           </Button>
         </Form>
-        <SharingHelpLine />
       </Card>
     </PageBody>
   );

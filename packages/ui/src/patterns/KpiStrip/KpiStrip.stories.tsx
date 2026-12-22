@@ -124,7 +124,7 @@ const mixedPlay: Story["play"] = async ({ canvasElement }) => {
   await expect(sizes.size).toBe(1);
   const heights = new Set(
     [...canvasElement.querySelectorAll("[data-kpi-value]")].map(
-      (v) => v.closest<HTMLElement>("[data-density] > *")?.offsetHeight,
+      (v) => v.closest<HTMLElement>("[data-kpi-card]")?.offsetHeight,
     ),
   );
   await expect(heights.size).toBe(1);
@@ -334,7 +334,7 @@ export const PhoneLongValues: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByText("minus £1,234,567").length).toBeGreaterThan(0);
     // Skip the 1px visually-hidden spans: their spoken text is clipped, not overflowing.
-    const strips = canvasElement.querySelectorAll<HTMLElement>('[data-density="compact"]');
+    const strips = canvasElement.querySelectorAll<HTMLElement>('[data-kpi-strip="cards"]');
     await expect(strips.length).toBeGreaterThan(0);
     for (const strip of Array.from(strips)) {
       await expect(strip.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);

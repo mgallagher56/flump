@@ -200,15 +200,26 @@ describe("HeroFigure with an aside", () => {
     const body = drawn.parentElement?.parentElement;
     expect(body?.className).toContain("flex-d_column");
     expect(body?.className).toContain("[@container_hero-figure_(min-width:_30rem)]:flex-d_row");
-    // The disc's end padding gives way to the aside.
-    expect(group.className).toContain("md:pe_6");
-    expect(group.className).not.toContain("md:pe_24");
   });
 
-  it("keeps the old structure and end padding without an aside", () => {
+  it("pads every side alike, so the info button sits in the corner, with or without an aside", () => {
+    render(
+      <>
+        <HeroFigure label="Net worth" value={1000} />
+        <HeroFigure aside={<span>Trend</span>} label="Money left" value={200} />
+      </>,
+    );
+    for (const name of ["Net worth", "Money left"]) {
+      const group = screen.getByRole("group", { name });
+      expect(group.className).toContain("md:p_6");
+      expect(group.className).not.toMatch(/(^|\s|:)pe_/);
+      expect(group.children[0]?.className).not.toMatch(/(^|\s|:)me_/);
+    }
+  });
+
+  it("keeps the old structure without an aside", () => {
     render(<HeroFigure label="Net worth" value={1000} />);
     const group = screen.getByRole("group", { name: "Net worth" });
-    expect(group.className).toContain("md:pe_24");
     // The label row first, then the figure's column.
     expect(group.children[1]?.className).toContain("flex-d_column");
     expect(group.children[1]?.className).not.toContain("min-width:_30rem");

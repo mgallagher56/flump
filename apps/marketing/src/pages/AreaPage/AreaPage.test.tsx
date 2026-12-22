@@ -44,6 +44,14 @@ describe.each(MONEY_AREAS.map((area) => [area.name, area] as const))("AreaPage: 
     expectPageRules(screen.getByTestId("feature-final-cta"), { projectionNotices: 0 });
   });
 
+  it("keeps the bubbles beside the More detail heading, not behind it", () => {
+    renderArea(area);
+    const band = document.getElementById("more-detail");
+    expect(band?.querySelector("[data-bubble-field]")?.className).toContain(
+      "[&_>_span:nth-child(2)]:d_none",
+    );
+  });
+
   it("shows three facts, the deeper tools, then the five areas with this one marked", () => {
     renderArea(area);
     const headings = within(main())

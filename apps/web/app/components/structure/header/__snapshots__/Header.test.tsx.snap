@@ -9,7 +9,7 @@ exports[`<Header /> > renders as expected by default 1`] = `
       data-top-bar=""
     >
       <div
-        class="d_flex ai_center gap_3 navWide:gap_4 min-h_touch navInline:min-h_18 px_4 navInline:px_6 navWide:px_10 py_2 max-w_1536px mx_auto"
+        class="d_flex ai_center gap_3 navWide:gap_4 min-h_touch px_4 navInline:px_6 navWide:px_10 py_2 max-w_1536px mx_auto"
       >
         <div
           class="d_inline-flex ai_center flex-sh_0"
@@ -689,7 +689,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
       data-top-bar=""
     >
       <div
-        class="d_flex ai_center gap_3 navWide:gap_4 min-h_touch navInline:min-h_18 px_4 navInline:px_6 navWide:px_10 py_2 max-w_1536px mx_auto"
+        class="d_flex ai_center gap_3 navWide:gap_4 min-h_touch px_4 navInline:px_6 navWide:px_10 py_2 max-w_1536px mx_auto"
       >
         <div
           class="d_inline-flex ai_center flex-sh_0"
@@ -1966,7 +1966,7 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
       data-top-bar=""
     >
       <div
-        class="d_flex ai_center gap_3 navWide:gap_4 min-h_touch navInline:min-h_18 px_4 navInline:px_6 navWide:px_10 py_2 max-w_1536px mx_auto"
+        class="d_flex ai_center gap_3 navWide:gap_4 min-h_touch px_4 navInline:px_6 navWide:px_10 py_2 max-w_1536px mx_auto"
       >
         <div
           class="d_inline-flex ai_center flex-sh_0"

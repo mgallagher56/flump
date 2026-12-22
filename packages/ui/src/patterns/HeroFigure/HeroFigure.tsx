@@ -182,7 +182,7 @@ export const HeroFigure: FC<HeroFigureProps> = ({
 }) => {
   const labelId = useId();
   const unknown = isUnknown(value);
-  const slots = heroFigure({ tone: unknown ? "plain" : "hero", withAside: Boolean(aside) });
+  const slots = heroFigure({ tone: unknown ? "plain" : "hero" });
 
   if (unknown) {
     return (

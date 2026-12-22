@@ -41,6 +41,8 @@ export const collapsibleSection = sva({
       color: "inherit",
       font: "inherit",
       letterSpacing: "inherit",
+      // Browsers reset word spacing on a button, which `font: inherit` does not cover.
+      wordSpacing: "inherit",
       textAlign: "left",
       cursor: "pointer",
       _hover: { textDecoration: "underline", textUnderlineOffset: "0.2em" },

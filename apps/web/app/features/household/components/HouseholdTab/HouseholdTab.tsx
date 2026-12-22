@@ -8,7 +8,6 @@ import type { HouseholdActionData, HouseholdSettingsData } from "../../household
 import { InvitationLinkPanel } from "../InvitationLinkPanel/InvitationLinkPanel";
 import { JointSummaryList } from "../JointSummaryList/JointSummaryList";
 import { LeaveHouseholdSection } from "../LeaveHouseholdSection/LeaveHouseholdSection";
-import { SharingHelpLine } from "../SharingHelpLine/SharingHelpLine";
 import { WhatIShareSection } from "../WhatIShareSection/WhatIShareSection";
 import { householdCard, householdStatus, householdTabStack } from "./HouseholdTab.styles";
 
@@ -139,7 +138,6 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
             <JointSummaryList items={data.jointSummary} otherName={household.withName} />
           </>
         )}
-        <SharingHelpLine />
       </div>
     );
   }
@@ -175,7 +173,6 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
       <p className={householdStatus()}>
         To join someone else&apos;s household, open the link they gave you.
       </p>
-      <SharingHelpLine />
     </div>
   );
 };

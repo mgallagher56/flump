@@ -55,9 +55,9 @@ export const topBarInner = cva({
     // (`linksFrom="inline"`) still fits at 768px. From navWide 16px, not 20: with 6px between the
     // links the web bar at 1280px (Flump name, three-way theme switch, labelled actions) needs it.
     gap: { base: "3", _navWide: "4" },
-    // Below the nav breakpoint the 44px menu button sets the height. The floor is the px touch
-    // size, not a rem step, so at large text the bar does not grow past its content (P19).
-    minHeight: { base: "touch", _navInline: "18" },
+    // The floor is the px touch size, not a rem step, so at large text the bar does not grow past
+    // its content (P19). The 50px logo and the padding set the height at every width.
+    minHeight: "touch",
     px: { base: "4", _navInline: "6", _navWide: "10" },
     py: "2",
     maxWidth: "1536px",

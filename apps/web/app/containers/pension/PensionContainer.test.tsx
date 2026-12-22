@@ -159,7 +159,7 @@ const slider = (label: string) => within(zone()).getByLabelText(label) as HTMLIn
 const savedText = () =>
   [
     document.querySelector("[data-tone='hero']")?.textContent,
-    document.querySelector("[data-density='compact']")?.textContent,
+    document.querySelector("[data-kpi-strip='cards']")?.textContent,
     document.getElementById("pension-details")?.textContent,
   ].join("|");
 
@@ -221,7 +221,7 @@ describe("PensionContainer", () => {
       const { container } = render(<PensionContainer />);
       const headings = screen.getAllByRole("heading").map((h) => h.tagName);
       expect(headings[0]).toBe("H1");
-      const strip = container.querySelector("[data-density='compact']") as HTMLElement;
+      const strip = container.querySelector("[data-kpi-strip='cards']") as HTMLElement;
       const cards = Array.from(strip.children).map((c) => c.textContent ?? "");
       expect(cards).toEqual(["Going in each month£532You and your employer"]);
       // Projections moved to the Retirement page (decision RD6).
@@ -271,7 +271,7 @@ describe("PensionContainer", () => {
       expect(screen.getByRole("heading", { level: 2, name: "No pension pots yet" })).toBeDefined();
       expect(screen.getAllByRole("button", { name: "Add pension pot" })).toHaveLength(1);
       expect(screen.queryByRole("region", { name: /Estimate a change/ })).toBeNull();
-      expect(container.querySelector("[data-density='compact']")).toBeNull();
+      expect(container.querySelector("[data-kpi-strip='cards']")).toBeNull();
     });
   });
 
@@ -408,7 +408,7 @@ describe("PensionContainer", () => {
     expect(container.textContent).toContain(
       "Add your contribution rates to see what goes in each month",
     );
-    expect(container.querySelector("[data-density='compact']")).toBeNull();
+    expect(container.querySelector("[data-kpi-strip='cards']")).toBeNull();
     openDetails();
     const details = screen.getByRole("region", { name: "Your details" });
     expect(within(details).getByText("You pay").nextElementSibling?.textContent).toBe("Not set");
@@ -472,7 +472,7 @@ describe("PensionContainer", () => {
     // The root profile is the empty default: this page's own loader profile is the one read.
     testProfileData = DEFAULT_PROFILE;
     const { container } = render(<PensionContainer />);
-    const strip = container.querySelector("[data-density='compact']") as HTMLElement;
+    const strip = container.querySelector("[data-kpi-strip='cards']") as HTMLElement;
     // 42,000 x (6% + 4%) = 4,200 a year; 4,200 / 12 = £350 a month going in.
     expect(strip.textContent).toContain("Going in each month£350");
     expect(strip.textContent).toContain("You and your employer");
@@ -485,7 +485,7 @@ describe("PensionContainer", () => {
       userProfile: { ...defaultProfileData, birthYear: new Date().getFullYear() - AGE },
     });
     const { container } = render(<PensionContainer />);
-    const strip = container.querySelector("[data-density='compact']") as HTMLElement;
+    const strip = container.querySelector("[data-kpi-strip='cards']") as HTMLElement;
     // £208 you + £125 employer + £100 into the current pot; the past pot's £50 is not counted.
     expect(strip.textContent).toContain("Going in each month£433");
     // The fixture's 5% and 3% are the user's own choice: no assumed caption.
@@ -623,7 +623,7 @@ describe("PensionContainer", () => {
   });
 
   describe("which pots and facts the page reads", () => {
-    const strip = () => document.querySelector("[data-density='compact']") as HTMLElement | null;
+    const strip = () => document.querySelector("[data-kpi-strip='cards']") as HTMLElement | null;
 
     it("lists only pension accounts as pots", () => {
       useFixture({
