@@ -8,6 +8,8 @@ export interface SoftCardProps extends HTMLAttributes<HTMLElement> {
   as?: CardElement;
   /** The tone of the band the card sits on: its fill in Mint follows it. */
   band?: "card" | "canvas";
+  /** `strong` for a card in a list that must stand clear of its band in both themes. */
+  edge?: "soft" | "strong";
   /**
    * The corner, from the radius scale (STYLE-GUIDE section 5): `panel` (20px), `tray` (24px) or
    * `showcase` (28px), as the approved prototypes have it. Set here, never by the caller's class,
@@ -25,6 +27,7 @@ export interface SoftCardProps extends HTMLAttributes<HTMLElement> {
 export const SoftCard: FC<SoftCardProps> = ({
   as = "div",
   band = "card",
+  edge = "soft",
   className,
   children,
   radius,
@@ -33,7 +36,7 @@ export const SoftCard: FC<SoftCardProps> = ({
   <Card
     {...rest}
     as={as}
-    className={cx(softCard({ band }), className)}
+    className={cx(softCard({ band, edge }), className)}
     material="glass"
     padding="none"
     radius={radius}

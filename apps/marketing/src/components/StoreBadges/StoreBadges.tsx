@@ -5,7 +5,16 @@ import type { AppStoreKey } from "../../utils/mobileApp";
 import { WAITLIST_LABEL, waitlistHref } from "../../utils/site";
 import appStoreBadge from "./app-store-badge.svg";
 import googlePlayBadge from "./google-play-badge.png";
-import { availability, badge, badgeImage, badgeList, badgeRow, root } from "./StoreBadges.styles";
+import {
+  availability,
+  badge,
+  badgeGroup,
+  badgeImage,
+  badgeList,
+  badgeRow,
+  root,
+  waitlistButton,
+} from "./StoreBadges.styles";
 
 export interface StoreBadgesProps {
   /** Left out, the waitlist button shows; the page's close leaves it out when its hero has one. */
@@ -43,9 +52,9 @@ export const StoreBadges: FC<StoreBadgesProps> = ({
   size = "full",
   align = "centre",
   "data-testid": testId,
-}) => (
-  <div className={root({ size, align })} data-testid={testId ?? "store-badges"}>
-    <div className={badgeRow}>
+}) => {
+  const badges = (
+    <>
       <ul aria-label="App stores" className={badgeList}>
         {APP_STORES.map((store) => {
           const art = BADGE_ART[store.key];
@@ -63,14 +72,25 @@ export const StoreBadges: FC<StoreBadgesProps> = ({
           );
         })}
       </ul>
-      {waitlist && size === "full" && (
-        <Button asChild size="lg" variant="primary">
-          <a href={waitlistHref()}>{WAITLIST_LABEL}</a>
-        </Button>
+      {/* The stores' trademark credit is in the footer's small print on every page (owner, 20 Dec
+          2026), the credit area both stores' badge rules name. */}
+      <p className={availability}>{MOBILE_APP.availability}</p>
+    </>
+  );
+  return (
+    <div className={root({ size, align })} data-testid={testId ?? "store-badges"}>
+      {size === "full" ? (
+        <div className={badgeRow}>
+          <div className={badgeGroup}>{badges}</div>
+          {waitlist && (
+            <Button asChild className={waitlistButton} size="lg" variant="primary">
+              <a href={waitlistHref()}>{WAITLIST_LABEL}</a>
+            </Button>
+          )}
+        </div>
+      ) : (
+        badges
       )}
     </div>
-    {/* The stores' trademark credit is in the footer's small print on every page (owner, 20 Dec
-        2026), the credit area both stores' badge rules name. */}
-    <p className={availability}>{MOBILE_APP.availability}</p>
-  </div>
-);
+  );
+};

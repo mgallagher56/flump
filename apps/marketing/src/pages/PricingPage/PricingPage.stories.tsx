@@ -36,7 +36,7 @@ const assertPricing: Story["play"] = async ({ canvasElement }) => {
   await expect(canvas.getByRole("heading", { name: "Free during the beta" })).toBeVisible();
   await expect(canvas.queryByText("Flump Plus")).toBeNull();
   await expect(canvas.queryByRole("switch")).toBeNull();
-  await expect(canvas.queryByText("£4.99 a month")).toBeNull();
+  await expect(canvas.queryByText(/£4\.99/)).toBeNull();
 };
 
 const assertPlusOpen: Story["play"] = async ({ canvasElement }) => {
@@ -46,8 +46,15 @@ const assertPlusOpen: Story["play"] = async ({ canvasElement }) => {
   // The footer has its own "Flump" heading, so look inside the free plan's card.
   await expect(within(free ?? canvasElement).getByRole("heading", { name: "Flump" })).toBeVisible();
   await expect(canvas.getByRole("heading", { name: "Flump Plus" })).toBeVisible();
-  await expect(canvas.getByText("£4.99 a month")).toBeVisible();
-  await expect(canvas.getByText("£44.99 a year")).toBeVisible();
+  // Each amount and how often it is paid are separate elements in one definition.
+  const prices = canvas.getAllByRole("definition");
+  await expect(prices.map((price) => price.textContent)).toEqual([
+    "£4.99 a month",
+    "£44.99 a year",
+  ]);
+  for (const price of prices) {
+    await expect(price).toBeVisible();
+  }
 };
 
 export const Light: Story = { globals: { theme: "light" }, play: assertPricing };

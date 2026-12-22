@@ -1,3 +1,4 @@
+import { MOTION } from "@flump/copy/settings";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -48,20 +49,12 @@ describe("<MotionSetting />", () => {
     expect(localStorage.getItem("flump-motion")).toBeNull();
   });
 
-  it("is a compact card: the Motion heading beside the switch, sized to its content, stacked on phones", () => {
+  it("is a section like every other setting: a heading, one line, then the switch in a card", () => {
     render(<MotionSetting />);
     const section = screen.getByRole("region", { name: "Motion" });
-    // The heading and the switch only: no second line under the heading (prototype r4 section 10).
-    expect(
-      section.querySelector("h2")?.nextElementSibling?.querySelector('[role="switch"]'),
-    ).not.toBeNull();
-    const card = section.querySelector<HTMLElement>("[data-card]");
-    expect(card.className).toContain("d_inline-grid");
-    expect(card.className).toContain("grid-tc_auto_auto");
-    // Under sm the heading drops above the switch, so a 320px screen never scrolls sideways.
-    expect(card.className).toContain("smDown:grid-tc_minmax(0,_1fr)");
-    // At most the sizes token nearest the prototype's 640px (2xl, 672px): no raw width.
-    expect(card.className).toContain("max-w_2xl");
+    expect(section.querySelector("h2")?.textContent).toBe("Motion");
+    expect(section.textContent).toContain(MOTION.description);
+    expect(section.querySelector('[data-card] [role="switch"]')).not.toBeNull();
   });
 
   it("notes the device setting when prefers-reduced-motion is already active", () => {

@@ -4,11 +4,11 @@ import {
   Button,
   Checkbox,
   controlProps,
+  DatePicker,
   Dialog,
   FormActions,
   formatDate,
   FormField,
-  TextInput,
 } from "@repo/ui";
 import { useState } from "react";
 import type { FC, FormEvent } from "react";
@@ -120,15 +120,14 @@ const MarkPaidForm: FC<MarkPaidFormProps> = ({
         required
       >
         {(field) => (
-          <TextInput
+          <DatePicker
             {...controlProps(field)}
-            data-testid="mark-paid-date"
-            type="date"
+            clearable={false}
             min={issueDate}
             max={todayIso}
             value={paidDate}
-            onChange={(e) => {
-              setPaidDate(e.target.value);
+            onValueChange={(next) => {
+              setPaidDate(next);
               setShownLine(null);
             }}
           />

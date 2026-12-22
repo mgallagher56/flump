@@ -340,7 +340,7 @@ describe("<SecurityTab />", () => {
     await waitFor(() => expect(submitted).toHaveLength(2));
     expect(submitted[1]).toEqual({ intent: "admin-plus", enabled: "false" });
     expect((await screen.findByTestId("plan-admin-plus-error")).textContent).toBe(
-      `Warning: ${ADMIN_PLUS_FAILED}`,
+      `Error: ${ADMIN_PLUS_FAILED}`,
     );
     expect(toggle).toHaveProperty("checked", true);
   });

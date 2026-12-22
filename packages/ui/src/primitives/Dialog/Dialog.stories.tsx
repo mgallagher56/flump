@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { domAs } from "../../testing";
 import { Button } from "../Button/Button";
 import { Dialog } from "./Dialog";
 
@@ -33,7 +34,7 @@ const Demo = (args: Partial<React.ComponentProps<typeof Dialog>>) => {
         description="Only the name and balance are required."
         {...args}
       >
-        <input aria-label="Account name" />
+        {args.children ?? <input aria-label="Account name" />}
       </Dialog>
     </>
   );
@@ -119,6 +120,42 @@ export const LongContent: Story = {
         ))}
       </ol>
     ),
+  },
+};
+
+/** Longer than any screen: the title and the close button stay while the rest scrolls under them. */
+export const HeaderStaysInView: Story = {
+  args: {
+    ...LongContent.args,
+    children: (
+      <ol>
+        {Array.from({ length: 120 }, (_, i) => (
+          <li key={`line-${i + 1}`}>Payment {i + 1}: £1,234.56 on 1 March 2027</li>
+        ))}
+      </ol>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole("dialog");
+    await waitFor(() => expect(dialog.getAnimations()).toHaveLength(0), { timeout: 3000 });
+    const title = within(dialog).getByRole("heading", { name: /tax summary/ });
+    const header = domAs(title.parentElement?.parentElement, HTMLElement);
+    const close = within(dialog).getByRole("button", { name: "Close" });
+    const top = () => header.getBoundingClientRect().top - dialog.getBoundingClientRect().top;
+    // At rest the header starts at the dialog's edge and covers none of the description.
+    await expect(Math.abs(top())).toBeLessThanOrEqual(1.5);
+    const about = within(dialog)
+      .getByText(/are estimates, not advice/)
+      .getBoundingClientRect();
+    await expect(about.top).toBeGreaterThanOrEqual(header.getBoundingClientRect().bottom - 0.5);
+    // Scrolled, the title and the close button stay where they were.
+    const before = close.getBoundingClientRect().top;
+    dialog.scrollTop = dialog.scrollHeight;
+    await expect(dialog.scrollTop).toBeGreaterThan(50);
+    await expect(Math.abs(top())).toBeLessThanOrEqual(1.5);
+    await expect(Math.abs(close.getBoundingClientRect().top - before)).toBeLessThanOrEqual(0.5);
+    dialog.scrollTop = 0;
   },
 };
 

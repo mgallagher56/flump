@@ -65,22 +65,13 @@ const OWED_COLOURS: Record<OwedGroup, ChartColorRole> = {
   studentLoans: "series6",
 };
 
-/** Direct labels name up to 3 series (UX C3); a legend names 4. */
-const DIRECT_LABEL_MAX_SERIES = 3;
-
 /**
- * Whether a stacked chart needs a legend: with 4 series (UX C3), or when a drawn series has no
- * segment in the last month, so the end labels could not name it.
+ * Whether a stacked chart has a key: whenever it stacks two or more series, so the two charts on
+ * the page are read the same way and every colour is named (design review, 22 Dec 2026). The end
+ * labels alone named the last month's segments only.
  */
-export const needsLegend = (
-  series: ReadonlyArray<Pick<StackedSeries, "key">>,
-  rows: ReadonlyArray<Pick<StackedMonthRow, "values">>,
-): boolean => {
-  const last = rows.at(-1);
-  return (
-    series.length > DIRECT_LABEL_MAX_SERIES || series.some((s) => !((last?.values[s.key] ?? 0) > 0))
-  );
-};
+export const needsLegend = (series: ReadonlyArray<Pick<StackedSeries, "key">>): boolean =>
+  series.length > 1;
 
 /** The key a chart and its rows use for the folded series. */
 const REST_KEY = "rest";

@@ -780,7 +780,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
             {RECORD_FORM.cancel}
           </Button>
           {mode === "add" && onSaveAndAddAnother ? (
-            <Button type="button" variant="secondary" onClick={saveAndAddAnother} pending={busy}>
+            <Button type="button" variant="ghost" onClick={saveAndAddAnother} pending={busy}>
               Add and start another
             </Button>
           ) : null}

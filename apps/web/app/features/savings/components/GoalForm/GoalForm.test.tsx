@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { clearDate, pickDate } from "~/testUtils/pickDate";
 import { GoalForm } from "./GoalForm";
 
 const blank = { accountId: "", label: null, targetAmount: null, targetDate: null };
@@ -20,7 +21,7 @@ describe("GoalForm", () => {
     );
     expect(screen.getByLabelText<HTMLInputElement>("What are you saving for?").value).toBe("");
     expect(screen.getByLabelText<HTMLInputElement>("Amount").value).toBe("");
-    expect(screen.getByLabelText<HTMLInputElement>("By when (optional)").value).toBe("");
+    expect(screen.getByLabelText("By when (optional)").textContent).toBe("Select date");
   });
 
   it("saves what the goal is for, its amount, date and account", async () => {
@@ -37,7 +38,7 @@ describe("GoalForm", () => {
     );
     await userEvent.type(screen.getByLabelText("What are you saving for?"), "  Holiday in Japan ");
     await userEvent.type(screen.getByLabelText("Amount"), "3000");
-    await userEvent.type(screen.getByLabelText("By when (optional)"), "2027-06-01");
+    pickDate(screen.getByLabelText("By when (optional)"), "2027-06-01");
     await userEvent.selectOptions(screen.getByLabelText("Saving in"), "a2");
     await userEvent.click(screen.getByRole("button", { name: "Save goal" }));
     expect(onSave).toHaveBeenCalledWith({
@@ -113,7 +114,7 @@ describe("GoalForm", () => {
         pending={false}
       />,
     );
-    await userEvent.clear(screen.getByLabelText("By when (optional)"));
+    clearDate(screen.getByLabelText("By when (optional)"));
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(onSave).toHaveBeenCalledWith({
       accountId: "a1",

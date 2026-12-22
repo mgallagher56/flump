@@ -19,6 +19,7 @@ import {
   groupTitle,
   lineList,
   lineName,
+  lineTag,
   lineText,
   moreLink,
   panel,
@@ -138,9 +139,11 @@ const Line: FC<{ line: FeatureLine }> = ({ line }) => {
             <span className={lineText}>{line.line}</span>
           </span>
           {line.tag && (
-            <StatusBadge size="sm" variant="neutral">
-              {FEATURE_TAG_LABELS[line.tag]}
-            </StatusBadge>
+            <span className={lineTag}>
+              <StatusBadge size="sm" variant="neutral">
+                {FEATURE_TAG_LABELS[line.tag]}
+              </StatusBadge>
+            </span>
           )}
           <Icon className={chevron} icon={ChevronDown} size="sm" />
         </summary>

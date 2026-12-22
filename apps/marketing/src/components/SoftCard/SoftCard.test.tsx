@@ -55,4 +55,13 @@ describe("SoftCard", () => {
     );
     expect(radii()).toEqual(["bdr_panel"]);
   });
+
+  it("draws the stronger edge only when asked, for a card on a band of its own colour", () => {
+    render(
+      <SoftCard data-testid="card" edge="strong" radius="panel">
+        x
+      </SoftCard>,
+    );
+    expect(classes()).toContain("bd-c_border.strong");
+  });
 });

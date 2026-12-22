@@ -366,4 +366,15 @@ describe("HomeStopControl", () => {
     const { container } = render(<HomeStopControl />);
     expect(container.innerHTML).toBe("");
   });
+
+  it("is marked while the first screen shows, where a phone keeps it out of the way", () => {
+    const { container } = renderPage([0, 500, 1400]);
+    const dock = container.querySelector("[data-stop-control]");
+    expect(dock?.hasAttribute("data-first-screen")).toBe(true);
+    placeStops([-900, 0, 900]);
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(dock?.hasAttribute("data-first-screen")).toBe(false);
+  });
 });

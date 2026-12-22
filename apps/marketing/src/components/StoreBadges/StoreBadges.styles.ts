@@ -13,13 +13,21 @@ export const root = cva({
   compoundVariants: [{ size: "full", align: "centre", css: { justifyItems: "stretch" } }],
 });
 
-/** The badges, then the waitlist button; wrapping under each other on a phone. */
+/**
+ * The badges with the line that explains them directly underneath, then the waitlist button: below
+ * them on a phone, beside the badges and as tall as they are from `md`.
+ */
 export const badgeRow = css({
   display: "flex",
-  flexWrap: "wrap",
-  alignItems: "center",
+  flexDirection: { base: "column", md: "row" },
+  alignItems: "flex-start",
   gap: "4",
 });
+
+export const badgeGroup = css({ display: "grid", gap: "3" });
+
+/** The badges' own height from `md`. */
+export const waitlistButton = css({ md: { minHeight: "48px", height: "48px" } });
 
 /**
  * The two badges side by side. Their 12px gap is at least a quarter of the badges' height (44 or

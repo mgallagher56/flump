@@ -60,7 +60,7 @@ export const DebtsOverTimeSection: FC<DebtsOverTimeSectionProps> = ({ debts, cur
           headingLevel="h3"
           hideTitle
           legend={
-            needsLegend(series, rows) ? (
+            needsLegend(series) ? (
               <ChartLegend
                 id="snapshot-debts-legend"
                 items={series.map((s) => ({

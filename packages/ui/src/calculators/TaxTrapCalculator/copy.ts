@@ -15,7 +15,7 @@ export const TAX_TRAP_COPY = {
   contributionHelp: "Modelled as salary sacrifice.",
   region: "Where you pay tax",
   regionOptions: {
-    ENGLAND_NI_WALES: "England, Wales or Northern Ireland",
+    ENGLAND_NI_WALES: "England, Wales or N. Ireland",
     SCOTLAND: "Scotland",
   },
   /** Headline label when take-home pay goes down; the value is the reduction as a positive amount. */

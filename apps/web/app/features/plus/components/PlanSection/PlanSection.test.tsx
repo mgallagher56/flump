@@ -89,11 +89,10 @@ describe("<PlanSection />", () => {
       ["plus"],
       <PlanSection entitlements={STRIPE_PLUS} manageOutcome={outcome} onManage={vi.fn()} />,
     );
-    // A recoverable failure: the warning tone, read out as status (COPY-GUIDE 5.7), never an alert.
+    // Something the person asked for did not happen: the error tone, read out at once.
     const note = screen.getByTestId("plan-manage-error");
-    expect(note.getAttribute("role")).toBe("status");
-    expect(note.textContent).toBe(`Warning: ${text}`);
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(note.getAttribute("role")).toBe("alert");
+    expect(note.textContent).toBe(`Error: ${text}`);
   });
 
   it("renders nothing while the plus area is off", () => {
@@ -155,7 +154,7 @@ describe("<PlanSection />", () => {
     );
     expect(screen.getByRole("switch", { name: ADMIN_PLUS_LABEL })).toHaveProperty("disabled", true);
     const err = screen.getByTestId("plan-admin-plus-error");
-    expect(err.getAttribute("role")).toBe("status");
-    expect(err.textContent).toBe(`Warning: ${ADMIN_PLUS_FAILED}`);
+    expect(err.getAttribute("role")).toBe("alert");
+    expect(err.textContent).toBe(`Error: ${ADMIN_PLUS_FAILED}`);
   });
 });

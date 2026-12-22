@@ -1,8 +1,9 @@
 import { GOAL_FORM } from "@flump/copy/savingsGoals";
 import {
   Button,
-  CurrencyInput,
   controlProps,
+  CurrencyInput,
+  DatePicker,
   FormField,
   InlineAlert,
   Select,
@@ -136,13 +137,12 @@ export const GoalForm: FC<GoalFormProps> = ({
         </FormField>
         <FormField label={GOAL_FORM.date}>
           {(fp) => (
-            <TextInput
+            <DatePicker
               {...controlProps(fp)}
-              onChange={(e) => {
-                setTargetDate(e.target.value);
+              onValueChange={(next) => {
+                setTargetDate(next);
                 clearError();
               }}
-              type="date"
               value={targetDate}
             />
           )}

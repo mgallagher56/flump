@@ -44,10 +44,16 @@ export const lineList = css({
   "& > li + li": { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: "border" },
 });
 
+/**
+ * The words, the tag, then the chevron. On a phone the tag goes under the words, so a name and its
+ * line keep the row's full width beside the chevron.
+ */
 export const summary = css({
-  display: "flex",
+  display: "grid",
+  gridTemplateColumns: { base: "minmax(0, 1fr) auto", sm: "minmax(0, 1fr) auto auto" },
   alignItems: "center",
-  gap: "3",
+  columnGap: "3",
+  rowGap: "1.5",
   py: "3",
   px: "1",
   cursor: "pointer",
@@ -57,7 +63,13 @@ export const summary = css({
   _focusVisible: { outline: "2px solid", outlineColor: "border.focusRing", outlineOffset: "2px" },
 });
 
-export const summaryText = css({ flex: "1", display: "grid", gap: "0.1rem", minWidth: 0 });
+export const summaryText = css({ display: "grid", gap: "0.1rem", minWidth: 0 });
+
+export const lineTag = css({
+  gridRow: { base: "2", sm: "1" },
+  gridColumn: { base: "1", sm: "2" },
+  justifySelf: "start",
+});
 
 export const lineName = css({
   textStyle: "body.md",
@@ -69,7 +81,8 @@ export const lineText = css({ textStyle: "body.sm", color: "text.secondary" });
 
 /** Turns as the line opens, only when motion is welcome (it stays put while a line closes). */
 export const chevron = css({
-  flex: "none",
+  gridRow: "1",
+  gridColumn: { base: "2", sm: "3" },
   color: "text.secondary",
   _motionSafe: {
     transitionProperty: "rotate",

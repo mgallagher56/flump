@@ -71,4 +71,14 @@ describe("StoreBadges", () => {
     centred.unmount();
     start.unmount();
   });
+
+  it("keeps the coming soon line with the badges it is about, before the waitlist", () => {
+    render(<StoreBadges />);
+    const group = screen.getByRole("list", { name: "App stores" }).parentElement;
+    const line = screen.getByText(/^Coming soon/);
+    const link = screen.getByRole("link", { name: "Join the waitlist" });
+    expect(group?.contains(line)).toBe(true);
+    expect(group?.contains(link)).toBe(false);
+    expect(line.compareDocumentPosition(link)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
 });

@@ -10,6 +10,8 @@ import {
 } from "./ProjectionNotice";
 import { projectionNoticeChevron, projectionNoticeToggle } from "./ProjectionNotice.styles";
 
+const icons = () => screen.getByTestId("projection-notice").querySelectorAll("svg").length;
+
 describe("ProjectionNotice", () => {
   it("collapsed: shows the short line and the button, not the rest", () => {
     render(<ProjectionNotice />);
@@ -82,5 +84,12 @@ describe("ProjectionNotice", () => {
     render(<ProjectionNotice>Custom wording</ProjectionNotice>);
     expect(screen.getByTestId("projection-notice").textContent).toBe("Custom wording");
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("draws no icon of its own when the lead beside it has one", () => {
+    const { rerender } = render(<ProjectionNotice />);
+    const withIcon = icons();
+    rerender(<ProjectionNotice icon={false} />);
+    expect(icons()).toBe(withIcon - 1);
   });
 });

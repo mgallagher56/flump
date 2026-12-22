@@ -1,11 +1,11 @@
 import { cva } from "@repo/ui/styled-system/css";
 
 export const visitCountSetting = cva({
-  base: { display: "flex", flexDirection: "column", gap: "2", maxWidth: "xl" },
+  base: { display: "flex", flexDirection: "column", gap: "2" },
 });
 
 export const visitCountStatus = cva({
-  base: { textStyle: "body.sm", color: "text.secondary", margin: 0 },
+  base: { textStyle: "body.sm", color: "text.secondary", margin: 0, maxWidth: "xl" },
 });
 
 export const visitCountLink = cva({

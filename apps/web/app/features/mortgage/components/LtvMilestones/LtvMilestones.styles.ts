@@ -51,7 +51,8 @@ export const tierGrid = cva({
     padding: 0,
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))",
-    gap: "12px",
+    columnGap: "6",
+    rowGap: "3",
   },
 });
 
@@ -90,3 +91,6 @@ export const tierState = cva({
 export const tierBody = cva({
   base: { textStyle: "body.sm", color: "text.secondary", fontVariantNumeric: "tabular-nums" },
 });
+
+/** The button that tries the monthly amount, clear of the line it acts on. */
+export const tierAction = cva({ base: { marginTop: "2" } });

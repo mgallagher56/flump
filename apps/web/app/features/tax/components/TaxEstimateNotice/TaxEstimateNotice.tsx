@@ -24,6 +24,7 @@ export const TaxEstimateNotice: FC<TaxEstimateNoticeProps> = ({ scottish, shareN
   const share = shareNotice ? RENTAL_SHARE_NOTICE[shareNotice] : null;
   return (
     <ProjectionNotice
+      icon={false}
       lead={
         <>
           <span className={badgeSlot()}>

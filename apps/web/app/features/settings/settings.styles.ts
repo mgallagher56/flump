@@ -42,13 +42,28 @@ export const compactSection = cva({
   },
 });
 
-/** A compact section's card: 14px by 16px, and as wide as its button where `fit` is set. */
-export const compactCard = cva({
-  base: { py: "3.5", px: "4" },
-  variants: {
-    fit: { true: { width: "fit-content", maxWidth: "100%" }, false: {} },
+/** A compact section's card: 14px by 16px. */
+export const compactCard = cva({ base: { py: "3.5", px: "4" } });
+
+/**
+ * A card for one action (design review, 22 Dec 2026): the words on the left and the button on the
+ * right, across the whole card, so it reads as a card and not as a frame around a button. Under
+ * `sm` the button sits below its words.
+ */
+export const actionRow = cva({
+  base: {
+    display: "flex",
+    flexDirection: { base: "column", sm: "row" },
+    alignItems: { base: "flex-start", sm: "center" },
+    justifyContent: "space-between",
+    columnGap: "6",
+    rowGap: "3",
+    "& > button": { flexShrink: 0 },
   },
-  defaultVariants: { fit: false },
+});
+
+export const actionWords = cva({
+  base: { textStyle: "body.sm", color: "text.secondary", margin: 0 },
 });
 
 export const sectionCard = cva({

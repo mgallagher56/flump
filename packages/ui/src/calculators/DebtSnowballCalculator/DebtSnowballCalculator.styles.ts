@@ -36,6 +36,23 @@ export const debtControls = cva({
 
 export const debtList = cva({
   base: { display: "flex", flexDirection: "column", gap: "3", minWidth: "0" },
+  variants: {
+    /**
+     * A balance each and nothing else (the short form, details closed): the debts sit two by two
+     * where there is room, so the form stays about as tall as the result beside it.
+     */
+    paired: {
+      true: {
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 11rem), 1fr))",
+        columnGap: "4",
+        // A name that wraps keeps its field level with the one beside it.
+        "& > fieldset": { borderTopWidth: "0", paddingBlock: "0", alignSelf: "end" },
+      },
+      false: {},
+    },
+  },
+  defaultVariants: { paired: false },
 });
 
 /**

@@ -78,6 +78,9 @@ export default defineConfig({
     ...orbImageGlobalCss,
     ...orbGroupGlobalCss,
     ...pauseMotionGlobalCss,
+    // A heading only code can focus (a new step, so a screen reader reads its name): it is not a
+    // control, so the browser's box around it says nothing. A heading with a ring of its own keeps it.
+    ":where(h1, h2, h3, h4)[tabindex='-1']:focus-visible": { outline: "none" },
   },
 
   // Use a JSX framework

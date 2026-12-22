@@ -6,6 +6,7 @@ import {
   ltvHeader,
   ltvHeading,
   ltvShare,
+  tierAction,
   tierBody,
   tierCard,
   tierGrid,
@@ -107,8 +108,12 @@ export const LtvMilestones: FC<LtvMilestonesProps> = ({
                   <div>
                     <Money size="sm" value={monthly} /> a month until your fixed rate ends
                     (estimate)
-                    <div>
-                      <Button size="sm" variant="ghost" onClick={() => onModelOverpayment(monthly)}>
+                    <div className={tierAction()}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onModelOverpayment(monthly)}
+                      >
                         Model <Money size="sm" value={monthly} /> a month
                       </Button>
                     </div>

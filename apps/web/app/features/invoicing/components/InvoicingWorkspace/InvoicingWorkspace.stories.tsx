@@ -339,7 +339,7 @@ export const MarkAsPaid: Story = {
     const dialog = within(canvasElement.ownerDocument.body).getByRole("dialog", {
       name: "Mark INV-0001 as paid?",
     });
-    await expect(within(dialog).getByLabelText("Paid date")).toHaveValue("2026-11-21");
+    await expect(within(dialog).getByLabelText("Paid date")).toHaveTextContent("21 Nov 2026");
     await expect(
       within(dialog).getByText("It will count as paid in the 2026/27 tax year."),
     ).toBeInTheDocument();

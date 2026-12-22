@@ -37,6 +37,8 @@ interface DirectLabelProps {
   shift: { dx: number; dy: number };
   /** The drawn line's points (x label and value), oldest first, ending at the labelled dot. */
   line?: ReadonlyArray<{ x: string; y: number }>;
+  /** The lowest value on the y axis: the label never drops past it. */
+  floor: number;
   /** Supplied by recharts: the box around the annotated dot. */
   viewBox?: { x?: number; y?: number; width?: number; height?: number };
 }
@@ -47,41 +49,61 @@ const labelWidth = (text: string) => text.length * 8.5;
 /** Space kept between the label's baseline and the line beneath it (clears the text box too). */
 const LABEL_LINE_GAP = 8;
 
-/**
- * The label's vertical offset from the dot (`dy`, negative is up), so the whole label sits above
- * the line end: at least `minDy` above the dot, and higher where the line rises within the label's
- * span to the left of the dot (a falling line runs into the label otherwise). Pixel points, oldest
- * first, ending at the dot.
- */
-export const endLabelDy = (
+/** From the label's top to its baseline, in pixels: how far a label under the line must drop. */
+const LABEL_ASCENT = 14;
+
+/** The highest and lowest points (smallest and largest y) of the line within the label's span. */
+const lineExtent = (
   dot: { x: number; y: number },
   linePoints: ReadonlyArray<{ x: number; y: number }>,
   span: number,
-  minDy: number,
-): number => {
+): { top: number; bottom: number } => {
   const left = dot.x - span;
-  let top = dot.y;
+  const within = [dot.y];
   for (let i = linePoints.length - 1; i > 0; i--) {
     const b = linePoints[i];
     const a = linePoints[i - 1];
     if (b.x <= left) {
       break;
     }
-    top = Math.min(top, b.y);
+    within.push(b.y);
     if (a.x >= left) {
-      top = Math.min(top, a.y);
+      within.push(a.y);
     } else if (b.x > a.x) {
-      top = Math.min(top, a.y + ((b.y - a.y) * (left - a.x)) / (b.x - a.x));
+      within.push(a.y + ((b.y - a.y) * (left - a.x)) / (b.x - a.x));
     }
   }
-  return Math.min(minDy, top - dot.y - LABEL_LINE_GAP);
+  return { top: Math.min(...within), bottom: Math.max(...within) };
 };
 
 /**
- * The end-point label: drawn above and to the left of the dot so it never clips at the edge, and
- * lifted clear of the line where the line comes down into the end point.
+ * The label's vertical offset from the dot (`dy`, negative is up), so the figure reads as the last
+ * month's own. It sits `minDy` above the dot where the line leaves room. Where the line comes down
+ * into the dot, a label lifted clear of it would end up beside an earlier, higher month, so the
+ * label goes under the line instead; only when the plot's floor leaves no room there does it lift
+ * above. Pixel points, oldest first, ending at the dot.
  */
-const DirectLabel: FC<DirectLabelProps> = ({ text, shift, line = [], viewBox }) => {
+export const endLabelDy = (
+  dot: { x: number; y: number },
+  linePoints: ReadonlyArray<{ x: number; y: number }>,
+  span: number,
+  minDy: number,
+  floor = Number.POSITIVE_INFINITY,
+): number => {
+  const { top, bottom } = lineExtent(dot, linePoints, span);
+  const above = Math.min(minDy, top - dot.y - LABEL_LINE_GAP);
+  if (above === minDy) {
+    return above;
+  }
+  const below = bottom - dot.y + LABEL_LINE_GAP + LABEL_ASCENT;
+  return dot.y + below <= floor ? below : above;
+};
+
+/**
+ * The end-point label: drawn to the left of the dot so it never clips at the edge, above it or, where
+ * the line comes down into the end point, under it (`endLabelDy`).
+ */
+const DirectLabel: FC<DirectLabelProps> = ({ text, shift, line = [], floor, viewBox }) => {
   const xScale = useXAxisScale();
   const yScale = useYAxisScale();
   const half = (viewBox?.height ?? 0) / 2;
@@ -101,7 +123,14 @@ const DirectLabel: FC<DirectLabelProps> = ({ text, shift, line = [], viewBox }) 
         ? [{ x: px + x - endX, y: py + y - endY }]
         : [];
     });
-    dy = endLabelDy({ x, y }, pixels, shift.dx + labelWidth(text), dy);
+    const floorY = yScale(floor);
+    dy = endLabelDy(
+      { x, y },
+      pixels,
+      shift.dx + labelWidth(text),
+      dy,
+      typeof floorY === "number" ? floorY : undefined,
+    );
   }
   return (
     <text
@@ -256,6 +285,7 @@ export const MonthLinePlot: FC<MonthLinePlotProps> = ({
               fill={chartColor("primary")}
               label={
                 <DirectLabel
+                  floor={yDomain[0]}
                   line={linePoints(points, annotation.x)}
                   shift={labelOffset}
                   text={annotation.label}

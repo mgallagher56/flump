@@ -111,14 +111,25 @@ export const splitRightContent = cva({
     flexDirection: "column",
     gap: "5",
     minWidth: 0,
+    alignSelf: "start",
   },
   variants: {
     span: {
       7: { gridColumn: { base: "span 1", lg: "span 7" } },
       8: { gridColumn: { base: "span 1", lg: "span 8" } },
     },
+    // As the controls: sticky from lg only while it fits, so whichever column is shorter stays
+    // in view while the taller one scrolls past it.
+    sticky: {
+      true: {
+        position: { lg: "sticky" },
+        top: { lg: `calc(${headerOffset} + token(spacing.4))` },
+      },
+      false: {},
+    },
   },
   defaultVariants: {
     span: 7,
+    sticky: true,
   },
 });

@@ -142,7 +142,12 @@ export const HomeStopControl: FC<HomeStopControlProps> = ({ aside }) => {
   const atEnd = current === stops.length - 1;
 
   return (
-    <div className={dock} data-scrolling={scrolling || undefined} data-stop-control="">
+    <div
+      className={dock}
+      data-first-screen={atStart || undefined}
+      data-scrolling={scrolling || undefined}
+      data-stop-control=""
+    >
       <nav aria-label="Sections" className={nav}>
         <button
           aria-label={

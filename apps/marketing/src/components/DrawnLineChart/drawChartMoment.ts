@@ -1,5 +1,13 @@
 import type { MomentTimeline } from "../../motion/moments/arrive";
-import { PLOT, pct, pointAt, readoutWidth } from "./chartGeometry";
+import {
+  PLOT,
+  pct,
+  pointAt,
+  READOUT_HEIGHT,
+  readoutBaseline,
+  readoutLift,
+  readoutWidth,
+} from "./chartGeometry";
 
 /*
  * The chart-draw moment (STYLE-GUIDE 11.2, "Self-drawing chart"; prototype 11's `buildChart`):
@@ -36,6 +44,9 @@ export function placeChart(chart: HTMLElement, p: number): void {
     box.setAttribute("width", String(width));
     box.setAttribute("x", String(left));
     text.setAttribute("x", String(left + 9));
+    const lift = readoutLift(values, p > 0.5);
+    box.setAttribute("y", String(-(READOUT_HEIGHT + lift)));
+    text.setAttribute("y", String(readoutBaseline(lift)));
   }
 }
 

@@ -117,7 +117,7 @@ export const PlanSection: FC<PlanSectionProps> = ({
           </p>
         ) : null}
         {manageOutcome ? (
-          <InlineAlert data-testid="plan-manage-error" id="plan-manage-error" tone="warning">
+          <InlineAlert data-testid="plan-manage-error" id="plan-manage-error" tone="danger">
             {manageOutcome === "no_customer" ? PORTAL_NO_CUSTOMER : PORTAL_FAILED}
           </InlineAlert>
         ) : null}
@@ -135,7 +135,7 @@ export const PlanSection: FC<PlanSectionProps> = ({
               <InlineAlert
                 data-testid="plan-admin-plus-error"
                 id="plan-admin-plus-error"
-                tone="warning"
+                tone="danger"
               >
                 {ADMIN_PLUS_FAILED}
               </InlineAlert>

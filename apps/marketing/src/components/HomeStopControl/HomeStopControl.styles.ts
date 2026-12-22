@@ -41,6 +41,11 @@ export const dock = css({
   transitionProperty: "opacity, translate",
   transitionDuration: "base",
   transitionTimingFunction: "standard",
+  // On a phone it also waits until the reader has passed the first screen, where it would sit on
+  // the main picture's figures (design review, 22 Dec 2026). Tab still brings it up.
+  "@media (max-width: 47.99rem)": {
+    "&[data-first-screen]:not(:focus-within)": { opacity: 0, pointerEvents: "none" },
+  },
   "&[data-scrolling]:not(:focus-within):not(:hover)": {
     opacity: 0,
     pointerEvents: "none",

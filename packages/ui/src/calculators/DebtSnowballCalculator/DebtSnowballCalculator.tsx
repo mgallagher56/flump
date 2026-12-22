@@ -343,7 +343,10 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
 
   const controls = (
     <div className={debtControls()}>
-      <div className={debtList()} id={shortForm ? detailsPanelId : undefined}>
+      <div
+        className={debtList({ paired: shortForm && !detailsOpen })}
+        id={shortForm ? detailsPanelId : undefined}
+      >
         {debts.map((row, index) => {
           const n = index + 1;
           const open = shortForm ? detailsOpen : openRows.has(row.id);

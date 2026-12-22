@@ -107,17 +107,20 @@ export const pageHeaderTitle = cva({
   defaultVariants: { withOrbs: false },
 });
 
+/** The control's width beside a title below md: a coarse pointer's target. */
+const TITLE_ASIDE_WIDTH = "44px";
+
 /**
- * The h1 with a small control at its end, such as the page's help (18 Dec 2026): one line, so the
- * control takes no row of its own. Joins the header's flex line below md as the h1 alone does. With
- * orbs the row, not the h1, stops 112px short of the edge, so the control stays beside the title's
- * last word and clear of the orbs.
+ * The h1 with a small control at its end, such as the page's help (18 Dec 2026): it takes no row
+ * of its own. Joins the header's flex line below md as the h1 alone does. With orbs the row, not
+ * the h1, stops 112px short of the edge, so the control stays clear of the orbs.
  */
 export const pageHeaderTitleRow = cva({
   base: {
-    // A grid, not a flex row, so a one-line title and its control move together to the middle of
-    // the height the orbs need, while beside a wrapped title the control stays on the first line.
-    display: "grid",
+    // Below md, running text: the control follows the title's last word however many lines the
+    // title takes. In columns it sat at the end of the widest line, away from the words of a
+    // wrapped title (design review, 22 Dec 2026). From md a grid, where titles take one line.
+    display: { base: "block", md: "grid" },
     gridTemplateColumns: "minmax(0, max-content) auto",
     justifyContent: "start",
     alignItems: "start",
@@ -125,9 +128,19 @@ export const pageHeaderTitleRow = cva({
     order: 1,
     flex: { base: "1 1 auto", md: "initial" },
     minWidth: 0,
+    textStyle: "pageTitle",
+    textWrap: "balance",
+    [SHORT_VIEWPORT]: { textStyle: "heading.lg" },
     // The h1 keeps its own `order: 1` (for the header's wrapping line); inside this row it would
     // then follow the aside, so put it back first and the aside after the title.
-    "& > h1": { order: 0, paddingRight: "0", minHeight: "0" },
+    "& > h1": {
+      order: 0,
+      // Room for the control, held to the last word: an inline box's end padding never wraps away
+      // from the word before it, so the control never starts a line on its own.
+      paddingRight: { base: `calc(${TITLE_ASIDE_WIDTH} + 0.25rem)`, md: "0" },
+      minHeight: "0",
+      display: { base: "inline", md: "block" },
+    },
   },
   variants: {
     withOrbs: {
@@ -143,12 +156,16 @@ export const pageHeaderTitleRow = cva({
 });
 
 /**
- * Holds the control one title line tall, in the title's type, so it lines up with the first line
- * when the title wraps.
+ * Holds the control one title line tall, in the title's type, so it lines up with the title's last
+ * line below md, and with its first from md.
  */
 export const pageHeaderTitleAside = cva({
   base: {
-    display: "flex",
+    display: { base: "inline-flex", md: "flex" },
+    // Drawn back over the room the h1 keeps, so it takes none of the line itself.
+    width: { base: TITLE_ASIDE_WIDTH, md: "auto" },
+    marginLeft: { base: `-${TITLE_ASIDE_WIDTH}`, md: "0" },
+    verticalAlign: "top",
     alignItems: "center",
     flexShrink: 0,
     textStyle: "pageTitle",

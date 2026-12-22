@@ -765,3 +765,9 @@ The owner asked on 22 December 2026 for "a bill splitting/expenses splitting fea
 - **Leaving.** Deleting a Flump account clears the person's name ("Former member") and keeps the costs, because the others need them. When the last person with an account leaves, the whole group is deleted, and they are told first. Someone who leaves a group and later deletes their account keeps the name the group knew them by, since Flump no longer knows it was them.
 - **Kept apart.** Household, AI connections, the in-app AI questions and the workspace read know nothing of groups. A financial reset leaves them.
 - **Rollout.** The `splitCosts` area, off by default. While it is off the API still lets someone leave a group, but the pages are closed, so a member needs a way to it before the area is ever closed again after opening. The privacy notice, terms and data protection records are updated before it opens to anyone but testers.
+
+## One slider above its chart on the Debt page (22 December 2026)
+
+The owner approved the design review's item on "Estimate a change" on the Debt page (W13): the left column held one slider and was mostly blank.
+
+- **Decision.** `PayExtraTool` sets its slider above its chart instead of beside it. The two-column rule for calculators (`docs/agents/ui-laws.md`, section 3) stands everywhere else, and names this exception.

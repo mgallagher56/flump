@@ -362,7 +362,7 @@ describe("TaxTrapCalculator inputs and figures", () => {
       (o) => [o.value, o.textContent],
     );
     expect(options).toEqual([
-      ["ENGLAND_NI_WALES", "England, Wales or Northern Ireland"],
+      ["ENGLAND_NI_WALES", "England, Wales or N. Ireland"],
       ["SCOTLAND", "Scotland"],
     ]);
   });

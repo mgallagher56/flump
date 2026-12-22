@@ -45,6 +45,10 @@ export const radioCardGroupRecipe = sva({
       gridTemplateColumns: "1fr",
       gap: "3",
       sm: { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" },
+      // Three choices: all in one row where each has 11rem or more, otherwise one under the other,
+      // never two and a hole (design review, 22 Dec 2026). The basis is either huge or negative.
+      "&[data-three]": { display: "flex", flexWrap: "wrap" },
+      "&[data-three] > *": { flex: "1 1 calc((34.5rem - 100%) * 999)" },
     },
     card: {
       position: "relative",

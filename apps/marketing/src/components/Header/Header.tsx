@@ -42,6 +42,7 @@ import {
   logoName,
   shortLabel,
   wideOnly,
+  headerColumn,
 } from "./Header.styles";
 
 interface MarketingNavItem extends AppNavItem {
@@ -234,6 +235,7 @@ export const Header: FC = () => {
           </>
         }
         activeKey={activeKey}
+        className={headerColumn()}
         items={items}
         logo={<HomeLogo current={location.pathname === "/"} renderLink={renderHomeLogoLink} />}
         menuControls={DRAWER_ID}

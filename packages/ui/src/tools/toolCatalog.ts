@@ -125,11 +125,11 @@ const ENTRIES: Record<ToolSlug, Omit<ToolCatalogueEntry, "slug">> = {
     icon: "building",
   },
   "uk-100k-tax-trap-calculator": {
-    title: "Pension contributions and income above £100,000",
+    title: "Pensions and income above £100,000",
     shortTitle: "Income above £100,000",
     description:
       "Estimate how a pension contribution changes adjusted net income, the Personal Allowance and take-home pay.",
-    metaTitle: "Pension contributions and income above £100,000: calculator",
+    metaTitle: "Pensions and income above £100,000: calculator",
     domain: "tax",
     icon: "percent",
   },

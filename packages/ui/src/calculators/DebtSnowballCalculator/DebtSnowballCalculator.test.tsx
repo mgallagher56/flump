@@ -13,7 +13,7 @@ import {
   SHORT_FORM_STARTING_DEBTS,
   STARTING_DEBTS,
 } from "./DebtSnowballCalculator";
-import { debtRow, debtRowActions, debtRowFields } from "./DebtSnowballCalculator.styles";
+import { debtList, debtRow, debtRowActions, debtRowFields } from "./DebtSnowballCalculator.styles";
 
 const outcomes = () => within(screen.getByTestId("debt-snowball-outcomes"));
 const toolText = () => screen.getByTestId("debt-snowball-tool").textContent ?? "";
@@ -43,6 +43,7 @@ const engineStart = (debts = STARTING_DEBTS) =>
     75,
   );
 
+const debtListClass = () => screen.getAllByRole("group")[0]?.parentElement?.className;
 const toggle = () => screen.getByRole("button", { name: "Change the debt details" });
 
 /** The debt ids in the order each one's balance reaches zero. */
@@ -540,5 +541,12 @@ describe("DebtSnowballCalculator", () => {
       expect(cards.queryByText(DEBT_SNOWBALL_COPY.kpiDate)).toBeNull();
       expect(toolText()).not.toMatch(/sooner|better|best|should/i);
     });
+  });
+
+  it("sets the short form's debts in pairs, and one a row once their details are open", () => {
+    render(<DebtSnowballCalculator shortForm />);
+    expect(debtListClass()).toBe(debtList({ paired: true }));
+    fireEvent.click(screen.getByRole("button", { name: DEBT_SNOWBALL_COPY.changeDetails }));
+    expect(debtListClass()).toBe(debtList({ paired: false }));
   });
 });

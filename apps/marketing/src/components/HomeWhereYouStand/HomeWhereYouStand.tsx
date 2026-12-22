@@ -193,6 +193,7 @@ export const HomeWhereYouStand: FC<HomeWhereYouStandProps> = ({ children }) => {
         </div>
         {result.taxYear !== null && (
           <ProjectionNotice
+            icon={false}
             lead={
               <>
                 <UnverifiedLabel className={unverifiedLabel} />{" "}

@@ -35,16 +35,15 @@ export const Dark: Story = {
   parameters: { themes: { themeOverride: "dark" } },
 };
 
-/** A date before the issue date shows the field line and sends nothing. */
+/** An invoice dated ahead of today: the field line shows and nothing is sent. */
 export const BeforeIssueDate: Story = {
+  args: { invoice: { invoiceNumber: "INV-0001", issueDate: "2026-11-25" } },
   play: async ({ args, canvasElement }) => {
     const dialog = body(canvasElement).getByRole("dialog", { name: "Mark INV-0001 as paid?" });
     const field = within(dialog).getByLabelText("Paid date");
-    await userEvent.clear(field);
-    await userEvent.type(field, "2026-11-05");
     await userEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
     await expect(
-      within(dialog).getByText("The paid date cannot be before the issue date, 6 Nov 2026."),
+      within(dialog).getByText("The paid date cannot be before the issue date, 25 Nov 2026."),
     ).toBeInTheDocument();
     await expect(field).toHaveAttribute("aria-invalid", "true");
     await expect(args.onConfirm).not.toHaveBeenCalled();

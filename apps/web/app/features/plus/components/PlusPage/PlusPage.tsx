@@ -155,7 +155,7 @@ export const PlusPage: FC<PlusPageProps> = ({
                 <InlineAlert
                   data-testid="plus-checkout-error"
                   id="plus-checkout-error"
-                  tone="warning"
+                  tone="danger"
                 >
                   {CHECKOUT_FAILED}
                 </InlineAlert>

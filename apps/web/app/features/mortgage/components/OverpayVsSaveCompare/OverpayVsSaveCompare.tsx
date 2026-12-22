@@ -1,6 +1,7 @@
 import { compareMortgageOverpayVsSave, rateFractionDigits } from "@flump/finance-engine";
 import {
   ChartFigure,
+  ChartLegend,
   CollapsibleDrawer,
   chartColor,
   controlProps,
@@ -34,8 +35,7 @@ import {
 /** Bars read as filled swatches in the tooltip, keyed by each bar's dataKey. */
 const BAR_SWATCHES = {
   "Money paid in": "area",
-  "Interest saved": "area",
-  "Interest earned": "area",
+  Interest: "area",
 } as const;
 
 export interface OverpayVsSaveCompareProps {
@@ -97,7 +97,9 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
   }, [taxBracket]);
 
   const netSavingsRate = ukRules ? savingsRate * taxMultiplier : savingsRate;
-  const earnedLabel = ukRules ? "Interest earned after tax" : "Interest earned before tax";
+  const interestLabel = ukRules
+    ? "Interest saved or earned after tax"
+    : "Interest saved, or earned before tax";
 
   // Comparison simulation via the finance engine
   const comparisonData = useMemo(
@@ -138,26 +140,24 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
     {
       name: "Overpay the mortgage",
       "Money paid in": totalInvested,
-      "Interest saved": Math.round(mortgageInterestSaved),
+      Interest: Math.round(mortgageInterestSaved),
       Total: Math.round(debtReduction),
     },
     {
       name: "Save the money",
       "Money paid in": totalInvested,
-      "Interest earned": Math.round(savingsInterestEarned),
+      Interest: Math.round(savingsInterestEarned),
       Total: Math.round(savingsBalance),
     },
   ];
 
   // Two options side by side: sorting only, in the order shown until a header sorts them.
-  const interestOf = (row: (typeof chartData)[number]) =>
-    "Interest saved" in row ? row["Interest saved"] : row["Interest earned"];
   const { sortedRows, getSortProps } = useTableSort({
     rows: chartData,
     columns: {
       option: { value: (r) => r.name },
       paidIn: { value: (r) => r["Money paid in"], firstDirection: "desc" },
-      interest: { value: interestOf, firstDirection: "desc" },
+      interest: { value: (r) => r.Interest, firstDirection: "desc" },
       total: { value: (r) => r.Total, firstDirection: "desc" },
     },
   });
@@ -312,9 +312,7 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
                       Money paid in
                     </Th>
                     <Th bare scope="col" {...getSortProps("interest")}>
-                      {ukRules
-                        ? "Interest saved or earned after tax"
-                        : "Interest saved, or earned before tax"}
+                      {interestLabel}
                     </Th>
                     <Th bare scope="col" {...getSortProps("total")}>
                       Total
@@ -326,7 +324,7 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
                     <tr key={row.name}>
                       <th scope="row">{row.name}</th>
                       <td className={dataCell}>{formatCurrency(row["Money paid in"])}</td>
-                      <td className={dataCell}>{formatCurrency(interestOf(row))}</td>
+                      <td className={dataCell}>{formatCurrency(row.Interest)}</td>
                       <td className={dataCell}>{formatCurrency(row.Total)}</td>
                     </tr>
                   ))}
@@ -337,6 +335,21 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
               isOverpayBetter ? "overpaying the mortgage" : "saving the money"
             } gives a total ${formatCurrency(difference)} higher in this estimate.`}
             hideTitle
+            legend={
+              <ChartLegend
+                id="overpay-compare-legend"
+                items={[
+                  {
+                    id: "paid-in",
+                    label: "Money paid in",
+                    color: "primary",
+                    swatch: "area",
+                  },
+                  { id: "interest", label: interestLabel, color: "wealth", swatch: "area" },
+                ]}
+                label="What the bars show"
+              />
+            }
             showSummary={false}
             title="Overpay or save comparison"
           >
@@ -367,8 +380,8 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
                     stackId="a"
                   />
                   <Bar
-                    dataKey={isOverpayBetter ? "Interest saved" : "Interest earned"}
-                    name={isOverpayBetter ? "Interest saved" : earnedLabel}
+                    dataKey="Interest"
+                    name={interestLabel}
                     fill={chartColor("wealth")}
                     isAnimationActive={false}
                     radius={[4, 4, 0, 0]}

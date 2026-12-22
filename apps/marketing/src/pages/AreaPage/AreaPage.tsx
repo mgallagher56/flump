@@ -47,7 +47,7 @@ import {
   factTitle,
   heroBadge,
   mainContent,
-  retirementBody,
+  retirement,
   retirementText,
   setPiece,
   split,
@@ -120,6 +120,19 @@ const WhatYouSee: FC<{ feature: MoneyArea }> = ({ feature }) => {
               </TiltLight>
             ))}
           </ul>
+          {feature.key === "savings-and-pension" && (
+            <section aria-labelledby="retirement-title" className={retirement} id="retirement">
+              <h3 className={factTitle} id="retirement-title">
+                {RETIREMENT_SECTION.title}
+              </h3>
+              {RETIREMENT_SECTION.body.map((paragraph) => (
+                <p className={retirementText} key={paragraph}>
+                  {paragraph}
+                </p>
+              ))}
+              <MoneyHelperGuidance />
+            </section>
+          )}
           {feature.key === "debt-and-borrowing" && (
             <div className={factFooter}>
               <DebtHelpLink />
@@ -229,7 +242,7 @@ const MoreDetail: FC<{ feature: MoneyArea; tone: MarketingSectionTone }> = ({ fe
  * and borrowing prototypes at `prototypes/others`), rendered from `utils/featureAreas.ts` so the
  * pages cannot drift apart: the hero with the live orbs (scene level S1); "What you see" as cards
  * beside the area's set piece from the home journey, played once on arrival; the working sample
- * where the area has one, kept still; Savings and retirement's Retirement plan; "More detail when you
+ * where the area has one, kept still; "More detail when you
  * want it" dealt in; "Part of one picture" as five pills; the kept calculators on Pay and Debt and
  * borrowing (D9), still; and the close with the getting started ticket. Bands alternate after the
  * canvas hero. Savings and retirement and Debt and borrowing carry the app's fixed MoneyHelper and
@@ -237,14 +250,12 @@ const MoreDetail: FC<{ feature: MoneyArea; tone: MarketingSectionTone }> = ({ fe
  */
 export const AreaPage: FC<AreaPageProps> = ({ feature }) => {
   const hasSample = feature.sample !== "none";
-  const showRetirement = feature.key === "savings-and-pension";
   const tryItArea =
     feature.key === "pay" || feature.key === "debt-and-borrowing" ? feature.key : null;
   const hasTryIt = tryItArea !== null;
   // The hero is canvas and "What you see" card; each band after takes the other tone.
   const afterSample: MarketingSectionTone = hasSample ? "canvas" : "card";
-  const retirementTone = next(afterSample);
-  const moreTone = next(showRetirement ? retirementTone : afterSample);
+  const moreTone = next(afterSample);
   const pictureTone = next(moreTone);
   // "Try it" is production's canvas band, so the close after it is card.
   const closeTone: MarketingSectionTone = hasTryIt ? "card" : next(pictureTone);
@@ -268,7 +279,6 @@ export const AreaPage: FC<AreaPageProps> = ({ feature }) => {
             ) : undefined
           }
           data-testid="feature-hero"
-          label={feature.name}
           lead={feature.lead}
           title={feature.h1}
           titleId={`${feature.key}-title`}
@@ -276,18 +286,6 @@ export const AreaPage: FC<AreaPageProps> = ({ feature }) => {
         />
         <WhatYouSee feature={feature} />
         <SampleBand sample={feature.sample} />
-        {showRetirement && (
-          <MarketingBand id="retirement" title={RETIREMENT_SECTION.title} tone={retirementTone}>
-            <div className={retirementBody}>
-              {RETIREMENT_SECTION.body.map((paragraph) => (
-                <p className={retirementText} key={paragraph}>
-                  {paragraph}
-                </p>
-              ))}
-              <MoneyHelperGuidance />
-            </div>
-          </MarketingBand>
-        )}
         <MoreDetail feature={feature} tone={moreTone} />
         <AreaPills current={feature.key} tone={pictureTone} />
         {tryItArea !== null && <TryItSection area={tryItArea} />}
