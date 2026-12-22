@@ -10,6 +10,8 @@ import {
 import type { UpdateChecklistRequest, UpdateProfileRequest } from "@flump/api-contract";
 import {
   apiPayFrequency,
+  isBreathingRoomTarget,
+  MAX_BREATHING_ROOM_TARGET_MONTHS,
   MAX_CHILD_BENEFIT_CHILDREN,
   payFrequencyOrMonthly,
 } from "@flump/finance-engine";
@@ -91,6 +93,16 @@ export function childBenefitChildrenOrNull(value: unknown): number | null {
   }
   throw new BadRequestException(
     `childBenefitChildren must be a whole number from 1 to ${MAX_CHILD_BENEFIT_CHILDREN} or null`,
+  );
+}
+
+/** Null clears it: no target. There is no 0. */
+export function breathingRoomTargetOrNull(value: unknown): number | null {
+  if (value === null || isBreathingRoomTarget(value)) {
+    return value;
+  }
+  throw new BadRequestException(
+    `breathingRoomTargetMonths must be a whole number from 1 to ${MAX_BREATHING_ROOM_TARGET_MONTHS} or null`,
   );
 }
 
@@ -244,6 +256,7 @@ export function formatProfileRow(profile: UserProfile) {
     breathingRoomKeptIncomeIds: Array.isArray(profile.breathingRoomKeptIncomeIds)
       ? profile.breathingRoomKeptIncomeIds
       : [],
+    breathingRoomTargetMonths: profile.breathingRoomTargetMonths ?? null,
     partnerMode: profile.partnerMode ?? false,
     annualSalary:
       profile.annualSalary !== null && profile.annualSalary !== undefined
@@ -384,6 +397,7 @@ export function clearFinancialProfileFields(profile: UserProfile): void {
   // The reset deletes the accounts and budget rows these name, so the choices go with them.
   profile.breathingRoomExcludedAccountIds = null;
   profile.breathingRoomKeptIncomeIds = null;
+  profile.breathingRoomTargetMonths = null;
   profile.taxRegion = null;
   profile.birthYear = null;
   profile.childBenefitChildren = null;

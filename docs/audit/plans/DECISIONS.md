@@ -812,6 +812,17 @@ The owner asked on 22 December 2026 for "features for managing our business cost
 - **Leaving.** The rows are in the data export, and go with a financial reset or a deleted account.
 - **Rollout.** The `business` area, off by default, then on for testers only (the owner). The privacy notice, terms and data protection records are updated before it opens to anyone else.
 
+## Breathing room target (22 December 2026)
+
+Marc asked for the "Safety cushion target" idea to be built: "Pick how many months of essentials you want set aside; breathing room shows progress towards it".
+
+- **No number from Flump.** The person types 1 to 120 whole months into an empty field. Nothing is suggested, not even as an example, because a usual number of months would read as a recommendation (advice policy R2, copy guide 2.3).
+- **One sum.** The target is the months at Breathing room's own monthly figure, beside its own money to draw on, so the accounts left out and income kept apply to both.
+- **Facts only.** It shows the amount, what there is now and the difference. No date, no praise, no colour that judges, no reminder.
+- **Name.** "Your target" inside Breathing room, so the page keeps one word for one thing.
+- **AI connections.** They never read or set it.
+- **Rollout.** The `breathingRoomTarget` area, off by default. While it is off neither app shows a target or a way to set one. The API still takes one, on purpose: the phone keeps profile changes made offline in one edit, so refusing the target there would hold up pay and every other profile change behind it.
+
 ## Help with living costs on Budget (22 December 2026)
 
 Idea F10 in the owner's feature plan was signposts to official help "from Budget when money is tight". On a card on 22 December 2026 the owner chose "Yes, two GOV.UK links and the guide".

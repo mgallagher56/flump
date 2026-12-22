@@ -88,6 +88,7 @@ export const AccountExportProfile = z.strictObject({
   /** null when never chosen, or in an export from before the choice. */
   breathingRoomExcludedAccountIds: TextList.default(null),
   breathingRoomKeptIncomeIds: TextList.default(null),
+  breathingRoomTargetMonths: z.number().int().nullable().default(null),
   partnerMode: z.boolean().default(false),
   createdAt: ExportTimestamp,
   updatedAt: ExportTimestamp,

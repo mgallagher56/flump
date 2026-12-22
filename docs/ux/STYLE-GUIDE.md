@@ -703,6 +703,8 @@ From 12 months the value reads in whole years and months (owner ruling, 18 Novem
 
 The detail goes behind the info tip, not in the description: "savings" means the accounts the person can draw on, and "the essentials" means essential spending and minimum debt payments.
 
+A person can set their own Breathing room target, in months of essentials (owner, 22 December 2026). On screen it is "Your target", never "safety cushion" or "emergency fund". The field starts empty and no number is suggested. The words and the bar's colour are the same whether or not the target is covered.
+
 ### 12.7 Themes from the owner's page reviews (20 December 2026)
 
 - **Info buttons sit in the card's top right corner**, on every card (`HeroFigure`, `KpiCard`, Home cards), never inline after the label.

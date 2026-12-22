@@ -393,6 +393,14 @@ describe("toMcpInputWire: joint shares and the saved retirement plan", () => {
     }
   });
 
+  it("never sends the Breathing room target, even when it rides along on the row", () => {
+    for (const anonymise of [true, false]) {
+      const target = { breathingRoomTargetMonths: 7 };
+      const row = { ...saved, ...target, profile: target };
+      expect(JSON.stringify(toMcpInputWire(row, anonymise))).not.toMatch(/breathingRoomTarget/i);
+    }
+  });
+
   it("leaves them out, or sends a null plan, when nothing is saved", () => {
     const wire = toMcpInputWire({ ...raw, retirementPlan: null, birthYear: null }, false);
     expect(wire.accounts[0]).not.toHaveProperty("ownership");

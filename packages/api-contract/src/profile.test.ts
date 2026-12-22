@@ -265,6 +265,23 @@ describe("UpdateProfileRequest", () => {
     ).toEqual({ breathingRoomExcludedAccountIds: ["a"], breathingRoomKeptIncomeIds: ["b"] });
   });
 
+  it("accepts a Breathing room target of 1 to 120 whole months, or null, and reads none as null", () => {
+    expect([1, 120, null].map((n) => parseUpdate({ breathingRoomTargetMonths: n }))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect([0, 121, 1.5, "6"].map((n) => parseUpdate({ breathingRoomTargetMonths: n }))).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect(UserProfileResponse.pick({ breathingRoomTargetMonths: true }).parse({})).toEqual({
+      breathingRoomTargetMonths: null,
+    });
+  });
+
   it("accepts living with family or friends, with £0 or no amount, and rejects unknown statuses", () => {
     const parse = (body: unknown) => UpdateProfileRequest.safeParse(body).success;
     expect(parse({ housingStatus: "living_with_family" })).toBe(true);

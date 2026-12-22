@@ -100,6 +100,8 @@ export interface UserProfile {
    */
   breathingRoomExcludedAccountIds?: Array<string>;
   breathingRoomKeptIncomeIds?: Array<string>;
+  /** The person's own Breathing room target in months of essentials; null = none set. */
+  breathingRoomTargetMonths?: number | null;
   /** Preference: show sole/joint ownership and share controls across accounts, debts and budget. */
   partnerMode?: boolean;
   hasResetFinancialData?: boolean;

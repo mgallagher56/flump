@@ -27,6 +27,7 @@ import { wouldSplitHouseholdCurrency } from "../household/household-currency";
 import {
   birthYearOrNull,
   breathingRoomIdsOrNull,
+  breathingRoomTargetOrNull,
   checkInDayOrNull,
   childBenefitChildrenOrNull,
   moneyOrNull,
@@ -165,6 +166,9 @@ export function applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequ
       body.breathingRoomKeptIncomeIds,
       "breathingRoomKeptIncomeIds",
     );
+  }
+  if (body.breathingRoomTargetMonths !== undefined) {
+    profile.breathingRoomTargetMonths = breathingRoomTargetOrNull(body.breathingRoomTargetMonths);
   }
   if (body.taxRegion !== undefined) {
     profile.taxRegion = oneOfOrNull(body.taxRegion, TAX_REGIONS, "taxRegion");

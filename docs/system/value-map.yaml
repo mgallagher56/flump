@@ -3034,6 +3034,33 @@ facts:
     verdict: holds
     note: "Owner, 20 Dec 2026. Null or [] is the default, the figure as it always was: every current, savings and investment account drawn on and no income kept. Read through financialPictureInputFromRows and selectBudgetPageFromRows, so web, the backend, MCP and the phone all honour it. Only web's Budget page edits it; the phone reads it."
 
+  - id: breathing-room-target
+    name: The person's own Breathing room target, in months of essentials
+    area: preferences
+    source_of_truth:
+      {
+        ref: user_profiles.breathing_room_target_months,
+        path: apps/backend/src/entities/user-profile.entity.ts,
+      }
+    writers:
+      - {
+          surface: budget,
+          path: apps/web/app/features/budget/components/BreathingRoomTarget/BreathingRoomTarget.tsx,
+        }
+      - {
+          surface: mobile-budget,
+          path: apps/mobile/src/components/BreathingRoomTarget/BreathingRoomTarget.tsx,
+        }
+    readers:
+      - {
+          surface: budget,
+          path: apps/web/app/containers/budget/BudgetContainer.tsx,
+          note: "selectBreathingRoomTarget: the months at months-of-cover's own monthly figure, beside its own money to draw on; no second sum",
+        }
+      - { surface: mobile-budget, path: apps/mobile/src/screens/Budget/Budget.tsx }
+    verdict: holds
+    note: "Owner, 22 Dec 2026. 1 to 120 whole months, null (the default) for none: Flump suggests no number. The apps show and set it only while the breathingRoomTarget area, Off by default, is on. A reset clears it. The AI tools never read or set it."
+
   - id: check-in-day
     name: Check-in day of the month
     area: preferences

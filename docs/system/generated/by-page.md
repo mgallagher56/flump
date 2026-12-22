@@ -223,6 +223,7 @@ What each page, tool and service writes, reads and shows.
 - Writes:
   - [Budget lines](by-fact.md#budget-entries)
   - [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind)
+  - [The person's own Breathing room target, in months of essentials](by-fact.md#breathing-room-target)
   - [Setup checklist progress](by-fact.md#setup-checklist)
 - Reads:
   - [Salary (yearly pay before tax)](by-fact.md#salary)
@@ -234,6 +235,7 @@ What each page, tool and service writes, reads and shows.
   - [Budget lines](by-fact.md#budget-entries)
   - [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind)
   - [Breathing room choices (accounts left out, income kept)](by-fact.md#breathing-room-choices)
+  - [The person's own Breathing room target, in months of essentials](by-fact.md#breathing-room-target)
 - Shows figures:
   - [The Budget page's overview facts, ranked categories, breathing room basis and illustration](by-fact.md#budget-page)
   - [Take-home pay](by-fact.md#take-home)
@@ -595,6 +597,7 @@ What each page, tool and service writes, reads and shows.
   - [The months a budget line counts, and its later amounts](by-fact.md#budget-entry-dates)
   - [Which account a savings or debt budget line reads](by-fact.md#budget-entry-link-account)
   - [Breathing room choices (accounts left out, income kept)](by-fact.md#breathing-room-choices)
+  - [The person's own Breathing room target, in months of essentials](by-fact.md#breathing-room-target)
   - [Setup checklist progress](by-fact.md#setup-checklist)
 - Reads:
   - [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status)
@@ -605,6 +608,7 @@ What each page, tool and service writes, reads and shows.
   - [The months a budget line counts, and its later amounts](by-fact.md#budget-entry-dates)
   - [Which account a savings or debt budget line reads](by-fact.md#budget-entry-link-account)
   - [Partner mode toggle](by-fact.md#partner-mode)
+  - [The person's own Breathing room target, in months of essentials](by-fact.md#breathing-room-target)
 - Shows figures:
   - [The Budget page's overview facts, ranked categories, breathing room basis and illustration](by-fact.md#budget-page)
   - [Take-home pay](by-fact.md#take-home)
@@ -1161,6 +1165,7 @@ W = writes, R = reads. Facts down, pages and tools across.
 | Partner mode toggle |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R | R | R |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Net worth choices (count the home, count the student loan, count pensions) |  |  |  | R |  | R |  |  | R |  |  |  |  |  |  |  |  |  |  |  | W |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  | R | R |  |  | R |  |  |  |  |  |  |  |  |  |
 | Breathing room choices (accounts left out, income kept) |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | R |  |  |  |  |  |  |  |  |  |
+| The person's own Breathing room target, in months of essentials |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Check-in day of the month |  |  | R | R |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Number of children Child Benefit is paid for |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Phone bottom bar middle tabs |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR | R |  |  |  |  |  |  |  |  |  | R |  |  |  |  |

@@ -249,6 +249,14 @@ export class UserProfile {
   @Column({ name: "breathing_room_kept_income_ids", type: "text", array: true, nullable: true })
   breathingRoomKeptIncomeIds: Array<string> | null;
 
+  /**
+   * The person's own Breathing room target (owner, 22 Dec 2026): how many months of essentials they
+   * want their savings to cover, 1 to MAX_BREATHING_ROOM_TARGET_MONTHS. Null = none set. It changes
+   * no figure, and the AI tools never read it.
+   */
+  @Column({ name: "breathing_room_target_months", type: "smallint", nullable: true })
+  breathingRoomTargetMonths: number | null;
+
   /** Preference: show sole/joint ownership and share controls across accounts, debts and budget. */
   @Column({
     name: "partner_mode",

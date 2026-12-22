@@ -61,6 +61,7 @@ const profile = {
   netWorthCountsPension: false,
   breathingRoomExcludedAccountIds: [],
   breathingRoomKeptIncomeIds: ["linked:take_home"],
+  breathingRoomTargetMonths: 6,
   createdAt: "2026-11-01T09:00:00.000Z",
   updatedAt: "2026-11-13T10:15:00.000Z",
 };

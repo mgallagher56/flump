@@ -34496,6 +34496,19 @@
                       },
                       "type": "array"
                     },
+                    "breathingRoomTargetMonths": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "checkInDay": {
                       "anyOf": [
                         {
@@ -34863,6 +34876,7 @@
                     "netWorthCountsPension",
                     "breathingRoomExcludedAccountIds",
                     "breathingRoomKeptIncomeIds",
+                    "breathingRoomTargetMonths",
                     "partnerMode",
                     "phoneTabs",
                     "quickActions",
@@ -35021,6 +35035,18 @@
                         },
                         "maxItems": 200,
                         "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "breathingRoomTargetMonths": {
+                    "anyOf": [
+                      {
+                        "maximum": 120,
+                        "minimum": 1,
+                        "type": "integer"
                       },
                       {
                         "type": "null"
@@ -35439,6 +35465,19 @@
                       },
                       "type": "array"
                     },
+                    "breathingRoomTargetMonths": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "checkInDay": {
                       "anyOf": [
                         {
@@ -35806,6 +35845,7 @@
                     "netWorthCountsPension",
                     "breathingRoomExcludedAccountIds",
                     "breathingRoomKeptIncomeIds",
+                    "breathingRoomTargetMonths",
                     "partnerMode",
                     "phoneTabs",
                     "quickActions",
@@ -36000,6 +36040,19 @@
                       },
                       "type": "array"
                     },
+                    "breathingRoomTargetMonths": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "checkInDay": {
                       "anyOf": [
                         {
@@ -36367,6 +36420,7 @@
                     "netWorthCountsPension",
                     "breathingRoomExcludedAccountIds",
                     "breathingRoomKeptIncomeIds",
+                    "breathingRoomTargetMonths",
                     "partnerMode",
                     "phoneTabs",
                     "quickActions",
@@ -37304,6 +37358,19 @@
                           },
                           "type": "array"
                         },
+                        "breathingRoomTargetMonths": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "checkInDay": {
                           "anyOf": [
                             {
@@ -37671,6 +37738,7 @@
                         "netWorthCountsPension",
                         "breathingRoomExcludedAccountIds",
                         "breathingRoomKeptIncomeIds",
+                        "breathingRoomTargetMonths",
                         "partnerMode",
                         "phoneTabs",
                         "quickActions",
@@ -40477,6 +40545,19 @@
                           },
                           "type": "array"
                         },
+                        "breathingRoomTargetMonths": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "checkInDay": {
                           "anyOf": [
                             {
@@ -40844,6 +40925,7 @@
                         "netWorthCountsPension",
                         "breathingRoomExcludedAccountIds",
                         "breathingRoomKeptIncomeIds",
+                        "breathingRoomTargetMonths",
                         "partnerMode",
                         "phoneTabs",
                         "quickActions",

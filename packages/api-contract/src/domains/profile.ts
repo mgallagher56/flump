@@ -289,6 +289,11 @@ export const UpdateProfileRequest = z.strictObject({
    */
   breathingRoomExcludedAccountIds: BreathingRoomIdList.nullish(),
   breathingRoomKeptIncomeIds: BreathingRoomIdList.nullish(),
+  /**
+   * The person's own Breathing room target in whole months of essentials, up to finance-engine
+   * MAX_BREATHING_ROOM_TARGET_MONTHS. Null clears it; there is no 0.
+   */
+  breathingRoomTargetMonths: z.number().int().min(1).max(120).nullish(),
   /** Preference: show sole/joint ownership and share controls across accounts, debts and budget. */
   partnerMode: z.boolean().optional(),
   /** Phone bottom bar: the three middle tabs (null = the default three). */
@@ -383,6 +388,7 @@ const REFUSED_PROFILE_FIELDS = {
   netWorthCountsPension: refused,
   breathingRoomExcludedAccountIds: refused,
   breathingRoomKeptIncomeIds: refused,
+  breathingRoomTargetMonths: refused,
   // Unused: the mortgage account holds the repayment type the mortgage page reads and writes.
   mortgageType: refused,
   partnerMode: refused,
@@ -553,6 +559,8 @@ export const UserProfileDto = z.strictObject({
    */
   breathingRoomExcludedAccountIds: z.array(z.string()).default([]),
   breathingRoomKeptIncomeIds: z.array(z.string()).default([]),
+  /** The person's own Breathing room target, in months of essentials; null when none is set. */
+  breathingRoomTargetMonths: z.number().int().nullable().default(null),
   /** Preference: show sole/joint ownership and share controls across accounts, debts and budget. */
   partnerMode: z.boolean().default(false),
   /**
