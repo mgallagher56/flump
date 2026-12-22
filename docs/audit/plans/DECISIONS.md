@@ -746,3 +746,10 @@ The owner decided the above. The design below was chosen by the session building
 - **Sign-off.** `fable-decider` (an independent Fable decider, not the owner) ruled twice on 22 December 2026: first on the estimate, with conditions on the wording, the policy and the privacy notice; then on the branch, finding those conditions met and approving the final words with one label change, applied here. GOV.UK was not reachable in either session, so it relied on the repo's record of 13 and 25 November. The building session then read the rates, the thresholds and the payment rules again on GOV.UK the same day, and they agree (`packages/finance-engine/docs/tax-sources/hicbc-child-benefit.md`).
 - **Open for the owner.** The owner approved the policy conditions (v1.3) and the new sentence in the money guide `help-with-living-costs` on 22 December 2026. Privacy notice 0.13 must be live on the marketing site no later than the app release with this section.
 - **Supersedes:** E25 D4 for the number of children only. Who claims, and how a pension is paid, stay in the session.
+
+## No help line on the household screens for now (22 December 2026)
+
+Asked to approve the help line wording (E34 CD10, [`E34-help-line-wording.md`](./E34-help-line-wording.md)), the owner said "let's avoid writing anything about economic abuse for now".
+
+- **Decision.** The line, built and marked "not yet approved", is removed from the Household tab and the join page. No other wording replaces it and the policy is not amended.
+- **What this leaves.** The household switch stays off by default and only the owner turns it on. Still open for the owner: the approved wording is one of the three launch conditions in `apps/backend/src/config/household-gate.ts`, and the household DPIA counts the line (G10) as a safeguard. Both stand as written until the owner says what replaces them.

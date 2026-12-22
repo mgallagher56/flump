@@ -55,7 +55,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     );
     expect(values).toHaveLength(3);
     // The 3-card strip uses KpiStrip's standard 2+1 phone layout (never overriding :first-child to span alongside :nth-child(3)).
-    const stripClass = container.querySelector('[data-density="compact"]')?.className ?? "";
+    const stripClass = container.querySelector('[data-kpi-strip="cards"]')?.className ?? "";
     expect(stripClass).toContain("[&_>_:nth-child(3):last-child]:grid-c_1_/_-1");
     expect(stripClass).not.toContain(":first-child");
     // Monthly pay before tax (£2,667) less tax and NI and pension is the hero's take-home.

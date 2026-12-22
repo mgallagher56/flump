@@ -90,7 +90,7 @@ export type StudentLoanSeedPayload = Omit<OnboardingSeedPayload, "studentLoanPla
 
 export interface StudentLoanCalculatorProps {
   onSaveAndContinue?: (payload: StudentLoanSeedPayload) => void;
-  ctaText?: string;
+  ctaText?: string | null;
   /** When false, entered figures are not written to the onboarding seed in local storage. Default true. */
   persistSeed?: boolean;
   /** Starting values (examples, not anyone's saved figures). */
@@ -212,9 +212,11 @@ export const StudentLoanCalculator: FC<StudentLoanCalculatorProps> = ({
       <p className={studentLoanExplainer()} data-testid="student-loan-refusal">
         {refusalNotice}
       </p>
-      <Button className={studentLoanCta()} size="md" variant="primary" onClick={handleSave}>
-        {ctaLabel(ctaText)} <Icon icon={ArrowRight} size="sm" />
-      </Button>
+      {ctaText === null ? null : (
+        <Button className={studentLoanCta()} size="md" variant="primary" onClick={handleSave}>
+          {ctaLabel(ctaText)} <Icon icon={ArrowRight} size="sm" />
+        </Button>
+      )}
     </div>
   ) : (
     <div className={studentLoanContent()}>
@@ -237,9 +239,11 @@ export const StudentLoanCalculator: FC<StudentLoanCalculatorProps> = ({
         />
       </div>
 
-      <Button className={studentLoanCta()} size="md" variant="primary" onClick={handleSave}>
-        {ctaLabel(ctaText)} <Icon icon={ArrowRight} size="sm" />
-      </Button>
+      {ctaText === null ? null : (
+        <Button className={studentLoanCta()} size="md" variant="primary" onClick={handleSave}>
+          {ctaLabel(ctaText)} <Icon icon={ArrowRight} size="sm" />
+        </Button>
+      )}
 
       {/* Closed by default: the working adds figures, so it stays out of the first view. */}
       <CollapsibleDrawer title={STUDENT_LOAN_COPY.explainerTitle} variant="quiet">

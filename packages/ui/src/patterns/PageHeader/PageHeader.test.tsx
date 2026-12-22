@@ -16,6 +16,8 @@ const Registered = () => (
   </ul>
 );
 
+const title = () => screen.getByRole("heading", { level: 1 });
+
 describe("PageHeader Pattern", () => {
   it("marks the title gap only on a header that had a page icon, and draws no icon", () => {
     const { container, rerender } = render(
@@ -193,6 +195,27 @@ describe("PageHeader Pattern", () => {
     const h1 = screen.getByRole("heading", { level: 1 }).className;
     expect(h1).toContain("pr_112px");
     expect(h1).toContain("md:pr_0");
+  });
+
+  it("holds the title 60px tall under md, so the description starts below the 56px orbs", () => {
+    const { rerender } = render(
+      <PageHeader description="What comes in." orbs="budget" title="Budget" />,
+    );
+    expect(title().className).toContain("min-h_60px");
+    expect(title().className).toContain("md:min-h_0");
+    rerender(
+      <PageHeader
+        description="What comes in."
+        orbs="budget"
+        title="Budget"
+        titleAside={<button type="button">Help</button>}
+      />,
+    );
+    expect(title().parentElement?.className).toContain("min-h_60px");
+    // The row alone holds the height, so the control stays level with the title.
+    expect(title().parentElement?.className).toContain("[&_>_h1]:min-h_0");
+    rerender(<PageHeader description="What comes in." title="Budget" />);
+    expect(title().className).not.toContain("min-h_60px");
   });
 
   it("without orbs keeps no clearance, and the general 112px height from md", () => {

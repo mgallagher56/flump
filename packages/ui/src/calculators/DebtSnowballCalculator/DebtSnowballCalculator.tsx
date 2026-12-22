@@ -162,7 +162,7 @@ export type DebtSnowballSeedPayload = OnboardingSeedPayload & {
 
 export interface DebtSnowballCalculatorProps {
   onSaveAndContinue?: (payload: DebtSnowballSeedPayload) => void;
-  ctaText?: string;
+  ctaText?: string | null;
   /** When false, entered figures are not written to the onboarding seed in local storage. Default true. */
   persistSeed?: boolean;
   /** Starting extra payment a month (an example, not anyone's saved figure). */
@@ -507,7 +507,7 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
         )}
       </div>
 
-      {shortForm ? null : (
+      {shortForm || ctaText === null ? null : (
         <Button className={debtCta()} size="md" variant="primary" onClick={handleSave}>
           {ctaLabel(ctaText)} <Icon icon={ArrowRight} size="sm" />
         </Button>

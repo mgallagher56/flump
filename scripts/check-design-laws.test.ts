@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { compareToBaseline, countNoticeInfoUses, countTokenViolations } from "./lib/design-tokens";
+import {
+  compareToBaseline,
+  countNoticeInfoUses,
+  countTokenViolations,
+  countUnknownSpacingSteps,
+} from "./lib/design-tokens";
 import { countReactIconsImports } from "./lib/react-icons";
 import { collectFiles, MOBILE_SCAN_DIRS, readSource, shouldSkip } from "./lib/scan";
 import { needsTabular } from "./lib/tabular-nums";
@@ -24,6 +29,17 @@ describe("countTokenViolations", () => {
   test("ignores semantic tokens and non-colour text", () => {
     const src = `css({ color: "status.danger.text", bg: "surface.card", c: "chart.series1", p: "primary.solid", b: "border.subtle", t: "text.muted" }); // issue #123`;
     expect(countTokenViolations(src)).toBe(0);
+  });
+});
+
+describe("countUnknownSpacingSteps", () => {
+  test("counts a step that is not on the scale, alone, negative or under a condition", () => {
+    expect(countUnknownSpacingSteps(`css({ minHeight: "18" })`)).toBe(1);
+    expect(countUnknownSpacingSteps(`{ marginInlineEnd: { base: "4", md: "-18" } }`)).toBe(1);
+  });
+  test("passes real steps, named tokens, CSS lengths and other props", () => {
+    const src = `css({ p: "3.5", gap: { base: "2.5", md: "page.section" }, mt: "-4", top: "18px", order: "18", flex: "1 1 18%" })`;
+    expect(countUnknownSpacingSteps(src)).toBe(0);
   });
 });
 

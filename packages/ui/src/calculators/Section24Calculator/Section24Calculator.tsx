@@ -91,7 +91,7 @@ export type Section24SeedPayload = OnboardingSeedPayload & {
 
 export interface Section24CalculatorProps {
   onSaveAndContinue?: (payload: Section24SeedPayload) => void;
-  ctaText?: string;
+  ctaText?: string | null;
   /** When false, entered figures are not written to the onboarding seed in local storage. Default true. */
   persistSeed?: boolean;
   /** Starting values (examples, not anyone's saved figures). */
@@ -250,9 +250,11 @@ export const Section24Calculator: FC<Section24CalculatorProps> = ({
         <p className={section24Note()}>{section24CarriedForward(money(result.carriedForward))}</p>
       ) : null}
 
-      <Button className={section24Cta()} size="md" variant="primary" onClick={handleSave}>
-        {ctaLabel(ctaText)} <Icon icon={ArrowRight} size="sm" />
-      </Button>
+      {ctaText === null ? null : (
+        <Button className={section24Cta()} size="md" variant="primary" onClick={handleSave}>
+          {ctaLabel(ctaText)} <Icon icon={ArrowRight} size="sm" />
+        </Button>
+      )}
 
       {/* Closed by default: the working adds figures, so it stays out of the first view. */}
       <CollapsibleDrawer title={SECTION24_COPY.explainerTitle} variant="quiet">

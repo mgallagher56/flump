@@ -34,10 +34,13 @@ const renderCrumbLink: ToolBreadcrumbsRenderLink = (href, className, children) =
   </RouterLink>
 );
 
-/** What every calculator takes on a tool page: no own title, and Join the waitlist as its button. */
+/**
+ * What every calculator takes on a tool page: no own title, and Join the waitlist as its button.
+ * Someone signed in is past the waitlist, so they get no button (`null`).
+ */
 interface ToolCalculatorProps {
   embedded: boolean;
-  ctaText: string;
+  ctaText: string | null;
   onSaveAndContinue: () => void;
   persistSeed: boolean;
   /** The pay rise calculator only, signed in: the household's Child Benefit answer (E34 C6). */
@@ -151,7 +154,7 @@ export const ToolDetailPage: FC = () => {
 
       <section aria-label="Calculator" data-tool-calculator="">
         <Calculator
-          ctaText={TOOL_CTA_TEXT}
+          ctaText={signedIn ? null : TOOL_CTA_TEXT}
           embedded
           persistSeed={false}
           {...household}

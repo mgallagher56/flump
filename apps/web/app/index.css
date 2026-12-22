@@ -100,6 +100,10 @@
       "Plus Jakarta Sans Variable", "Plus Jakarta Sans Fallback", "Plus Jakarta Sans",
       -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     letter-spacing: -0.025em;
+    /* The heading face has a narrow space, so tight tracking alone runs words together. The same
+       widening as the heading text styles (HEADING_WORD_SPACING in packages/tokens), here so a
+       heading that sets its own size keeps its word gaps too. */
+    word-spacing: 0.12em;
     color: var(--colors-text-primary);
   }
 

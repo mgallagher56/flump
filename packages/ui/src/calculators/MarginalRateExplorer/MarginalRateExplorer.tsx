@@ -456,7 +456,7 @@ export interface MarginalRateExplorerStandaloneProps {
    * Label of the sign-up button under the headline result. The button shows only when this or
    * `onSaveAndContinue` is passed, so a use without either (a dashboard) shows none.
    */
-  ctaText?: string;
+  ctaText?: string | null;
   onSaveAndContinue?: (payload: PayRiseSeedPayload) => void;
   /** When false, entered figures are not written to the onboarding seed in local storage. Default true. */
   persistSeed?: boolean;
@@ -485,7 +485,7 @@ export const MarginalRateExplorerStandalone: FC<MarginalRateExplorerStandalonePr
     setValues((prev) => ({ ...prev, [key]: value }));
   }, []);
 
-  const showCta = onSaveAndContinue !== undefined || ctaText !== undefined;
+  const showCta = ctaText !== null && (onSaveAndContinue !== undefined || ctaText !== undefined);
   const handleSave = () => {
     const payload: PayRiseSeedPayload = {
       annualIncome: floorAtZero(values.grossPay),

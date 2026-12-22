@@ -1,7 +1,14 @@
 import { cva } from "@repo/ui/styled-system/css";
 
 export const pageRoot = cva({
-  base: { minHeight: "100vh", display: "flex", flexDirection: "column" },
+  base: { display: "flex", flexDirection: "column" },
+  variants: {
+    signedIn: {
+      // A full window tall, so the footer sits at its foot however short the page is.
+      false: { minHeight: "100vh" },
+      true: {},
+    },
+  },
 });
 
 /**

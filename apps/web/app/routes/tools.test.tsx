@@ -155,6 +155,21 @@ describe("Tools Routes", () => {
     expect(hrefs.at(-1)).toBe("/tools/uk-100k-tax-trap-calculator");
   });
 
+  it.each(TOOL_SLUGS)("%s: signed in, offers no waitlist and no second footer", async (slug) => {
+    rootData.mockReturnValue({ user: { id: "user_1" } });
+    try {
+      await renderTool(slug);
+      const calculator = screen.getByRole("region", { name: "Calculator" });
+      expect(
+        within(calculator).queryByRole("button", { name: /waitlist|save|sign up/i }),
+      ).toBeNull();
+      expect(screen.queryByRole("contentinfo")).toBeNull();
+    } finally {
+      rootData.mockReturnValue(undefined);
+      resetRememberedRootUser();
+    }
+  });
+
   it.each(TOOL_SLUGS)("%s: breadcrumb, h1 and one line, then the tool", async (slug) => {
     const { container } = await renderTool(slug);
     const entry = getToolEntry(slug);
@@ -422,7 +437,7 @@ describe("Childcare calculator: Add to budget", () => {
     expect(addButton()).toBeNull();
   });
 
-  it("signed out, or with Budget switched off, keeps Join the waitlist", async () => {
+  it("signed out keeps Join the waitlist; with Budget switched off there is no button", async () => {
     const { unmount } = await renderTool(CHILDCARE);
     expect(addButton()).toBeNull();
     expect(screen.getByRole("button", { name: "Join the waitlist" })).toBeDefined();
@@ -430,6 +445,7 @@ describe("Childcare calculator: Add to budget", () => {
     withBudget(["accounts"]);
     await renderTool(CHILDCARE);
     expect(addButton()).toBeNull();
+    expect(screen.queryByRole("button", { name: "Join the waitlist" })).toBeNull();
   });
 
   it("with Budget not open yet, or outside the UK, it is not offered", async () => {

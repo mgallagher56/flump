@@ -9,7 +9,7 @@ import { countUnsetKpis, KpiStrip } from "./KpiStrip";
  * text), never more than two (phone sweep 4).
  */
 const TWO_UP_CLASS =
-  "grid-tc_repeat(auto-fit,_minmax(max(7rem,_calc(50%_-_token(spacing.density.gap))),_1fr))";
+  "grid-tc_repeat(auto-fit,_minmax(max(7rem,_calc(50%_-_token(spacing.2.5))),_1fr))";
 
 const strip = (id?: string) => (
   <KpiStrip emptyPrompt={{ title: `Add details ${id ?? "x"}`, id }}>
@@ -29,13 +29,14 @@ describe("KpiStrip Pattern", () => {
     expect(screen.getByText("Metric B")).toBeDefined();
   });
 
-  it("uses compact density", () => {
+  it("leaves the cards at the page's density, so their corners match every other card", () => {
     const { container } = render(
       <KpiStrip>
         <div>Metric A</div>
       </KpiStrip>,
     );
-    expect(container.firstElementChild?.getAttribute("data-density")).toBe("compact");
+    expect(container.firstElementChild?.getAttribute("data-kpi-strip")).toBe("cards");
+    expect(container.querySelector("[data-density]")).toBeNull();
   });
 
   it.each([1, 2, 3, 4] as const)("supports %i columns", (columns) => {
@@ -248,6 +249,9 @@ describe("KpiStrip Pattern", () => {
     // Below sm: at most two columns, each at least 7rem (rem follows the text size).
     expect(cls).toContain(TWO_UP_CLASS);
     expect(cls).toContain("sm:grid-tc_repeat(4,_minmax(0,_1fr))");
+    // Four across a tablet keep the phone's 14px padding until there is room for the full 20px.
+    expect(cls).toContain("[&_>_[data-kpi-card]]:sm:p_3.5");
+    expect(cls).toContain("[&_>_[data-kpi-card]]:lg:p_density.cardPad");
   });
 
   it("rejects a fifth item at compile time", () => {

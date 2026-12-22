@@ -171,6 +171,37 @@ export function countTokenViolations(source: string): number {
 const NOTICE_RECIPE = /(?:^|\/)(?:ProjectionNotice|ScenarioZone)\/[^/]+\.styles\.ts$/;
 const STATUS_INFO = /(?<![\w-])status\.info(?:\.(?:text|bg|border|solid))?(?![\w-])/g;
 
+/** Panda's spacing and sizes steps (preset-panda): a bare number off this scale is no token. */
+const SPACING_STEPS = new Set(
+  "0 0.5 1 1.5 2 2.5 3 3.5 4 4.5 5 5.5 6 7 8 9 10 11 12 14 16 20 24 28 32 36 40 44 48 52 56 60 64 72 80 96".split(
+    " ",
+  ),
+);
+const SPACING_PROPS =
+  "p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|padding[A-Za-z]*|margin[A-Za-z]*|gap|rowGap|columnGap|top|right|bottom|left|inset[A-Za-z]*|w|h|width|height|minW|minH|maxW|maxH|minWidth|minHeight|maxWidth|maxHeight";
+// The prop, then one string or one flat condition object: `{ base: "4", md: "-18" }`.
+const SPACING_VALUE = new RegExp(`\\b(?:${SPACING_PROPS}):\\s*("[^"]*"|\\{[^{}]*\\})`, "g");
+const BARE_NUMBER = /"-?(\d+(?:\.\d+)?)"/g;
+
+/**
+ * Counts bare spacing steps that do not exist (`marginInlineEnd: "-18"`). Panda writes an unknown
+ * step out as a pixel value, so it looks set and does close to nothing: the information button on
+ * the headline cards sat 78px in from its corner for this reason (22 Dec 2026).
+ *
+ * Reads quoted steps in a style object, alone or under one level of conditions. It does not see
+ * ternaries, arrays, JSX style props or deeper nesting, and it takes any quoted bare number under
+ * one of these names for a step, so plain data such as `{ width: "600" }` needs a number there.
+ */
+export function countUnknownSpacingSteps(source: string): number {
+  let total = 0;
+  for (const [, value = ""] of source.matchAll(SPACING_VALUE)) {
+    for (const [, step = ""] of value.matchAll(BARE_NUMBER)) {
+      total += SPACING_STEPS.has(step) ? 0 : 1;
+    }
+  }
+  return total;
+}
+
 export function countNoticeInfoUses(relPath: string, source: string): number {
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- build script over repo files; constant pattern, linear
   if (!NOTICE_RECIPE.test(relPath)) {

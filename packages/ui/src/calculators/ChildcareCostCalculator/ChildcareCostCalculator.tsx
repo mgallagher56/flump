@@ -69,7 +69,7 @@ export type ChildcareSeedPayload = OnboardingSeedPayload;
 
 export interface ChildcareCostCalculatorProps {
   onSaveAndContinue?: (payload: ChildcareSeedPayload) => void;
-  ctaText?: string;
+  ctaText?: string | null;
   /**
    * Signed in, with a budget to add to: "Add to budget" takes the button's place and hands over the
    * cost a month in whole pounds. The person checks and saves it there; nothing is saved here. The
@@ -156,7 +156,9 @@ export const ChildcareCostCalculator: FC<ChildcareCostCalculatorProps> = ({
     ? budgetAmount === null
       ? null
       : { label: CHILDCARE.addToBudget, onClick: () => onAddToBudget(budgetAmount) }
-    : { label: ctaLabel(ctaText), onClick: () => handleSave() };
+    : ctaText === null
+      ? null
+      : { label: ctaLabel(ctaText), onClick: () => handleSave() };
   const SectionHeading = embedded ? "h2" : "h3";
 
   const handleSave = () => {

@@ -226,11 +226,6 @@ describe("<HouseholdTab />", () => {
     expect(submitted[1]).toEqual({ intent: "household-cancel-link" });
   });
 
-  it("shows the help line in both states", async () => {
-    renderTab(NOT_IN_ONE, () => ({ success: false, error: "unused" }));
-    expect(await screen.findByTestId("sharing-help-line")).toBeDefined();
-  });
-
   it("with two currencies, says why, offers leaving, and hides sharing and the summary", async () => {
     const data = inOne("Sam");
     if (!data.state.household) {

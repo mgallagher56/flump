@@ -16,21 +16,26 @@ import { cva } from "../../../styled-system/css";
  * 200% text on a phone the cards stack, so a figure such as "£10,950" never runs out of its card
  * (phone sweep 4). Never more than two: each column is at least half the row less the gap.
  */
-const TWO_UP = "repeat(auto-fit, minmax(max(7rem, calc(50% - token(spacing.density.gap))), 1fr))";
+const TWO_UP = "repeat(auto-fit, minmax(max(7rem, calc(50% - token(spacing.2.5))), 1fr))";
 
 export const kpiStripGrid = cva({
   base: {
     display: "grid",
     // Rows 16px apart like the cards elsewhere: stacked on a phone, the compact 10px read as
-    // cramped (owner, 10 Dec 2026). Side by side on a phone the cards keep the compact 10px: each
+    // cramped (owner, 10 Dec 2026). Side by side on a phone the cards keep 10px between them: each
     // card is already as narrow as a seven-figure amount allows (Phone Long Values), and 16px
     // would push "-£1,234,567" out of its card. From `sm` there is room for 16px.
     rowGap: "4",
-    columnGap: { base: "density.gap", sm: "4" },
+    columnGap: { base: "2.5", sm: "4" },
     width: "100%",
     // Every card is as tall as the row, so a card without a caption leaves no ragged bottom.
     alignItems: "stretch",
     "& > [data-kpi-card]": {
+      // The corners and padding of every other card (owner, 22 Dec 2026), so the strip sets no
+      // compact density. On a phone the padding stays 14px, for the same seven-figure amounts,
+      // and the label, figure and foot sit 10px apart at every width.
+      p: { base: "3.5", sm: "density.cardPad" },
+      rowGap: "2.5",
       display: "grid",
       gridRow: "span 3",
       gridTemplateRows: "subgrid",
@@ -39,6 +44,7 @@ export const kpiStripGrid = cva({
       gridTemplateColumns: "minmax(0, 1fr)",
       alignContent: "start",
     },
+    "& [data-kpi-foot]": { rowGap: "2.5" },
   },
   variants: {
     columns: {
@@ -55,7 +61,7 @@ export const kpiStripGrid = cva({
         "& > :nth-child(3):last-child": { gridColumn: { base: "1 / -1", sm: "auto" } },
         // The full-width third card shows the same figure size as the two above it (P22). Those
         // step to md when their content box is 7rem or less; the third card is then two cards
-        // plus the gap wide. In the strip's compact density each card has 14px padding and a 1px
+        // plus the gap wide. On a phone each card has 14px padding and a 1px
         // border, so its content box is 2 x 7rem + 2 x 15px + the 10px phone gap = 16.5rem.
         "& > :nth-child(3):last-child [data-kpi-value]": {
           "@media screen and (max-width: 39.99em)": {
@@ -65,6 +71,8 @@ export const kpiStripGrid = cva({
       },
       4: {
         gridTemplateColumns: { base: TWO_UP, sm: "repeat(4, minmax(0, 1fr))" },
+        // Four across a tablet leave no room for the full padding beside "£12,345.67".
+        "& > [data-kpi-card]": { p: { base: "3.5", sm: "3.5", lg: "density.cardPad" } },
       },
     },
   },

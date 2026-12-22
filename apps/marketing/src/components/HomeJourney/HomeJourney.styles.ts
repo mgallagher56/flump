@@ -37,7 +37,16 @@ export const stillOrb = cva({
   base: { position: "absolute", display: "block", lineHeight: "0" },
   variants: {
     place: {
-      1: { "--orb-size": { base: "4.5rem", md: "9rem" }, left: "-3rem", top: "18%" },
+      // The first shows only in the margin beside the words, so it never sits behind the intro
+      // (owner, 22 Dec 2026): the head's 24px padding, and more once its 76rem column is centred.
+      1: {
+        "--orb-size": { base: "4.5rem", md: "9rem" },
+        left: {
+          base: "-3.5rem",
+          md: "min(-3rem, max(0px, (100% - 76rem) / 2) + 1rem - 9rem)",
+        },
+        top: "18%",
+      },
       2: { "--orb-size": "5rem", right: "4%", top: "9%", display: { base: "none", md: "block" } },
       3: { "--orb-size": "3.5rem", left: "46%", bottom: "5%" },
       4: { "--orb-size": { base: "4.5rem", md: "7rem" }, right: "-2rem", bottom: "14%" },

@@ -41,7 +41,9 @@ export const welcomePanel = cva({
     width: "100%",
     maxWidth: "36rem",
     minHeight: "0",
-    py: "6",
+    // On a phone the words start below the orbs (54px tall, 14px down), whatever the text size.
+    pt: "20",
+    pb: "6",
     px: "5",
     borderRadius: "tray",
     isolation: "isolate",
@@ -57,7 +59,8 @@ export const welcomePanel = cva({
       gridArea: "art",
       maxWidth: "none",
       minHeight: "360px",
-      py: "10",
+      pt: "10",
+      pb: "10",
       px: "8",
     },
     _highContrast: {

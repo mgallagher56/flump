@@ -9,6 +9,3 @@ route_file: apps/web/app/routes/household.join._index.tsx
 sections:
   - id: join-household
     component: apps/web/app/routes/household.join._index.tsx
-
-  - id: household-help-line
-    component: apps/web/app/features/household/components/SharingHelpLine/SharingHelpLine.tsx

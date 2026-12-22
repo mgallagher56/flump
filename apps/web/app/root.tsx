@@ -311,9 +311,8 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
               backgroundRepeat: "no-repeat",
             }),
           css({
-            // Mirrors the TopBar min-height (spacing tokens 14 and 18); keep the two in step. Both
-            // switch at the shared nav breakpoint, where the bottom bar gives way to the top nav.
-            "--app-header-offset": { base: "3.5rem", _navInline: "4.5rem" },
+            // The TopBar's height at every width: its 50px logo, 8px above and below, 1px border.
+            "--app-header-offset": "67px",
             "--app-bottom-bar-offset": {
               base: hasBottomBarOffset ? "72px" : "0px",
               _navInline: "0px",

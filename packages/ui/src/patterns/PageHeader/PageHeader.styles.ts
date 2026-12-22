@@ -17,6 +17,17 @@ export const SHORT_VIEWPORT =
   "@media screen and (max-height: 479.98px) and (orientation: landscape) and (pointer: coarse)";
 
 /**
+ * Under md the orb group is 56px tall and drifts up to 5px, while a one-line title is about 37px:
+ * the title's line is held to 60px, so with the row gap the description always starts below the
+ * orbs (owner, 22 Dec 2026). A title of two lines or more is taller already and does not grow.
+ */
+const CLEAR_OF_ORBS = {
+  minHeight: { base: "60px", md: "0" },
+  alignContent: { base: "center", md: "normal" },
+  [SHORT_VIEWPORT]: { minHeight: "0" },
+} as const;
+
+/**
  * Below md: a wrapping flex row, read in order h1, description, then the actions on a row of their
  * own, so wrapped actions never sit between the h1 and its description (phone sweep 4). With no
  * description the actions sit beside the h1 when both fit, and drop under it otherwise, so the h1
@@ -83,7 +94,11 @@ export const pageHeaderTitle = cva({
   variants: {
     /** Under md the orbs sit at the title's end: the title stops 112px short of the edge. */
     withOrbs: {
-      true: { paddingRight: { base: "112px", md: "0" }, [LARGE_TEXT_PHONE]: { paddingRight: "0" } },
+      true: {
+        paddingRight: { base: "112px", md: "0" },
+        ...CLEAR_OF_ORBS,
+        [LARGE_TEXT_PHONE]: { paddingRight: "0", minHeight: "0" },
+      },
       false: {},
     },
   },
@@ -98,19 +113,27 @@ export const pageHeaderTitle = cva({
  */
 export const pageHeaderTitleRow = cva({
   base: {
-    display: "flex",
-    alignItems: "flex-start",
+    // A grid, not a flex row, so a one-line title and its control move together to the middle of
+    // the height the orbs need, while beside a wrapped title the control stays on the first line.
+    display: "grid",
+    gridTemplateColumns: "minmax(0, max-content) auto",
+    justifyContent: "start",
+    alignItems: "start",
     gap: "2",
     order: 1,
     flex: { base: "1 1 auto", md: "initial" },
     minWidth: 0,
     // The h1 keeps its own `order: 1` (for the header's wrapping line); inside this row it would
     // then follow the aside, so put it back first and the aside after the title.
-    "& > h1": { flex: "0 1 auto", order: 0, paddingRight: "0" },
+    "& > h1": { order: 0, paddingRight: "0", minHeight: "0" },
   },
   variants: {
     withOrbs: {
-      true: { paddingRight: { base: "112px", md: "0" }, [LARGE_TEXT_PHONE]: { paddingRight: "0" } },
+      true: {
+        paddingRight: { base: "112px", md: "0" },
+        ...CLEAR_OF_ORBS,
+        [LARGE_TEXT_PHONE]: { paddingRight: "0", minHeight: "0" },
+      },
       false: {},
     },
   },

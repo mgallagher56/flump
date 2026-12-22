@@ -283,7 +283,7 @@ function firstView(household: Household) {
     strip: [...view.container.querySelectorAll("[data-kpi-card], [data-testid='kpi-card']")].map(
       (k) => k.textContent,
     ),
-    prompt: text("[data-kpi-strip], [data-testid='kpi-strip']"),
+    prompt: text("[data-kpi-strip='empty'], [data-testid='kpi-strip']"),
     rows: [...view.container.querySelectorAll("[data-list-row]")].map((r) => r.textContent),
     assumedRate: pageText().includes("After a 0% deal ends we assume 24.9% APR"),
     zoneSummary: pageText().match(/Starting from your debts[^.]*\./)?.[0] ?? null,

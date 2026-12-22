@@ -55,7 +55,7 @@ describe("<PensionSummary />", () => {
     expect(heroes[0]?.textContent).toContain("Total in your pots");
     expect(heroes[0]?.textContent).toContain("£96,000");
     expect(heroes[0]?.textContent).not.toMatch(/estimate/i);
-    const cards = Array.from(container.querySelectorAll("[data-density='compact'] > *")).map(
+    const cards = Array.from(container.querySelectorAll("[data-kpi-strip='cards'] > *")).map(
       (card) => card.textContent ?? "",
     );
     expect(cards).toHaveLength(1);

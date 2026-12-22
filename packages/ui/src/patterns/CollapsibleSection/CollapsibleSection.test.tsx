@@ -48,6 +48,13 @@ describe("CollapsibleSection", () => {
     expect(content?.id).toBe(button.getAttribute("aria-controls"));
   });
 
+  it("keeps the heading's letter and word spacing, which a button resets", () => {
+    renderCollapsible();
+    const button = screen.getByRole("button", { name: "How long your money lasts" });
+    expect(button.className).toContain("ls_inherit");
+    expect(button.className).toContain("word-spacing_inherit");
+  });
+
   it("is a keyboard button inside an h2, named by the title, toggled by Enter and Space", async () => {
     const user = userEvent.setup();
     renderCollapsible();

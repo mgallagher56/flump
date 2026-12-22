@@ -117,7 +117,7 @@ const openModel = () => fireEvent.click(modelToggle());
 const savedFacts = () =>
   [
     screen.getByTestId("hero-figure").textContent,
-    screen.getByText("Saved each month").closest("[data-density]")?.textContent,
+    screen.getByText("Saved each month").closest("[data-kpi-card]")?.textContent,
   ].join("|");
 
 describe("SavingsContainer", () => {
@@ -231,11 +231,11 @@ describe("SavingsContainer", () => {
     ];
     render(<SavingsContainer />);
     expect(screen.getByTestId("hero-figure").textContent).toContain("£5,000");
-    expect(screen.getByText("Saved each month").closest("[data-density]")?.textContent).toContain(
+    expect(screen.getByText("Saved each month").closest("[data-kpi-card]")?.textContent).toContain(
       "£100",
     );
     expect(
-      screen.getByText(SUMMARY.interestEarned).closest("[data-density]")?.textContent,
+      screen.getByText(SUMMARY.interestEarned).closest("[data-kpi-card]")?.textContent,
     ).toContain("£277");
   });
 
@@ -420,7 +420,7 @@ describe("SavingsContainer", () => {
     it("shows the ISA allowance used that the loader sends", () => {
       loader.overrides = { isaAllowanceUsed: 2400 };
       render(<SavingsContainer />);
-      const card = screen.getByText("Paid into ISAs this tax year").closest("[data-density]");
+      const card = screen.getByText("Paid into ISAs this tax year").closest("[data-kpi-card]");
       expect(card?.textContent).toContain("£2,400");
     });
 

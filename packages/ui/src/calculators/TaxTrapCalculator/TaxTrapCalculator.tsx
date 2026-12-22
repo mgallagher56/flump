@@ -61,7 +61,7 @@ export type TaxTrapRegion = UkTaxRegion;
 
 export interface TaxTrapCalculatorProps {
   onSaveAndContinue?: (payload: TaxTrapSeedPayload) => void;
-  ctaText?: string;
+  ctaText?: string | null;
   /** When false, entered figures are not written to the onboarding seed in local storage. Default true. */
   persistSeed?: boolean;
   /** Tax year whose rates are used. Defaults to the year the engine says applies today. */
@@ -267,9 +267,11 @@ export const TaxTrapCalculator: FC<TaxTrapCalculatorProps> = ({
         />
       </div>
 
-      <Button className={taxTrapCta()} size="md" variant="primary" onClick={handleSave}>
-        {ctaLabel(ctaText)} <Icon icon={ArrowRight} size="sm" />
-      </Button>
+      {ctaText === null ? null : (
+        <Button className={taxTrapCta()} size="md" variant="primary" onClick={handleSave}>
+          {ctaLabel(ctaText)} <Icon icon={ArrowRight} size="sm" />
+        </Button>
+      )}
 
       <CollapsibleDrawer title={TAX_TRAP_COPY.details} variant="quiet">
         <div className={taxTrapDetails()}>
@@ -367,9 +369,11 @@ export const TaxTrapCalculator: FC<TaxTrapCalculatorProps> = ({
               <p className={taxTrapNote()} data-testid="tax-trap-refusal">
                 {refusal.notice}
               </p>
-              <Button className={taxTrapCta()} size="md" variant="primary" onClick={handleSave}>
-                {ctaLabel(ctaText)} <Icon icon={ArrowRight} size="sm" />
-              </Button>
+              {ctaText === null ? null : (
+                <Button className={taxTrapCta()} size="md" variant="primary" onClick={handleSave}>
+                  {ctaLabel(ctaText)} <Icon icon={ArrowRight} size="sm" />
+                </Button>
+              )}
             </div>
           ) : (
             content

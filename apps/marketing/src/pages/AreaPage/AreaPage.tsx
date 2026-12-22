@@ -199,7 +199,14 @@ const DepthList: FC<{
 };
 
 const MoreDetail: FC<{ feature: MoneyArea; tone: MarketingSectionTone }> = ({ feature, tone }) => (
-  <MarketingBand bubbles="c" id="more-detail" title="More detail when you want it" tone={tone}>
+  // `beside`: without the small upper bubble, which would sit behind the heading.
+  <MarketingBand
+    bubbleFit="beside"
+    bubbles="c"
+    id="more-detail"
+    title="More detail when you want it"
+    tone={tone}
+  >
     {feature.depthGroups ? (
       <div className={depthGroups}>
         {feature.depthGroups.map((group) => (

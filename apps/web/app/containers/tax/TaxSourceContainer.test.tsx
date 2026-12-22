@@ -133,7 +133,7 @@ describe("TaxSourceContainer", () => {
 
   it("shows the year's income and expenses for the source, and nothing else in the strip", () => {
     const { container } = render(<TaxSourceContainer />);
-    const strip = container.querySelector("[data-density='compact']") as HTMLElement;
+    const strip = container.querySelector("[data-kpi-strip='cards']") as HTMLElement;
     const cards = Array.from(strip.children).map((c) => c.textContent ?? "");
     expect(cards).toHaveLength(2);
     expect(cards[0]).toContain("Income");
@@ -184,7 +184,7 @@ describe("TaxSourceContainer", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Rental property" })).toBeDefined();
     expect(container.textContent).toContain("These figures are your 50% share of the property.");
     // The strip shows the whole property, and says so on both cards.
-    const strip = container.querySelector("[data-density='compact']") as HTMLElement;
+    const strip = container.querySelector("[data-kpi-strip='cards']") as HTMLElement;
     for (const card of Array.from(strip.children)) {
       expect(card.textContent).toContain("Whole property, this tax year");
     }
@@ -282,7 +282,7 @@ describe("TaxSourceContainer, what the page decides (E41 M5)", () => {
     mockSubmit.mockClear();
   });
 
-  const strip = () => document.querySelector("[data-density='compact']") as HTMLElement | null;
+  const strip = () => document.querySelector("[data-kpi-strip='cards']") as HTMLElement | null;
   // Twelve month-end balances across the tax year, April to March.
   const yearOfBalances = (value: number) =>
     Array.from({ length: 12 }, (_, i) => ({

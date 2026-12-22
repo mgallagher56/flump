@@ -34,6 +34,11 @@ const stripLayerBlocks = (source: string): string => {
 const unlayered = stripLayerBlocks(css);
 
 describe("apps/web index.css", () => {
+  it("widens the word gaps of every heading as the heading text styles do", () => {
+    const rule = css.match(/h1,\s*h2,\s*h3,\s*h4,\s*h5,\s*h6\s*\{[^}]*\}/)?.[0] ?? "";
+    expect(rule).toContain("word-spacing: 0.12em;");
+  });
+
   it("global focus-visible rule exists, is unlayered and uses the focusRing token", () => {
     expect(unlayered).toMatch(/:focus-visible\s*\{[^}]*outline-style:\s*solid/);
     expect(unlayered).toMatch(/:focus-visible\s*\{[^}]*var\(--colors-border-focus-ring\)/);

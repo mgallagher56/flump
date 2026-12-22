@@ -64,7 +64,7 @@ export type OverdraftSeedPayload = OnboardingSeedPayload & {
 
 export interface OverdraftCostCalculatorProps {
   onSaveAndContinue?: (payload: OverdraftSeedPayload) => void;
-  ctaText?: string;
+  ctaText?: string | null;
   /** When false, entered figures are not written to the onboarding seed in local storage. Default true. */
   persistSeed?: boolean;
   /** Starting values (examples, not anyone's saved figures). */
@@ -154,9 +154,11 @@ export const OverdraftCostCalculator: FC<OverdraftCostCalculatorProps> = ({
         />
       </div>
 
-      <Button className={overdraftCta()} size="md" variant="primary" onClick={handleSave}>
-        {ctaLabel(ctaText)} <Icon icon={ArrowRight} size="sm" />
-      </Button>
+      {ctaText === null ? null : (
+        <Button className={overdraftCta()} size="md" variant="primary" onClick={handleSave}>
+          {ctaLabel(ctaText)} <Icon icon={ArrowRight} size="sm" />
+        </Button>
+      )}
 
       {/* Closed by default so the first view keeps to the outcome (P1). */}
       <CollapsibleDrawer title={OVERDRAFT_COPY.explainerTitle} variant="quiet">
