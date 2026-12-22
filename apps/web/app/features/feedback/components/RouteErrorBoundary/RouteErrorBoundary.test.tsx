@@ -335,6 +335,10 @@ describe("routeKeyFor covers every dynamic route", () => {
       ["/app/self-assessment/self-employed", "/app/self-assessment/self-employed"],
       ["/app/self-assessment/rental", "/app/self-assessment/rental"],
     ],
+    "app.split-costs.$group": [
+      ["/app/split-costs/b0000000-0000-4000-8000-000000000001", "/app/split-costs/:id"],
+      ["/app/split-costs/plain", "/app/split-costs/:id"],
+    ],
     "app.tax.receipts.$id": [
       ["/app/tax/receipts/rcpt-42", "/app/tax/receipts/:id"],
       ["/app/tax/receipts/plain", "/app/tax/receipts/:id"],

@@ -348,7 +348,7 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
           title={standing.toSettle.length > 0 ? COPY.settleTitle : COPY.allSettled}
         >
           {standing.toSettle.length > 0 ? (
-            <Card>
+            <Card grain="standard">
               <DataList
                 centred
                 items={standing.toSettle.map((pay) => ({
@@ -386,7 +386,7 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
         title={COPY.costsTitle}
       >
         {group.costs.length > 0 ? (
-          <Card>
+          <Card grain="standard">
             <DataList
               interactive
               items={group.costs.map(costRow)}
@@ -418,7 +418,7 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
         id="split-people"
         title={COPY.peopleTitle}
       >
-        <Card>
+        <Card grain="standard">
           <DataList
             centred
             items={group.people.map(personRow)}
@@ -435,7 +435,7 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
           persistKey="split-costs.payments"
           title={COPY.paymentsTitle}
         >
-          <Card>
+          <Card grain="standard">
             <DataList
               centred
               items={group.payments.map(paymentRow)}
@@ -453,7 +453,7 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
           persistKey="split-costs.activity"
           title={COPY.activityTitle}
         >
-          <Card>
+          <Card grain="standard">
             <DataList
               items={activity.map(activityRow)}
               label={COPY.activityTitle}

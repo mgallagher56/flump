@@ -182,6 +182,7 @@ async function runLoader(
       slug,
       feature: "accounts",
       source: "self-employed",
+      group: "b0000000-0000-4000-8000-000000000001",
       "*": "accounts",
     },
     context: {},

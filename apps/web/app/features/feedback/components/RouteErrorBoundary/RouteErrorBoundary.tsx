@@ -28,6 +28,7 @@ const ACCOUNT_DETAIL = /^\/app\/accounts\/[^/]+/;
 const ID_ROUTES: ReadonlyArray<RegExp> = [
   /^(\/app\/accounts\/)[^/]+/,
   /^(\/app\/tax\/receipts\/)[^/]+/,
+  /^(\/app\/split-costs\/)[^/]+/,
   // An invite token: a secret, never in a feedback subject whatever it looks like.
   /^(\/invite\/)[^/]+/,
   // A household invitation token (E34 C3): a secret too.
