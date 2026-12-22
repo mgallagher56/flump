@@ -1,4 +1,5 @@
 import { StyleSheet } from "react-native";
+import { textStyle } from "../../theme/textStyle";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 export const createStyles = (theme: Theme) =>
@@ -21,5 +22,8 @@ export const createStyles = (theme: Theme) =>
     chipLabel: { flexShrink: 1 },
     list: { gap: theme.spacing["2"] },
     point: { flexDirection: "row", alignItems: "flex-start", gap: theme.spacing["2"] },
+    // A box one line tall holding the tick, centred on the point's first line.
+    tick: { justifyContent: "center" },
+    tickBeforeLayout: { height: textStyle("body.md").lineHeight },
     pointText: { flex: 1 },
   });

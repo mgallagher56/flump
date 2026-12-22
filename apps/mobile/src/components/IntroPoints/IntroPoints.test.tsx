@@ -1,5 +1,5 @@
 import { SECTION_INTRO_COPY, TOUR_AREA_COPY } from "@flump/copy/intro";
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Text } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -20,6 +20,21 @@ describe("IntroPoints", () => {
     for (const point of TOUR_AREA_COPY.budget.points) {
       expect(screen.getByText(point)).toBeOnTheScreen();
     }
+  });
+
+  it("sizes each tick's box to its point's first drawn line", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <IntroPoints {...introPointsStates.tourArea} />
+      </ThemeProvider>,
+    );
+    const [point] = TOUR_AREA_COPY.budget.points;
+    const tick = screen.getByText(point as string).parent?.children[0];
+    expect(tick).toBeDefined();
+    await fireEvent(screen.getByText(point as string), "textLayout", {
+      nativeEvent: { lines: [{ height: 31 }, { height: 31 }] },
+    });
+    expect(screen.getByText(point as string).parent?.children[0]).toHaveStyle({ height: 31 });
   });
 
   it("draws no chip without one", async () => {
