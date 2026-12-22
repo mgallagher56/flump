@@ -308,6 +308,7 @@
 | `account-type` | `mobile.mobile-net-worth-history.holdings-over-time` | mobile/mobile-net-worth-history | `/accounts/history` |
 | `account-type` | `mobile.mobile-savings.accounts-list` | mobile/mobile-savings | `/savings` |
 | `account-type` | `mobile.mobile-savings.hero-and-kpis` | mobile/mobile-savings | `/savings` |
+| `account-type` | `mobile.mobile-settings-preferences.date-reminders` | mobile/mobile-settings-preferences | `/settings/preferences` |
 | `account-type` | `mobile.mobile-settings-preferences.net-worth-choices` | mobile/mobile-settings-preferences | `/settings/preferences` |
 | `account-type` | `mobile.sign-in.net-worth-basis` | mobile/sign-in | `/` |
 | `account-type` | `mobile.sign-in.setup-checklist` | mobile/sign-in | `/` |
@@ -453,6 +454,7 @@
 | `card-limit-and-zero-percent-end` | `mobile.mobile-debt.list` | mobile/mobile-debt | `/debt` |
 | `card-limit-and-zero-percent-end` | `mobile.mobile-more-page.debt-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
 | `card-limit-and-zero-percent-end` | `mobile.mobile-more-page.debt-list` | mobile/mobile-more-page | `/page/:key` |
+| `card-limit-and-zero-percent-end` | `mobile.mobile-settings-preferences.date-reminders` | mobile/mobile-settings-preferences | `/settings/preferences` |
 | `card-limit-and-zero-percent-end` | `web.account-detail.edit-account-dialog` | web/account-detail | `/app/accounts/:account` |
 | `card-limit-and-zero-percent-end` | `web.account-detail.payoff-goal` | web/account-detail | `/app/accounts/:account` |
 | `card-limit-and-zero-percent-end` | `web.debt.debt-dialog` | web/debt | `/app/debt` |
@@ -515,6 +517,7 @@
 | `enabled-pages-and-widgets` | `mobile.mobile-onboarding.section-switches` | mobile/mobile-onboarding | `/onboarding` |
 | `enabled-pages-and-widgets` | `mobile.mobile-onboarding.step-review` | mobile/mobile-onboarding | `/onboarding` |
 | `enabled-pages-and-widgets` | `mobile.mobile-onboarding.tour` | mobile/mobile-onboarding | `/onboarding` |
+| `enabled-pages-and-widgets` | `mobile.mobile-settings-preferences.date-reminders` | mobile/mobile-settings-preferences | `/settings/preferences` |
 | `enabled-pages-and-widgets` | `mobile.mobile-settings-preferences.phone-tabs` | mobile/mobile-settings-preferences | `/settings/preferences` |
 | `enabled-pages-and-widgets` | `mobile.mobile-settings-preferences.sections` | mobile/mobile-settings-preferences | `/settings/preferences` |
 | `enabled-pages-and-widgets` | `mobile.mobile-tax.opt-in-gate` | mobile/mobile-tax | `/tax` |
@@ -620,6 +623,7 @@
 | `mortgage-term-and-fix-end` | `mobile.mobile-mortgage.hero-and-kpis` | mobile/mobile-mortgage | `/mortgage` |
 | `mortgage-term-and-fix-end` | `mobile.mobile-mortgage.scenario-zone` | mobile/mobile-mortgage | `/mortgage` |
 | `mortgage-term-and-fix-end` | `mobile.mobile-retirement.hero-and-kpis` | mobile/mobile-retirement | `/retirement` |
+| `mortgage-term-and-fix-end` | `mobile.mobile-settings-preferences.date-reminders` | mobile/mobile-settings-preferences | `/settings/preferences` |
 | `mortgage-term-and-fix-end` | `web.account-detail.edit-account-dialog` | web/account-detail | `/app/accounts/:account` |
 | `mortgage-term-and-fix-end` | `web.mortgage-estimates.scenario-zone` | web/mortgage-estimates | `/app/mortgage-estimates` |
 | `mortgage-term-and-fix-end` | `web.mortgage.add-account-dialog` | web/mortgage | `/app/mortgage` |

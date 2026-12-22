@@ -75,6 +75,8 @@ import { DatedBudgetLines } from "../../components/DatedBudgetLines/DatedBudgetL
 import { datedBudgetLinesStates } from "../../components/DatedBudgetLines/DatedBudgetLines.states";
 import { DateField } from "../../components/DateField/DateField";
 import { dateFieldStates } from "../../components/DateField/DateField.states";
+import { DateReminderRow } from "../../components/DateReminderRow/DateReminderRow";
+import { dateReminderRowStates } from "../../components/DateReminderRow/DateReminderRow.states";
 import { DebtHelpLink } from "../../components/DebtHelpLink/DebtHelpLink";
 import { debtHelpLinkStates } from "../../components/DebtHelpLink/DebtHelpLink.states";
 import { DebtList } from "../../components/DebtList/DebtList";
@@ -801,6 +803,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("ReceiptReader", ReceiptReader, receiptReaderStates),
   entry("VisitCountSetting", VisitCountSetting, visitCountSettingStates),
   entry("CheckInEmailReminder", CheckInEmailReminder, checkInEmailReminderStates),
+  entry("DateReminderRow", DateReminderRow, dateReminderRowStates),
   entry("HouseholdRetirement", HouseholdRetirement, householdRetirementStates),
   entry("IncomeComparisonSharing", IncomeComparisonSharing, incomeComparisonSharingStates),
   entry("PhoneTabsSetting", PhoneTabsSetting, phoneTabsSettingStates),

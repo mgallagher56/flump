@@ -13,6 +13,7 @@ import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import { OutboxProvider } from "../../data/OutboxProvider";
 import type { AppProfile } from "../../data/profile";
 import { CHECK_IN_REMINDER_IDENTIFIER, memoryCheckInReminder } from "../../device/checkInReminder";
+import { memoryDateReminders } from "../../device/dateReminders";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { asElement, stringProp } from "../../testing/hostTree";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
@@ -891,6 +892,63 @@ describe("SettingsPreferences", () => {
     await user.press(screen.getByRole("button", { name: CHECK_IN_REMINDER.openPhoneSettings }));
     expect(openSettings).toHaveBeenCalledTimes(1);
     openSettings.mockRestore();
+  });
+
+  it("date reminders: a kind turned on starts a month before, can be changed, and turned off", async () => {
+    const reminders = memoryDateReminders({ now: NOW });
+    const h = household(OWNER);
+    h.accounts = h.accounts.map((account) =>
+      account.type === "Mortgage" ? { ...account, fixedRateEndDate: "2027-06-30" } : account,
+    );
+    await preferencesPage(fakeApi(routes(h)), { dateReminders: reminders, now: NOW });
+    await arrive();
+    const card = within(screen.getByTestId("settings-date-reminders"));
+    // No credit card and no Self Assessment section: the mortgage's date is the only one offered.
+    expect(card.getAllByRole("switch")).toHaveLength(1);
+    expect(reminders.fakeNotifications.permissionRequests).toBe(0);
+
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTimeAsync });
+    const toggle = () => card.getByRole("switch", { name: "When a fixed mortgage rate ends" });
+    await user.press(toggle());
+    await settle();
+    expect(reminders.getState().choices).toEqual({ fixedRate: "1m" });
+    expect(card.getByText("Ends 30 June 2027. Reminder on 30 May 2027.")).toBeOnTheScreen();
+
+    await user.press(screen.getByTestId("settings-date-reminder-fixedRate-lead"));
+    await user.press(screen.getByRole("radio", { name: "3 months before" }));
+    await settle();
+    expect(reminders.getState().choices).toEqual({ fixedRate: "3m" });
+    expect(card.getByText("Ends 30 June 2027. Reminder on 30 March 2027.")).toBeOnTheScreen();
+
+    await user.press(toggle());
+    await settle();
+    expect(reminders.getState().choices).toEqual({});
+  });
+
+  it("date reminders: a refused permission says so and offers the phone's settings", async () => {
+    const reminders = memoryDateReminders({ granted: false, now: NOW });
+    await preferencesPage(fakeApi(routes(household(OWNER))), { dateReminders: reminders });
+    await arrive();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTimeAsync });
+    await user.press(screen.getByRole("switch", { name: "When a fixed mortgage rate ends" }));
+    await settle();
+    expect(screen.getByTestId("settings-date-reminders-denied")).toHaveTextContent(
+      CHECK_IN_REMINDER.permissionDenied,
+    );
+    expect(screen.getByTestId("settings-date-reminders-open-settings")).toBeOnTheScreen();
+  });
+
+  it.each([
+    ["the area is off", {}, { "GET /features": () => ({ features: ["mortgage", "debt"] }) }],
+    ["the areas cannot be read", {}, { "GET /features": () => fail("client", 400) }],
+    ["the build cannot send notifications", { available: false }, {}],
+  ])("date reminders: nothing shows while %s", async (_name, options, over) => {
+    await preferencesPage(fakeApi(routes(household(OWNER), over)), {
+      dateReminders: memoryDateReminders(options),
+    });
+    await arrive();
+    expect(screen.getByTestId("settings-preferences")).toBeOnTheScreen();
+    expect(screen.queryByTestId("settings-date-reminders")).toBeNull();
   });
 
   it("a build without the notification modules shows no reminder switch and no notifications-off message", async () => {

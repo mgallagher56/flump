@@ -8,17 +8,16 @@ import {
   CHECK_IN_REMINDER_ROUTE,
   clampCheckInDay,
   createCheckInReminder,
-  fakeCheckInNotifications,
-  memorySecureStore,
   nextCheckInReminderDate,
 } from "./checkInReminder";
+import { fakeLocalNotifications, memorySecureStore } from "./localNotifications";
 import { CHECK_IN_REMINDER_ID_KEY, CHECK_IN_REMINDER_KEY } from "./storageKeys";
 
 function reminderWithAvailability(available: boolean) {
   return createCheckInReminder({
     store: memorySecureStore(),
     accessible: 1,
-    notifications: fakeCheckInNotifications(true, available).adapter,
+    notifications: fakeLocalNotifications(true, available).adapter,
   });
 }
 
@@ -102,7 +101,7 @@ const STORE_OPTIONS = { keychainAccessible: 1 };
 describe("createCheckInReminder", () => {
   it("starts off by default and reads stored state without asking for permission", async () => {
     const store = memorySecureStore();
-    const fake = fakeCheckInNotifications(true);
+    const fake = fakeLocalNotifications(true);
     const reminder = createCheckInReminder({
       store,
       accessible: 1,
@@ -118,7 +117,7 @@ describe("createCheckInReminder", () => {
 
   it("enables on permission grant, creates Android channel and schedules under Flump's own identifier", async () => {
     const store = memorySecureStore();
-    const fake = fakeCheckInNotifications(true);
+    const fake = fakeLocalNotifications(true);
     const reminder = createCheckInReminder({
       store,
       accessible: 1,
@@ -157,7 +156,7 @@ describe("createCheckInReminder", () => {
 
   it("reverts off, schedules nothing and flags permissionDenied when permission is refused", async () => {
     const store = memorySecureStore();
-    const fake = fakeCheckInNotifications(false);
+    const fake = fakeLocalNotifications(false);
     const reminder = createCheckInReminder({
       store,
       accessible: 1,
@@ -175,7 +174,7 @@ describe("createCheckInReminder", () => {
 
   it("reschedules when check-in day changes, cancelling only Flump's own identifiers", async () => {
     const store = memorySecureStore();
-    const fake = fakeCheckInNotifications(true);
+    const fake = fakeLocalNotifications(true);
     const reminder = createCheckInReminder({
       store,
       accessible: 1,
@@ -209,7 +208,7 @@ describe("createCheckInReminder", () => {
   });
 
   it("a reschedule and an open-sync for the new day together leave exactly one of Flump's reminders", async () => {
-    const fake = fakeCheckInNotifications(true);
+    const fake = fakeLocalNotifications(true);
     const reminder = createCheckInReminder({
       store: memorySecureStore(),
       accessible: 1,
@@ -233,7 +232,7 @@ describe("createCheckInReminder", () => {
   });
 
   it("clear() while a schedule is running leaves nothing of Flump's scheduled", async () => {
-    const fake = fakeCheckInNotifications(true);
+    const fake = fakeLocalNotifications(true);
     const reminder = createCheckInReminder({
       store: memorySecureStore(),
       accessible: 1,
@@ -254,7 +253,7 @@ describe("createCheckInReminder", () => {
       [CHECK_IN_REMINDER_KEY]: "on",
       [CHECK_IN_REMINDER_ID_KEY]: "legacy-random-id",
     });
-    const fake = fakeCheckInNotifications(true);
+    const fake = fakeLocalNotifications(true);
     fake.pending.set("legacy-random-id", {
       title: "t",
       body: "b",
@@ -280,7 +279,7 @@ describe("createCheckInReminder", () => {
   it("days 29 to 31 schedule the next 12 dates, clamped to each month's end, and top up on open", async () => {
     let clock = new Date(2027, 0, 31, 10, 0, 0, 0);
     const store = memorySecureStore();
-    const fake = fakeCheckInNotifications(true);
+    const fake = fakeLocalNotifications(true);
     const reminder = createCheckInReminder({
       store,
       accessible: 1,
@@ -335,7 +334,7 @@ describe("createCheckInReminder", () => {
 
   it("a permission revoked in the phone's settings switches off and shows the message, on open as on reschedule", async () => {
     for (const run of ["syncOnOpen", "reschedule"] as const) {
-      const fake = fakeCheckInNotifications(true);
+      const fake = fakeLocalNotifications(true);
       const reminder = createCheckInReminder({
         store: memorySecureStore(),
         accessible: 1,
@@ -354,7 +353,7 @@ describe("createCheckInReminder", () => {
     const store = memorySecureStore();
     await store.setItemAsync(CHECK_IN_REMINDER_KEY, "on", STORE_OPTIONS);
     await store.setItemAsync(CHECK_IN_REMINDER_ID_KEY, "persisted-id-42", STORE_OPTIONS);
-    const fake = fakeCheckInNotifications(true);
+    const fake = fakeLocalNotifications(true);
     fake.setLastTap(CHECK_IN_REMINDER_ROUTE);
     fake.presented.push(
       { identifier: CHECK_IN_REMINDER_IDENTIFIER, route: CHECK_IN_REMINDER_ROUTE },
@@ -386,7 +385,7 @@ describe("createCheckInReminder", () => {
 
   it("only forwards tap events and cold-start taps for the check-in route", async () => {
     const store = memorySecureStore();
-    const fake = fakeCheckInNotifications(true);
+    const fake = fakeLocalNotifications(true);
     const reminder = createCheckInReminder({
       store,
       accessible: 1,
@@ -403,13 +402,15 @@ describe("createCheckInReminder", () => {
 
     fake.setLastTap("/other");
     expect(await reminder.consumeLastTap()).toBeNull();
+    // Left for the reminder it belongs to.
+    expect(fake.lastTap?.route).toBe("/other");
     fake.setLastTap(CHECK_IN_REMINDER_ROUTE);
     expect(await reminder.consumeLastTap()).toBe(CHECK_IN_REMINDER_ROUTE);
     expect(await reminder.consumeLastTap()).toBeNull();
   });
 
   it("handles each tap once: a live tap clears the last response and is never replayed", async () => {
-    const fake = fakeCheckInNotifications(true);
+    const fake = fakeLocalNotifications(true);
     const reminder = createCheckInReminder({
       store: memorySecureStore(),
       accessible: 1,

@@ -1876,6 +1876,11 @@ facts:
       - { surface: mobile-account-form, path: apps/mobile/src/features/accounts/useAccountForm.ts }
     readers:
       - {
+          surface: mobile-settings,
+          path: apps/mobile/src/features/reminders/reminderDates.ts,
+          note: "Date reminders: a notification on this phone before the date, only where the person turned it on",
+        }
+      - {
           surface: debt,
           path: apps/web/app/features/debt/components/DebtAccountsList/DebtAccountsList.tsx,
           note: "display only",
@@ -1917,6 +1922,11 @@ facts:
       - {
           surface: mobile-retirement,
           path: apps/mobile/src/features/retirement/useRetirementData.ts,
+        }
+      - {
+          surface: mobile-settings,
+          path: apps/mobile/src/features/reminders/reminderDates.ts,
+          note: "Date reminders: a notification on this phone before the date, only where the person turned it on",
         }
     links: [L08, L15]
     verdict: holds
@@ -5297,6 +5307,13 @@ browser_storage:
       user_data: false,
       path: apps/mobile/src/device/storageKeys.ts,
       note: "mobile app: legacy scheduled notification identifier from an earlier build of the device check-in reminder; read once to cancel that reminder, then removed (the reminder now uses fixed identifiers); also cleared on sign-out, session end, account deletion, financial data reset and a reinstall",
+    }
+  - {
+      key: flump.date-reminders,
+      storage: secureStore,
+      user_data: false,
+      path: apps/mobile/src/device/storageKeys.ts,
+      note: 'mobile app (Date reminders, behind the dateReminders area, off by default): a JSON map of which reminders are on and how long before each, by fixed names ("fixedRate" to "3m"), absent while none is on; never a date, an account or an amount; cleared on sign-out, session end, account deletion, financial data reset and a reinstall',
     }
   - {
       key: flump.auth.cache-owner,

@@ -437,6 +437,8 @@ What each page, tool and service writes, reads and shows.
   - [Check-in day of the month](by-fact.md#check-in-day)
   - [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets)
 - Reads:
+  - [Credit limit (or arranged overdraft limit) and 0% end date](by-fact.md#card-limit-and-zero-percent-end)
+  - [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end)
   - [Name and profile picture](by-fact.md#name-and-avatar)
   - [Check-in reminder email consent](by-fact.md#check-in-reminder-consent)
 - Shows figures: none
@@ -1105,8 +1107,8 @@ W = writes, R = reads. Facts down, pages and tools across.
 | Joint ownership and the user's share of an account |  |  |  |  |  | R |  | W |  |  |  |  |  | R |  | R |  |  |  |  |  | WR |  |  |  | R |  |  | R |  |  |  |  |  |  |  |  |  |  | R | W |  |  | R |  |  |  |  |  |  |  |  |
 | Interest rate on an account |  |  |  |  |  |  |  | W |  | R |  |  | R | R |  | R |  |  |  |  |  | W |  | R | R | WR |  |  | WR | WR | W |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |
 | Monthly amount on an account (saving, pot payment, debt payment, mortgage payment) |  |  |  |  |  |  |  | W |  | R | R |  | R | R |  | R | R | R |  |  |  | W |  | R | R | W |  |  | WR | WR | WR | R |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |
-| Credit limit (or arranged overdraft limit) and 0% end date |  |  |  |  |  |  |  | W |  |  |  |  | R |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R |  |  |  |  |  |  |
-| Mortgage term left and fix end date |  |  |  |  |  |  |  | W |  |  |  |  |  | R |  |  |  | R |  |  |  | W |  |  | R | WR |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |
+| Credit limit (or arranged overdraft limit) and 0% end date |  |  |  |  |  |  |  | W |  |  |  |  | R |  |  |  |  |  |  |  | R | W |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R |  |  |  |  |  |  |
+| Mortgage term left and fix end date |  |  |  |  |  |  |  | W |  |  |  |  |  | R |  |  |  | R |  |  | R | W |  |  | R | WR |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |
 | Value of a property | W |  | R | R | W | R |  | W |  | W |  |  |  | R |  |  |  |  |  |  |  | WR |  |  | W | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |
 | Whether a property is the home or a rental |  |  |  |  |  |  |  | W |  |  |  |  |  | R |  |  |  |  |  |  |  | W |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | R | WR |  |  |  |  |  |  |  |  |  |  |  |
 | Which property a mortgage is on |  |  |  |  |  |  |  | W |  |  |  |  |  | R |  |  |  |  |  |  |  | W |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | R | W |  |  |  |  |  |  |  |  |  |  |  |

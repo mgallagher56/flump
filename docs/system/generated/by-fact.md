@@ -979,6 +979,7 @@ Entered or changed by:
 
 Read by:
 
+- Mobile app Settings (Profile): `apps/mobile/src/features/reminders/reminderDates.ts` (Date reminders: a notification on this phone before the date, only where the person turned it on)
 - Debt: `apps/web/app/features/debt/components/DebtAccountsList/DebtAccountsList.tsx` (display only)
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
 - Engine picture (headline figures): `packages/finance-engine/src/portfolio.ts` (getDebts passes the 0% end as promoAprExpiryDate; the payoff schedule charges the after-deal rate from that month (debt-payoff.ts))
@@ -1581,6 +1582,7 @@ Read by:
 - AI read tools: `packages/mcp/src/tools/read/listAccounts.ts`
 - Mobile app Mortgage: `apps/mobile/src/features/mortgage/useMortgageData.ts`
 - Mobile app Retirement: `apps/mobile/src/features/retirement/useRetirementData.ts`
+- Mobile app Settings (Profile): `apps/mobile/src/features/reminders/reminderDates.ts` (Date reminders: a notification on this phone before the date, only where the person turned it on)
 
 ### Value of a property
 
@@ -3234,6 +3236,7 @@ Every key the browser code writes. A key that holds user data names the fact it 
 | `flump.plus-customer` | secureStore | yes | [sign-in-identity](#sign-in-identity) | `apps/mobile/src/device/plusCustomerMark.ts` | mobile app (Flump Plus): a SHA-256 (base64url) of the WorkOS sub once that person has pressed See plans or Restore purchases under Your plan, never the raw sub; pseudonymous personal data; makes the app log them in to RevenueCat again at each launch; cleared on sign-out, session end, account deletion and by the iOS reinstall wipe |
 | `flump.check-in-reminder` | secureStore | no | none | `apps/mobile/src/device/storageKeys.ts` | mobile app: "on" while the monthly check-in day reminder is switched on on this phone, absent otherwise; cleared on sign-out, session end, account deletion, financial data reset and a reinstall |
 | `flump.check-in-reminder-id` | secureStore | no | none | `apps/mobile/src/device/storageKeys.ts` | mobile app: legacy scheduled notification identifier from an earlier build of the device check-in reminder; read once to cancel that reminder, then removed (the reminder now uses fixed identifiers); also cleared on sign-out, session end, account deletion, financial data reset and a reinstall |
+| `flump.date-reminders` | secureStore | no | none | `apps/mobile/src/device/storageKeys.ts` | mobile app (Date reminders, behind the dateReminders area, off by default): a JSON map of which reminders are on and how long before each, by fixed names ("fixedRate" to "3m"), absent while none is on; never a date, an account or an amount; cleared on sign-out, session end, account deletion, financial data reset and a reinstall |
 | `flump.auth.cache-owner` | secureStore | yes | [sign-in-identity](#sign-in-identity) | `apps/mobile/src/auth/tokenStore.ts` | mobile app (E12 S7): a SHA-256 (base64url) of the WorkOS sub whose session the refresh token belongs to, never the raw sub; pseudonymous personal data; sealed into the offline cache as associated data so one person's file never opens for another; saved with the refresh token and cleared with it on sign-out, session end, account deletion and the iOS reinstall wipe |
 | `flump.offline-cache-key` | secureStore | no | none | `apps/mobile/src/device/storageKeys.ts` | mobile app (E12 S7): the random AES-256 key that seals the offline cache file; iOS Keychain when unlocked, this device only, Android Keystore-encrypted and out of Auto Backup, so a backup or copied file cannot be read; deleted on sign-out, session end, deletion, every new sign-in, a re-sign-in as someone else, a launch with no session and a reinstall |
 | `flump.outbox-key` | secureStore | no | none | `apps/mobile/src/device/storageKeys.ts` | mobile app (offline edits, 11 December 2026): the random AES-256 key that seals the waiting edits file, apart from the offline cache's key; same keychain and Keystore settings; deleted on sign-out, session end, deletion, every new sign-in, a launch with no session and a reinstall |

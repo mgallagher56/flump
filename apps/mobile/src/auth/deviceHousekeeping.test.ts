@@ -13,6 +13,9 @@ function deps() {
     clearCheckInReminder: jest.fn(async () => {
       order.push("reminder");
     }),
+    clearDateReminders: jest.fn(async () => {
+      order.push("dates");
+    }),
     reinstallWipe: jest.fn(async () => {
       order.push("reinstall");
     }),
@@ -39,7 +42,7 @@ describe("the HTTP cache sweep (E12 S7)", () => {
   it("runs with every wipe (sign-out, session end, deletion)", async () => {
     const d = withHttp();
     await createDeviceHousekeeping(d).wipe();
-    expect(d.order).toEqual(["lock", "reminder", "sweep", "http"]);
+    expect(d.order).toEqual(["lock", "reminder", "dates", "sweep", "http"]);
   });
 
   it("a sweep that fails stops nothing", async () => {
@@ -67,7 +70,7 @@ describe("device housekeeping (E12 S9)", () => {
   it("the wipe (sign-out, session end, deletion) clears the lock flag and sweeps the exports", async () => {
     const d = deps();
     await createDeviceHousekeeping(d).wipe();
-    expect(d.order).toEqual(["lock", "reminder", "sweep"]);
+    expect(d.order).toEqual(["lock", "reminder", "dates", "sweep"]);
     expect(d.reinstallWipe).not.toHaveBeenCalled();
   });
 

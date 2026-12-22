@@ -803,6 +803,13 @@ Screen: `Settings`, `SettingsProfile`, `SettingsPhone`, `SettingsSecurity`, `Dat
 
 Profile (name, net worth switches, check-in day, the Self Assessment switch), This phone (theme, **Hide amounts**, **App lock**), Security (account email; Change password opens the website; **Your plan**, Flump or Flump Plus and the date it runs to, while the `plus` area is on), Data (download your data through the share sheet, delete your financial data with the phrase RESET, delete your account with the phrase DELETE, the AI answers switch while the `ask` flag is on, and the legal pages).
 
+**Date reminders** (Preferences; `dateReminders` rollout area, Off by default; phone only): notifications made on the phone itself, at 9am, before a date already saved in Flump.
+Each kind has its own switch, off until turned on, and a time before (1 or 2 weeks, 1, 3 or 6 months; 1 month to start with): when a fixed mortgage rate ends, when a card's 0% deal ends, and the Self Assessment payment dates of 31 January and 31 July (UK only, while the Self Assessment section is on).
+Under a switch that is on, each date ahead shows with the day its reminder comes, or says that day has passed.
+A notification names the kind of date and the date, never an account, a lender or an amount, and opens Mortgage, Debt or Self Assessment.
+Each date is reminded of once for the time chosen; a changed or deleted date moves or cancels its reminder the next time the app reads the accounts.
+Sign-out, deleting the account and a financial data reset cancel them all.
+
 ### 4.4 App-wide behaviour on the phone
 
 - **Hide amounts**: a switch on this phone, off by default, that draws a mask in place of every amount on Home and the Accounts list, and with them whether a figure is below zero (the labels, colours and test ids that would say so are neutral too).

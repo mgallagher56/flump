@@ -8,6 +8,7 @@ import type { EditsDevice } from "../data/outbox";
 import type { ReceiptDevice } from "../data/receiptFiles";
 import type { CheckInReminder } from "../device/checkInReminder";
 import type { Connectivity } from "../device/connectivity";
+import type { DateReminders } from "../device/dateReminders";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
 import type { AppLock } from "./deviceLock";
 import type { HideAmounts } from "./hideAmounts";
@@ -53,6 +54,8 @@ export interface AppSession {
   connectivity?: Connectivity;
   /** Local monthly check-in day reminder on this phone only. */
   checkInReminder?: CheckInReminder;
+  /** Reminders before saved dates, on this phone only. */
+  dateReminders?: DateReminders;
 }
 
 /** Why there is no session: a bad config value, or native modules this app binary lacks. */
@@ -118,6 +121,11 @@ export function useScreenCaptureGuard(): ScreenCaptureGuard | undefined {
 /** The device check-in day reminder controller, or undefined in isolated renders. */
 export function useCheckInReminder(): CheckInReminder | undefined {
   return useContext(SessionContext)?.checkInReminder;
+}
+
+/** The date reminders controller, or undefined in isolated renders. */
+export function useDateReminders(): DateReminders | undefined {
+  return useContext(SessionContext)?.dateReminders;
 }
 
 /** The session and its state, or null in a misconfigured build. */
