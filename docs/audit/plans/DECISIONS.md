@@ -767,6 +767,7 @@ Asked to approve the help line wording (E34 CD10, [`E34-help-line-wording.md`](.
 
 The owner asked on 22 December 2026 for "a bill splitting/expenses splitting feature", "completely free for all users always" and "simple, useful and easy for customers to use". The same day the owner chose, on a card, "Build it, guests can only look". The rest of the design is the session's, in the plan shared with the owner.
 
+- **Name.** People see "Group expenses" (owner, 22 December 2026, on a card). The code, the switch and the API keep `split-costs`.
 - **Decision.** A group of people share costs in one currency. People are added by name; those with a Flump account can change anything, equally, and nobody is in charge of a group. Guests with a link will only look, so no write route is open to them.
 - **Free.** No part of it may ask about Flump Plus (`split-costs-free.spec.ts`). The ceilings (`SPLIT_COSTS_LIMITS`) stop misuse and are the same for everyone.
 - **Sums.** The finance engine's `split-costs` works out parts, balances and settling up. The app makes each cost's id, which decides who takes the odd penny, so sending a cost twice adds it once and the preview is what is saved.

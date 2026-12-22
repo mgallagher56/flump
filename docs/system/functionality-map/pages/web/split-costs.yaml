@@ -1,7 +1,7 @@
 id: split-costs
 app: web
 route: /app/split-costs
-title: Split costs
+title: Group expenses
 auth: required
 purpose: |-
   See the groups you share costs with and where you stand in each, and start a new group from people's names.

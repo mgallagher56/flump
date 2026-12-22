@@ -22,7 +22,7 @@ import {
 
 const money = (amount: number) => `£${amount.toFixed(2)}`;
 
-describe("the Split costs words", () => {
+describe("the Group expenses words", () => {
   it("counts people and costs, one and many", () => {
     expect([peopleCount(1), peopleCount(4)]).toEqual(["1 person", "4 people"]);
     expect([costCount(0), costCount(1), costCount(1200)]).toEqual([

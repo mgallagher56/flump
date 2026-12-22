@@ -60,7 +60,7 @@ describe("navConfig", () => {
     expect(routeFiles).toEqual(["../../routes/app.retirement.tsx"]);
   });
 
-  it("keeps Budget one direct link until Split costs opens, never listing it as coming soon", () => {
+  it("keeps Budget one direct link until Group expenses opens, never listing it as coming soon", () => {
     const closed = FEATURE_KEYS.filter((key) => key !== "splitCosts");
     for (const features of [closed, null]) {
       expect(budgetWith(features)).toMatchObject({ key: "budget", route: "/app/budget" });
@@ -70,7 +70,7 @@ describe("navConfig", () => {
       ["budget", "/app/budget", undefined],
       ["splitCosts", "/app/split-costs", undefined],
     ]);
-    // Budget switched off: Split costs is a link of its own, under its own name.
+    // Budget switched off: Group expenses is a link of its own, under its own name.
     expect(budgetWith(FEATURE_KEYS, ["savings"])).toMatchObject({
       key: "splitCosts",
       route: "/app/split-costs",
@@ -250,7 +250,7 @@ describe("rollout flags in the navigation", () => {
     keys(filterNavRoutes(AUTH_NAV_ROUTES, pages, isPageEnabled, { features }));
 
   it("leaves the menus as they are while every area is open or the flags are unknown", () => {
-    // Split costs alone shows only once it is known to be open (above).
+    // Group expenses alone shows only once it is known to be open (above).
     expect(shown(openAllBut("splitCosts"))).toEqual(shown(null));
   });
 

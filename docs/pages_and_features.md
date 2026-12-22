@@ -47,7 +47,7 @@ Web application (apps/web)
 ├── /app/retirement                 # Your retirement: target, yearly income estimate, counted accounts, and budget lines
 ├── /app/debt                       # Cards and loans, overdrawn current accounts, avalanche/snowball model, and UK debt tools
 ├── /app/mortgage                   # Residential and buy-to-let switcher, LTV, home equity, alerts, repayment schedule, and scenarios
-├── /app/split-costs, /app/split-costs/:group  # Split costs: groups of people sharing costs, balances and settling up (404 while the splitCosts switch is off)
+├── /app/split-costs, /app/split-costs/:group  # Group expenses: groups of people sharing costs, balances and settling up (404 while the splitCosts switch is off)
 ├── /app/mortgage-estimates         # Left each month before housing, loan from a payment, 4 to 4.5x income range, and stamp duty estimates
 ├── /app/imports, /app/imports/:id  # Review, dry-run preview, commit, and undo for MCP-staged imports
 ├── /app/invites                    # Beta admin page to create/cancel invite links and manage beta members (404 to others)
@@ -869,7 +869,7 @@ Profile (name, net worth switches, check-in day, the Self Assessment switch), Th
 
 ## 5. App-wide behaviour
 
-- **Navigation (`navConfig.ts`, `pageConfig.ts`)**: Single navigation source for desktop header and mobile drawer (`Budget`, a group with `Split costs` once that area is open to the person, never marked "Coming soon" (`onlyOnceOpen`), `Income` -> `Income` + opt-in `Self Assessment` + `Work log and invoicing` (invoicing switch on), `Savings and retirement` -> `Savings` + `Pension` + `Retirement`, `Debt and borrowing` -> `Cards and loans` + `Mortgage` + `Mortgage estimates`), plus the drawer footer (`Accounts`, `Settings`, `Connect AI`, `Calculators`) and the phone bottom bar tabs (`Home`, three tabs chosen in Settings, `Work log` among them for people who work for themselves, `More`; by default `Budget`, `Income`, `Savings`, which the mobile app shows until it reads `phoneTabs`).
+- **Navigation (`navConfig.ts`, `pageConfig.ts`)**: Single navigation source for desktop header and mobile drawer (`Budget`, a group with `Group expenses` once that area is open to the person, never marked "Coming soon" (`onlyOnceOpen`), `Income` -> `Income` + opt-in `Self Assessment` + `Work log and invoicing` (invoicing switch on), `Savings and retirement` -> `Savings` + `Pension` + `Retirement`, `Debt and borrowing` -> `Cards and loans` + `Mortgage` + `Mortgage estimates`), plus the drawer footer (`Accounts`, `Settings`, `Connect AI`, `Calculators`) and the phone bottom bar tabs (`Home`, three tabs chosen in Settings, `Work log` among them for people who work for themselves, `More`; by default `Budget`, `Income`, `Savings`, which the mobile app shows until it reads `phoneTabs`).
   Accounts is not a menu area (owner, 12 December 2026): it is the data every area reads and writes, reached from the top bar's `Accounts` link (from the nav breakpoint, `AccountsLink`), the drawer footer and the mobile app's More footer; anyone can still pick it as a phone tab.
   Below 1024px the top bar shows no page links, only the menu button, so the drawer is the one menu there (owner, 18 December 2026): on a tablet it lists Home and every page; on a phone it leaves out what the bar shows.
   From 1024px every page is in the top bar and the menu button goes.

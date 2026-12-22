@@ -200,7 +200,7 @@ export interface MorePage {
   readonly label: string;
   readonly icon: IconName;
   readonly webRoute: string;
-  /** Shown whatever the person has switched off (web's `alwaysOn`): Take-home pay, Split costs. */
+  /** Shown whatever the person has switched off (web's `alwaysOn`): Take-home pay, Group expenses. */
   readonly alwaysOn?: boolean;
   /**
    * Left out of More until its area is open to the person, never marked "Coming soon" (web's
@@ -242,7 +242,7 @@ export const MORE_GROUPS = [
       { key: "budget", label: "Budget", icon: "wallet", webRoute: "/app/budget" },
       {
         key: "splitCosts",
-        label: "Split costs",
+        label: "Group expenses",
         icon: "users",
         webRoute: "/app/split-costs",
         alwaysOn: true,
