@@ -1,4 +1,19 @@
 import { offeredAiDataSets } from "@flump/api-contract";
+import {
+  AI_CONNECTIONS,
+  AI_DATA_ACCESS,
+  CONTEXT_PACK,
+  DATA_ACCESS_REQUIRED,
+  EXPORT_NEEDS_DATA,
+  GO_TO_DATA_ACCESS,
+  HOW_TO_CONNECT,
+  IMPORTS_SECTION,
+  REVOKE_DIALOG,
+  TOKEN_BANNER,
+  TOKEN_EXPIRY_DAYS,
+  TOKEN_FORM,
+  TOKENS_UNAVAILABLE,
+} from "@flump/copy/connectAi";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Linking, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
@@ -22,21 +37,6 @@ import { Switch } from "../../components/Switch/Switch";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
-import {
-  AI_CONNECTIONS,
-  AI_DATA_ACCESS,
-  CONTEXT_PACK,
-  DATA_ACCESS_REQUIRED,
-  EXPORT_NEEDS_DATA,
-  GO_TO_DATA_ACCESS,
-  HOW_TO_CONNECT,
-  IMPORTS_SECTION,
-  REVOKE_DIALOG,
-  TOKEN_BANNER,
-  TOKEN_EXPIRY_DAYS,
-  TOKEN_FORM,
-  TOKENS_UNAVAILABLE,
-} from "../../copy/connectAi";
 import { isFeatureOn, useFeaturesRead } from "../../data/features";
 import { WRITE_STAGE_SCOPE } from "../../data/mcpTokens";
 import type { McpTokenExpiryDays, McpTokenItem } from "../../data/mcpTokens";

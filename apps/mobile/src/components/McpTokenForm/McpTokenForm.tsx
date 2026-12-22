@@ -1,6 +1,6 @@
+import { TOKEN_EXPIRY_OPTIONS, TOKEN_FORM } from "@flump/copy/connectAi";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { TOKEN_EXPIRY_OPTIONS, TOKEN_FORM } from "../../copy/connectAi";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { FormField } from "../FormField/FormField";

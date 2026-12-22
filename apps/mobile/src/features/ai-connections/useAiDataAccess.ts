@@ -4,8 +4,8 @@
  * Kept in this hook's state only, never in `queryClient` or `offlineCache`.
  */
 import type { AiDataAccessResponse, AiDataSet } from "@flump/api-contract";
+import { AI_DATA_ACCESS } from "@flump/copy/connectAi";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AI_DATA_ACCESS } from "../../copy/connectAi";
 import {
   fetchAiDataAccess,
   isStaleAiDataAccessSave,

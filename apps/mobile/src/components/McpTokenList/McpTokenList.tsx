@@ -1,6 +1,6 @@
+import { AI_CONNECTIONS, TOKEN_ROW } from "@flump/copy/connectAi";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { AI_CONNECTIONS, TOKEN_ROW } from "../../copy/connectAi";
 import { WRITE_STAGE_SCOPE } from "../../data/mcpTokens";
 import type { McpTokenItem } from "../../data/mcpTokens";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";

@@ -1,4 +1,9 @@
-import { formatImportDate } from "@flump/finance-engine/imports";
+import {
+  CONNECTED_APPS,
+  connectedAppApproveTitle,
+  connectedAppDisconnectTitle,
+  formatConnectedAppTime,
+} from "@flump/copy/connectAi";
 import { Link2 } from "@flump/icons/web";
 import {
   Button,
@@ -32,44 +37,8 @@ export interface McpConnectedApp {
   lastUsedAt: string | null;
 }
 
-/**
- * The card's words, shared word for word with the phone's Connect AI screen
- * (connectAiCopyParity.test.tsx). Never mentions what an app may read beyond the data sets the
- * person shares.
- */
-export const CONNECTED_APPS_COPY = {
-  title: "Connected apps",
-  description:
-    "AI apps you connected by signing in with Flump. Each one reads nothing until you approve it here.",
-  listLabel: "Connected apps",
-  empty: "No apps connected yet.",
-  unnamed: "Unnamed AI app",
-  pending: "Waiting for approval",
-  approved: "Approved",
-  revoked: "Disconnected",
-  firstConnected: "First connected",
-  lastUsed: "Last used",
-  notUsedYet: "Not used yet",
-  approve: "Approve",
-  disconnect: "Disconnect",
-  proposalsLabel: "Let this app propose changes for you to review",
-  approveConfirm: "Approve",
-  approveMessage:
-    'It can then read the data sets you share under "What AI can use". You can disconnect it here at any time.',
-  approvedToast: "App approved",
-  disconnectMessage:
-    "It loses access straight away. If it connects again, it waits for your approval here.",
-  disconnectedToast: "App disconnected",
-  needsData: "Turn on at least one item in What AI can use before you approve an app.",
-  approveFailed: "The app could not be approved. Try again in a moment.",
-  disconnectFailed: "The app could not be disconnected. Try again in a moment.",
-  updateFailed: "The change could not be saved. Try again in a moment.",
-  changedElsewhere: "This app was changed somewhere else. The list has been refreshed.",
-} as const;
-
-/** The title of a confirm dialog: the action and the app's name. */
-export const approveTitle = (name: string) => `Approve ${name}?`;
-export const disconnectTitle = (name: string) => `Disconnect ${name}?`;
+/** The card's words, shared with the phone's Connect AI screen. */
+export const CONNECTED_APPS_COPY = CONNECTED_APPS;
 
 /** The only messages the card shows; anything else falls back to a fixed line. */
 const SAFE_MESSAGES = new Set<string>([
@@ -90,8 +59,8 @@ const STATUS_LABEL: Record<McpConnectedAppStatus, string> = {
   revoked: CONNECTED_APPS_COPY.revoked,
 };
 
-/** The London calendar day of a moment, "21 Dec 2026", as the app shows it too. */
-export const formatWhen = (iso: string) => formatImportDate(iso);
+/** The London calendar day of a moment, "21 Dec 2026", as the phone shows it too. */
+export const formatWhen = formatConnectedAppTime;
 
 export interface McpConnectedAppsCardProps {
   /** Null while the first load is in flight. */
@@ -305,7 +274,9 @@ export const McpConnectedAppsCard: FC<McpConnectedAppsCardProps> = ({
         open={approveTarget !== null}
         pending={pending}
         pendingLabel="Approving"
-        title={approveTitle(approveTarget ? appName(approveTarget) : CONNECTED_APPS_COPY.unnamed)}
+        title={connectedAppApproveTitle(
+          approveTarget ? appName(approveTarget) : CONNECTED_APPS_COPY.unnamed,
+        )}
         onConfirm={() =>
           confirm(
             approveTarget,
@@ -331,7 +302,7 @@ export const McpConnectedAppsCard: FC<McpConnectedAppsCardProps> = ({
         open={disconnectTarget !== null}
         pending={pending}
         pendingLabel="Disconnecting"
-        title={disconnectTitle(
+        title={connectedAppDisconnectTitle(
           disconnectTarget ? appName(disconnectTarget) : CONNECTED_APPS_COPY.unnamed,
         )}
         tone="danger"

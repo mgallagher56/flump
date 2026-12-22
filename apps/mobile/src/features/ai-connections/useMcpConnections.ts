@@ -1,3 +1,4 @@
+import { CONNECTED_APPS } from "@flump/copy/connectAi";
 /**
  * Connected apps on the Connect AI screen (21 Dec 2026): AI apps connected by signing in with
  * Flump, as web's `useMcpConnections`. Read on open, again whenever the screen regains focus or the
@@ -7,7 +8,6 @@
 import { NavigationContext } from "expo-router/react-navigation";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
-import { CONNECTED_APPS } from "../../copy/connectAi";
 import { useApi } from "../../data/ApiProvider";
 import {
   approveMcpConnection,
