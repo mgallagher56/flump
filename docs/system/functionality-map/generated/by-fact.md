@@ -412,6 +412,7 @@
 | `budget-entries` | `web.budget.breathing-room-choices` | web/budget | `/app/budget` |
 | `budget-entries` | `web.budget.category-list` | web/budget | `/app/budget` |
 | `budget-entries` | `web.budget.child-costs` | web/budget | `/app/budget` |
+| `budget-entries` | `web.budget.childcare-entry` | web/budget | `/app/budget` |
 | `budget-entries` | `web.budget.dated-lines` | web/budget | `/app/budget` |
 | `budget-entries` | `web.budget.editor` | web/budget | `/app/budget` |
 | `budget-entries` | `web.budget.link-notice` | web/budget | `/app/budget` |

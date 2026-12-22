@@ -46,6 +46,11 @@ export const CHILDCARE = {
     "The starting figures are an example. Flump does not check whether a family can get this support.",
   /** The one notice's first sentence (advice policy v1.3, R6). */
   noticeLead: "Unverified estimate.",
+  /** Signed in: opens a filled-in budget entry, which the person saves or cancels. */
+  addToBudget: "Add to budget",
+  /** On that entry's form. */
+  budgetNote:
+    "This is the calculator's estimate for one child. Change it to what is paid, then save.",
   workingTitle: "How this is worked out",
   workingCaption: "Estimated childcare cost for a year, step by step",
   stepColumn: "Step",
@@ -92,6 +97,13 @@ export function childcareFundedHint(nation: ChildcareNation, rules: ChildcareSup
     default:
       return `About ${most} for a full-time pre-school place, or ${hours(smaller.northernIreland)} for part-time.`;
   }
+}
+
+/** On the budget entry's form: the note, and what is there already so nothing is counted twice. */
+export function childcareBudgetNote(alreadyMonthly: number): string {
+  return alreadyMonthly > 0
+    ? `${CHILDCARE.budgetNote} Your budget already has ${money(alreadyMonthly)} a month for childcare. Saving adds another entry.`
+    : CHILDCARE.budgetNote;
 }
 
 /** The main conditions for funded hours in a nation. */

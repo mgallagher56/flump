@@ -56,6 +56,8 @@ export interface BudgetEntryFormProps {
   categories: ReadonlyArray<string>;
   /** A save or delete is running: the buttons say so and ignore presses. */
   saving?: boolean;
+  /** One line under the title, such as where a filled-in amount comes from. */
+  note?: string;
   /** What went wrong with the last save or delete, in web's words. */
   error?: string | null;
   /**
@@ -119,6 +121,7 @@ export function BudgetEntryForm({
   canSetDates = false,
   categories,
   saving = false,
+  note,
   error = null,
   offline = false,
   savesLater = false,
@@ -249,6 +252,11 @@ export function BudgetEntryForm({
       <Text accessibilityRole="header" textStyle="heading.md">
         {title}
       </Text>
+      {note ? (
+        <Text textStyle="body.sm" color="secondary" testID={`${testID}-note`}>
+          {note}
+        </Text>
+      ) : null}
       {offline ? (
         <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID={`${testID}-offline`} />
       ) : savesLater ? (

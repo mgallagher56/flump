@@ -18,6 +18,7 @@ import {
 import { persistOnboardingSeed } from "@flump/finance-engine";
 import type { OnboardingSeedPayload } from "@flump/finance-engine";
 import {
+  childcareBudgetAmount,
   CHILDCARE_EXAMPLE,
   CHILDCARE_LIMITS,
   CHILDCARE_NATIONS,
@@ -69,6 +70,12 @@ export type ChildcareSeedPayload = OnboardingSeedPayload;
 export interface ChildcareCostCalculatorProps {
   onSaveAndContinue?: (payload: ChildcareSeedPayload) => void;
   ctaText?: string;
+  /**
+   * Signed in, with a budget to add to: "Add to budget" takes the button's place and hands over the
+   * cost a month in whole pounds. The person checks and saves it there; nothing is saved here. The
+   * button is left out while there is no cost to add.
+   */
+  onAddToBudget?: (monthly: number) => void;
   /** When false, nothing is written to the onboarding seed in local storage. Default true. */
   persistSeed?: boolean;
   /** Starting values (examples, not anyone's saved figures). */
@@ -118,6 +125,7 @@ const Conditions: FC<ConditionsProps> = ({ heading, as: Heading, lines, link }) 
 export const ChildcareCostCalculator: FC<ChildcareCostCalculatorProps> = ({
   onSaveAndContinue,
   ctaText = CHILDCARE_DEFAULT_CTA,
+  onAddToBudget,
   persistSeed = true,
   initialValues,
   embedded = false,
@@ -143,6 +151,12 @@ export const ChildcareCostCalculator: FC<ChildcareCostCalculatorProps> = ({
     tool.outcome === "nothingEntered" ? (
       <span className={childcareOutcomeText()}>{CHILDCARE.noEstimate}</span>
     ) : null;
+  const budgetAmount = childcareBudgetAmount(tool);
+  const cta = onAddToBudget
+    ? budgetAmount === null
+      ? null
+      : { label: CHILDCARE.addToBudget, onClick: () => onAddToBudget(budgetAmount) }
+    : { label: ctaLabel(ctaText), onClick: () => handleSave() };
   const SectionHeading = embedded ? "h2" : "h3";
 
   const handleSave = () => {
@@ -274,9 +288,11 @@ export const ChildcareCostCalculator: FC<ChildcareCostCalculatorProps> = ({
         {CHILDCARE.notChecked}
       </p>
 
-      <Button className={childcareCta()} size="md" variant="primary" onClick={handleSave}>
-        {ctaLabel(ctaText)} <Icon icon={ArrowRight} size="sm" />
-      </Button>
+      {cta ? (
+        <Button className={childcareCta()} size="md" variant="primary" onClick={cta.onClick}>
+          {cta.label} <Icon icon={ArrowRight} size="sm" />
+        </Button>
+      ) : null}
 
       <CollapsibleDrawer title={CHILDCARE.workingTitle} variant="quiet">
         <div className={childcareNote()}>

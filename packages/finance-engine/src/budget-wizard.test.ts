@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   buildWizardCommonEntryPayload,
   CHILD_COST_ITEMS,
+  childcareBudgetPlan,
   hasCommonEntry,
   isSameCommonEntry,
   missingChildCostItems,
@@ -255,5 +256,43 @@ describe("costs for children", () => {
         { monthlyTakeHome: null, housingPayment: null, accounts: null, month: "2026-12" },
       ).totalExpenses,
     ).toBe(865);
+  });
+});
+
+describe("where a childcare estimate goes in a budget", () => {
+  const nursery = { id: "n", name: "Nursery", category: "expenses", amount: 0, isIncome: false };
+
+  it("adds the childcare line of Costs for children to a budget with none", () => {
+    expect(
+      childcareBudgetPlan([
+        { name: "Groceries", category: "expenses", amount: 0 },
+        { name: "Childcare", category: "income", amount: 0, isIncome: true },
+        { name: "Childcare", category: "savings", amount: 0, linkKind: "savings" },
+      ]),
+    ).toEqual({ fill: null, entry: CHILD_COST_ITEMS[0]?.entry, alreadyMonthly: 0 });
+  });
+
+  it("fills a childcare line that has no amount yet, under any spending category", () => {
+    const other = { ...nursery, id: "o", name: "Childminder", amount: 300 };
+    expect(childcareBudgetPlan([other, nursery])).toMatchObject({
+      fill: nursery,
+      alreadyMonthly: 0,
+    });
+  });
+
+  it("leaves a joint line alone, as only a share of it counts", () => {
+    const joint = { ...nursery, ownership: "joint", sharePercent: 50 };
+    expect(childcareBudgetPlan([joint])).toMatchObject({ fill: null, alreadyMonthly: 0 });
+    // Half of £500 a month.
+    expect(childcareBudgetPlan([{ ...joint, amount: 500 }]).alreadyMonthly).toBe(250);
+  });
+
+  it("never writes over an amount, and says what is there a month", () => {
+    const rows = [
+      { ...nursery, amount: 300 },
+      { ...nursery, id: "y", name: "Childcare", amount: 1200, frequency: "annual" },
+    ];
+    // £300 a month + £1,200 a year (£100 a month).
+    expect(childcareBudgetPlan(rows)).toMatchObject({ fill: null, alreadyMonthly: 400 });
   });
 });

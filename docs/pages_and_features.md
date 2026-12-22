@@ -300,6 +300,7 @@ Slugs match case-insensitively with 301 redirects from aliases to canonical slug
 
 Signed in, and only for the pay rise calculator, the loader reads the session without redirecting and asks the household whose saved income is higher (`GET /household/child-benefit-charge`); with an answer and Child Benefit on, the calculator says whose the charge is.
 Signed out it asks nothing and the page is unchanged; every response is `no-store`.
+Signed in, the childcare calculator's button is "Add to budget", which opens a filled-in entry on Budget to check and save.
 
 #### `/learn`
 
@@ -769,6 +770,7 @@ Screen: `Calculators`, `Calculator`.
 The nine calculators signed in, with the same tools as web's `/tools`; nothing they need is read, and nothing typed is saved or sent, so they work offline.
 Online, the pay rise calculator also asks whose saved income is higher in the household (`GET /household/child-benefit-charge`, behind the backend's household switch) and says whose the Child Benefit charge is, as web's does.
 Under Include Child Benefit it also holds the person's own "Compare my income for the Child Benefit charge" switch (`POST /household/income-comparison-sharing`), which web has in Settings (UK rules and one currency only, as there).
+The childcare calculator's "Add to budget" opens Budget's add sheet filled in, to check and save.
 
 #### `/settings` and its pages
 

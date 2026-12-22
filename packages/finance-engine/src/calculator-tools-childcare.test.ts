@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  childcareBudgetAmount,
   CHILDCARE_EXAMPLE,
   CHILDCARE_LIMITS,
   childcareFundedStart,
@@ -66,5 +67,14 @@ describe("the tool's starting values and limits", () => {
     expect(childcareFundedStart("wales", NOW)).toBe(1440);
     expect(childcareFundedStart("northernIreland", NOW)).toBe(855);
     expect(CHILDCARE_LIMITS.fundedHoursPerYear).toEqual({ min: 0, max: 1560, step: 5 });
+  });
+});
+
+describe("what Add to budget hands over", () => {
+  it("is the cost a month in whole pounds, and nothing when there is no cost", () => {
+    expect(childcareBudgetAmount({ ...tool(), monthlyCost: 401.33 })).toBe(401);
+    expect(childcareBudgetAmount({ ...tool(), monthlyCost: 0.5 })).toBe(1);
+    expect(childcareBudgetAmount({ ...tool(), monthlyCost: 0.49 })).toBeNull();
+    expect(childcareBudgetAmount(tool({ hoursPerWeek: 0 }))).toBeNull();
   });
 });

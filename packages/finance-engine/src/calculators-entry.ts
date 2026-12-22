@@ -59,6 +59,7 @@ export {
   type ChildcareOutcome,
   type ChildcareTool,
   type ChildcareToolInput,
+  childcareBudgetAmount,
   childcareFundedStart,
   childcareTool,
 } from "./calculator-tools-childcare.js";

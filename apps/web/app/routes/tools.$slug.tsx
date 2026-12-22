@@ -16,10 +16,16 @@ import { ToolBreadcrumbs } from "@repo/ui/tools/breadcrumbs";
 import type { ToolBreadcrumbsRenderLink } from "@repo/ui/tools/breadcrumbs";
 import { ToolGuide } from "@repo/ui/tools/guide";
 import type { ComponentType, FC } from "react";
-import { Link as RouterLink, redirect, useLoaderData } from "react-router";
+import { Link as RouterLink, redirect, useLoaderData, useNavigate } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
+import { isQuickActionAvailable } from "~/components/navigation/quickActions";
+import { openBudgetWithChildcare } from "~/features/budget/childcareHandOver";
 import { loadHouseholdHigherIncome } from "~/features/household/household.server";
 import { SignedOutPage } from "~/features/signed-out/components/SignedOutPage/SignedOutPage";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
+import { useRootUser } from "~/hooks/useRootUser";
+import { useUkRules } from "~/hooks/useUkRules";
+import { useSavedProfile } from "~/hooks/useUserProfile";
 import { getAuthSession } from "~/utils/auth.server";
 
 const renderCrumbLink: ToolBreadcrumbsRenderLink = (href, className, children) => (
@@ -36,10 +42,15 @@ interface ToolCalculatorProps {
   persistSeed: boolean;
   /** The pay rise calculator only, signed in: the household's Child Benefit answer (E34 C6). */
   householdHigherIncome?: "you" | "other" | "equal";
+  /** The childcare calculator only, signed in with Budget open: fills in a budget entry to save. */
+  onAddToBudget?: (monthly: number) => void;
 }
 
 /** The one tool that reads the signed-in household's Child Benefit answer (E34 C6). */
 const PAY_RISE_SLUG: ToolSlug = "uk-pay-rise-take-home-calculator";
+
+/** The one tool whose figure can go in the budget. */
+const CHILDCARE_SLUG: ToolSlug = "childcare-cost-calculator";
 
 /** Which calculator each slug renders. Titles, descriptions and guides come from `@repo/ui/tools`. */
 const TOOL_COMPONENTS: Record<ToolSlug, ComponentType<ToolCalculatorProps>> = {
@@ -110,6 +121,14 @@ export const loader = async (args: LoaderFunctionArgs) => {
 export const ToolDetailPage: FC = () => {
   const loaderData = useLoaderData<typeof loader>();
   const { tool } = loaderData;
+  const navigate = useNavigate();
+  const signedIn = Boolean(useRootUser());
+  // Budget is open to this person and not switched off, as for the "Add an expense" quick action.
+  const { enabledPages } = useSavedProfile();
+  const features = useRolloutFeatures();
+  const canAddExpense = isQuickActionAvailable(enabledPages, "addExpense", { features });
+  // The rules and the pounds are the UK's, so a budget kept in another country is not offered it.
+  const ukRules = useUkRules();
 
   if (!tool) {
     return null;
@@ -119,6 +138,10 @@ export const ToolDetailPage: FC = () => {
   const household =
     "householdHigherIncome" in loaderData
       ? { householdHigherIncome: loaderData.householdHigherIncome }
+      : {};
+  const budget =
+    tool.slug === CHILDCARE_SLUG && signedIn && canAddExpense && ukRules
+      ? { onAddToBudget: (monthly: number) => openBudgetWithChildcare(navigate, monthly) }
       : {};
 
   return (
@@ -132,6 +155,7 @@ export const ToolDetailPage: FC = () => {
           embedded
           persistSeed={false}
           {...household}
+          {...budget}
           onSaveAndContinue={() => {
             window.location.href = WAITLIST_PATH;
           }}

@@ -16,6 +16,7 @@ import {
   withJoint,
 } from "../../features/budget/budgetTestData";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
+import { leaveChildcareHandOver, peekChildcareHandOver } from "../../navigation/childcareHandOver";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
 import { bodyField, savedFrom } from "../../testing/bodies";
@@ -1815,6 +1816,57 @@ describe("the Add an expense quick action (?add=)", () => {
     await settle();
     expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
     expect(onAddHandled).toHaveBeenCalledTimes(1);
+  });
+
+  it("from the childcare calculator: a filled-in entry, saved only by Save, and taken once", async () => {
+    leaveChildcareHandOver(401);
+    const post = jest.fn((body: unknown) => savedFrom({ id: "childcare-1" }, body));
+    const api = fakeApi(routes(renterHousehold(), { "POST /budget-entries": post }));
+    await budget(api, NOW, { addRequest: "expense-1" });
+    expect(await screen.findByText("Add to children")).toBeOnTheScreen();
+    expect(screen.getByTestId("budget-entry-form-name")).toHaveDisplayValue("Childcare or nursery");
+    expect(screen.getByTestId("budget-entry-form-amount")).toHaveDisplayValue("401");
+    expect(screen.getByTestId("budget-entry-form-note")).toHaveTextContent(
+      "This is the calculator's estimate for one child. Change it to what is paid, then save.",
+    );
+    expect(peekChildcareHandOver()).toBeUndefined();
+    expect(post).not.toHaveBeenCalled();
+    await user().press(screen.getByRole("button", { name: "Save" }));
+    await settle();
+    expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({
+      category: "children",
+      name: "Childcare or nursery",
+      amount: 401,
+      frequency: "monthly",
+      isIncome: false,
+      isEssential: true,
+      ownership: "sole",
+    });
+  });
+
+  it("from the childcare calculator: fills a childcare entry that has no amount yet", async () => {
+    const h = renterHousehold();
+    const [first] = h.budgetEntries;
+    if (!first) {
+      throw new Error("no entries");
+    }
+    const nursery = {
+      ...first,
+      id: "5a1f0c52-3c1e-4c8e-9a55-0d6f3f1f7a10",
+      name: "Nursery",
+      category: "children",
+      amount: 0,
+      isIncome: false,
+      ownership: "sole" as const,
+      linkKind: null,
+    };
+    leaveChildcareHandOver(401);
+    await budget(fakeApi(routes({ ...h, budgetEntries: [...h.budgetEntries, nursery] })), NOW, {
+      addRequest: "expense-1",
+    });
+    expect(await screen.findByText("Edit entry")).toBeOnTheScreen();
+    expect(screen.getByTestId("budget-entry-form-name")).toHaveDisplayValue("Nursery");
+    expect(screen.getByTestId("budget-entry-form-amount")).toHaveDisplayValue("401");
   });
 
   it("a new request opens the sheet again on the page kept mounted as a tab", async () => {
