@@ -357,13 +357,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("work timer (real Pos
     await runner.startTransaction();
     try {
       await runner.query(`SELECT id FROM "work_log_entries" WHERE id = $1 FOR UPDATE`, [entry.id]);
-      const starting = service.start(PERSON, { workLogEntryId: entry.id }, NOW);
+      // Listened to from the start: the commit below lets it be refused before the commit returns.
+      const refused = expect(
+        service.start(PERSON, { workLogEntryId: entry.id }, NOW),
+      ).rejects.toBeInstanceOf(NotFoundException);
       await new Promise((resolve) => {
         setTimeout(resolve, 300);
       });
       await runner.query(`DELETE FROM "work_log_entries" WHERE id = $1`, [entry.id]);
       await runner.commitTransaction();
-      await expect(starting).rejects.toBeInstanceOf(NotFoundException);
+      await refused;
     } finally {
       if (runner.isTransactionActive) {
         await runner.rollbackTransaction();
