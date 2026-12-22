@@ -215,7 +215,7 @@ function EntryLine({
       <View style={styles.name}>
         <Text>{entry.name}</Text>
         {entry.source ? (
-          <Text textStyle="body.sm" color="secondary">
+          <Text textStyle="body.sm" color="secondary" tabular>
             {entry.source}
           </Text>
         ) : null}

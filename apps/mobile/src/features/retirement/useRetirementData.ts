@@ -18,7 +18,7 @@ import type {
   RetirementPage,
 } from "@flump/finance-engine/retirement";
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { formatWholePounds } from "../../components/Money/Money";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
@@ -28,6 +28,7 @@ import { parseRetirementProfile } from "../../data/profile";
 import { queryKeys } from "../../data/queryKeys";
 import { useRetirementPlan } from "../../data/retirementPlan";
 import type { AppRetirementPlan } from "../../data/retirementPlan";
+import { useToday } from "../../device/useToday";
 import { useCheckInData } from "../check-in/useCheckInData";
 
 /** Whole pounds, the formatter the engine's estimate sentences take (web's `wholePoundsText`). */
@@ -65,7 +66,7 @@ export function useRetirementData({
   const budget = useBudgetEntriesQuery();
   const plan = useRetirementPlan();
   // The day the plan is worked out from, once per screen, as web reads it once per load.
-  const [today] = useState(now);
+  const today = useToday(now);
   const queryClient = useQueryClient();
   const a = accounts.data;
   const d = details.data;

@@ -7,13 +7,14 @@
  */
 import { selectBudgetPageFromRows } from "@flump/finance-engine/budget";
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { parseBudgetProfile, useBudgetEntriesQuery } from "../../data/budget";
 import type { AppBudgetEntry, BudgetProfile } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { classifyApiError } from "../../data/problems";
 import type { ApiProblem } from "../../data/problems";
 import { queryKeys } from "../../data/queryKeys";
+import { useToday } from "../../device/useToday";
 import { useCheckInData } from "../check-in/useCheckInData";
 
 /** The page the engine builds from the rows, as `selectBudgetPageFromRows` returns it. */
@@ -40,8 +41,8 @@ export function useBudgetData(now: () => Date = () => new Date()): BudgetDataSta
   const checkIn = useCheckInData(now);
   const { accounts, details, profile } = useCheckInQueries();
   const budget = useBudgetEntriesQuery();
-  // The date the take-home reads its tax year from, once per screen, as Home does.
-  const [today] = useState(now);
+  // The date the take-home reads its tax year from and the month the entries are counted in.
+  const today = useToday(now);
   const queryClient = useQueryClient();
   const a = accounts.data;
   const d = details.data;

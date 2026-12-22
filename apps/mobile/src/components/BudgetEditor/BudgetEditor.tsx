@@ -111,7 +111,7 @@ export function BudgetEditor({
                       <View style={styles.name}>
                         <Text>{row.name}</Text>
                         {row.note ? (
-                          <Text textStyle="body.sm" color="secondary">
+                          <Text textStyle="body.sm" color="secondary" tabular>
                             {row.note}
                           </Text>
                         ) : null}

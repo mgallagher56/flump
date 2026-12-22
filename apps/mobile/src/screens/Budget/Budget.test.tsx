@@ -2,7 +2,7 @@ import { etagFor } from "@flump/api-contract";
 import type { BudgetEntryListResponse } from "@flump/api-contract";
 import { EDITOR } from "@flump/copy/budget";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import { Alert, Keyboard, Linking, ScrollView, StyleSheet } from "react-native";
+import { Alert, AppState, Keyboard, Linking, ScrollView, StyleSheet } from "react-native";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { QueuedEdit } from "../../data/outbox";
@@ -139,6 +139,8 @@ async function pick(list: string, option: string) {
   await user().press(screen.getByTestId(`budget-entry-form-dates-form-${list}`));
   await user().press(screen.getByRole("radio", { name: option }));
 }
+/** The phone's own Back, as the open sheet hears it. */
+const phoneBack = () => fireEvent(screen.getByTestId("budget-entry-sheet"), "requestClose");
 const press = (name: string | RegExp) => user().press(screen.getByRole("button", { name }));
 /** Adds money in from the open editor, with dates when `dates` sets some. */
 async function addIncome(name: string, dates?: () => Promise<void>) {
@@ -1117,12 +1119,56 @@ describe("Budget", () => {
         expect(screen.getByText("Ends August 2027.")).toBeOnTheScreen();
         await press("Save");
         await settle();
-        expect(patch.mock.calls[0]?.[0]).toMatchObject({
-          amount: 950,
-          startMonth: null,
-          endMonth: "2027-08",
-          amountChanges: [],
+        const body = patch.mock.calls[0]?.[0];
+        expect(body).toMatchObject({ amount: 950, endMonth: "2027-08" });
+        // Dates not changed here are not sent, so another device's are never written over.
+        expect(body).not.toHaveProperty("startMonth");
+        expect(body).not.toHaveProperty("amountChanges");
+      });
+
+      it("Back in the dates returns to the entry, then closes the sheet", async () => {
+        await budget(fakeApi(routes(renterHousehold())));
+        await screen.findByLabelText(HERO);
+        await openEntry(/^Rent, £950 a month/);
+        await press("Add dates");
+        await phoneBack();
+        expect(screen.queryByTestId("budget-entry-form-dates-form")).toBeNull();
+        expect(screen.getByLabelText(/^Amount/)).toBeOnTheScreen();
+        await phoneBack();
+        expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
+      });
+
+      it("a joint entry's later amounts are whole in the editor and the person's share outside it", async () => {
+        const h = dated({ Energy: { amountChanges: [{ month: "2027-01", amount: 100 }] } });
+        await budget(
+          fakeApi(routes({ ...h, budgetEntries: withJoint(h.budgetEntries, "Energy") })),
+        );
+        await screen.findByTestId("budget-hero");
+        await press(/^Bills/);
+        expect(screen.getByText("£50 a month from January 2027.")).toBeOnTheScreen();
+        await press("Edit budget");
+        expect(
+          screen.getByRole("link", {
+            name: /^Energy, £80 a month, £100 a month from January 2027\./,
+          }),
+        ).toBeOnTheScreen();
+      });
+
+      it("moves on to the new month when the app comes back in it", async () => {
+        let clock = NOW();
+        await budget(
+          fakeApi(routes(dated({ Travel: { startMonth: "2026-12" } }))),
+          () => new Date(clock),
+        );
+        expect(await screen.findByLabelText(/^Left over each month, £245, /)).toBeOnTheScreen();
+        clock = new Date("2026-12-01T09:00:00Z");
+        // React Native's own jest setup makes this a mock: every listener hears the change.
+        await act(async () => {
+          for (const [, listener] of jest.mocked(AppState.addEventListener).mock.calls) {
+            listener("active");
+          }
         });
+        expect(screen.getByLabelText(HERO)).toBeOnTheScreen();
       });
 
       it("shows and saves the amount in force, leaving the one before it", async () => {

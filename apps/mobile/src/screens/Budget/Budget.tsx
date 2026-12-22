@@ -29,7 +29,11 @@ import {
   runwayIllustration,
   sortedAmountChanges,
 } from "@flump/finance-engine/budget";
-import type { BudgetDatesValues, RunwayScenarioInputs } from "@flump/finance-engine/budget";
+import type {
+  BudgetDatesValues,
+  BudgetMonth,
+  RunwayScenarioInputs,
+} from "@flump/finance-engine/budget";
 import { missingWizardCommonItems } from "@flump/finance-engine/budget";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -514,7 +518,7 @@ function Ready({
                 figure,
                 source: rowNote(
                   linkedSourceText(source),
-                  datesNote(entry, saved, page),
+                  budgetDatesText(listedEntryDates(entry, saved.get(entry.id)), page.month),
                   waiting.has(entry.id),
                 ),
               })),
@@ -745,7 +749,7 @@ function Editor({
                     ?.source ?? null,
                 )
               : null,
-            datesNote(row, saved, page),
+            savedDatesNote(row, saved.get(row.id), page.month),
             waiting.has(row.id),
           ),
         };
@@ -819,11 +823,14 @@ function EntrySheet({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  // Out of the dates and back to the entry, while they are open in the sheet.
+  const stepBack = useRef<(() => void) | null>(null);
   // A new sheet starts with no error.
   const sheetKey = sheet ? (sheet.mode === "add" ? `add-${sheet.requestKey}` : sheet.id) : "";
   useEffect(() => {
     setError(null);
     setConfirming(false);
+    stepBack.current = null;
   }, [sheetKey]);
 
   const finish = (result: BudgetWriteResult, failed: string, message: string) => {
@@ -886,7 +893,7 @@ function EntrySheet({
       category: values.category,
       isEssential: stillIncome ? true : values.isEssential,
       ...(stillIncome !== wasIncome && { isIncome: stillIncome }),
-      ...(JSON.stringify(values.dates) !== JSON.stringify(savedDates(sheet.row)) && values.dates),
+      ...changedDates(values.dates, savedDates(sheet.row)),
     });
     finish(result, EDITOR.saveFailed, EDITOR.saved);
   };
@@ -926,7 +933,7 @@ function EntrySheet({
       visible={sheet !== null}
       animationType={reduceMotion ? "none" : "slide"}
       presentationStyle="pageSheet"
-      onRequestClose={saving ? undefined : onClose}
+      onRequestClose={saving ? undefined : () => (stepBack.current ?? onClose)()}
     >
       {sheet && initial ? (
         <Screen testID="budget-entry-sheet" keyboardAware sheet ref={sheetScroll}>
@@ -945,7 +952,10 @@ function EntrySheet({
             onTry={() => setError(null)}
             checkAmount={budgetAmountProblem}
             onInvalid={() => sheetScroll.current?.scrollToTop()}
-            onStep={() => sheetScroll.current?.scrollToTop()}
+            onStep={(back) => {
+              stepBack.current = back;
+              sheetScroll.current?.scrollToTop();
+            }}
             onCancel={onClose}
             // Offline a delete still needs a connection, except of a row added offline and not
             // sent yet, which is then simply not sent.
@@ -1135,13 +1145,19 @@ function rowNote(
   return rowNotes([note, waiting ? OFFLINE_EDITS.notSent : null]) ?? undefined;
 }
 
-/** A listed entry's dates in words, read from its saved row, which holds the later amounts. */
-function datesNote(
+/**
+ * An entry's dates in words for the editor. Its amounts are the whole ones, as the figure beside
+ * them is there; the read view's are at the person's share (`listedEntryDates`).
+ */
+function savedDatesNote(
   row: BudgetPageRow,
-  saved: ReadonlyMap<string, AppBudgetEntry>,
-  page: BudgetPageState,
+  saved: AppBudgetEntry | undefined,
+  month: BudgetMonth,
 ): string | undefined {
-  return budgetDatesText(listedEntryDates(row, saved.get(row.id)), page.month);
+  return budgetDatesText(
+    { ...listedEntryDates(row, saved), ...(saved ? savedDates(saved) : null) },
+    month,
+  );
 }
 
 /** A saved row's dates, every part said. */
@@ -1159,5 +1175,19 @@ function addedDates({ startMonth, endMonth, amountChanges }: BudgetDatesValues) 
     ...(startMonth ? { startMonth } : null),
     ...(endMonth ? { endMonth } : null),
     ...(amountChanges.length > 0 ? { amountChanges } : null),
+  };
+}
+
+/**
+ * Only the dates that were changed here: a change kept offline, or sent again after another device
+ * saved, then leaves the ones set there alone.
+ */
+function changedDates(next: BudgetDatesValues, was: BudgetDatesValues): Partial<BudgetDatesValues> {
+  return {
+    ...(next.startMonth === was.startMonth ? null : { startMonth: next.startMonth }),
+    ...(next.endMonth === was.endMonth ? null : { endMonth: next.endMonth }),
+    ...(JSON.stringify(next.amountChanges) === JSON.stringify(was.amountChanges)
+      ? null
+      : { amountChanges: next.amountChanges }),
   };
 }

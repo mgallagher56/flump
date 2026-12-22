@@ -11,6 +11,8 @@ import { createStyles } from "./BudgetMonthField.styles";
 
 export interface BudgetMonthFieldProps {
   label: string;
+  /** What a screen reader calls it, where the label alone is said more than once. */
+  name?: string;
   hint?: string;
   error?: string | null;
   /** "YYYY-MM", or null for none. */
@@ -36,6 +38,7 @@ const MONTHS = MONTH_NAMES.map((label, index) => ({
  */
 export function BudgetMonthField({
   label,
+  name = label,
   hint,
   error,
   value,
@@ -51,7 +54,7 @@ export function BudgetMonthField({
     <FormField label={label} hint={hint} error={error} testID={testID}>
       <View style={styles.lists}>
         <SelectField
-          label={`${label}, ${DATES.month.toLowerCase()}`}
+          label={`${name}, ${DATES.month.toLowerCase()}`}
           options={[{ value: "", label: emptyLabel }, ...MONTHS]}
           value={month}
           onChange={(next) => onChange(next ? pickBudgetMonth(next, value, today) : null)}
@@ -59,7 +62,7 @@ export function BudgetMonthField({
         />
         {value === null ? null : (
           <SelectField
-            label={`${label}, ${DATES.year.toLowerCase()}`}
+            label={`${name}, ${DATES.year.toLowerCase()}`}
             options={budgetYearChoices(value, today).map((year) => ({ value: year, label: year }))}
             value={value.slice(0, 4)}
             onChange={(year) => onChange(`${year}-${month}`)}
