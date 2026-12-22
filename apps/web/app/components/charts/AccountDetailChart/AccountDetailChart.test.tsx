@@ -12,8 +12,6 @@ vi.mock("recharts", async () => {
   };
 });
 
-const gbp = (v: number) => `£${v.toLocaleString("en-GB")}`;
-
 describe("<AccountDetailChart />", () => {
   test("shows a visible summary with the takeaway, and the source of each month in Show data", async () => {
     const { getByRole, getByText, user } = customRender(
@@ -59,7 +57,7 @@ describe("accountChartSummary", () => {
       { month: 5, year: 2026, value: 900 },
       { month: 11, year: 2026, value: 600 },
     ];
-    expect(accountChartSummary(rows, gbp)).toBe("Down £300 since May 2026.");
+    expect(accountChartSummary(rows)).toBe("Down £300 since May 2026.");
   });
 });
 

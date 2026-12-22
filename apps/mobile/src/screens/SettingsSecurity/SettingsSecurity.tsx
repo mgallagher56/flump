@@ -1,4 +1,5 @@
 import type { EntitlementsResponse } from "@flump/api-contract";
+import { SECURITY } from "@flump/copy/settings";
 import type { ReactNode } from "react";
 import { Linking } from "react-native";
 import { Button } from "../../components/Button/Button";
@@ -8,7 +9,6 @@ import type { PlanState } from "../../components/PlanSection/PlanSection";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
-import { SECURITY } from "../../copy/settings";
 import { useEntitlements } from "../../data/entitlements";
 import { isFeatureOn, useFeaturesRead } from "../../data/features";
 import { useProfile, useUserEmail } from "../../data/profile";

@@ -1,3 +1,4 @@
+import { formatMonth, pounds } from "@flump/copy/accounts";
 import {
   crossoverSentence,
   differenceLabel,
@@ -16,7 +17,6 @@ import type { MortgageHistory, MortgageHistorySource } from "@flump/finance-engi
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { formatMonth, pounds } from "../../copy/accounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
 import { CollapsibleSection } from "../CollapsibleSection/CollapsibleSection";

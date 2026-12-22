@@ -1,11 +1,13 @@
 /**
- * The device the words name: "this phone", "this iPad" or "this device". The app is one app for
- * phones and tablets (11 December 2026), so copy that names the device reads it from here rather
- * than saying "phone". The noun is worked out once from the device as the app starts
- * (`src/device/deviceNoun.ts`, called by `app/_layout.tsx`); until then, and wherever nothing sets
- * it (web's copy parity tests load these files in Node), it is "phone", so a phone's words never
- * change. This file imports nothing from React Native for that reason.
+ * The device the words name: "this phone", "this iPad" or "this device". The phone app is one app
+ * for phones and tablets (11 December 2026), so copy that names the device reads it from here
+ * rather than saying "phone". The noun is worked out once from the device as the app starts
+ * (`src/device/deviceNoun.ts`, called by `app/_layout.tsx`); wherever nothing sets it (web, and
+ * before the app starts), it is "phone". This file imports nothing from React Native for that
+ * reason.
  */
+
+import { currencySymbol } from "@flump/format";
 
 /** What the person calls the device in their hand. */
 export type DeviceNoun = "phone" | "iPad" | "device";
@@ -25,6 +27,9 @@ export const thisDevice = (): string => `this ${current}`;
 
 /** "This phone", starting a sentence or a label. */
 export const thisDeviceStart = (): string => `This ${current}`;
+
+/** Drawn in place of an amount while amounts are hidden (phone). */
+export const amountMask = (): string => `${currencySymbol()}••••`;
 
 /** "your phone's", mid-sentence. */
 export const yourDevices = (): string => `your ${current}'s`;

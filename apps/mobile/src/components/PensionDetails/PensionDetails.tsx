@@ -1,5 +1,6 @@
 import { FIELD_ERRORS } from "@flump/copy/accountForms";
 import { DETAILS, DETAILS_FORM, NOT_SET, salaryYearly } from "@flump/copy/pension";
+import { SAVE } from "@flump/copy/settings";
 import {
   contributionMonthlyFromPercent,
   contributionMonthlyHint,
@@ -10,7 +11,6 @@ import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { OFFLINE_EDITS } from "../../copy/offline";
-import { SAVE } from "../../copy/settings";
 import { factGridStyles } from "../../theme/factGrid";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";

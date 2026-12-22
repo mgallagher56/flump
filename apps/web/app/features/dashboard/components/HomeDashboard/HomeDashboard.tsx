@@ -1,4 +1,5 @@
 import { usesUkRules } from "@flump/api-contract";
+import { CHECKLIST, HOME } from "@flump/copy/home";
 import { getUkTaxYearContext, netWorthBasisFromProfile } from "@flump/finance-engine";
 import type {
   FigureWorking,
@@ -126,14 +127,12 @@ const workingOf = (data: unknown, key: string): FigureWorking | null => {
   return isFigureWorking(value) ? value : null;
 };
 
-export const HERO_LABEL = "Net worth";
+const HERO_LABEL = HOME.heroLabel;
 /** The hero label when net worth includes the home at the user's own estimate (D3). */
-export const HERO_LABEL_WITH_HOME = "Net worth, including your home estimate";
+const HERO_LABEL_WITH_HOME = HOME.heroLabelWithHome;
 
 /** The dashboard's one control for which sections show. */
-export const SHOW_HIDE_LABEL = "Choose what shows here";
-
-export { SECTION_PRIORITY, selectSectionCards };
+const SHOW_HIDE_LABEL = "Choose what shows here";
 
 const finiteOrNull = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
@@ -163,10 +162,9 @@ const heroValue = (netWorth: number) => {
  * labelled as an estimate, and none repeats.
  */
 /** The net worth hero's prompt before any account is saved (the phone app says the same). */
-export const HERO_EMPTY_PROMPT = "Add an account to see your net worth.";
+const HERO_EMPTY_PROMPT = HOME.emptyPrompt;
 /** The same while Accounts is not open to this person yet (rollout flags): no way in to offer. */
-export const HERO_EMPTY_PROMPT_ACCOUNTS_CLOSED =
-  "Your net worth shows here once accounts open in Flump.";
+const HERO_EMPTY_PROMPT_ACCOUNTS_CLOSED = HOME.emptyPromptAccountsClosed;
 
 export const HomeDashboard: FC<HomeDashboardProps> = ({
   checklistProps,
@@ -364,7 +362,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
       await markChecklistStep(stepKey, true);
     } catch {
       setSkippedChecklistSteps((prev) => prev.filter((k) => k !== stepKey));
-      setChecklistError("We could not save that step change. Try again.");
+      setChecklistError(CHECKLIST.skipError);
     }
   };
 
@@ -527,7 +525,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
                   // No way in while Accounts is not open yet (rollout flags).
                   accountsListOn ? (
                     <Button asChild size="sm" variant="ghost">
-                      <Link to="/app/accounts">Add an account</Link>
+                      <Link to="/app/accounts">{HOME.addAccount}</Link>
                     </Button>
                   ) : undefined
                 }

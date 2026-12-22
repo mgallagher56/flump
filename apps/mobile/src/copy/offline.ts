@@ -1,4 +1,4 @@
-import { deviceNoun, thisDevice } from "./device";
+import { deviceNoun, thisDevice } from "@flump/copy/device";
 
 /**
  * The words around saved figures shown offline (E12 S7). Neutral, en-GB, and true: the time is

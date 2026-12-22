@@ -1,5 +1,25 @@
 import { usesUkRules } from "@flump/api-contract";
 import {
+  COST_FIELD,
+  EMPLOYMENT_OPTIONS,
+  EMPLOYMENT_OPTIONS_OUTSIDE_UK,
+  HEADER,
+  HOUSING,
+  HOUSING_OPTIONS,
+  INCOME,
+  INCOME_MODE_OPTIONS,
+  ONBOARDING_APP,
+  REGION_OPTIONS,
+  REVIEW,
+  REVIEW_HOUSING_COST,
+  REVIEW_ROWS,
+  SAVE_ERRORS,
+  SAVINGS,
+  STEP_ACTIONS,
+  STEPPER as STEPPER_WORDS,
+  STUDENT_LOAN_OPTIONS,
+} from "@flump/copy/onboarding";
+import {
   AGE_ERROR,
   birthYearFromAge,
   deriveOnboardingSummary,
@@ -51,26 +71,6 @@ import { Text } from "../../components/Text/Text";
 import { WholeNumberInput } from "../../components/WholeNumberInput/WholeNumberInput";
 import { CHECK_IN } from "../../copy/checkIn";
 import { SAVED_FIGURES } from "../../copy/offline";
-import {
-  COST_FIELD,
-  EMPLOYMENT_OPTIONS,
-  EMPLOYMENT_OPTIONS_OUTSIDE_UK,
-  HEADER,
-  HOUSING,
-  HOUSING_OPTIONS,
-  INCOME,
-  INCOME_MODE_OPTIONS,
-  ONBOARDING_APP,
-  REGION_OPTIONS,
-  REVIEW,
-  REVIEW_HOUSING_COST,
-  REVIEW_ROWS,
-  SAVE_ERRORS,
-  SAVINGS,
-  STEP_ACTIONS,
-  STEPPER as STEPPER_WORDS,
-  STUDENT_LOAN_OPTIONS,
-} from "../../copy/onboarding";
 import { isFeatureOn, useFeaturesRead } from "../../data/features";
 import type { RolloutFeatures } from "../../data/features";
 import { useOnboardingWrites } from "../../data/onboarding";

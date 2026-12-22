@@ -1,6 +1,6 @@
+import { SAVE } from "@flump/copy/settings";
 import { act, renderHook } from "@testing-library/react-native";
 import type { ReactNode } from "react";
-import { SAVE } from "../../copy/settings";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
 import { queryKeys } from "../../data/queryKeys";

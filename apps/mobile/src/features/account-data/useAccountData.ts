@@ -1,3 +1,12 @@
+import {
+  DELETE,
+  REAUTH,
+  reauthConfirmed,
+  RESET,
+  WEB_DELETE,
+  WEB_FINISH_DELETION,
+  WEB_RESET,
+} from "@flump/copy/accountData";
 /**
  * The export and the deletion as a screen drives them (E12 S9, plan 9.10). The requests themselves
  * live in `src/data` (`exportData.ts`, `deleteAccount.ts`) and reach screens through the app
@@ -10,15 +19,6 @@ import { useRef, useState } from "react";
 import type { ReauthResult } from "../../auth/session";
 import { useSession } from "../../auth/SessionProvider";
 import type { ExportState } from "../../components/ExportDataSection/ExportDataSection";
-import {
-  DELETE,
-  REAUTH,
-  reauthConfirmed,
-  RESET,
-  WEB_DELETE,
-  WEB_FINISH_DELETION,
-  WEB_RESET,
-} from "../../copy/accountData";
 import type { DeleteOutcome } from "../../data/deleteAccount";
 import type { ExportOutcome } from "../../data/exportData";
 import { queryKeys } from "../../data/queryKeys";

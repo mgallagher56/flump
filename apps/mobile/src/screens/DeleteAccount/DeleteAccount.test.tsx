@@ -1,12 +1,12 @@
-import { fireEvent, screen } from "@testing-library/react-native";
-import type { ReauthResult } from "../../auth/session";
 import {
   DELETE,
   REAUTH,
   reauthConfirmed,
   typePhraseLabel,
   WEB_DELETE,
-} from "../../copy/accountData";
+} from "@flump/copy/accountData";
+import { fireEvent, screen } from "@testing-library/react-native";
+import type { ReauthResult } from "../../auth/session";
 import type { DeleteOutcome } from "../../data/deleteAccount";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";

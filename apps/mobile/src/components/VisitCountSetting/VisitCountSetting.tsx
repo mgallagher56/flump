@@ -1,7 +1,7 @@
 import { LEGAL_PAGE_LINKS } from "@flump/business-details";
+import { VISIT_COUNT } from "@flump/copy/settings";
 import { useMemo, useState } from "react";
 import { Linking, View } from "react-native";
-import { VISIT_COUNT } from "../../copy/settings";
 import { useAnnounceOnIos } from "../../device/announceOnIos";
 import type { VisitCountingState } from "../../device/visitCounting";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";

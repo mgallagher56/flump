@@ -1,4 +1,4 @@
-import { joinNetWorthLeftOut } from "@flump/finance-engine";
+import { HOME, leftOutSentence } from "@flump/copy/home";
 import type { NetWorthLeftOut } from "@flump/finance-engine";
 import type { FC } from "react";
 import { Link } from "react-router";
@@ -9,16 +9,9 @@ const NET_WORTH_SETTINGS_HREF = "/app/settings?tab=general#net-worth";
 /** Where a Property account (the home's value) is added. */
 const ADD_HOME_VALUE_HREF = "/app/accounts?add=property";
 
-export const CHANGE_WHAT_COUNTS = "Change what counts";
-export const HOME_VALUE_MISSING_TEXT =
-  "Your home's value is not counted until you add an estimate.";
-export const ADD_AN_ESTIMATE = "Add an estimate";
-
-/** "Not counting your property, mortgage or student loan." Empty when nothing is left out. */
-export const leftOutSentence = (leftOut: ReadonlyArray<NetWorthLeftOut>): string => {
-  const items = joinNetWorthLeftOut(leftOut);
-  return items ? `Not counting your ${items}.` : "";
-};
+const CHANGE_WHAT_COUNTS = HOME.changeWhatCounts;
+export const HOME_VALUE_MISSING_TEXT = HOME.homeValueMissing;
+const ADD_AN_ESTIMATE = HOME.addEstimate;
 
 export interface NetWorthBasisLineProps {
   /** What the net worth figure leaves out, from the engine (`NetWorthTotals.leftOut`). */

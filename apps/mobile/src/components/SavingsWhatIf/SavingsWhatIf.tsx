@@ -1,3 +1,4 @@
+import { SHOW_DATA } from "@flump/copy/accounts";
 import {
   DEPOSIT,
   depositOutcomeText,
@@ -22,7 +23,6 @@ import type {
 } from "@flump/finance-engine/savings";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { SHOW_DATA } from "../../copy/accounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { ChartFigure } from "../ChartFigure/ChartFigure";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";

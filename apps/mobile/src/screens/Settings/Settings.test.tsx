@@ -1,9 +1,9 @@
+import { setDeviceNoun } from "@flump/copy/device";
 import { act, render, screen, userEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
 import { AccessibilityInfo, Dimensions } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Text } from "../../components/Text/Text";
-import { setDeviceNoun } from "../../copy/device";
 import { FocusedScreen } from "../../navigation/screenFocus";
 import { stringProp } from "../../testing/hostTree";
 import { layOutScreen } from "../../testing/pageWidth";

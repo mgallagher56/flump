@@ -1,5 +1,6 @@
 import { isPhoneTabKey, PHONE_TAB_KEYS, resolvePhoneTabs } from "@flump/api-contract";
 import type { PhoneTabKey } from "@flump/api-contract";
+import { PHONE_TABS, SAVE } from "@flump/copy/settings";
 import { LayoutGrid } from "@flump/icons/web";
 import {
   Button,
@@ -23,16 +24,14 @@ import { slotGrid, slotsFooter } from "./PhoneTabsSetting.styles";
 /** The anchor a link to this setting points at (/app/settings?tab=general#settings-phone-tabs). */
 const PHONE_TABS_SETTING_ID = "settings-phone-tabs";
 
-export const PHONE_TABS_TITLE = "Phone tabs";
-export const PHONE_TABS_DESCRIPTION =
-  "Choose the three tabs between Home and More on your phone's bar. The Flump app uses the same choice.";
-export const PHONE_TAB_SLOT_LABELS = ["Second tab", "Third tab", "Fourth tab"] as const;
-export const PHONE_TABS_DEFAULT_BUTTON = "Use the default tabs";
-export const PHONE_TABS_SWITCHED_OFF = "(switched off)";
-export const PHONE_TABS_SWITCHED_OFF_NOTE =
-  "A page you have switched off is not shown on the bar. Another page takes its place until you switch it on.";
-const PHONE_TABS_SAVED = "Saved";
-export const PHONE_TABS_ERROR = "We could not save that change. Nothing has changed. Try again.";
+const PHONE_TABS_TITLE = PHONE_TABS.title;
+export const PHONE_TABS_DESCRIPTION = PHONE_TABS.webDescription;
+const PHONE_TAB_SLOT_LABELS = PHONE_TABS.slotLabels;
+const PHONE_TABS_DEFAULT_BUTTON = PHONE_TABS.defaultButton;
+const PHONE_TABS_SWITCHED_OFF = PHONE_TABS.switchedOff;
+const PHONE_TABS_SWITCHED_OFF_NOTE = PHONE_TABS.switchedOffNote;
+const PHONE_TABS_SAVED = SAVE.saved;
+export const PHONE_TABS_ERROR = SAVE.failed;
 
 interface PhoneTabsUpdate {
   /** The three middle tabs, or null for the default tabs. */

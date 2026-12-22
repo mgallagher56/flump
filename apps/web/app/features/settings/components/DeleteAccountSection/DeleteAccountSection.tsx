@@ -1,3 +1,4 @@
+import { WEB_DELETE } from "@flump/copy/accountData";
 import { UserX } from "@flump/icons/web";
 import { Button, Card, ConfirmDialog, PageSection } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
@@ -13,9 +14,9 @@ export const IDENTITY_PENDING_MESSAGE =
   "Your data has been deleted, but we could not finish removing your login. Try again.";
 
 const FAILURE_MESSAGES: Partial<Record<DeleteAccountStatus, string>> = {
-  rate_limited: "You have tried this a few times in a short while. Wait a little, then try again.",
+  rate_limited: WEB_DELETE.rateLimited,
   recent_login_required: RECENT_LOGIN_MESSAGE,
-  failed: "We could not delete your account. Try again.",
+  failed: WEB_DELETE.failed,
 };
 
 export interface DeleteAccountSectionProps {
@@ -74,15 +75,11 @@ export const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({
   return (
     <PageSection
       className={compact ? compactSection() : undefined}
-      description={
-        offerDownload
-          ? "This deletes your Flump account and all your data. To keep a copy, download your data first."
-          : "This deletes your Flump account."
-      }
+      description={offerDownload ? WEB_DELETE.description : "This deletes your Flump account."}
       headingId="delete-account-heading"
       icon={UserX}
       id="delete-account-section"
-      title="Delete your account"
+      title={WEB_DELETE.heading}
       tone="neutral"
     >
       <Card grain="standard" className={cx(sectionCard(), compact && compactCard({ fit: true }))}>
@@ -99,7 +96,7 @@ export const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({
               setOpen(true);
             }}
           >
-            Delete account
+            {WEB_DELETE.trigger}
           </Button>
         </div>
 
@@ -108,27 +105,21 @@ export const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({
           id="delete-account-dialog"
           open={open}
           onOpenChange={setOpen}
-          title="Delete your account?"
+          title={WEB_DELETE.confirmTitle}
           description={
             <div className={deleteDialogBody()}>
-              <span>This deletes the following for good:</span>
+              <span>{WEB_DELETE.listIntro}</span>
               <ul className={deleteList()}>
-                <li>Your profile and settings</li>
-                <li>Your accounts and their balance history</li>
-                <li>Your budget, savings and tax records</li>
-                <li>Your check-ins and any imports not yet finished</li>
-                <li>Your AI connections and their activity log</li>
-                <li>Your sign-in</li>
+                {WEB_DELETE.list.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
               </ul>
-              <span>
-                We keep a short record that an account was deleted, with no personal details, for 24
-                months.
-              </span>
-              <span>This cannot be undone. You are signed out straight away.</span>
+              <span>{WEB_DELETE.retention}</span>
+              <span>{WEB_DELETE.final}</span>
             </div>
           }
-          confirmLabel={identityPending ? "Try again" : "Delete my account"}
-          pendingLabel="Deleting"
+          confirmLabel={identityPending ? "Try again" : WEB_DELETE.confirm}
+          pendingLabel={WEB_DELETE.pending}
           tone="danger"
           requireText={DELETE_ACCOUNT_CONFIRMATION}
           pending={status === "submitting"}

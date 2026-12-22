@@ -3,11 +3,9 @@ import { DEFAULT_NET_WORTH_BASIS } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import {
   addMonths,
-  changeSinceSentence,
   formatMonth,
   historyCountLabel,
   buildSnapshotHistory as historyFor,
-  historySourceLabel,
   latestRecordedMonth,
   latestUnrecordedMonth,
   londonDate,
@@ -170,12 +168,6 @@ describe("buildSnapshotHistory", () => {
       "Car loan",
     ]);
   });
-
-  it("labels a confirmed figure Confirmed and a calculated one Calculated", () => {
-    expect(historySourceLabel("confirmed")).toBe("Confirmed");
-    expect(historySourceLabel("calculated")).toBe("Calculated");
-    expect(historySourceLabel(null)).toBeUndefined();
-  });
 });
 
 describe("buildSnapshotHistory with saved balances", () => {
@@ -227,29 +219,6 @@ describe("toLinePoints", () => {
     expect(points.map((p) => p.recorded)).toEqual([100, 200, null]);
     expect(points.map((p) => p.carried)).toEqual([null, 200, 250]);
     expect(points.map((p) => p.label)).toEqual(["Sep 26", "Oct 26", "Nov 26"]);
-  });
-});
-
-const gbp = (v: number) => `£${v.toLocaleString("en-GB")}`;
-
-describe("changeSinceSentence", () => {
-  it("words the change from first to last point the same up or down", () => {
-    const up = [
-      { month: "2026-05", value: 200_000 },
-      { month: "2026-11", value: 215_000 },
-    ];
-    expect(changeSinceSentence(up, gbp)).toBe("Up £15,000 since May 2026.");
-    expect(changeSinceSentence([...up].reverse(), gbp)).toBe("Down £15,000 since November 2026.");
-    expect(
-      changeSinceSentence(
-        [
-          { month: "2026-05", value: 10 },
-          { month: "2026-06", value: 10.2 },
-        ],
-        gbp,
-      ),
-    ).toBe("No change since May 2026.");
-    expect(changeSinceSentence(up.slice(0, 1), gbp)).toBe("");
   });
 });
 

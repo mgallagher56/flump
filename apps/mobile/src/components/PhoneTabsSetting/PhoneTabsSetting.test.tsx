@@ -1,5 +1,5 @@
+import { PHONE_TABS } from "@flump/copy/settings";
 import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import { PHONE_TABS } from "../../copy/settings";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { PhoneTabsSetting } from "./PhoneTabsSetting";

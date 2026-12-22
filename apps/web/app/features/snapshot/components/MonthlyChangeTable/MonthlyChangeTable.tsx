@@ -1,3 +1,4 @@
+import { changeByAccountCaption, HISTORY, historySourceLabel } from "@flump/copy/accounts";
 import {
   Table,
   TableFilterSelect,
@@ -14,13 +15,9 @@ import {
 import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { formatSignedChange, spokenChange } from "../../snapshotCopy";
-import { formatMonth, historySourceLabel } from "../../snapshotModel";
+import { formatMonth } from "../../snapshotModel";
 import type { AccountChange, MonthKey } from "../../snapshotModel";
 import { changeCell, changeTable, tableBlock, wideOnly } from "./MonthlyChangeTable.styles";
-
-/** The table's caption: "Change by account, September 2026 to October 2026". */
-export const changeByAccountCaption = (previousMonth: MonthKey, month: MonthKey): string =>
-  `Change by account, ${formatMonth(previousMonth)} to ${formatMonth(month)}`;
 
 export interface MonthlyChangeTableProps {
   rows: ReadonlyArray<AccountChange>;
@@ -96,7 +93,7 @@ export const MonthlyChangeTable: FC<MonthlyChangeTableProps> = ({ rows, month, p
               {formatMonth(month)}
             </Th>
             <Th numeric {...getSortProps("effect")}>
-              Effect on net worth
+              {HISTORY.effectOnNetWorth}
             </Th>
           </Tr>
         </THead>
@@ -105,14 +102,14 @@ export const MonthlyChangeTable: FC<MonthlyChangeTableProps> = ({ rows, month, p
             <Tr data-list-row="" key={r.accountId}>
               <Th scope="row">
                 {r.name}
-                {r.isLiability ? " (owed)" : ""}
+                {r.isLiability ? HISTORY.owed : ""}
               </Th>
               <Td className={wideOnly()} numeric>
                 {formatCurrency(r.previous)}
               </Td>
               <Td
                 numeric
-                secondary={r.carried ? "Carried forward" : historySourceLabel(r.currentSource)}
+                secondary={r.carried ? HISTORY.carriedForward : historySourceLabel(r.currentSource)}
               >
                 {formatCurrency(r.current)}
               </Td>

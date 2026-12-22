@@ -17,6 +17,7 @@ import {
   zoneSummaryModified,
   zoneSummarySaved,
 } from "@flump/copy/pay";
+import { SAVE } from "@flump/copy/settings";
 import {
   DEFAULT_PAY_CHANGE,
   payChangeMin,
@@ -54,7 +55,6 @@ import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { OFFLINE_EDITS } from "../../copy/offline";
-import { SAVE } from "../../copy/settings";
 import { useUkRules } from "../../country/ukRules";
 import { PROFILE_ROW } from "../../data/outbox";
 import { useNotSentNote, useOutboxContext } from "../../data/OutboxProvider";

@@ -6,6 +6,7 @@ import {
   SECTION_SWITCH_KEYS,
   usesUkRules,
 } from "@flump/api-contract";
+import { SAVE_ERRORS } from "@flump/copy/onboarding";
 import { clearOnboardingSeed } from "@flump/finance-engine";
 import { onboardingProfileUpdate } from "@flump/finance-engine/onboarding";
 import { useRef, useState } from "react";
@@ -23,12 +24,10 @@ import { useOnboardingNotify } from "./notify";
 import type { OnboardingValues } from "./types";
 
 /** Nothing could be confirmed as saved. */
-export const FINISH_ERROR =
-  "We could not save your details. They are still in this browser tab. Check your connection and try again.";
+export const FINISH_ERROR = SAVE_ERRORS.webFinish;
 /** The profile saved but some accounts or budget entries did not. */
-export const PARTIAL_FINISH_ERROR =
-  "We saved some of your details, but not all. Check your connection, then finish again to save the rest.";
-const SAVED_MESSAGE = "Details saved";
+export const PARTIAL_FINISH_ERROR = SAVE_ERRORS.partial;
+const SAVED_MESSAGE = SAVE_ERRORS.saved;
 
 /** The route action that creates a mortgage and its home in one call (routes/app.onboarding.mortgage-with-property.ts). */
 export const MORTGAGE_WITH_PROPERTY_ACTION = "/app/onboarding/mortgage-with-property";

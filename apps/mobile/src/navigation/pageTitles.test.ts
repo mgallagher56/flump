@@ -1,6 +1,6 @@
+import { ACCOUNTS } from "@flump/copy/accounts";
 import { MORTGAGE } from "@flump/copy/mortgage";
 import { PAY } from "@flump/copy/pay";
-import { ACCOUNTS } from "../copy/accounts";
 import { CALCULATORS } from "../copy/calculators";
 import { pageTitleFor } from "./pageTitles";
 

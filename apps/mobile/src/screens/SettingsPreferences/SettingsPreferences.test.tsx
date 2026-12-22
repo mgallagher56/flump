@@ -4,11 +4,11 @@ import {
   UpdateCheckInRemindersRequest,
 } from "@flump/api-contract";
 import { SECTION_SWITCH_COPY } from "@flump/copy/intro";
+import { CHECK_IN_REMINDER, PHONE_TABS, QUICK_ACTIONS, SAVE } from "@flump/copy/settings";
 import { durations, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet } from "react-native";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
-import { CHECK_IN_REMINDER, PHONE_TABS, QUICK_ACTIONS, SAVE } from "../../copy/settings";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import { OutboxProvider } from "../../data/OutboxProvider";
 import type { AppProfile } from "../../data/profile";

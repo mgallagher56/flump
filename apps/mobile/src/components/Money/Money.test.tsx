@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { dark, light, textStyles } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
-import { HIDE_AMOUNTS } from "../../copy/settings";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { HideAmountsContext } from "../../theme/hideAmounts";

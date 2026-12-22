@@ -1,4 +1,5 @@
 import { LEGAL_PAGES } from "@flump/business-details";
+import { DATA_PAGE } from "@flump/copy/accountData";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { Linking, View } from "react-native";
@@ -6,7 +7,6 @@ import { Button } from "../../components/Button/Button";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
-import { DATA_PAGE } from "../../copy/accountData";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { AccountDataActions } from "../AccountDataActions/AccountDataActions";
 import { createStyles } from "./DataSettings.styles";

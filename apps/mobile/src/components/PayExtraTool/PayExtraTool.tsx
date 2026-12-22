@@ -1,3 +1,4 @@
+import { SHOW_DATA } from "@flump/copy/accounts";
 import {
   interestCompared,
   leftOverLabel,
@@ -12,7 +13,6 @@ import type { AvalancheVsSnowballComparison, PayoffOrder } from "@flump/finance-
 import { formatIsoMonthYear } from "@flump/finance-engine/mortgage";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { SHOW_DATA } from "../../copy/accounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";

@@ -1,3 +1,4 @@
+import { formatMonth, pounds, SHOW_DATA } from "@flump/copy/accounts";
 import { differenceSentence, FORECAST_COPY, forecastSummary } from "@flump/copy/historyForecast";
 import {
   forecastAddedLaterSentence,
@@ -7,7 +8,6 @@ import {
 import type { SnapshotForecastInput } from "@flump/finance-engine/net-worth";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
-import { formatMonth, pounds, SHOW_DATA } from "../../copy/accounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
 import { DataList } from "../DataList/DataList";

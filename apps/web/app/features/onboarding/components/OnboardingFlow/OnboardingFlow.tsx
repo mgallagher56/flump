@@ -1,3 +1,4 @@
+import { STEPPER } from "@flump/copy/onboarding";
 import { getUkTaxYearContext } from "@flump/finance-engine";
 import { TriangleAlert } from "@flump/icons/web";
 import {
@@ -201,7 +202,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
         >
           <Stepper
             current={step}
-            label="Setup progress"
+            label={STEPPER.label}
             onStepSelect={goTo}
             states={stepperStates(form.outcomes, step, steps)}
             steps={stepperSteps}

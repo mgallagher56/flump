@@ -1,3 +1,4 @@
+import { SETTINGS } from "@flump/copy/settings";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AccessibilityInfo, findNodeHandle, useWindowDimensions, View } from "react-native";
@@ -7,7 +8,6 @@ import { ListRow } from "../../components/ListRow/ListRow";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import type { TextRef } from "../../components/Text/Text";
-import { SETTINGS } from "../../copy/settings";
 import { useScreenFocused } from "../../navigation/screenFocus";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";

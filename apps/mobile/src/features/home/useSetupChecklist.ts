@@ -1,3 +1,4 @@
+import { CHECKLIST } from "@flump/copy/home";
 /**
  * The Home setup checklist's facts and writes (E12 S15), as web's `HomeDashboard`: the engine's
  * flags from the saved rows (`deriveSetupChecklistFlagsFromRows`), the tax step from this tax
@@ -16,7 +17,6 @@ import {
   isRecordActiveInTaxYear,
 } from "@flump/finance-engine/self-assessment";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { CHECKLIST } from "../../copy/onboarding";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useFeatures } from "../../data/features";

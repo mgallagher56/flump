@@ -1,3 +1,4 @@
+import { SHOW_DATA } from "@flump/copy/accounts";
 import { selectChartFractions } from "@flump/finance-engine/accounts";
 import {
   potChartRows,
@@ -11,7 +12,6 @@ import type {
 } from "@flump/finance-engine/retirement";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { SHOW_DATA } from "../../copy/accounts";
 import { retirementPounds } from "../../features/retirement/useRetirementData";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { ChartFigure } from "../ChartFigure/ChartFigure";

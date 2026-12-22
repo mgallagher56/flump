@@ -1,19 +1,3 @@
-import { FORECAST_COPY } from "@flump/copy/historyForecast";
-import { useContext, useMemo, useState } from "react";
-import { Linking } from "react-native";
-import { Button } from "../../components/Button/Button";
-import { ChartFigure, SAID_BY_CHART } from "../../components/ChartFigure/ChartFigure";
-import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
-import { DataList } from "../../components/DataList/DataList";
-import { EmptyState } from "../../components/EmptyState/EmptyState";
-import { ErrorState } from "../../components/ErrorState/ErrorState";
-import { ForecastComparison } from "../../components/ForecastComparison/ForecastComparison";
-import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
-import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
-import { OverTimeSection } from "../../components/OverTimeSection/OverTimeSection";
-import { Screen } from "../../components/Screen/Screen";
-import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
-import { Text } from "../../components/Text/Text";
 import {
   ACCOUNTS,
   basisSentence,
@@ -32,9 +16,25 @@ import {
   SHOW_DATA,
   sentences,
   spokenChange,
-} from "../../copy/accounts";
+} from "@flump/copy/accounts";
+import { FORECAST_COPY } from "@flump/copy/historyForecast";
+import { OVER_TIME } from "@flump/copy/historyOverTime";
+import { useContext, useMemo, useState } from "react";
+import { Linking } from "react-native";
+import { Button } from "../../components/Button/Button";
+import { ChartFigure, SAID_BY_CHART } from "../../components/ChartFigure/ChartFigure";
+import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
+import { DataList } from "../../components/DataList/DataList";
+import { EmptyState } from "../../components/EmptyState/EmptyState";
+import { ErrorState } from "../../components/ErrorState/ErrorState";
+import { ForecastComparison } from "../../components/ForecastComparison/ForecastComparison";
+import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
+import { OverTimeSection } from "../../components/OverTimeSection/OverTimeSection";
+import { Screen } from "../../components/Screen/Screen";
+import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
+import { Text } from "../../components/Text/Text";
 import { CHECK_IN } from "../../copy/checkIn";
-import { OVER_TIME } from "../../copy/historyOverTime";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { useCsvShare } from "../../data/invoicingExport";
 import type { CsvShareDeps } from "../../data/invoicingExport";

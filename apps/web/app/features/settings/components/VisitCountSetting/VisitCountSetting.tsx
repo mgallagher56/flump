@@ -1,3 +1,4 @@
+import { VISIT_COUNT } from "@flump/copy/settings";
 import { Switch } from "@repo/ui";
 import {
   browserAsksNotToTrack,
@@ -10,13 +11,11 @@ import type { FC } from "react";
 import { legalHref, useMarketingOrigin } from "~/utils/legalLinks";
 import { visitCountLink, visitCountSetting, visitCountStatus } from "./VisitCountSetting.styles";
 
-export const VISIT_COUNT_SWITCH_LABEL = "Count my visits";
-const VISIT_COUNT_SWITCH_HINT =
-  "Flump counts which pages are used, without cookies, and never sends your figures. This choice is for this browser only.";
-export const VISIT_COUNT_SWITCH_ON = "On. Your visits in this browser are counted.";
-export const VISIT_COUNT_SWITCH_OFF = "Off. Your visits in this browser are not counted.";
-export const VISIT_COUNT_SWITCH_BROWSER =
-  "Off. Your browser's setting asks sites not to track you, and that stops counting.";
+export const VISIT_COUNT_SWITCH_LABEL = VISIT_COUNT.label;
+const VISIT_COUNT_SWITCH_HINT = VISIT_COUNT.webHint;
+export const VISIT_COUNT_SWITCH_ON = VISIT_COUNT.webOn;
+export const VISIT_COUNT_SWITCH_OFF = VISIT_COUNT.webOff;
+export const VISIT_COUNT_SWITCH_BROWSER = VISIT_COUNT.webBrowserAsks;
 
 /** The status line under the switch, which the switch names as its description. */
 const STATUS_ID = "visit-count-status";
@@ -63,7 +62,7 @@ export const VisitCountSetting: FC = () => {
         className={visitCountLink()}
         href={`${legalHref("cookies", marketingOrigin)}${COUNTING_VISITS_ANCHOR}`}
       >
-        How counting visits works
+        {VISIT_COUNT.link}
       </a>
     </div>
   );

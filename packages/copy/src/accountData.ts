@@ -2,21 +2,18 @@
  * The words for "Download your data", "Delete your account", the last step of a deletion, the app
  * lock and re-authentication (E12 S9, plan 9.10). Plain en-GB per docs/copy/COPY-GUIDE.md.
  *
- * The four `WEB_*` groups are web's words, word for word, from `apps/web/app/features/settings`
- * (`DataExportSection`, `DeleteAccountSection`, `AccountDeletedNotice`, `FinishDeletionPanel` and
- * `account.ts`). `accountDataCopyParity.test.ts` in that folder, run by web's suite, fails when
- * either side changes alone. Everything else here is the app's own: web has no app lock, no share
- * sheet and no in-place re-authentication.
+ * The `WEB_*` groups are read by web's settings pages and the phone's screens, so an edit here
+ * changes both; their names say the words began as web's. Everything else is the phone's alone:
+ * web has no app lock, no share sheet and no in-place re-authentication.
  */
-import { thisDevice, thisDeviceStart } from "./device";
+import { RECENT_LOGIN } from "./conflict.js";
+import { thisDevice, thisDeviceStart } from "./device.js";
 
-/** Web's `RESET_FINANCIAL_DATA_CONFIRMATION`. */
 export const RESET_PHRASE = "RESET";
 
-/** Web's `DELETE_ACCOUNT_CONFIRMATION`, the contract's `DELETE_USER_CONFIRMATION`. */
+/** The contract's `DELETE_USER_CONFIRMATION`. */
 export const DELETE_PHRASE = "DELETE";
 
-/** `DataExportSection`. */
 export const WEB_EXPORT = {
   heading: "Download your data",
   description: "Get a copy of your Flump data as one JSON file.",
@@ -48,7 +45,7 @@ export const WEB_DELETE = {
   confirm: "Delete my account",
   pending: "Deleting",
   rateLimited: "You have tried this a few times in a short while. Wait a little, then try again.",
-  recentLogin: "For your security, sign in again, then try again.",
+  recentLogin: RECENT_LOGIN,
   failed: "We could not delete your account. Try again.",
   signInAgain: "Sign in again",
 } as const;
@@ -74,7 +71,7 @@ export const WEB_RESET = {
   confirm: "Delete all data",
   pending: "Deleting",
   success: "All financial data deleted",
-  recentLogin: "For your security, sign in again, then try again.",
+  recentLogin: RECENT_LOGIN,
   failed: "We could not delete your financial data. Nothing has changed. Try again.",
   signInAgain: "Sign in again",
 } as const;
@@ -103,7 +100,7 @@ export const WEB_FINISH_DELETION = {
 /** "Type DELETE to confirm", as both web panels label the field. */
 export const typePhraseLabel = (phrase: string) => `Type ${phrase} to confirm`;
 
-/** The Data page (mobile): its title, the legal links and the one offline line. */
+/** Phone. The Data page: its title, the legal links and the one offline line. */
 export const DATA_PAGE = {
   title: "Data",
   legalHeading: "Legal pages",
@@ -111,7 +108,7 @@ export const DATA_PAGE = {
     "You are offline. Downloading your data, deleting your data and deleting your account need a connection.",
 } as const;
 
-/** The app's own export words: the share sheet stands in for web's browser download. */
+/** Phone. The export words: the share sheet stands in for web's browser download. */
 export const EXPORT = {
   /** Said before the file is shared (decided by the coordinator, 27 November 2026). */
   beforeSharing:
@@ -121,13 +118,13 @@ export const EXPORT = {
   },
 } as const;
 
-/** The app's own reset outcome beyond web's: the request had no answer in time. */
+/** Phone. The reset outcome beyond web's: the request had no answer in time. */
 export const RESET = {
   noAnswer:
     "We did not get an answer in time, so we cannot tell yet if your data was deleted. Try again.",
 } as const;
 
-/** The app's own delete outcomes, beyond web's. */
+/** Phone. The delete outcomes, beyond web's. */
 export const DELETE = {
   /** 503 `account_deletion_unavailable`: the backend's sentence, and that nothing changed. */
   unavailable: "Account deletion is not available right now. Nothing has changed. Try again later.",
@@ -136,7 +133,7 @@ export const DELETE = {
     "We did not get an answer in time, so we cannot tell yet if your account was deleted. Try again.",
 } as const;
 
-/** After "Sign in again", which signs in again in place and keeps the session. */
+/** Phone. After "Sign in again", which signs in again in place and keeps the session. */
 export const REAUTH = {
   differentAccount:
     "A different account signed in, so nothing has changed. You are still signed in to this account.",
@@ -155,7 +152,7 @@ export const CANCEL = "Cancel";
 /** After the deletion confirmation, on to the sign-in screen. */
 export const ACCOUNT_DELETED_CLOSE = "Close";
 
-/** App lock (mobile only). A screen gate on this phone: never called encryption or account protection. */
+/** Phone. App lock. A screen gate on this phone: never called encryption or account protection. */
 export const APP_LOCK = {
   label: "App lock",
   hint: "Asks for your face, fingerprint or passcode when you open Flump, and after a minute away.",
@@ -170,7 +167,7 @@ export const APP_LOCK = {
   promptTurnOff: "Turn off app lock",
 } as const;
 
-/** The cover while the app is locked. It shows no figures. */
+/** Phone. The cover while the app is locked. It shows no figures. */
 export const LOCKED = {
   heading: "Flump is locked",
   body: "Confirm it is you with your face, fingerprint or passcode to carry on.",

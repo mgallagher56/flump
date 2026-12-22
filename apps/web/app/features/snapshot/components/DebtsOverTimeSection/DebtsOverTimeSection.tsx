@@ -1,3 +1,4 @@
+import { chartKeyLabel } from "@flump/copy/historyOverTime";
 import type { DebtsOverTime } from "@flump/finance-engine";
 import { CreditCard } from "@flump/icons/web";
 import { ChartFigure, ChartLegend, FigureWorking, PageSection } from "@repo/ui";
@@ -68,12 +69,12 @@ export const DebtsOverTimeSection: FC<DebtsOverTimeSectionProps> = ({ debts, cur
                   color: s.color,
                   swatch: "area" as const,
                 }))}
-                label="What you owe: chart key"
+                label={chartKeyLabel(DEBTS_COPY.total)}
               />
             ) : undefined
           }
           seriesCount={series.length}
-          summary={debtsSummary(debts, currentMonth, whole)}
+          summary={debtsSummary(debts, currentMonth)}
           title={DEBTS_COPY.chartTitle}
         >
           <MonthStackedBars id="snapshot-debts-chart" rows={rows} series={series} />
@@ -99,7 +100,7 @@ export const DebtsOverTimeSection: FC<DebtsOverTimeSectionProps> = ({ debts, cur
               columns={debts.groups.map((g) => ({ key: g, label: OWED_GROUP_LABELS[g] }))}
               formatCurrency={formatCurrency}
               rows={tableRows}
-              totalLabel="What you owe"
+              totalLabel={DEBTS_COPY.total}
             />
           }
         />

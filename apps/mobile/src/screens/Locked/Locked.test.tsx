@@ -1,6 +1,6 @@
+import { LOCKED } from "@flump/copy/accountData";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-import { LOCKED } from "../../copy/accountData";
 import { SIGN_OUT } from "../../copy/auth";
 import { rootChildren } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";

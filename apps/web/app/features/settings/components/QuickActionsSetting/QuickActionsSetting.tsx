@@ -6,6 +6,7 @@ import {
   resolveQuickActions,
 } from "@flump/api-contract";
 import type { QuickActionKey } from "@flump/api-contract";
+import { QUICK_ACTIONS, SAVE } from "@flump/copy/settings";
 import { Plus } from "@flump/icons/web";
 import {
   Button,
@@ -28,22 +29,15 @@ import { slotGrid, slotsFooter } from "./QuickActionsSetting.styles";
 /** The anchor the quick actions menu's "Choose quick actions" link points at. */
 const QUICK_ACTIONS_SETTING_ID = "settings-quick-actions";
 
-const QUICK_ACTIONS_TITLE = "Quick actions";
-export const QUICK_ACTIONS_DESCRIPTION =
-  "On a phone, the round plus button above the bar opens a menu. It lists the main actions of the page you are on and up to four quick actions. Choose them here. The Flump app uses the same choice.";
-const QUICK_ACTION_SLOT_LABELS = [
-  "First action",
-  "Second action",
-  "Third action",
-  "Fourth action",
-] as const;
-const QUICK_ACTION_NONE = "None";
-const QUICK_ACTIONS_DEFAULT_BUTTON = "Use the default actions";
-const QUICK_ACTIONS_SWITCHED_OFF = "(switched off)";
-const QUICK_ACTIONS_SWITCHED_OFF_NOTE =
-  "An action for a page you have switched off is not shown in the menu until you switch the page on.";
-const QUICK_ACTIONS_SAVED = "Saved";
-export const QUICK_ACTIONS_ERROR = "We could not save that change. Nothing has changed. Try again.";
+const QUICK_ACTIONS_TITLE = QUICK_ACTIONS.title;
+export const QUICK_ACTIONS_DESCRIPTION = QUICK_ACTIONS.webDescription;
+const QUICK_ACTION_SLOT_LABELS = QUICK_ACTIONS.slotLabels;
+const QUICK_ACTION_NONE = QUICK_ACTIONS.none;
+const QUICK_ACTIONS_DEFAULT_BUTTON = QUICK_ACTIONS.defaultButton;
+const QUICK_ACTIONS_SWITCHED_OFF = QUICK_ACTIONS.switchedOff;
+const QUICK_ACTIONS_SWITCHED_OFF_NOTE = QUICK_ACTIONS.webSwitchedOffNote;
+const QUICK_ACTIONS_SAVED = SAVE.saved;
+export const QUICK_ACTIONS_ERROR = SAVE.failed;
 
 interface QuickActionsUpdate {
   /** Up to four quick actions in order, or null for the default actions. */

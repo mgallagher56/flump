@@ -1,3 +1,8 @@
+import {
+  CHECKLIST,
+  formatSignedChange as signedChange,
+  spokenChange as spoken,
+} from "@flump/copy/home";
 import { moneyFormat } from "@flump/format";
 import { formatMonth } from "./snapshotModel";
 import type { MonthKey } from "./snapshotModel";
@@ -12,21 +17,13 @@ const gbp = (fractionDigits: number) => moneyFormat(0, fractionDigits);
 
 /** "+£1,200", "−£300" (a true minus sign) or "£0". */
 export function formatSignedChange(change: number): string {
-  const rounded = Math.round(change);
-  if (rounded === 0) {
-    return gbp(0).format(0);
-  }
-  const body = gbp(0).format(Math.abs(rounded));
-  return rounded > 0 ? `+${body}` : `−${body}`;
+  // Rounded first: web rounds a half up, so -2.5 reads "−£2".
+  return signedChange(Math.round(change));
 }
 
 /** Screen-reader text for a change: "up £1,200", "down £300", "no change". */
 export function spokenChange(change: number): string {
-  const rounded = Math.round(change);
-  if (rounded === 0) {
-    return "no change";
-  }
-  return `${rounded > 0 ? "up" : "down"} ${gbp(0).format(Math.abs(rounded))}`;
+  return spoken(Math.round(change));
 }
 
 export interface ToastCopy {
@@ -233,7 +230,7 @@ export function formatWarmConfirmation(input: WarmConfirmationInput): string {
       return WARM_SETUP_STEP_CONFIRMATIONS[input.step];
     case "setupComplete":
       // Under the "Setup finished" heading, so it does not say it again (P27).
-      return "Everything on your dashboard now uses your own figures.";
+      return CHECKLIST.finishedBody;
     case "firstAccountAdded":
       return "Your first account is in.";
   }

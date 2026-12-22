@@ -1,5 +1,5 @@
+import { WEB_DELETE } from "@flump/copy/accountData";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
-import { WEB_DELETE } from "../../copy/accountData";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";

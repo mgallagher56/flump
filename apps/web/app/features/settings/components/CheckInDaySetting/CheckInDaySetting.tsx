@@ -1,3 +1,4 @@
+import { PROFILE, SAVE } from "@flump/copy/settings";
 import { CHECK_IN_DAYS } from "@flump/finance-engine";
 import { CalendarCheck } from "@flump/icons/web";
 import {
@@ -18,14 +19,13 @@ import { dayField } from "./CheckInDaySetting.styles";
 /** The anchor a link to this setting points at (/app/settings?tab=general#settings-check-in). */
 const CHECK_IN_SETTING_ID = "settings-check-in";
 
-export const CHECK_IN_SETTING_TITLE = "Monthly check-in";
-export const CHECK_IN_DAY_LABEL = "Check-in day";
-export const CHECK_IN_DAY_HINT =
-  "In months with fewer days, the check-in falls on the last day of the month.";
-export const CHECK_IN_DAY_SAVED = "Saved";
-export const CHECK_IN_DAY_ERROR = "We could not save that change. Nothing has changed. Try again.";
+const CHECK_IN_SETTING_TITLE = PROFILE.checkInTitle;
+const CHECK_IN_DAY_LABEL = PROFILE.checkInDay;
+export const CHECK_IN_DAY_HINT = PROFILE.checkInDayHint;
+const CHECK_IN_DAY_SAVED = SAVE.saved;
+export const CHECK_IN_DAY_ERROR = SAVE.failed;
 
-/** "1st" to "31st", from `@flump/format` so the mobile app lists the same days (E12 S9). */
+/** "1st" to "31st", from `@flump/format` so the phone lists the same days (E12 S9). */
 export { ordinalDay };
 
 const DAY_OPTIONS: ReadonlyArray<SelectOption> = CHECK_IN_DAYS.map((day) => ({

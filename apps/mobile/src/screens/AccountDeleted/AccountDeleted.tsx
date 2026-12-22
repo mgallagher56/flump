@@ -1,7 +1,7 @@
+import { ACCOUNT_DELETED_CLOSE, WEB_ACCOUNT_DELETED } from "@flump/copy/accountData";
 import { Linking } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Text } from "../../components/Text/Text";
-import { ACCOUNT_DELETED_CLOSE, WEB_ACCOUNT_DELETED } from "../../copy/accountData";
 import { StatusMessage } from "../StatusMessage/StatusMessage";
 
 export interface AccountDeletedProps {

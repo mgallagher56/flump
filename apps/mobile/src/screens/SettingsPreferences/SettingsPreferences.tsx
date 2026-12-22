@@ -1,4 +1,12 @@
 import type { SectionSwitchKey } from "@flump/api-contract";
+import {
+  CHECK_IN_REMINDER,
+  checkInDayLabel,
+  PHONE_TABS,
+  PROFILE,
+  QUICK_ACTIONS,
+  SAVE,
+} from "@flump/copy/settings";
 import { CHECK_IN_DAYS } from "@flump/finance-engine/check-in";
 import {
   netWorthBasisFromProfile,
@@ -27,14 +35,6 @@ import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
-import {
-  CHECK_IN_REMINDER,
-  checkInDayLabel,
-  PHONE_TABS,
-  PROFILE,
-  QUICK_ACTIONS,
-  SAVE,
-} from "../../copy/settings";
 import { useAccounts } from "../../data/checkIn";
 import { useCheckInReminders, useSetCheckInReminders } from "../../data/checkInReminders";
 import { isFeatureOn, useFeatures } from "../../data/features";

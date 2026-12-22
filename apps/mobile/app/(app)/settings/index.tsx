@@ -1,6 +1,6 @@
+import { SETTINGS } from "@flump/copy/settings";
 import { router, Stack, useNavigation } from "expo-router";
 import { useCallback } from "react";
-import { SETTINGS } from "../../../src/copy/settings";
 import { FocusedScreen } from "../../../src/navigation/screenFocus";
 import {
   DataSettingsPage,

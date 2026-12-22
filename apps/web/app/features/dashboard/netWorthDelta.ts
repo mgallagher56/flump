@@ -1,6 +1,6 @@
+import { changeLine, sinceLabel } from "@flump/copy/home";
 import { selectNetWorthChange } from "@flump/finance-engine";
 import type { RecordedMonthPoint } from "@flump/finance-engine";
-import { moneyFormat } from "@flump/format";
 import type { KpiDelta } from "@repo/ui";
 
 /** A recorded month's net worth, as the loader passes it to the dashboard. No other figures. */
@@ -9,8 +9,6 @@ export interface PriorNetWorth {
   month: string;
   netWorth: number;
 }
-
-const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
 /**
  * The month the hero compares with and its total, as the loader passes it on: the engine's
@@ -28,21 +26,7 @@ export function priorNetWorth(
   return prior ? { month: prior.month, netWorth: prior.netWorth } : null;
 }
 
-/** "October", or "October 2025" when the month is not in the current year. */
-export const sinceLabel = (month: string, currentMonth: string): string => {
-  const m = MONTH_RE.exec(month);
-  if (!m) {
-    return month;
-  }
-  const sameYear = currentMonth.slice(0, 4) === m[1];
-  return new Intl.DateTimeFormat("en-GB", {
-    month: "long",
-    ...(!sameYear && { year: "numeric" }),
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)));
-};
-
-const pounds = (value: number): string => moneyFormat(0).format(value);
+export { sinceLabel };
 
 /**
  * The hero's one delta (E16 P6): today's net worth against the latest recorded month before this
@@ -66,14 +50,6 @@ export function netWorthDelta(
   if (!result) {
     return null;
   }
-  const { change } = result;
-  const since = sinceLabel(prior.month, currentMonth);
-  if (change === 0) {
-    return { direction: "flat", text: `Same as ${since}`, polarity: "asset" };
-  }
-  return {
-    direction: change > 0 ? "up" : "down",
-    text: `${pounds(Math.abs(change))} since ${since}`,
-    polarity: "asset",
-  };
+  const { direction, text } = changeLine(result, currentMonth);
+  return { direction, text, polarity: "asset" };
 }

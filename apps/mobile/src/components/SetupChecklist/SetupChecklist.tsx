@@ -1,8 +1,8 @@
+import { CHECKLIST } from "@flump/copy/home";
 import { selectSetupChecklistSteps } from "@flump/finance-engine/onboarding";
 import type { ChecklistStepKey, SetupChecklistInputs } from "@flump/finance-engine/onboarding";
 import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import { CHECKLIST } from "../../copy/onboarding";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";

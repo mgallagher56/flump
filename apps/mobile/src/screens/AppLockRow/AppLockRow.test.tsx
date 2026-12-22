@@ -1,6 +1,6 @@
+import { APP_LOCK } from "@flump/copy/accountData";
 import { fireEvent, screen } from "@testing-library/react-native";
 import { createAppLock } from "../../auth/deviceLock";
-import { APP_LOCK } from "../../copy/accountData";
 import { DEVICE_LOCK_KEY } from "../../device/storageKeys";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
 import { AppLockRow } from "./AppLockRow";

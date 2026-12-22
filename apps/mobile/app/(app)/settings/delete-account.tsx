@@ -1,5 +1,5 @@
+import { WEB_DELETE } from "@flump/copy/accountData";
 import { Stack } from "expo-router";
-import { WEB_DELETE } from "../../../src/copy/accountData";
 import { useShell } from "../../../src/navigation/shell";
 import { DeleteAccount } from "../../../src/screens/DeleteAccount/DeleteAccount";
 

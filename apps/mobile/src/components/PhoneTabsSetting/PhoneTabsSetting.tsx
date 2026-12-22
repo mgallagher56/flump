@@ -1,8 +1,8 @@
 import { PHONE_TAB_KEYS } from "@flump/api-contract";
 import type { FeatureKey, PhoneTabKey } from "@flump/api-contract";
+import { PHONE_TABS } from "@flump/copy/settings";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { PHONE_TABS } from "../../copy/settings";
 import {
   isPhoneTabEnabled,
   isPhoneTabInCountry,

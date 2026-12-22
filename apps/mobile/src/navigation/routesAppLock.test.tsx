@@ -1,3 +1,4 @@
+import { EXPORT, LOCKED, WEB_EXPORT } from "@flump/copy/accountData";
 import { router as appRouter, Stack } from "expo-router";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import { AppState, Dimensions } from "react-native";
@@ -12,7 +13,6 @@ import SettingsPhoneRoute from "../../app/(app)/settings/phone";
 import { createAppLock, LOCK_AFTER_MS } from "../auth/deviceLock";
 import type { AppLock } from "../auth/deviceLock";
 import { SessionProvider } from "../auth/SessionProvider";
-import { EXPORT, LOCKED, WEB_EXPORT } from "../copy/accountData";
 import { ApiProvider } from "../data/ApiProvider";
 import { fakeApi, testQueryClient } from "../data/fakeApi";
 import { DEVICE_LOCK_KEY } from "../device/storageKeys";

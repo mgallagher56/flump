@@ -1,11 +1,11 @@
+import { barLine, missedLine, readoutLine, todayLine, trendIntro } from "@flump/copy/home";
+import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { TREND_MAX_GAP_DOTS } from "@flump/finance-engine/net-worth";
 import type { NetWorthTrend, NetWorthTrendBar } from "@flump/finance-engine/net-worth";
 import { useMemo, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import type { GestureResponderEvent, LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Line, Rect } from "react-native-svg";
-import { barLine, missedLine, readoutLine, todayLine, trendIntro } from "../../copy/home";
-import { HIDE_AMOUNTS } from "../../copy/settings";
 import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Pressable } from "../Pressable/Pressable";

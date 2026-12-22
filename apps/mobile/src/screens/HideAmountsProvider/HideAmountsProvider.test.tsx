@@ -1,3 +1,4 @@
+import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { act, screen, userEvent } from "@testing-library/react-native";
 import { createHideAmounts } from "../../auth/hideAmounts";
 import { createScreenCaptureGuard } from "../../auth/screenCaptureGuard";
@@ -5,7 +6,6 @@ import type { SecureStoreLike } from "../../auth/tokenStore";
 import { Money } from "../../components/Money/Money";
 import { Text } from "../../components/Text/Text";
 import { LOADING_LABEL } from "../../copy/auth";
-import { HIDE_AMOUNTS } from "../../copy/settings";
 import { HIDE_AMOUNTS_KEY } from "../../device/storageKeys";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
 import {

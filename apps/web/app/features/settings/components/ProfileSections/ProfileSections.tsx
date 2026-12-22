@@ -1,5 +1,6 @@
 import { usesUkRules } from "@flump/api-contract";
 import { formatPlans, PAY_DETAILS, STUDENT_LOAN_NOT_SET } from "@flump/copy/pay";
+import { PROFILE, SAVE } from "@flump/copy/settings";
 import { Camera, Landmark, Trash2, UserRound, Users } from "@flump/icons/web";
 import {
   Button,
@@ -54,8 +55,8 @@ interface ProfileFormState {
 
 type SaveArea = "details" | "tax" | "partner";
 
-export const PROFILE_SAVED_MESSAGE = "Saved";
-export const PROFILE_SAVE_FAILED = "We could not save that change. Nothing has changed. Try again.";
+export const PROFILE_SAVED_MESSAGE = SAVE.saved;
+export const PROFILE_SAVE_FAILED = SAVE.failed;
 
 export interface ProfileSectionsProps {
   /** The current profile (the loader copy until the shared atom is seeded). */
@@ -229,7 +230,7 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, user }) => 
         headingId="your-details-heading"
         icon={UserRound}
         id="settings-your-details"
-        title="Your details"
+        title={PROFILE.detailsTitle}
         tone="neutral"
       >
         <Card grain="standard" className={sectionCard()}>
@@ -284,7 +285,7 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, user }) => 
           </div>
 
           <div className={fieldGrid()}>
-            <FormField id="first-name-input" label="First name">
+            <FormField id="first-name-input" label={PROFILE.firstName}>
               {(field) => (
                 <TextInput
                   {...controlProps(field)}
@@ -301,7 +302,7 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, user }) => 
                 />
               )}
             </FormField>
-            <FormField id="last-name-input" label="Last name">
+            <FormField id="last-name-input" label={PROFILE.lastName}>
               {(field) => (
                 <TextInput
                   {...controlProps(field)}

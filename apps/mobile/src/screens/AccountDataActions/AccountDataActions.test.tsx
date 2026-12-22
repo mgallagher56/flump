@@ -1,6 +1,6 @@
+import { EXPORT, WEB_DELETE, WEB_EXPORT } from "@flump/copy/accountData";
 import { light } from "@flump/tokens/native";
 import { fireEvent, screen } from "@testing-library/react-native";
-import { EXPORT, WEB_DELETE, WEB_EXPORT } from "../../copy/accountData";
 import type { ExportOutcome } from "../../data/exportData";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
 import { textStyle, viewStyle } from "../../testing/styles";

@@ -1,7 +1,7 @@
+import { PHONE, THEME_SWITCH } from "@flump/copy/settings";
 import { useMemo } from "react";
 import { Platform, View } from "react-native";
 import { tabPosition } from "../../copy/navigation";
-import { PHONE, THEME_SWITCH } from "../../copy/settings";
 import type { ThemePreference } from "../../device/themePreference";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme, useThemeChoice } from "../../theme/ThemeProvider/ThemeProvider";

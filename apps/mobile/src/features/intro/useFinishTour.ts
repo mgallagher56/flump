@@ -1,5 +1,5 @@
+import { SAVE } from "@flump/copy/settings";
 import { useRef, useState } from "react";
-import { SAVE } from "../../copy/settings";
 import { useSaveProfile } from "../../data/profile";
 import { tourProfileUpdate } from "./introProfile";
 import type { IntroProfile, SwitchChoices } from "./introProfile";

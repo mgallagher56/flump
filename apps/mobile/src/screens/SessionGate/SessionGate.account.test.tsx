@@ -1,3 +1,11 @@
+import {
+  ACCOUNT_DELETED_CLOSE,
+  LOCKED,
+  WEB_ACCOUNT_DELETED,
+  WEB_DELETE,
+  WEB_EXPORT,
+  WEB_FINISH_DELETION,
+} from "@flump/copy/accountData";
 /**
  * The session gate's S9 screens: the deletion states, the in-place delete on the Not invited and
  * Terms screens, and the app lock's cover over the shell.
@@ -11,14 +19,6 @@ import type { AppLock } from "../../auth/deviceLock";
 import { SessionProvider } from "../../auth/SessionProvider";
 import { SheetModal } from "../../components/SheetModal/SheetModal";
 import { Text } from "../../components/Text/Text";
-import {
-  ACCOUNT_DELETED_CLOSE,
-  LOCKED,
-  WEB_ACCOUNT_DELETED,
-  WEB_DELETE,
-  WEB_EXPORT,
-  WEB_FINISH_DELETION,
-} from "../../copy/accountData";
 import { SIGN_OUT } from "../../copy/auth";
 import { DEVICE_LOCK_KEY } from "../../device/storageKeys";
 import { fakeApp } from "../../testing/fakeAppSession";

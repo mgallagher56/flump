@@ -1,3 +1,4 @@
+import { CHECKLIST } from "@flump/copy/home";
 import {
   buildSetupChecklistSteps,
   selectSetupChecklistSteps,
@@ -159,16 +160,16 @@ export const SetupChecklist: FC<SetupChecklistProps> = (props) => {
           </svg>
           <div className={finishCopy()}>
             <h2 className={finishHeading()} id={`${panelId}-finished-title`}>
-              Setup finished
+              {CHECKLIST.finishedHeading}
             </h2>
             <p className={finishBody()}>{formatWarmConfirmation({ kind: "setupComplete" })}</p>
           </div>
           <button
-            aria-label="Hide setup checklist"
+            aria-label={CHECKLIST.hide}
             className={dismissButton()}
             data-testid="setup-checklist-hide"
             id="setup-checklist-hide"
-            title="Hide setup checklist"
+            title={CHECKLIST.hide}
             type="button"
             onClick={handleDismiss}
           >
@@ -190,7 +191,7 @@ export const SetupChecklist: FC<SetupChecklistProps> = (props) => {
         <ProgressRing
           animatedValue={animatedCompletedCount}
           id="setup-checklist-ring"
-          label="Setup progress"
+          label={CHECKLIST.ring}
           max={steps.length}
           value={completedCount}
         />
@@ -205,9 +206,9 @@ export const SetupChecklist: FC<SetupChecklistProps> = (props) => {
             onClick={() => setExpanded(!expanded)}
           >
             <span className={toggleMeta()}>
-              <span className={toggleText()}>Finish setting up</span>
+              <span className={toggleText()}>{CHECKLIST.heading}</span>
               {!expanded && nextStep ? (
-                <span className={toggleNext()}>Next: {nextStep.label}</span>
+                <span className={toggleNext()}>{CHECKLIST.next(nextStep.label)}</span>
               ) : null}
             </span>
             <Icon icon={expanded ? ChevronUp : ChevronDown} size="sm" />
@@ -219,11 +220,11 @@ export const SetupChecklist: FC<SetupChecklistProps> = (props) => {
           </Button>
         ) : null}
         <button
-          aria-label="Hide setup checklist"
+          aria-label={CHECKLIST.hide}
           className={dismissButton()}
           data-testid="setup-checklist-hide"
           id="setup-checklist-hide"
-          title="Hide setup checklist"
+          title={CHECKLIST.hide}
           type="button"
           onClick={handleDismiss}
         >
@@ -246,7 +247,7 @@ export const SetupChecklist: FC<SetupChecklistProps> = (props) => {
                 <span className={statusIcon({ done: step.isComplete })}>
                   <Icon
                     icon={step.isComplete ? CircleCheck : Circle}
-                    label={step.isComplete ? "Done" : "Not done"}
+                    label={step.isComplete ? CHECKLIST.done : CHECKLIST.notDone}
                   />
                 </span>
                 <div className={stepBody()}>
@@ -258,13 +259,13 @@ export const SetupChecklist: FC<SetupChecklistProps> = (props) => {
                         <Link to={step.href}>{step.actionLabel}</Link>
                       </Button>
                       <Button
-                        aria-label={`Not for me, skip ${step.label}`}
+                        aria-label={CHECKLIST.notForMeLabel(step.label)}
                         onClick={() => handleSkip(step.key)}
                         size="sm"
                         type="button"
                         variant="ghost"
                       >
-                        Not for me
+                        {CHECKLIST.notForMe}
                       </Button>
                     </div>
                   )}

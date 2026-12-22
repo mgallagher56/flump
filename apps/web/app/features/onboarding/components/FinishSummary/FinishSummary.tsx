@@ -1,3 +1,12 @@
+import {
+  EMPLOYMENT_OPTIONS,
+  HOUSING_OPTIONS,
+  REGION_OPTIONS,
+  REVIEW,
+  REVIEW_HOUSING_COST,
+  REVIEW_ROWS,
+  STUDENT_LOAN_OPTIONS,
+} from "@flump/copy/onboarding";
 import { TriangleAlert } from "@flump/icons/web";
 import { Button, Heading, Icon, ProjectionNotice, StatusBadge } from "@repo/ui";
 import { ArrowLeft } from "lucide-react";
@@ -8,7 +17,7 @@ import { birthYearFromAge } from "../../age";
 import type { OnboardingSummary } from "../../deriveOnboardingSummary";
 import { MODULE_LABELS } from "../../inferModules";
 import { ownsHome, STEP_IDS, STEP_LABELS } from "../../types";
-import type { HousingStatus, OnboardingValues, StepId } from "../../types";
+import type { OnboardingValues, StepId } from "../../types";
 import type { FinishDestination, FinishSaveState } from "../../useFinishOnboarding";
 import type { StepOutcome } from "../../useOnboardingForm";
 import { LiveSummaryBar } from "../LiveSummaryBar/LiveSummaryBar";
@@ -49,51 +58,25 @@ export interface FinishSummaryProps {
   ukRules?: boolean;
 }
 
-const REGIONS: Record<string, string> = {
-  ENGLAND: "England",
-  WALES: "Wales",
-  SCOTLAND: "Scotland",
-  NORTHERN_IRELAND: "Northern Ireland",
-};
-const HOUSING: Record<HousingStatus, string> = {
-  renting: "Renting",
-  mortgage: "Paying a mortgage",
-  own_outright: "Own with no mortgage",
-  living_with_family: "Living with family or friends",
-};
-/** The monthly housing amount's label per answer. Own with no mortgage has no such row. */
-const HOUSING_COST_LABEL: Partial<Record<HousingStatus, string>> = {
-  renting: "Monthly rent",
-  mortgage: "Monthly mortgage payment",
-  living_with_family: "What you pay each month",
-};
-const EMPLOYMENT: Record<OnboardingValues["employmentType"], string> = {
-  employed: "Employed",
-  "self-employed": "Self-employed",
-};
-const STUDENT_LOANS: Record<string, string> = {
-  NONE: "None",
-  PLAN_1: "Plan 1",
-  PLAN_2: "Plan 2",
-  PLAN_4: "Plan 4 (Scotland)",
-  PLAN_5: "Plan 5",
-  POSTGRAD: "Postgraduate loan",
-};
+const labelsByValue = (options: ReadonlyArray<{ value: string; label: string }>) =>
+  Object.fromEntries(options.map((o) => [o.value, o.label]));
+const REGIONS: Record<string, string> = labelsByValue(REGION_OPTIONS);
+const HOUSING: Record<string, string> = labelsByValue(HOUSING_OPTIONS);
+const EMPLOYMENT: Record<string, string> = labelsByValue(EMPLOYMENT_OPTIONS);
+const STUDENT_LOANS: Record<string, string> = labelsByValue(STUDENT_LOAN_OPTIONS);
 const percent = new Intl.NumberFormat("en-GB", { style: "percent", maximumFractionDigits: 1 });
 
-export const FINISH_LABEL = "Finish and open dashboard";
-export const FINISH_TO_BUDGET_LABEL = "Finish and add common budget items";
+const FINISH_LABEL = REVIEW.webFinish;
+const FINISH_TO_BUDGET_LABEL = REVIEW.finishToBudget;
 
-export const SECTIONS_TITLE = "Sections we have set up for you";
-export const NOTHING_ADDED = "Nothing added yet.";
-export const SKIPPED = "Skipped";
+const SECTIONS_TITLE = REVIEW.sectionsTitle;
+const NOTHING_ADDED = REVIEW.nothingAdded;
+const SKIPPED = REVIEW.skipped;
 
 export const SAVED_NOTES: Record<FinishSaveState, string> = {
   idle: "Held in this browser tab until you finish. Nothing is saved to your account yet.",
-  partial:
-    'Some of your details are saved. Select "Finish and open dashboard" again to save the rest.',
-  unconfirmed:
-    'We could not confirm your details were saved. They are still in this browser tab. Select "Finish and open dashboard" again.',
+  partial: REVIEW.savedNotes.webPartial,
+  unconfirmed: REVIEW.savedNotes.webUnconfirmed,
 };
 
 type Row = [label: string, value: string];
@@ -125,9 +108,9 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
   const money = (label: string, v: number | null): Row | null =>
     v === null ? null : [label, formatCurrency(v)];
   const monthly = (label: string, v: number | null): Row | null =>
-    v === null ? null : [label, `${formatCurrency(v)} a month`];
+    v === null ? null : [label, REVIEW.aMonth(formatCurrency(v))];
   const status = values.housingStatus;
-  const housingCostLabel = status ? HOUSING_COST_LABEL[status] : undefined;
+  const housingCostLabel = status ? REVIEW_HOUSING_COST[status] : undefined;
 
   const allGroups: Array<{ id: StepId; title: string; rows: Array<Row> }> = [
     {
@@ -135,16 +118,19 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
       title: STEP_LABELS.income,
       rows: entered([
         values.incomeMode === "gross"
-          ? money("Yearly salary before tax", values.grossSalary)
-          : monthly("Monthly take-home pay", values.monthlyTakeHome),
-        ["How you earn", EMPLOYMENT[values.employmentType]],
+          ? money(REVIEW_ROWS.gross, values.grossSalary)
+          : monthly(REVIEW_ROWS.takeHome, values.monthlyTakeHome),
+        [REVIEW_ROWS.employment, EMPLOYMENT[values.employmentType]],
         values.taxRegion
-          ? ["Where you pay tax", REGIONS[values.taxRegion] ?? values.taxRegion]
+          ? [REVIEW_ROWS.region, REGIONS[values.taxRegion] ?? values.taxRegion]
           : null,
         // An age that cannot be saved is left out, matching what Finish stores.
-        birthYearFromAge(values.age) === undefined ? null : ["Age", String(values.age)],
+        birthYearFromAge(values.age) === undefined ? null : [REVIEW_ROWS.age, String(values.age)],
         ukRules
-          ? ["Student loan plan", STUDENT_LOANS[values.studentLoanPlan] ?? values.studentLoanPlan]
+          ? [
+              REVIEW_ROWS.studentLoan,
+              STUDENT_LOANS[values.studentLoanPlan] ?? values.studentLoanPlan,
+            ]
           : null,
       ]),
     },
@@ -152,23 +138,23 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
       id: "housing",
       title: STEP_LABELS.housing,
       rows: entered([
-        status ? ["Housing", HOUSING[status]] : null,
+        status ? [REVIEW_ROWS.housing, HOUSING[status]] : null,
         housingCostLabel ? monthly(housingCostLabel, values.monthlyHousingCost) : null,
-        ownsHome(status) ? money("What your home is worth", values.propertyValue) : null,
-        status === "mortgage" ? money("Mortgage left to pay", values.mortgageBalance) : null,
-        monthly("Other monthly spending", values.monthlyOtherOutgoings),
+        ownsHome(status) ? money(REVIEW_ROWS.homeValue, values.propertyValue) : null,
+        status === "mortgage" ? money(REVIEW_ROWS.mortgage, values.mortgageBalance) : null,
+        monthly(REVIEW_ROWS.other, values.monthlyOtherOutgoings),
       ]),
     },
     {
       id: "savings",
       title: STEP_LABELS.savings,
       rows: entered([
-        money(ukRules ? "Cash and ISA savings" : "Cash savings", values.cashSavings),
-        money("Pension pot", values.pensionPot),
+        money(ukRules ? REVIEW_ROWS.cash : REVIEW_ROWS.cashOutsideUk, values.cashSavings),
+        money(REVIEW_ROWS.pot, values.pensionPot),
         values.pensionPercent === null
           ? null
-          : ["Pension contribution", percent.format(values.pensionPercent / 100)],
-        money("Owed on credit cards and loans", values.unsecuredDebt),
+          : [REVIEW_ROWS.percent, percent.format(values.pensionPercent / 100)],
+        money(REVIEW_ROWS.debt, values.unsecuredDebt),
       ]),
     },
   ];
@@ -190,7 +176,7 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
         size="md"
         tabIndex={-1}
       >
-        Review what will be saved
+        {REVIEW.title}
       </Heading>
 
       {/* The same flat take-home line as every step: an estimate, never a hero (D2), and not a
@@ -202,13 +188,13 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
           <div className={classes.groupHead}>
             <h3 className={classes.groupTitle}>{group.title}</h3>
             <Button
-              aria-label={`Edit ${group.title}`}
+              aria-label={REVIEW.editGroup(group.title)}
               onClick={() => onEdit(group.step)}
               size="sm"
               type="button"
               variant="ghost"
             >
-              Edit
+              {REVIEW.edit}
             </Button>
           </div>
           {group.rows.length > 0 ? (
@@ -247,14 +233,14 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
           // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
           role="status"
         >
-          <span>{summary.missingForFinish} to finish setting up.</span>
+          <span>{REVIEW.missingLine(summary.missingForFinish)}</span>
           <Button
             onClick={onFixMissing ?? (() => onEdit(1))}
             size="sm"
             type="button"
             variant="outline"
           >
-            Edit you and income
+            {REVIEW.editIncome}
           </Button>
         </div>
       ) : null}
@@ -319,7 +305,7 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
             pending={isSubmitting}
             type="button"
           >
-            {isSubmitting ? "Saving…" : FINISH_LABEL}
+            {isSubmitting ? REVIEW.saving : FINISH_LABEL}
           </Button>
         </div>
       </div>

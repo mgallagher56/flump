@@ -1,6 +1,6 @@
 import { CHECK_IN_REMINDER_CONSENT } from "@flump/api-contract";
+import { SAVE } from "@flump/copy/settings";
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { SAVE } from "../../copy/settings";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { CheckInEmailReminder } from "./CheckInEmailReminder";

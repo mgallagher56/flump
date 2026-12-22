@@ -1,8 +1,8 @@
+import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { act, render, screen } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { Linking } from "react-native";
 import { Text } from "../components/Text/Text";
-import { HIDE_AMOUNTS } from "../copy/settings";
 import { fakeApi, withApi } from "../data/fakeApi";
 import { HOMEOWNER, personaHousehold } from "../features/accounts/accountsTestData";
 import { household, NOW, routes } from "../features/check-in/checkInTestData";

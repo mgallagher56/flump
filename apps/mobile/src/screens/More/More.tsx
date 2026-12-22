@@ -1,4 +1,5 @@
 import type { FeatureKey } from "@flump/api-contract";
+import { SETTINGS } from "@flump/copy/settings";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { Card } from "../../components/Card/Card";
@@ -16,7 +17,6 @@ import {
   MORE_SETTINGS_HEADING,
   SEND_FEEDBACK,
 } from "../../copy/navigation";
-import { SETTINGS } from "../../copy/settings";
 import { appVersion } from "../../device/appVersion";
 import { moreEntries, moreFooterEntries } from "../../navigation/pageSwitches";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";

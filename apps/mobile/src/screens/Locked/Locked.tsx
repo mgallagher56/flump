@@ -1,7 +1,7 @@
+import { LOCKED } from "@flump/copy/accountData";
 import { Button } from "../../components/Button/Button";
 import { FlumpLogo } from "../../components/FlumpLogo/FlumpLogo";
 import { Screen } from "../../components/Screen/Screen";
-import { LOCKED } from "../../copy/accountData";
 import { SIGN_OUT } from "../../copy/auth";
 import { StatusMessage } from "../StatusMessage/StatusMessage";
 

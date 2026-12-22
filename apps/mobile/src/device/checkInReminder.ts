@@ -1,3 +1,4 @@
+import { CHECK_IN_REMINDER } from "@flump/copy/settings";
 /**
  * Monthly check-in day reminder on this phone only (no push tokens, no backend calls). Uses
  * `SchedulableTriggerInputTypes.MONTHLY` at 09:00 local time for days 1 to 28, and schedules the
@@ -12,7 +13,6 @@ import type { DateTriggerInput, MonthlyTriggerInput } from "expo-notifications";
 import { SchedulableTriggerInputTypes } from "expo-notifications/build/Notifications.types";
 import { Platform } from "react-native";
 import type { SecureStoreLike } from "../auth/tokenStore";
-import { CHECK_IN_REMINDER } from "../copy/settings";
 import { CHECK_IN_REMINDER_ID_KEY, CHECK_IN_REMINDER_KEY } from "./storageKeys";
 
 export const CHECK_IN_REMINDER_CHANNEL_ID = "check-in-reminder";

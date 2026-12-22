@@ -1,8 +1,8 @@
+import { typePhraseLabel, WEB_RESET } from "@flump/copy/accountData";
 import { useQuery } from "@tanstack/react-query";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert, Dimensions } from "react-native";
 import { Text } from "../../components/Text/Text";
-import { typePhraseLabel, WEB_RESET } from "../../copy/accountData";
 import { ApiProvider } from "../../data/ApiProvider";
 import { testQueryClient } from "../../data/fakeApi";
 import type { OfflineCache } from "../../data/offlineCache";

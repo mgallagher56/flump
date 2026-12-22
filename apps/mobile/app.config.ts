@@ -2,7 +2,7 @@ import type { ExpoConfig } from "expo/config";
 import { AndroidConfig, withAndroidManifest } from "expo/config-plugins";
 import type { ExportedConfig } from "expo/config-plugins";
 
-/** The iOS Face ID sentence (E12 S9): neutral en-GB, the same words as `src/copy/accountData.ts`. */
+/** The iOS Face ID sentence (E12 S9): neutral en-GB, the same words as `packages/copy/src/accountData.ts`. */
 export const FACE_ID_PERMISSION = "Flump uses Face ID to open the app when you turn on app lock.";
 
 /** The iOS camera sentence: a tax record's receipt (Self Assessment), neutral en-GB. */

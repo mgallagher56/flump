@@ -1,5 +1,5 @@
+import { typePhraseLabel, WEB_DELETE, WEB_FINISH_DELETION } from "@flump/copy/accountData";
 import { fireEvent, screen } from "@testing-library/react-native";
-import { typePhraseLabel, WEB_DELETE, WEB_FINISH_DELETION } from "../../copy/accountData";
 import { SIGN_OUT } from "../../copy/auth";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";

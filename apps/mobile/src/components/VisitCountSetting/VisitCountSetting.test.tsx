@@ -1,7 +1,7 @@
+import { setDeviceNoun } from "@flump/copy/device";
+import { VISIT_COUNT } from "@flump/copy/settings";
 import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
-import { setDeviceNoun } from "../../copy/device";
-import { VISIT_COUNT } from "../../copy/settings";
 import { onPlatform } from "../../testing/platformOs";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";

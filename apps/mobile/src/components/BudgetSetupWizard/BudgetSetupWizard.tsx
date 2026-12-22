@@ -1,3 +1,4 @@
+import { WIZARD } from "@flump/copy/budget";
 import {
   buildWizardCommonEntryPayload,
   missingWizardCommonItems,
@@ -11,7 +12,6 @@ import type {
 } from "@flump/finance-engine/budget";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, View } from "react-native";
-import { WIZARD } from "../../copy/onboarding";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";

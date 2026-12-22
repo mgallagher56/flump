@@ -1,10 +1,10 @@
-import { APP_LOCK, EXPORT, LOCKED } from "./accountData";
+import { APP_LOCK, EXPORT, LOCKED } from "@flump/copy/accountData";
+import { setDeviceNoun } from "@flump/copy/device";
+import type { DeviceNoun } from "@flump/copy/device";
+import { REVIEW, SAVE_ERRORS } from "@flump/copy/onboarding";
+import { CHECK_IN_REMINDER, HIDE_AMOUNTS, PHONE } from "@flump/copy/settings";
 import { sessionEndedBody, signOutConfirmMessage } from "./auth";
-import { setDeviceNoun } from "./device";
-import type { DeviceNoun } from "./device";
 import { OFFLINE_EDITS } from "./offline";
-import { REVIEW, SAVE_ERRORS } from "./onboarding";
-import { CHECK_IN_REMINDER, HIDE_AMOUNTS, PHONE } from "./settings";
 
 /** Every string that names the device, read after the noun is set. */
 const read = () => ({

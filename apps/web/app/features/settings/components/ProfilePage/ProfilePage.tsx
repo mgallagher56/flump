@@ -1,3 +1,4 @@
+import { SETTINGS } from "@flump/copy/settings";
 import { ButtonLink, PageBody, PageHeader } from "@repo/ui";
 import type { FC, MouseEvent } from "react";
 import { SETTINGS_ROUTE } from "~/components/navigation/navConfig";
@@ -28,7 +29,7 @@ export const ProfilePage: FC<ProfilePageProps> = ({ initialProfile, user }) => {
   return (
     <PageBody className={profilePageRoot()} id="profile-page" data-testid="profile-page">
       <PageHeader
-        title="Profile"
+        title={SETTINGS.profile}
         description="Your details and the facts Flump uses to work out your figures."
         actions={
           <ButtonLink
@@ -45,7 +46,7 @@ export const ProfilePage: FC<ProfilePageProps> = ({ initialProfile, user }) => {
               navigate(SETTINGS_ROUTE);
             }}
           >
-            Settings
+            {SETTINGS.title}
           </ButtonLink>
         }
       />

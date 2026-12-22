@@ -1,3 +1,4 @@
+import { SAVE } from "@flump/copy/settings";
 /**
  * How the Profile page saves (E12 S9, plan 9.10), as web's Profile tab: every change saves at once.
  * While a save runs the control shows the new value; once it ends the control shows whatever the
@@ -6,7 +7,6 @@
  */
 import { useCallback, useRef, useState } from "react";
 import { OFFLINE_EDITS } from "../../copy/offline";
-import { SAVE } from "../../copy/settings";
 import { useSaveProfile } from "../../data/profile";
 import type { ProfileUpdate } from "../../data/profile";
 

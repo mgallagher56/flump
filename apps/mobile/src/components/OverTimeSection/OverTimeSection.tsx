@@ -1,7 +1,7 @@
+import { SHOW_DATA } from "@flump/copy/accounts";
 import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine/net-worth";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { SHOW_DATA } from "../../copy/accounts";
 import type { AccountTile } from "../../features/accounts/accountTiles";
 import type { StackedChart } from "../../features/accounts/holdingsChart";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";

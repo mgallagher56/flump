@@ -106,6 +106,60 @@
       "bun": "./src/intro.ts",
       "import": "./dist/intro.js",
       "default": "./src/intro.ts"
+    },
+    "./device": {
+      "types": "./dist/device.d.ts",
+      "bun": "./src/device.ts",
+      "import": "./dist/device.js",
+      "default": "./src/device.ts"
+    },
+    "./settings": {
+      "types": "./dist/settings.d.ts",
+      "bun": "./src/settings.ts",
+      "import": "./dist/settings.js",
+      "default": "./src/settings.ts"
+    },
+    "./home": {
+      "types": "./dist/home.d.ts",
+      "bun": "./src/home.ts",
+      "import": "./dist/home.js",
+      "default": "./src/home.ts"
+    },
+    "./accounts": {
+      "types": "./dist/accounts.d.ts",
+      "bun": "./src/accounts.ts",
+      "import": "./dist/accounts.js",
+      "default": "./src/accounts.ts"
+    },
+    "./historyOverTime": {
+      "types": "./dist/historyOverTime.d.ts",
+      "bun": "./src/historyOverTime.ts",
+      "import": "./dist/historyOverTime.js",
+      "default": "./src/historyOverTime.ts"
+    },
+    "./accountData": {
+      "types": "./dist/accountData.d.ts",
+      "bun": "./src/accountData.ts",
+      "import": "./dist/accountData.js",
+      "default": "./src/accountData.ts"
+    },
+    "./onboarding": {
+      "types": "./dist/onboarding.d.ts",
+      "bun": "./src/onboarding.ts",
+      "import": "./dist/onboarding.js",
+      "default": "./src/onboarding.ts"
+    },
+    "./netWorthChoices": {
+      "types": "./dist/netWorthChoices.d.ts",
+      "bun": "./src/netWorthChoices.ts",
+      "import": "./dist/netWorthChoices.js",
+      "default": "./src/netWorthChoices.ts"
+    },
+    "./homeEquity": {
+      "types": "./dist/homeEquity.d.ts",
+      "bun": "./src/homeEquity.ts",
+      "import": "./dist/homeEquity.js",
+      "default": "./src/homeEquity.ts"
     }
   },
   "scripts": {

@@ -1,3 +1,4 @@
+import { ACCOUNT, balanceDateLine as accountDateLine, heroSentences } from "@flump/copy/accounts";
 import {
   ACCOUNT_SUBTYPE_LABEL,
   canAccountTakeNewGoal,
@@ -43,14 +44,6 @@ import { versionField } from "~/services/conflict";
 import { offersBuyToLet } from "~/utils/buyToLetOffers";
 import { notFound, ownerLink } from "./AccountDetailContainer.styles";
 
-const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
-
-/** "October", or "October 2025" when the month is not in `currentYear`. */
-const monthWords = (month: number, year: number, currentYear: number): string => {
-  const name = monthName.format(new Date(Date.UTC(year, month - 1, 1)));
-  return year === currentYear ? name : `${name} ${year}`;
-};
-
 export interface BalanceDateInput {
   /** The current month and year on the Europe/London clock. */
   current: { month: number; year: number };
@@ -64,28 +57,14 @@ export interface BalanceDateInput {
  * balance says "Calculated for November"; a figure recorded this month shows the balance alone
  * (null). With no monthly balance at all the line says so.
  */
-export const balanceDateLine = ({ current, latest }: BalanceDateInput): string | null => {
-  if (!latest) {
-    return "No monthly balances recorded yet";
-  }
-  const words = monthWords(latest.month, latest.year, current.year);
-  if (latest.source === "calculated") {
-    return `Calculated for ${words}`;
-  }
-  const isCurrent = latest.month === current.month && latest.year === current.year;
-  return isCurrent ? null : `As of ${words}`;
-};
+export const balanceDateLine = ({ current, latest }: BalanceDateInput): string | null =>
+  accountDateLine(current, latest);
 
 /** "Not counted in your net worth.": said under the hero when the user's choices leave it out. */
-export const NOT_COUNTED_TEXT = "Not counted in your net worth.";
+const NOT_COUNTED_TEXT = ACCOUNT.notCounted;
 
-/** The page's other words, also pinned by the mobile app's copy parity test (E12 S6). */
-export const ACCOUNT_DETAIL_COPY = {
-  balanceLabel: "Current balance",
-  owedLabel: "Amount owed",
-  notFound: "We cannot find that account.",
-  backToAccounts: "Back to accounts",
-} as const;
+/** The page's other words. */
+const ACCOUNT_DETAIL_COPY = ACCOUNT;
 
 /**
  * Whether the user's net worth choices count this account (a student loan or pension is left out
@@ -121,24 +100,12 @@ export const typeSubtitle = (name: unknown, typeLabel: string): string | undefin
 export const ownerPageFor = (type: unknown): { to: string; label: string } | null => {
   const category = categorizeAccountType(typeof type === "string" ? type : null);
   if (category === "mortgages") {
-    return { to: "/app/mortgage", label: "See your mortgage" };
+    return { to: "/app/mortgage", label: ACCOUNT.seeMortgage };
   }
   if (category === "debt" || category === "studentLoans") {
-    return { to: "/app/debt", label: "See your debts" };
+    return { to: "/app/debt", label: ACCOUNT.seeDebts };
   }
   return null;
-};
-
-/** Joins the subline's sentences with a full stop between them; undefined when there are none. */
-const sentences = (...parts: Array<string | null>): string | undefined => {
-  const said = parts.filter((part): part is string => Boolean(part));
-  if (said.length === 0) {
-    return undefined;
-  }
-  if (said.length === 1) {
-    return said[0];
-  }
-  return said.map((part) => (part.endsWith(".") ? part : `${part}.`)).join(" ");
 };
 
 const BackToAccounts: FC = () => (
@@ -307,12 +274,12 @@ const AccountDetailContainer: FC = () => {
         }
         // The type, unless the name already says it ("Residential mortgage").
         description={typeSubtitle(account.name, typeLabel)}
-        title={account.name ?? "Account"}
+        title={account.name ?? ACCOUNT.titleFallback}
       />
 
       <HeroFigure
         label={isLiability ? ACCOUNT_DETAIL_COPY.owedLabel : ACCOUNT_DETAIL_COPY.balanceLabel}
-        subline={sentences(jointLine, dateLine, notCounted)}
+        subline={heroSentences(jointLine, dateLine, notCounted) ?? undefined}
         value={current}
       />
 

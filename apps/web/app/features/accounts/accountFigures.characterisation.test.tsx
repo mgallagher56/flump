@@ -247,8 +247,6 @@ describe("the accounts list groups (own, owe and not counted)", () => {
 
 const point = (month: string, netWorth: number) => ({ month, netWorth, allCarried: false });
 
-const gbp = (v: number) => `£${v.toLocaleString("en-GB")}`;
-
 describe("the change line under the net worth history chart", () => {
   test.each([
     // 1,250.60 - 1,000.40 = 250.20, whole pounds 250.
@@ -268,12 +266,11 @@ describe("the change line under the net worth history chart", () => {
       chartSummary(
         [point("2026-05", first), point("2026-08", 7), point("2026-10", last)],
         "2026-12",
-        gbp,
       ),
     ).toBe(line);
   });
 
   test("one month alone has no change line", () => {
-    expect(chartSummary([point("2026-05", 1000)], "2026-12", gbp)).toBe("");
+    expect(chartSummary([point("2026-05", 1000)], "2026-12")).toBe("");
   });
 });

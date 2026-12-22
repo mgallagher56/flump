@@ -1,3 +1,5 @@
+import { ACCOUNTS } from "@flump/copy/accounts";
+import { changeLine, HOME, STRIP } from "@flump/copy/home";
 import { WORK_LOG_ROW } from "@flump/copy/invoicing";
 import type { ChecklistStepKey } from "@flump/finance-engine/onboarding";
 import { useContext, useMemo } from "react";
@@ -20,9 +22,7 @@ import { SetupChecklist } from "../../components/SetupChecklist/SetupChecklist";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
-import { ACCOUNTS } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
-import { changeLine, HOME, STRIP } from "../../copy/home";
 import { useUkRules } from "../../country/ukRules";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";

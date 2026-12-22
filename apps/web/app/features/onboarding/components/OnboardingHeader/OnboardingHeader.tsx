@@ -1,3 +1,4 @@
+import { HEADER } from "@flump/copy/onboarding";
 import { Button, Heading, HomeLogo, Text } from "@repo/ui";
 import type { FC } from "react";
 import { renderHomeLogoMarkLink } from "~/components/navigation/renderHomeLogoLink";
@@ -24,10 +25,10 @@ export const OnboardingHeader: FC<OnboardingHeaderProps> = ({
       <HomeLogo renderLink={renderHomeLogoMarkLink} />
       <div className={classes.text}>
         <Heading as="h1" className={classes.title} size="md">
-          Set up Flump
+          {HEADER.title}
         </Heading>
         <Text className={classes.lead} color="secondary" textStyle="body.sm">
-          Add what you know. You can change your details later.
+          {HEADER.lead}
         </Text>
       </div>
       {onSaveAndExit ? (
@@ -39,7 +40,7 @@ export const OnboardingHeader: FC<OnboardingHeaderProps> = ({
           type="button"
           variant="outline"
         >
-          {isSaving ? "Saving…" : "Save and exit"}
+          {isSaving ? HEADER.saving : HEADER.saveAndExit}
         </Button>
       ) : null}
     </header>

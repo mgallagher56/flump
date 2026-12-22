@@ -1,17 +1,16 @@
+import {
+  comparedMonthsText,
+  fewMonthsPrompt,
+  notRecordedPrompt,
+  sentences,
+} from "@flump/copy/accounts";
 import { DEFAULT_NET_WORTH_BASIS } from "@flump/finance-engine";
 import { expectPageRules } from "@repo/ui/testing";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
-import {
-  chartSummary,
-  comparedMonthsText,
-  fewMonthsPrompt,
-  notRecordedPrompt,
-  SnapshotHistoryPage,
-  sentences,
-} from "./SnapshotHistoryPage";
+import { chartSummary, SnapshotHistoryPage } from "./SnapshotHistoryPage";
 import type { SnapshotHistoryPageProps } from "./SnapshotHistoryPage";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
@@ -107,7 +106,6 @@ describe("comparedMonthsText", () => {
 });
 
 describe("chartSummary", () => {
-  const gbp = (v: number) => `£${v.toLocaleString("en-GB")}`;
   const point = (month: string, netWorth: number, allCarried = false) => ({
     month,
     netWorth,
@@ -115,12 +113,12 @@ describe("chartSummary", () => {
   });
 
   it("leads with the change since the first month, worded the same up or down", () => {
-    expect(
-      chartSummary([point("2026-05", 200_000), point("2026-10", 215_000)], "2026-11", gbp),
-    ).toBe("Up £15,000 since May 2026.");
-    expect(
-      chartSummary([point("2026-05", 215_000), point("2026-10", 200_000)], "2026-11", gbp),
-    ).toBe("Down £15,000 since May 2026.");
+    expect(chartSummary([point("2026-05", 200_000), point("2026-10", 215_000)], "2026-11")).toBe(
+      "Up £15,000 since May 2026.",
+    );
+    expect(chartSummary([point("2026-05", 215_000), point("2026-10", 200_000)], "2026-11")).toBe(
+      "Down £15,000 since May 2026.",
+    );
   });
 
   it("says the dashed end is this month's saved balances only when this month is not recorded", () => {
@@ -128,7 +126,6 @@ describe("chartSummary", () => {
       chartSummary(
         [point("2026-09", 1000), point("2026-10", 1000), point("2026-11", 1500, true)],
         "2026-11",
-        gbp,
       ),
     ).toBe(
       "Up £500 since September 2026. The dashed end is this month's saved balances, not yet recorded.",
@@ -137,7 +134,6 @@ describe("chartSummary", () => {
       chartSummary(
         [point("2026-08", 1000), point("2026-09", 1000, true), point("2026-10", 1000)],
         "2026-11",
-        gbp,
       ),
     ).toBe("No change since August 2026. Months with no check-in show as a dashed line.");
   });

@@ -1,8 +1,8 @@
 import { LEGAL_PAGES } from "@flump/business-details";
+import { DATA_PAGE, WEB_DELETE, WEB_EXPORT, WEB_RESET } from "@flump/copy/accountData";
 import { fireEvent, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { Text } from "../../components/Text/Text";
-import { DATA_PAGE, WEB_DELETE, WEB_EXPORT, WEB_RESET } from "../../copy/accountData";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
 import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";

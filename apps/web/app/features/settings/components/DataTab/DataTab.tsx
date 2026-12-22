@@ -1,3 +1,4 @@
+import { WEB_RESET } from "@flump/copy/accountData";
 import { Eraser } from "@flump/icons/web";
 import { Button, Card, ConfirmDialog, PageSection } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
@@ -27,14 +28,8 @@ import { dataGrid, dialogBody, wipeList } from "./DataTab.styles";
 /** How long the success message shows before sending the person back to onboarding. */
 const SUCCESS_REDIRECT_MS = 1500;
 
-const RESET_FAILED_MESSAGE =
-  "We could not delete your financial data. Nothing has changed. Try again.";
+const RESET_FAILED_MESSAGE = WEB_RESET.failed;
 
-/**
- * Your data: download a copy, delete all financial data, or delete the account. Both deletions are
- * permanent and each sits behind a type-to-confirm dialog. The typed word for the financial data
- * stays `RESET` because the API contract checks it.
- */
 export const DataTab: FC = () => {
   const { resetFinancialData } = useUserProfile();
   const { status: deleteStatus, submit: handleDeleteAccount } = useDeleteAccount();
@@ -101,11 +96,11 @@ export const DataTab: FC = () => {
 
       <PageSection
         className={compactSection()}
-        description="This deletes your accounts and balances, budget entries and tax records. You then set up Flump again."
+        description={WEB_RESET.description}
         headingId="reset-data-heading"
         icon={Eraser}
         id="settings-reset-data"
-        title="Delete your financial data"
+        title={WEB_RESET.heading}
         tone="neutral"
       >
         <Card grain="standard" className={cx(sectionCard(), compactCard({ fit: true }))}>
@@ -124,7 +119,7 @@ export const DataTab: FC = () => {
                 setResetModalOpen(true);
               }}
             >
-              Delete all data
+              {WEB_RESET.trigger}
             </Button>
           </div>
         </Card>
@@ -141,27 +136,26 @@ export const DataTab: FC = () => {
             setResetNeedsSignIn(false);
           }
         }}
-        title="Delete all your financial data?"
+        title={WEB_RESET.confirmTitle}
         description={
           <div className={dialogBody()}>
-            <span>This deletes the following for good:</span>
+            <span>{WEB_RESET.listIntro}</span>
             <ul className={wipeList()}>
-              <li>All accounts and their balance history</li>
-              <li>All budget entries and recurring rules</li>
-              <li>All income and cost records by tax year</li>
-              <li>Your property, salary and savings details</li>
+              {WEB_RESET.list.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
             </ul>
-            <span>This cannot be undone. Your sign-in stays, and you set up Flump again.</span>
+            <span>{WEB_RESET.final}</span>
             {resetSuccess ? (
               // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
               <p className={statusText({ tone: "positive" })} role="status">
-                All financial data deleted
+                {WEB_RESET.success}
               </p>
             ) : null}
           </div>
         }
-        confirmLabel="Delete all data"
-        pendingLabel="Deleting"
+        confirmLabel={WEB_RESET.confirm}
+        pendingLabel={WEB_RESET.pending}
         tone="danger"
         requireText={RESET_FINANCIAL_DATA_CONFIRMATION}
         pending={resettingData || resetSuccess}
