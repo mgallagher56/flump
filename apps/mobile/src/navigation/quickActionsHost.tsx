@@ -8,13 +8,19 @@ import {
 } from "../components/QuickActionsButton/QuickActionsButton.styles";
 import { useKeyboardShown } from "../device/keyboardInset";
 import { useTheme } from "../theme/ThemeProvider/ThemeProvider";
-import { PageActionsContext, QuickActionsRoomContext, usePageActionsRegistry } from "./pageActions";
+import {
+  PageActionsContext,
+  QuickActionsRoomContext,
+  QuickActionsScrollContext,
+  usePageActionsRegistry,
+} from "./pageActions";
 import { usePhoneTabs } from "./phoneTabs";
 import {
   openQuickActionsSettings,
   resolveMobileQuickActions,
   useOpenQuickAction,
 } from "./quickActions";
+import { useScrollingDown } from "./scrollingDown";
 import { useShell } from "./shell";
 import { useReportSidebarMenu } from "./sidebarMenu";
 import type { SidebarMenu } from "./sidebarMenu";
@@ -46,7 +52,8 @@ export interface QuickActionsHostProps {
  * nor while the keyboard is open, where it could cover the field being typed in (WCAG 2.4.11).
  * While the menu is open the pages are hidden from screen readers, so focus stays in the menu. The
  * menu is open only while the plus is drawn: hiding the plus closes it, so a plus drawn again
- * later starts closed and the pages are read again. With the tablet sidebar (`useSidebarNav`) there
+ * later starts closed and the pages are read again. The plus fades while the page scrolls down and is
+ * back when it stops or turns upwards (STYLE-GUIDE 11.1). With the tablet sidebar (`useSidebarNav`) there
  * is no plus and no room below the page: while this host's screen is focused it hands the same
  * menu to the sidebar's Add (`useReportSidebarMenu`), under the same rules.
  */
@@ -62,6 +69,7 @@ export function QuickActionsHost({
   const openQuickAction = useOpenQuickAction();
   const keyboardShown = useKeyboardShown();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { down, onScroll } = useScrollingDown();
   const sidebar = useSidebarNav();
   // Whether a plus would show here; with the sidebar, whether its Add is offered for this page.
   const offered = !shell.offline && !waiting && !keyboardShown;
@@ -85,19 +93,22 @@ export function QuickActionsHost({
     <PageActionsContext.Provider value={registry}>
       <View style={styles.page}>
         <QuickActionsRoomContext.Provider value={room}>
-          <View
-            style={styles.page}
-            accessibilityElementsHidden={open}
-            importantForAccessibility={open ? "no-hide-descendants" : "auto"}
-            testID="quick-actions-host-page"
-          >
-            {children}
-          </View>
+          <QuickActionsScrollContext.Provider value={shown ? onScroll : null}>
+            <View
+              style={styles.page}
+              accessibilityElementsHidden={open}
+              importantForAccessibility={open ? "no-hide-descendants" : "auto"}
+              testID="quick-actions-host-page"
+            >
+              {children}
+            </View>
+          </QuickActionsScrollContext.Provider>
         </QuickActionsRoomContext.Provider>
         {shown ? (
           <QuickActionsButton
             pageActions={actions}
             quickActions={quickActions}
+            away={down}
             bottom={under + quickActionsGap(theme)}
             onQuickAction={openQuickAction}
             onChoose={openQuickActionsSettings}

@@ -19,6 +19,9 @@
  */
 const FINE_POINTER_WIDE = "@media (min-width: 48rem) and (hover: hover) and (pointer: fine)";
 
+/** A tablet's bar at large text, in rem against the bar (as AddButton.styles): the round button again. */
+const LARGE_TEXT_BAR = "@container top-bar (max-width: 40rem)";
+
 const pauseMotionButton = {
   display: "inline-flex",
   alignItems: "center",
@@ -42,6 +45,7 @@ const pauseMotionButton = {
   md: { width: "auto", height: "auto", paddingInline: "3" },
   _navWide: { width: "44px", height: "44px", paddingInline: "0" },
   _navRoomy: { width: "auto", height: "auto", paddingInline: "3" },
+  [LARGE_TEXT_BAR]: { width: "44px", height: "44px", paddingInline: "0" },
   // The prototype's 36px pill, for a mouse or pen only: a touch screen keeps 44px (A5).
   [FINE_POINTER_WIDE]: { minHeight: "36px" },
   "html[data-motion=reduce] &": { borderColor: "primary", color: "primary" },
@@ -85,6 +89,13 @@ const pauseMotionLabel = {
     height: "auto",
     overflow: "visible",
     clipPath: "none",
+  },
+  [LARGE_TEXT_BAR]: {
+    position: "absolute",
+    width: "1px",
+    height: "1px",
+    overflow: "hidden",
+    clipPath: "inset(50%)",
   },
 };
 

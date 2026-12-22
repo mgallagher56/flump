@@ -164,6 +164,13 @@ const renderButton = ({
     </MemoryRouter>,
   );
 
+const scrollTo = (y: number): void => {
+  act(() => {
+    Object.defineProperty(window, "scrollY", { configurable: true, value: y });
+    window.dispatchEvent(new Event("scroll"));
+  });
+};
+
 const plus = () => screen.getByRole("button", { name: "Quick actions" });
 const items = () => screen.getAllByRole("menuitem").map((i) => i.textContent);
 
@@ -292,5 +299,22 @@ describe("<QuickActionsButton />", () => {
     });
     await screen.findByRole("menu");
     expect(items()).toEqual(["Add a debt", "Choose quick actions"]);
+  });
+
+  it("steps aside while the page scrolls down, but never with its menu open or in focus", async () => {
+    const { container } = renderButton();
+    const spot = () => container.firstElementChild;
+    scrollTo(40);
+    expect(spot()?.hasAttribute("data-away")).toBe(true);
+    fireEvent.keyDown(plus(), { key: "Enter" });
+    await screen.findByRole("menu");
+    scrollTo(80);
+    expect(spot()?.hasAttribute("data-away")).toBe(false);
+    // Clear only without focus inside, a tap going to the page. Never `visibility: hidden`, which
+    // would take it from the Tab order and from screen readers.
+    expect(quickActionsSpot()).toContain("[&[data-away]:not(:focus-within)]:op_0");
+    expect(quickActionsSpot()).toContain("[&[data-away]:not(:focus-within)]:pointer-events_none");
+    expect(quickActionsSpot()).not.toContain("vis_hidden");
+    Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
   });
 });

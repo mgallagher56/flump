@@ -18,6 +18,15 @@ export const quickActionsSpot = cva({
     bottom:
       "calc(var(--app-bottom-bar-offset, 0px) + env(safe-area-inset-bottom, 0px) + token(spacing.3))",
     "& > button": { rounded: "full", boxShadow: "floating" },
+    transitionProperty: "opacity",
+    transitionDuration: "fast",
+    transitionTimingFunction: "standard",
+    _motionReduce: { transition: "none" },
+    // The person's own "Reduce motion", as well as the device's.
+    "html[data-motion=reduce] &": { transition: "none" },
+    // Away while the page scrolls down. A tap reaches what is under it, and it stays in the Tab
+    // order and for screen readers, whose focus brings it back.
+    "&[data-away]:not(:focus-within)": { opacity: 0, pointerEvents: "none" },
   },
 });
 

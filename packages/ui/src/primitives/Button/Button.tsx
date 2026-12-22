@@ -1,6 +1,6 @@
 import { Slot } from "@radix-ui/react-slot";
 import type { ComponentProps, MouseEvent } from "react";
-import { cx } from "../../../styled-system/css";
+import { css, cx } from "../../../styled-system/css";
 import type { RecipeVariantProps } from "../../../styled-system/css";
 import { LiveRegion } from "../LiveRegion/LiveRegion";
 import {
@@ -40,23 +40,30 @@ export type ButtonProps = ComponentProps<"button"> &
   };
 
 /**
- * A button. It renders `data-variant` with its resolved variant ("primary" when none is given), so
- * page tests can find the primary action (`expectPageRules` allows at most one, E16 P7.4).
+ * `square` lays the icon-only sizing over the button's own in one merge, so its `px: 0` replaces
+ * the size's padding. As two class names both paddings stayed and the wider one won: the 56px round
+ * button came out 66px wide (22 Dec 2026).
  */
-export const Button = ({
+const ButtonBase = ({
   asChild,
   className,
   variant,
   size,
+  square = false,
   pending = false,
   saved,
   savedLabel = "Saved",
   children,
   onClick,
   ...props
-}: ButtonProps) => {
+}: ButtonProps & { square?: boolean }) => {
   const isSaved = saved === true;
-  const classes = cx(buttonRecipe({ variant, size }), className);
+  const classes = cx(
+    square && size !== "icon"
+      ? css(buttonRecipe.raw({ variant, size }), iconButtonRecipe.raw({ size }))
+      : buttonRecipe({ variant, size }),
+    className,
+  );
   const busy = pending ? ({ "aria-busy": true, "aria-disabled": true } as const) : {};
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     if (pending || isSaved) {
@@ -138,6 +145,12 @@ export const Button = ({
   );
 };
 
+/**
+ * A button. It renders `data-variant` with its resolved variant ("primary" when none is given), so
+ * page tests can find the primary action (`expectPageRules` allows at most one, E16 P7.4).
+ */
+export const Button = (props: ButtonProps) => <ButtonBase {...props} />;
+
 export type IconButtonProps = Omit<ButtonProps, "asChild" | "size" | "aria-label"> & {
   /** Required accessible name, used as `aria-label`. */
   label: string;
@@ -155,10 +168,11 @@ export const IconButton = ({
   tooltip: _tooltip,
   ...props
 }: IconButtonProps) => (
-  <Button
+  <ButtonBase
     {...props}
+    square
     aria-label={label}
-    className={cx(iconButtonRecipe({ size }), className)}
+    className={className}
     size={size}
     variant={variant}
   />

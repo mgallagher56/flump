@@ -4,6 +4,7 @@ import type { FC, ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import AccountsLink from "~/components/navigation/AccountsLink/AccountsLink";
+import { AddButton } from "~/components/navigation/AddButton/AddButton";
 import AvatarMenu from "~/components/navigation/AvatarMenu/AvatarMenu";
 import { buildNavManifest, findActiveNavKey } from "~/components/navigation/buildNavManifest";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
@@ -82,9 +83,11 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
   return (
     <>
       <TopBar
+        controls="many"
         actions={
           <>
             {showPause && <PauseMotionButton />}
+            {!!user && <AddButton />}
             {/* One 44px button up to navRoomy; from there the three-way switch shows. */}
             <ThemeToggle
               className={compactOnly()}

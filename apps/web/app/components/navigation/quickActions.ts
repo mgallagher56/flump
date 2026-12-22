@@ -128,3 +128,17 @@ export const quickActionsFor = (
   resolveQuickActions(profile?.quickActions, (key) =>
     isQuickActionAvailable(profile?.enabledPages, key, { features }),
   );
+
+/**
+ * The top bar's Add menu (owner, 22 Dec 2026): the person's quick actions, and Log work for anyone
+ * with invoicing on whether or not they picked it, since logging work from any page is what the
+ * button was asked for.
+ */
+export const addMenuActionsFor = (
+  profile: QuickActionsProfile | null | undefined,
+  features: RolloutFeatures = null,
+): Array<QuickActionKey> => {
+  const picked = quickActionsFor(profile, features);
+  const logWork = isQuickActionAvailable(profile?.enabledPages, "logWork", { features });
+  return logWork && !picked.includes("logWork") ? [...picked, "logWork"] : picked;
+};

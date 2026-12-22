@@ -35,7 +35,9 @@ describe("<QuickActionsSetting />", () => {
     const section = screen.getByRole("region", { name: "Quick actions" });
     expect(section.id).toBe("settings-quick-actions");
     expect(section.textContent).toContain(QUICK_ACTIONS_DESCRIPTION);
-    expect(QUICK_ACTIONS_DESCRIPTION).toMatch(/^On a phone, the round plus button above the bar/);
+    expect(QUICK_ACTIONS_DESCRIPTION).toMatch(
+      /^The Add button opens a menu .* On a phone it is the round plus/,
+    );
   });
 
   test("nothing saved: the default actions, an empty fourth slot, and the default button off", () => {

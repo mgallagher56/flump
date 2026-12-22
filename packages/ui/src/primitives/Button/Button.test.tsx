@@ -260,6 +260,16 @@ describe("Button Primitive", () => {
 });
 
 describe("IconButton", () => {
+  it.each(["sm", "md", "lg"] as const)("%s: takes no side padding, so it stays square", (size) => {
+    render(
+      <IconButton label="Add" size={size}>
+        x
+      </IconButton>,
+    );
+    const classes = screen.getByRole("button", { name: "Add" }).className.split(" ");
+    expect(classes.filter((c) => c.startsWith("px_"))).toEqual(["px_0"]);
+  });
+
   it("uses label as the accessible name and forwards clicks", () => {
     const onClick = vi.fn();
     render(

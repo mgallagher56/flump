@@ -41,7 +41,7 @@ import {
   scrollToShowFrame,
   useKeyboardInset,
 } from "../../device/keyboardInset";
-import { QuickActionsRoomContext } from "../../navigation/pageActions";
+import { QuickActionsRoomContext, QuickActionsScrollContext } from "../../navigation/pageActions";
 import { claimWideRoute } from "../../navigation/routeColumn";
 import { useScrollingTitle } from "../../navigation/scrollingTitle";
 import {
@@ -462,6 +462,9 @@ export function Screen({
   // The quick actions plus floats over the bottom of a tab or stacked page: room below the content
   // lets the last row scroll clear of it. A sheet is its own window, with no plus over it.
   const quickActionsAround = useContext(QuickActionsRoomContext);
+  // The plus fades while the page under it scrolls down; a sheet's scrolling is not the page's.
+  const tellPlus = useContext(QuickActionsScrollContext);
+  const reportScroll = sheet || claimAround ? null : tellPlus;
   // A pane runs to the bottom of its page, under the plus too.
   const quickActionsRoom = sheet || (claimAround && !pane) ? 0 : quickActionsAround;
   const viewport = useRef(0);
@@ -673,6 +676,7 @@ export function Screen({
     scrollEventThrottle: 16,
     onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       scrollY.current = e.nativeEvent.contentOffset.y;
+      reportScroll?.(scrollY.current);
       for (const onScroll of scrollFollowers.current) {
         onScroll();
       }

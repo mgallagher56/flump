@@ -4,7 +4,7 @@ import { Keyboard } from "react-native";
 import type { KeyboardEvent } from "react-native";
 import { Text } from "../components/Text/Text";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
-import { QuickActionsRoomContext } from "./pageActions";
+import { QuickActionsRoomContext, QuickActionsScrollContext } from "./pageActions";
 import { QuickActionsHost } from "./quickActionsHost";
 import { ShellContext } from "./shell";
 import type { Shell } from "./shell";
@@ -70,8 +70,43 @@ function fakeKeyboard() {
   return { emit };
 }
 
+const plusLayer = () =>
+  screen.getByTestId("quick-actions-plus-layer", { includeHiddenElements: true });
+
+/** A page that reports its scrolling as `Screen` does: down a little, then back up. */
+const ScrollingPage = () => {
+  const report = useContext(QuickActionsScrollContext);
+  const down = () => {
+    report?.(0);
+    report?.(40);
+  };
+  return (
+    <>
+      <Text onPress={down}>Scroll down</Text>
+      <Text onPress={() => report?.(10)}>Scroll up</Text>
+    </>
+  );
+};
+
 describe("QuickActionsHost", () => {
   afterEach(() => jest.restoreAllMocks());
+
+  it("moves the plus out of the way as its page scrolls down, and back as it turns", async () => {
+    fakeKeyboard();
+    await render(
+      <ThemeProvider scheme="light">
+        <ShellContext.Provider value={shellWith(false)}>
+          <QuickActionsHost under={80}>
+            <ScrollingPage />
+          </QuickActionsHost>
+        </ShellContext.Provider>
+      </ThemeProvider>,
+    );
+    await userEvent.press(screen.getByText("Scroll down"));
+    expect(plusLayer().props.pointerEvents).toBe("none");
+    await userEvent.press(screen.getByText("Scroll up"));
+    expect(plusLayer().props.pointerEvents).toBe("box-none");
+  });
 
   it("draws the plus 12 points above what it sits on, as web's 12px gap", async () => {
     fakeKeyboard();
