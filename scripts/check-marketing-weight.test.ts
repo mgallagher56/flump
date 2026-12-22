@@ -7,6 +7,7 @@ import { PAGE_NAMES } from "../apps/marketing/src/pageSet";
 import {
   BASELINE_FILE,
   budgetFor,
+  chunkRing,
   chunksEveryPageLoads,
   chunksShared,
   compareWeights,
@@ -448,6 +449,28 @@ describe("measureClientBuild", () => {
         build({ "index.html": `<script type="module" src="/assets/gone.js"></script>` }),
       ),
     ).toThrow("loads a missing file: assets/gone.js");
+  });
+});
+
+describe("chunkRing", () => {
+  it("finds chunks that import each other, however long the way round", () => {
+    const manifest = {
+      page: { imports: ["parts"] },
+      parts: { imports: ["header"] },
+      header: { imports: ["index", "parts"] },
+      index: {},
+    };
+    expect(chunkRing(manifest)).toEqual(["parts", "header"]);
+  });
+
+  it("passes chunks that share one without a ring", () => {
+    const manifest = {
+      page: { imports: ["parts", "header"] },
+      parts: { imports: ["header"] },
+      header: { imports: ["index"] },
+      index: {},
+    };
+    expect(chunkRing(manifest)).toEqual([]);
   });
 });
 

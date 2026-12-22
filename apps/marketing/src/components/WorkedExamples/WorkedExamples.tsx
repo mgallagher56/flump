@@ -24,7 +24,6 @@ import {
   sourcesBlock,
   sourcesHeading,
   summary,
-  summaryText,
   table,
   totalCell,
 } from "./WorkedExamples.styles";
@@ -52,10 +51,8 @@ const Example: FC<{ example: WorkedExampleCard; startsOpen: boolean }> = ({
     <SoftCard as="li" band="canvas" data-arrive-item="" radius="panel">
       <details id={example.id} open={startsOpen} ref={ref}>
         <summary className={summary}>
-          <span className={summaryText}>
-            <h3 className={exampleTitle}>{example.title}</h3>
-            <span className={exampleResult}>{example.result}</span>
-          </span>
+          <h3 className={exampleTitle}>{example.title}</h3>
+          <span className={exampleResult}>{example.result}</span>
           <Icon className={chevron} icon={ChevronDown} size="sm" />
         </summary>
         <div className={panel} data-line-panel="">

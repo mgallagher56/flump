@@ -48,6 +48,11 @@ const PENCE = format(2);
 export const pounds = (value: number, pence = !Number.isInteger(value)): string =>
   (pence ? PENCE : WHOLE).format(value);
 
+const LONG_DATE = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
+
+/** "2028-01-31" as "31 January 2028". */
+const longDate = (isoDate: string) => LONG_DATE.format(new Date(isoDate));
+
 /**
  * The words round `WORKED_EXAMPLES`. Every amount and rate is read from that data, which the
  * engine's own tests hold to what Flump works out, so none is typed here.
@@ -107,7 +112,7 @@ export function workedExampleCards(): Array<WorkedExampleCard> {
       notes: [
         "The job has already used the tax-free Personal Allowance, so all the profit is taxed.",
         `Class 4 National Insurance starts at ${pounds(sideBusiness.rates.class4StartsAt)} of profit, so none is due.`,
-        `If this is Tom's first bill, ${pounds(sideBusiness.figures.januaryPayment)} is due by 31 January 2028. That is the bill plus ${pounds(sideBusiness.figures.paymentOnAccount)} towards the next one. Another ${pounds(sideBusiness.figures.julyPayment)} is due by 31 July 2028.`,
+        `If this is Tom's first bill, ${pounds(sideBusiness.figures.januaryPayment)} is due by ${longDate(sideBusiness.figures.januaryDate)}. That is the bill plus ${pounds(sideBusiness.figures.paymentOnAccount)} towards the next one. Another ${pounds(sideBusiness.figures.julyPayment)} is due by ${longDate(sideBusiness.figures.julyDate)}.`,
       ],
       sources: [
         {

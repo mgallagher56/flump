@@ -30,7 +30,7 @@ export const WORKED_EXAMPLES = {
    * 6,500 = 34,500 stays under 50,270, so 6,500 x 20% = 1,300. The profit is under the 12,570 where
    * Class 4 starts, so none is due. The bill is over 1,000 and PAYE (3,086) is under 80% of the
    * whole 4,386, so two payments on account of half the bill follow: 1,300 + 650 in January, 650 in
-   * July.
+   * July, the 31st of each after the tax year ends on 5 April 2027.
    */
   sideBusiness: {
     input: { salary: 28_000, income: 9000, costs: 2500 },
@@ -43,6 +43,8 @@ export const WORKED_EXAMPLES = {
       paymentOnAccount: 650,
       januaryPayment: 1950,
       julyPayment: 650,
+      januaryDate: "2028-01-31",
+      julyDate: "2028-07-31",
     },
   },
   /**

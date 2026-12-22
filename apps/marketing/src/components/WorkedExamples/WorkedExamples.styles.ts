@@ -10,9 +10,11 @@ export const exampleList = css({
 });
 
 export const summary = css({
-  display: "flex",
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr) auto",
   alignItems: "center",
-  gap: "4",
+  columnGap: "4",
+  rowGap: "1",
   px: { base: "4", md: "6" },
   py: { base: "4", md: "5" },
   cursor: "pointer",
@@ -21,8 +23,6 @@ export const summary = css({
   "&::-webkit-details-marker": { display: "none" },
   _focusVisible: { outline: "2px solid", outlineColor: "border.focusRing", outlineOffset: "-2px" },
 });
-
-export const summaryText = css({ flex: "1", display: "grid", gap: "1", minWidth: 0 });
 
 export const exampleTitle = css({ textStyle: "heading.md", margin: 0, color: "text.primary" });
 
@@ -34,7 +34,8 @@ export const exampleResult = css({
 
 /** Turns as the example opens, only when motion is welcome (as the features index does). */
 export const chevron = css({
-  flex: "none",
+  gridColumn: "2",
+  gridRow: "1 / span 2",
   color: "text.secondary",
   _motionSafe: {
     transitionProperty: "rotate",
