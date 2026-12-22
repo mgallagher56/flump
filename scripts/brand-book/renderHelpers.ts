@@ -243,12 +243,12 @@ export function renderChapterOpener(options: ChapterOpenerOptions): string {
 
 const SCREEN_CROP_RATIOS: Record<string, { desktop: string; phone: string }> = {
   "marketing-home": { desktop: "960 / 600", phone: "750 / 936" },
-  "marketing-features": { desktop: "960 / 435", phone: "750 / 1400" },
-  "marketing-feature-budget": { desktop: "960 / 435", phone: "750 / 1292" },
-  "marketing-ai-connection": { desktop: "960 / 420", phone: "750 / 1204" },
-  "web-budget": { desktop: "960 / 465", phone: "750 / 1332" },
-  "web-dashboard": { desktop: "960 / 477", phone: "750 / 1400" },
-  "web-pension": { desktop: "960 / 474", phone: "750 / 1372" },
+  "marketing-features": { desktop: "960 / 600", phone: "750 / 1520" },
+  "marketing-feature-budget": { desktop: "960 / 435", phone: "750 / 1270" },
+  "marketing-ai-connection": { desktop: "960 / 600", phone: "750 / 1520" },
+  "web-budget": { desktop: "960 / 450", phone: "750 / 1350" },
+  "web-dashboard": { desktop: "960 / 600", phone: "750 / 1200" },
+  "web-pension": { desktop: "960 / 474", phone: "750 / 1140" },
 };
 
 interface ScreenFrameOptions {

@@ -344,10 +344,10 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
           <article class="timeline-entry">
             <div class="timeline-head">
               <span class="pill num">22 December 2026</span>
-              <h3 class="card-title">A design and motion pass over everything</h3>
+              <h3 class="card-title">A design pass over the site and the web app</h3>
             </div>
             <p class="prose">
-              A review of the site, the web app and the phone app set the details level with each other. Headings got back the word spacing they were drawn with, orbs were given room so they never sit behind a title or the line under it, summary cards took the same corners and padding as every other card, and guides and calculators opened from the app show the app's one footer.
+              A review looked at every page of the site and the apps, and the first fixes brought small details back in line. Headings got back the word spacing they were drawn with, orbs were given room so they never sit behind a title or the line under it, summary cards took the same corners and padding as every other card, with slightly tighter padding on a phone, and guides and calculators opened from the app show the app's one footer.
             </p>
             ${renderProvenanceComment("STYLE-GUIDE 2.7 (MC5), 3, 5, 12; PR 1476")}
           </article>
