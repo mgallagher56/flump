@@ -1,3 +1,4 @@
+import { SOURCES } from "@flump/copy/selfAssessment";
 import {
   isRecordActiveInTaxYear,
   SELF_ASSESSMENT_SOURCE_ORDER,
@@ -71,7 +72,7 @@ export const TaxSourcesPanel: FC<TaxSourcesPanelProps> = ({
       id="tax-sources"
     >
       <VisuallyHidden as="h2" id="tax-sources-heading">
-        Income sources
+        {SOURCES.title}
       </VisuallyHidden>
       <ul className={list()}>
         {/* Non-PAYE sources first: they are what the page is for. */}

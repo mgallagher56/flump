@@ -1,3 +1,4 @@
+import { PAGE } from "@flump/copy/selfAssessment";
 import { Select } from "@repo/ui";
 import { useId } from "react";
 import type { FC } from "react";
@@ -15,7 +16,7 @@ export const TaxYearBar: FC<TaxYearBarProps> = ({ years, selectedYear, onSelectY
   return (
     <div className={bar()}>
       <label className={label()} htmlFor={id}>
-        Tax year
+        {PAGE.taxYear}
       </label>
       <Select
         className={select()}

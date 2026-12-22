@@ -1,4 +1,10 @@
 import { TAX_RECORD_TYPES } from "@flump/api-contract";
+import {
+  categoryHint,
+  RECEIPT,
+  RECORD_FORM,
+  recordDateRangeError,
+} from "@flump/copy/selfAssessment";
 import { SUPPORTED_UK_TAX_YEARS } from "@flump/finance-engine";
 import type { TaxRecord, TaxSource } from "@flump/finance-engine";
 import { Camera, FileText, Image as ImageIcon, Upload } from "@flump/icons/web";
@@ -21,7 +27,6 @@ import { oneOf, optionValue } from "~/utils/optionValue";
 import { linkableAccountsFor, linkFits } from "../../linkedAccounts";
 import type { TaxAccount } from "../../linkedAccounts";
 import {
-  CATEGORY_HINT,
   categoryShortLabel,
   FREQUENCY_OPTIONS,
   SOURCE_OPTIONS,
@@ -99,9 +104,6 @@ const RECEIPT_ERROR_ID = "tax-receipt-error";
 
 type Errors = Partial<Record<"name" | "amount" | "date" | "receipt" | "category", string>>;
 
-/** A saved record whose category no list holds (saved before categories were checked). */
-const UNLISTED_CATEGORY_ERROR = "Choose a category from the list.";
-
 // The page lists records by tax year and offers only the years the engine supports, so a record
 // dated outside them could be saved and then never shown. Its date must fall inside them.
 const firstStart = Number(SUPPORTED_UK_TAX_YEARS[0].slice(0, 4));
@@ -109,18 +111,18 @@ const lastStart = Number(SUPPORTED_UK_TAX_YEARS.at(-1).slice(0, 4));
 /** The first and last days of the supported tax years, as ISO dates. */
 const EARLIEST_RECORD_DATE = `${firstStart}-04-06`;
 const LATEST_RECORD_DATE = `${lastStart + 1}-04-05`;
-export const RECORD_DATE_RANGE_ERROR = `Enter a date between 6 April ${firstStart} and 5 April ${lastStart + 1}.`;
+export const RECORD_DATE_RANGE_ERROR = recordDateRangeError(firstStart, lastStart + 1);
 
 const validate = (draft: TaxRecordDraft): Errors => {
   const errors: Errors = {};
   if (!draft.name.trim()) {
-    errors.name = "Enter a name for this record.";
+    errors.name = RECORD_FORM.nameMissing;
   }
   if (draft.amount === null || draft.amount <= 0) {
-    errors.amount = "Enter an amount above £0.";
+    errors.amount = RECORD_FORM.amountMissing;
   }
   if (!draft.date) {
-    errors.date = "Enter the date of the first payment.";
+    errors.date = RECORD_FORM.dateMissing;
   } else if (draft.date < EARLIEST_RECORD_DATE || draft.date > LATEST_RECORD_DATE) {
     errors.date = RECORD_DATE_RANGE_ERROR;
   }
@@ -242,7 +244,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   const checked = (): TaxRecordDraft | null => {
     const found = validate(draft);
     if (!categories.some((c) => c.id === draft.category)) {
-      found.category = UNLISTED_CATEGORY_ERROR;
+      found.category = RECORD_FORM.unlistedCategory;
     }
     setErrors(found);
     if (Object.keys(found).length > 0) {
@@ -301,8 +303,8 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
       open={open}
       onOpenChange={onOpenChange}
       size="md"
-      title={mode === "edit" ? "Edit record" : "Add a record"}
-      description="Income or an expense for one of your income sources. Regular records repeat until their end date."
+      title={mode === "edit" ? RECORD_FORM.editTitle : RECORD_FORM.addTitle}
+      description={RECORD_FORM.description}
       id="tax-record-dialog"
     >
       <form className={form()} noValidate onSubmit={submit}>
@@ -316,12 +318,12 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
           </p>
         ) : null}
         {/* Amount comes straight after the name; category and notes wait under a toggle named for them. */}
-        <FormField id={NAME_FIELD_ID} label="Name" required error={errors.name}>
+        <FormField id={NAME_FIELD_ID} label={RECORD_FORM.name} required error={errors.name}>
           {(field) => (
             <TextInput
               {...controlProps(field)}
               autoComplete="off"
-              placeholder="For example, flat rent"
+              placeholder={RECORD_FORM.namePlaceholder}
               value={draft.name}
               onChange={(e) => set("name", e.target.value)}
             />
@@ -329,10 +331,10 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
         </FormField>
         <div className={fieldRow()}>
           <FormField
-            label="Amount"
+            label={RECORD_FORM.amount}
             required
             error={errors.amount}
-            hint={draft.frequency === "one-off" ? undefined : "Per payment"}
+            hint={draft.frequency === "one-off" ? undefined : RECORD_FORM.perPayment}
           >
             {(field) => (
               <CurrencyInput
@@ -342,7 +344,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
               />
             )}
           </FormField>
-          <FormField label="How often">
+          <FormField label={RECORD_FORM.frequency}>
             {(field) => (
               <Select
                 id={field.id}
@@ -366,7 +368,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
         </div>
         <div className={fieldRow()}>
           <FormField
-            label={draft.frequency === "one-off" ? "Date" : "First payment"}
+            label={draft.frequency === "one-off" ? RECORD_FORM.date : RECORD_FORM.firstPayment}
             required
             error={errors.date}
           >
@@ -382,7 +384,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
             )}
           </FormField>
           {draft.frequency !== "one-off" ? (
-            <FormField label="End date (optional)" hint="Leave empty if it carries on.">
+            <FormField label={RECORD_FORM.endDate} hint={RECORD_FORM.endDateHint}>
               {(field) => (
                 <DatePicker
                   {...controlProps(field)}
@@ -394,7 +396,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
           ) : null}
         </div>
         <div className={fieldRow()}>
-          <FormField label="Income source">
+          <FormField label={RECORD_FORM.source}>
             {(field) => (
               <Select
                 id={field.id}
@@ -415,7 +417,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
               </Select>
             )}
           </FormField>
-          <FormField label="Type">
+          <FormField label={RECORD_FORM.type}>
             {(field) => (
               <Select
                 id={field.id}
@@ -439,11 +441,11 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
         </div>
         {linkable.length > 0 ? (
           <FormField
-            label="Linked account"
+            label={RECORD_FORM.linkedAccount}
             hint={
               draft.source === "rental"
-                ? "The property or mortgage this record is for. Its share on Accounts is used."
-                : "The account this income comes from."
+                ? RECORD_FORM.linkedRentalHint
+                : RECORD_FORM.linkedSavingsHint
             }
           >
             {(field) => (
@@ -453,10 +455,10 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
                 value={linkedAccountId}
                 onChange={(e) => set("accountId", e.target.value || null)}
               >
-                <option value="">Not linked</option>
+                <option value="">{RECORD_FORM.notLinked}</option>
                 {linkable.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.name?.trim() || "Unnamed account"}
+                    {a.name?.trim() || RECORD_FORM.unnamedAccount}
                   </option>
                 ))}
               </Select>
@@ -465,7 +467,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
         ) : null}
         <div className={receiptBox()}>
           <span className={receiptLabel()} id="tax-receipt-label">
-            Receipt (optional)
+            {RECORD_FORM.receipt}
           </span>
           <p className={receiptHint()}>{RECEIPT_HINT}</p>
           {draft.receiptFilename ? (
@@ -481,7 +483,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
                 variant="dangerSubtle"
                 onClick={clearReceipt}
               >
-                Remove receipt
+                {RECEIPT.remove}
               </Button>
             </div>
           ) : (
@@ -501,7 +503,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
               </label>
               <label className={uploadLabel()}>
                 <Icon icon={Camera} size="sm" />
-                Take a photo
+                {RECEIPT.takePhoto}
                 <input
                   accept={RECEIPT_ACCEPT}
                   aria-describedby={receiptDescribedBy}
@@ -515,9 +517,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
             </div>
           )}
           {/* Always present, so a screen reader hears its text change. */}
-          <output className={receiptHint()}>
-            {preparingReceipt ? "Getting the file ready." : ""}
-          </output>
+          <output className={receiptHint()}>{preparingReceipt ? RECEIPT.preparing : ""}</output>
           {errors.receipt ? (
             <p className={receiptHint()} id={RECEIPT_ERROR_ID} role="alert">
               {errors.receipt}
@@ -529,11 +529,15 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
             {saveError}
           </p>
         ) : null}
-        <CollapsibleDrawer title="Category and notes" variant="quiet" defaultOpen={hasDetails}>
+        <CollapsibleDrawer
+          title={RECORD_FORM.categoryAndNotes}
+          variant="quiet"
+          defaultOpen={hasDetails}
+        >
           <div className={moreDetails()}>
             <FormField
-              label="Category"
-              hint={CATEGORY_HINT[draft.category]}
+              label={RECORD_FORM.category}
+              hint={categoryHint(draft.category)}
               error={errors.category}
             >
               {(field) => (
@@ -545,7 +549,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
                 >
                   {draftUnlisted ? (
                     <option value={draft.category} disabled>
-                      Choose a category
+                      {RECORD_FORM.chooseCategory}
                     </option>
                   ) : null}
                   {categories.map((c) => (
@@ -556,7 +560,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
                 </Select>
               )}
             </FormField>
-            <FormField label="Notes (optional)">
+            <FormField label={RECORD_FORM.notes}>
               {(field) => (
                 <TextInput
                   {...controlProps(field)}
@@ -570,7 +574,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
         </CollapsibleDrawer>
         <div className={footer({ stacked: mode === "add" && Boolean(onSaveAndAddAnother) })}>
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {RECORD_FORM.cancel}
           </Button>
           {mode === "add" && onSaveAndAddAnother ? (
             <Button type="button" variant="secondary" onClick={saveAndAddAnother} pending={busy}>
@@ -578,7 +582,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
             </Button>
           ) : null}
           <Button type="submit" variant="primary" pending={busy}>
-            {mode === "edit" ? "Save changes" : "Add record"}
+            {mode === "edit" ? RECORD_FORM.save : RECORD_FORM.add}
           </Button>
         </div>
       </form>

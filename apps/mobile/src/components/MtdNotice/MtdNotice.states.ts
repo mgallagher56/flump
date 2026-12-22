@@ -1,5 +1,5 @@
+import { mtdNoticeCopy } from "@flump/copy/selfAssessment";
 import { mtdIncomeTaxPosition } from "@flump/finance-engine/self-assessment";
-import { mtdNoticeCopy } from "../../copy/selfAssessment";
 import type { MtdNoticeProps } from "./MtdNotice";
 
 const noop = () => undefined;

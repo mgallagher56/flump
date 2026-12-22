@@ -1,3 +1,9 @@
+import {
+  categoryShortLabel,
+  FREQUENCY_OPTIONS as TAX_FREQUENCY_OPTIONS,
+  SOURCE_LABEL,
+  TYPE_OPTIONS,
+} from "@flump/copy/selfAssessment";
 /**
  * The Imports screens' words (E12 Imports PR 2b), restated from web's `importCopy.ts` so the phone
  * and the website say the same. Web's `importCopyParity.test.ts` runs both sides over the same
@@ -26,12 +32,6 @@ import { PLAN_TO_AGE_LABEL } from "@flump/finance-engine/retirement";
 import { formatMonthYear } from "@flump/format";
 import { TYPE_LABEL } from "./accounts";
 import { FREQUENCY_OPTIONS as BUDGET_FREQUENCY_OPTIONS, categoryLabel } from "./budget";
-import {
-  categoryShortLabel,
-  FREQUENCY_OPTIONS as TAX_FREQUENCY_OPTIONS,
-  SOURCE_LABEL,
-  TYPE_OPTIONS,
-} from "./selfAssessment";
 
 const MONTH_KEY = /^(\d{4})-(0[1-9]|1[0-2])$/;
 

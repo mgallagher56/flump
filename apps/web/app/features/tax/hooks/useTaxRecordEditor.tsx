@@ -1,3 +1,4 @@
+import { deleteTitle, RECORD_FORM } from "@flump/copy/selfAssessment";
 import type { TaxRecord, TaxSource } from "@flump/finance-engine";
 import { ConfirmDialog } from "@repo/ui";
 import { useRef, useState } from "react";
@@ -285,9 +286,9 @@ export function useTaxRecordEditor({ records, taxYear, accounts = [] }: UseTaxRe
         }}
         pending={deleteOutcome.pending}
         error={deleteOutcome.error}
-        title={`Delete ${recordToDelete?.name ?? "this record"}?`}
-        description="It will no longer count towards your estimate. This cannot be undone."
-        confirmLabel="Delete record"
+        title={deleteTitle(recordToDelete?.name ?? "")}
+        description={RECORD_FORM.deleteMessage}
+        confirmLabel={RECORD_FORM.deleteRecord}
         tone="danger"
         onConfirm={confirmDelete}
       />

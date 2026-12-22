@@ -1,11 +1,8 @@
 /**
- * Self Assessment's words (E12 S13, plan 9.10d), copied from web's Self Assessment pages so both
- * apps say the same: `TaxContainer`, `TaxSourceContainer`, `TaxHeadline`, `TaxReservePanel`,
- * `PaymentsOnAccountCard`, `TaxSourcesPanel`, `TaxIncomeSectionCard`, `TaxRecordsTable`,
- * `TaxRecordDialog`, `useTaxRecordEditor`, `AddIncomeMenu`, `TaxYearBar`, `tax-labels.ts`,
- * `mtdNotice.ts` and `DELTA_PANEL_COPY`. Web's `selfAssessmentCopyParity.test.tsx` pins each one to
- * web's own. Words only the app needs are marked "Mobile only"; a web link to a page the app does
- * not have says "on the website" after web's own words.
+ * Self Assessment's words (E12 S13, plan 9.10d), read by web's Self Assessment pages
+ * (`TaxContainer`, `TaxSourceContainer`, `features/tax`, the receipt words and the conflict
+ * message) and the phone's Self Assessment screens, so one edit here changes both. Words only one
+ * app shows say "Web." or "Phone." on their line.
  *
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks or em dashes. "Estimate" for
  * what Flump works out; facts only, never advice about tax (advice policy R1). The Making Tax
@@ -21,25 +18,26 @@ import type {
 } from "@flump/finance-engine/self-assessment";
 import { MTD_INCOME_TAX_GOV_UK_LINKS } from "@flump/finance-engine/self-assessment";
 import { formatCurrency } from "@flump/format";
+import { CONFLICT_MESSAGE } from "./conflict.js";
 
-/** Whole pounds, as web's `Money fractionDigits={0}` and its `pounds` formatter: "£2,712". */
+/** Whole pounds: "£2,712". */
 const pounds = (value: number) => formatCurrency(value);
 const count = new Intl.NumberFormat("en-GB");
 const percent = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 
-/** Web's page header (`TaxContainer`). */
+/** The page header. */
 export const PAGE = {
   title: "Self Assessment",
   description: "Income outside PAYE, its expenses and an estimated tax bill for each tax year.",
-  /** Web's `TaxYearBar` label. */
+  /** The tax year control's label. */
   taxYear: "Tax year",
-  /** Read out while the page loads. Mobile only. */
+  /** Read out while the page loads. Phone. */
   loading: "Loading Self Assessment",
-  /** When the page's reads fail. Mobile only. */
+  /** When the page's reads fail. Phone. */
   loadErrorHeading: "We could not show Self Assessment",
 } as const;
 
-/** Web's `SelfAssessmentOff`. */
+/** The page before Self Assessment is turned on. */
 export const OFF = {
   title: "Self Assessment is for income outside PAYE, such as self-employment or rent",
   description: "You can turn it off again in Settings.",
@@ -47,13 +45,13 @@ export const OFF = {
   failed: "We could not turn on Self Assessment. Try again.",
 } as const;
 
-/** Web's empty state when no record has been added in any year. */
+/** The empty state when no record has been added in any year. */
 export const EMPTY = {
   title: "Add income outside PAYE to see an estimated tax bill",
   description: "Such as self-employment, rent, savings interest or dividends.",
 } as const;
 
-/** Web's `AddIncomeMenu`: its button and items. "Copy from last year" is on the website. */
+/** The add menu: its button and items. "Copy from last year" is on the website. */
 export const ADD_MENU = {
   label: "Add income or expense",
   selfEmployed: "Self-employed income",
@@ -61,13 +59,14 @@ export const ADD_MENU = {
   savings: "Savings interest or dividends",
   payeExtra: "Bonus or taxable benefit (PAYE)",
   expense: "Expense",
+  /** Phone. */
   copyFromLastYearOnWebsite: "Copy from last year on the website",
 } as const;
 
-/** Web's `TaxHeadline` hero. */
+/** The estimated bill at the top of the page. */
 export const HERO = {
   label: "Estimated bill",
-  /** Web's `DELTA_PANEL_COPY.unverifiedBadge`, inside the hero. */
+  /** Phone. The same words as `DELTA_PANEL_COPY.unverifiedBadge` in `@repo/ui`, which web reads. */
   estimateLabel: "Unverified estimate",
   emptyPrompt:
     "Add income outside PAYE, such as self-employment or rent, to see an estimated tax bill.",
@@ -75,7 +74,7 @@ export const HERO = {
   subline: "Income Tax and National Insurance on this income",
 } as const;
 
-/** Web's `allowanceLine`: which allowance the estimate used in place of the recorded expenses. */
+/** Which allowance the estimate used in place of the recorded expenses. */
 export function allowanceLine(allowances: { trading: boolean; property: boolean }): string | null {
   if (allowances.trading && allowances.property) {
     return "The estimate uses the trading and property allowances, which are more than the expenses you recorded.";
@@ -89,7 +88,7 @@ export function allowanceLine(allowances: { trading: boolean; property: boolean 
   return null;
 }
 
-/** Web's `ESTIMATE_MISSING_PROMPT`: one prompt per fact the estimate needs. */
+/** One prompt per fact the estimate needs. */
 export const ESTIMATE_MISSING_PROMPT = {
   annualSalary: {
     prompt:
@@ -104,7 +103,7 @@ export const ESTIMATE_MISSING_PROMPT = {
 
 export type EstimateMissingFact = keyof typeof ESTIMATE_MISSING_PROMPT;
 
-/** Web's `addableEstimateFact`: the first missing fact a person can add, or null. */
+/** The first missing fact a person can add, or null. */
 export const addableEstimateFact = (
   missing: ReadonlyArray<string> | null | undefined,
 ): EstimateMissingFact | null =>
@@ -112,39 +111,44 @@ export const addableEstimateFact = (
     (m): m is EstimateMissingFact => m === "annualSalary" || m === "selfEmploymentRecords",
   ) ?? null;
 
-/** Web's strip of three under the bill. */
+/** The strip of three under the bill. */
 export const STRIP = {
   income: "Income outside PAYE",
+  /** Phone. */
   incomeCaption: "Before expenses, this tax year",
   afterExpenses: "Income after expenses",
   noExpenses: "No expenses recorded",
+  /** Phone. */
   afterExpensesCaption: "Your income less the expenses you recorded",
   addExpense: "Add an expense",
+  /** Phone. */
   billDue: "Bill due",
+  /** Phone. */
   billDueWithPayment: "This year's bill and a first payment on account",
+  /** Phone. */
   billDuePaid: "Paid to HMRC",
 } as const;
 
-/** Web's "How the estimate is worked out" (`TaxReservePanel`). */
+/** "How the estimate is worked out". */
 export const WORKINGS = {
-  /** The button and the sheet it opens share one name, as web's dialog. */
+  /** The button and the dialog or sheet it opens share one name. */
   title: "How the estimate is worked out",
-  /** Web's dialog close button's name. */
+  /** Phone. The close button's name; web's dialog names its own. */
   close: "Close",
   /**
-   * Mobile only (decision 4): the saved salary, never an unsaved field. Web's "Your figures" card
-   * takes a salary typed here; the phone changes it in the Pay tab's pay details.
+   * Phone (decision 4): the saved salary, never an unsaved field. Web takes a salary typed in the
+   * dialog; the phone changes it in the Pay tab's pay details.
    */
   figuresTitle: "Your figures",
   editSalary: "Edit pay details on the Income tab",
-  /** Web's `NotSet` link on the salary line. */
+  /** Phone. The salary line's link, and a date that cannot be read. */
   notSet: "Not set",
-  /** Web's hint on its salary field, so the line says which salary it means. */
+  /** Phone. Which salary the saved salary line means. */
   salaryHint: "The salary your employer pays through PAYE",
 } as const;
 
 /**
- * Mobile only: the saved salary the estimate reads (decision 4), led by web's salary hint so a
+ * Phone: the saved salary the estimate reads (decision 4), led by the salary hint so a
  * self-employed person reads it as the PAYE salary, not their own income.
  */
 export const savedSalaryLine = (salary: number | null) =>
@@ -152,10 +156,10 @@ export const savedSalaryLine = (salary: number | null) =>
     ? `${WORKINGS.salaryHint}: not saved. The estimate reads it from your pay details.`
     : `${WORKINGS.salaryHint}: ${pounds(salary)} a year before tax. The estimate reads it from your pay details.`;
 
-/** Web's `Workings for 2026/27` heading. */
+/** The workings' heading. */
 export const workingsTitle = (taxYear: string) => `Workings for ${taxYear}`;
 
-/** Web's `WORKING_LABEL`: what each line of the engine's workings is called. */
+/** What each line of the engine's workings is called. */
 export const WORKING_LABEL: Record<SelfAssessmentWorkingKey, string> = {
   salary: "Salary through PAYE",
   selfEmployedProfit: "Self-employed profit",
@@ -177,27 +181,27 @@ export const WORKING_LABEL: Record<SelfAssessmentWorkingKey, string> = {
   bill: "Estimated tax bill",
 };
 
-/** Web's `ALLOWANCE_IGNORES_BROUGHT_FORWARD`. */
+/** The property allowance route cannot use finance costs, including any brought forward. */
 export const ALLOWANCE_IGNORES_BROUGHT_FORWARD =
   "This estimate uses the £1,000 property allowance, so finance costs brought forward are not used this year.";
 
-/** Web's `roundingSentence`: why the tax lines, each to the pound, miss the figure they lead to. */
+/** Why the tax lines, each to the pound, miss the figure they lead to. */
 export const roundingLine = (linesTotal: number, shown: number) =>
   `Each amount is rounded to the nearest pound, so the tax lines add up to ${pounds(linesTotal)} rather than ${pounds(shown)}.`;
 
-/** Web's repayment line in the workings. */
+/** The workings' repayment line. */
 export const repaymentLine = (repayment: number) =>
   `The mortgage interest credit is more than the tax on your rent, so this estimate expects ${pounds(repayment)} of PAYE tax to be repaid.`;
 
-/** Web's `section24CarriedForward` (the shared UI package). */
+/** Phone. The same words as `section24CarriedForward` in `@repo/ui`, which web reads. */
 export const carriedForwardLine = (amount: number) =>
   `${pounds(amount)} of mortgage interest could not be used this year. It carries forward to next year.`;
 
-/** Web's share line under the workings: read from Accounts, never typed here. */
+/** Phone. The share line under the workings: read from Accounts, never typed here. */
 export const rentalShareLine = (name: string, sharePercent: number) =>
   `${name}. Your share: ${percent.format(sharePercent)}%, from Accounts`;
 
-/** Web's `taperSentence`: the Personal Allowance taper line (copy audit ruling 6). */
+/** The Personal Allowance taper line (copy audit ruling 6). */
 export const taperSentence = (note: TaperNote | null): string | null =>
   note === null
     ? null
@@ -205,16 +209,22 @@ export const taperSentence = (note: TaperNote | null): string | null =>
       ? `Total income in this estimate is ${pounds(note.totalIncome)}, in the £100,000 to £125,140 band where the Personal Allowance reduces.`
       : `Total income in this estimate is ${pounds(note.totalIncome)}. The Personal Allowance reduces above £100,000.`;
 
-/** Web's `PaymentsOnAccountCard`. */
+/** The payment dates. */
 export const PAYMENT_DATES = {
   title: "Payment dates",
+  /** Phone. */
   intro:
     "This estimate assumes HMRC asks for two payments on account, on 31 January and 31 July, because the estimated bill is £1,000 or more.",
   januaryWithPayment: "This year's bill plus the first payment towards next year",
+  /** Phone. */
   januaryOnly: "One payment for this year's bill",
+  /** Web. */
+  januaryOnlyNothingAhead: "One payment for this year's bill, with nothing towards next year",
   julyPayment: "Second payment on account",
+  /** Phone. */
   noJulyTakenAtSource:
     "No July payment, because more than 80% of your tax for the year is taken at source",
+  /** Phone. */
   noJulyUnderThreshold: "No July payment, because the estimated bill is under £1,000",
 } as const;
 
@@ -234,8 +244,8 @@ const MONTH_NAMES = [
 ];
 
 /**
- * Web's `formatDue`: "2028-01-31" as "31 January 2028", read as a calendar date so no time zone
- * moves the day. A date it cannot read is web's placeholder, never "NaN".
+ * "2028-01-31" as "31 January 2028", read as a calendar date so no time zone moves the day. A date
+ * it cannot read is "Not set", never "NaN".
  */
 function longDate(iso: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
@@ -246,10 +256,10 @@ function longDate(iso: string): string {
   return `${Number(match[3])} ${month} ${match[1]}`;
 }
 
-/** Web's "Due 31 January 2028". */
+/** "Due 31 January 2028". */
 export const dueOn = (iso: string) => `Due ${longDate(iso)}`;
 
-/** Web's `SOURCE_OPTIONS`: each income source's name, in the order web's select lists them. */
+/** Each income source's name, in the order the select lists them. */
 export const SOURCE_OPTIONS: ReadonlyArray<{ value: TaxSource; label: string }> = [
   { value: "paye", label: "Employment (PAYE)" },
   { value: "rental", label: "Rental property" },
@@ -264,17 +274,18 @@ export const SOURCE_LABEL: Record<TaxSource, string> = {
   savings: "Savings and dividends",
 };
 
-/** Web's `TaxSourcesPanel` and `TaxIncomeSectionCard`. */
+/** The income sources list. */
 export const SOURCES = {
   title: "Income sources",
+  /** Phone. */
   description: "Your income in this tax year, by where it comes from.",
   amountCaption: "a year, after expenses",
 } as const;
 
-/** Web's "1 record", "3 records". */
+/** "1 record", "3 records". */
 export const recordCount = (n: number) => `${count.format(n)} ${n === 1 ? "record" : "records"}`;
 
-/** Web's Making Tax Digital notice (`mtdNotice.ts`), unchanged. */
+/** The Making Tax Digital for Income Tax notice (E28 slice A3). */
 export const MTD_NOTICE_DETAILS_LABEL = "Show details";
 
 export interface MtdNoticeLink {
@@ -284,11 +295,18 @@ export interface MtdNoticeLink {
 
 export interface MtdNoticeCopy {
   kind: "over" | "general";
+  /** Always visible, as one short paragraph. */
   lead: ReadonlyArray<string>;
+  /** Behind a closed "Show details" section. Empty for the general line. */
   details: ReadonlyArray<string>;
+  /** In the details when there are some, else after the lead. */
   links: ReadonlyArray<MtdNoticeLink>;
 }
 
+/**
+ * Keeps the line to guidance: HMRC decides from the return, not Flump.
+ * Confirmed by fable-decider on 2026-11-25 against GOV.UK and SI 2026/336 regulation 26.
+ */
 const MTD_HMRC_DECIDES =
   "HMRC works this out from your Self Assessment tax return, not from Flump. Some people are exempt.";
 
@@ -310,7 +328,10 @@ const taxYearInWords = (taxYear: string): string => {
   return `${start} to ${start + 1}`;
 };
 
-/** Web's `mtdNoticeCopy`, word for word. */
+/**
+ * Wording approved by the coordinator at the owner's delegation, 25 November 2026. The test is
+ * strictly more than the threshold (SI 2026/336 regulations 22 and 23), so the words say "over".
+ */
 export function mtdNoticeCopy(position: MtdIncomeTaxPosition): MtdNoticeCopy | null {
   if (position.kind === "none") {
     return null;
@@ -345,16 +366,16 @@ export function mtdNoticeCopy(position: MtdIncomeTaxPosition): MtdNoticeCopy | n
   };
 }
 
-/** Web's records drawer on the list page. */
+/** The records on the list page. */
 export const RECORDS = {
   drawer: "Records",
   emptyDescription: "Add income or an expense and it will appear here.",
 } as const;
 
-/** A record's type in words, read with its row: web's screen reader word before the category. */
+/** A record's type in words, read with its row before the category. */
 export const RECORD_TYPE = { income: "Income", expense: "Expense" } as const;
 
-/** Web's `recordTypeCounts`: "3 income, 1 expense", "2 expenses", "4 income". */
+/** "3 income, 1 expense", "2 expenses", "4 income". */
 export const recordTypeCounts = (records: ReadonlyArray<{ type: "income" | "expense" }>) => {
   const income = records.filter((r) => r.type === "income").length;
   const expenses = records.length - income;
@@ -366,31 +387,39 @@ export const recordTypeCounts = (records: ReadonlyArray<{ type: "income" | "expe
     .join(", ");
 };
 
-/** Web's "Other dates (2)". */
+/** "Other dates (2)". */
 export const otherDatesHeading = (n: number) => `Other dates (${count.format(n)})`;
-/** Web's "No records for 2026/27". */
+/** "No records for 2026/27". */
 export const noRecordsFor = (taxYear: string) => `No records for ${taxYear}`;
-/** Web's drawer and table caption on a source page: "Self-employed records for 2026/27". */
+/** The drawer and table caption on a source page: "Self-employed records for 2026/27". */
 export const sourceRecordsFor = (label: string, taxYear: string) =>
   `${label} records for ${taxYear}`;
 
-/** Web's `PER`: how often an amount is paid, after it. A one-off has none. */
+/** How often an amount is paid, after it. A one-off has none. */
 export const PER = { "one-off": "", monthly: "a month", annual: "a year" } as const;
 
-/** Web's secondary line's end date: ", until 5 Apr 2027". */
-export const untilDate = (date: string) => `, until ${date}`;
+/** Before a record's end date. */
+export const UNTIL = ", until ";
+/** The secondary line's end date: ", until 5 Apr 2027". */
+export const untilDate = (date: string) => `${UNTIL}${date}`;
 
-/** Web's foot notice: the one standard tax caveat, then the Scottish and rental share sentences. */
-const NOTICE = {
-  /** Web's `TAX_UNVERIFIED_LEAD` (`DELTA_PANEL_COPY.unverifiedBanner`). */
-  unverified:
-    "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them.",
-  /** Web's `SCOTTISH_BANDS_NOTE`. */
-  scottish:
-    "Uses Scottish rates on salary, self-employed profit and rent. Savings and dividends use UK rates.",
-} as const;
+/**
+ * Phone. The same words as `DELTA_PANEL_COPY.unverifiedBanner` in `@repo/ui`, which web reads.
+ */
+const UNVERIFIED_NOTICE =
+  "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them.";
 
-/** Web's `RENTAL_SHARE_NOTICE`. "Add the property in Accounts" opens the app's own Accounts. */
+/**
+ * SA-3: a plain fact for a Scottish taxpayer, folded into the page's one notice. Since owner
+ * decision 7 (audit slice 7) the estimate uses Scottish rates on non-savings income only.
+ */
+export const SCOTTISH_BANDS_NOTE =
+  "Uses Scottish rates on salary, self-employed profit and rent. Savings and dividends use UK rates.";
+
+/**
+ * Why unlinked rental records are counted in full (owner decision 6). `link` is the part of the
+ * sentence that opens Accounts.
+ */
 export const RENTAL_SHARE_NOTICE = {
   "no-rental-property": {
     before: "Rental records are counted in full. ",
@@ -405,15 +434,15 @@ export const RENTAL_SHARE_NOTICE = {
   },
 } as const;
 
-/** The foot notice's lead, as web's `EstimateNoticeLead` reads. */
+/** Phone. The foot notice's lead; web builds its own around the estimate badge. */
 export function noticeLead(
   scottish: boolean,
   shareNotice: keyof typeof RENTAL_SHARE_NOTICE | null,
 ): string {
   const share = shareNotice ? RENTAL_SHARE_NOTICE[shareNotice] : null;
-  const parts: Array<string> = [NOTICE.unverified];
+  const parts: Array<string> = [UNVERIFIED_NOTICE];
   if (scottish) {
-    parts.push(NOTICE.scottish);
+    parts.push(SCOTTISH_BANDS_NOTE);
   }
   if (share) {
     parts.push(`${share.before}${share.link ?? ""}${share.after}`.trim());
@@ -422,8 +451,8 @@ export function noticeLead(
 }
 
 /**
- * Website links for what the app does not have (decisions 6 and 8). Mobile only: web's own names
- * for each, with "on the website".
+ * Phone. Website links for what the app does not have (decisions 6 and 8): web's own names for
+ * each, with "on the website".
  */
 export const WEBSITE = {
   heading: "On the website",
@@ -435,7 +464,7 @@ export const WEBSITE = {
   linkRentalRecords: "Link rental records to their property on the website",
 } as const;
 
-/** Web's source page descriptions (`TaxSourceContainer`). */
+/** What each source page says under its title. */
 export const SOURCE_DESCRIPTION: Record<TaxSource, string> = {
   "self-employed": "Income and expenses from working for yourself, for one tax year.",
   rental: "Rent and expenses for the whole property, for one tax year.",
@@ -443,7 +472,7 @@ export const SOURCE_DESCRIPTION: Record<TaxSource, string> = {
   paye: "Bonuses, taxable benefits and pension contributions on top of your salary.",
 };
 
-/** Web's source page strip and buttons. */
+/** The source page's strip and buttons. */
 export const SOURCE_PAGE = {
   income: "Income",
   expenses: "Expenses",
@@ -456,20 +485,23 @@ export const SOURCE_PAGE = {
   workLogAndInvoicing: "Work log and invoicing",
 } as const;
 
-/** Web's `FREQUENCY_OPTIONS`. */
+/** How often a record is paid. */
 export const FREQUENCY_OPTIONS = [
   { value: "one-off", label: "One-off" },
   { value: "monthly", label: "Monthly" },
   { value: "annual", label: "Yearly" },
 ] as const;
 
-/** Web's type select. */
+/** The type select. */
 export const TYPE_OPTIONS = [
   { value: "income", label: "Income" },
   { value: "expense", label: "Expense" },
 ] as const;
 
-/** Web's `CATEGORY_SHORT_LABEL`: short names for the category list. */
+/**
+ * Short names for the category list, so no option truncates at 375px (R2-8). The saved value is
+ * still the category id; finance-engine keeps the long HMRC-style names.
+ */
 export const CATEGORY_SHORT_LABEL = {
   rental_income: "Rental income",
   rent_rates_insurance: "Rent, rates and insurance",
@@ -503,12 +535,12 @@ export const CATEGORY_SHORT_LABEL = {
 const wordsFor = (list: Readonly<Record<string, string>>, id: string): string | undefined =>
   Object.entries(list).find(([key]) => key === id)?.[1];
 
-/** Web's `categoryShortLabel`: the short name, else the engine's own name. */
+/** The short name, else the engine's own name. */
 export const categoryShortLabel = (category: { id: string; name: string }): string =>
   wordsFor(CATEGORY_SHORT_LABEL, category.id) ?? category.name;
 
-/** Web's `CATEGORY_HINT`: one plain sentence under the category, where one is needed. */
-const CATEGORY_HINT = {
+/** One plain sentence under the category, where one is needed. */
+export const CATEGORY_HINT = {
   investment_fees:
     "Kept for your records. Fees are not taken off savings interest or dividends for Income Tax.",
   finance_costs_brought_forward:
@@ -518,7 +550,7 @@ const CATEGORY_HINT = {
 /** The hint under a category, where it has one. */
 export const categoryHint = (id: string): string | undefined => wordsFor(CATEGORY_HINT, id);
 
-/** Web's `TaxRecordDialog` and the delete confirmation in `useTaxRecordEditor`. */
+/** The record form and the delete confirmation. */
 export const RECORD_FORM = {
   addTitle: "Add a record",
   editTitle: "Edit record",
@@ -554,27 +586,31 @@ export const RECORD_FORM = {
   unlistedCategory: "Choose a category from the list.",
   deleteRecord: "Delete record",
   deleteMessage: "It will no longer count towards your estimate. This cannot be undone.",
-  /** Mobile only: the delete button's words before the confirmation, as the dialog's. */
+  /** Phone. The delete button's words before the confirmation, as the dialog's. */
   delete: "Delete record",
-  /** Mobile only: what a failed write says, as the budget sheet's. */
+  /** Phone. What a failed write says, as the budget sheet's. */
   addFailed: "We could not add that record. Nothing has changed. Try again.",
+  /** Phone. */
   saveFailed: "We could not save your changes. Nothing has changed. Try again.",
+  /** Phone. */
   deleteFailed: "We could not delete that record. Nothing has changed. Try again.",
-  /** Web's `CONFLICT_MESSAGE`. */
-  conflict:
-    "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
-  /** Mobile only: what the page says after a write. */
+  conflict: CONFLICT_MESSAGE,
+  /** Phone. What the page says after a write. */
   saved: "Saved",
+  /** Phone. */
   deleted: "Record deleted",
-  /** Mobile only: an open record that a fresh read no longer has. Web has no such message. */
+  /** Phone. An open record that a fresh read no longer has. */
   deletedElsewhere: "This record was deleted on another device.",
 } as const;
 
 /**
- * A record's receipt: web's `receipt-file.ts` (the hint and the refusals), `TaxRecordDialog` (the
- * receipt part), `taxActions.server.ts` (`receiptUploadError`), `TaxReceiptDialog` (the viewer) and
- * the Plus prompt's receipts sentence. Web's parity test pins each one.
+ * The Plus note for receipts: the record saved, the free plan's receipts this tax year are used
+ * up. A note, not an error. Web passes its allowance.
  */
+export const receiptPlusNote = (allowance: number) =>
+  `We saved the record without the receipt. You have attached ${allowance} receipts this tax year, the most on Flump. Flump Plus has no limit.`;
+
+/** A record's receipt: the hint, the refusals, the upload failures and the viewer. */
 export const RECEIPT = {
   hint: "An image, or a PDF up to 4 MB. We make images smaller before saving.",
   typeError: "Use a PNG, JPEG, WebP or PDF file.",
@@ -598,35 +634,32 @@ export const RECEIPT = {
     "We saved the record but not the receipt, because we could not read the file. Try a PNG, JPEG, WebP or PDF file.",
   uploadFailed:
     "We saved the record but not the receipt. Edit the record to add the receipt again.",
-  /**
-   * Web's Plus prompt for receipts (`PLUS_PROMPT_MESSAGE.receipts`, with web's free allowance of 20):
-   * the record saved, the free plan's receipts this tax year are used up. A note, not an error.
-   */
-  plusNote:
-    "We saved the record without the receipt. You have attached 20 receipts this tax year, the most on Flump. Flump Plus has no limit.",
-  /** Mobile only: the button that opens the phone's choice of where the receipt comes from. */
+  /** Phone. With the free allowance of 20, which web's `plusCopy.test.ts` pins to web's own. */
+  plusNote: receiptPlusNote(20),
+  /** Phone. The button that opens the choice of where the receipt comes from. */
   add: "Add receipt",
-  /** Mobile only: the choice's other two items (web's file input is one "Upload a file"). */
+  /** Phone. The choice's other two items. */
   choosePhoto: "Choose a photo",
+  /** Phone. */
   chooseFile: "Choose a file",
-  /** Mobile only: choosing another file in place of the one shown (web removes, then uploads). */
+  /** Phone. Choosing another file in place of the one shown. */
   replace: "Replace",
-  /** Mobile only: the phone's camera access is off for Flump. */
+  /** Phone. Camera access is off for Flump. */
   cameraDenied: "Flump cannot use the camera. Turn on camera access for Flump in Settings.",
-  /** Mobile only: the viewer's spinner while the stored receipt downloads (web shows its own). */
+  /** Phone. The viewer's spinner while the stored receipt downloads. */
   gettingReceipt: "Getting the receipt.",
-  /** Mobile only: the stored receipt could not be fetched to show it. */
+  /** Phone. The stored receipt could not be fetched to show it. */
   viewFailed: "We could not open this receipt. Check your connection and try again.",
-  /** Mobile only: the share sheet could not open the file. */
+  /** Phone. The share sheet could not open the file. */
   openFailed: "We could not open this file. Try again.",
 } as const;
 
-/** Web's viewer title: "Receipt for Flat rent". */
+/** The viewer title: "Receipt for Flat rent". */
 export const receiptTitle = (name: string) => `Receipt for ${name}`;
 
-/** Web's delete title: "Delete Flat rent?". */
+/** The delete title: "Delete Flat rent?". */
 export const deleteTitle = (name: string) => `Delete ${name || "this record"}?`;
 
-/** Web's `RECORD_DATE_RANGE_ERROR`, from the first and last supported tax years. */
+/** A date outside the supported years, from the first and last supported tax years. */
 export const recordDateRangeError = (firstStart: number, lastEnd: number) =>
   `Enter a date between 6 April ${firstStart} and 5 April ${lastEnd}.`;

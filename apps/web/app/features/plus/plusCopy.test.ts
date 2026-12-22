@@ -1,6 +1,7 @@
 // @vitest-environment node
+import { RECEIPT } from "@flump/copy/selfAssessment";
 import { describe, expect, it } from "vite-plus/test";
-import { PLUS_KEY_TERMS, PLUS_TICK_LABEL, planStatusLine } from "./plusCopy";
+import { PLUS_KEY_TERMS, PLUS_PROMPT_MESSAGE, PLUS_TICK_LABEL, planStatusLine } from "./plusCopy";
 
 describe("planStatusLine", () => {
   it("is null on Flump, whatever else the answer holds", () => {
@@ -37,5 +38,11 @@ describe("signed Plus wording", () => {
     expect(PLUS_TICK_LABEL).toBe(
       "I have read the key terms. I want Flump Plus to start today and to pay now.",
     );
+  });
+});
+
+describe("the receipts prompt", () => {
+  it("reads as the phone's note, so the phone's allowance is web's", () => {
+    expect(PLUS_PROMPT_MESSAGE.receipts).toBe(RECEIPT.plusNote);
   });
 });

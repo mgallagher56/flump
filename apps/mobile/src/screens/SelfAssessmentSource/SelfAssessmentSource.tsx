@@ -1,3 +1,17 @@
+import {
+  addableEstimateFact,
+  ESTIMATE_MISSING_PROMPT,
+  noRecordsFor,
+  noticeLead,
+  PAGE,
+  RECORDS,
+  RENTAL_SHARE_NOTICE,
+  SOURCE_DESCRIPTION,
+  SOURCE_LABEL,
+  SOURCE_PAGE,
+  sourceRecordsFor,
+  WEBSITE,
+} from "@flump/copy/selfAssessment";
 import { isRecordActiveInTaxYear, taxYearToParam } from "@flump/finance-engine/self-assessment";
 import type { TaxSource } from "@flump/finance-engine/self-assessment";
 import * as Crypto from "expo-crypto";
@@ -19,20 +33,6 @@ import { TaxRecordList } from "../../components/TaxRecordList/TaxRecordList";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
-import {
-  addableEstimateFact,
-  ESTIMATE_MISSING_PROMPT,
-  noRecordsFor,
-  noticeLead,
-  PAGE,
-  RECORDS,
-  RENTAL_SHARE_NOTICE,
-  SOURCE_DESCRIPTION,
-  SOURCE_LABEL,
-  SOURCE_PAGE,
-  sourceRecordsFor,
-  WEBSITE,
-} from "../../copy/selfAssessment";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useSelfAssessmentSourceData } from "../../features/tax/useSelfAssessmentData";
 import type { SelfAssessmentSourceDataState } from "../../features/tax/useSelfAssessmentData";

@@ -33,7 +33,7 @@ import { FREQUENCY_LABEL, SOURCE_LABEL, TYPE_OPTIONS } from "~/features/tax/tax-
  * The phone's Imports screens say what web's say (E12 Imports PR 2b). The app keeps its words in
  * `apps/mobile/src/copy/imports.ts`; this test, run by web's suite so a web-only change fails at
  * once, runs both over the same inputs and pins every sentence and label word for word. The mobile
- * file sits outside this project, so it is loaded by path (as `selfAssessmentCopyParity.test.tsx`).
+ * file sits outside this project, so it is loaded by path (as `budgetCopyParity.test.tsx`).
  *
  * Three kinds of pair: `importCopy.ts`'s own exports, compared by value over every input that
  * reaches them; the words web's components say inline, pinned by their source text; and the words

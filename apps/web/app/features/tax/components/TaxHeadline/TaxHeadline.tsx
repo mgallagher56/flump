@@ -1,3 +1,9 @@
+import {
+  allowanceLine as sharedAllowanceLine,
+  HERO,
+  STRIP,
+  WORKINGS,
+} from "@flump/copy/selfAssessment";
 import { allowancesUsed, selfAssessmentHeadline } from "@flump/finance-engine";
 import type { TaxCalculationResult } from "@flump/finance-engine";
 import {
@@ -37,7 +43,7 @@ export interface TaxHeadlineProps {
 }
 
 /** The workings button and the dialog it opens share one name. */
-export const WORKINGS_TITLE = "How the estimate is worked out";
+export const WORKINGS_TITLE = WORKINGS.title;
 
 /** "2026/27 Self Assessment bill due": the KPI names the bill and its tax year (A3). */
 const billDueLabel = (taxYear: string): string => `${taxYear} Self Assessment bill due`;
@@ -48,19 +54,7 @@ const billDueLabel = (taxYear: string): string => `${taxYear} Self Assessment bi
  */
 export const allowanceLine = (
   result: Pick<TaxCalculationResult, "tradingAllowanceUsed" | "propertyAllowanceUsed"> | undefined,
-): string | null => {
-  const { trading, property } = allowancesUsed(result);
-  if (trading && property) {
-    return "The estimate uses the trading and property allowances, which are more than the expenses you recorded.";
-  }
-  if (trading) {
-    return "The estimate uses the trading allowance, which is more than the expenses you recorded.";
-  }
-  if (property) {
-    return "The estimate uses the property allowance, which is more than the expenses you recorded.";
-  }
-  return null;
-};
+): string | null => sharedAllowanceLine(allowancesUsed(result));
 
 /**
  * The first view of the page. The hero holds the answer the page exists to give: the estimated
@@ -110,27 +104,21 @@ export const TaxHeadline: FC<TaxHeadlineProps> = ({
             emptyAction
           )
         }
-        emptyPrompt={
-          unknown
-            ? unknownPrompt
-            : "Add income outside PAYE, such as self-employment or rent, to see an estimated tax bill."
-        }
+        emptyPrompt={unknown ? unknownPrompt : HERO.emptyPrompt}
         estimateLabel={DELTA_PANEL_COPY.unverifiedBadge}
         explainOpens={
           onOpenWorkings ? { label: WORKINGS_TITLE, onOpen: onOpenWorkings } : undefined
         }
-        label="Estimated bill"
+        label={HERO.label}
         // The allowance changes this figure, so the line about it sits here.
-        subline={
-          hasIncome ? (allowance ?? "Income Tax and National Insurance on this income") : undefined
-        }
+        subline={hasIncome ? (allowance ?? HERO.subline) : undefined}
         value={hasIncome ? headline.bill : undefined}
         valueFormat={{ fractionDigits: 0 }}
       />
       {hasIncome ? (
         <KpiStrip columns={3}>
           <KpiCard
-            label="Income outside PAYE"
+            label={STRIP.income}
             value={headline.income}
             valueFormat={{ fractionDigits: 0 }}
           />
@@ -138,13 +126,13 @@ export const TaxHeadline: FC<TaxHeadlineProps> = ({
             emptyAction={
               onAddExpense ? (
                 <Button size="sm" type="button" variant="link" onClick={onAddExpense}>
-                  Add an expense
+                  {STRIP.addExpense}
                 </Button>
               ) : undefined
             }
-            label="Income after expenses"
+            label={STRIP.afterExpenses}
             // With no expenses recorded the figure would repeat the first card, so the card says so instead.
-            notSetLabel="No expenses recorded"
+            notSetLabel={STRIP.noExpenses}
             value={headline.incomeAfterExpenses}
             valueFormat={{ fractionDigits: 0 }}
           />
