@@ -1,4 +1,13 @@
 import {
+  deleteAllRecordsFor,
+  EMPTY,
+  OFF,
+  otherDatesHeading,
+  PAGE,
+  RECORDS,
+  sourceRecordsFor,
+} from "@flump/copy/selfAssessment";
+import {
   categorizeAccountType,
   getCurrentUKTaxYear,
   getPreviousTaxYear,
@@ -68,7 +77,7 @@ import {
   errorText,
   headerActions,
   numeric,
-  otherDatesHeading,
+  otherDatesHeading as otherDatesHeadingStyle,
   pageRoot,
   recordGroup,
   recordGroupHeader,
@@ -76,8 +85,6 @@ import {
   recordGroupMeta,
   recordGroupTitles,
 } from "./TaxContainer.styles";
-
-const PAGE_TITLE = "Self Assessment";
 
 /**
  * Adds "tax" to a stored list exactly as the settings toggle does (SectionsYouUse): the list is kept
@@ -114,7 +121,7 @@ const SelfAssessmentOff: FC<{
       });
       onEnabled();
     } catch {
-      setError("We could not turn on Self Assessment. Try again.");
+      setError(OFF.failed);
     } finally {
       setSaving(false);
     }
@@ -123,22 +130,22 @@ const SelfAssessmentOff: FC<{
   return (
     <PageBody className={pageRoot()} data-testid="tax-page">
       <PageHeader
-        description="Income outside PAYE, its expenses and an estimated tax bill for each tax year."
+        description={PAGE.description}
         // The page icon; the empty state below has none, so one illustration is in view.
         illustration="empty-accounts"
-        title={PAGE_TITLE}
+        title={PAGE.title}
       />
       <EmptyState
-        description="You can turn it off again in Settings."
+        description={OFF.description}
         action={
           <Button pending={saving} type="button" variant="primary" onClick={() => void turnOn()}>
-            Turn on Self Assessment
+            {OFF.turnOn}
           </Button>
         }
         id="self-assessment-off"
         size="sm"
         tone="card"
-        title="Self Assessment is for income outside PAYE, such as self-employment or rent"
+        title={OFF.title}
       />
       {error ? (
         <p className={errorText()} role="alert">
@@ -401,8 +408,8 @@ const SelfAssessmentPage: FC<{
       <PageHeader
         titleAside={<PageHelp page="tax" />}
         illustration="empty-accounts"
-        title={PAGE_TITLE}
-        subtitle="Income outside PAYE, its expenses and an estimated tax bill for each tax year."
+        title={PAGE.title}
+        subtitle={PAGE.description}
         actions={
           <div className={headerActions()}>
             <TaxYearBar
@@ -419,7 +426,7 @@ const SelfAssessmentPage: FC<{
                 items={[
                   {
                     id: "delete-tax-year",
-                    label: `Delete all records for ${selectedTaxYear}`,
+                    label: deleteAllRecordsFor(selectedTaxYear),
                     tone: "danger",
                     onSelect: () => setTaxYearToDelete(selectedTaxYear),
                   },
@@ -463,11 +470,11 @@ const SelfAssessmentPage: FC<{
         // "Not set" bill card.
         <EmptyState
           action={addIncome}
-          description="Such as self-employment, rent, savings interest or dividends."
+          description={EMPTY.description}
           id="tax-empty"
           size="sm"
           tone="card"
-          title="Add income outside PAYE to see an estimated tax bill"
+          title={EMPTY.title}
         />
       ) : (
         <TaxHeadline
@@ -543,7 +550,7 @@ const SelfAssessmentPage: FC<{
 
       <div className={drawers()}>
         {hasRecordsInYear || otherDateRecords.length > 0 ? (
-          <CollapsibleDrawer title="Records" variant="quiet">
+          <CollapsibleDrawer title={RECORDS.drawer} variant="quiet">
             {/* One table per income source, in the page's source order. */}
             {sourceGroups.length > 0 ? (
               sourceGroups.map((source) => (
@@ -563,7 +570,7 @@ const SelfAssessmentPage: FC<{
                     </div>
                   </div>
                   <TaxRecordsTable
-                    caption={`${SOURCE_LABEL[source]} records for ${selectedTaxYear}`}
+                    caption={sourceRecordsFor(SOURCE_LABEL[source], selectedTaxYear)}
                     include={(r) =>
                       r.source === source && isRecordActiveInTaxYear(r, selectedTaxYear)
                     }
@@ -588,8 +595,8 @@ const SelfAssessmentPage: FC<{
             )}
             {otherDateRecords.length > 0 ? (
               <>
-                <h3 className={otherDatesHeading()}>
-                  {`Other dates (${countFormat.format(otherDateRecords.length)})`}
+                <h3 className={otherDatesHeadingStyle()}>
+                  {otherDatesHeading(otherDateRecords.length)}
                 </h3>
                 <TaxRecordsTable
                   caption="Records on other dates"

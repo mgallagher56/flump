@@ -1,7 +1,7 @@
+import { SOURCE_LABEL } from "@flump/copy/selfAssessment";
 import { SELF_ASSESSMENT_SOURCE_ORDER } from "@flump/finance-engine/self-assessment";
 import type { TaxSource } from "@flump/finance-engine/self-assessment";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { SOURCE_LABEL } from "../../../src/copy/selfAssessment";
 import {
   openSelfAssessmentSource,
   selfAssessmentLinks,

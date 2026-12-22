@@ -1,9 +1,9 @@
+import { categoryShortLabel, PER, RECORD_TYPE, untilDate } from "@flump/copy/selfAssessment";
 import { getCategoriesForSource } from "@flump/finance-engine/self-assessment";
 import type { TaxSource } from "@flump/finance-engine/self-assessment";
 import { formatDate } from "@flump/format";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { categoryShortLabel, PER, RECORD_TYPE, untilDate } from "../../copy/selfAssessment";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
 import { Card } from "../Card/Card";

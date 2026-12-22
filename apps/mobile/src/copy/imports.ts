@@ -10,6 +10,12 @@ import { FREQUENCY_OPTIONS as BUDGET_FREQUENCY_OPTIONS, categoryLabel } from "@f
  */
 import { TYPE_LABEL } from "@flump/copy/accounts";
 import {
+  categoryShortLabel,
+  FREQUENCY_OPTIONS as TAX_FREQUENCY_OPTIONS,
+  SOURCE_LABEL,
+  TYPE_OPTIONS,
+} from "@flump/copy/selfAssessment";
+import {
   ACCOUNT_SUBTYPE_LABEL,
   MORTGAGE_REPAYMENT_OPTIONS,
   OWNERSHIP_OPTIONS,
@@ -26,12 +32,6 @@ import type {
 } from "@flump/finance-engine/imports";
 import { PLAN_TO_AGE_LABEL } from "@flump/finance-engine/retirement";
 import { formatMonthYear } from "@flump/format";
-import {
-  categoryShortLabel,
-  FREQUENCY_OPTIONS as TAX_FREQUENCY_OPTIONS,
-  SOURCE_LABEL,
-  TYPE_OPTIONS,
-} from "./selfAssessment";
 
 const MONTH_KEY = /^(\d{4})-(0[1-9]|1[0-2])$/;
 

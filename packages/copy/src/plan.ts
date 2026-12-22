@@ -100,3 +100,10 @@ export const PLAN_ACTION = {
 /** "£4.99 a month", from the store's own price string. */
 export const storePriceLine = (price: string, plan: StorePlan): string =>
   `${price} ${PLAN_ACTION.plans[plan].period}`;
+
+/**
+ * The Plus note for receipts: the record saved, the free plan's receipts this tax year are used
+ * up. A note, not an error. Web passes its allowance.
+ */
+export const receiptPlusNote = (allowance: number) =>
+  `We saved the record without the receipt. You have attached ${allowance} receipts this tax year, the most on Flump. Flump Plus has no limit.`;

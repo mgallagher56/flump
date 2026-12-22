@@ -8,6 +8,7 @@ import {
   UpdateProfileResponse,
 } from "@flump/api-contract";
 import type { ErrorCode } from "@flump/api-contract";
+import { RECEIPT } from "@flump/copy/selfAssessment";
 import type { ActionFunctionArgs } from "react-router";
 import { data } from "react-router";
 import { isPlusRefusal } from "~/features/plus/plusPrompt";
@@ -64,15 +65,15 @@ const receiptUploadError = (error: unknown): string => {
   const tooLarge: ErrorCode = "payload_too_large";
   const unreadable: ErrorCode = "unsupported_media_type";
   if (code === RECEIPT_ERROR_CODES.tooLarge || code === tooLarge) {
-    return "We saved the record but not the receipt, because the file is too large. Try a smaller file.";
+    return RECEIPT.uploadTooLarge;
   }
   if (code === RECEIPT_ERROR_CODES.allowanceFull) {
-    return "We saved the record but not the receipt, because this file would take you past your receipt space. Remove a receipt you no longer need, then try again.";
+    return RECEIPT.uploadAllowanceFull;
   }
   if (code === unreadable) {
-    return "We saved the record but not the receipt, because we could not read the file. Try a PNG, JPEG, WebP or PDF file.";
+    return RECEIPT.uploadUnreadable;
   }
-  return "We saved the record but not the receipt. Edit the record to add the receipt again.";
+  return RECEIPT.uploadFailed;
 };
 
 /** A receipt of up to 4 MB on a slow connection to the bucket takes longer than a JSON write. */

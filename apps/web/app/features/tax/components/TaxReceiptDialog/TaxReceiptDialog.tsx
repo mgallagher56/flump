@@ -1,3 +1,4 @@
+import { RECEIPT, receiptTitle } from "@flump/copy/selfAssessment";
 import type { TaxRecord } from "@flump/finance-engine";
 import { FileText } from "@flump/icons/web";
 import { Button, Dialog, Icon } from "@repo/ui";
@@ -48,7 +49,7 @@ export const TaxReceiptDialog: FC<TaxReceiptDialogProps> = ({ record, onClose })
         }
       }}
       size="md"
-      title={record ? `Receipt for ${record.name}` : "Receipt"}
+      title={record ? receiptTitle(record.name) : "Receipt"}
       id="tax-receipt-dialog"
     >
       <div className={body()}>
@@ -58,11 +59,11 @@ export const TaxReceiptDialog: FC<TaxReceiptDialogProps> = ({ record, onClose })
               {isPdf || failed ? (
                 <span className={tile()}>
                   <Icon icon={FileText} size="lg" />
-                  {isPdf ? "PDF document" : "No preview for this file"}
+                  {isPdf ? RECEIPT.pdfTile : RECEIPT.noPreview}
                 </span>
               ) : (
                 <img
-                  alt={`Receipt for ${record.name}`}
+                  alt={receiptTitle(record.name)}
                   className={image()}
                   src={receiptUrl(record.id)}
                   onError={() => setFailed(true)}
@@ -78,7 +79,7 @@ export const TaxReceiptDialog: FC<TaxReceiptDialogProps> = ({ record, onClose })
                   </a>
                 ) : (
                   <a href={receiptUrl(record.id)} rel="noopener noreferrer" target="_blank">
-                    Open
+                    {RECEIPT.open}
                   </a>
                 )}
               </Button>
@@ -89,7 +90,7 @@ export const TaxReceiptDialog: FC<TaxReceiptDialogProps> = ({ record, onClose })
         )}
         <div className={footer()}>
           <Button type="button" variant="outline" onClick={onClose}>
-            Close
+            {RECEIPT.close}
           </Button>
         </div>
       </div>

@@ -29,6 +29,12 @@
       "import": "./dist/connectAi.js",
       "default": "./src/connectAi.ts"
     },
+    "./selfAssessment": {
+      "types": "./dist/selfAssessment.d.ts",
+      "bun": "./src/selfAssessment.ts",
+      "import": "./dist/selfAssessment.js",
+      "default": "./src/selfAssessment.ts"
+    },
     "./debt": {
       "types": "./dist/debt.d.ts",
       "bun": "./src/debt.ts",

@@ -1,4 +1,29 @@
 import {
+  ADD_MENU,
+  addableEstimateFact,
+  allowanceLine,
+  deleteTitle,
+  EMPTY,
+  ESTIMATE_MISSING_PROMPT,
+  HERO,
+  mtdNoticeCopy,
+  noticeLead,
+  OFF,
+  otherDatesHeading,
+  PAGE,
+  RECEIPT,
+  RECORD_FORM,
+  RECORDS,
+  recordCount,
+  recordTypeCounts,
+  RENTAL_SHARE_NOTICE,
+  SOURCE_LABEL,
+  SOURCES,
+  STRIP,
+  WEBSITE,
+  WORKINGS,
+} from "@flump/copy/selfAssessment";
+import {
   getCategoriesForSource,
   getTaxYearForRecordDate,
   isRecordActiveInTaxYear,
@@ -47,31 +72,6 @@ import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
-import {
-  ADD_MENU,
-  addableEstimateFact,
-  allowanceLine,
-  deleteTitle,
-  EMPTY,
-  ESTIMATE_MISSING_PROMPT,
-  HERO,
-  mtdNoticeCopy,
-  noticeLead,
-  OFF,
-  otherDatesHeading,
-  PAGE,
-  RECEIPT,
-  RECORD_FORM,
-  RECORDS,
-  recordCount,
-  recordTypeCounts,
-  RENTAL_SHARE_NOTICE,
-  SOURCE_LABEL,
-  SOURCES,
-  STRIP,
-  WEBSITE,
-  WORKINGS,
-} from "../../copy/selfAssessment";
 import { useReceiptDevice } from "../../data/ApiProvider";
 import { useSaveProfile } from "../../data/profile";
 import type { AppProfile } from "../../data/profile";

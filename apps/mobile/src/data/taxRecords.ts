@@ -29,9 +29,9 @@ import {
   TaxRecordDto,
   UpdateTaxRecordRequest,
 } from "@flump/api-contract";
+import { RECEIPT } from "@flump/copy/selfAssessment";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { RECEIPT } from "../copy/selfAssessment";
 import { useApi, useReceiptDevice } from "./ApiProvider";
 import { queryKeys } from "./queryKeys";
 import type { ReadyReceipt } from "./receiptFiles";

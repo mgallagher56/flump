@@ -1,9 +1,3 @@
-import type {
-  RentalShareLine,
-  SelfAssessmentWorkings,
-} from "@flump/finance-engine/self-assessment";
-import { useMemo } from "react";
-import { View } from "react-native";
 import {
   ALLOWANCE_IGNORES_BROUGHT_FORWARD,
   carriedForwardLine,
@@ -15,7 +9,13 @@ import {
   WORKING_LABEL,
   WORKINGS,
   workingsTitle,
-} from "../../copy/selfAssessment";
+} from "@flump/copy/selfAssessment";
+import type {
+  RentalShareLine,
+  SelfAssessmentWorkings,
+} from "@flump/finance-engine/self-assessment";
+import { useMemo } from "react";
+import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";

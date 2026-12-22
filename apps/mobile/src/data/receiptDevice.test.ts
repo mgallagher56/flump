@@ -1,4 +1,4 @@
-import { RECEIPT } from "../copy/selfAssessment";
+import { RECEIPT } from "@flump/copy/selfAssessment";
 import { fakeApi } from "./fakeApi";
 import { createReceiptDevice } from "./receiptDevice";
 

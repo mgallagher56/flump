@@ -1,3 +1,4 @@
+import { dueOn, PAYMENT_DATES } from "@flump/copy/selfAssessment";
 import { selfAssessmentPaymentPlans } from "@flump/finance-engine";
 import type { PaymentsOnAccountReason, SelfAssessmentPaymentPlanKind } from "@flump/finance-engine";
 import { Card, Money, SegmentedControl } from "@repo/ui";
@@ -21,15 +22,6 @@ export interface PaymentsOnAccountCardProps {
   /** Tax for the year already taken at source, such as through PAYE. */
   taxDeductedAtSource?: number;
 }
-
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-const formatDue = (isoDate: string) => dateFormat.format(new Date(`${isoDate}T00:00:00Z`));
 
 const PLAN_LABEL: Record<SelfAssessmentPaymentPlanKind, string> = {
   paymentsOnAccount: "Payments on account",
@@ -78,12 +70,12 @@ export const PaymentsOnAccountCard: FC<PaymentsOnAccountCardProps> = ({
   const plan = chosen ?? plans.expected;
   const optionLabel = (kind: SelfAssessmentPaymentPlanKind) =>
     kind === plans.expected ? `${PLAN_LABEL[kind]} (expected)` : PLAN_LABEL[kind];
-  const january = formatDue(plans.allAtOnce.january.date);
+  const january = dueOn(plans.allAtOnce.january.date);
 
   return (
     <Card grain="standard" as="section" data-testid="payments-on-account-card" padding="lg">
       <div className={body()}>
-        <h3 className={title()}>Payment dates</h3>
+        <h3 className={title()}>{PAYMENT_DATES.title}</h3>
         <SegmentedControl<SelfAssessmentPaymentPlanKind>
           data-testid="payment-plan-choice"
           hideLegend
@@ -103,26 +95,22 @@ export const PaymentsOnAccountCard: FC<PaymentsOnAccountCardProps> = ({
         {plan === "paymentsOnAccount" ? (
           <div className={deadlines()}>
             <div className={deadline()}>
-              <h4 className={deadlineName()}>Due {january}</h4>
+              <h4 className={deadlineName()}>{january}</h4>
               <Money fractionDigits={0} size="md" value={plans.paymentsOnAccount.january.amount} />
-              <span className={caption()}>
-                This year&apos;s bill plus the first payment towards next year
-              </span>
+              <span className={caption()}>{PAYMENT_DATES.januaryWithPayment}</span>
             </div>
             <div className={deadline()}>
-              <h4 className={deadlineName()}>Due {formatDue(plans.paymentsOnAccount.july.date)}</h4>
+              <h4 className={deadlineName()}>{dueOn(plans.paymentsOnAccount.july.date)}</h4>
               <Money fractionDigits={0} size="md" value={plans.paymentsOnAccount.july.amount} />
-              <span className={caption()}>Second payment on account</span>
+              <span className={caption()}>{PAYMENT_DATES.julyPayment}</span>
             </div>
           </div>
         ) : (
           <div className={deadlines()}>
             <div className={deadline()}>
-              <h4 className={deadlineName()}>Due {january}</h4>
+              <h4 className={deadlineName()}>{january}</h4>
               <Money fractionDigits={0} size="md" value={plans.allAtOnce.january.amount} />
-              <span className={caption()}>
-                One payment for this year&apos;s bill, with nothing towards next year
-              </span>
+              <span className={caption()}>{PAYMENT_DATES.januaryOnlyNothingAhead}</span>
             </div>
           </div>
         )}

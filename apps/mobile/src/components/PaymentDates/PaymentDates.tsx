@@ -1,7 +1,7 @@
+import { dueOn, PAYMENT_DATES } from "@flump/copy/selfAssessment";
 import type { SelfAssessmentPaymentDates } from "@flump/finance-engine/self-assessment";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { dueOn, PAYMENT_DATES } from "../../copy/selfAssessment";
 import { factGridStyles } from "../../theme/factGrid";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";

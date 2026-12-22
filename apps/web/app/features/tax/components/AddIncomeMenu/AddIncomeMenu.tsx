@@ -1,3 +1,4 @@
+import { ADD_MENU } from "@flump/copy/selfAssessment";
 import type { TaxSource } from "@flump/finance-engine";
 import { Plus } from "@flump/icons/web";
 import { Button, Icon, Menu } from "@repo/ui";
@@ -32,28 +33,32 @@ export const AddIncomeMenu: FC<AddIncomeMenuProps> = ({
   const items: Array<MenuEntry> = [
     {
       id: "add-self-employed",
-      label: "Self-employed income",
+      label: ADD_MENU.selfEmployed,
       onSelect: () => onAdd("self-employed", "income"),
     },
-    { id: "add-rental", label: "Rental income", onSelect: () => onAdd("rental", "income") },
+    { id: "add-rental", label: ADD_MENU.rental, onSelect: () => onAdd("rental", "income") },
     {
       id: "add-savings",
-      label: "Savings interest or dividends",
+      label: ADD_MENU.savings,
       onSelect: () => onAdd("savings", "income"),
     },
     {
       id: "add-paye-extra",
-      label: "Bonus or taxable benefit (PAYE)",
+      label: ADD_MENU.payeExtra,
       onSelect: () => onAdd("paye", "income"),
     },
-    { id: "add-expense", label: "Expense", onSelect: () => onAdd("self-employed", "expense") },
+    {
+      id: "add-expense",
+      label: ADD_MENU.expense,
+      onSelect: () => onAdd("self-employed", "expense"),
+    },
     { type: "separator" },
     { id: "copy-last-year", label: "Copy from last year", onSelect: onCopyFromLastYear },
   ];
 
   return (
     <Menu
-      aria-label="Add income or expense"
+      aria-label={ADD_MENU.label}
       align="end"
       id="add-income-menu"
       items={items}
@@ -66,7 +71,7 @@ export const AddIncomeMenu: FC<AddIncomeMenuProps> = ({
           variant={variant}
         >
           <Icon icon={Plus} size="sm" />
-          Add income or expense
+          {ADD_MENU.label}
           <Icon icon={ChevronDown} size="sm" />
         </Button>
       }

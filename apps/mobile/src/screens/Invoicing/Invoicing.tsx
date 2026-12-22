@@ -20,6 +20,7 @@ import {
   voidInvoiceTitle,
   WORK_LOG_FORM,
 } from "@flump/copy/invoicing";
+import { mtdNoticeCopy } from "@flump/copy/selfAssessment";
 import {
   buildInvoicesCsvExport,
   buildWorkLogsCsvExport,
@@ -80,7 +81,6 @@ import { WorkLogList } from "../../components/WorkLogList/WorkLogList";
 import { WorkTimerCard } from "../../components/WorkTimerCard/WorkTimerCard";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OFFLINE_EDITS, SAVED_FIGURES } from "../../copy/offline";
-import { mtdNoticeCopy } from "../../copy/selfAssessment";
 import { useUkRules } from "../../country/ukRules";
 import {
   useInvoiceWrites,

@@ -1,10 +1,16 @@
 import {
+  noRecordsFor,
+  RECORDS,
+  SOURCE_DESCRIPTION,
+  SOURCE_PAGE,
+  sourceRecordsFor,
+} from "@flump/copy/selfAssessment";
+import {
   getCurrentUKTaxYear,
   isRecordActiveInTaxYear,
   selectSelfAssessmentSource,
   taxYearToParam,
 } from "@flump/finance-engine";
-import type { TaxSource } from "@flump/finance-engine";
 import { ClipboardList, List, Plus } from "@flump/icons/web";
 import {
   Button,
@@ -42,14 +48,6 @@ import {
 import type { loader } from "~/routes/app.self-assessment_.$source";
 import { salaryProfileFirst, salarySacrificeProfileFirst } from "~/utils/profileFirst";
 import { addActions, errorText, headerActions, pageRoot } from "./TaxSourceContainer.styles";
-
-/** What each page says under its title: one sentence, no figures. */
-const DESCRIPTION: Record<TaxSource, string> = {
-  "self-employed": "Income and expenses from working for yourself, for one tax year.",
-  rental: "Rent and expenses for the whole property, for one tax year.",
-  savings: "Interest, dividends and fees, for one tax year. Fees are not taken off for tax.",
-  paye: "Bonuses, taxable benefits and pension contributions on top of your salary.",
-};
 
 /**
  * One income source's page: its income and expenses for a tax year, the allowance beside the
@@ -128,7 +126,7 @@ const TaxSourceContainer: FC = () => {
         onClick={() => editor.openAdd(source, "income")}
       >
         <Icon icon={Plus} size="sm" stamp="small" />
-        Add income
+        {SOURCE_PAGE.addIncome}
       </Button>
       <Button
         size="sm"
@@ -137,7 +135,7 @@ const TaxSourceContainer: FC = () => {
         onClick={() => editor.openAdd(source, "expense")}
       >
         <Icon icon={Plus} size="sm" stamp="small" />
-        Add expense
+        {SOURCE_PAGE.addExpense}
       </Button>
     </span>
   );
@@ -154,7 +152,7 @@ const TaxSourceContainer: FC = () => {
               <ButtonLink asChild size="sm" variant="outline">
                 <Link to="/app/invoicing">
                   <Icon icon={ClipboardList} size="sm" stamp="small" />
-                  Work log and invoicing
+                  {SOURCE_PAGE.workLogAndInvoicing}
                 </Link>
               </ButtonLink>
             </div>
@@ -162,7 +160,7 @@ const TaxSourceContainer: FC = () => {
             <TaxYearBar years={years} selectedYear={taxYear} onSelectYear={selectYear} />
           )
         }
-        description={DESCRIPTION[source]}
+        description={SOURCE_DESCRIPTION[source]}
         illustration="empty-accounts"
         title={label}
       />
@@ -186,15 +184,15 @@ const TaxSourceContainer: FC = () => {
       {recordCount > 0 ? (
         <KpiStrip columns={2}>
           <KpiCard
-            label="Income"
-            subtext={source === "rental" ? "Whole property, this tax year" : "This tax year"}
+            label={SOURCE_PAGE.income}
+            subtext={source === "rental" ? SOURCE_PAGE.wholeProperty : SOURCE_PAGE.thisYear}
             value={income}
             valueFormat={{ fractionDigits: 0 }}
           />
           <KpiCard
-            label="Expenses"
-            notSetLabel="No expenses recorded"
-            subtext={source === "rental" ? "Whole property, this tax year" : "This tax year"}
+            label={SOURCE_PAGE.expenses}
+            notSetLabel={SOURCE_PAGE.noExpenses}
+            subtext={source === "rental" ? SOURCE_PAGE.wholeProperty : SOURCE_PAGE.thisYear}
             value={expenses > 0 ? expenses : null}
             valueFormat={{ fractionDigits: 0 }}
           />
@@ -254,18 +252,18 @@ const TaxSourceContainer: FC = () => {
         domain="tax"
         icon={List}
         id={`tax-source-records-${source}`}
-        title="Records"
+        title={SOURCE_PAGE.records}
       >
         {recordCount > 0 ? (
           <CollapsibleDrawer
             defaultOpen={recordCount <= 8}
             itemCount={recordCount}
             itemNoun={{ one: "record", other: "records" }}
-            title={`${label} records for ${taxYear}`}
+            title={sourceRecordsFor(label, taxYear)}
             variant="quiet"
           >
             <TaxRecordsTable
-              caption={`${label} records for ${taxYear}`}
+              caption={sourceRecordsFor(label, taxYear)}
               include={(r) => r.source === source && isRecordActiveInTaxYear(r, taxYear)}
               records={records}
               taxYear={taxYear}
@@ -278,11 +276,11 @@ const TaxSourceContainer: FC = () => {
         ) : (
           <EmptyState
             action={addButtons}
-            description="Add income or an expense and it will appear here."
+            description={RECORDS.emptyDescription}
             headingLevel="h3"
             scene="empty-accounts"
             size="sm"
-            title={`No records for ${taxYear}`}
+            title={noRecordsFor(taxYear)}
           />
         )}
       </PageSection>

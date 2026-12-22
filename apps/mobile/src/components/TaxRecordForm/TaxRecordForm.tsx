@@ -1,13 +1,5 @@
 import { FIX_FIELDS } from "@flump/copy/accountForms";
 import {
-  getCategoriesForSource,
-  SUPPORTED_UK_TAX_YEARS,
-} from "@flump/finance-engine/self-assessment";
-import type { TaxSource } from "@flump/finance-engine/self-assessment";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { View } from "react-native";
-import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
-import {
   categoryHint,
   categoryShortLabel,
   FREQUENCY_OPTIONS,
@@ -16,7 +8,15 @@ import {
   recordDateRangeError,
   SOURCE_OPTIONS,
   TYPE_OPTIONS,
-} from "../../copy/selfAssessment";
+} from "@flump/copy/selfAssessment";
+import {
+  getCategoriesForSource,
+  SUPPORTED_UK_TAX_YEARS,
+} from "@flump/finance-engine/self-assessment";
+import type { TaxSource } from "@flump/finance-engine/self-assessment";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { View } from "react-native";
+import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import type { ReadyReceipt, ReceiptSource } from "../../data/receiptFiles";
 import type { TaxRecordValues } from "../../data/taxRecords";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
