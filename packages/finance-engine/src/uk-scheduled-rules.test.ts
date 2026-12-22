@@ -6,11 +6,11 @@ import { getUkTaxYearRules } from "./uk-tax-year.js";
 const CAP = UK_SCHEDULED_RULES["ni.salarySacrificePensionCap2029"];
 
 describe("2029 salary sacrifice NI cap (E25-T7)", () => {
-  it("is provisional, sourced from GOV.UK and labelled UNVERIFIED", () => {
-    expect(CAP.status).toBe("announced-provisional");
+  it("is an Act waiting for its regulations, sourced from legislation.gov.uk and labelled UNVERIFIED", () => {
+    expect(CAP.status).toBe("enacted-regulations-pending");
     expect(CAP.effectiveFrom).toBe("2029-04-06");
     expect(CAP.capGbp).toBe(2000);
-    expect(CAP.source).toMatch(/^https:\/\/www\.gov\.uk\//);
+    expect(CAP.source).toMatch(/^https:\/\/www\.legislation\.gov\.uk\//);
     expect(CAP.note).toMatch(/^UNVERIFIED: /);
   });
 
