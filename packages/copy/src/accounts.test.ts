@@ -111,6 +111,17 @@ describe("the accounts list and account page sentences", () => {
   });
 });
 
+const compare = (from: string, to: string) => {
+  const { comparison } = selectRecordedMonthComparison(
+    [
+      { month: from, netWorth: 1, allCarried: false },
+      { month: to, netWorth: 2, allCarried: false },
+    ],
+    "2026-11",
+  );
+  return comparison ? comparedMonthsText(comparison) : null;
+};
+
 describe("the net worth history sentences", () => {
   it("counts the months of history so far", () => {
     expect(fewMonthsPrompt(1)).toBe(
@@ -122,16 +133,6 @@ describe("the net worth history sentences", () => {
   });
 
   it("names the months compared, with both years across a year", () => {
-    const compare = (from: string, to: string) => {
-      const { comparison } = selectRecordedMonthComparison(
-        [
-          { month: from, netWorth: 1, allCarried: false },
-          { month: to, netWorth: 2, allCarried: false },
-        ],
-        "2026-11",
-      );
-      return comparison ? comparedMonthsText(comparison) : null;
-    };
     expect(compare("2026-09", "2026-10")).toBe("September to October 2026");
     expect(compare("2025-09", "2026-10")).toBe("September 2025 to October 2026");
   });
