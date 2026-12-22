@@ -137,6 +137,8 @@ export function run(
     androidSerial?: string;
     devices?: Array<string>;
     fixturePort?: string;
+    /** Chrome's local network permission, as dumpsys tells it; left out, Chrome has no such line. */
+    chromeLocalNetwork?: "granted" | "refused";
   } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "flows-"));
@@ -155,6 +157,12 @@ export function run(
     .map((line) => `printf '%s\\n' '${line.replaceAll("'", String.raw`'\''`)}'`)
     .join("; ");
   const serials = join(dir, "serials.log");
+  // The Chrome in use, then the factory version an update leaves behind, never granted.
+  const permissionLine = (granted: boolean) =>
+    `echo "        android.permission.ACCESS_LOCAL_NETWORK: granted=${granted}, flags=[ USER_SET]"`;
+  const chromePackage = opts.chromeLocalNetwork
+    ? `${permissionLine(opts.chromeLocalNetwork === "granted")}; ${permissionLine(false)}`
+    : 'echo "  (no permission lines)"';
   const adb = `#!/usr/bin/env bash
 echo "$*" >> "${log}"
 echo "\${ANDROID_SERIAL:-none}" >> "${serials}"
@@ -164,6 +172,7 @@ case "$*" in
     ${devicesOutput} ;;
   "shell dumpsys activity activities")
     ${opts.screensStay ? 'echo "  * ActivityRecord{abc u0 app.flump.mobile/.MainActivity t9}"' : 'echo "  (nothing)"'} ;;
+  "shell dumpsys package com.android.chrome") ${chromePackage} ;;
   "shell cmd uimode night yes") ${opts.nightStuck ? "" : `echo yes > "${night}"`} ;;
   "shell cmd uimode night no") echo no > "${night}" ;;
   "shell cmd uimode night") echo "Night mode: $(cat "${night}")" ;;

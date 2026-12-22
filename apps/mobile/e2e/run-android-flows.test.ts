@@ -103,6 +103,32 @@ describe("run-android-flows.sh", () => {
     }
   });
 
+  it("lets Chrome reach the fixture server before any flow, and takes that back at the end", () => {
+    const permission = "com.android.chrome android.permission.ACCESS_LOCAL_NETWORK";
+    for (const failFlow of [undefined, "budget"]) {
+      const { calls } = run({
+        themes: "light",
+        flowSet: "budget",
+        chromeLocalNetwork: "refused",
+        failFlow,
+      });
+      const grant = calls.indexOf(`shell pm grant ${permission}`);
+      const flow = calls.indexOf("maestro budget light");
+      expect(grant).toBeGreaterThan(-1);
+      expect(flow).toBeGreaterThan(grant);
+      expect(calls.indexOf(`shell pm revoke ${permission}`)).toBeGreaterThan(flow);
+    }
+  });
+
+  it.each([
+    { state: "already granted", chromeLocalNetwork: "granted" as const },
+    { state: "not asked for by an older Chrome", chromeLocalNetwork: undefined },
+  ])("leaves Chrome's permission alone when it is $state", ({ chromeLocalNetwork }) => {
+    const { result, calls } = run({ themes: "light", flowSet: "budget", chromeLocalNetwork });
+    expect(result.status).toBe(0);
+    expect(calls.filter((c) => /^shell pm (grant|revoke) /.test(c))).toEqual([]);
+  });
+
   it("fails before installing when an animation scale will not turn off", () => {
     const { result, calls } = run({ scaleStuck: "transition_animation_scale" });
     expect(result.status).toBe(1);

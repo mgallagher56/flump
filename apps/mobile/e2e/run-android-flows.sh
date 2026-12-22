@@ -86,7 +86,24 @@ restore_scales() {
     fi
   done
 }
-trap restore_scales EXIT
+# Sign-in opens the fixture server's authorize page in Chrome, at an address on the local network
+# (10.0.2.2). A Chrome built for Android 17 asks for a permission first: the Play Store updated an
+# emulator's Chrome from 149 to 159 on its own on 22 December 2026, and every sign-in then stopped
+# at ERR_LOCAL_NETWORK_PERMISSION_MISSING. The runner gives it, and takes it back at the end.
+chrome_id=com.android.chrome
+local_network=android.permission.ACCESS_LOCAL_NETWORK
+chrome_granted=0
+restore_emulator() {
+  restore_scales
+  if [ "$chrome_granted" = 1 ]; then adb shell pm revoke "$chrome_id" "$local_network" || true; fi
+}
+trap restore_emulator EXIT
+# The first line is the Chrome in use; an update's factory version is listed after it.
+chrome_state="$(adb shell dumpsys package "$chrome_id" | tr -d '\r' | sed -n "s/.*${local_network}: granted=\([a-z]*\).*/\1/p" | sed -n 1p)"
+if [ "$chrome_state" = false ]; then
+  adb shell pm grant "$chrome_id" "$local_network"
+  chrome_granted=1
+fi
 for scale in "${animation_scales[@]}"; do
   adb shell settings put global "$scale" 0
   if [ "$(adb shell settings get global "$scale" | tr -d '\r')" != 0 ]; then
