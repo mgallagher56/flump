@@ -8,8 +8,6 @@ const mockUpdateProfile = vi.fn().mockResolvedValue({});
 const mockRevalidate = vi.fn();
 const mockMarkChecklistStep = vi.fn().mockResolvedValue({});
 
-/** The country on the saved profile. */
-let mockCountry = "GB";
 let mockSearchParams = new URLSearchParams();
 const mockSetSearchParams = vi.fn();
 
@@ -39,8 +37,6 @@ vi.mock("react-router", () => ({
     </a>
   ),
   useLoaderData: () => mockLoaderData,
-  // The saved profile the country is read from (`useUkRules`).
-  useRouteLoaderData: () => ({ userProfile: { country: mockCountry } }),
   useNavigate: () => vi.fn(),
   // Saved writes reload saved data (audit slice 8).
   useRevalidator: () => ({ revalidate: mockRevalidate, state: "idle" }),
@@ -89,6 +85,7 @@ vi.mock("recharts", async () => {
 import { ToastProvider } from "@repo/ui";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { BackendError, kindFromStatus } from "~/services/backend-error";
+import { OutsideUk } from "~/testUtils/outsideUk";
 import type { BudgetEntry } from "~/types/budget";
 import BudgetContainer from "./BudgetContainer";
 
@@ -191,7 +188,6 @@ describe("BudgetContainer", () => {
     localStorage.removeItem(SECTION_OPEN_STORAGE_KEY);
     vi.clearAllMocks();
     mockLoaderData = baseLoaderData;
-    mockCountry = "GB";
     mockSearchParams = new URLSearchParams();
     vi.stubGlobal("ENV", { VITE_API_URL: "https://api.example.test" });
     global.fetch = vi.fn<typeof fetch>().mockImplementation(
@@ -486,8 +482,7 @@ describe("BudgetContainer", () => {
         ...baseLoaderData,
         budgetEntries: seeded,
       };
-      mockCountry = "IE";
-      render(<BudgetContainer />);
+      render(<BudgetContainer />, { wrapper: OutsideUk });
       fireEvent.click(screen.getByTestId("add-common-items-btn"));
       const list = screen.getByRole("list", { name: "Common budget items" });
       expect(list.textContent).toContain("Gas and electricity");

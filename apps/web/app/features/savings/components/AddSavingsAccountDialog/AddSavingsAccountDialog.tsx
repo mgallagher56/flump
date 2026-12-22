@@ -27,11 +27,12 @@ import { useFetcher } from "react-router";
 import type { Account } from "~/containers/accounts/types";
 import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields/JointOwnershipFields";
 import {
-  SAVINGS_KIND_GROUPS,
+  savingsKindGroupsFor,
   savingsKindFromValue,
   savingsKindValueFor,
 } from "~/features/accounts/savingsKinds";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
+import { useUkRules } from "~/hooks/useUkRules";
 import { versionField } from "~/services/conflict";
 import { accountForm, deleteAction, fieldRow, formActions } from "./AddSavingsAccountDialog.styles";
 
@@ -76,6 +77,7 @@ const AccountForm: FC<AccountFormProps> = ({
   // The dialog closes only once the save lands, so a refused save keeps what was typed.
   const saveOutcome = useFetcherOutcome(fetcher, { onSuccess: onClose });
   const isEditing = !!accountToEdit;
+  const ukRules = useUkRules();
 
   const [name, setName] = useState(accountToEdit?.name || "");
   // One choice names the kind, and with it the stored type and subtype. A new account starts with
@@ -206,7 +208,7 @@ const AccountForm: FC<AccountFormProps> = ({
             value={kindValue}
             onChange={(e) => setKindValue(e.target.value)}
           >
-            {SAVINGS_KIND_GROUPS.map((group) => (
+            {savingsKindGroupsFor(ukRules, accountToEdit?.accountSubtype).map((group) => (
               <optgroup key={group.label} label={group.label}>
                 {group.kinds.map((k) => (
                   <option key={k.value} value={k.value}>

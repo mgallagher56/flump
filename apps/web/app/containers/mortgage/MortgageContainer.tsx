@@ -2,6 +2,7 @@ import {
   AccountListResponse,
   CreateAccountResponse,
   UpdateAccountResponse,
+  usesUkRules,
 } from "@flump/api-contract";
 import type { UpdateAccountRequest } from "@flump/api-contract";
 import {
@@ -83,8 +84,12 @@ import {
   tabPanel,
 } from "./MortgageContainer.styles";
 
-/** The Mortgage page's section intros, in order: one at a time, each while its switch is on. */
+/**
+ * The Mortgage page's section intros, in order: one at a time, each while its switch is on. The
+ * landlord one points at Self Assessment, so it is only for the UK.
+ */
 const MORTGAGE_PAGE_INTROS = ["mortgage", "landlord"] as const;
+const MORTGAGE_PAGE_INTROS_OUTSIDE_UK = ["mortgage"] as const;
 
 /**
  * The term typed as years and months, in whole months (1..600), or 0 when nothing usable is typed.
@@ -838,7 +843,7 @@ const MortgageContainer: FC = () => {
             action={ACCOUNTS_ACTION}
             initialSubtype={isBtl || addBuyToLet ? "rental" : "home"}
             initialType="Mortgage"
-            offersBuyToLet={offersBuyToLet(profile.enabledPages)}
+            offersBuyToLet={offersBuyToLet(profile.enabledPages, profile.country)}
             openRequestKey={addRequestKey}
             partnerMode={partnerMode}
             showTrigger={false}
@@ -870,18 +875,21 @@ const MortgageContainer: FC = () => {
           openAddBuyToLet();
         }}
         onSeen={(introsSeen) => updateProfile({ introsSeen })}
-        sections={MORTGAGE_PAGE_INTROS}
+        sections={ukRules ? MORTGAGE_PAGE_INTROS : MORTGAGE_PAGE_INTROS_OUTSIDE_UK}
       />
       <PageHeader
         titleAside={<PageHelp page="mortgage" />}
         actions={
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => void navigate("/app/mortgage-estimates")}
-          >
-            Mortgage estimates
-          </Button>
+          // Estimates work from UK lending and tax rules.
+          usesUkRules(profile.country) ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void navigate("/app/mortgage-estimates")}
+            >
+              Mortgage estimates
+            </Button>
+          ) : undefined
         }
         description={
           // The empty state carries the explanation, as on the debt page, so both empty pages

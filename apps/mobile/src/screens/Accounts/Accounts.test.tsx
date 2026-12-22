@@ -688,3 +688,18 @@ describe("Accounts with saved figures offline (E12 S7 with S8)", () => {
     });
   });
 });
+
+describe("Accounts outside the UK", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("keeps a student loan with no word of UK repayment rules", async () => {
+    const h = personaHousehold(RENTER);
+    await accounts(
+      fakeApi(routes(h, { "GET /user-profile": () => ({ ...h.profile, country: "IE" }) })),
+    );
+    await settle();
+    expect(rowsIn("accounts-not-counted")).toEqual(["Student loan, £38,500"]);
+    expect(screen.queryByText(/Repayments come out of your pay/)).toBeNull();
+  });
+});

@@ -1,3 +1,4 @@
+import { usesUkRules } from "./countries.js";
 import { STEP_IDS } from "./onboarding-steps.js";
 import type { StepId } from "./onboarding-steps.js";
 import { isFigureKnown } from "./picture/figure.js";
@@ -40,6 +41,8 @@ export type OnboardingPageKey =
 export interface InferModulesFacts {
   /** The profile says the person has rental income (`hasRentalIncome`). */
   hasRentalIncome?: boolean | null;
+  /** The profile's country: outside the UK the UK-only sections stay off. */
+  country?: string | null;
 }
 
 /** True for the answers where the person owns the home they live in. */
@@ -214,6 +217,21 @@ export function withoutClosedAreaAnswers(
 }
 
 /**
+ * The answers as a person outside the UK gives them: take-home pay is typed, never worked out, and
+ * where they pay UK tax and their UK student loan plan are not asked. A UK salary, region or plan
+ * from a saved draft is set back to unanswered, so it is neither shown on the review nor saved.
+ */
+export function withoutUkAnswers(values: OnboardingValues): OnboardingValues {
+  return {
+    ...values,
+    incomeMode: "net",
+    grossSalary: null,
+    taxRegion: null,
+    studentLoanPlan: "NONE",
+  };
+}
+
+/**
  * Stepper overrides from what the user actually did, so a skipped or never-visited step is never
  * shown as complete. Steps after the current one with no outcome keep the stepper default.
  * `steps` is the steps shown (all of them unless an area is not open yet).
@@ -346,15 +364,19 @@ export interface OnboardingSummary {
   hasNetWorthInputs: boolean;
 }
 
-/** Live figures for the summary bar and the review. Empty fields count as 0 here, never when saved. */
+/**
+ * Live figures for the summary bar and the review. `ukRules: false` is a person outside the UK,
+ * whose answers come through `withoutUkAnswers`. Empty fields count as 0 here, never when saved.
+ */
 export function deriveOnboardingSummary(
   values: OnboardingValues,
-  opts: { taxYear?: UkTaxYear } = {},
+  opts: { taxYear?: UkTaxYear; ukRules?: boolean } = {},
 ): OnboardingSummary {
   const salary = values.grossSalary ?? 0;
   const takeHomeNet = values.monthlyTakeHome ?? 0;
   const hasIncome = values.incomeMode === "gross" ? salary > 0 : takeHomeNet > 0;
-  const missingRegion = values.taxRegion === null;
+  // Outside the UK the region is never asked, so it is never missing.
+  const missingRegion = opts.ukRules !== false && values.taxRegion === null;
   const canFinish = hasIncome && !missingRegion;
   const missingForFinish = canFinish
     ? null
@@ -457,10 +479,12 @@ export function inferModules(
   if (values.employmentType === "self-employed") {
     // Self Assessment, and Work log and invoicing: the invoicing switch alone shows the second
     // (owner, 16 Dec 2026).
-    modules.add("tax");
+    if (usesUkRules(facts.country)) {
+      modules.add("tax");
+    }
     modules.add("invoicing");
   }
-  if (facts.hasRentalIncome === true) {
+  if (facts.hasRentalIncome === true && usesUkRules(facts.country)) {
     modules.add("landlord");
   }
   return Array.from(modules);
@@ -498,6 +522,7 @@ export interface OnboardingProfilePatch {
 
 /** Saved profile fields `valuesFromProfile` inspects when resuming an unfinished setup. */
 export interface OnboardingProfileSnapshot {
+  country?: string | null;
   onboardingCompleted?: boolean | null;
   birthYear?: number | null;
   employmentType?: string | null;
@@ -597,7 +622,7 @@ export function valuesFromProfile(
   if (plan) {
     values.studentLoanPlan = plan;
   }
-  if ((profile.annualSalary ?? 0) > 0) {
+  if (usesUkRules(profile.country) && (profile.annualSalary ?? 0) > 0) {
     values.grossSalary = profile.annualSalary ?? null;
   } else if ((profile.monthlyTakeHome ?? 0) > 0) {
     values.incomeMode = "net";
@@ -628,18 +653,24 @@ export function valuesFromProfile(
 export function onboardingProfileUpdate(
   values: OnboardingValues,
   summary: Pick<OnboardingSummary, "monthlyHousing" | "otherOutgoings">,
-  { firstRun, now = new Date() }: { firstRun: boolean; now?: Date },
+  {
+    firstRun,
+    ukRules = true,
+    now = new Date(),
+  }: { firstRun: boolean; ukRules?: boolean; now?: Date },
 ): OnboardingProfilePatch {
   const mortgageBalance = values.mortgageBalance ?? 0;
   const gross = values.incomeMode === "gross";
   const typed = values.monthlyTakeHome ?? 0;
   return {
     birthYear: birthYearFromAge(values.age, now),
-    annualSalary: gross ? (values.grossSalary ?? null) : null,
+    // Outside the UK a salary is not asked, so one saved before a move is kept, not cleared.
+    ...(ukRules && { annualSalary: gross ? (values.grossSalary ?? null) : null }),
     monthlyTakeHome: gross ? null : typed > 0 ? typed : null,
     employmentType: values.employmentType,
     taxRegion: values.taxRegion ?? undefined,
-    studentLoanPlans: asStudentLoanPlan(values.studentLoanPlan),
+    // Outside the UK the plan is not asked, so a saved answer is never overwritten with "none".
+    ...(ukRules && { studentLoanPlans: asStudentLoanPlan(values.studentLoanPlan) }),
     // Not answered sends nothing, so a saved answer is never cleared or presumed.
     ...(values.housingStatus !== null && {
       housingStatus: values.housingStatus,
@@ -659,7 +690,7 @@ export function onboardingProfileUpdate(
     // since (in settings or on the pension page) is never overwritten.
     ...(values.isSalarySacrifice !== null
       ? { isSalarySacrifice: values.isSalarySacrifice }
-      : firstRun
+      : firstRun && ukRules
         ? { isSalarySacrifice: false }
         : {}),
   };

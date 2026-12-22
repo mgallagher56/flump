@@ -64,4 +64,16 @@ describe("quick actions", () => {
       quickActionsPickOf(["addAccount", "addExpense", "logWork", "checkIn", "addDebt"]),
     ).toEqual(["addAccount", "addExpense", "logWork", "checkIn"]);
   });
+
+  it("drops an action whose page is only for the UK outside it", () => {
+    const profile = {
+      quickActions: ["addPensionPot", "addExpense"],
+      enabledPages: ["accounts", "budget", "pension"],
+    };
+    expect(resolveMobileQuickActions({ ...profile, country: "GB" })).toEqual([
+      "addPensionPot",
+      "addExpense",
+    ]);
+    expect(resolveMobileQuickActions({ ...profile, country: "IE" })).toEqual(["addExpense"]);
+  });
 });

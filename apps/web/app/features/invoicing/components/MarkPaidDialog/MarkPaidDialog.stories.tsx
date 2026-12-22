@@ -50,3 +50,14 @@ export const BeforeIssueDate: Story = {
     await expect(args.onConfirm).not.toHaveBeenCalled();
   },
 };
+
+/** Outside the UK: the paid date alone, with no UK tax year and nothing for Self Assessment. */
+export const OutsideUk: Story = {
+  args: { ukRules: false },
+  play: async ({ args, canvasElement }) => {
+    const dialog = body(canvasElement).getByRole("dialog", { name: "Mark INV-0001 as paid?" });
+    await expect(within(dialog).queryByText(/tax year|Self Assessment/)).toBeNull();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
+    await expect(args.onConfirm).toHaveBeenCalledWith("2026-11-21", false);
+  },
+};

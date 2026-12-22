@@ -35,12 +35,49 @@ export const ACCOUNT_FORM_TYPES = [
   "Owed",
 ] as const;
 
+/** Account types and kinds that exist only under UK rules (`usesUkRules`). */
+const UK_ONLY_ACCOUNT_TYPES: ReadonlySet<string> = new Set(["Student Loan"]);
+const UK_ONLY_ACCOUNT_KINDS: ReadonlySet<string> = new Set([
+  "cash_isa",
+  "lifetime_isa",
+  "stocks_and_shares_isa",
+]);
+
+/** For a form shown to a person whose country may not use UK rules. Defaults to the UK. */
+export interface UkRulesOption {
+  ukRules?: boolean;
+}
+
+/** Whether a form offers a type: outside the UK, a UK-only one only while the account is saved as it. */
+const offersType = (type: string, ukRules: boolean, savedType?: string | null): boolean =>
+  ukRules || type === savedType || !UK_ONLY_ACCOUNT_TYPES.has(type);
+
+/**
+ * The kinds (subtypes) a form offers, by the same rule: outside the UK no ISA, except the one the
+ * account is saved as, so an ISA kept after a move is not re-kinded by an edit.
+ */
+export function accountKindOptions<T extends { readonly value: string }>(
+  options: ReadonlyArray<T>,
+  savedKind?: string | null,
+  { ukRules = true }: UkRulesOption = {},
+): ReadonlyArray<T> {
+  return ukRules
+    ? options
+    : options.filter((o) => o.value === savedKind || !UK_ONLY_ACCOUNT_KINDS.has(o.value));
+}
+
 /**
  * The type select's options for a form: the add form's types. An edit (a saved type given) also
- * lists Mortgage before Loan, so another debt can still become one.
+ * lists Mortgage before Loan, so another debt can still become one. Outside the UK the UK-only
+ * types are left out, unless the account is already saved as one.
  */
-export function accountFormTypeOptions(savedType?: string | null): ReadonlyArray<string> {
-  const types: Array<string> = [...ACCOUNT_FORM_TYPES];
+export function accountFormTypeOptions(
+  savedType?: string | null,
+  { ukRules = true }: UkRulesOption = {},
+): ReadonlyArray<string> {
+  const types: Array<string> = ACCOUNT_FORM_TYPES.filter((type) =>
+    offersType(type, ukRules, savedType),
+  );
   if (!savedType) {
     return types;
   }

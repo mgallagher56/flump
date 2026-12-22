@@ -5,6 +5,7 @@ import { deriveOnboardingSummary } from "../../deriveOnboardingSummary";
 import { inferModules } from "../../inferModules";
 import { INITIAL_VALUES } from "../../types";
 import type { OnboardingValues, StepId } from "../../types";
+import { withoutUkAnswers } from "../../types";
 import type { FinishSaveState } from "../../useFinishOnboarding";
 import type { StepOutcome } from "../../useOnboardingForm";
 import { FinishSummary, SAVED_NOTES } from "./FinishSummary";
@@ -293,5 +294,29 @@ describe("<FinishSummary />", () => {
       />,
     );
     expect(container.textContent).toContain(REGION_ASSUMPTION_LABEL);
+  });
+});
+
+describe("<FinishSummary /> outside the UK", () => {
+  it("reviews the take-home and savings, with no student loan row, no ISA and Finish ready", () => {
+    const values = withoutUkAnswers({ ...INITIAL_VALUES, monthlyTakeHome: 2500, cashSavings: 900 });
+    const { container } = render(
+      <FinishSummary
+        isSubmitting={false}
+        modules={inferModules(values, { country: "IE" })}
+        onBack={vi.fn()}
+        onEdit={vi.fn()}
+        onFinish={vi.fn()}
+        summary={deriveOnboardingSummary(values, { ukRules: false })}
+        ukRules={false}
+        values={values}
+      />,
+    );
+    expect(rowValue("Cash savings")).toBe("£900");
+    expect(container.textContent).not.toMatch(/student loan|ISA|where you pay tax/i);
+    const finish = screen.getByRole<HTMLButtonElement>("button", {
+      name: /finish and open dashboard/i,
+    });
+    expect(finish.disabled).toBe(false);
   });
 });

@@ -5,7 +5,7 @@
  * glyph and area (`ICON_TILE_DOMAIN_TONE`): take-home pay rose, net worth teal, debt apricot,
  * pension sky, tax violet, mortgage teal.
  */
-import { SECTION_SWITCH_COPY, TOUR_AREA_COPY } from "@flump/api-contract";
+import { SECTION_SWITCH_COPY, tourAreaCopy } from "@flump/api-contract";
 import type { PageHelpKey, SectionSwitchKey, TourAreaKey } from "@flump/api-contract";
 import type { DocumentScene } from "@repo/ui/illustration-data";
 import type { IconTileTone } from "../components/IconTile/IconTile.styles";
@@ -71,9 +71,13 @@ export const PAGE_HELP_VISUAL: Readonly<Record<PageHelpKey, PageHelpVisual>> = {
 /** The chip above a page help's heading: the area's or section's name and stamp, if it has one. */
 export function pageHelpChip(
   visual: PageHelpVisual,
+  ukRules = true,
 ): { readonly label: string; readonly tile: IntroTile } | null {
   if (visual.kind === "area") {
-    return { label: TOUR_AREA_COPY[visual.area].area, tile: TOUR_AREA_VISUAL[visual.area].tile };
+    return {
+      label: tourAreaCopy(visual.area, ukRules).area,
+      tile: TOUR_AREA_VISUAL[visual.area].tile,
+    };
   }
   if (visual.kind === "section") {
     return {

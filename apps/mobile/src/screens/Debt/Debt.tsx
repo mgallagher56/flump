@@ -41,6 +41,7 @@ import { Text } from "../../components/Text/Text";
 import type { TextRef } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
+import { useUkRules } from "../../country/ukRules";
 import { useAccountGoalsQuery } from "../../data/accountGoals";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
@@ -242,6 +243,7 @@ function Ready({
   // changes need a connection. The what-if stays, as it sends nothing.
   const offline = useContext(ShellContext)?.offline ?? false;
   const payoffMonths = usePayoffMonths(offline);
+  const ukRules = useUkRules();
   // The page's main action lives in the quick actions plus menu ("On this page"), never offline.
   // With no debts the empty state's own button is the way in, so there is none, as on web.
   usePageActions(
@@ -269,8 +271,9 @@ function Ready({
             {overdrawnCurrentSentence(page.overdrawnCurrentCount, page.consumerDebtTotal)}
           </Text>
         ) : null}
-        {/* Shown to everyone in the same place, never triggered by their figures (R3, R4). */}
-        <DebtHelpLink />
+        {/* Shown to everyone in the same place, never triggered by their figures (R3, R4).
+            MoneyHelper is the UK's service, so it is left out elsewhere. */}
+        {ukRules ? <DebtHelpLink /> : null}
       </>
     );
   }
@@ -364,23 +367,28 @@ function Ready({
         today={today}
         onUpdateDetails={() => showDebts(jump)}
       />
-      <Button
-        label={DEBT_LINKS.compare}
-        variant="link"
-        size="sm"
-        accessibilityRole="link"
-        testID="debt-compare-saving"
-        onPress={onOpenCompare}
-      />
-      <Button
-        label={DEBT_LINKS.calculators}
-        variant="link"
-        size="sm"
-        accessibilityRole="link"
-        testID="debt-calculators"
-        onPress={onOpenCalculators}
-      />
-      <DebtHelpLink />
+      {/* The calculators and MoneyHelper are for the UK. */}
+      {ukRules ? (
+        <>
+          <Button
+            label={DEBT_LINKS.compare}
+            variant="link"
+            size="sm"
+            accessibilityRole="link"
+            testID="debt-compare-saving"
+            onPress={onOpenCompare}
+          />
+          <Button
+            label={DEBT_LINKS.calculators}
+            variant="link"
+            size="sm"
+            accessibilityRole="link"
+            testID="debt-calculators"
+            onPress={onOpenCalculators}
+          />
+          <DebtHelpLink />
+        </>
+      ) : null}
     </>
   );
 }

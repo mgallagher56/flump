@@ -302,6 +302,13 @@ const LINKED_LINE_MISSING: Record<NonNullable<BudgetEntryItem["linked"]>, Missin
   },
 };
 
+/** The take-home ask outside the UK, where take-home pay is typed, never worked out. */
+const TYPED_TAKE_HOME_MISSING: Missing = {
+  field: "monthlyTakeHome",
+  why: "An income entry is linked to the saved take-home pay, and none is saved. Income is left unknown rather than counted as zero.",
+  askUser: "What is your monthly take-home pay? It can be added in Profile in Flump.",
+};
+
 /**
  * A figure the engine refused because the year's rate or threshold for this person is not
  * published (Scottish rates or a student loan plan in 2027/28), in the missing[] shape. There is
@@ -315,6 +322,10 @@ export function refusalMissing(field: string, notice: string): Missing {
       "Nothing to ask the user: the figure cannot be estimated until the rates are published.",
   };
 }
+
+/** Outside the UK take-home pay is only ever typed, so that figure is what is missing. */
+const onlyTypedTakeHome = (takeHome: FinancialPicture["takeHome"] | undefined): boolean =>
+  takeHome?.status === "unknown" && takeHome.missing.includes("monthlyTakeHome");
 
 /**
  * What a linked line that is not set is missing, for a tool's missing[]. One entry per kind. A
@@ -335,11 +346,15 @@ export function missingLinkedLines(
     takeHome?.status === "unknown" && takeHome.reason === "rates-not-published"
       ? (takeHome.notice ?? null)
       : null;
-  return [...notSet].map((kind) =>
-    kind === "take_home" && refusal
-      ? refusalMissing("takeHome", refusal)
-      : LINKED_LINE_MISSING[kind],
-  );
+  return [...notSet].map((kind) => {
+    if (kind !== "take_home") {
+      return LINKED_LINE_MISSING[kind];
+    }
+    if (refusal) {
+      return refusalMissing("takeHome", refusal);
+    }
+    return onlyTypedTakeHome(takeHome) ? TYPED_TAKE_HOME_MISSING : LINKED_LINE_MISSING.take_home;
+  });
 }
 
 /**
@@ -385,11 +400,21 @@ export function budgetWithoutUnsharedTakeHome(
   };
 }
 
-export const MISSING_INCOME: Missing = {
+const MISSING_INCOME: Missing = {
   field: "monthlyIncome",
   why: "No income entry in the budget, and no salary saved to work out take-home pay from.",
   askUser: "What is your monthly take-home pay after tax?",
 };
+
+/** Outside the UK take-home pay is only ever typed, so a missing salary is not the reason. */
+const MISSING_TYPED_INCOME: Missing = {
+  ...MISSING_INCOME,
+  why: "No income entry in the budget, and no take-home pay saved.",
+};
+
+/** Why there is no monthly income, by what the take-home figure itself is missing. */
+export const missingIncome = (takeHome: FinancialPicture["takeHome"]): Missing =>
+  onlyTypedTakeHome(takeHome) ? MISSING_TYPED_INCOME : MISSING_INCOME;
 
 /** Category and entry names are free text: scrub them when anonymised. */
 function safeText(text: string, anonymise: boolean): string {

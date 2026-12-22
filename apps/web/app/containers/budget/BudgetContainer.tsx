@@ -658,7 +658,7 @@ const BudgetContainer: FC = () => {
         title="Your budget"
       />
 
-      <TaxRatesStatusBanner {...ratesContext} />
+      {ukRules ? <TaxRatesStatusBanner {...ratesContext} /> : null}
 
       {actionError && <InlineAlert tone="danger">{actionError}</InlineAlert>}
 
@@ -666,7 +666,6 @@ const BudgetContainer: FC = () => {
         <BudgetSetupWizard
           entries={entries}
           mode={wizardMode}
-          ukRules={ukRules}
           monthlyTakeHome={
             picture.takeHome.status === "known" ? picture.takeHome.value.monthly : null
           }
@@ -798,8 +797,9 @@ const BudgetContainer: FC = () => {
             />
           )}
 
-          {/* The same line for every user, never triggered by their figures (ruling 1, R3, R4). */}
-          <DebtHelpLink />
+          {/* The same line for every user, never triggered by their figures (ruling 1, R3, R4).
+              MoneyHelper is the UK's service, so it is left out elsewhere. */}
+          {ukRules ? <DebtHelpLink /> : null}
         </>
       )}
 

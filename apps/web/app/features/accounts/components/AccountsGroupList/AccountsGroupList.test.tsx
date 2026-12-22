@@ -2,6 +2,7 @@ import { selectNetWorthTrend } from "@flump/finance-engine";
 import { dataListRowLink } from "@repo/ui";
 import { describe, expect, test, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
+import { OutsideUk } from "~/testUtils/outsideUk";
 import type { AccountRow } from "../../accountRows";
 import { AccountsGroupList } from "./AccountsGroupList";
 
@@ -463,5 +464,28 @@ describe("<AccountsGroupList />", () => {
     expect(getByRole("button", { name: "How net worth is worked out" })).toBeDefined();
     expect(getByRole("button", { name: "How total you own is worked out" })).toBeDefined();
     expect(getByRole("button", { name: "How total you owe is worked out" })).toBeDefined();
+  });
+});
+
+describe("<AccountsGroupList /> by country", () => {
+  test("links an ISA to its allowance in the UK only", () => {
+    const rows = [row({ name: "Cash ISA", type: "Saving", accountSubtype: "cash_isa" })];
+    const uk = customRender(<AccountsGroupList {...props} rows={rows} />);
+    expect(uk.queryByText("See your ISA allowance")).not.toBeNull();
+    uk.unmount();
+    const abroad = customRender(<AccountsGroupList {...props} rows={rows} />, {
+      wrapper: OutsideUk,
+    });
+    expect(abroad.queryByText("See your ISA allowance")).toBeNull();
+    expect(abroad.getByText("Cash ISA")).toBeDefined();
+  });
+
+  test("a kept student loan has no word of UK repayment rules elsewhere", () => {
+    const rows = [row({ name: "Loan", type: "Student Loan", balance: -9000 })];
+    const abroad = customRender(<AccountsGroupList {...props} rows={rows} />, {
+      wrapper: OutsideUk,
+    });
+    expect(abroad.getByText("Student loans are in this total and your net worth.")).toBeDefined();
+    expect(abroad.queryByText(/Repayments come out of your pay/)).toBeNull();
   });
 });

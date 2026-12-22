@@ -17,7 +17,7 @@ import {
   budgetWithoutUnsharedTakeHome,
   budgetLeavesOutAssumptions,
   loadReadModel,
-  MISSING_INCOME,
+  missingIncome,
   missingLinkedLines,
   round2,
   sanitiseText,
@@ -150,7 +150,7 @@ export const getBudgetSummary = defineFlumpTool({
     if (takeHomeHidden) {
       missing.push(notSharedMissing("profile", "monthlyIncomeGbp,monthlySurplusBeforeDebtGbp"));
     } else if (!totals?.hasIncome && notSetMissing.length === 0) {
-      missing.push(MISSING_INCOME);
+      missing.push(missingIncome(m.picture.takeHome));
     }
 
     // M-PRIV4 and ruling 7: anonymised, neither an entry name ("Rent to J Smith") nor a custom

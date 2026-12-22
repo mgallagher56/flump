@@ -296,3 +296,13 @@ describe("<ProfileSections />", () => {
     expect(toggle.checked).toBe(true);
   });
 });
+
+describe("<ProfileSections /> by country", () => {
+  it("shows the tax details in the UK and leaves them out elsewhere", () => {
+    const { unmount } = render(<ProfileSections profile={DEFAULT_PROFILE} />);
+    expect(document.getElementById("settings-tax-basis")).not.toBeNull();
+    unmount();
+    render(<ProfileSections profile={{ ...DEFAULT_PROFILE, country: "IE" }} />);
+    expect(document.getElementById("settings-tax-basis")).toBeNull();
+  });
+});

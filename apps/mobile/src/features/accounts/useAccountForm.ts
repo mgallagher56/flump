@@ -8,6 +8,7 @@
 import {
   accountFieldSet,
   accountFormFromSaved,
+  accountFormTypeOptions,
   ACCOUNT_FORM_TYPES,
   DEFAULT_JOINT_SHARE_PERCENT,
   describeJointLiabilityNotice,
@@ -32,6 +33,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo } from "react-native";
 import { parseMoneyInput } from "../../components/CurrencyInput/CurrencyInput";
 import { ACCOUNT_FORM, FIX_FIELDS, saveFailedMessage } from "../../copy/accountForms";
+import { useUkRules } from "../../country/ukRules";
 import { useAccountWrites } from "../../data/accountWrites";
 import type { AccountWriteResult } from "../../data/accountWrites";
 import { amountProblem, buildAccountRequest, validateAccountForm } from "./accountFormModel";
@@ -145,6 +147,7 @@ export function useAccountForm({
   }, []);
 
   const saved = mode.kind === "edit" ? mode.account : null;
+  const ukRules = useUkRules();
   const fieldSet = accountFieldSet(form);
   const owed = isOwedAccountType(form.type);
   const startedJoint = saved?.ownership === "joint";
@@ -457,8 +460,15 @@ export function useAccountForm({
       owed ? "amount owed" : "balance",
     ),
     typeFlipsSign: editing && typeChangeFlipsSign(saved?.type, form.type),
-    /** The type select's options: the add form's types, on an edit too. */
-    typeOptions: ACCOUNT_FORM_TYPES,
+    /**
+     * The type select's options: the add form's types, on an edit too. Outside the UK the UK-only
+     * ones are left out, unless the account is saved as one.
+     */
+    typeOptions: ACCOUNT_FORM_TYPES.filter((type) =>
+      accountFormTypeOptions(saved?.type, { ukRules }).includes(type),
+    ),
+    /** The kind the account is saved as: always offered, whatever the country. */
+    savedKind: saved?.accountSubtype,
     becomesSole: Boolean(startedJoint && !fieldSet.joint),
     set,
     setPotStatus,

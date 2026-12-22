@@ -1,4 +1,5 @@
 import {
+  sectionSwitchAllowedInCountry,
   SECTION_SWITCH_AREA,
   SECTION_SWITCH_KEYS,
   TOUR_AREA_FEATURE,
@@ -61,7 +62,17 @@ export function openTourAreas(features: RolloutFeatures): Array<TourAreaKey> {
   return TOUR_AREA_KEYS.filter((key) => isFeatureOn(features, TOUR_AREA_FEATURE[key]));
 }
 
-/** The section switches whose area is open to this person, in the switches' order. */
-export function openSectionSwitches(features: RolloutFeatures): Array<SectionSwitchKey> {
-  return SECTION_SWITCH_KEYS.filter((key) => isFeatureOn(features, SECTION_SWITCH_AREA[key]));
+/**
+ * The section switches whose area is open to this person, in the switches' order. A switch built on
+ * UK rules is left out for a person in another country.
+ */
+export function openSectionSwitches(
+  features: RolloutFeatures,
+  country?: string | null,
+): Array<SectionSwitchKey> {
+  return SECTION_SWITCH_KEYS.filter(
+    (key) =>
+      isFeatureOn(features, SECTION_SWITCH_AREA[key]) &&
+      sectionSwitchAllowedInCountry(key, country),
+  );
 }

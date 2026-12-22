@@ -266,4 +266,20 @@ describe("moreFooterEntries", () => {
       moreFooterEntries(new Set(["accounts", "budget", "takeHome"])).map((p) => p.key),
     ).toEqual(["settings", "connectAi", "tools", "learn", "imports"]);
   });
+
+  it("outside the UK leaves the UK-only pages out, never marked as coming soon", () => {
+    const chosen = withSectionSwitches([], { tax: true, landlord: true, invoicing: true });
+    const keys = (country: string) =>
+      moreEntries(chosen, new Set(), { country }).flatMap((e) =>
+        e.kind === "group" ? e.pages.map((p) => p.key) : [e.pageKey],
+      );
+    expect(keys("GB")).toEqual(expect.arrayContaining(["tax", "pension", "invoicing"]));
+    expect(keys("IE")).toEqual(expect.arrayContaining(["savings", "debt", "invoicing"]));
+    for (const ukOnly of ["tax", "pension", "retirement"]) {
+      expect(keys("IE")).not.toContain(ukOnly);
+    }
+    const footer = moreFooterEntries(new Set(), { country: "IE" });
+    expect(footer.map((page) => page.key)).not.toContain("calculators");
+    expect(footer.every((page) => !page.comingSoon)).toBe(true);
+  });
 });

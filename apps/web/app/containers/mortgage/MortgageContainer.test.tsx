@@ -5,6 +5,7 @@ import { countFigures, countNotSet, expectPageRules } from "@repo/ui/testing";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vite-plus/test";
 import type { MockInstance } from "vite-plus/test";
+import { CountryContext } from "~/hooks/useUkRules";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import {
   ACCOUNT_ID,
@@ -710,6 +711,19 @@ describe("<MortgageContainer />", () => {
           JSON.stringify({ introsSeen: ["mortgage", "landlord"] }),
         ]),
       );
+    });
+
+    test("no landlord intro outside the UK, whatever switch was saved there", () => {
+      loaderData = {
+        ...loaded(),
+        userProfile: { introsSeen: ["mortgage"], enabledPages: ["mortgage", "landlord"] },
+      };
+      customRender(
+        <CountryContext.Provider value="IE">
+          <MortgageContainer />
+        </CountryContext.Provider>,
+      );
+      expect(screen.queryByRole("dialog")).toBeNull();
     });
 
     test("one sheet at a time: after the mortgage intro's action opens adding, the landlord intro waits", async () => {
@@ -2483,9 +2497,12 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       ["GB", "Mock UK tax rates"],
       ["IE", "Mock no UK tax rates"],
     ])("Overpay or save for a person in %s: %s", (country, expected) => {
-      const data = loaded();
-      loaderData = { ...data, userProfile: { ...data.userProfile, country } };
-      customRender(<MortgageContainer />);
+      loaderData = loaded();
+      customRender(
+        <CountryContext.Provider value={country}>
+          <MortgageContainer />
+        </CountryContext.Provider>,
+      );
       openZone();
       selectTab("Overpay or save");
       expect(screen.getByText(expected)).toBeDefined();

@@ -104,6 +104,7 @@ vi.mock("recharts", async () => {
 
 import { withFullStop } from "@flump/finance-engine";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
+import { OutsideUk } from "~/testUtils/outsideUk";
 import SavingsContainer from "./SavingsContainer";
 
 const zone = () => screen.getByRole("region", { name: "Estimate a change" });
@@ -613,5 +614,17 @@ describe("SavingsContainer", () => {
       loader.accounts = [];
       loader.overrides = {};
     }
+  });
+});
+
+describe("SavingsContainer outside the UK", () => {
+  it("keeps the figures, with no ISA card", () => {
+    loader.accounts = FILLED;
+    render(<SavingsContainer />, { wrapper: OutsideUk });
+    expect(screen.getByTestId("hero-figure").textContent).toContain("£21,000");
+    expect(screen.getByText("Saved each month")).toBeDefined();
+    expect(screen.queryByText("Paid into ISAs this tax year")).toBeNull();
+    openModel();
+    expect(screen.queryByRole("link", { name: "See mortgage estimates" })).toBeNull();
   });
 });

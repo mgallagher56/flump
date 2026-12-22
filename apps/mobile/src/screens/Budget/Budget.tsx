@@ -63,13 +63,13 @@ import {
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE } from "../../copy/navigation";
 import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
+import { useUkRules } from "../../country/ukRules";
 import { useBudgetEntriesQuery, useBudgetWrites } from "../../data/budget";
 import type { AppBudgetEntry, BudgetWriteResult } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { isLocalRow } from "../../data/outbox";
 import { useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";
 import { useChecklistMutations } from "../../data/profile";
-import { useUkRules } from "../../data/ukRules";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import {
@@ -344,7 +344,7 @@ function Ready({
       ? "budget"
       : chosenView;
   const { markStep } = useChecklistMutations();
-  const ukRules = useUkRules({ enabled: !offline && !shellOffline });
+  const ukRules = useUkRules();
   // What the wizard matches common items on; a row with no name matches none.
   const savedRows = useMemo(
     () =>
@@ -424,7 +424,7 @@ function Ready({
 
   return (
     <>
-      <TaxRatesStatusBanner rates={page.ratesContext} />
+      {ukRules ? <TaxRatesStatusBanner rates={page.ratesContext} /> : null}
       {actionError ? <InlineAlert message={actionError} testID="budget-action-error" /> : null}
       {toast ? <Toast key={toast.count} message={toast.message} testID="budget-toast" /> : null}
       {view === "wizardSetup" || view === "wizardAdd" ? (
@@ -537,8 +537,9 @@ function Ready({
           />
         </>
       )}
-      {/* The same line for everyone, never triggered by their figures (ruling 1, R3, R4). */}
-      <DebtHelpLink />
+      {/* The same line for everyone, never triggered by their figures (ruling 1, R3, R4).
+          MoneyHelper is the UK's service, so it is left out elsewhere. */}
+      {ukRules ? <DebtHelpLink /> : null}
       {/* Kept open when the connection drops, so what was typed is not lost; Save waits for it. */}
       <EntrySheet
         sheet={sheet}
@@ -580,7 +581,7 @@ function Overview({
   const prompt =
     o.prompt?.kind === "refused"
       ? o.prompt.notice
-      : o.prompt?.kind === "takeHomeNotSet"
+      : o.prompt?.kind === "takeHomeNotSet" || o.prompt?.kind === "typedTakeHomeNotSet"
         ? OVERVIEW.takeHomeNotSet
         : o.prompt?.kind === "housingNotSet"
           ? OVERVIEW.housingNotSet
@@ -588,21 +589,25 @@ function Overview({
   const action =
     o.prompt?.kind === "takeHomeNotSet"
       ? { label: OVERVIEW.addSalaryInApp, onPress: onAddSalary }
-      : o.prompt?.kind === "housingNotSet"
-        ? {
-            // Web's link to the housing details, which set the profile's housing cost (S11).
-            label: links.budget.exact ? OVERVIEW.addHousing : OPEN_FLUMP_WEBSITE,
-            onPress: open(links.budget),
-          }
-        : null;
+      : o.prompt?.kind === "typedTakeHomeNotSet"
+        ? { label: OVERVIEW.addTakeHome, onPress: onAddSalary }
+        : o.prompt?.kind === "housingNotSet"
+          ? {
+              // Web's link to the housing details, which set the profile's housing cost (S11).
+              label: links.budget.exact ? OVERVIEW.addHousing : OPEN_FLUMP_WEBSITE,
+              onPress: open(links.budget),
+            }
+          : null;
   const base =
     o.subline === "safeToSpend" && o.safeToSpendMonthly !== null
       ? safeToSpendLine(o.safeToSpendMonthly)
       : o.subline === "addSalary"
         ? OVERVIEW.addSalaryLine
-        : o.subline === "addEssentials"
-          ? OVERVIEW.addEssentialsLine
-          : null;
+        : o.subline === "addTakeHome"
+          ? OVERVIEW.addTakeHomeLine
+          : o.subline === "addEssentials"
+            ? OVERVIEW.addEssentialsLine
+            : null;
   // What the left over leaves out, said once beside the figure it changes.
   const subline = [base, o.leavesOut].filter(Boolean).join(" ") || null;
   return (
@@ -621,9 +626,9 @@ function Overview({
         }
         testID="budget-hero"
       />
-      {o.heroFigure !== null && o.subline === "addSalary" ? (
+      {o.heroFigure !== null && (o.subline === "addSalary" || o.subline === "addTakeHome") ? (
         <Button
-          label={OVERVIEW.addSalaryInApp}
+          label={o.subline === "addSalary" ? OVERVIEW.addSalaryInApp : OVERVIEW.addTakeHome}
           variant="link"
           size="sm"
           accessibilityRole="link"

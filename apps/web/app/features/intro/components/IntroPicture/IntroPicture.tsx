@@ -1,7 +1,8 @@
-import { TOUR_AREA_COPY } from "@flump/api-contract";
+import { tourAreaCopy } from "@flump/api-contract";
 import type { TourAreaKey } from "@flump/api-contract";
 import { DOCUMENT_GRID_WIDTH, DocumentIllustration, documentDefinitions, IconTile } from "@repo/ui";
 import type { FC } from "react";
+import { useUkRules } from "~/hooks/useUkRules";
 import { TOUR_AREA_VISUAL } from "../../introVisuals";
 import type { IntroTile } from "../../introVisuals";
 import { introPictureRecipe } from "./IntroPicture.styles";
@@ -27,6 +28,7 @@ export type IntroPictureProps =
  */
 export const IntroPicture: FC<IntroPictureProps> = ({ area, tiles, id }) => {
   const classes = introPictureRecipe();
+  const ukRules = useUkRules();
   if (tiles) {
     return (
       <div className={classes.root} data-testid={id} id={id}>
@@ -39,7 +41,7 @@ export const IntroPicture: FC<IntroPictureProps> = ({ area, tiles, id }) => {
       </div>
     );
   }
-  const copy = TOUR_AREA_COPY[area];
+  const copy = tourAreaCopy(area, ukRules);
   const visual = TOUR_AREA_VISUAL[area];
   const picture = documentDefinitions[visual.scene];
   // The arrow points at the scene's key figure (its `focus`), so it rises from the note to that

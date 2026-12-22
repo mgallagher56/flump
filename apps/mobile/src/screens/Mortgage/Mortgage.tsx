@@ -62,6 +62,7 @@ import {
   zoneSummarySaved,
 } from "../../copy/mortgage";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
+import { useUkRules } from "../../country/ukRules";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useTaxRecordsQuery } from "../../data/taxRecords";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
@@ -90,8 +91,12 @@ export interface MortgageWebLinks {
   btlProperties: WebLink;
 }
 
-/** The first-visit intros the Mortgage page shows, in order. */
+/**
+ * The Mortgage page's section intros, in order: one at a time, each while its switch is on. The
+ * landlord one points at Self Assessment, so it is only for the UK.
+ */
 const MORTGAGE_PAGE_INTROS = ["mortgage", "landlord"] as const;
+const MORTGAGE_PAGE_INTROS_OUTSIDE_UK = ["mortgage"] as const;
 
 export interface MortgageProps {
   onSignOut: () => void;
@@ -145,6 +150,7 @@ export function Mortgage({
   now = () => new Date(),
 }: MortgageProps) {
   // The tab and the mortgage chosen: on screen only, never stored (coordinator, S11).
+  const ukRules = useUkRules();
   const [choice, setChoiceState] = useState<MortgageChoice | null>(null);
   // Each rate change request counts once; the zone opens on its tool when it sees a new count.
   // Decided during render (React's "adjusting state when a prop changes"), so no effect sets state.
@@ -202,7 +208,7 @@ export function Mortgage({
           let tab when the page already holds one. */}
       {page && intro.ready ? (
         <SectionIntro
-          sections={MORTGAGE_PAGE_INTROS}
+          sections={ukRules ? MORTGAGE_PAGE_INTROS : MORTGAGE_PAGE_INTROS_OUTSIDE_UK}
           enabledPages={intro.enabledPages}
           introsSeen={intro.introsSeen}
           onSeen={intro.onSeen}
@@ -219,16 +225,19 @@ export function Mortgage({
           }}
         />
       ) : null}
-      {/* Web's header action on a phone: outlined, at its own width. */}
-      <Button
-        label={MORTGAGE.estimates}
-        variant="outline"
-        size="sm"
-        style={styles.action}
-        accessibilityRole="link"
-        testID="mortgage-estimates"
-        onPress={onOpenEstimates}
-      />
+      {/* Web's header action on a phone: outlined, at its own width. Estimates work from UK
+          lending and tax rules. */}
+      {ukRules ? (
+        <Button
+          label={MORTGAGE.estimates}
+          variant="outline"
+          size="sm"
+          style={styles.action}
+          accessibilityRole="link"
+          testID="mortgage-estimates"
+          onPress={onOpenEstimates}
+        />
+      ) : null}
       {page?.showCategoryTabs ? (
         <OptionList
           label={MORTGAGE.propertyType}
@@ -609,6 +618,7 @@ function ZoneFor({
   details: ReactNode;
 }) {
   const [edits, setEdits] = useState<Partial<MortgageScenarioValues>>({});
+  const ukRules = useUkRules();
   const [tool, setTool] = useState<MortgageTool>("overpayment");
   const [delta, setDelta] = useState<number | null>(1);
   const [zoneOpen, setZoneOpen] = useState(false);
@@ -687,10 +697,10 @@ function ZoneFor({
           onToolChange={setTool}
           delta={delta}
           onDeltaChange={setDelta}
-          overpayOrSave={{
-            label: ZONE.overpayOrSave,
-            onPress: onOpenOverpayOrSave,
-          }}
+          // The calculator compares with an ISA, under UK rules.
+          overpayOrSave={
+            ukRules ? { label: ZONE.overpayOrSave, onPress: onOpenOverpayOrSave } : undefined
+          }
           today={month}
         />
       </ScenarioZone>

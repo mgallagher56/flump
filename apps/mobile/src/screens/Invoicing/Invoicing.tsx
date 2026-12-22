@@ -81,6 +81,7 @@ import {
 } from "../../copy/invoicing";
 import { OFFLINE_EDITS, SAVED_FIGURES } from "../../copy/offline";
 import { mtdNoticeCopy } from "../../copy/selfAssessment";
+import { useUkRules } from "../../country/ukRules";
 import {
   useInvoiceWrites,
   useInvoicingSettingsWrites,
@@ -771,7 +772,15 @@ function Ready({
     }
   }, [actionError, onScrollTop]);
 
-  const kpiItems = useMemo(() => savedPage.kpiItems.map(formatKpiItem), [savedPage.kpiItems]);
+  // Outside the UK no UK tax year is named and nothing goes to Self Assessment.
+  const ukRules = useUkRules();
+  const kpiItems = useMemo(
+    () =>
+      savedPage.kpiItems
+        .filter((item) => ukRules || item.key !== "paid-in-tax-year")
+        .map(formatKpiItem),
+    [savedPage.kpiItems, ukRules],
+  );
   const sectionOptions = useMemo(
     () => [
       { value: "work-log" as const, label: INVOICING_SECTIONS.workLog },
@@ -1044,10 +1053,12 @@ function Ready({
       {toast ? <Toast key={toast.count} message={toast.message} testID="invoicing-toast" /> : null}
       {/* From 840 the four figures sit in one row, as web's strip of four (KpiStrip's wide rule). */}
       <KpiStrip items={kpiItems} stackAll testID="invoicing-strip" />
-      <MtdNotice
-        copy={mtdNoticeCopy(mtdPosition)}
-        onOpenLink={(href) => void Linking.openURL(href)}
-      />
+      {ukRules ? (
+        <MtdNotice
+          copy={mtdNoticeCopy(mtdPosition)}
+          onOpenLink={(href) => void Linking.openURL(href)}
+        />
+      ) : null}
       {actionError ? <InlineAlert message={actionError} testID="invoicing-action-error" /> : null}
       <OptionList
         label={INVOICING_PAGE.sectionsLabel}
@@ -1167,6 +1178,7 @@ function Ready({
                 key={card.invoice.id}
                 card={card}
                 vatNumber={settings.vatNumber}
+                ukRules={ukRules}
                 offline={offline}
                 busy={saving}
                 onEditDraft={(invoice) => {
@@ -1331,6 +1343,7 @@ function Ready({
               invoiceNumber={confirm.invoice.invoiceNumber}
               issueDate={confirm.invoice.issueDate}
               todayIso={confirm.today}
+              ukRules={ukRules}
               onConfirm={handleConfirmInvoice}
               onCancel={() => setConfirm(null)}
             />

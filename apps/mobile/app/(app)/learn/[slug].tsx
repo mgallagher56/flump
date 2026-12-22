@@ -15,7 +15,7 @@ import { PageNotFound } from "../../../src/screens/PageNotFound/PageNotFound";
  */
 export default function LearnGuideRoute() {
   const openTab = useOpenTab();
-  const { features } = usePhoneTabs();
+  const { features, profile } = usePhoneTabs();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   if (!isLearnSlug(slug)) {
     return (
@@ -33,7 +33,7 @@ export default function LearnGuideRoute() {
         key={guide.slug}
         guide={guide}
         onOpenTool={openTool}
-        showCalculators={isAreaOpen({ features }, "calculators")}
+        showCalculators={isAreaOpen({ features, country: profile.data?.country }, "calculators")}
       />
     </>
   );

@@ -35,6 +35,12 @@ export const areaComingSoonHeading = (area: string) => `${area} is coming soon`;
 export const AREA_COMING_SOON_BODY =
   "We are opening Flump one area at a time, so each one is checked properly before it opens. This one is not open to you yet. Your other pages work as normal.";
 
+/** Web's `UK_ONLY_COPY`: a page in an area that works from UK rules, for a person elsewhere. */
+export const UK_ONLY_PAGE = {
+  heading: "This page is only for the UK",
+  body: "It works from UK rules, so it is not open in your country. Your other pages work as normal.",
+} as const;
+
 /** Any website button when this build has no web app address: where it really goes. */
 export const OPEN_FLUMP_WEBSITE = "Open the Flump website";
 

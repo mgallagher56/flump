@@ -45,6 +45,7 @@ import { cleanup } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 import { ApiProvider } from "./ApiProvider";
+import { CountryProvider } from "./CountryProvider";
 import { createQueryClient } from "./queryClient";
 import type { ReceiptDevice } from "./receiptFiles";
 
@@ -294,7 +295,8 @@ export function withApi(
           queryClient={queryClient}
           receipts={receipts}
         >
-          {ui}
+          {/* As the app shell: the country follows the profile the test answers with. */}
+          <CountryProvider>{ui}</CountryProvider>
         </ApiProvider>
       </ThemeProvider>
     ),

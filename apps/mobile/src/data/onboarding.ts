@@ -18,6 +18,7 @@ import { BackendError, MAX_PAGES } from "@flump/api-client";
 import type { ApiClient, ContractSchema } from "@flump/api-client";
 import { DASHBOARD_SECTION_KEYS } from "@flump/api-contract";
 import type { UpdateProfileRequest } from "@flump/api-contract";
+import { usesUkRules } from "@flump/api-contract";
 import { buildOnboardingSeedJobs, onboardingProfileUpdate } from "@flump/finance-engine/onboarding";
 import type {
   OnboardingPageKey,
@@ -206,7 +207,10 @@ export async function finishOnboarding(
       api,
       {
         ...asUpdate(
-          onboardingProfileUpdate(values, summary, { firstRun: !current?.onboardingCompleted }),
+          onboardingProfileUpdate(values, summary, {
+            firstRun: !current?.onboardingCompleted,
+            ukRules: usesUkRules(current?.country),
+          }),
         ),
         enabledPages: [...modules],
         // Home sections are pages only: the landlord and invoicing switches have none (web's).

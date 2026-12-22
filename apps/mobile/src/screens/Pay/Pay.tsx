@@ -55,6 +55,7 @@ import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { SAVE } from "../../copy/settings";
+import { useUkRules } from "../../country/ukRules";
 import { PROFILE_ROW } from "../../data/outbox";
 import { useNotSentNote, useOutboxContext } from "../../data/OutboxProvider";
 import { PAY_PROFILE_FIELDS } from "../../data/pay";
@@ -125,6 +126,7 @@ export function Pay({
   now = () => new Date(),
 }: PayProps) {
   const data = usePayData(now);
+  const ukRules = useUkRules();
   const profile = useProfile();
   const onRefresh = () => profile.refetch().then(() => undefined);
   const skeleton = useDelayedLoading(data.status === "loading");
@@ -154,7 +156,7 @@ export function Pay({
   return (
     <Screen edges={TAB_EDGES} column="wide" testID="pay" onRefresh={onRefresh} ref={screenRef}>
       {/* The title is the header's page title (AppHeader). */}
-      <Text color="secondary">{PAY.description}</Text>
+      <Text color="secondary">{ukRules ? PAY.description : PAY.descriptionOutsideUk}</Text>
       <Body
         data={data}
         skeleton={skeleton}
@@ -239,6 +241,7 @@ interface ToastState {
 function detailsFrom(facts: PayProfile): PayDetailsValues {
   return {
     annualSalary: facts.annualSalary ?? null,
+    monthlyTakeHome: facts.monthlyTakeHome ?? null,
     payFrequency: payFrequencyOrMonthly(facts.payFrequency),
     payBasis: facts.payBasis === "hourly" ? "hourly" : "salary",
     hourlyRate: facts.hourlyRate ?? null,
@@ -370,6 +373,20 @@ function Ready({
         testID="pay-hero"
       />
     );
+  } else if (state.kind === "noTakeHome") {
+    // Outside the UK take-home pay is only ever typed: no salary, tax or deductions are asked for.
+    body = (
+      <HeroFigure
+        label={HERO.label}
+        value={null}
+        emptyPrompt={HERO.noTakeHome}
+        emptyAction={
+          edit ? { label: HERO.addTakeHome, onPress: edit, testID: "pay-hero-action" } : undefined
+        }
+        status={notSent}
+        testID="pay-hero"
+      />
+    );
   } else if (state.kind === "missingFacts" || state.kind === "refused") {
     const missing = state.kind === "missingFacts";
     body = (
@@ -406,12 +423,16 @@ function Ready({
           status={notSent}
           testID="pay-hero"
         />
-        <EmptyState
-          title={STRIP.typedPromptTitle}
-          description={STRIP.typedPromptDescription}
-          actions={edit ? [{ label: HERO.addSalary, onPress: edit, testID: "pay-add-salary" }] : []}
-          testID="pay-figures-prompt"
-        />
+        {page.worksOutPay ? (
+          <EmptyState
+            title={STRIP.typedPromptTitle}
+            description={STRIP.typedPromptDescription}
+            actions={
+              edit ? [{ label: HERO.addSalary, onPress: edit, testID: "pay-add-salary" }] : []
+            }
+            testID="pay-figures-prompt"
+          />
+        ) : null}
       </>
     );
   } else {
@@ -442,12 +463,13 @@ function Ready({
       ) : null}
       {state.kind === "workedOut" ? <TaxRatesStatusBanner rates={rates} /> : null}
       {body}
-      {facts.payBasis === "hourly" ? (
+      {page.worksOutPay && facts.payBasis === "hourly" ? (
         <HoursLogSection offline={shellOffline} usualHoursAWeek={facts.usualHoursAWeek ?? null} />
       ) : null}
       <DetailsSheet
         visible={sheetOpen}
         initial={detailsFrom(facts)}
+        ukRules={page.worksOutPay}
         version={facts.updatedAt ?? null}
         offline={offline}
         savesLater={savesLater}
@@ -713,6 +735,7 @@ function DetailsSheet({
 }: {
   visible: boolean;
   initial: PayDetailsValues;
+  ukRules: boolean;
   version: string | null;
   offline: boolean;
   savesLater: boolean;
@@ -741,6 +764,7 @@ function DetailsSheet({
 /** The form and its save through the one profile write (`PATCH /user-profile` with `If-Match`). */
 function SheetContent({
   initial,
+  ukRules,
   version,
   offline,
   savesLater,
@@ -751,6 +775,7 @@ function SheetContent({
   onSaving,
 }: {
   initial: PayDetailsValues;
+  ukRules: boolean;
   /** The saved profile's `updatedAt`: the form starts again from what is saved when it moves. */
   version: string | null;
   offline: boolean;
@@ -790,6 +815,7 @@ function SheetContent({
       {/* After a 412 the profile is read again; keyed on its version, the form shows that latest
           version (the conflict words stay, held here), so the next Save cannot overwrite it. */}
       <PayDetailsForm
+        ukRules={ukRules}
         key={version ?? ""}
         initial={initial}
         saving={saving}
@@ -800,16 +826,21 @@ function SheetContent({
         onCancel={onClose}
         elsewhere={[
           website(links.ageAndPay, PAY_DETAILS.ageAndPayOnWebsite, "pay-details-age-and-pay"),
-          {
-            label: PAY_DETAILS.openPension,
-            // Leaving closes the sheet: never while a save runs, which would drop its result.
-            disabled: saving,
-            onPress: () => {
-              onClose();
-              onOpenPension();
-            },
-            testID: "pay-details-pension-link",
-          },
+          // Your pension works from UK rules, so it is not open elsewhere.
+          ...(ukRules
+            ? [
+                {
+                  label: PAY_DETAILS.openPension,
+                  // Leaving closes the sheet: never while a save runs, which would drop its result.
+                  disabled: saving,
+                  onPress: () => {
+                    onClose();
+                    onOpenPension();
+                  },
+                  testID: "pay-details-pension-link",
+                },
+              ]
+            : []),
         ]}
       />
     </Screen>

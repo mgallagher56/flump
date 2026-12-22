@@ -13,6 +13,7 @@ import type { DocumentScene } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
+import { useUkRules } from "~/hooks/useUkRules";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { trackAppEvent } from "~/services/analytics";
 import { isFeatureOn } from "~/utils/rollout";
@@ -23,6 +24,7 @@ import {
   onboardingSteps,
   STEPPER_LABELS,
   withoutClosedAreaAnswers,
+  withoutUkAnswers,
 } from "../../types";
 import type { OnboardingArea, OnboardingValues } from "../../types";
 import type { StepId } from "../../types";
@@ -81,8 +83,11 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
   const stepperSteps = steps.map((id) => ({ id, label: STEPPER_LABELS[id] }));
   const form = useOnboardingForm(valuesFromProfile(savedProfile), steps);
   const { step } = form;
-  const values = withoutClosedAreaAnswers(form.values, isAreaOn);
-  const summary = deriveOnboardingSummary(values);
+  const openValues = withoutClosedAreaAnswers(form.values, isAreaOn);
+  // Outside the UK take-home pay is typed and no UK tax question is asked.
+  const ukRules = useUkRules();
+  const values = ukRules ? openValues : withoutUkAnswers(openValues);
+  const summary = deriveOnboardingSummary(values, { ukRules });
   // What Finish saves: the inferred sections plus the section switches already chosen.
   const modules = pagesToSaveOnFinish(values, savedProfile ?? null);
   const { finish, isSubmitting, error, saveState } = useFinishOnboarding(
@@ -202,7 +207,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
             steps={stepperSteps}
           />
         </Card>
-        <TaxRatesStatusBanner {...ratesContext} />
+        {ukRules ? <TaxRatesStatusBanner {...ratesContext} /> : null}
         {alertText ? (
           <div className={classes.alert} role="alert">
             <Icon icon={TriangleAlert} size="sm" stamp="small" />
@@ -218,7 +223,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
             missingForFinish={summary.missingForFinish}
             onLaunch={() => void finish()}
             onReview={reviewNumbers}
-            salary={seed.seed.annualIncome ?? seed.seed.annualGrossSalary}
+            salary={ukRules ? (seed.seed.annualIncome ?? seed.seed.annualGrossSalary) : undefined}
           />
         ) : null}
 
@@ -229,6 +234,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
                 {...common}
                 onNext={next}
                 showMissing={form.showMissing}
+                ukRules={ukRules}
                 update={form.update}
                 values={values}
               />
@@ -252,6 +258,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
                 onBack={back}
                 onNext={next}
                 onSkip={() => skip(step)}
+                ukRules={ukRules}
                 update={form.update}
                 values={values}
               />
@@ -270,6 +277,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
                 stepStates={stepperStates(form.outcomes, reviewStep, steps)}
                 steps={steps}
                 summary={summary}
+                ukRules={ukRules}
                 values={values}
               />
             ) : null}

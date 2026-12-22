@@ -5,6 +5,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { isPageEnabled } from "~/utils/pageConfig";
 import {
   AUTH_NAV_ROUTES,
+  DRAWER_FOOTER_ROUTES,
+  isMenuRowInCountry,
   bottomBarTabs,
   DEFAULT_BOTTOM_BAR_TABS,
   filterNavRoutes,
@@ -272,5 +274,45 @@ describe("rollout flags in the navigation", () => {
     expect(isPhoneTabEnabled(allPages, "takeHome", { features: openAllBut("pay") })).toBe(false);
     expect(isPhoneTabEnabled(allPages, "takeHome", { features: openAllBut() })).toBe(true);
     expect(isPhoneTabAreaOn("budget", openAllBut("budget"))).toBe(false);
+  });
+});
+
+const rows = (country: string) =>
+  DRAWER_FOOTER_ROUTES.filter((row) => isMenuRowInCountry(row, country)).map((row) => row.key);
+
+describe("the navigation by country", () => {
+  const allPages = [
+    "accounts",
+    "budget",
+    "debt",
+    "savings",
+    "pension",
+    "mortgage",
+    "tax",
+    "invoicing",
+  ];
+  const listed = (country: string, features: ReadonlyArray<FeatureKey> | null = null) =>
+    filterNavRoutes(AUTH_NAV_ROUTES, allPages, isPageEnabled, { features, country })
+      .flatMap((route) => route.children ?? [route])
+      .map((route) => route.key);
+
+  it("leaves out the UK-only pages elsewhere, never marking them coming soon", () => {
+    const gone = listed("GB").filter((key) => !listed("IE").includes(key));
+    expect(gone.toSorted()).toEqual(["mortgageEstimates", "pension", "retirement", "tax"]);
+    // Closed for the country, their areas are off in the flags too: still not listed.
+    expect(listed("IE", openAllBut("selfAssessment", "pension"))).toEqual(listed("IE"));
+  });
+
+  it("keeps the pages that work anywhere", () => {
+    for (const key of ["budget", "savings", "debt", "mortgage", "invoicing"]) {
+      expect(listed("IE")).toContain(key);
+    }
+  });
+
+  it("leaves Calculators and Money guides out of the rows under the pages", () => {
+    const uk = rows("GB");
+    expect(uk).toEqual(DRAWER_FOOTER_ROUTES.map((row) => row.key));
+    const abroad: ReadonlyArray<string> = rows("IE");
+    expect(uk.filter((key) => !abroad.includes(key)).toSorted()).toEqual(["learn", "tools"]);
   });
 });

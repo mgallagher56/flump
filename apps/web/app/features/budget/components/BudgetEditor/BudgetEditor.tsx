@@ -25,6 +25,7 @@ import type { FC, FormEvent } from "react";
 import { Link } from "react-router";
 import type { HousingTenure } from "~/features/housing/components/HousingDetails/HousingDetails";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
+import { useUkRules } from "~/hooks/useUkRules";
 import { getCategoryLabel } from "~/types/budget";
 import type { BudgetEntry } from "~/types/budget";
 import { optionValue } from "~/utils/optionValue";
@@ -403,6 +404,7 @@ const LinkedEntryRow: FC<LinkedEntryRowProps> = ({
   onUnlink,
   partnerMode = false,
 }) => {
+  const ukRules = useUkRules();
   const notSet = isNotSetEntry(entry);
   const saved: number | null = notSet ? null : toAmount(entry.amount);
   const [amount, setAmount] = useState<number | null>(saved);
@@ -418,7 +420,7 @@ const LinkedEntryRow: FC<LinkedEntryRowProps> = ({
   const isMortgage = !isTakeHome && !isAccountLine && housingStatus === "mortgage";
   const idPart = entry.id.replaceAll(/[^a-z0-9-]/gi, "-");
   const sourceId = `budget-editor-source-${idPart}`;
-  const action = notSet ? notSetActionFor(entry, housingStatus, accounts) : null;
+  const action = notSet ? notSetActionFor(entry, housingStatus, accounts, ukRules) : null;
   const account = isAccountLine ? linkedAccountFor(entry, accounts) : null;
   const accountPage =
     entry.linked === "savings"
@@ -483,7 +485,11 @@ const LinkedEntryRow: FC<LinkedEntryRowProps> = ({
     )
   ) : notSet ? (
     isTakeHome ? (
-      <>Linked to your take-home pay, which needs your salary in Profile.</>
+      ukRules ? (
+        <>Linked to your take-home pay, which needs your salary in Profile.</>
+      ) : (
+        <>Linked to your take-home pay, which is not saved in Profile yet.</>
+      )
     ) : isMortgage ? (
       <>Linked to your mortgage payment, which is not saved yet.</>
     ) : (
@@ -494,7 +500,7 @@ const LinkedEntryRow: FC<LinkedEntryRowProps> = ({
     )
   ) : isTakeHome ? (
     <>
-      From your salary in{" "}
+      {ukRules ? "From your salary in" : "From your take-home pay in"}{" "}
       <Link className={sourceLink()} to="/app/profile">
         Profile
       </Link>

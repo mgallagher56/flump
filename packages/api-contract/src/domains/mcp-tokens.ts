@@ -431,6 +431,8 @@ const McpInputProfileFacts = z.strictObject({
   monthlyHousingCost: ResponseMoney.nullable(),
   mortgageType: z.enum(["repayment", "interest-only"]).nullable(),
   propertyOwnershipShare: z.number().nullable(),
+  /** False when the person's country does not use UK rules (take-home is then the typed one). */
+  ukRules: z.literal(false).optional(),
 });
 
 /** One account as the engine reads it. No connection, provider or external id. */

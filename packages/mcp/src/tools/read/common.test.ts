@@ -11,7 +11,7 @@ import {
   capMissing,
   indexAccounts,
   loadReadModel,
-  MISSING_INCOME,
+  missingIncome,
   missingLinkedLines,
   netWorthBasisNotes,
   sanitiseText,
@@ -257,6 +257,16 @@ describe("missing entries", () => {
     expect(fields).toEqual(["salary", "monthlyHousingCost", "monthlySaving", "monthlyDebtPayment"]);
   });
 
+  it("asks for the take-home, not a salary, where take-home pay is only typed", () => {
+    const [ask] = missingLinkedLines([row({ notSet: true, linked: "take_home" })], {
+      status: "unknown",
+      missing: ["monthlyTakeHome"],
+      reason: "not-set",
+    });
+    expect(ask?.field).toBe("monthlyTakeHome");
+    expect(ask?.askUser).toMatch(/take-home/u);
+  });
+
   it("ignores linked lines that are set and lines that are not linked", () => {
     expect(missingLinkedLines([row({ linked: "housing" }), row({ notSet: true })])).toEqual([]);
   });
@@ -267,7 +277,11 @@ describe("missing entries", () => {
         row({ notSet: true, linked }),
       ),
     );
-    for (const m of [...all, ASK_NO_ACCOUNTS, MISSING_INCOME]) {
+    for (const m of [
+      ...all,
+      ASK_NO_ACCOUNTS,
+      missingIncome({ status: "unknown", missing: [], reason: "not-set" }),
+    ]) {
       expectAskable(m);
     }
   });
@@ -283,5 +297,15 @@ describe("budgetCategoryLabeller", () => {
     const label = budgetCategoryLabeller(true);
     expect(label(" Jane's nursery ")).toBe("Custom category 1");
     expect(label("Kids clubs")).toBe("Custom category 2");
+  });
+});
+
+describe("missingIncome", () => {
+  it.each([
+    ["annualSalary", "no salary saved"],
+    ["monthlyTakeHome", "No income entry in the budget, and no take-home pay saved."],
+  ] as const)("with no %s: %s", (fact, why) => {
+    const missing = missingIncome({ status: "unknown", missing: [fact], reason: "not-set" });
+    expect(missing.why).toContain(why);
   });
 });

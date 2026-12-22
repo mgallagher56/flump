@@ -52,3 +52,22 @@ export const ShowMissing: Story = {
     ).toBeVisible();
   },
 };
+
+/**
+ * Outside the UK take-home pay is typed: no salary, tax region or student loan. Setup starts
+ * someone there on take-home pay (`withoutUkAnswers`), so the story does too.
+ */
+export const OutsideUk: Story = {
+  args: { ukRules: false },
+  render: (args) => (
+    <StepHarness initial={{ incomeMode: "net" }}>
+      {({ values, update }) => <IncomeStep {...args} update={update} values={values} />}
+    </StepHarness>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("textbox", { name: /monthly take-home pay/i })).toBeVisible();
+    await expect(canvas.queryByRole("textbox", { name: /^yearly salary/i })).toBeNull();
+    await expect(canvas.queryByText(/student loan/i)).toBeNull();
+  },
+};

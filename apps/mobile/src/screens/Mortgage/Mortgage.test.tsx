@@ -932,3 +932,35 @@ describe("Mortgage: your recorded balances (E30 v2 V3 on the phone)", () => {
     expect(screen.queryByText("Your recorded balances")).toBeNull();
   });
 });
+
+describe("outside the UK", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("keeps the mortgage and leaves out the UK estimates and Overpay or save", async () => {
+    const h = ownerHousehold();
+    await mortgage(
+      fakeApi(routes(h, { "GET /user-profile": () => ({ ...h.profile, country: "IE" }) })),
+    );
+    expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+    await settle();
+    expect(screen.queryByTestId("mortgage-estimates")).toBeNull();
+    await user().press(
+      screen.getByRole("button", { name: "Show estimate: overpay or a new rate" }),
+    );
+    expect(screen.getByTestId("mortgage-what-if-overpay-extra")).toBeOnTheScreen();
+    expect(screen.queryByRole("link", { name: "Overpay or save" })).toBeNull();
+  });
+
+  it("opens no landlord intro, whatever switch was saved in the UK", async () => {
+    const base = unseen();
+    const profile = { ...base.profile, country: "IE", introsSeen: ["tour", "mortgage"] };
+    await mortgage(fakeApi(routes({ ...base, profile })));
+    await screen.findByLabelText(OWNER_HERO);
+    await settle();
+    expect(introSheet()).toBeNull();
+  });
+});

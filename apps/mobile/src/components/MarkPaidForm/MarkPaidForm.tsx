@@ -17,6 +17,8 @@ export interface MarkPaidFormProps {
   issueDate: string;
   /** Today in Europe/London, "YYYY-MM-DD", read as the sheet opened: the default and latest date. */
   todayIso: string;
+  /** False outside the UK: no tax year line, and nothing is added to Self Assessment. */
+  ukRules?: boolean;
   /** The paid date, and whether to add it to Self Assessment in the same save (on by default). */
   onConfirm: (paidDate: string, addToSelfAssessment: boolean) => void;
   onCancel: () => void;
@@ -37,6 +39,7 @@ export function MarkPaidForm({
   invoiceNumber,
   issueDate,
   todayIso,
+  ukRules = true,
   onConfirm,
   onCancel,
   testID = "mark-paid-form",
@@ -49,14 +52,14 @@ export function MarkPaidForm({
   // As the other invoicing sheets' fields: the line shows on a submit and clears on the next edit.
   const [shownLine, setShownLine] = useState<string | null>(null);
   const fieldLine = validatePaidDate(paidDate, issueDate, todayIso, formatIssueDate);
-  const taxYear = fieldLine ? null : paidDateTaxYearLine(paidDate);
+  const taxYear = fieldLine || !ukRules ? null : paidDateTaxYearLine(paidDate);
 
   const submit = () => {
     if (fieldLine) {
       setShownLine(fieldLine);
       return;
     }
-    onConfirm(paidDate, addToSelfAssessment);
+    onConfirm(paidDate, ukRules && addToSelfAssessment);
   };
 
   return (
@@ -91,13 +94,15 @@ export function MarkPaidForm({
           {taxYear}
         </Text>
       ) : null}
-      <Switch
-        label={MARK_PAID_FORM.addToSelfAssessmentLabel}
-        hint={MARK_PAID_FORM.addToSelfAssessmentHint}
-        value={addToSelfAssessment}
-        onValueChange={setAddToSelfAssessment}
-        testID={`${testID}-add-to-tax`}
-      />
+      {ukRules ? (
+        <Switch
+          label={MARK_PAID_FORM.addToSelfAssessmentLabel}
+          hint={MARK_PAID_FORM.addToSelfAssessmentHint}
+          value={addToSelfAssessment}
+          onValueChange={setAddToSelfAssessment}
+          testID={`${testID}-add-to-tax`}
+        />
+      ) : null}
       <View style={styles.actions}>
         <Button label={MARK_PAID_FORM.confirm} testID={`${testID}-submit`} onPress={submit} />
         <Button

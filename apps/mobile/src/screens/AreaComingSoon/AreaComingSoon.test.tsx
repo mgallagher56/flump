@@ -25,3 +25,15 @@ describe("AreaComingSoon", () => {
     expect(onGo).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("an area only for the UK", () => {
+  it("says so, never that it is coming soon", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <AreaComingSoon area="retirement" ukOnly onGo={jest.fn()} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole("header", { name: "This page is only for the UK" })).toBeOnTheScreen();
+    expect(screen.queryByText(/coming soon|before it opens/)).toBeNull();
+  });
+});

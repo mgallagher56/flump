@@ -16,6 +16,7 @@ import { Form, Link } from "react-router";
 import { LazySendFeedbackDialog } from "~/features/send-feedback/lazySendFeedbackDialog";
 import { useHydrated } from "~/hooks/useHydrated";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
+import { useUkRules } from "~/hooks/useUkRules";
 import { isFeatureOn } from "~/utils/rollout";
 import ComingSoonTag from "../ComingSoonTag/ComingSoonTag";
 import { CONNECT_AI_ROUTE, PROFILE_ROUTE, SETTINGS_ROUTE } from "../navConfig";
@@ -35,6 +36,7 @@ interface AvatarMenuProps {
 const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
   const { t } = useTranslation();
   const features = useRolloutFeatures();
+  const ukRules = useUkRules();
   const [open, setOpen] = useState(false);
   // "Send feedback" opens a dialog (spec 11 Dec 2026); it outlives the menu, which closes first.
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -135,16 +137,21 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
             {t("connectAi", "Connect AI")}
             {isFeatureOn(features, "connectAi") ? null : <ComingSoonTag />}
           </Link>
-          <Link className={item()} role="menuitem" to="/tools" onClick={() => close(false)}>
-            <Icon icon={Calculator} size="sm" />
-            {t("calculators", "Calculators")}
-            {isFeatureOn(features, "calculators") ? null : <ComingSoonTag />}
-          </Link>
-          {/* The money guides: public reading, open to everyone, so no rollout flag. */}
-          <Link className={item()} role="menuitem" to="/learn" onClick={() => close(false)}>
-            <Icon icon={Lightbulb} size="sm" />
-            {t("moneyGuides", "Money guides")}
-          </Link>
+          {/* Calculators and the money guides are written for the UK, so only shown there. */}
+          {ukRules ? (
+            <>
+              <Link className={item()} role="menuitem" to="/tools" onClick={() => close(false)}>
+                <Icon icon={Calculator} size="sm" />
+                {t("calculators", "Calculators")}
+                {isFeatureOn(features, "calculators") ? null : <ComingSoonTag />}
+              </Link>
+              {/* The money guides: public reading, open to everyone, so no rollout flag. */}
+              <Link className={item()} role="menuitem" to="/learn" onClick={() => close(false)}>
+                <Icon icon={Lightbulb} size="sm" />
+                {t("moneyGuides", "Money guides")}
+              </Link>
+            </>
+          ) : null}
           <button
             aria-haspopup="dialog"
             className={item()}

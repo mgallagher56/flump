@@ -48,6 +48,7 @@ import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { useAddParam } from "~/hooks/useAddParam";
 import { useScenarioState } from "~/hooks/useScenarioState";
+import { useUkRules } from "~/hooks/useUkRules";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.debt";
 import { versionField } from "~/services/conflict";
@@ -70,6 +71,7 @@ const SAVE_ERROR_FALLBACK = "We could not save that debt. Nothing has changed. T
 export const DebtContainer: FC = () => {
   const loaderData = useLoaderData<any>();
   const { profile } = useUserProfile();
+  const ukRules = useUkRules();
   const partnerMode = Boolean(profile?.partnerMode);
 
   const debtInputs = loaderData?.debtInputs as
@@ -395,15 +397,20 @@ export const DebtContainer: FC = () => {
             />
           </ScenarioZone>
 
-          <p>
-            <Link className={plainLink} to={`/tools/${OVERPAY_OR_SAVE_SLUG}`}>
-              {DEBT_LINKS.compare}
-            </Link>
-          </p>
+          {/* The calculators work from UK tax and lending rules. */}
+          {ukRules ? (
+            <>
+              <p>
+                <Link className={plainLink} to={`/tools/${OVERPAY_OR_SAVE_SLUG}`}>
+                  {DEBT_LINKS.compare}
+                </Link>
+              </p>
 
-          <CollapsibleDrawer title={DEBT_LINKS.calculators} variant="quiet">
-            <UkDebtInstrumentsCard />
-          </CollapsibleDrawer>
+              <CollapsibleDrawer title={DEBT_LINKS.calculators} variant="quiet">
+                <UkDebtInstrumentsCard />
+              </CollapsibleDrawer>
+            </>
+          ) : null}
         </>
       ) : (
         <div className={emptyStack}>
@@ -435,8 +442,9 @@ export const DebtContainer: FC = () => {
         </div>
       )}
 
-      {/* Shown to every user in the same place, never triggered by their figures (R3 exception, R4). */}
-      <DebtHelpLink />
+      {/* Shown to every user in the same place, never triggered by their figures (R3 exception, R4).
+          MoneyHelper is the UK's service, so it is left out elsewhere. */}
+      {ukRules ? <DebtHelpLink /> : null}
 
       <ConfirmDialog
         scope="single"

@@ -499,3 +499,22 @@ describe("takeHomeLeavesOut", () => {
     expect(takeHomeLeavesOut(selectTakeHome(FACTS, opts))).toEqual([]);
   });
 });
+
+describe("selectTakeHome outside the UK", () => {
+  const abroad: ProfileFacts = { ...FACTS, ukRules: false };
+
+  it("uses the typed take-home and leaves a saved salary out", () => {
+    const v = value(selectTakeHome({ ...abroad, monthlyTakeHome: 2900 }, opts));
+    expect(v.basis).toBe("typed");
+    expect(v.monthly).toBe(2900);
+  });
+
+  it("asks for the take-home, never a salary, when none is typed", () => {
+    expect(selectTakeHome(abroad, opts)).toMatchObject({
+      status: "unknown",
+      missing: ["monthlyTakeHome"],
+    });
+    // The same facts in the UK work one out.
+    expect(value(selectTakeHome(FACTS, opts)).basis).toBe("worked-out");
+  });
+});

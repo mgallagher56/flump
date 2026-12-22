@@ -27,6 +27,7 @@ export default function HomeTab() {
   const showsLogWork = isSelfEmployedWorkVisible(profile.data?.enabledPages, {
     selfEmployed: profileEmploymentType(profile.data) === "self-employed",
     features,
+    country: profile.data?.country,
   });
   // In front or not: a kept account change is said by the page in front only (`FocusedScreen`).
   return (

@@ -25,6 +25,7 @@ vi.mock("react-router", () => ({
 }));
 
 import type { Account } from "~/containers/accounts/types";
+import { OutsideUk } from "~/testUtils/outsideUk";
 import { AddSavingsAccountDialog, ISA_BECOMES_SOLE_NOTICE } from "./AddSavingsAccountDialog";
 
 const CONFLICT =
@@ -529,5 +530,25 @@ describe("AddSavingsAccountDialog", () => {
 
     fireEvent.change(screen.getByLabelText("Ownership"), { target: { value: "joint" } });
     expect((screen.getByLabelText("Your share") as HTMLInputElement).value).toBe("50");
+  });
+});
+
+const kinds = () =>
+  [...screen.getByLabelText<HTMLSelectElement>(/Kind of account/).options].map((o) => o.value);
+
+describe("AddSavingsAccountDialog outside the UK", () => {
+  it("offers no ISA kind", () => {
+    render(<AddSavingsAccountDialog isOpen onClose={vi.fn()} />, { wrapper: OutsideUk });
+    expect(kinds().length).toBeGreaterThan(1);
+    expect(kinds().filter((kind) => kind.includes("isa"))).toEqual([]);
+    expect(screen.getByPlaceholderText("For example, Easy access")).toBeDefined();
+  });
+
+  it("keeps the kind of an ISA saved before a move", () => {
+    const isa = { id: "a1", name: "Old ISA", type: "Saving", accountSubtype: "cash_isa" };
+    render(<AddSavingsAccountDialog accountToEdit={isa as Account} isOpen onClose={vi.fn()} />, {
+      wrapper: OutsideUk,
+    });
+    expect(kinds().filter((kind) => kind.includes("isa"))).toEqual(["Saving:cash_isa"]);
   });
 });

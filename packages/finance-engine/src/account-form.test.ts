@@ -13,6 +13,7 @@ import {
   accountFormToSend,
   accountFormTypeOptions,
   accountFormValues,
+  accountKindOptions,
   accountRequestFrom,
   changedFields,
   mortgageLinkChoices,
@@ -1351,5 +1352,32 @@ describe("accountFormSections", () => {
       "amount",
     ]);
     expect(accountFormSections({ type: "Nope", ...none })[1]?.heading).toBe("What it is worth");
+  });
+});
+
+describe("types and kinds outside the UK", () => {
+  const kinds = [
+    { value: "cash_isa" },
+    { value: "easy_access" },
+    { value: "lifetime_isa" },
+    { value: "stocks_and_shares_isa" },
+  ];
+
+  it("offers no Student Loan, and every other type", () => {
+    expect(accountFormTypeOptions(null, { ukRules: false })).toEqual(
+      ACCOUNT_FORM_TYPES.filter((type) => type !== "Student Loan"),
+    );
+  });
+
+  it("keeps Student Loan for an account already saved as one", () => {
+    expect(accountFormTypeOptions("Student Loan", { ukRules: false })).toContain("Student Loan");
+  });
+
+  it("offers no ISA kind, except the one an account is saved as", () => {
+    const offered = (saved: string | null) =>
+      accountKindOptions(kinds, saved, { ukRules: false }).map((o) => o.value);
+    expect(offered(null)).toEqual(["easy_access"]);
+    expect(offered("cash_isa")).toEqual(["cash_isa", "easy_access"]);
+    expect(accountKindOptions(kinds)).toEqual(kinds);
   });
 });

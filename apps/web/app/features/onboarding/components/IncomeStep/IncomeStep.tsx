@@ -53,6 +53,16 @@ const EMPLOYMENT_OPTIONS = [
   readonly description: string;
 }>;
 
+/** The same answers without how the UK collects the tax. */
+const EMPLOYMENT_OPTIONS_OUTSIDE_UK = [
+  { value: "employed", label: "Employed", description: "Paid by an employer" },
+  { value: "self-employed", label: "Self-employed", description: "You work for yourself" },
+] as const satisfies ReadonlyArray<{
+  readonly value: EmploymentType;
+  readonly label: string;
+  readonly description: string;
+}>;
+
 const INCOME_MODE_OPTIONS = [
   { value: "gross", label: "Salary before tax", description: "A year" },
   { value: "net", label: "Take-home pay", description: "A month" },
@@ -71,6 +81,8 @@ export interface IncomeStepProps {
   summary?: ReactNode;
   /** Mark the empty fields Finish needs (set when the review sends the user here). */
   showMissing?: boolean;
+  /** False outside the UK: take-home pay is typed, and no tax region or student loan is asked. */
+  ukRules?: boolean;
 }
 
 export const IncomeStep: FC<IncomeStepProps> = ({
@@ -80,6 +92,7 @@ export const IncomeStep: FC<IncomeStepProps> = ({
   focusOnMount,
   summary,
   showMissing = false,
+  ukRules = true,
 }) => {
   const classes = incomeStepRecipe();
   const { formatCurrency } = useFormatCurrency();
@@ -94,7 +107,11 @@ export const IncomeStep: FC<IncomeStepProps> = ({
 
   return (
     <StepFrame
-      description="We work out your take-home pay from your income. Leave out anything you would rather add later."
+      description={
+        ukRules
+          ? "We work out your take-home pay from your income. Leave out anything you would rather add later."
+          : "Your budget starts from your take-home pay. Leave out anything you would rather add later."
+      }
       focusOnMount={focusOnMount}
       summary={summary}
       id="income"
@@ -127,23 +144,25 @@ export const IncomeStep: FC<IncomeStepProps> = ({
             update({ employmentType });
           }
         }}
-        options={EMPLOYMENT_OPTIONS}
+        options={ukRules ? EMPLOYMENT_OPTIONS : EMPLOYMENT_OPTIONS_OUTSIDE_UK}
         value={values.employmentType}
       />
 
-      <RadioCardGroup
-        id="onboarding-income-mode"
-        legend="How to enter your income"
-        name="onboarding-income-mode"
-        onValueChange={(next) => {
-          const incomeMode = optionValue(INCOME_MODE_OPTIONS, next);
-          if (incomeMode) {
-            update({ incomeMode });
-          }
-        }}
-        options={INCOME_MODE_OPTIONS}
-        value={values.incomeMode}
-      />
+      {ukRules ? (
+        <RadioCardGroup
+          id="onboarding-income-mode"
+          legend="How to enter your income"
+          name="onboarding-income-mode"
+          onValueChange={(next) => {
+            const incomeMode = optionValue(INCOME_MODE_OPTIONS, next);
+            if (incomeMode) {
+              update({ incomeMode });
+            }
+          }}
+          options={INCOME_MODE_OPTIONS}
+          value={values.incomeMode}
+        />
+      ) : null}
 
       {gross ? (
         <FormField
@@ -194,36 +213,40 @@ export const IncomeStep: FC<IncomeStepProps> = ({
         </FormField>
       )}
 
-      <FormField
-        error={regionError}
-        hint="Scotland has its own income tax rates, so this changes your take-home pay."
-        id="baseline-tax-region"
-        label="Where do you pay tax?"
-        required
-      >
-        {(field) => (
-          <Select
-            {...controlProps(field)}
-            onChange={(event) =>
-              update({ taxRegion: optionValue(REGION_OPTIONS, event.target.value) ?? null })
-            }
-            options={REGION_OPTIONS}
-            placeholder="Choose where you pay tax"
-            value={values.taxRegion ?? ""}
-          />
-        )}
-      </FormField>
+      {ukRules ? (
+        <>
+          <FormField
+            error={regionError}
+            hint="Scotland has its own income tax rates, so this changes your take-home pay."
+            id="baseline-tax-region"
+            label="Where do you pay tax?"
+            required
+          >
+            {(field) => (
+              <Select
+                {...controlProps(field)}
+                onChange={(event) =>
+                  update({ taxRegion: optionValue(REGION_OPTIONS, event.target.value) ?? null })
+                }
+                options={REGION_OPTIONS}
+                placeholder="Choose where you pay tax"
+                value={values.taxRegion ?? ""}
+              />
+            )}
+          </FormField>
 
-      <FormField id="baseline-student-loan" label="Student loan plan">
-        {(field) => (
-          <Select
-            {...controlProps(field)}
-            onChange={(event) => update({ studentLoanPlan: event.target.value })}
-            options={STUDENT_LOAN_OPTIONS}
-            value={values.studentLoanPlan}
-          />
-        )}
-      </FormField>
+          <FormField id="baseline-student-loan" label="Student loan plan">
+            {(field) => (
+              <Select
+                {...controlProps(field)}
+                onChange={(event) => update({ studentLoanPlan: event.target.value })}
+                options={STUDENT_LOAN_OPTIONS}
+                value={values.studentLoanPlan}
+              />
+            )}
+          </FormField>
+        </>
+      ) : null}
     </StepFrame>
   );
 };

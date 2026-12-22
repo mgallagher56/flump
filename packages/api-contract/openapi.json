@@ -23950,6 +23950,10 @@
                                   "type": "null"
                                 }
                               ]
+                            },
+                            "ukRules": {
+                              "const": false,
+                              "type": "boolean"
                             }
                           },
                           "required": [

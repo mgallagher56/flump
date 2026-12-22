@@ -22,6 +22,8 @@ export interface MarkPaidDialogProps {
    * paid date.
    */
   todayIso: string;
+  /** False outside the UK: no tax year line, and nothing is added to Self Assessment. */
+  ukRules?: boolean;
   onCancel: () => void;
   /**
    * The paid date, and whether to add the invoice to Self Assessment in the same save (ticked by
@@ -42,6 +44,7 @@ export const MarkPaidDialog: FC<MarkPaidDialogProps> = ({
   open,
   invoice,
   todayIso,
+  ukRules = true,
   onCancel,
   onConfirm,
 }) => (
@@ -61,6 +64,7 @@ export const MarkPaidDialog: FC<MarkPaidDialogProps> = ({
       <MarkPaidForm
         issueDate={invoice.issueDate}
         todayIso={todayIso}
+        ukRules={ukRules}
         onCancel={onCancel}
         onConfirm={onConfirm}
       />
@@ -71,11 +75,18 @@ export const MarkPaidDialog: FC<MarkPaidDialogProps> = ({
 interface MarkPaidFormProps {
   issueDate: string;
   todayIso: string;
+  ukRules: boolean;
   onCancel: () => void;
   onConfirm: (paidDate: string, addToSelfAssessment: boolean) => void;
 }
 
-const MarkPaidForm: FC<MarkPaidFormProps> = ({ issueDate, todayIso, onCancel, onConfirm }) => {
+const MarkPaidForm: FC<MarkPaidFormProps> = ({
+  issueDate,
+  todayIso,
+  ukRules,
+  onCancel,
+  onConfirm,
+}) => {
   const [paidDate, setPaidDate] = useState(todayIso);
   const [addToSelfAssessment, setAddToSelfAssessment] = useState(true);
   // As the page's other invoicing fields: the line shows on a submit and clears on the next edit.
@@ -89,7 +100,7 @@ const MarkPaidForm: FC<MarkPaidFormProps> = ({ issueDate, todayIso, onCancel, on
       setShownLine(fieldLine);
       return;
     }
-    onConfirm(paidDate, addToSelfAssessment);
+    onConfirm(paidDate, ukRules && addToSelfAssessment);
   };
 
   return (
@@ -116,22 +127,26 @@ const MarkPaidForm: FC<MarkPaidFormProps> = ({ issueDate, todayIso, onCancel, on
           />
         )}
       </FormField>
-      <p
-        id="mark-paid-tax-year"
-        data-testid="mark-paid-tax-year"
-        className={taxYearLine()}
-        aria-live="polite"
-      >
-        {taxYear}
-      </p>
-      <Checkbox
-        id="mark-paid-add-to-tax"
-        data-testid="mark-paid-add-to-tax"
-        checked={addToSelfAssessment}
-        label="Add to Self Assessment"
-        hint="Adds the subtotal before VAT to Self Assessment as one-off self-employed income."
-        onChange={(e) => setAddToSelfAssessment(e.target.checked)}
-      />
+      {ukRules ? (
+        <>
+          <p
+            id="mark-paid-tax-year"
+            data-testid="mark-paid-tax-year"
+            className={taxYearLine()}
+            aria-live="polite"
+          >
+            {taxYear}
+          </p>
+          <Checkbox
+            id="mark-paid-add-to-tax"
+            data-testid="mark-paid-add-to-tax"
+            checked={addToSelfAssessment}
+            label="Add to Self Assessment"
+            hint="Adds the subtotal before VAT to Self Assessment as one-off self-employed income."
+            onChange={(e) => setAddToSelfAssessment(e.target.checked)}
+          />
+        </>
+      ) : null}
       <FormActions>
         <Button
           id="mark-paid-cancel"

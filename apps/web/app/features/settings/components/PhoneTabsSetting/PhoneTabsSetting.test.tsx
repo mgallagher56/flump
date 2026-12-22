@@ -1,6 +1,9 @@
+import { FEATURE_KEYS, featureAllowedInCountry } from "@flump/api-contract";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
+import { OutsideUk } from "~/testUtils/outsideUk";
 import {
   PHONE_TABS_DESCRIPTION,
   PHONE_TABS_ERROR,
@@ -159,5 +162,24 @@ describe("placePhoneTab", () => {
       "budget",
       "takeHome",
     ]);
+  });
+});
+
+describe("<PhoneTabsSetting /> outside the UK", () => {
+  test("a saved tab for a UK-only page shows as the page that takes its place", () => {
+    // The backend turns the UK-only areas off for the person's country.
+    const features = FEATURE_KEYS.filter((key) => featureAllowedInCountry(key, "IE"));
+    render(
+      <RolloutFeaturesContext.Provider value={features}>
+        <PhoneTabsSetting
+          enabledPages={[]}
+          phoneTabs={["pension", "debt", "savings"]}
+          onSave={vi.fn()}
+        />
+      </RolloutFeaturesContext.Provider>,
+      { wrapper: OutsideUk },
+    );
+    expect(values()).toEqual(["debt", "savings", "budget"]);
+    expect(labels().some((label) => /pension|tax/i.test(label ?? ""))).toBe(false);
   });
 });

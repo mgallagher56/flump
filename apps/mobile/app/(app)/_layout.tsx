@@ -5,6 +5,7 @@ import { ACCOUNT, HISTORY } from "../../src/copy/accounts";
 import { HOME_TITLE } from "../../src/copy/brand";
 import { CHECK_IN } from "../../src/copy/checkIn";
 import { HEADER } from "../../src/copy/onboarding";
+import { CountryProvider } from "../../src/data/CountryProvider";
 import { useCheckInReminderSync } from "../../src/features/check-in/useCheckInReminderSync";
 import { PageHelpAskContext } from "../../src/navigation/pageHelpAsk";
 import { SidebarFrame } from "../../src/navigation/sidebarFrame";
@@ -64,11 +65,13 @@ export default function SignedInLayout() {
       <CheckInReminderBridge />
       <DisplayCurrencyProvider>
         <HideAmountsProvider>
-          <PageHelpAskContext.Provider value={renderAppAskSection}>
-            <SidebarFrame>
-              <SignedInStack />
-            </SidebarFrame>
-          </PageHelpAskContext.Provider>
+          <CountryProvider>
+            <PageHelpAskContext.Provider value={renderAppAskSection}>
+              <SidebarFrame>
+                <SignedInStack />
+              </SidebarFrame>
+            </PageHelpAskContext.Provider>
+          </CountryProvider>
         </HideAmountsProvider>
       </DisplayCurrencyProvider>
     </SessionGate>

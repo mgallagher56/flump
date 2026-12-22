@@ -32,3 +32,10 @@ describe("buy to let offers follow the landlord switch", () => {
     ]);
   });
 });
+
+describe("buy to let offers by country", () => {
+  it("offers none outside the UK, even with the switch saved on", () => {
+    expect(offersBuyToLet(["accounts", "landlord"], "IE")).toBe(false);
+    expect(offersBuyToLet(["accounts", "landlord"], "GB")).toBe(true);
+  });
+});

@@ -37,9 +37,14 @@ export function notSetActionFor(
   entry: Pick<BudgetEntry, "linked" | "linkAccountId">,
   housingStatus: string | null,
   accounts: ReadonlyArray<LinkableAccount> = [],
+  ukRules = true,
 ): { to: string; label: string } | null {
   if (entry.linked === "take_home") {
-    return { to: "/app/profile#settings-age-and-pay", label: "Add your salary" };
+    return {
+      to: "/app/profile#settings-age-and-pay",
+      // Outside the UK take-home pay is typed, never worked out from a salary.
+      label: ukRules ? "Add your salary" : "Add your take-home pay",
+    };
   }
   if (entry.linked === "housing" && housingStatus === "mortgage") {
     return { to: "/app/mortgage", label: "Add your mortgage payment" };

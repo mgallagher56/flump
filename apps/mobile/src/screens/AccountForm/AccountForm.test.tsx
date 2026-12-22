@@ -1147,3 +1147,34 @@ describe("AccountForm: titled sections, as web's", () => {
     expect(headings()).toEqual(["About the property", "What it is worth", "Mortgage"]);
   });
 });
+
+const inIreland = () =>
+  fakeApi(
+    routes(household(), {
+      "GET /user-profile": () => ({
+        ...household().profile,
+        country: "IE",
+        enabledPages: ["accounts", "mortgage", "landlord"],
+      }),
+    }),
+  );
+
+describe("AccountForm outside the UK", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("adding offers no student loan, ISA or buy to let kind", async () => {
+    await form(inIreland(), { kind: "add" });
+    await settle();
+    await press("account-form-type");
+    expect(shown("account-form-type-option-Loan")).toBe(true);
+    expect(shown("account-form-type-option-Student Loan")).toBe(false);
+    await press("account-form-type-option-Saving");
+    await press("account-form-kind");
+    expect(shown("account-form-kind-option-easy_access")).toBe(true);
+    expect(screen.queryByText(/ISA/)).toBeNull();
+  });
+});

@@ -47,6 +47,9 @@ export const LIVE_SUMMARY = {
 
 /** Web's `IncomeStep`. */
 export const INCOME = {
+  /** Web's outside the UK, where take-home pay is typed. */
+  descriptionOutsideUk:
+    "Your budget starts from your take-home pay. Leave out anything you would rather add later.",
   description:
     "We work out your take-home pay from your income. Leave out anything you would rather add later.",
   ageLabel: "Your age",
@@ -75,6 +78,12 @@ export const EMPLOYMENT_OPTIONS = [
     label: "Self-employed",
     description: "You pay tax through Self Assessment",
   },
+] as const;
+
+/** Web's `EMPLOYMENT_OPTIONS_OUTSIDE_UK`: the same answers without how the UK collects the tax. */
+export const EMPLOYMENT_OPTIONS_OUTSIDE_UK = [
+  { value: "employed", label: "Employed", description: "Paid by an employer" },
+  { value: "self-employed", label: "Self-employed", description: "You work for yourself" },
 ] as const;
 
 /** Web's `INCOME_MODE_OPTIONS`. */
@@ -150,6 +159,8 @@ export const SAVINGS = {
   description:
     "Ballpark balances are enough to work out your net worth. Leave a box empty if you do not know the figure.",
   cashLabel: "Cash and ISA savings",
+  /** Web's outside the UK, where there are no ISAs. */
+  cashLabelOutsideUk: "Cash savings",
   cashPlaceholder: "For example, 5,000",
   potLabel: "Pension pot",
   potPlaceholder: "For example, 15,000",
@@ -199,6 +210,7 @@ export const REVIEW_ROWS = {
   mortgage: "Mortgage left to pay",
   other: "Other monthly spending",
   cash: "Cash and ISA savings",
+  cashOutsideUk: "Cash savings",
   pot: "Pension pot",
   percent: "Pension contribution",
   debt: "Owed on credit cards and loans",

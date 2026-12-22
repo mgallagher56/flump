@@ -504,3 +504,43 @@ describe("Onboarding", () => {
     });
   });
 });
+
+describe("Onboarding outside the UK", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("asks for take-home pay with no UK tax question, and saves none", async () => {
+    const api = backend({ ...states.fresh, country: "IE" });
+    await open(api);
+    expect(
+      screen.getByText(
+        "Your budget starts from your take-home pay. Leave out anything you would rather add later.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Paid by an employer")).toBeOnTheScreen();
+    expect(screen.queryByLabelText("Yearly salary before tax")).toBeNull();
+    expect(screen.queryByText(/PAYE|Self Assessment|student loan|England/i)).toBeNull();
+    await type("Monthly take-home pay", "2700");
+    await press("Next");
+    await press("Renting", "radio");
+    await type("Monthly rent", "1100");
+    await press("Next");
+    expect(screen.getByLabelText("Cash savings")).toBeOnTheScreen();
+    expect(screen.queryByText(/ISA/)).toBeNull();
+    await press("Skip this step");
+    expect(screen.queryByText(/student loan/i)).toBeNull();
+    await press("Finish and open Home");
+    const [first] = profileSaves(api);
+    expect(first?.body).toMatchObject({ monthlyTakeHome: 2700, monthlyHousingCost: 1100 });
+    // Left out of the save altogether, so an answer given in the UK is never cleared.
+    const sent = Object.entries(first?.body ?? {}).flatMap(([key, value]) =>
+      value === undefined ? [] : [key],
+    );
+    for (const kept of ["taxRegion", "annualSalary", "studentLoanPlans"]) {
+      expect(sent).not.toContain(kept);
+    }
+  });
+});

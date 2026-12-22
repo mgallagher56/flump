@@ -254,3 +254,17 @@ describe("<BudgetOverview /> with a refused Plan 1 in 2027/28", () => {
     expect(container.querySelector('[data-figure="budget.surplus"]')?.textContent).toBe("£1,600");
   });
 });
+
+describe("<BudgetOverview /> outside the UK", () => {
+  it("asks for the take-home pay, not a salary, when none is saved", () => {
+    const linked = [entry({ ...income, amount: 0, linkKind: "take_home" })];
+    const picture = buildWorkspacePicture({
+      budgetEntries: linked,
+      userProfile: { ...profile, country: "IE" },
+    });
+    customRender(<BudgetOverview entries={linked} picture={picture} />);
+    const hero = screen.getByTestId("hero-figure").textContent;
+    expect(hero).toContain("Add your take-home pay");
+    expect(hero).not.toContain("salary");
+  });
+});

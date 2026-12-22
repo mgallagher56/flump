@@ -38,6 +38,7 @@ export default function MoreTab() {
       barPageKeys={activeKeys}
       employmentType={profileEmploymentType(profile.data)}
       features={features}
+      country={profile.data?.country}
     />
   );
 }

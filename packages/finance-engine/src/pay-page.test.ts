@@ -346,3 +346,22 @@ describe("selectPayChange", () => {
     expect(workedOut(p).takeHome.monthlyParts.takeHome).toBe(2107);
   });
 });
+
+describe("selectPayPage outside the UK", () => {
+  it("shows the typed take-home, works nothing out and offers no what-if", () => {
+    const p = page(40_000, { country: "IE", monthlyTakeHome: 2500 });
+    expect(p.state).toMatchObject({ kind: "typed" });
+    expect(p.worksOutPay).toBe(false);
+    expect(selectPayChange(p, 5000)).toBeNull();
+  });
+
+  it("asks for the take-home when none is typed, even with a UK salary saved", () => {
+    expect(page(40_000, { country: "IE" }).state).toEqual({ kind: "noTakeHome" });
+    expect(page(null, { country: "IE" }).state).toEqual({ kind: "noTakeHome" });
+  });
+
+  it("works pay out in the UK", () => {
+    expect(page(40_000, { country: "GB" }).worksOutPay).toBe(true);
+    expect(page(40_000).worksOutPay).toBe(true);
+  });
+});

@@ -135,3 +135,20 @@ describe("<IncomeStep />", () => {
     expect(onNext).toHaveBeenCalled();
   });
 });
+
+describe("<IncomeStep /> outside the UK", () => {
+  it("asks for the take-home pay, and no salary, tax region or student loan plan", () => {
+    const { container } = render(
+      <StepHarness initial={{ incomeMode: "net" }}>
+        {({ values, update }) => (
+          <IncomeStep onNext={vi.fn()} ukRules={false} update={update} values={values} />
+        )}
+      </StepHarness>,
+    );
+    expect(screen.getByRole("textbox", { name: /monthly take-home pay/i })).toBeDefined();
+    expect(screen.queryByRole("group", { name: "How to enter your income" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: /salary/i })).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(container.textContent).not.toMatch(/PAYE|Self Assessment|student loan|Scotland/i);
+  });
+});

@@ -30,6 +30,8 @@ export interface RouteErrorStateProps {
    * says the area is coming soon instead of missing (owner choice, 16 December 2026).
    */
   comingSoonArea?: string;
+  /** Not found only: the page works from UK rules and the person is in another country. */
+  ukOnly?: boolean;
   /** The root boundary has no page heading above it, so it renders the state as an h1. */
   headingLevel?: "h1" | "h2";
   /** Route identifier for the feedback subject. Never include account ids or amounts. */
@@ -52,6 +54,12 @@ const comingSoonCopy = (area: string): Copy => ({
   heading: `${area} is coming soon`,
   body: "We are opening Flump one area at a time, so each one is checked properly before it opens. This one is not open to you yet. Your other pages work as normal.",
 });
+
+/** A page in an area that works from UK rules, for a person in another country. */
+const UK_ONLY_COPY: Copy = {
+  heading: "This page is only for the UK",
+  body: "It works from UK rules, so it is not open in your country. Your other pages work as normal.",
+};
 
 function copyFor(kind: RouteErrorStateProps["kind"]): Copy {
   switch (kind) {
@@ -108,11 +116,14 @@ export const RouteErrorState: FC<RouteErrorStateProps> = ({
   routeKey = "unknown",
   className,
   comingSoonArea,
+  ukOnly = false,
 }) => {
   const copy =
-    kind === "not-found" && comingSoonArea !== undefined
-      ? comingSoonCopy(comingSoonArea)
-      : copyFor(kind);
+    kind === "not-found" && ukOnly
+      ? UK_ONLY_COPY
+      : kind === "not-found" && comingSoonArea !== undefined
+        ? comingSoonCopy(comingSoonArea)
+        : copyFor(kind);
   const Heading = headingLevel;
   const headingRef = useRef<HTMLHeadingElement>(null);
   // After an in-app navigation, move focus to the heading so keyboard and screen reader users land

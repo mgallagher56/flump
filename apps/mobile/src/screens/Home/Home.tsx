@@ -23,6 +23,7 @@ import { ACCOUNTS } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
 import { changeLine, HOME, STRIP } from "../../copy/home";
 import { WORK_LOG_ROW } from "../../copy/invoicing";
+import { useUkRules } from "../../country/ukRules";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { isFeatureOn, useFeatures } from "../../data/features";
@@ -189,6 +190,7 @@ function HomeBody({
   now: () => Date;
 }) {
   const offline = useContext(ShellContext)?.offline ?? false;
+  const ukRules = useUkRules();
   const checklist = useSetupChecklist({ offline });
   // Links lead only to areas open to this person (rollout flags), as on web's Home.
   const features = useFeatures({ enabled: !offline });
@@ -207,7 +209,7 @@ function HomeBody({
     <Screen edges={TAB_EDGES} column="wide" testID="home" onRefresh={onRefresh}>
       <KeptNotice />
       {/* Above the hero, where web's dashboard puts TaxRatesStatusBanner (HomeDashboard). */}
-      {home.status === "ready" && home.strip.status === "ready" ? (
+      {ukRules && home.status === "ready" && home.strip.status === "ready" ? (
         <TaxRatesStatusBanner rates={home.strip.value.ratesNotice} />
       ) : null}
       <NetWorth

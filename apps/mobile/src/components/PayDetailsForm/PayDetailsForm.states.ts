@@ -23,6 +23,14 @@ const ELSEWHERE = [
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
 export const payDetailsFormStates = {
   saved: { initial: SAVED, onSave: noop, onCancel: noop, elsewhere: ELSEWHERE },
+  /** Outside the UK take-home pay is typed; a salary saved before is kept, not shown. */
+  outsideUk: {
+    initial: { ...SAVED, monthlyTakeHome: null },
+    ukRules: false,
+    onSave: noop,
+    onCancel: noop,
+    elsewhere: ELSEWHERE.slice(0, 1),
+  },
   notSet: {
     initial: {
       annualSalary: null,

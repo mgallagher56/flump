@@ -77,3 +77,11 @@ describe("savings and debt lines linked to an account (audit slice 5)", () => {
     expect(linkedSourceText({ linked: "take_home" }, accounts)).toBeUndefined();
   });
 });
+
+describe("notSetActionFor outside the UK", () => {
+  it("asks for the take-home pay, not a salary", () => {
+    const line = { linked: "take_home", linkAccountId: null } as const;
+    expect(notSetActionFor(line, null, [], false)?.label).toBe("Add your take-home pay");
+    expect(notSetActionFor(line, null, [])?.label).toBe("Add your salary");
+  });
+});

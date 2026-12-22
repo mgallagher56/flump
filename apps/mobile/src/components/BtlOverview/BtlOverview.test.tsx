@@ -1,5 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { CountryContext } from "../../country/ukRules";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { BtlOverview } from "./BtlOverview";
@@ -104,5 +105,19 @@ describe("BtlOverview", () => {
 
   it.each(Object.entries(btlOverviewStates))("%s holds at 200%% text", async (_n, props) => {
     await expectHoldsAtDoubleText(<BtlOverview {...props} />);
+  });
+});
+
+describe("BtlOverview outside the UK", () => {
+  it("keeps the properties and does not point at Self Assessment", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <CountryContext.Provider value="IE">
+          <BtlOverview {...btlOverviewStates.someWithoutRent} />
+        </CountryContext.Provider>
+      </ThemeProvider>,
+    );
+    expect(screen.getByText("Harbour Street")).toBeOnTheScreen();
+    expect(screen.queryByText(PROMPT)).toBeNull();
   });
 });

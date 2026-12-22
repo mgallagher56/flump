@@ -3,6 +3,7 @@ import {
   isCountryCode,
   MAX_BUDGET_CATEGORY_NAME_LENGTH,
   MAX_CUSTOM_BUDGET_CATEGORIES,
+  usesUkRules,
 } from "@flump/api-contract";
 import type { UpdateProfileRequest } from "@flump/api-contract";
 import {
@@ -65,8 +66,12 @@ export function applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequ
   const hourlySalaryMoved = hourly && profile.annualSalary !== salaryBefore;
   if (body.monthlyTakeHome !== undefined) {
     profile.monthlyTakeHome = body.monthlyTakeHome ?? null;
-  } else if (body.annualSalary !== undefined || hourlySalaryMoved) {
-    // A saved salary always wins (slice 6). Old salary-mode onboarding stored a computed
+  } else if (
+    usesUkRules(profile.country) &&
+    (body.annualSalary !== undefined || hourlySalaryMoved)
+  ) {
+    // Outside the UK nothing is worked out from a salary, so the typed take-home is the only one.
+    // In the UK a saved salary always wins (slice 6). Old salary-mode onboarding stored a computed
     // take-home, which would otherwise come back as "the take-home you entered" once the
     // salary is cleared. Onboarding's take-home mode sends both and keeps its typed figure.
     profile.monthlyTakeHome = null;

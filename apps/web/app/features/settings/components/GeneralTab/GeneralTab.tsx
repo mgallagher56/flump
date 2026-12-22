@@ -42,7 +42,7 @@ export interface GeneralTabProps {
 export const GeneralTab: FC<GeneralTabProps> = ({ profile, netWorthChoices, checkInReminders }) => {
   const { updateProfile } = useUserProfile();
   const features = useRolloutFeatures();
-  const sectionSwitches = openSectionSwitches(features);
+  const sectionSwitches = openSectionSwitches(features, profile.country);
   const basis = netWorthBasisFromProfile(profile);
 
   return (

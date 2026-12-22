@@ -129,6 +129,31 @@ export const TOUR_AREA_COPY: Readonly<Record<TourAreaKey, TourAreaCopy>> = {
   },
 };
 
+/**
+ * The tour screens that differ outside the UK, where take-home pay is typed and the pension and
+ * retirement pages are closed. The others read the same everywhere.
+ */
+const TOUR_AREA_COPY_OUTSIDE_UK: Partial<Readonly<Record<TourAreaKey, TourAreaCopy>>> = {
+  pay: {
+    area: "Income",
+    tip: "The figure your budget starts from",
+    tipKind: "arrow",
+    heading: "Your take-home pay, ready to plan with",
+    points: ["Type in what reaches your bank each month", "Your budget uses the same figure"],
+  },
+  savings: {
+    area: "Savings",
+    tip: "Flump estimates how this could grow",
+    tipKind: "arrow",
+    heading: "See how your savings could grow",
+    points: ["Add every savings account you have", "Set a goal and see how long it could take"],
+  },
+};
+
+/** A tour screen's words for this person (`ukRules`: their country uses UK rules). */
+export const tourAreaCopy = (area: TourAreaKey, ukRules: boolean): TourAreaCopy =>
+  (ukRules ? undefined : TOUR_AREA_COPY_OUTSIDE_UK[area]) ?? TOUR_AREA_COPY[area];
+
 export const TOUR_COPY = {
   skip: "Skip the intro",
   back: "Back",
@@ -307,3 +332,19 @@ export const PAGE_HELP_COPY: Readonly<Record<PageHelpKey, PageHelpCopy>> = {
     ],
   },
 };
+
+/** The page help that differs outside the UK: take-home pay is typed, never worked out. */
+const PAGE_HELP_COPY_OUTSIDE_UK: Partial<Readonly<Record<PageHelpKey, PageHelpCopy>>> = {
+  pay: {
+    heading: "How Income works",
+    points: [
+      "Enter your monthly take-home pay in Profile",
+      "Your budget uses it as your income",
+      "Change it whenever your pay changes",
+    ],
+  },
+};
+
+/** A page's help for this person (`ukRules`: their country uses UK rules). */
+export const pageHelpCopy = (page: PageHelpKey, ukRules: boolean): PageHelpCopy =>
+  (ukRules ? undefined : PAGE_HELP_COPY_OUTSIDE_UK[page]) ?? PAGE_HELP_COPY[page];

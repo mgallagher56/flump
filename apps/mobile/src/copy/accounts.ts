@@ -46,10 +46,13 @@ export const STUDENT_LOAN_FACTS =
   "Repayments come out of your pay as you earn, and any balance left at the end of the repayment term is written off.";
 
 /** Web's `studentLoanFootnote`: the footnote follows the person's choice; the facts stay. */
-export const studentLoanFootnote = (counted: boolean): string =>
-  counted
-    ? `Student loans are in this total and your net worth. ${STUDENT_LOAN_FACTS}`
-    : `Student loans are not in your net worth. ${STUDENT_LOAN_FACTS}`;
+export const studentLoanFootnote = (counted: boolean, ukRules = true): string => {
+  const choice = counted
+    ? "Student loans are in this total and your net worth."
+    : "Student loans are not in your net worth.";
+  // The facts are the UK's repayment rules.
+  return ukRules ? `${choice} ${STUDENT_LOAN_FACTS}` : choice;
+};
 
 /** Web's `TYPE_LABEL`: plain names for the stored types. */
 export const TYPE_LABEL: Readonly<Record<string, string>> = {

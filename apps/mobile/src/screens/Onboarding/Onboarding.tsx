@@ -1,3 +1,4 @@
+import { usesUkRules } from "@flump/api-contract";
 import {
   AGE_ERROR,
   birthYearFromAge,
@@ -13,6 +14,7 @@ import {
   STEPPER_LABELS,
   valuesFromProfile,
   withoutClosedAreaAnswers,
+  withoutUkAnswers,
 } from "@flump/finance-engine/onboarding";
 import type {
   OnboardingArea,
@@ -52,6 +54,7 @@ import { SAVED_FIGURES } from "../../copy/offline";
 import {
   COST_FIELD,
   EMPLOYMENT_OPTIONS,
+  EMPLOYMENT_OPTIONS_OUTSIDE_UK,
   HEADER,
   HOUSING,
   HOUSING_OPTIONS,
@@ -211,7 +214,7 @@ function Tour({
   return (
     <IntroTour
       areas={openTourAreas(features)}
-      switches={openSectionSwitches(features)}
+      switches={openSectionSwitches(features, profile?.country)}
       onSkip={skip}
       onStart={start}
       saving={saving}
@@ -252,8 +255,11 @@ function Flow({
   const budgetOpen = isAreaOn("budget");
   const form = useOnboardingForm(initial, steps);
   const { step } = form;
-  const values = withoutClosedAreaAnswers(form.values, isAreaOn);
-  const summary = deriveOnboardingSummary(values);
+  const openValues = withoutClosedAreaAnswers(form.values, isAreaOn);
+  // Outside the UK take-home pay is typed and no UK tax question is asked.
+  const ukRules = usesUkRules(saved?.country);
+  const values = ukRules ? openValues : withoutUkAnswers(openValues);
+  const summary = deriveOnboardingSummary(values, { ukRules });
   // The answers' sections, with the switches chosen in the tour kept on (web's).
   const modules = pagesToSaveOnFinish(values, saved);
   const ratesContext = useMemo(() => getUkTaxYearContext(), []);
@@ -364,7 +370,7 @@ function Flow({
         />
       </View>
       <OnboardingStepper labels={stepper} current={step} testID="onboarding-stepper" />
-      <TaxRatesStatusBanner rates={ratesContext} />
+      {ukRules ? <TaxRatesStatusBanner rates={ratesContext} /> : null}
       {offline ? (
         <InlineAlert message={SAVED_FIGURES.changes} tone="info" testID="onboarding-offline" />
       ) : null}
@@ -374,11 +380,16 @@ function Flow({
           <StepFrame
             styles={styles}
             title={STEP_LABELS.income}
-            description={INCOME.description}
+            description={ukRules ? INCOME.description : INCOME.descriptionOutsideUk}
             summary={liveSummary}
             onNext={move(form.next)}
           >
-            <IncomeFields values={values} update={form.update} showMissing={form.showMissing} />
+            <IncomeFields
+              values={values}
+              update={form.update}
+              showMissing={form.showMissing}
+              ukRules={ukRules}
+            />
           </StepFrame>
         ) : null}
         {stepId === "housing" ? (
@@ -409,7 +420,12 @@ function Flow({
             onNext={move(form.next)}
             onSkip={move(form.skip)}
           >
-            <SavingsFields values={values} update={form.update} isShown={isShown} />
+            <SavingsFields
+              values={values}
+              update={form.update}
+              isShown={isShown}
+              ukRules={ukRules}
+            />
           </StepFrame>
         ) : null}
         {stepId === "review" ? (
@@ -417,6 +433,7 @@ function Flow({
             styles={styles}
             values={values}
             steps={steps}
+            ukRules={ukRules}
             budgetOpen={budgetOpen}
             summary={summary}
             modules={modules}
@@ -503,11 +520,19 @@ function IncomeFields({
   values,
   update,
   showMissing,
+  ukRules,
 }: {
   values: OnboardingValues;
   update: Update;
   showMissing: boolean;
+  /** False outside the UK: take-home pay is typed, and no tax region or student loan is asked. */
+  ukRules: boolean;
 }) {
+  const employment: ReadonlyArray<{
+    value: OnboardingValues["employmentType"];
+    label: string;
+    description: string;
+  }> = ukRules ? EMPLOYMENT_OPTIONS : EMPLOYMENT_OPTIONS_OUTSIDE_UK;
   const gross = values.incomeMode === "gross";
   const income = gross ? values.grossSalary : values.monthlyTakeHome;
   const incomeError =
@@ -529,20 +554,22 @@ function IncomeFields({
       </FormField>
       <OptionList
         label={INCOME.employmentLegend}
-        hint={descriptionOf(EMPLOYMENT_OPTIONS, values.employmentType)}
-        options={EMPLOYMENT_OPTIONS}
+        hint={descriptionOf(employment, values.employmentType)}
+        options={employment}
         value={values.employmentType}
         onChange={(employmentType) => update({ employmentType })}
         testID="onboarding-employment"
       />
-      <OptionList
-        label={INCOME.incomeModeLegend}
-        hint={descriptionOf(INCOME_MODE_OPTIONS, values.incomeMode)}
-        options={INCOME_MODE_OPTIONS}
-        value={values.incomeMode}
-        onChange={(incomeMode) => update({ incomeMode })}
-        testID="onboarding-income-mode"
-      />
+      {ukRules ? (
+        <OptionList
+          label={INCOME.incomeModeLegend}
+          hint={descriptionOf(INCOME_MODE_OPTIONS, values.incomeMode)}
+          options={INCOME_MODE_OPTIONS}
+          value={values.incomeMode}
+          onChange={(incomeMode) => update({ incomeMode })}
+          testID="onboarding-income-mode"
+        />
+      ) : null}
       {gross ? (
         <>
           <FormField label={INCOME.grossLabel} error={incomeError}>
@@ -579,23 +606,27 @@ function IncomeFields({
           />
         </FormField>
       )}
-      <FormField label={INCOME.regionLabel} hint={INCOME.regionHint} error={regionError}>
-        <OptionList
-          label={INCOME.regionLabel}
-          labelHidden
-          options={REGION_OPTIONS}
-          value={values.taxRegion}
-          onChange={(taxRegion) => update({ taxRegion })}
-          testID="onboarding-region"
-        />
-      </FormField>
-      <SelectField
-        label={INCOME.studentLoanLabel}
-        options={STUDENT_LOAN_OPTIONS}
-        value={loanPlan(values.studentLoanPlan)}
-        onChange={(studentLoanPlan) => update({ studentLoanPlan })}
-        testID="onboarding-student-loan"
-      />
+      {ukRules ? (
+        <>
+          <FormField label={INCOME.regionLabel} hint={INCOME.regionHint} error={regionError}>
+            <OptionList
+              label={INCOME.regionLabel}
+              labelHidden
+              options={REGION_OPTIONS}
+              value={values.taxRegion}
+              onChange={(taxRegion) => update({ taxRegion })}
+              testID="onboarding-region"
+            />
+          </FormField>
+          <SelectField
+            label={INCOME.studentLoanLabel}
+            options={STUDENT_LOAN_OPTIONS}
+            value={loanPlan(values.studentLoanPlan)}
+            onChange={(studentLoanPlan) => update({ studentLoanPlan })}
+            testID="onboarding-student-loan"
+          />
+        </>
+      ) : null}
     </>
   );
 }
@@ -688,19 +719,23 @@ function SavingsFields({
   values,
   update,
   isShown,
+  ukRules,
 }: {
   values: OnboardingValues;
   update: Update;
   isShown: IsShown;
+  /** False outside the UK, where the savings question names no ISA. */
+  ukRules: boolean;
 }) {
+  const cashLabel = ukRules ? SAVINGS.cashLabel : SAVINGS.cashLabelOutsideUk;
   return (
     <>
       {isShown("cashSavings") ? (
-        <FormField label={SAVINGS.cashLabel}>
+        <FormField label={cashLabel}>
           <CurrencyInput
             value={values.cashSavings}
             onValueChange={(cashSavings) => update({ cashSavings })}
-            accessibilityLabel={SAVINGS.cashLabel}
+            accessibilityLabel={cashLabel}
             testID="onboarding-cash"
           />
         </FormField>
@@ -759,7 +794,7 @@ const monthly = (label: string, v: number | null): Row | null =>
  * Web's review rows, each only when answered. A step not shown (its rollout areas not open) has no
  * group, and each Edit goes to its step's number among `steps`.
  */
-function reviewGroups(values: OnboardingValues, steps: ReadonlyArray<StepId>) {
+function reviewGroups(values: OnboardingValues, steps: ReadonlyArray<StepId>, ukRules: boolean) {
   const status = values.housingStatus;
   const costLabel = status ? REVIEW_HOUSING_COST[status] : undefined;
   const entered = (rows: Array<Row | null>) => rows.filter((row): row is Row => row !== null);
@@ -773,7 +808,12 @@ function reviewGroups(values: OnboardingValues, steps: ReadonlyArray<StepId>) {
         [REVIEW_ROWS.employment, labelOf(EMPLOYMENT_OPTIONS, values.employmentType)],
         values.taxRegion ? [REVIEW_ROWS.region, labelOf(REGION_OPTIONS, values.taxRegion)] : null,
         birthYearFromAge(values.age) === undefined ? null : [REVIEW_ROWS.age, String(values.age)],
-        [REVIEW_ROWS.studentLoan, labelOf(STUDENT_LOAN_OPTIONS, loanPlan(values.studentLoanPlan))],
+        ukRules
+          ? [
+              REVIEW_ROWS.studentLoan,
+              labelOf(STUDENT_LOAN_OPTIONS, loanPlan(values.studentLoanPlan)),
+            ]
+          : null,
       ]),
     },
     {
@@ -789,7 +829,7 @@ function reviewGroups(values: OnboardingValues, steps: ReadonlyArray<StepId>) {
     {
       id: "savings",
       rows: entered([
-        money(REVIEW_ROWS.cash, values.cashSavings),
+        money(ukRules ? REVIEW_ROWS.cash : REVIEW_ROWS.cashOutsideUk, values.cashSavings),
         money(REVIEW_ROWS.pot, values.pensionPot),
         values.pensionPercent === null
           ? null
@@ -809,6 +849,7 @@ function Review({
   styles,
   values,
   steps,
+  ukRules,
   budgetOpen,
   summary,
   modules,
@@ -826,6 +867,8 @@ function Review({
   styles: Styles;
   values: OnboardingValues;
   steps: ReadonlyArray<StepId>;
+  /** False outside the UK: no student loan row, and the savings row names no ISA. */
+  ukRules: boolean;
   /** False while Budget is not open yet: no "Finish and add common budget items". */
   budgetOpen: boolean;
   summary: OnboardingSummary;
@@ -857,7 +900,7 @@ function Review({
         {REVIEW.title}
       </Text>
       {liveSummary}
-      {reviewGroups(values, steps).map((group) => (
+      {reviewGroups(values, steps, ukRules).map((group) => (
         <View key={group.id} style={styles.group} testID={`onboarding-review-${group.id}`}>
           <View style={styles.groupHeader}>
             <Text textStyle="heading.sm" accessibilityRole="header" style={styles.grow}>

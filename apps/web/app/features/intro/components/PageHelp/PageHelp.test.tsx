@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
+import { OutsideUk } from "~/testUtils/outsideUk";
 import { PageHelp } from "./PageHelp";
 
 const askStatus = vi.fn(async () => ({
@@ -98,5 +99,16 @@ describe("<PageHelp />", () => {
       expect(askStatus).not.toHaveBeenCalled();
       other.unmount();
     }
+  });
+});
+
+describe("<PageHelp /> outside the UK", () => {
+  it("explains Income by the typed take-home pay", () => {
+    render(<PageHelp page="pay" />, { wrapper: OutsideUk });
+    fireEvent.click(screen.getByTestId("page-help-button"));
+    const dialog = screen.getByRole("dialog", { name: "How Income works" });
+    expect(dialog.textContent).toContain("Enter your monthly take-home pay in Profile");
+    // The payslip example beside it names a salary, as a payslip anywhere does.
+    expect(dialog.querySelector("ul, ol")?.textContent).not.toMatch(/salary|student loan|\btax\b/i);
   });
 });

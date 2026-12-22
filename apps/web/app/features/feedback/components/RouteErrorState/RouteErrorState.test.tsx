@@ -228,3 +228,11 @@ describe("RouteErrorState", () => {
     expect(screen.getByRole("heading", { level: 2 })).toBeDefined();
   });
 });
+
+describe("RouteErrorState for a UK-only page", () => {
+  it("says the page is for the UK, not that it is coming soon", () => {
+    render(<RouteErrorState comingSoonArea="Self Assessment" kind="not-found" ukOnly />);
+    expect(screen.getByRole("heading", { name: "This page is only for the UK" })).toBeDefined();
+    expect(screen.queryByText(/coming soon/i)).toBeNull();
+  });
+});

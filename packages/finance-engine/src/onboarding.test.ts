@@ -18,6 +18,7 @@ import {
   stepperStates,
   valuesFromProfile,
   withoutClosedAreaAnswers,
+  withoutUkAnswers,
 } from "./onboarding.js";
 import type { OnboardingArea, OnboardingValues } from "./onboarding.js";
 import {
@@ -347,5 +348,61 @@ describe("onboarding and rollout areas", () => {
 
   it("numbers the stepper over the steps shown", () => {
     expect(stepperStates({}, 2, ["income", "review"])).toEqual({ income: "skipped" });
+  });
+});
+
+describe("onboarding outside the UK", () => {
+  const ukDraft = v({
+    incomeMode: "gross",
+    grossSalary: 40_000,
+    monthlyTakeHome: 2500,
+    taxRegion: "SCOTLAND",
+    studentLoanPlan: "PLAN_2",
+  });
+
+  it("withoutUkAnswers keeps the typed take-home and drops salary, region and loan plan", () => {
+    expect(withoutUkAnswers(ukDraft)).toEqual({
+      ...ukDraft,
+      incomeMode: "net",
+      grossSalary: null,
+      taxRegion: null,
+      studentLoanPlan: "NONE",
+    });
+  });
+
+  it("saves the take-home and sends no salary, plan or salary sacrifice answer", () => {
+    const update = onboardingProfileUpdate(
+      withoutUkAnswers(ukDraft),
+      { monthlyHousing: 900, otherOutgoings: 400 },
+      { firstRun: true, ukRules: false },
+    );
+    expect(update.monthlyTakeHome).toBe(2500);
+    expect(update).not.toHaveProperty("annualSalary");
+    expect(update).not.toHaveProperty("studentLoanPlans");
+    expect(update.isSalarySacrifice).toBeUndefined();
+    expect(update.taxRegion ?? null).toBeNull();
+  });
+
+  it("never reads the tax region as missing", () => {
+    const values = withoutUkAnswers(ukDraft);
+    expect(deriveOnboardingSummary(values, { ukRules: false }).missingRegion).toBe(false);
+    expect(deriveOnboardingSummary(values).missingRegion).toBe(true);
+  });
+
+  it("a self-employed landlord gets invoicing, but no Self Assessment or landlord section", () => {
+    const values = v({ employmentType: "self-employed" });
+    expect(inferModules(values, { hasRentalIncome: true, country: "IE" })).toEqual([
+      "accounts",
+      "budget",
+      "savings",
+      "invoicing",
+    ]);
+    expect(inferModules(values, { hasRentalIncome: true, country: "GB" })).toContain("tax");
+  });
+
+  it("opens on the typed take-home, even with a UK salary saved", () => {
+    const saved = { annualSalary: 40_000, monthlyTakeHome: 2500 };
+    expect(valuesFromProfile({ ...saved, country: "IE" })).toMatchObject({ incomeMode: "net" });
+    expect(valuesFromProfile({ ...saved, country: "GB" })).toMatchObject({ incomeMode: "gross" });
   });
 });

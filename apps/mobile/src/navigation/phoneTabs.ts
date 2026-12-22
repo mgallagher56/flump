@@ -1,4 +1,5 @@
 import {
+  featureAllowedInCountry,
   DEFAULT_PHONE_TABS,
   isPhoneTabKey,
   PHONE_TAB_KEYS,
@@ -13,7 +14,7 @@ import { useProfile } from "../data/profile";
 import { profileEmploymentType } from "../data/profile";
 import { HOME_TAB_ITEM, MORE_TAB_ITEM, PHONE_TAB_ITEMS, TABS } from "./navItems";
 import type { TabItem } from "./navItems";
-import { isAreaOpen, isPageShown, isSelfEmployedWorkVisible } from "./pageSwitches";
+import { isAreaOpen, isPageShown, isSelfEmployedWorkVisible, pageArea } from "./pageSwitches";
 import type { MoreNavFacts } from "./pageSwitches";
 import { useShell } from "./shell";
 import { useSidebarNav } from "./sidebarMode";
@@ -73,6 +74,12 @@ export function tabPathFor(key: string, activeKeys: ReadonlySet<PhoneTabKey>): H
   return isAlwaysTabRoute(key) || activeKeys.has(key) ? TAB_PATH_FOR_KEY[key] : undefined;
 }
 
+/** Whether this country has a phone tab's page: Self Assessment and Pension are only for the UK. */
+export function isPhoneTabInCountry(key: PhoneTabKey, country: string | null | undefined): boolean {
+  const area = pageArea(key);
+  return area === undefined || featureAllowedInCountry(area, country);
+}
+
 /**
  * Whether a phone tab's page is on for this person (web's `isPhoneTabEnabled`). Take-home pay is
  * on unless its area is closed (rollout flags); Work log and invoicing follows `isSelfEmployedWorkVisible`, as in More.
@@ -105,6 +112,7 @@ export function resolveMobilePhoneTabs(
         readonly phoneTabs?: ReadonlyArray<string> | null;
         readonly enabledPages?: ReadonlyArray<string> | null;
         readonly employmentType?: unknown;
+        readonly country?: string | null;
       }
     | null
     | undefined,
@@ -113,7 +121,11 @@ export function resolveMobilePhoneTabs(
   if (!profile) {
     return [...DEFAULT_PHONE_TABS];
   }
-  const facts = { selfEmployed: profileEmploymentType(profile) === "self-employed", features };
+  const facts = {
+    selfEmployed: profileEmploymentType(profile) === "self-employed",
+    features,
+    country: profile?.country,
+  };
   return resolvePhoneTabs(profile.phoneTabs, (key) =>
     isPhoneTabEnabled(profile.enabledPages, key, facts),
   );
@@ -128,12 +140,17 @@ export function enabledPhoneTabKeys(
     | {
         readonly enabledPages?: ReadonlyArray<string> | null;
         readonly employmentType?: unknown;
+        readonly country?: string | null;
       }
     | null
     | undefined,
   features: RolloutFeatures = null,
 ): Array<PhoneTabKey> {
-  const facts = { selfEmployed: profileEmploymentType(profile) === "self-employed", features };
+  const facts = {
+    selfEmployed: profileEmploymentType(profile) === "self-employed",
+    features,
+    country: profile?.country,
+  };
   return PHONE_TAB_KEYS.filter((key) => isPhoneTabEnabled(profile?.enabledPages, key, facts));
 }
 
@@ -152,8 +169,11 @@ export function tabItemsFor(middleKeys: ReadonlyArray<PhoneTabKey>): ReadonlyArr
 }
 
 /** The saved pick as three distinct known keys (gaps filled from the defaults). */
-export function pickOf(phoneTabs: ReadonlyArray<string> | null | undefined): Array<PhoneTabKey> {
-  return resolvePhoneTabs(phoneTabs, () => true);
+export function pickOf(
+  phoneTabs: ReadonlyArray<string> | null | undefined,
+  country?: string | null,
+): Array<PhoneTabKey> {
+  return resolvePhoneTabs(phoneTabs, (key) => isPhoneTabInCountry(key, country));
 }
 
 /** Puts `key` in `slot`. A key already in another slot swaps with the one it replaces. */

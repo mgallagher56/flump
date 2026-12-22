@@ -3,14 +3,20 @@
  * `apps/web/app/utils/buyToLetOffers.ts`. The landlord section switch decides; rows already saved
  * as buy to let stay as they are whatever it says.
  */
+import { sectionSwitchAllowedInCountry } from "@flump/api-contract";
 import { isPageEnabled } from "./pageSwitches";
 
 /** The kinds that make a row buy to let: a buy to let mortgage, and a property let out. */
 const BUY_TO_LET_KINDS: ReadonlySet<string> = new Set(["btl_mortgage", "rental"]);
 
-/** Whether the forms offer to add buy to let: the landlord switch is on. */
-export function offersBuyToLet(enabledPages: ReadonlyArray<string> | null | undefined): boolean {
-  return isPageEnabled(enabledPages, "landlord");
+/** Whether the forms offer to add buy to let: the landlord switch is on, in a country with UK rules. */
+export function offersBuyToLet(
+  enabledPages: ReadonlyArray<string> | null | undefined,
+  country?: string | null,
+): boolean {
+  return (
+    sectionSwitchAllowedInCountry("landlord", country) && isPageEnabled(enabledPages, "landlord")
+  );
 }
 
 /**

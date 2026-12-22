@@ -1,9 +1,10 @@
-import { TOUR_AREA_COPY, TOUR_COPY } from "@flump/api-contract";
+import { tourAreaCopy, TOUR_COPY } from "@flump/api-contract";
 import type { SectionSwitchKey, TourAreaKey } from "@flump/api-contract";
 import { APP_NAME } from "@flump/copy/brand";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, findNodeHandle, View } from "react-native";
 import type { Edge } from "react-native-safe-area-context";
+import { useUkRules } from "../../country/ukRules";
 import type { SwitchChoices } from "../../features/intro/introProfile";
 import { SECTION_SWITCH_TILE, TOUR_AREA_VISUAL } from "../../illustrations/introVisuals";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -75,6 +76,7 @@ export function IntroTour({
   initialScreen = 0,
   edges,
 }: IntroTourProps) {
+  const ukRules = useUkRules();
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const screens = tourScreens(areas, switches);
@@ -206,12 +208,12 @@ export function IntroTour({
             <IntroPoints
               before={counter}
               chip={{
-                label: TOUR_AREA_COPY[screen.area].area,
+                label: tourAreaCopy(screen.area, ukRules).area,
                 tile: TOUR_AREA_VISUAL[screen.area].tile,
               }}
-              heading={TOUR_AREA_COPY[screen.area].heading}
+              heading={tourAreaCopy(screen.area, ukRules).heading}
               headingRef={headingRef}
-              points={TOUR_AREA_COPY[screen.area].points}
+              points={tourAreaCopy(screen.area, ukRules).points}
             />
           ) : null}
           {screen.kind === "switches" ? (

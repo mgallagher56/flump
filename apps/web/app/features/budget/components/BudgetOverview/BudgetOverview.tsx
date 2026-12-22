@@ -52,6 +52,13 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
           Add your salary
         </Link>
       </>
+    ) : facts.prompt?.kind === "typedTakeHomeNotSet" ? (
+      <>
+        Your take-home pay is not set, so what is left over is unknown.{" "}
+        <Link className={inlineLink()} to="/app/profile#settings-age-and-pay">
+          Add your take-home pay
+        </Link>
+      </>
     ) : facts.prompt?.kind === "housingNotSet" ? (
       "Your housing payment is not set, so what is left over is unknown. Add it in your housing details below."
     ) : null;

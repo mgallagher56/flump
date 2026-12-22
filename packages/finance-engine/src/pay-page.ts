@@ -72,6 +72,8 @@ export type PayStrip =
     };
 
 export type PayPageState =
+  /** Outside the UK with no take-home typed: the page asks for it, never for a salary. */
+  | { kind: "noTakeHome" }
   /** No salary and no typed take-home: the page asks for the salary. */
   | { kind: "noSalary" }
   /** A salary, but facts it needs are missing: `missingWords` names them for the one prompt. */
@@ -99,6 +101,11 @@ export interface PayPage {
   savedSalary: number;
   facts: ProfileFacts;
   taxYear: UkTaxYear;
+  /**
+   * False outside the UK: take-home is only the figure typed, so the page shows no salary, tax or
+   * deductions and offers no what-if.
+   */
+  worksOutPay: boolean;
   /** The saved take-home figure, as `selectTakeHome` gives it. */
   takeHome: Figure<TakeHome>;
   state: PayPageState;
@@ -139,6 +146,9 @@ function payPageState(
   taxYear: UkTaxYear,
 ): PayPageState {
   if (!isFigureKnown(takeHome)) {
+    if (takeHome.missing.includes("monthlyTakeHome")) {
+      return { kind: "noTakeHome" };
+    }
     if (takeHome.missing.includes("annualSalary")) {
       return { kind: "noSalary" };
     }
@@ -179,6 +189,7 @@ export function selectPayPage(input: PayPageInput): PayPage {
     savedSalary,
     facts,
     taxYear: input.taxYear,
+    worksOutPay: facts.ukRules !== false,
     takeHome,
     state: payPageState(takeHome, savedSalary, input.taxYear),
   };

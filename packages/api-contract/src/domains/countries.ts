@@ -1,41 +1,22 @@
-import { usesUkRules } from "@flump/finance-engine/uk-rules";
+import {
+  COUNTRIES,
+  COUNTRY_CODES,
+  DEFAULT_COUNTRY,
+  isCountryCode,
+  usesUkRules,
+} from "@flump/finance-engine/countries";
+import type { CountryFacts } from "@flump/finance-engine/countries";
 import { z } from "zod";
 import type { FeatureKey } from "./features.js";
+import type { SectionSwitchKey } from "./intro.js";
 
-/**
- * The countries Flump knows (plan "Opening Flump beyond the UK", owner 21 Dec 2026). Each person has
- * one country, and their currency follows from it: one currency per person, never converted.
- * Knowing a country does not open it: the backend's OPEN_COUNTRIES says which ones a person may
- * choose (GB always). Ireland is the first country after the UK; it stays closed until the owner
- * opens it after the UK launch.
- */
-export const COUNTRY_CODES = ["GB", "IE"] as const;
+// The country table is the engine's (its take-home selector reads it); this package adds the wire
+// schema and the areas each country leaves out, and is where the apps import all of it from.
+export { COUNTRIES, COUNTRY_CODES, DEFAULT_COUNTRY, isCountryCode, usesUkRules };
+export type { CountryFacts };
 
 export const CountryCode = z.enum(COUNTRY_CODES);
 export type CountryCode = z.infer<typeof CountryCode>;
-
-export interface CountryFacts {
-  /** The name as Flump says it. */
-  name: string;
-  /** The ISO 4217 currency every amount of a person in this country is in. */
-  currency: string;
-  /** Whether Flump's UK tax, pension and property rules apply to people here. */
-  ukRules: boolean;
-}
-
-export const COUNTRIES: Readonly<Record<CountryCode, CountryFacts>> = {
-  GB: { name: "United Kingdom", currency: "GBP", ukRules: usesUkRules("GB") },
-  IE: { name: "Ireland", currency: "EUR", ukRules: usesUkRules("IE") },
-};
-
-export { usesUkRules };
-
-/** The country of every person who has not chosen one, and of everyone before 21 Dec 2026. */
-export const DEFAULT_COUNTRY: CountryCode = "GB";
-
-export function isCountryCode(value: unknown): value is CountryCode {
-  return typeof value === "string" && (COUNTRY_CODES as ReadonlyArray<string>).includes(value);
-}
 
 /**
  * The areas closed to anyone whose country does not use UK rules, whatever their rollout state.
@@ -60,7 +41,23 @@ export const UK_ONLY_FEATURES: ReadonlyArray<FeatureKey> = [
 ];
 
 /** Whether an area can be on for a person in `country` (an unknown country counts as the UK). */
-export function featureAllowedInCountry(key: FeatureKey, country: string): boolean {
-  const facts = isCountryCode(country) ? COUNTRIES[country] : COUNTRIES[DEFAULT_COUNTRY];
-  return facts.ukRules || !UK_ONLY_FEATURES.includes(key);
+export function featureAllowedInCountry(
+  key: FeatureKey,
+  country: string | null | undefined,
+): boolean {
+  return usesUkRules(country) || !UK_ONLY_FEATURES.includes(key);
+}
+
+/**
+ * The section switches built on UK rules: Self Assessment, and buy to let, whose rent and yield come
+ * from Self Assessment records. Property and mortgage works anywhere, so it stays.
+ */
+export const UK_ONLY_SECTION_SWITCHES: ReadonlyArray<SectionSwitchKey> = ["tax", "landlord"];
+
+/** Whether a section switch is offered to a person in `country`. */
+export function sectionSwitchAllowedInCountry(
+  key: SectionSwitchKey,
+  country: string | null | undefined,
+): boolean {
+  return usesUkRules(country) || !UK_ONLY_SECTION_SWITCHES.includes(key);
 }

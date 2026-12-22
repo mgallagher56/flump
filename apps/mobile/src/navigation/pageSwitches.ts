@@ -5,7 +5,12 @@
  * data and functions, so web's `mobileNavParity.test.tsx` runs both over every combination of
  * switchable pages and fails when they drift.
  */
-import { DEFAULT_PHONE_TABS, SECTION_SWITCH_KEYS } from "@flump/api-contract";
+import {
+  DEFAULT_PHONE_TABS,
+  featureAllowedInCountry,
+  SECTION_SWITCH_KEYS,
+  usesUkRules,
+} from "@flump/api-contract";
 import type { FeatureKey, SectionSwitchKey } from "@flump/api-contract";
 import { MORE_APP_ONLY_FOOTER, MORE_FOOTER, MORE_GROUPS } from "./navItems";
 import type { MorePage } from "./navItems";
@@ -121,6 +126,8 @@ export interface MoreNavFacts {
    * known, when every area counts as open, as on web.
    */
   readonly features?: ReadonlyArray<FeatureKey> | null;
+  /** The profile's country: an area it does not have is left out, never marked "Coming soon". */
+  readonly country?: string | null;
 }
 
 /** The rollout area each switchable page belongs to (web's `PAGE_FEATURE`). */
@@ -137,7 +144,10 @@ const PAGE_AREA: Readonly<Record<PageKey, FeatureKey>> = {
 
 /** Whether an area is open to this person. With the flags unknown, every area counts as open. */
 export function isAreaOpen(facts: MoreNavFacts, area: FeatureKey): boolean {
-  return !facts.features || facts.features.includes(area);
+  return (
+    featureAllowedInCountry(area, facts.country) &&
+    (!facts.features || facts.features.includes(area))
+  );
 }
 
 /**
@@ -187,7 +197,7 @@ export function pagesInOpenAreas(
   enabledPages: ReadonlyArray<string> | null | undefined,
   facts: MoreNavFacts,
 ): ReadonlyArray<string> | undefined {
-  if (!facts.features) {
+  if (!facts.features && usesUkRules(facts.country)) {
     return enabledPages ?? undefined;
   }
   return (enabledPages ?? PAGE_KEYS).filter(
@@ -237,6 +247,9 @@ function chosenMorePages(
       return [];
     }
     const area = morePageArea(page);
+    if (area !== undefined && !featureAllowedInCountry(area, facts.country)) {
+      return [];
+    }
     return area === undefined || isAreaOpen(facts, area) ? [page] : [{ ...page, comingSoon: true }];
   });
 }
@@ -315,6 +328,21 @@ const FOOTER_AREA = new Map<string, FeatureKey>([
   ["tools", "calculators"],
 ]);
 
+/**
+ * Whether a footer tile is for this person's country (web's `isMenuRowInCountry`). Calculators work
+ * from UK rules. Money guides have no rollout area; they too are written for the UK.
+ */
+function isFooterPageInCountry(
+  key: string,
+  area: FeatureKey | undefined,
+  country: string | null | undefined,
+): boolean {
+  if (key === "learn") {
+    return usesUkRules(country);
+  }
+  return area === undefined || featureAllowedInCountry(area, country);
+}
+
 /** One of More's footer tiles, marked while its area is not open to the person yet. */
 export type MoreFooterEntry = (typeof MORE_FOOTER | typeof MORE_APP_ONLY_FOOTER)[number] & {
   readonly comingSoon: boolean;
@@ -331,6 +359,9 @@ export function moreFooterEntries(
 ): ReadonlyArray<MoreFooterEntry> {
   return [...MORE_FOOTER, ...MORE_APP_ONLY_FOOTER].flatMap((page) => {
     const area = FOOTER_AREA.get(page.key);
+    if (!isFooterPageInCountry(page.key, area, facts.country)) {
+      return [];
+    }
     const comingSoon = area !== undefined && !isAreaOpen(facts, area);
     return !comingSoon && barPageKeys.has(page.key) ? [] : [{ ...page, comingSoon }];
   });

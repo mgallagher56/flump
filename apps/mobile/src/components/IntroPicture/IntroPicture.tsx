@@ -1,8 +1,9 @@
-import { TOUR_AREA_COPY } from "@flump/api-contract";
+import { tourAreaCopy } from "@flump/api-contract";
 import type { TourAreaKey } from "@flump/api-contract";
 import { useEffect, useMemo, useState } from "react";
 import { Animated, Easing, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { useUkRules } from "../../country/ukRules";
 import { TOUR_AREA_VISUAL } from "../../illustrations/introVisuals";
 import type { IntroTile } from "../../illustrations/introVisuals";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
@@ -71,10 +72,11 @@ const rising = (progress: Animated.Value) => ({
  * note moves in once from the motion tokens; under reduced motion its final frame shows at once.
  */
 export function IntroPicture({ area, tiles, testID }: IntroPictureProps) {
+  const ukRules = useUkRules();
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const moves = useTipMotion();
-  const tipKind = area ? TOUR_AREA_COPY[area].tipKind : null;
+  const tipKind = area ? tourAreaCopy(area, ukRules).tipKind : null;
   const arrow = useEntrance(moves && tipKind === "arrow", TIP_MOTION.arrowDelay);
   const note = useEntrance(
     moves && tipKind !== null,
@@ -95,7 +97,7 @@ export function IntroPicture({ area, tiles, testID }: IntroPictureProps) {
       </View>
     );
   }
-  const copy = TOUR_AREA_COPY[area];
+  const copy = tourAreaCopy(area, ukRules);
   const visual = TOUR_AREA_VISUAL[area];
   return (
     <View style={styles.root} testID={testID}>

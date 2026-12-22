@@ -582,3 +582,23 @@ describe("Debt", () => {
     });
   });
 });
+
+describe("outside the UK", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("keeps the debts and leaves out the UK calculators and MoneyHelper", async () => {
+    const h = ownerHousehold();
+    await debt(
+      fakeApi(routes(h, { "GET /user-profile": () => ({ ...h.profile, country: "IE" }) })),
+    );
+    expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+    await settle();
+    expect(screen.queryByTestId("debt-help-link")).toBeNull();
+    expect(screen.queryByRole("link", { name: /calculators/i })).toBeNull();
+    expect(treeText()).not.toMatch(/\bUK\b|MoneyHelper/);
+  });
+});

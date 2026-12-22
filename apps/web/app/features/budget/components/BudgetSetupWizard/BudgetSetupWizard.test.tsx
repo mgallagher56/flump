@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { NavigationType } from "react-router";
 import type { BlockerFunction, Location } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { OutsideUk } from "~/testUtils/outsideUk";
 import type { BudgetEntry } from "~/types/budget";
 import { LEAVE_STEPS_COPY } from "../LeaveBudgetStepsDialog/LeaveBudgetStepsDialog";
 import { BudgetSetupWizard } from "./BudgetSetupWizard";
@@ -685,13 +686,13 @@ describe("BudgetSetupWizard", () => {
       <BudgetSetupWizard
         entries={[]}
         monthlyTakeHome={2500}
-        ukRules={false}
         onAddEntry={onAddEntry}
         onCancel={vi.fn()}
         onComplete={vi.fn()}
         onDeleteEntry={vi.fn()}
         onUpdateEntry={vi.fn()}
       />,
+      { wrapper: OutsideUk },
     );
     fireEvent.click(screen.getByRole("button", { name: /next/i }));
     expect(document.body.textContent).toContain(

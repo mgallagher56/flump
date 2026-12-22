@@ -1,8 +1,9 @@
-import { TOUR_AREA_COPY, TOUR_COPY } from "@flump/api-contract";
+import { tourAreaCopy, TOUR_COPY } from "@flump/api-contract";
 import type { SectionSwitchKey, TourAreaKey } from "@flump/api-contract";
 import { Button, Card, FlumpLogo, InlineAlert, VisuallyHidden } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
+import { useUkRules } from "~/hooks/useUkRules";
 import { SECTION_SWITCH_TILE, TOUR_AREA_VISUAL } from "../../introVisuals";
 import { IntroPicture } from "../IntroPicture/IntroPicture";
 import { IntroPoints } from "../IntroPoints/IntroPoints";
@@ -66,6 +67,7 @@ export const IntroTour: FC<IntroTourProps> = ({
   initialScreen = 0,
 }) => {
   const classes = introTourRecipe();
+  const ukRules = useUkRules();
   const screens = tourScreens(areas, switches);
   const total = screens.length;
   const [index, setIndex] = useState(Math.min(Math.max(initialScreen, 0), total - 1));
@@ -195,12 +197,12 @@ export const IntroTour: FC<IntroTourProps> = ({
               as="h1"
               before={counter}
               chip={{
-                label: TOUR_AREA_COPY[screen.area].area,
+                label: tourAreaCopy(screen.area, ukRules).area,
                 tile: TOUR_AREA_VISUAL[screen.area].tile,
               }}
-              heading={TOUR_AREA_COPY[screen.area].heading}
+              heading={tourAreaCopy(screen.area, ukRules).heading}
               headingId={HEADING_ID}
-              points={TOUR_AREA_COPY[screen.area].points}
+              points={tourAreaCopy(screen.area, ukRules).points}
             />
           ) : null}
           {screen.kind === "switches" ? (

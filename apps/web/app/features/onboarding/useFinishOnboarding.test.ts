@@ -23,7 +23,7 @@ const { navigate, updateProfile, apiFetch, profileState } = vi.hoisted(() => ({
         init?: { method?: string; body?: { type?: string }; schema?: object },
       ) => Promise<object>
     >(),
-  profileState: { current: { onboardingCompleted: false } },
+  profileState: { current: { onboardingCompleted: false, country: "GB" } },
 }));
 
 vi.mock("react-router", () => ({ useNavigate: () => navigate }));
@@ -62,7 +62,7 @@ describe("useFinishOnboarding", () => {
     navigate.mockReset();
     updateProfile.mockReset();
     apiFetch.mockReset();
-    profileState.current = { onboardingCompleted: false };
+    profileState.current = { onboardingCompleted: false, country: "GB" };
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -151,7 +151,7 @@ describe("useFinishOnboarding", () => {
   });
 
   it("leaves a saved salary-sacrifice choice alone when onboarding is run again", async () => {
-    profileState.current = { onboardingCompleted: true };
+    profileState.current = { onboardingCompleted: true, country: "GB" };
     updateProfile.mockResolvedValue(undefined);
     apiFetch.mockResolvedValue([]);
     const { result } = setup();
@@ -160,7 +160,7 @@ describe("useFinishOnboarding", () => {
   });
 
   it("saves an answer given in onboarding even when run again", async () => {
-    profileState.current = { onboardingCompleted: true };
+    profileState.current = { onboardingCompleted: true, country: "GB" };
     updateProfile.mockResolvedValue(undefined);
     apiFetch.mockResolvedValue([]);
     const answered: OnboardingValues = { ...values, isSalarySacrifice: true };
@@ -439,5 +439,24 @@ describe("pagesToSaveOnFinish", () => {
     expect(pagesToSaveOnFinish(renter, { ...stored, introsSeen: ["tour"] })).toEqual(
       expect.arrayContaining(["mortgage", "landlord"]),
     );
+  });
+});
+
+describe("useFinishOnboarding outside the UK", () => {
+  it("saves no salary, loan plan or UK-only section", async () => {
+    updateProfile.mockReset().mockResolvedValue({});
+    apiFetch.mockReset().mockResolvedValue([]);
+    profileState.current = { onboardingCompleted: false, country: "IE" };
+    const answers = { ...values, taxRegion: null, employmentType: "self-employed" as const };
+    const { result } = renderHook(() =>
+      useFinishOnboarding(answers, deriveOnboardingSummary(answers, { ukRules: false })),
+    );
+    await act(() => result.current.finish());
+    const [sent] = updateProfile.mock.calls[0] ?? [];
+    expect(sent).toMatchObject({ monthlyTakeHome: 3000 });
+    expect(sent).not.toHaveProperty("annualSalary");
+    expect(sent).not.toHaveProperty("studentLoanPlans");
+    expect(sent?.enabledPages).toContain("invoicing");
+    expect(sent?.enabledPages).not.toContain("tax");
   });
 });

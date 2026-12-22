@@ -1,6 +1,7 @@
 import { SECTION_SWITCH_KEYS, TOUR_AREA_KEYS } from "@flump/api-contract";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { OutsideUk } from "~/testUtils/outsideUk";
 import { IntroTour, tourScreens } from "./IntroTour";
 import { introTourRecipe } from "./IntroTour.styles";
 
@@ -111,5 +112,31 @@ describe("tour styles", () => {
     expect(JSON.stringify(introTourRecipe.raw().dot)).toContain(
       `"&[data-current]":{"width":"6","backgroundColor":"chart.primary"}`,
     );
+  });
+});
+
+describe("<IntroTour /> outside the UK", () => {
+  it("says take-home pay is typed, and names no student loan or ISA", () => {
+    const { container } = render(
+      <IntroTour
+        areas={["pay", "savings"]}
+        onSkip={vi.fn()}
+        onStart={vi.fn()}
+        switches={["mortgage", "invoicing"]}
+      />,
+      { wrapper: OutsideUk },
+    );
+    next();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Your take-home pay, ready to plan with" }),
+    ).toBeDefined();
+    expect(container.textContent).not.toMatch(/student loan|ISA|National Insurance/);
+    next();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "See how your savings could grow" }),
+    ).toBeDefined();
+    expect(container.textContent).not.toMatch(/student loan|ISA|National Insurance/);
+    next();
+    expect(container.textContent).not.toMatch(/Self Assessment|landlord/i);
   });
 });
