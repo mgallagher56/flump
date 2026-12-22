@@ -68,6 +68,8 @@ export const PLAN_ACTION = {
     annual: { label: "Annual", period: "a year", buy: "Buy Flump Plus annual" },
     lifetime: { label: "Lifetime", period: "once", buy: "Buy Flump Plus lifetime" },
   },
+  /** Shows the plans and their prices, which are read from the store only once asked for. */
+  seePlans: "See plans",
   restore: "Restore purchases",
   loading: "Loading plans…",
   retry: "Try again",

@@ -1,8 +1,9 @@
 /**
- * State and actions for buying Flump Plus in the phone app, for the "Your plan" section. It loads
- * the store's packages (prices come from the store, already in the person's currency), buys one,
- * restores earlier purchases, and after either reads `GET /v1/me/entitlements` again so the plan
- * shown is the backend's answer, never the store's.
+ * State and actions for buying Flump Plus in the phone app, for the "Your plan" section. Once the
+ * person asks to see the plans (`seePlans`), it loads the store's packages (prices come from the
+ * store, already in the person's currency). It buys one, restores earlier purchases, and after
+ * either reads `GET /v1/me/entitlements` again so the plan shown is the backend's answer, never the
+ * store's.
  *
  * The backend hears of a purchase through RevenueCat's webhook, which can land a moment after the
  * store sheet closes: `refreshEntitlements` reads it again on demand.
@@ -17,12 +18,14 @@ import { queryKeys } from "../../data/queryKeys";
 import { plusPurchases } from "./plusPurchases";
 import type { PlusPurchases, PurchaseOutcome } from "./plusPurchases";
 
-type PlusPurchaseProblem = "loadFailed" | "purchaseFailed" | "restoreFailed";
+type PlusPurchaseProblem = "purchaseFailed" | "restoreFailed";
 
 export interface UsePlusPurchaseResult<Pkg = PurchasesPackage> {
   /** False in a build without a RevenueCat key: show no buy button. */
   available: boolean;
-  /** The current offering's packages; null until loaded or when unavailable. */
+  /** The person asked to see the plans. Until then nothing is read from the store. */
+  asked: boolean;
+  /** The current offering's packages; null until loaded, when unavailable or when reading failed. */
   packages: ReadonlyArray<Pkg> | null;
   loading: boolean;
   /** A purchase or restore is under way. */
@@ -33,26 +36,23 @@ export interface UsePlusPurchaseResult<Pkg = PurchasesPackage> {
   restore(): Promise<boolean>;
   /** Reads `GET /me/entitlements` again; null when it could not be read. */
   refreshEntitlements(): Promise<EntitlementsResponse | null>;
+  /** Reads the packages, which gives RevenueCat the person's Flump user id. */
+  seePlans(): void;
   reload(): void;
 }
 
-/**
- * The hook for the app, on the app's one RevenueCat instance. `forSale` false: the person has Plus,
- * so the packages are not read and RevenueCat is not given their id.
- */
-export function usePlusPurchase(forSale = true): UsePlusPurchaseResult {
-  return usePlusPurchaseWith(plusPurchases, forSale);
+/** The hook for the app, on the app's one RevenueCat instance. */
+export function usePlusPurchase(): UsePlusPurchaseResult {
+  return usePlusPurchaseWith(plusPurchases);
 }
 
 /** The same hook on a given instance (tests pass a fake). */
-export function usePlusPurchaseWith<Pkg>(
-  plus: PlusPurchases<Pkg>,
-  forSale = true,
-): UsePlusPurchaseResult<Pkg> {
+export function usePlusPurchaseWith<Pkg>(plus: PlusPurchases<Pkg>): UsePlusPurchaseResult<Pkg> {
   const api = useApi();
   const queryClient = useQueryClient();
   const available = plus.isAvailable();
   const [packages, setPackages] = useState<ReadonlyArray<Pkg> | null>(null);
+  const [asked, setAsked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<PlusPurchaseProblem | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -61,7 +61,7 @@ export function usePlusPurchaseWith<Pkg>(
   const inFlight = useRef(false);
 
   useEffect(() => {
-    if (!available || !forSale) {
+    if (!available || !asked) {
       return;
     }
     let live = true;
@@ -70,14 +70,10 @@ export function usePlusPurchaseWith<Pkg>(
       .then((found) => {
         if (live) {
           setPackages(found);
-          setProblem(null);
         }
       })
-      .catch(() => {
-        if (live) {
-          setProblem("loadFailed");
-        }
-      })
+      // Left null: the caller sees no packages once loading ends, and offers reload.
+      .catch(() => {})
       .finally(() => {
         if (live) {
           setSettled(attempt);
@@ -86,7 +82,7 @@ export function usePlusPurchaseWith<Pkg>(
     return () => {
       live = false;
     };
-  }, [available, forSale, plus, attempt]);
+  }, [available, asked, plus, attempt]);
 
   const refreshEntitlements = useCallback(async () => {
     try {
@@ -144,17 +140,24 @@ export function usePlusPurchaseWith<Pkg>(
     [exclusive, plus, refreshEntitlements],
   );
 
+  const seePlans = useCallback(() => {
+    // An earlier failed restore is not about what the person just asked for.
+    setProblem(null);
+    setAsked(true);
+  }, []);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
   return {
     available,
+    asked,
     packages,
-    loading: available && forSale && settled !== attempt,
+    loading: available && asked && settled !== attempt,
     busy,
     problem,
     purchase,
     restore,
     refreshEntitlements,
+    seePlans,
     reload,
   };
 }

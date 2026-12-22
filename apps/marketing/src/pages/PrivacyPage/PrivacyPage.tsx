@@ -209,12 +209,13 @@ export const PrivacyPage: FC = () => (
       <p>
         If you buy Flump Plus in our phone app, you pay through the App Store or Google Play. We
         hear about the purchase from RevenueCat, a service that checks store purchases for us. Our
-        phone app gives RevenueCat a reference to your Flump account when it asks for the prices of
-        Flump Plus to show you, whether or not you buy. It asks when you open Security in Settings
-        and do not have Flump Plus. That lets a purchase be matched to your account. Until then, our
+        phone app gives RevenueCat a reference to your Flump account when you choose &quot;See
+        plans&quot; or &quot;Restore purchases&quot; in Settings, under &quot;Security&quot;,
+        whether or not you buy. That lets a purchase be matched to your account. Until then, our
         phone app does not give RevenueCat your account reference. For each purchase we keep the
         same details as for a Stripe plan, with the store&apos;s reference in place of
-        Stripe&apos;s. Lawful basis: our contract with you.
+        Stripe&apos;s. Lawful basis: our contract with you, and the steps you ask us to take before
+        you buy.
       </p>
       <p>
         If a payment is disputed, or Stripe warns us of possible fraud, we add a note of it to the
@@ -352,9 +353,10 @@ export const PrivacyPage: FC = () => (
         </li>
         <li>
           <strong>RevenueCat</strong> (RevenueCat, Inc., a US company) checks Flump Plus purchases
-          made in our phone app. It receives a reference to your Flump account when our phone app
-          asks for the prices of Flump Plus to show you, whether or not you buy. If you buy, it also
-          receives the store&apos;s record of what you bought. It never receives your figures.
+          made in our phone app. It receives a reference to your Flump account when you choose to
+          see the plans or restore purchases in our phone app, whether or not you buy. If you buy,
+          it also receives the store&apos;s record of what you bought. It never receives your
+          figures.
         </li>
         <li>
           <strong>Anthropic</strong> (Anthropic, PBC, a US company) writes AI answers, if you turn
@@ -419,13 +421,13 @@ export const PrivacyPage: FC = () => (
           was deleted, for 24 months. It holds a one-way code, not your details. If you have a
           customer record at Stripe, we cancel any subscription at once and ask Stripe to delete the
           record. We keep trying until that is done. Stripe may keep its own records of your
-          payments, under its own privacy notice. If our phone app has asked for the prices of Flump
-          Plus for you, RevenueCat may hold a record for us with your account reference and what you
-          bought. We do not record whether it does. So we ask RevenueCat to delete any record under
-          your account reference, and keep trying until that is done. Until then we keep your
-          account reference so that we can ask. The store keeps its own records, under its own
-          privacy notice. Deleting your account does not cancel a store subscription. You cancel it
-          in the store where you bought it.
+          payments, under its own privacy notice. If you have chosen to see the plans or restore
+          purchases in our phone app, RevenueCat may hold a record for us with your account
+          reference and what you bought. We do not record whether it does. So we ask RevenueCat to
+          delete any record under your account reference, and keep trying until that is done. Until
+          then we keep your account reference so that we can ask. The store keeps its own records,
+          under its own privacy notice. Deleting your account does not cancel a store subscription.
+          You cancel it in the store where you bought it.
         </li>
         <li>
           <strong>Flump Plus records:</strong> until you delete your account. Deleting your
@@ -606,8 +608,8 @@ export const PrivacyPage: FC = () => (
         <li>
           Version 0.11, 21 December 2026: adds counting visits to our website, the Flump app and our
           phone app with our own tool, which sets no cookie and keeps no internet address, and how
-          to turn it off. Says our phone app gives RevenueCat your account reference when it asks
-          for the prices of Flump Plus to show you. Says we ask RevenueCat to delete its record when
+          to turn it off. Says our phone app gives RevenueCat your account reference when you choose
+          to see the plans or restore purchases. Says we ask RevenueCat to delete its record when
           you delete your account.
         </li>
         <li>

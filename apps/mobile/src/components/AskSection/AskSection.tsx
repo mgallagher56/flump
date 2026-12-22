@@ -13,7 +13,7 @@ import type { AskPage, AskQuestion } from "@flump/finance-engine";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { ComponentRef } from "react";
-import { AccessibilityInfo, findNodeHandle, View } from "react-native";
+import { View } from "react-native";
 import {
   askFailure,
   askFlagOn,
@@ -27,6 +27,7 @@ import { isFeatureOn, useFeatures } from "../../data/features";
 import type { RolloutFeatures } from "../../data/features";
 import { trackAppEvent } from "../../data/visitCounting";
 import { useAnnounceOnIos } from "../../device/announceOnIos";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import { ShellContext } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { AskAnswer } from "../AskAnswer/AskAnswer";
@@ -51,19 +52,6 @@ const FAILURE_LINE: Readonly<Record<AskFailure, string>> = {
   rateLimited: ASK_COPY.failed.rateLimited,
   noReply: ASK_COPY.failed.noReply,
 };
-
-/** Moves a screen reader's focus to `view`, or sends the focus event where there is no handle. */
-function focus(view: TextRef | null | undefined) {
-  if (!view) {
-    return;
-  }
-  const node = findNodeHandle(view);
-  if (node != null) {
-    AccessibilityInfo.setAccessibilityFocus(node);
-  } else {
-    AccessibilityInfo.sendAccessibilityEvent(view, "focus");
-  }
-}
 
 /** The questions a page offers, less any whose own area is off for this person. */
 function openQuestions(page: AskPage, features: RolloutFeatures): Array<AskQuestion> {
@@ -117,9 +105,9 @@ export function AskSection({ page, client: calls, features, offline = false }: A
 
   useEffect(() => {
     if (viewKind === "answer") {
-      focus(answerRef.current);
+      focusScreenReader(answerRef.current);
     } else if (viewKind === "list" && returnTo.current) {
-      focus(questionRefs.current.get(returnTo.current));
+      focusScreenReader(questionRefs.current.get(returnTo.current));
       returnTo.current = null;
     }
   }, [viewKind]);

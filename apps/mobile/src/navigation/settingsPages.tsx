@@ -77,12 +77,12 @@ export function SecuritySettingsPage() {
 }
 
 /**
- * `PlanAction` on the app's store. The store's offering is read only here, so only once "Your
- * plan" shows someone without Plus: never while the `plus` area is closed or the plan is still
- * loading. Reading it is what gives RevenueCat the person's Flump user id.
+ * `PlanAction` on the app's store, so only once "Your plan" shows a read plan: never while the
+ * `plus` area is closed or the plan is still loading. The store is asked for the plans, which gives
+ * RevenueCat the person's Flump user id, only when they press "See plans".
  */
 function StorePlanAction({ entitlements }: { entitlements: EntitlementsResponse }) {
-  const store = usePlusPurchase(!entitlements.plus);
+  const store = usePlusPurchase();
   return <PlanAction entitlements={entitlements} store={store} />;
 }
 

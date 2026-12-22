@@ -1,6 +1,6 @@
 import type { EntitlementsResponse } from "@flump/api-contract";
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import { AccessibilityInfo, Linking } from "react-native";
 import { useEntitlements } from "../../data/entitlements";
 import { fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
@@ -59,8 +59,16 @@ async function showWired(plus: PlusPurchases<PlanPackage>, afterwards: FakeRoute
   });
   const queryClient = testQueryClient();
   await render(withApi(<Wired plus={plus} />, api.client, queryClient).ui);
+  await userEvent.setup().press(await screen.findByRole("button", { name: "See plans" }));
   await screen.findByRole("button", { name: "Buy Flump Plus annual" });
   return { queryClient, reads: () => reads };
+}
+
+/** "Your plan" as it opens on Flump, before "See plans" is pressed. */
+async function showUnasked(plus: PlusPurchases<PlanPackage>) {
+  const api = fakeApi({ "GET /me/entitlements": () => FREE });
+  await render(withApi(<Wired plus={plus} />, api.client, testQueryClient()).ui);
+  await screen.findByRole("button", { name: "See plans" });
 }
 
 async function show(props: PlanActionProps) {
@@ -79,6 +87,19 @@ describe("PlanAction", () => {
   });
 
   describe("on Flump with the store set up", () => {
+    it("asks the store for nothing until See plans is pressed", async () => {
+      const plus = fakePlus();
+      await showUnasked(plus);
+      const seePlans = screen.getByRole("button", { name: "See plans" });
+      expect(screen.getByRole("button", { name: "Restore purchases" })).toBeEnabled();
+      expect(screen.queryByRole("button", { name: /^Buy/ })).toBeNull();
+      expect(plus.getPackages).not.toHaveBeenCalled();
+      await userEvent.setup().press(seePlans);
+      await screen.findByRole("button", { name: "Buy Flump Plus annual" });
+      expect(plus.getPackages).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("button", { name: "See plans" })).toBeNull();
+    });
+
     it("lists the three plans at the store's prices, in web's order, with a buy button each", async () => {
       await show(states.free);
       expect(screen.getByTestId("plan-action-monthly-price")).toHaveTextContent("£4.99 a month");
@@ -114,6 +135,79 @@ describe("PlanAction", () => {
       );
       await userEvent.setup().press(screen.getByRole("button", { name: "Try again" }));
       expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it("never shows an empty list: a store with no plans for sale can be asked again", async () => {
+      const getPackages = jest
+        .fn(async (): Promise<ReadonlyArray<PlanPackage>> => storePackages)
+        .mockResolvedValueOnce([]);
+      const plus = fakePlus({ getPackages });
+      await showUnasked(plus);
+      const user = userEvent.setup();
+      await user.press(screen.getByRole("button", { name: "See plans" }));
+      expect(await screen.findByTestId("plan-action-load-failed")).toBeOnTheScreen();
+      await user.press(screen.getByRole("button", { name: "Try again" }));
+      expect(await screen.findByRole("button", { name: "Buy Flump Plus annual" })).toBeEnabled();
+    });
+
+    it("keeps Try again after a restore that follows a failed load", async () => {
+      const getPackages = jest.fn(async () => {
+        throw new Error("offline");
+      });
+      const plus = fakePlus({ getPackages, restorePurchases: jest.fn(async () => false) });
+      await showUnasked(plus);
+      const user = userEvent.setup();
+      await user.press(screen.getByRole("button", { name: "See plans" }));
+      await screen.findByTestId("plan-action-load-failed");
+      await user.press(screen.getByRole("button", { name: "Restore purchases" }));
+      expect(await screen.findByTestId("plan-action-problem")).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+    });
+
+    it("restores without reading the plans, which stay a press away", async () => {
+      const plus = fakePlus({ restorePurchases: jest.fn(async () => false) });
+      await showUnasked(plus);
+      await userEvent.setup().press(screen.getByRole("button", { name: "Restore purchases" }));
+      expect(plus.restorePurchases).toHaveBeenCalledTimes(1);
+      expect(plus.getPackages).not.toHaveBeenCalled();
+      expect(screen.getByTestId("plan-action-problem")).toBeOnTheScreen();
+      await userEvent.setup().press(screen.getByRole("button", { name: "See plans" }));
+      expect(await screen.findByRole("button", { name: "Buy Flump Plus annual" })).toBeEnabled();
+      expect(screen.queryByTestId("plan-action-problem")).toBeNull();
+    });
+
+    it("leaves a screen reader where it is when plans arrive after Restore was pressed", async () => {
+      const focused = jest
+        .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+        .mockImplementation(() => {});
+      const store = Promise.withResolvers<ReadonlyArray<PlanPackage>>();
+      const getPackages = jest.fn(() => store.promise);
+      await showUnasked(fakePlus({ getPackages, restorePurchases: jest.fn(async () => false) }));
+      const user = userEvent.setup();
+      await user.press(screen.getByRole("button", { name: "See plans" }));
+      await user.press(screen.getByRole("button", { name: "Restore purchases" }));
+      await act(async () => store.resolve(storePackages));
+      expect(await screen.findByRole("button", { name: "Buy Flump Plus annual" })).toBeEnabled();
+      expect(focused).not.toHaveBeenCalled();
+    });
+
+    it("tells a screen reader of the wait and then takes it to the first plan", async () => {
+      const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+      const focused = jest
+        .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+        .mockImplementation(() => {});
+      await showUnasked(fakePlus());
+      expect(focused).not.toHaveBeenCalled();
+      await userEvent.setup().press(screen.getByRole("button", { name: "See plans" }));
+      await screen.findByRole("button", { name: "Buy Flump Plus annual" });
+      expect(announce).toHaveBeenCalledWith("Loading plans…");
+      expect(focused).toHaveBeenCalledTimes(1);
+      expect(focused).toHaveBeenCalledWith(
+        expect.objectContaining({
+          props: expect.objectContaining({ children: "Monthly" }),
+        }),
+        "focus",
+      );
     });
 
     it("buys the plan pressed, reads the plan again and then offers the store's page", async () => {

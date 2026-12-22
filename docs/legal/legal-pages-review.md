@@ -182,6 +182,14 @@ Conditions: round 19's still apply. Open for the owner: the lawful basis for peo
 
 Fable decider sign-off: `fable-decider`, 22 December 2026, approved with changes (applied verbatim). Not legal advice; Fable is not a solicitor.
 
+### Round 21: RevenueCat gets the account reference only when the person asks (privacy notice 0.11, edited in place)
+
+The owner chose a "See plans" button (22 December 2026): the phone app no longer reads the prices when someone opens Settings, Security. It gives RevenueCat the Flump user id only when the person presses "See plans" or "Restore purchases" there (`apps/mobile/src/features/plus/usePlusPurchase.ts`, `apps/mobile/src/components/PlanAction/PlanAction.tsx`). This answers round 20's open question on the lawful basis.
+
+Privacy notice 0.11 is still unreleased, so it is edited in place: no 0.12, same dates. If the release PR merges first, this becomes 0.12 (see the sign-off). Changed: the same five places as round 20, and the lawful basis line. Conditions: round 19's still apply. From the first press the app logs the person in to RevenueCat at each launch until they sign out. Not checked: what else RevenueCat's SDK sends, and whether app-store-privacy-labels.md must name it.
+
+Fable decider sign-off: `fable-decider`, 22 December 2026, approved with changes (applied verbatim). Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.

@@ -42,7 +42,7 @@ function revenueCatInUse(env: Record<string, string | undefined>): boolean {
 /**
  * Queues an erased user's RevenueCat customer for deletion, in the caller's transaction. Every
  * erased user is queued, not only those with a store grant: the phone app gives RevenueCat the
- * Flump user id once it shows the plans for sale, bought or not, and Flump does not record whom.
+ * Flump user id on "See plans" or "Restore purchases", bought or not, and Flump does not record whom.
  *
  * Does nothing where RevenueCat is not in use (none of its webhook and API variables is set):
  * nobody has a customer there, and the queue would keep erased people's ids for no reason.

@@ -68,13 +68,15 @@ jest.mock("../device/themePreference", () => ({
 
 const store = {
   available: true,
+  asked: false,
   packages: null,
-  loading: true,
+  loading: false,
   busy: false,
   problem: null,
   purchase: jest.fn(),
   restore: jest.fn(),
   refreshEntitlements: jest.fn(),
+  seePlans: jest.fn(),
   reload: jest.fn(),
 };
 
@@ -84,23 +86,18 @@ describe("SecuritySettingsPage", () => {
     mockPlanShown = null;
   });
 
-  it("does not read the store's offering while Your plan is hidden or not read", async () => {
+  it("does not set up the store while Your plan is hidden or not read", async () => {
     await render(<SecuritySettingsPage />);
     expect(screen.queryByTestId("plan-action")).toBeNull();
     expect(usePlusPurchase).not.toHaveBeenCalled();
   });
 
-  it("reads the store's offering once Your plan shows a read plan", async () => {
+  it("sets up the store once Your plan shows a read plan", async () => {
     mockPlanShown = { plus: false, until: null, source: null };
     await render(<SecuritySettingsPage />);
     expect(screen.getByTestId("plan-action")).toHaveAccessibleName("true");
-    expect(usePlusPurchase).toHaveBeenLastCalledWith(true);
-  });
-
-  it("does not read the store's offering for someone who has Plus", async () => {
-    mockPlanShown = { plus: true, until: null, source: "stripe" };
-    await render(<SecuritySettingsPage />);
-    expect(usePlusPurchase).toHaveBeenLastCalledWith(false);
+    expect(usePlusPurchase).toHaveBeenCalled();
+    expect(store.seePlans).not.toHaveBeenCalled();
   });
 });
 

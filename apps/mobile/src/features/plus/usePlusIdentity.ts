@@ -1,7 +1,8 @@
 /**
  * Tells `plusPurchases` who is signed in: the Flump user id once signed in, nobody once signed out.
- * RevenueCat hears of the id only once "Your plan" asks for the plans for sale to show them (`plusPurchases.ts`). Mounted
- * once, in the root data layer. A no-op in a build without a RevenueCat key.
+ * RevenueCat hears of the id only once the person asks to see the plans or restore purchases
+ * (`plusPurchases.ts`). Mounted once, in the root data layer. A no-op in a build without a
+ * RevenueCat key.
  */
 import { useEffect } from "react";
 import { readClaims } from "../../auth/claims";

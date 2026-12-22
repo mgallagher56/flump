@@ -1,13 +1,16 @@
 import type { EntitlementsResponse } from "@flump/api-contract";
 import { PLAN_ACTION, storePriceLine } from "@flump/copy/plan";
 import type { StorePlan } from "@flump/copy/plan";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, Platform, View } from "react-native";
+import { useAnnounceOnIos } from "../../device/announceOnIos";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import type { UsePlusPurchaseResult } from "../../features/plus/usePlusPurchase";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { Text } from "../Text/Text";
+import type { TextRef } from "../Text/Text";
 import { createStyles } from "./PlanAction.styles";
 
 /** The parts of a RevenueCat package this reads (`PurchasesPackage` has them all). */
@@ -45,8 +48,9 @@ export interface PlanActionProps<Pkg extends PlanPackage = PlanPackage> {
 }
 
 /**
- * The control under Settings' "Your plan". On Flump: the store's three plans at the store's
- * prices, a buy button for each and "Restore purchases". On Plus from this phone's store: a link
+ * The control under Settings' "Your plan". On Flump: "See plans", which then shows the store's
+ * three plans at the store's prices with a buy button for each, and "Restore purchases". The
+ * store hears of the person only once they press one of these. On Plus from this phone's store: a link
  * to the store's subscription page. On Plus from Stripe or a grant: a line saying it is managed on
  * the website, never a link (App Store rules). In a build without a RevenueCat key only that
  * website line shows: buying, restoring and the store links need the store.
@@ -62,6 +66,20 @@ export function PlanAction<Pkg extends PlanPackage>({
   const [notice, setNotice] = useState<Notice | null>(null);
   const [buying, setBuying] = useState<string | null>(null);
   const [localProblem, setLocalProblem] = useState<LocalProblem | null>(null);
+
+  // "See plans" and "Try again" go away when pressed, so a screen reader is told of the wait and
+  // then taken to the first plan. When none load, the alert speaks for itself.
+  const firstPlan = useRef<TextRef>(null);
+  const waiting = useRef(false);
+  useAnnounceOnIos(store.asked && store.loading ? PLAN_ACTION.loading : null);
+  useEffect(() => {
+    if (store.loading) {
+      waiting.current = true;
+    } else if (waiting.current) {
+      waiting.current = false;
+      focusScreenReader(firstPlan.current);
+    }
+  }, [store.loading]);
 
   if (entitlements.plus) {
     return (
@@ -100,6 +118,8 @@ export function PlanAction<Pkg extends PlanPackage>({
   };
 
   const restore = async () => {
+    // The person has moved on to restoring: plans that arrive now must not take their focus.
+    waiting.current = false;
     setNotice(null);
     setLocalProblem(null);
     if (await store.restore()) {
@@ -118,20 +138,24 @@ export function PlanAction<Pkg extends PlanPackage>({
 
   return (
     <View style={styles.root} testID={testID}>
-      {store.loading ? (
-        <Text color="secondary" testID={`${testID}-loading`}>
+      {!store.asked ? (
+        <Button label={PLAN_ACTION.seePlans} variant="outline" onPress={() => store.seePlans()} />
+      ) : store.loading ? (
+        <Text color="secondary" accessibilityLiveRegion="polite" testID={`${testID}-loading`}>
           {PLAN_ACTION.loading}
         </Text>
-      ) : store.problem === "loadFailed" ? (
+      ) : plans.length === 0 ? (
         <>
           <InlineAlert message={PLAN_ACTION.loadFailed} testID={`${testID}-load-failed`} />
           <Button label={PLAN_ACTION.retry} variant="outline" onPress={() => store.reload()} />
         </>
       ) : (
         <View style={styles.plans}>
-          {plans.map(({ plan, pkg }) => (
+          {plans.map(({ plan, pkg }, index) => (
             <View key={pkg.identifier} style={styles.plan} testID={`${testID}-${plan}`}>
-              <Text textStyle="body.lg">{PLAN_ACTION.plans[plan].label}</Text>
+              <Text textStyle="body.lg" ref={index === 0 ? firstPlan : undefined}>
+                {PLAN_ACTION.plans[plan].label}
+              </Text>
               <Text color="secondary" tabular testID={`${testID}-${plan}-price`}>
                 {storePriceLine(pkg.product.priceString, plan)}
               </Text>
