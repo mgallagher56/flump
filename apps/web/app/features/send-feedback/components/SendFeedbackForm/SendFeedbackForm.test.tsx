@@ -1,6 +1,7 @@
+import { FEEDBACK } from "@flump/copy/feedback";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { FEEDBACK_PRIVACY_HINT, FEEDBACK_SENT_TEXT, SendFeedbackForm } from "./SendFeedbackForm";
+import { SendFeedbackForm } from "./SendFeedbackForm";
 
 const kindSelect = () => screen.getByLabelText<HTMLSelectElement>("What is it about?");
 const messageBox = () => screen.getByLabelText<HTMLTextAreaElement>("Your message");
@@ -21,7 +22,7 @@ describe("<SendFeedbackForm />", () => {
       ["problem", "Something is hard to use"],
       ["idea", "An idea"],
     ]);
-    expect(screen.getByText(FEEDBACK_PRIVACY_HINT).id).toBe(
+    expect(screen.getByText(FEEDBACK.privacyHint).id).toBe(
       messageBox().getAttribute("aria-describedby"),
     );
     expect(messageBox().maxLength).toBe(4000);
@@ -120,8 +121,8 @@ describe("<SendFeedbackForm />", () => {
       <SendFeedbackForm status="sending" onClose={onClose} onSubmit={vi.fn()} />,
     );
     rerender(<SendFeedbackForm status="sent" onClose={onClose} onSubmit={vi.fn()} />);
-    expect(screen.getByRole("status").textContent).toBe(FEEDBACK_SENT_TEXT);
-    const close = screen.getByRole("button", { name: "Close", description: FEEDBACK_SENT_TEXT });
+    expect(screen.getByRole("status").textContent).toBe(FEEDBACK.sent);
+    const close = screen.getByRole("button", { name: "Close", description: FEEDBACK.sent });
     expect(document.activeElement).toBe(close);
     expect(screen.queryByLabelText("Your message")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));

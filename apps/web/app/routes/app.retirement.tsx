@@ -4,6 +4,7 @@ import {
   UpdateHouseholdRetirementTargetResponse,
   UpsertRetirementPlanRequest,
 } from "@flump/api-contract";
+import { HOUSEHOLD_RETIREMENT } from "@flump/copy/household";
 import {
   isRetirementSelfEmployed,
   retirementArgsFromRows,
@@ -147,8 +148,8 @@ export default function RetirementRoute(): ReactElement {
     "intent" in householdTargetData &&
     householdTargetData.intent === HOUSEHOLD_INTENT.retirementTarget
       ? householdTargetData.yearlyGbp === null
-        ? "Household target cleared."
-        : "Household target saved."
+        ? HOUSEHOLD_RETIREMENT.targetCleared
+        : HOUSEHOLD_RETIREMENT.targetSaved
       : null;
 
   return (

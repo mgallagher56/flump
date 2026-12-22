@@ -1,31 +1,31 @@
 /**
- * Settings' "Your plan" words (Flump Plus), copied from web's `PlanSection` and `plusCopy.ts` so
- * both apps say the same. Web's `planCopyParity.test.tsx` pins each one to web's own. The loading,
- * offline and could-not-load lines are the app's own, in web's style: web reads the plan before
- * the page draws and says "Reload the page", which the app has no use for.
+ * Settings' "Your plan" words (Flump Plus), shown by web and the phone. Words only one app shows
+ * say "Web." or "Phone." on their line. Web reads the plan before the page draws, so the loading
+ * and offline lines are the phone's.
  */
 import type { EntitlementsResponse } from "@flump/api-contract";
 import { getUkCalendarDate } from "@flump/finance-engine/check-in";
 
 export const PLAN = {
-  /** Web's section title and description. */
   title: "Your plan",
   description: "The plan your account is on.",
-  /** Web's `FREE_PLAN_NAME` and `PLUS_PLAN_NAME`. The free plan is just "Flump". */
+  /** The free plan is just "Flump". */
   freeName: "Flump",
   plusName: "Flump Plus",
-  /** The app's own: shown quietly while the plan is read, never flashing a name. */
+  /** Phone. Shown quietly while the plan is read, never flashing a name. */
   loading: "Loading your plan…",
   /**
-   * The app's own: the plan is not kept on the phone between launches, so offline with no plan
+   * Phone. The plan is not kept on the phone between launches, so offline with no plan
    * read since the app opened, there is nothing to show.
    */
   offline: "Seeing your plan needs a connection.",
-  /** The app's own: the read failed. The page reads again when it is opened again. */
+  /** Phone. The read failed. The page reads again when it is opened again. */
   unavailable: "We could not load your plan. Try again later.",
+  /** Web. */
+  unavailableWeb: "We could not load your plan. Reload the page to try again.",
 } as const;
 
-/** "16 January 2027", as web's `longDate`. */
+/** "16 January 2027". */
 function longDate(isoDate: string): string {
   const [year, month, day] = isoDate.split("-").map(Number);
   return new Intl.DateTimeFormat("en-GB", {
@@ -37,7 +37,7 @@ function longDate(isoDate: string): string {
 }
 
 /**
- * Web's `planStatusLine`: "Lifetime" for Plus with no end date, "Paid until 16 January 2027" for a
+ * The line under the plan's name: "Lifetime" for Plus with no end date, "Paid until 16 January 2027" for a
  * Stripe plan, "Until 16 January 2027" for any other grant (UK calendar date). Null on Flump.
  */
 export function planStatusLine(entitlements: EntitlementsResponse): string | null {
@@ -51,13 +51,16 @@ export function planStatusLine(entitlements: EntitlementsResponse): string | nul
   return entitlements.source === "stripe" ? `Paid until ${date}` : `Until ${date}`;
 }
 
-/** How often each store plan is paid, as web's `plusPlans.ts` says it. */
+/** How often each plan is paid. */
 export type StorePlan = "monthly" | "annual" | "lifetime";
 
+/** Web's button to Stripe's page, which the phone's Stripe line names. */
+const MANAGE_SUBSCRIPTION = "Manage subscription";
+
 /**
- * The buy and manage controls under "Your plan" (the phone's own: web sells Plus through Stripe).
- * Plan names and how often each is paid are web's. Prices are never written here: they come from
- * the store, in the person's currency.
+ * The buy and manage controls under "Your plan". Phone, except the plan names and how often each
+ * is paid (`label` and `period`) and `manageSubscription`: web sells Plus through Stripe. Prices
+ * are never written here: the phone's come from the store, in the person's currency.
  */
 export const PLAN_ACTION = {
   plans: {
@@ -86,9 +89,10 @@ export const PLAN_ACTION = {
     "You bought Flump Plus through the App Store, so you manage it on an iPhone or iPad.",
   boughtInGooglePlay:
     "You bought Flump Plus through Google Play, so you manage it on an Android phone or tablet.",
-  /** Plus paid through Stripe: web's "Manage subscription" button, named but not linked. */
-  stripe:
-    "You pay for Flump Plus on the website. To cancel or change plan, use Manage subscription in Settings there.",
+  /** Web. The button that opens Stripe's page. */
+  manageSubscription: MANAGE_SUBSCRIPTION,
+  /** Plus paid through Stripe: web's button, named but not linked. */
+  stripe: `You pay for Flump Plus on the website. To cancel or change plan, use ${MANAGE_SUBSCRIPTION} in Settings there.`,
   /** A lifetime or owner grant: nothing for the phone to manage. */
   manual: "Your Flump Plus is managed on the website.",
 } as const;

@@ -1,5 +1,5 @@
+import { HOUSEHOLD_RETIREMENT, HOUSEHOLD_SHARING } from "@flump/copy/household";
 import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import { HOUSEHOLD_RETIREMENT, HOUSEHOLD_SHARING } from "../../copy/household";
 import { PageLayoutContext } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { HouseholdRetirement } from "./HouseholdRetirement";

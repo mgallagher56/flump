@@ -13,6 +13,7 @@ import {
   pounds,
   SHOW_DATA,
 } from "@flump/copy/accounts";
+import { legacyGoalLine, legacyProgressLine, legacyReachedLine } from "@flump/copy/savingsGoals";
 import {
   accountBalanceShown,
   accountBalanceStored,
@@ -55,7 +56,6 @@ import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { payoffPounds } from "../../copy/payoffGoal";
-import { legacyGoalLine, legacyProgressLine, legacyReachedLine } from "../../copy/savingsGoals";
 import { useAccountGoalWrites, useRefreshAccountGoals } from "../../data/accountGoals";
 import { useAccountWrites } from "../../data/accountWrites";
 import { useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";

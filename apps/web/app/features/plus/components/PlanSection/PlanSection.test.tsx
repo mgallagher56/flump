@@ -1,3 +1,4 @@
+import { PLAN } from "@flump/copy/plan";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -8,7 +9,6 @@ import {
   ADMIN_PLUS_HINT,
   ADMIN_PLUS_LABEL,
   PlanSection,
-  PLAN_UNAVAILABLE,
   PORTAL_FAILED,
   PORTAL_NO_CUSTOMER,
 } from "./PlanSection";
@@ -68,7 +68,7 @@ describe("<PlanSection />", () => {
 
   it("says the plan could not be loaded when it was not read", () => {
     withFeatures(["plus"], <PlanSection entitlements={null} onManage={vi.fn()} />);
-    expect(screen.getByTestId("plan-unavailable").textContent).toBe(PLAN_UNAVAILABLE);
+    expect(screen.getByTestId("plan-unavailable").textContent).toBe(PLAN.unavailableWeb);
     expect(screen.queryByTestId("plan-name")).toBeNull();
   });
 

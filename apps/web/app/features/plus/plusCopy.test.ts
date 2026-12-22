@@ -1,33 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { PLUS_KEY_TERMS, PLUS_TICK_LABEL, planStatusLine } from "./plusCopy";
-
-describe("planStatusLine", () => {
-  it("is null on Flump, whatever else the answer holds", () => {
-    expect(planStatusLine({ plus: false, until: null, source: null })).toBeNull();
-    expect(
-      planStatusLine({ plus: false, until: "2027-01-16T12:00:00.000Z", source: "stripe" }),
-    ).toBeNull();
-  });
-
-  it("says Lifetime for Plus with no end date", () => {
-    expect(planStatusLine({ plus: true, until: null, source: "stripe" })).toBe("Lifetime");
-    expect(planStatusLine({ plus: true, until: null, source: "manual" })).toBe("Lifetime");
-  });
-
-  it.each([
-    // 23:59 UTC on 15 January is 23:59 in London (GMT): still 15 January.
-    ["2027-01-15T23:59:00.000Z", "15 January 2027"],
-    // 23:30 UTC on 31 July is 00:30 on 1 August in London (BST, UTC+1).
-    ["2026-07-31T23:30:00.000Z", "1 August 2026"],
-    // 22:59 UTC on 31 July is 23:59 on 31 July in London.
-    ["2026-07-31T22:59:00.000Z", "31 July 2026"],
-  ])("gives the London date of %s in full (%s)", (until, date) => {
-    expect(planStatusLine({ plus: true, until, source: "stripe" })).toBe(`Paid until ${date}`);
-    expect(planStatusLine({ plus: true, until, source: "manual" })).toBe(`Until ${date}`);
-    expect(planStatusLine({ plus: true, until, source: null })).toBe(`Until ${date}`);
-  });
-});
+import { PLUS_KEY_TERMS, PLUS_TICK_LABEL } from "./plusCopy";
 
 describe("signed Plus wording", () => {
   it("holds the signed key terms and tick label word for word", () => {

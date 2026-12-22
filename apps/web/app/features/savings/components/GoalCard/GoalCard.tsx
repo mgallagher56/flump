@@ -1,3 +1,4 @@
+import { changeGoalLabel, GOALS, removeGoalLabel } from "@flump/copy/savingsGoals";
 import {
   goalDateText,
   goalProgressText,
@@ -84,24 +85,24 @@ export const GoalCard: FC<GoalCardProps> = ({
       </div>
       <div className={goalActions()}>
         <Button
-          aria-label={`Change ${title}`}
+          aria-label={changeGoalLabel(title)}
           disabled={pending}
           onClick={onChange}
           size="sm"
           type="button"
           variant="outline"
         >
-          Change
+          {GOALS.change}
         </Button>
         <Button
-          aria-label={`Remove ${title}`}
+          aria-label={removeGoalLabel(title)}
           disabled={pending}
           onClick={onRemove}
           size="sm"
           type="button"
           variant="ghost"
         >
-          Remove
+          {GOALS.remove}
         </Button>
       </div>
     </li>

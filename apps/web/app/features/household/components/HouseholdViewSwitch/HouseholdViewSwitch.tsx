@@ -1,3 +1,4 @@
+import { HOUSEHOLD_SWITCH } from "@flump/copy/household";
 import { Tabs } from "@repo/ui";
 import type { FC } from "react";
 import type { HouseholdViewMode } from "../../household";
@@ -9,8 +10,8 @@ export interface HouseholdViewSwitchProps {
 }
 
 const VIEW_TABS = [
-  { value: "me", label: "Me" },
-  { value: "household", label: "Household" },
+  { value: "me", label: HOUSEHOLD_SWITCH.me },
+  { value: "household", label: HOUSEHOLD_SWITCH.household },
 ];
 
 /**
@@ -21,7 +22,7 @@ const VIEW_TABS = [
 export const HouseholdViewSwitch: FC<HouseholdViewSwitchProps> = ({ value, onChange }) => (
   <div className={switchBar()} data-testid="household-view-switch">
     <Tabs
-      aria-label="Whose figures to show"
+      aria-label={HOUSEHOLD_SWITCH.label}
       items={VIEW_TABS}
       size="sm"
       value={value}

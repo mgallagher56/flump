@@ -1,4 +1,5 @@
 import { FEEDBACK_MESSAGE_MAX, FeedbackKind } from "@flump/api-contract";
+import { FEEDBACK, FEEDBACK_KIND_OPTIONS } from "@flump/copy/feedback";
 import { Button, controlProps, FormActions, FormField, InlineAlert, Select } from "@repo/ui";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FC, FormEvent } from "react";
@@ -24,20 +25,6 @@ export interface SendFeedbackFormProps {
   onSubmit: (values: SendFeedbackValues) => void;
   onClose: () => void;
 }
-
-const FEEDBACK_KIND_OPTIONS: ReadonlyArray<{ value: FeedbackKind; label: string }> = [
-  { value: "bug", label: "Something is not working" },
-  { value: "problem", label: "Something is hard to use" },
-  { value: "idea", label: "An idea" },
-];
-
-/** The spec's note, word for word. */
-export const FEEDBACK_PRIVACY_HINT =
-  "Please leave out account numbers and amounts unless they help explain it.";
-
-export const FEEDBACK_SENT_TEXT = "Feedback sent. Thank you for taking the time.";
-
-const FALLBACK_ERROR = "We could not send your feedback. Your message is still here. Try again.";
 
 /**
  * The "Send feedback" form: what it is about, the message, and a note to leave out account
@@ -78,11 +65,11 @@ export const SendFeedbackForm: FC<SendFeedbackFormProps> = ({
       <div className={sendFeedbackSent()}>
         {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on a paragraph; <output> is a form-associated element */}
         <p className={sendFeedbackSentText()} id={sentTextId} role="status">
-          {FEEDBACK_SENT_TEXT}
+          {FEEDBACK.sent}
         </p>
         <FormActions>
           <Button aria-describedby={sentTextId} ref={closeRef} type="button" onClick={onClose}>
-            Close
+            {FEEDBACK.close}
           </Button>
         </FormActions>
       </div>
@@ -91,8 +78,8 @@ export const SendFeedbackForm: FC<SendFeedbackFormProps> = ({
 
   const parsedKind = FeedbackKind.safeParse(kind);
   const trimmed = message.trim();
-  const kindError = tried && !parsedKind.success ? "Choose what it is about" : undefined;
-  const messageError = tried && trimmed === "" ? "Write your message" : undefined;
+  const kindError = tried && !parsedKind.success ? FEEDBACK.kindRequired : undefined;
+  const messageError = tried && trimmed === "" ? FEEDBACK.messageRequired : undefined;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -116,7 +103,7 @@ export const SendFeedbackForm: FC<SendFeedbackFormProps> = ({
 
   return (
     <form className={sendFeedbackForm()} noValidate onSubmit={submit}>
-      <FormField error={kindError} label="What is it about?" required>
+      <FormField error={kindError} label={FEEDBACK.kindLabel} required>
         {(field) => (
           <Select
             {...controlProps(field)}
@@ -130,7 +117,12 @@ export const SendFeedbackForm: FC<SendFeedbackFormProps> = ({
           />
         )}
       </FormField>
-      <FormField error={messageError} hint={FEEDBACK_PRIVACY_HINT} label="Your message" required>
+      <FormField
+        error={messageError}
+        hint={FEEDBACK.privacyHint}
+        label={FEEDBACK.messageLabel}
+        required
+      >
         {(field) => (
           <textarea
             aria-describedby={field.describedBy}
@@ -148,18 +140,16 @@ export const SendFeedbackForm: FC<SendFeedbackFormProps> = ({
           />
         )}
       </FormField>
-      <p className={sendFeedbackSmallPrint()}>
-        We also send the name of the page you are on and the app version.
-      </p>
+      <p className={sendFeedbackSmallPrint()}>{FEEDBACK.smallPrintWeb}</p>
       {status === "failed" ? (
-        <InlineAlert tone="danger">{error ?? FALLBACK_ERROR}</InlineAlert>
+        <InlineAlert tone="danger">{error ?? FEEDBACK.failed}</InlineAlert>
       ) : null}
       <FormActions>
         <Button disabled={sending} type="button" variant="ghost" onClick={onClose}>
-          Cancel
+          {FEEDBACK.cancel}
         </Button>
         <Button pending={sending} ref={sendRef} type="submit">
-          {sending ? "Sending…" : "Send feedback"}
+          {sending ? FEEDBACK.sending : FEEDBACK.send}
         </Button>
       </FormActions>
     </form>

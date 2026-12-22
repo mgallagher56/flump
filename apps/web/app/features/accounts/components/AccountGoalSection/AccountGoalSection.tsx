@@ -1,5 +1,10 @@
 import type { AccountGoalDto } from "@flump/api-contract";
-import { moneyFormat } from "@flump/format";
+import {
+  GOALS,
+  legacyGoalLine,
+  legacyProgressLine,
+  legacyReachedLine,
+} from "@flump/copy/savingsGoals";
 import { Button, InlineAlert } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
@@ -26,86 +31,6 @@ export interface AccountGoalSectionProps {
   status: FetcherOutcomeStatus;
   error?: string | null;
   onOpen?: () => void;
-}
-
-const wholeGbp = () => moneyFormat(0);
-
-const monthYearFormatter = new Intl.DateTimeFormat("en-GB", {
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-const monthOnlyFormatter = new Intl.DateTimeFormat("en-GB", {
-  month: "long",
-  timeZone: "UTC",
-});
-
-function formatGoalMonthYear(isoDate: string): string {
-  const parsed = new Date(`${isoDate}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) {
-    return isoDate;
-  }
-  return monthYearFormatter.format(parsed);
-}
-
-function formatMonthOnly(month: number, year: number): string {
-  const parsed = new Date(Date.UTC(year, month - 1, 1));
-  return monthOnlyFormatter.format(parsed);
-}
-
-function formatGoalSummaryLine(goal: AccountGoalDto, isLiability: boolean): string {
-  const datePart = goal.targetDate ? ` by ${formatGoalMonthYear(goal.targetDate)}` : "";
-  if (goal.targetAmount !== null) {
-    const amount = wholeGbp().format(Math.round(goal.targetAmount));
-    return isLiability
-      ? `Goal: ${amount} owed${datePart}.`
-      : `Goal: ${amount} in this account${datePart}.`;
-  }
-  if (goal.targetDate) {
-    return `Goal: by ${formatGoalMonthYear(goal.targetDate)}.`;
-  }
-  return goal.label ? `Goal: ${goal.label}.` : "Goal set.";
-}
-
-function formatGoalProgressLine(
-  currentBalance: number,
-  earliestRecord: { value: number; month: number; year: number } | null | undefined,
-  isLiability: boolean,
-): string | null {
-  if (!earliestRecord) {
-    return null;
-  }
-  const delta = Math.round(currentBalance - earliestRecord.value);
-  if (delta === 0) {
-    return null;
-  }
-  const since = formatMonthOnly(earliestRecord.month, earliestRecord.year);
-  if (isLiability && delta < 0) {
-    return `${wholeGbp().format(Math.abs(delta))} paid off since ${since}.`;
-  }
-  const absFormatted = wholeGbp().format(Math.abs(delta));
-  const signed = delta > 0 ? `+${absFormatted}` : `−${absFormatted}`;
-  return `Balance changed by ${signed} since ${since}.`;
-}
-
-function isGoalReached(
-  goal: AccountGoalDto,
-  currentBalance: number,
-  isLiability: boolean,
-): boolean {
-  if (goal.targetAmount === null) {
-    return false;
-  }
-  return isLiability ? currentBalance <= goal.targetAmount : currentBalance >= goal.targetAmount;
-}
-
-function formatGoalReachedLine(goal: AccountGoalDto, currentBalance: number): string {
-  const balance = wholeGbp().format(Math.round(currentBalance));
-  if (goal.targetDate) {
-    return `Balance ${balance}. You set this goal for ${formatGoalMonthYear(goal.targetDate)}.`;
-  }
-  return `Balance ${balance}. You set this goal.`;
 }
 
 /**
@@ -135,7 +60,7 @@ export const AccountGoalSection: FC<AccountGoalSectionProps> = ({
   useEffect(() => {
     if (status === "succeeded" && lastAction) {
       setEditingId(null);
-      setStatusNote(lastAction === "change" ? "Goal changed." : "Goal removed.");
+      setStatusNote(lastAction === "change" ? GOALS.changed : GOALS.removed);
       setLastAction(null);
     }
   }, [status, lastAction]);
@@ -151,12 +76,17 @@ export const AccountGoalSection: FC<AccountGoalSectionProps> = ({
   if (goals.length === 0 && !statusNote) {
     return null;
   }
-  const progressLine = formatGoalProgressLine(currentBalance, earliestRecord, isLiability);
+  const progressLine = legacyProgressLine(currentBalance, earliestRecord ?? null, isLiability);
 
   return (
-    <section aria-label="Account goals" className={goalSectionRoot()} id="account-goal-section">
-      {goals.map((goal) =>
-        editingId === goal.id ? (
+    <section
+      aria-label={GOALS.accountGoalsLabel}
+      className={goalSectionRoot()}
+      id="account-goal-section"
+    >
+      {goals.map((goal) => {
+        const reachedLine = legacyReachedLine(goal, currentBalance, isLiability);
+        return editingId === goal.id ? (
           <GoalForm
             error={error}
             initial={{
@@ -181,11 +111,11 @@ export const AccountGoalSection: FC<AccountGoalSectionProps> = ({
           <div key={goal.id}>
             {goal.label ? <p className={goalLabelText()}>{goal.label}</p> : null}
             <p className={goalPrimaryLine()} id={`account-goal-summary-${goal.id}`}>
-              {formatGoalSummaryLine(goal, isLiability)}
+              {legacyGoalLine(goal, isLiability)}
             </p>
-            {isGoalReached(goal, currentBalance, isLiability) ? (
+            {reachedLine !== null ? (
               <p className={goalSecondaryLine()} id={`account-goal-reached-${goal.id}`}>
-                {formatGoalReachedLine(goal, currentBalance)}
+                {reachedLine}
               </p>
             ) : null}
             <div className={goalActionsRow()}>
@@ -200,7 +130,7 @@ export const AccountGoalSection: FC<AccountGoalSectionProps> = ({
                 type="button"
                 variant="outline"
               >
-                Change goal
+                {GOALS.changeGoal}
               </Button>
               <Button
                 disabled={pending}
@@ -213,12 +143,12 @@ export const AccountGoalSection: FC<AccountGoalSectionProps> = ({
                 type="button"
                 variant="ghost"
               >
-                Remove goal
+                {GOALS.removeGoal}
               </Button>
             </div>
           </div>
-        ),
-      )}
+        );
+      })}
       {progressLine && goals.length > 0 ? (
         <p className={goalSecondaryLine()} id="account-goal-progress">
           {progressLine}

@@ -1,5 +1,11 @@
-import type { HouseholdRetirementBand, HouseholdRetirementMember } from "@flump/api-contract";
-import { currencyWords, formatCurrency } from "@flump/format";
+import {
+  HOUSEHOLD_CASES,
+  HOUSEHOLD_RETIREMENT,
+  memberAgeLine,
+  memberIncomeBasisLine,
+  memberIncomeUnavailableLine,
+  memberName,
+} from "@flump/copy/household";
 import { Calendar, ClipboardList, Users } from "@flump/icons/web";
 import {
   Button,
@@ -51,70 +57,22 @@ export interface HouseholdRetirementViewProps {
   onSaveTarget?: (yearlyGbp: number | null) => void;
 }
 
-const CASES: ReadonlyArray<{ key: keyof HouseholdRetirementBand; label: string }> = [
-  { key: "lower", label: "Lower" },
-  { key: "middle", label: "Middle" },
-  { key: "higher", label: "Higher" },
-];
-
-export const PER_PERSON_TAX_NOTE =
-  "State Pension and income tax are worked out per person, not on a combined income.";
-
-export const LATER_RETIREMENT_NOTE =
-  "You retire in different years. The combined figure starts from the later retirement age.";
-
-const memberDisplayName = (
-  addedBy: HouseholdRetirementMember["addedBy"],
-  otherName: string | null,
-): string => (addedBy === "you" ? "You" : (otherName ?? "The other person"));
-
-const memberIncomeBasisLine = (
-  member: HouseholdRetirementMember,
-  singleSharer: boolean,
-): string => {
-  const whose = member.addedBy === "you" ? "your" : "their";
-  const whenPart = singleSharer ? `from ${whose} retirement` : "once both of you have retired";
-  const statePensionPart = member.includesStatePension
-    ? `Includes ${whose} State Pension.`
-    : `Does not include ${whose} State Pension.`;
-  return `Yearly income after tax ${whenPart}. ${statePensionPart}`;
-};
-
-const memberIncomeUnavailableLine = (
-  member: HouseholdRetirementMember,
-  singleSharer: boolean,
-): string => {
-  const whoseCapitalised = member.addedBy === "you" ? "Your" : "Their";
-  if (member.incomeUnavailable === "taxNotWorkedOut") {
-    // The other person's card never names a reason tied to where they live (their tax region).
-    return member.addedBy === "you"
-      ? "Your income after tax could not be worked out, for example because Scottish income tax rates are not covered yet."
-      : "Their income after tax could not be worked out for this plan.";
-  }
-  if (singleSharer) {
-    const whose = member.addedBy === "you" ? "your" : "their";
-    return `${whoseCapitalised} plan has ended by ${whose} retirement.`;
-  }
-  return `${whoseCapitalised} plan has ended by the time both of you have retired.`;
-};
-
-const COMBINED_START_LINE =
-  "Estimate of yearly income after tax in today's prices, once everyone shown has retired.";
-
 const renderDifference = (differenceGbp: number) => {
   if (differenceGbp === 0) {
-    return "Matches target";
+    return HOUSEHOLD_RETIREMENT.matchesTarget;
   }
   if (differenceGbp > 0) {
     return (
       <>
-        <Money fractionDigits={0} size="sm" value={differenceGbp} /> above target
+        <Money fractionDigits={0} size="sm" value={differenceGbp} />
+        {` ${HOUSEHOLD_RETIREMENT.aboveTarget}`}
       </>
     );
   }
   return (
     <>
-      <Money fractionDigits={0} size="sm" value={Math.abs(differenceGbp)} /> below target
+      <Money fractionDigits={0} size="sm" value={Math.abs(differenceGbp)} />
+      {` ${HOUSEHOLD_RETIREMENT.belowTarget}`}
     </>
   );
 };
@@ -155,9 +113,7 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
         data-testid="household-retirement-view"
         id="household-retirement-view"
       >
-        <InlineAlert tone="danger">
-          We could not load the household retirement view. Reload the page to try again.
-        </InlineAlert>
+        <InlineAlert tone="danger">{HOUSEHOLD_RETIREMENT.loadErrorWeb}</InlineAlert>
       </div>
     );
   }
@@ -187,7 +143,7 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
     }
     const value = Number(trimmed);
     if (!Number.isFinite(value) || value < 0) {
-      setFormError(`Enter a yearly target of ${formatCurrency(0)} or more.`);
+      setFormError(HOUSEHOLD_RETIREMENT.targetInvalid);
       return;
     }
     setFormError(null);
@@ -210,24 +166,24 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
       data-testid="household-retirement-view"
       id="household-retirement-view"
     >
-      <ProjectionNotice lead="Unverified estimate." />
+      <ProjectionNotice lead={HOUSEHOLD_RETIREMENT.noticeLead} />
 
       {members.length === 0 ? (
         <EmptyState
           action={
             <Button asChild variant="outline">
-              <Link to="/app/settings?tab=household">Manage what you share</Link>
+              <Link to="/app/settings?tab=household">{HOUSEHOLD_RETIREMENT.manageSharing}</Link>
             </Button>
           }
-          description="Each person chooses whether to share their retirement estimate in Settings."
-          title="No shared retirement estimates yet"
+          description={HOUSEHOLD_RETIREMENT.emptyDescriptionWeb}
+          title={HOUSEHOLD_RETIREMENT.emptyTitle}
         />
       ) : (
         <PageSection
-          description="Estimated yearly income after tax in today's prices, shown per person."
+          description={HOUSEHOLD_RETIREMENT.estimatesDescription}
           icon={Users}
           id="household-retirement-estimates"
-          title="Shared estimates"
+          title={HOUSEHOLD_RETIREMENT.estimatesTitle}
           tone="neutral"
         >
           <div
@@ -236,7 +192,7 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
             id="household-retirement-members"
           >
             {members.map((member) => {
-              const name = memberDisplayName(member.addedBy, data.withName);
+              const name = memberName(member.addedBy, data.withName);
               const incomeBand = member.yearlyIncomeAfterTaxGbp;
               const memberId = `household-retirement-member-${member.addedBy}`;
               return (
@@ -249,22 +205,19 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
                 >
                   <div className={memberHeader()}>
                     <h3 className={memberTitle()}>{name}</h3>
-                    <p className={memberAge()}>
-                      {member.alreadyRetired || member.retirementAge === null
-                        ? "Already retired"
-                        : `Retires at ${member.retirementAge}`}
-                    </p>
+                    <p className={memberAge()}>{memberAgeLine(member)}</p>
                   </div>
 
                   {incomeBand !== null ? (
                     <>
                       <p className={noteText()}>{memberIncomeBasisLine(member, singleSharer)}</p>
                       <ul aria-label={`${name} estimated yearly income`} className={caseList()}>
-                        {CASES.map(({ key, label }) => (
+                        {HOUSEHOLD_CASES.map(({ key, label }) => (
                           <li className={caseRow()} key={key}>
                             <span className={caseLabel()}>{label}</span>
                             <span className={caseValue()}>
-                              <Money fractionDigits={0} size="sm" value={incomeBand[key]} /> a year
+                              <Money fractionDigits={0} size="sm" value={incomeBand[key]} />
+                              {` ${HOUSEHOLD_RETIREMENT.aYear}`}
                             </span>
                           </li>
                         ))}
@@ -277,7 +230,7 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
                   )}
 
                   <div className={statePensionRow()}>
-                    <span className={statePensionLabel()}>State Pension (before tax)</span>
+                    <span className={statePensionLabel()}>{HOUSEHOLD_RETIREMENT.statePension}</span>
                     <span className={caseValue()}>
                       {member.statePensionYearlyGbp !== null ? (
                         <>
@@ -286,10 +239,10 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
                             size="sm"
                             value={member.statePensionYearlyGbp}
                           />{" "}
-                          a year
+                          {HOUSEHOLD_RETIREMENT.aYear}
                         </>
                       ) : (
-                        "Not included"
+                        HOUSEHOLD_RETIREMENT.notIncluded
                       )}
                     </span>
                   </div>
@@ -302,17 +255,17 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
             data-testid="household-retirement-per-person-note"
             id="household-retirement-per-person-note"
           >
-            {PER_PERSON_TAX_NOTE}
+            {HOUSEHOLD_RETIREMENT.perPersonTaxNote}
           </p>
         </PageSection>
       )}
 
       {combined !== null ? (
         <PageSection
-          description={COMBINED_START_LINE}
+          description={HOUSEHOLD_RETIREMENT.combinedDescription}
           icon={Calendar}
           id="household-retirement-combined"
-          title="Combined estimate"
+          title={HOUSEHOLD_RETIREMENT.combinedTitle}
           tone="neutral"
         >
           <Card grain="standard">
@@ -331,13 +284,13 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
                   </th>
                   {target?.differenceGbp ? (
                     <th className={combinedHeaderCell()} scope="col">
-                      Compared with target
+                      {HOUSEHOLD_RETIREMENT.comparedWithTarget}
                     </th>
                   ) : null}
                 </tr>
               </thead>
               <tbody>
-                {CASES.map(({ key, label }) => (
+                {HOUSEHOLD_CASES.map(({ key, label }) => (
                   <tr key={key}>
                     <th className={combinedRowHeaderCell()} scope="row">
                       {label}
@@ -348,7 +301,7 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
                         size="sm"
                         value={combined.yearlyIncomeAfterTaxGbp[key]}
                       />{" "}
-                      a year
+                      {HOUSEHOLD_RETIREMENT.aYear}
                     </td>
                     {target?.differenceGbp ? (
                       <td className={combinedCell()}>
@@ -365,7 +318,7 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
                 data-testid="household-retirement-later-note"
                 id="household-retirement-later-note"
               >
-                {LATER_RETIREMENT_NOTE}
+                {HOUSEHOLD_RETIREMENT.laterRetirementNote}
               </p>
             ) : null}
           </Card>
@@ -374,22 +327,20 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
         <PageSection
           icon={Calendar}
           id="household-retirement-combined"
-          title="Combined estimate"
+          title={HOUSEHOLD_RETIREMENT.combinedTitle}
           tone="neutral"
         >
           <Card grain="standard">
-            <p className={noteText()}>
-              A combined figure could not be worked out from these estimates.
-            </p>
+            <p className={noteText()}>{HOUSEHOLD_RETIREMENT.combinedUnavailable}</p>
           </Card>
         </PageSection>
       ) : null}
 
       <PageSection
-        description="A shared yearly spending target after tax, in today's prices. Either member can set or clear it."
+        description={HOUSEHOLD_RETIREMENT.targetDescription}
         icon={ClipboardList}
         id="household-retirement-target"
-        title="Household target"
+        title={HOUSEHOLD_RETIREMENT.targetTitle}
         tone="neutral"
       >
         <Card className={targetCard()} grain="standard">
@@ -398,13 +349,14 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
             data-testid="household-retirement-target-value"
             id="household-retirement-target-value"
           >
-            Current target:{" "}
+            {HOUSEHOLD_RETIREMENT.currentTarget}{" "}
             {target !== null ? (
               <>
-                <Money fractionDigits={0} size="sm" value={target.yearlyGbp} /> a year
+                <Money fractionDigits={0} size="sm" value={target.yearlyGbp} />
+                {` ${HOUSEHOLD_RETIREMENT.aYear}`}
               </>
             ) : (
-              "Not set"
+              HOUSEHOLD_RETIREMENT.targetNotSet
             )}
           </p>
 
@@ -412,7 +364,7 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
             <form className={targetForm()} onSubmit={handleSubmit}>
               <div className={fieldGroup()}>
                 <label className={fieldLabel()} htmlFor="household-retirement-target-input">
-                  Yearly target after tax, in {currencyWords()}
+                  {HOUSEHOLD_RETIREMENT.targetLabel}
                 </label>
                 <CurrencyInput
                   id="household-retirement-target-input"
@@ -441,7 +393,7 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
 
               <div className={targetActions()}>
                 <Button disabled={isSavingTarget} type="submit" variant="primary">
-                  {isSavingTarget ? "Saving…" : "Save target"}
+                  {isSavingTarget ? "Saving…" : HOUSEHOLD_RETIREMENT.saveTarget}
                 </Button>
                 {target !== null ? (
                   <Button
@@ -450,7 +402,7 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
                     variant="outline"
                     onClick={handleClear}
                   >
-                    Clear target
+                    {HOUSEHOLD_RETIREMENT.clearTarget}
                   </Button>
                 ) : null}
               </div>
@@ -460,9 +412,9 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
       </PageSection>
 
       <div className={householdFooter()}>
-        <p className={noteText()}>Only estimates shared in Settings appear here.</p>
+        <p className={noteText()}>{HOUSEHOLD_RETIREMENT.sharedOnlyWeb}</p>
         <Button asChild size="sm" variant="link">
-          <Link to="/app/settings?tab=household">Manage what you share</Link>
+          <Link to="/app/settings?tab=household">{HOUSEHOLD_RETIREMENT.manageSharing}</Link>
         </Button>
       </div>
     </div>

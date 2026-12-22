@@ -1,6 +1,7 @@
 import { BILLING_PLANS } from "@flump/api-contract";
 import type { BillingPlan } from "@flump/api-contract";
 import { BUSINESS_DETAILS, FREE_PLAN_LIMITS, formatPrice } from "@flump/business-details";
+import { PLAN_ACTION } from "@flump/copy/plan";
 
 /**
  * Flump Plus prices and the free plan's limits in the web app. The prices come from
@@ -9,18 +10,11 @@ import { BUSINESS_DETAILS, FREE_PLAN_LIMITS, formatPrice } from "@flump/business
  * together.
  */
 
-/** How often each plan is paid, as the option says it. */
-const PERIOD: Readonly<Record<BillingPlan, string>> = {
-  monthly: "a month",
-  annual: "a year",
-  lifetime: "once",
-};
-
 /** The option names, in the order the Plus page lists them. */
 export const PLUS_PLAN_OPTIONS: ReadonlyArray<{ plan: BillingPlan; label: string }> = [
-  { plan: "monthly", label: "Monthly" },
-  { plan: "annual", label: "Annual" },
-  { plan: "lifetime", label: "Lifetime" },
+  { plan: "monthly", label: PLAN_ACTION.plans.monthly.label },
+  { plan: "annual", label: PLAN_ACTION.plans.annual.label },
+  { plan: "lifetime", label: PLAN_ACTION.plans.lifetime.label },
 ];
 
 /** Invoices someone on Flump (the free plan) can issue each calendar month. */
@@ -36,7 +30,7 @@ export function formatPlusPrice(plan: BillingPlan): string {
 
 /** A plan's price with how often it is paid: "£4.99 a month", "£149 once". */
 export function plusPriceLine(plan: BillingPlan): string {
-  return `${formatPlusPrice(plan)} ${PERIOD[plan]}`;
+  return `${formatPlusPrice(plan)} ${PLAN_ACTION.plans[plan].period}`;
 }
 
 /** Whether a value names one of the plans sold through Stripe Checkout. */

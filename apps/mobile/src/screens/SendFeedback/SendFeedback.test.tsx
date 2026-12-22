@@ -1,6 +1,6 @@
+import { FEEDBACK } from "@flump/copy/feedback";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
-import { FEEDBACK } from "../../copy/feedback";
 import type { ApiClient } from "../../data/apiClient";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { onPlatform } from "../../testing/platformOs";

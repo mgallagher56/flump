@@ -1,7 +1,4 @@
 import type { HouseholdRetirementResponse } from "@flump/api-contract";
-import { useMemo, useState } from "react";
-import { View } from "react-native";
-import { CHECK_IN } from "../../copy/checkIn";
 import {
   currentTargetLine,
   HOUSEHOLD_CASES,
@@ -13,7 +10,10 @@ import {
   memberName,
   targetDifferenceLine,
   yearlyPounds,
-} from "../../copy/household";
+} from "@flump/copy/household";
+import { useMemo, useState } from "react";
+import { View } from "react-native";
+import { CHECK_IN } from "../../copy/checkIn";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";

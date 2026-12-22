@@ -2,43 +2,55 @@ import type { HouseholdRetirementMember } from "@flump/api-contract";
 import { currencyWords, formatCurrency } from "@flump/format";
 
 /**
- * Retirement for two on the phone (E34 C7, E33 S9): the Retirement screen's Me / Household switch
- * and its Household view, copied from web's `HouseholdViewSwitch`, `HouseholdRetirementView` and
- * the "Share my retirement estimate" switch in `WhatIShareSection`. Web's
- * `householdCopyParity.test.tsx` renders web's view and pins these words to it, through the
- * functions below (knip cannot see that test's import by path).
+ * Retirement for two (E34 C7, E33 S9), shown by web and the phone: the Me / Household switch, the
+ * Household view on Retirement and the "Share my retirement estimate" switch. Words only one app
+ * shows say "Web." or "Phone." on their line.
  *
  * The phone has no Settings household tab, so the person's own sharing switch sits in the
- * Household view, in place of web's "Manage what you share" link: the lines that name Settings on
- * web are the phone's own here. Nothing ever says whether the other person has a plan (G3), and the
- * other person's card never names a reason tied to where they live (their tax region).
+ * Household view, in place of web's "Manage what you share" link: the lines that name Settings are
+ * web's own. Nothing ever says whether the other person has a plan (G3), and the other person's
+ * card never names a reason tied to where they live (their tax region).
  *
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks or em dashes. Facts only.
  */
 
-/** Web's `HouseholdViewSwitch`. */
+/** The "Me / Household" switch. */
 export const HOUSEHOLD_SWITCH = {
   label: "Whose figures to show",
   me: "Me",
   household: "Household",
 } as const;
 
-/** The three growth cases, in web's order. */
+/** The three growth cases, in order. */
 export const HOUSEHOLD_CASES = [
   { key: "lower", label: "Lower" },
   { key: "middle", label: "Middle" },
   { key: "higher", label: "Higher" },
 ] as const;
 
-/** Web's `HouseholdRetirementView` words, and the phone's own where marked. */
+/** The Household view on Retirement. */
 export const HOUSEHOLD_RETIREMENT = {
   noticeLead: "Unverified estimate.",
   emptyTitle: "No shared retirement estimates yet",
-  /** Web's line without "in Settings": the switch is on this view. Phone only. */
+  /** Phone. The switch is on this view, so no "in Settings". */
   emptyDescription: "Each person chooses whether to share their retirement estimate.",
+  /** Web. */
+  emptyDescriptionWeb:
+    "Each person chooses whether to share their retirement estimate in Settings.",
+  /** Web. */
+  manageSharing: "Manage what you share",
   estimatesTitle: "Shared estimates",
   estimatesDescription: "Estimated yearly income after tax in today's prices, shown per person.",
   alreadyRetired: "Already retired",
+  /** After a yearly amount. */
+  aYear: "a year",
+  /** After the amount over or under the household target. */
+  aboveTarget: "above target",
+  belowTarget: "below target",
+  matchesTarget: "Matches target",
+  /** Before the saved target, and what follows when there is none. */
+  currentTarget: "Current target:",
+  targetNotSet: "Not set",
   statePension: "State Pension (before tax)",
   notIncluded: "Not included",
   perPersonTaxNote:
@@ -63,29 +75,40 @@ export const HOUSEHOLD_RETIREMENT = {
   clearTarget: "Clear target",
   targetSaved: "Household target saved.",
   targetCleared: "Household target cleared.",
-  /** Phone only: web shows the server's own error. */
+  /** Phone. Web shows the server's own error. */
   targetSaveFailed: "We could not save the household target. Nothing has changed. Try again.",
-  /** Phone only: web's line says to reload the page. */
+  /** Phone. */
   loadErrorHeading: "We could not show the household retirement view",
-  /** Read out while the household figures load. Phone only. */
+  /** Web. */
+  loadErrorWeb: "We could not load the household retirement view. Reload the page to try again.",
+  /** Phone. Read out while the household figures load. */
   loading: "Loading the household retirement view",
-  /** Phone only, in place of web's "Only estimates shared in Settings appear here." */
+  /** Phone. */
   sharedOnly: "Only estimates each person chooses to share appear here.",
+  /** Web. */
+  sharedOnlyWeb: "Only estimates shared in Settings appear here.",
 } as const;
 
-/** The person's own sharing switch, web's `WhatIShareSection` words and the phone's own line. */
+const SHARE_HINT =
+  "Shows your retirement age while it is ahead, your estimated yearly income after tax and your State Pension. The other person may be able to work out roughly how old you are from your retirement age. Never your accounts or budget.";
+
+/** The person's own sharing switch. */
 export const HOUSEHOLD_SHARING = {
+  /** Phone. */
   title: "What you share",
   label: "Share my retirement estimate",
-  /** Web's `SHARE_RETIREMENT_HINT`, word for word, then the phone's own line. */
-  hint: "Shows your retirement age while it is ahead, your estimated yearly income after tax and your State Pension. The other person may be able to work out roughly how old you are from your retirement age. Never your accounts or budget. Figures only, never the details you entered. You can stop sharing at any time.",
+  /** Web. */
+  hintWeb: SHARE_HINT,
+  /** Phone. Web's hint, then a line of its own. */
+  hint: `${SHARE_HINT} Figures only, never the details you entered. You can stop sharing at any time.`,
+  /** Phone. */
   failed: "We could not change this. Nothing has changed. Try again.",
 } as const;
 
 const pounds = (value: number) => formatCurrency(value, undefined, { fractionDigits: 0 });
 
 /** "£18,500 a year". */
-export const yearlyPounds = (value: number) => `${pounds(value)} a year`;
+export const yearlyPounds = (value: number) => `${pounds(value)} ${HOUSEHOLD_RETIREMENT.aYear}`;
 
 /** "You", the other member's first name, else "The other person". */
 export function memberName(
@@ -139,14 +162,15 @@ export function memberIncomeUnavailableLine(
 /** "£1,500 above target", "£5,300 below target" or "Matches target", in whole pounds. */
 export function targetDifferenceLine(differenceGbp: number): string {
   if (differenceGbp === 0) {
-    return "Matches target";
+    return HOUSEHOLD_RETIREMENT.matchesTarget;
   }
   return differenceGbp > 0
-    ? `${pounds(differenceGbp)} above target`
-    : `${pounds(Math.abs(differenceGbp))} below target`;
+    ? `${pounds(differenceGbp)} ${HOUSEHOLD_RETIREMENT.aboveTarget}`
+    : `${pounds(Math.abs(differenceGbp))} ${HOUSEHOLD_RETIREMENT.belowTarget}`;
 }
 
 /** "Current target: £40,000 a year", or "Current target: Not set". */
 export function currentTargetLine(yearlyGbp: number | null): string {
-  return `Current target: ${yearlyGbp === null ? "Not set" : yearlyPounds(yearlyGbp)}`;
+  const { currentTarget, targetNotSet } = HOUSEHOLD_RETIREMENT;
+  return `${currentTarget} ${yearlyGbp === null ? targetNotSet : yearlyPounds(yearlyGbp)}`;
 }

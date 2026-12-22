@@ -1,3 +1,4 @@
+import { HOUSEHOLD_SHARING } from "@flump/copy/household";
 import { Eye } from "@flump/icons/web";
 import { Card, InlineAlert, Money, PageSection, Switch } from "@repo/ui";
 import type { FC } from "react";
@@ -17,11 +18,6 @@ import {
 
 export const SHARE_SWITCH_LABEL =
   "Show the accounts I have marked joint in the household summary: name, type and whole balance.";
-
-export const SHARE_RETIREMENT_LABEL = "Share my retirement estimate";
-
-const SHARE_RETIREMENT_HINT =
-  "Shows your retirement age while it is ahead, your estimated yearly income after tax and your State Pension. The other person may be able to work out roughly how old you are from your retirement age. Never your accounts or budget.";
 
 export const SHARE_INCOME_COMPARISON_LABEL = "Compare my income for the Child Benefit charge";
 
@@ -143,9 +139,9 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
               <Switch
                 checked={sharesRetirementEstimate}
                 disabled={retirementPending || !onRetirementShareChange}
-                hint={SHARE_RETIREMENT_HINT}
+                hint={HOUSEHOLD_SHARING.hintWeb}
                 id="household-share-retirement-estimate"
-                label={SHARE_RETIREMENT_LABEL}
+                label={HOUSEHOLD_SHARING.label}
                 onChange={(event) => onRetirementShareChange?.(event.currentTarget.checked)}
               />
             </div>

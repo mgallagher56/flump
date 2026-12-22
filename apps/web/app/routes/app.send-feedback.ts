@@ -1,4 +1,5 @@
 import { CreateFeedbackRequest, CreateFeedbackResponse, IdempotencyKey } from "@flump/api-contract";
+import { FEEDBACK } from "@flump/copy/feedback";
 import type { ActionFunctionArgs } from "react-router";
 import { data } from "react-router";
 import { backendFetch } from "~/services/backend-client.server";
@@ -10,10 +11,6 @@ import { APP_VERSION } from "~/utils/support";
 export type SendFeedbackActionData =
   | { success: true; id: string }
   | { success: false; error: string };
-
-/** Shown when what was sent does not fit the contract (an empty or very long message). */
-export const SEND_FEEDBACK_INVALID =
-  "Write a message of up to 4,000 characters and choose what it is about.";
 
 /**
  * Resource route (no default export) for "Send feedback" from the avatar menu and the footer: one
@@ -43,7 +40,7 @@ export const action = async (args: ActionFunctionArgs) => {
   });
   if (!parsed.success) {
     return data<SendFeedbackActionData>(
-      { success: false, error: SEND_FEEDBACK_INVALID },
+      { success: false, error: FEEDBACK.invalid },
       { status: 400 },
     );
   }

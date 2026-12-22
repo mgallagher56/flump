@@ -1,3 +1,4 @@
+import { FEEDBACK } from "@flump/copy/feedback";
 import * as Crypto from "expo-crypto";
 import { useRef, useState } from "react";
 import { Screen } from "../../components/Screen/Screen";
@@ -6,7 +7,6 @@ import type {
   SendFeedbackStatus,
   SendFeedbackValues,
 } from "../../components/SendFeedbackForm/SendFeedbackForm";
-import { FEEDBACK } from "../../copy/feedback";
 import { useApi } from "../../data/ApiProvider";
 import { sendFeedback } from "../../data/feedback";
 import type { FeedbackSendResult } from "../../data/feedback";

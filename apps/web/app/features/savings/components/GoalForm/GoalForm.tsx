@@ -1,4 +1,4 @@
-import { zeroAmount } from "@flump/format";
+import { GOAL_FORM } from "@flump/copy/savingsGoals";
 import {
   Button,
   CurrencyInput,
@@ -76,15 +76,15 @@ export const GoalForm: FC<GoalFormProps> = ({
     event.preventDefault();
     const trimmedLabel = label.trim();
     if (trimmedLabel === "" && targetAmount === null) {
-      fail("label", "Enter what you are saving for or an amount.");
+      fail("label", GOAL_FORM.needLabelOrAmount);
       return;
     }
     if (targetAmount !== null && targetAmount < 0) {
-      fail("amount", `Enter an amount of ${zeroAmount()} or more.`);
+      fail("amount", GOAL_FORM.amountNegative);
       return;
     }
     if (askAccount && accountId === "") {
-      fail("account", "Choose the account you are saving in.");
+      fail("account", GOAL_FORM.needAccount);
       return;
     }
     setFieldError(null);
@@ -104,7 +104,7 @@ export const GoalForm: FC<GoalFormProps> = ({
         <FormField
           error={fieldError?.field === "label" ? fieldError.message : undefined}
           id={ids.label}
-          label="What are you saving for?"
+          label={GOAL_FORM.label}
         >
           {(fp) => (
             <TextInput
@@ -121,7 +121,7 @@ export const GoalForm: FC<GoalFormProps> = ({
         <FormField
           error={fieldError?.field === "amount" ? fieldError.message : undefined}
           id={ids.amount}
-          label="Amount"
+          label={GOAL_FORM.amount}
         >
           {(fp) => (
             <CurrencyInput
@@ -134,7 +134,7 @@ export const GoalForm: FC<GoalFormProps> = ({
             />
           )}
         </FormField>
-        <FormField label="By when (optional)">
+        <FormField label={GOAL_FORM.date}>
           {(fp) => (
             <TextInput
               {...controlProps(fp)}
@@ -151,7 +151,7 @@ export const GoalForm: FC<GoalFormProps> = ({
           <FormField
             error={fieldError?.field === "account" ? fieldError.message : undefined}
             id={ids.account}
-            label="Saving in"
+            label={GOAL_FORM.account}
           >
             {(fp) => (
               <Select
@@ -161,7 +161,7 @@ export const GoalForm: FC<GoalFormProps> = ({
                   clearError();
                 }}
                 options={accounts.map((a) => ({ value: a.id, label: a.name }))}
-                placeholder="Choose an account"
+                placeholder={GOAL_FORM.chooseAccount}
                 value={accountId}
               />
             )}
@@ -173,10 +173,10 @@ export const GoalForm: FC<GoalFormProps> = ({
 
       <div className={goalActions()}>
         <Button disabled={pending} size="sm" type="submit">
-          {pending ? "Saving…" : mode === "create" ? "Save goal" : "Save changes"}
+          {pending ? "Saving…" : mode === "create" ? GOAL_FORM.save : GOAL_FORM.saveChanges}
         </Button>
         <Button disabled={pending} onClick={onCancel} size="sm" type="button" variant="ghost">
-          Cancel
+          {GOAL_FORM.cancel}
         </Button>
       </div>
     </form>

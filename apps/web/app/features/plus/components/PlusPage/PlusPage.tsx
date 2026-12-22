@@ -1,4 +1,5 @@
 import type { BillingPlan, EntitlementsResponse } from "@flump/api-contract";
+import { planStatusLine } from "@flump/copy/plan";
 import {
   Button,
   Card,
@@ -11,12 +12,7 @@ import {
 import { useState } from "react";
 import type { FC } from "react";
 import type { BillingOutcome } from "~/features/plus/billing";
-import {
-  PLAN_SETTINGS_PATH,
-  PLUS_KEY_TERMS,
-  PLUS_TICK_LABEL,
-  planStatusLine,
-} from "~/features/plus/plusCopy";
+import { PLAN_SETTINGS_PATH, PLUS_KEY_TERMS, PLUS_TICK_LABEL } from "~/features/plus/plusCopy";
 import {
   FREE_INVOICES_PER_MONTH,
   FREE_RECEIPTS_PER_TAX_YEAR,

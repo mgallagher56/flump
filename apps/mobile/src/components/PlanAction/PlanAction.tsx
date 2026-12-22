@@ -1,8 +1,8 @@
 import type { EntitlementsResponse } from "@flump/api-contract";
+import { PLAN_ACTION, storePriceLine } from "@flump/copy/plan";
+import type { StorePlan } from "@flump/copy/plan";
 import { useMemo, useState } from "react";
 import { Linking, Platform, View } from "react-native";
-import { PLAN_ACTION, storePriceLine } from "../../copy/plan";
-import type { StorePlan } from "../../copy/plan";
 import type { UsePlusPurchaseResult } from "../../features/plus/usePlusPurchase";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";

@@ -1,6 +1,6 @@
+import { changeGoalLabel, GOALS, openGoalAccount, removeGoalLabel } from "@flump/copy/savingsGoals";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { changeGoalLabel, GOALS, openGoalAccount, removeGoalLabel } from "../../copy/savingsGoals";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";

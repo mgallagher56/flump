@@ -1,9 +1,8 @@
 import { MAX_GOALS_PER_ACCOUNT, MAX_GOALS_PER_USER } from "@flump/api-contract";
 /**
- * Savings goals' words (owner, 10 Dec 2026), copied from web's `SavingsGoals`, `GoalCard`,
- * `GoalForm` and `AccountGoalSection` so both apps say the same. The goal's own lines (progress,
- * time, savings after spending) come from the engine's wording functions in
- * `@flump/finance-engine/savings`, which web calls too.
+ * Savings goals' words (owner, 10 Dec 2026), shown by web and the phone. Words only one app shows
+ * say "Phone." on their line. The goal's own lines (progress, time, savings after spending) come
+ * from the engine's wording functions in `@flump/finance-engine/savings`.
  *
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks or em dashes. Facts only: no
  * nudge, nothing grades the goal or the person, and nothing changes for a passed date (E35 N3).
@@ -11,7 +10,7 @@ import { MAX_GOALS_PER_ACCOUNT, MAX_GOALS_PER_USER } from "@flump/api-contract";
 import { formatGoalMonth, goalDateMonth } from "@flump/finance-engine/savings";
 import { formatCurrency } from "@flump/format";
 
-/** Web's "Your goals" section. */
+/** The "Your goals" section. */
 export const GOALS = {
   title: "Your goals",
   description: "Estimates from each account's balance, monthly saving and interest rate.",
@@ -22,19 +21,20 @@ export const GOALS = {
   saved: "Goal saved.",
   changed: "Goal changed.",
   removed: "Goal removed.",
-  /** A failed read of the goals: never "no goals". */
+  /** Phone. A failed read of the goals: never "no goals". */
   loadError: "We could not load your goals.",
+  /** Phone. */
   tryAgain: "Try again",
-  /** Offline with no goals read yet. */
+  /** Phone. Offline with no goals read yet. */
   offline: "Your goals show when you are back online.",
-  /** The account page on a type that no longer takes new goals: web's section name, not shown. */
+  /** The account page on a type that no longer takes new goals: the section's name, not shown. */
   accountGoalsLabel: "Account goals",
-  /** Web's `AccountGoalSection` buttons. */
+  /** The buttons on an old goal. */
   changeGoal: "Change goal",
   removeGoal: "Remove goal",
 } as const;
 
-/** Web's `GoalForm`. */
+/** The goal form. */
 export const GOAL_FORM = {
   addTitle: "Add a goal",
   changeTitle: "Change goal",
@@ -52,20 +52,20 @@ export const GOAL_FORM = {
   get amountNegative() {
     return `Enter an amount of ${formatCurrency(0)} or more.`;
   },
-  /** Mobile only: three date boxes that do not make a date (the accounts forms' words). */
+  /** Phone. Three date boxes that do not make a date (the accounts forms' words). */
   dateInvalid: "Enter a real date, such as 31 3 2027.",
   needAccount: "Choose the account you are saving in.",
   fixFields: "Check the highlighted fields.",
-  /** Refused with 409: one account or the person holds the most goals Flump keeps. */
+  /** Phone. Refused with 409: one account or the person holds the most goals Flump keeps. */
   limit: `An account can hold up to ${MAX_GOALS_PER_ACCOUNT} goals, and you can have up to ${MAX_GOALS_PER_USER}.`,
-  /** Refused with 412. */
+  /** Phone. Refused with 412. */
   conflict:
     "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
-  /** The goal went somewhere else while its sheet was open (a change answered 404). */
+  /** Phone. The goal went somewhere else while its sheet was open (a change answered 404). */
   removedElsewhere: "This goal was removed somewhere else.",
 } as const;
 
-/** The remove confirmation. */
+/** Phone. The remove confirmation. */
 export const removeGoalTitle = (title: string) => `Remove ${title}?`;
 export const REMOVE_GOAL_MESSAGE = "This only removes the goal. Your account and its balance stay.";
 
@@ -73,20 +73,20 @@ export const REMOVE_GOAL_MESSAGE = "This only removes the goal. Your account and
 export const changeGoalLabel = (title: string) => `Change ${title}`;
 export const removeGoalLabel = (title: string) => `Remove ${title}`;
 
-/** Opens the goal's account from the Savings screen. */
+/** Phone. Opens the goal's account from the Savings screen. */
 export const openGoalAccount = (name: string) => `Open ${name}`;
 
 /**
- * A goal saved earlier on an account that no longer takes new ones, in web's
- * `formatGoalSummaryLine` words: "Goal: £2,000 owed by June 2027.".
+ * A goal saved earlier on an account that no longer takes new ones: "Goal: £2,000 owed by June
+ * 2027.".
  */
 export function legacyGoalLine(
-  goal: { targetAmount: number | null; targetDate: string | null; label: string | null },
+  goal: { targetAmount?: number | null; targetDate?: string | null; label?: string | null },
   owed: boolean,
 ): string {
-  const month = goalDateMonth(goal.targetDate);
+  const month = goalDateMonth(goal.targetDate ?? null);
   const datePart = month ? ` by ${formatGoalMonth(month)}` : "";
-  if (goal.targetAmount !== null) {
+  if (goal.targetAmount !== null && goal.targetAmount !== undefined) {
     const amount = formatCurrency(Math.round(goal.targetAmount));
     return owed
       ? `Goal: ${amount} owed${datePart}.`
@@ -101,15 +101,15 @@ export function legacyGoalLine(
 const MONTH_ONLY = (month: number) => formatGoalMonth({ month, year: 2000 }).split(" ")[0] ?? "";
 
 /**
- * Web's `formatGoalReachedLine`, shown when an old goal's amount is met (a debt at or under it, any
+ * Shown when an old goal's amount is met (a debt at or under it, any
  * other account at or over it): "Balance £1,204. You set this goal for June 2027.".
  */
 export function legacyReachedLine(
-  goal: { targetAmount: number | null; targetDate: string | null },
+  goal: { targetAmount?: number | null; targetDate?: string | null },
   balance: number,
   owed: boolean,
 ): string | null {
-  if (goal.targetAmount === null) {
+  if (goal.targetAmount === null || goal.targetAmount === undefined) {
     return null;
   }
   const reached = owed ? balance <= goal.targetAmount : balance >= goal.targetAmount;
@@ -117,14 +117,14 @@ export function legacyReachedLine(
     return null;
   }
   const shown = formatCurrency(Math.round(balance));
-  const month = goalDateMonth(goal.targetDate);
+  const month = goalDateMonth(goal.targetDate ?? null);
   return month
     ? `Balance ${shown}. You set this goal for ${formatGoalMonth(month)}.`
     : `Balance ${shown}. You set this goal.`;
 }
 
 /**
- * Web's `formatGoalProgressLine`: how the balance moved since the first month recorded, or null
+ * How the balance moved since the first month recorded, or null
  * when nothing is recorded or it has not moved. A debt that went down is "paid off".
  */
 export function legacyProgressLine(

@@ -1,7 +1,7 @@
 import { saveFailedMessage } from "@flump/copy/accountForms";
+import { GOAL_FORM, GOALS, REMOVE_GOAL_MESSAGE, removeGoalTitle } from "@flump/copy/savingsGoals";
 import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import { GOAL_FORM, GOALS, REMOVE_GOAL_MESSAGE, removeGoalTitle } from "../../copy/savingsGoals";
 import type { AccountGoalWrites, AppGoal, GoalWriteResult } from "../../data/accountGoals";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";

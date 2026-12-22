@@ -1,9 +1,9 @@
 import { FEEDBACK_MESSAGE_MAX } from "@flump/api-contract";
 import type { FeedbackKind } from "@flump/api-contract";
+import { FEEDBACK, FEEDBACK_KIND_OPTIONS } from "@flump/copy/feedback";
 import { useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
 import type { ViewInstance } from "react-native";
-import { FEEDBACK, FEEDBACK_KIND_OPTIONS } from "../../copy/feedback";
 import { FieldFrame } from "../../device/keyboardInset";
 import type { FieldFrameValue } from "../../device/keyboardInset";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";

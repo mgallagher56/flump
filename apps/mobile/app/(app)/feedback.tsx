@@ -1,5 +1,5 @@
+import { FEEDBACK } from "@flump/copy/feedback";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { FEEDBACK } from "../../src/copy/feedback";
 import { useShell } from "../../src/navigation/shell";
 import { SendFeedback } from "../../src/screens/SendFeedback/SendFeedback";
 
