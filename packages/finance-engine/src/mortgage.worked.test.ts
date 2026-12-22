@@ -414,58 +414,85 @@ describe("compareMortgageOverpayVsSave, worked", () => {
       netSavingsRatePct: 0,
       horizonYears: 0.25,
     });
-    expect(res.debtReduction).toBeCloseTo(3030.1, 6);
-    expect(res.totalInvested).toBe(3000);
-    // 3,030.10 - 3,000 = 30.10 of interest avoided.
-    expect(res.mortgageInterestSaved).toBeCloseTo(30.1, 6);
-    expect(res.savingsBalance).toBe(3000);
-    expect(res.savingsInterestEarned).toBe(0);
-    expect(res.difference).toBeCloseTo(30.1, 6);
-    expect(res.isOverpayBetter).toBe(true);
-    expect(res.actualHorizon).toBe(0.25);
+    // In whole pounds, 3,030 - 3,000 = 30 of interest avoided.
+    expect(res).toEqual({
+      months: 3,
+      endsWithMortgage: false,
+      overpay: { paidIn: 3000, interest: 30, total: 3030 },
+      save: { paidIn: 3000, interest: 0, total: 3000 },
+    });
   });
 
   it("counts interest saved as debt reduction on an interest-only loan", () => {
-    // 1,200 at 1% a month, compared over 3 months. Standard: 12 a month interest, 36 in all,
-    // balance stays 1,200. Overpaying 100 a month off the capital: interest 12 + 11 + 10 = 33,
-    // balance 900. Capital down 300 plus 3 of interest saved = 303.
-    // Saving 100 a month at 12% / 12 = 1%, added at the end of each month:
-    // 100; 100 x 1.01 + 100 = 201; 201 x 1.01 + 100 = 303.01.
+    // 100,000 at 1% a month, compared over 3 months. Overpaying 1,000 a month off the capital:
+    // interest 1,000 + 990 + 980 against 3 x 1,000 = 30 less. Capital down 3,000 plus 30 = 3,030.
+    // Saving 1,000 a month at 24% / 12 = 2%, added at the end of each month:
+    // 1,000; 1,000 x 1.02 + 1,000 = 2,020; 2,020 x 1.02 + 1,000 = 3,060.40.
     const res = compareMortgageOverpayVsSave({
-      loanAmount: 1200,
+      loanAmount: 100_000,
       annualRatePct: RATE,
       termYears: 10,
-      overpayment: 100,
-      netSavingsRatePct: 12,
+      overpayment: 1000,
+      netSavingsRatePct: 24,
       horizonYears: 0.25,
       mortgageType: "interest-only",
     });
-    expect(res.debtReduction).toBeCloseTo(303, 6);
-    expect(res.mortgageInterestSaved).toBeCloseTo(3, 6);
-    expect(res.savingsBalance).toBeCloseTo(303.01, 6);
-    expect(res.totalInvested).toBe(300);
-    expect(res.savingsInterestEarned).toBeCloseTo(3.01, 6);
-    expect(res.difference).toBeCloseTo(0.01, 6);
-    expect(res.isOverpayBetter).toBe(false);
+    expect(res).toEqual({
+      months: 3,
+      endsWithMortgage: false,
+      overpay: { paidIn: 3000, interest: 30, total: 3030 },
+      save: { paidIn: 3000, interest: 60, total: 3060 },
+    });
   });
 
-  it("does not call overpaying better when the two come out equal", () => {
-    // 0% repayment, 1,200 over 12 months = 100 a month. After 3 months the standard balance is
-    // 900 and the overpaid one (150 a month) is 750: 150 less owed. Saving 50 a month at 0% is
-    // also 150, so neither is better.
-    const res = compareMortgageOverpayVsSave({
-      loanAmount: 1200,
-      annualRatePct: 0,
-      termYears: 1,
-      overpayment: 50,
-      netSavingsRatePct: 0,
-      horizonYears: 0.25,
+  // 1,200 interest-only at 1% a month with 500 a month overpaid: 700, 200, then 200 clears it in
+  // month 3. The last month the whole 500 goes to the mortgage is month 2.
+  const clearsInMonth3 = {
+    loanAmount: 1200,
+    annualRatePct: RATE,
+    termYears: 1,
+    overpayment: 500,
+    netSavingsRatePct: 12,
+    horizonYears: 1,
+    mortgageType: "interest-only",
+  } as const;
+
+  it("stops both sides before the month the overpaid mortgage clears", () => {
+    // Overpaying: 1,000 less owed and month 2's interest lower by 500 x 1% = 5. Saving at 1% a
+    // month: 500 x 1.01 + 500 = 1,005.
+    expect(compareMortgageOverpayVsSave(clearsInMonth3)).toEqual({
+      months: 2,
+      endsWithMortgage: true,
+      overpay: { paidIn: 1000, interest: 5, total: 1005 },
+      save: { paidIn: 1000, interest: 5, total: 1005 },
     });
-    expect(res.debtReduction).toBe(150);
-    expect(res.savingsBalance).toBe(150);
-    expect(res.mortgageInterestSaved).toBe(0);
-    expect(res.difference).toBe(0);
-    expect(res.isOverpayBetter).toBe(false);
+    // Asked for exactly those two months, it does not stop short.
+    expect(compareMortgageOverpayVsSave({ ...clearsInMonth3, horizonYears: 2 / 12 })).toMatchObject(
+      {
+        months: 2,
+        endsWithMortgage: false,
+      },
+    );
+  });
+
+  it("does not let a repayment mortgage's overpaying total fall as the term runs out", () => {
+    // 10,000 at 1% a month over 6 months: the payment is 10,000 x 0.01 / (1 - 1.01^-6) = 1,725.48.
+    // With 1,000 more, 2,725.48: 7,374.52, 4,722.78, 2,044.53, then month 4 clears it. So 3 months
+    // are compared, D_3 = 3,030.10 as above, where the gap at month 6 is 0.
+    const res = compareMortgageOverpayVsSave({
+      loanAmount: 10_000,
+      annualRatePct: RATE,
+      termYears: 0.5,
+      overpayment: 1000,
+      netSavingsRatePct: 0,
+      horizonYears: 0.5,
+    });
+    expect(res).toMatchObject({ months: 3, endsWithMortgage: true, overpay: { total: 3030 } });
+  });
+
+  it("has nothing to compare when the first month clears it or a detail is missing", () => {
+    expect(compareMortgageOverpayVsSave({ ...clearsInMonth3, overpayment: 1200 })).toBe("cleared");
+    expect(compareMortgageOverpayVsSave({ ...clearsInMonth3, annualRatePct: 0 })).toBeNull();
   });
 });
 

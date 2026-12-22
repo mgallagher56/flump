@@ -1,4 +1,6 @@
+import { endsWithMortgageLine, OVERPAY_CLEARS } from "@flump/copy/mortgage";
 import { compareMortgageOverpayVsSave, rateFractionDigits } from "@flump/finance-engine";
+import { formatDuration } from "@flump/finance-engine/mortgage";
 import {
   ChartFigure,
   ChartLegend,
@@ -8,6 +10,7 @@ import {
   FormField,
   formatAxisCurrency,
   InfoTip,
+  KpiCard,
   Num,
   ResultBlock,
   Select,
@@ -28,8 +31,9 @@ import {
   controlPanel,
   dataCell,
   dataTable,
-  netRateLine,
+  quietLine,
   resultsBody,
+  totals,
 } from "./OverpayVsSaveCompare.styles";
 
 /** Bars read as filled swatches in the tooltip, keyed by each bar's dataKey. */
@@ -125,31 +129,26 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
     ],
   );
 
-  const {
-    debtReduction,
-    savingsBalance,
-    totalInvested,
-    mortgageInterestSaved,
-    savingsInterestEarned,
-    difference,
-    isOverpayBetter,
-    actualHorizon,
-  } = comparisonData;
-
-  const chartData = [
-    {
-      name: "Overpay the mortgage",
-      "Money paid in": totalInvested,
-      Interest: Math.round(mortgageInterestSaved),
-      Total: Math.round(debtReduction),
-    },
-    {
-      name: "Save the money",
-      "Money paid in": totalInvested,
-      Interest: Math.round(savingsInterestEarned),
-      Total: Math.round(savingsBalance),
-    },
-  ];
+  const compared =
+    comparisonData !== null && comparisonData !== "cleared" && overpayment > 0
+      ? comparisonData
+      : null;
+  const chartData = compared
+    ? [
+        {
+          name: "Overpay the mortgage",
+          "Money paid in": compared.overpay.paidIn,
+          Interest: compared.overpay.interest,
+          Total: compared.overpay.total,
+        },
+        {
+          name: "Save the money",
+          "Money paid in": compared.save.paidIn,
+          Interest: compared.save.interest,
+          Total: compared.save.total,
+        },
+      ]
+    : [];
 
   // Two options side by side: sorting only, in the order shown until a header sorts them.
   const { sortedRows, getSortProps } = useTableSort({
@@ -162,11 +161,8 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
     },
   });
 
-  const years = `${actualHorizon} ${actualHorizon === 1 ? "year" : "years"}`;
-  const outcomeText =
-    difference < 1
-      ? `Both give about the same over ${years} (estimate)`
-      : `${isOverpayBetter ? "Overpaying the mortgage" : "Saving the money"} gives more over ${years} (estimate)`;
+  const time = compared ? formatDuration(compared.months) : "";
+  const worth = `Worth after ${time} (estimate)`;
 
   // Three inputs in view (the amount, the savings rate and its tax). The years compared are named
   // in the result's label, so their slider waits behind a quiet toggle.
@@ -219,7 +215,7 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
               />
               {/* The tax choice's effect, kept beside it: a figure, not supporting text. */}
               <p
-                className={netRateLine}
+                className={quietLine}
                 data-testid="overpay-compare-net-rate"
                 id="overpay-compare-net-rate"
               >
@@ -262,13 +258,15 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
 
   const content = (
     <div className={resultsBody()}>
-      {!inputsKnown || overpayment <= 0 ? (
+      {compared === null ? (
         // The same one result card, empty: it says what to add, in place.
         <ResultBlock
           emptyPrompt={
-            inputsKnown
-              ? "Choose an amount each month to compare overpaying with saving."
-              : "Add your mortgage balance, interest rate and years left to compare overpaying with saving."
+            comparisonData === "cleared" && overpayment > 0
+              ? OVERPAY_CLEARS
+              : inputsKnown
+                ? "Choose an amount each month to compare overpaying with saving."
+                : "Add your mortgage balance, interest rate and years left to compare overpaying with saving."
           }
           figure={null}
           hideLabel
@@ -277,27 +275,41 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
         />
       ) : (
         <>
-          {/* The tool's one result card (E17 5A). The label names the option with the higher
-              total, so no extra sentence restates it; one option's worth is the row and the
-              other's is the sentence. What the estimate assumes sits behind the info button. */}
-          <ResultBlock
-            figure={formatCurrency(difference)}
-            id="overpay-compare-outcome"
-            label={outcomeText}
-            labelAddon={
-              <InfoTip label="About this estimate" term="What this estimate assumes">
-                {ukRules
-                  ? "Interest you do not pay on the mortgage is not taxed, and savings interest is taxed at the rate you chose."
-                  : "Savings interest is shown before any tax on it."}{" "}
-                Money overpaid on a mortgage usually cannot be taken back out.
-              </InfoTip>
-            }
-            note={`Saving is worth (estimate): ${formatCurrency(savingsBalance)}${ukRules ? "" : ", before any tax on the interest"}.`}
-            row={{
-              label: "Overpaying is worth (estimate)",
-              value: formatCurrency(debtReduction),
-            }}
-          />
+          {/* Two cards of one size in one fixed order, whichever total is larger: the tool shows
+              both and never says which gives more (advice policy R1). */}
+          <div className={totals} id="overpay-compare-outcome">
+            <KpiCard
+              explain={[
+                mortgageType === "interest-only"
+                  ? "What you would owe less, and the lower interest payments along the way, added up with no interest earned on them."
+                  : null,
+                ukRules ? "Interest you do not pay on the mortgage is not taxed." : null,
+                "Money overpaid on a mortgage usually cannot be taken back out.",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              label="Overpaying the mortgage"
+              subtext={
+                mortgageType === "interest-only"
+                  ? `Less owed and lower interest payments after ${time} (estimate).`
+                  : `${worth}.`
+              }
+              value={compared.overpay.total}
+            />
+            <KpiCard
+              explain={
+                ukRules
+                  ? "Savings interest is taxed at the rate you chose."
+                  : "Savings interest is shown before any tax on it."
+              }
+              label="Saving the money"
+              subtext={`${worth}${ukRules ? "" : ", before any tax on the interest"}.`}
+              value={compared.save.total}
+            />
+          </div>
+          {compared.endsWithMortgage ? (
+            <p className={quietLine}>{endsWithMortgageLine(compared.months)}</p>
+          ) : null}
 
           <ChartFigure
             dataTable={
@@ -331,9 +343,7 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
                 </tbody>
               </table>
             }
-            summary={`Over ${years}, ${
-              isOverpayBetter ? "overpaying the mortgage" : "saving the money"
-            } gives a total ${formatCurrency(difference)} higher in this estimate.`}
+            summary={`After ${time} in this estimate, overpaying the mortgage is worth ${formatCurrency(compared.overpay.total)} and saving the money is worth ${formatCurrency(compared.save.total)}${ukRules ? "" : " before any tax on the interest"}.`}
             hideTitle
             legend={
               <ChartLegend

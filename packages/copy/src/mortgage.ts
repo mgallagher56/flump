@@ -333,6 +333,14 @@ export function overpayOutcome(
   return monthsSaved > 0 ? formatDuration(monthsSaved) : OVERPAY.samePayoff;
 }
 
+/** Web. In place of figures, where the first month's overpayment already clears the mortgage. */
+export const OVERPAY_CLEARS =
+  "This amount would pay off the mortgage within a month, so there is nothing to compare.";
+
+/** Web. Why a comparison stops short of the years asked for. */
+export const endsWithMortgageLine = (months: number) =>
+  `Compared over ${formatDuration(months)}, up to when the overpaid mortgage would end.`;
+
 /** The one assumption, stated with the result it qualifies. */
 export const rateAssumption = (rate: number) =>
   `Assumes the rate stays at ${formatRate(rate)} for the whole term.`;

@@ -513,7 +513,7 @@ Component: `MortgageContainer`. Status: Usable.
 
 - **Property switcher**: Tabs for **Residential** and **Buy to let** when both exist, plus a header link to `/app/mortgage-estimates`.
 - **Saved overview**: Remaining balance, monthly payment, interest rate, years left, loan to value (LTV), `BtlOverview` yield (reading rental income from Self Assessment records), and `MortgageAlerts`.
-- **Scenario zone**: `Tabs` for **Overpay**, **Rate change** (`RateChangeTool`, modelling `+/- N` points projected to fix-end balance via `estimateMortgageAtFixEnd`), and **Overpay or save**, plus repayment schedule (`MortgageTracker`) and **Your recorded balances** (collapsible, closed by default).
+- **Scenario zone**: `Tabs` for **Overpay**, **Rate change** (`RateChangeTool`, modelling `+/- N` points projected to fix-end balance via `estimateMortgageAtFixEnd`), and **Overpay or save** (both totals at one size in one fixed order, never which gives more, stopping when the overpaid mortgage would end), plus repayment schedule (`MortgageTracker`) and **Your recorded balances** (collapsible, closed by default).
 
 #### `/app/mortgage-estimates`
 
