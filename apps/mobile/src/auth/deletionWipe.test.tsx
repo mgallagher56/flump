@@ -144,6 +144,7 @@ it("a deletion leaves no token, cached answer, lock flag or export file; the the
     checkAccount: async () => "ok",
     endServerSession: serverSignOut,
     wipeDevice: housekeeping.wipe,
+    clearReminders: housekeeping.clearReminders,
   });
 
   // Signed in, with the lock on, a theme chosen, figures cached and an export file left behind.

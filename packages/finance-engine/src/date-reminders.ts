@@ -9,7 +9,7 @@
  * out (E35, test N3).
  */
 import { selfAssessmentBillDueDate } from "./self-assessment-page.js";
-import { getUkTaxYearForDate } from "./uk-tax-year-calendar.js";
+import { getUkCalendarDate, getUkTaxYearForDate } from "./uk-tax-year-calendar.js";
 
 export const DATE_REMINDER_KINDS = ["fixedRate", "zeroPercent", "selfAssessment"] as const;
 export type DateReminderKind = (typeof DATE_REMINDER_KINDS)[number];
@@ -58,8 +58,9 @@ export interface ReminderAccount {
 
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})/;
 
-function iso(date: Date): string {
-  return date.toISOString().slice(0, 10);
+/** The date these calendar parts make, over-long and negative parts carried. Noon is the same day in the UK. */
+function calendarDate(year: number, monthIndex: number, day: number): string {
+  return getUkCalendarDate(new Date(Date.UTC(year, monthIndex, day, 12)));
 }
 
 /**
@@ -74,11 +75,11 @@ export function dateReminderDay(date: string, lead: DateReminderLead): string {
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const length = LEAD_LENGTH[lead];
   if ("days" in length) {
-    return iso(new Date(Date.UTC(year, month - 1, day - length.days)));
+    return calendarDate(year, month - 1, day - length.days);
   }
   // Day 0 of the month after the target is the target month's last day.
   const lastDay = new Date(Date.UTC(year, month - length.months, 0)).getUTCDate();
-  return iso(new Date(Date.UTC(year, month - 1 - length.months, Math.min(day, lastDay))));
+  return calendarDate(year, month - 1 - length.months, Math.min(day, lastDay));
 }
 
 /** Later than today, soonest first, each date once: two mortgages ending together are one date. */

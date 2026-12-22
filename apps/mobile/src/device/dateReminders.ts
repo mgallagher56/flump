@@ -67,6 +67,7 @@ export function dateReminderMoment(date: string, lead: DateReminderLead): Date {
 }
 
 export interface DateRemindersState {
+  /** False until the saved choices are read. Until then nobody may be told a kind is off. */
   ready: boolean;
   choices: DateReminderChoices;
   permissionDenied: boolean;
@@ -77,7 +78,7 @@ export interface DateReminders extends ReminderTaps {
   readonly available: boolean;
   getState: () => DateRemindersState;
   subscribe: (listener: (state: DateRemindersState) => void) => () => void;
-  /** Reads the saved choices once, asking for no permission. */
+  /** Reads the saved choices once, asking for no permission. Rejects when they cannot be read now. */
   start(): Promise<void>;
   /**
    * Turns a kind on at a lead time, or changes it; asks the phone's permission. False when refused,
@@ -147,16 +148,12 @@ export function createDateReminders(deps: DateRemindersDeps): DateReminders {
     }
   }
 
+  /** Throws, leaving the choices unknown, when the store cannot be read now (a locked iPhone). */
   async function read() {
     if (state.ready) {
       return;
     }
-    let choices: DateReminderChoices;
-    try {
-      choices = parseChoices(await deps.store.getItemAsync(DATE_REMINDERS_KEY, options));
-    } catch {
-      choices = {};
-    }
+    const choices = parseChoices(await deps.store.getItemAsync(DATE_REMINDERS_KEY, options));
     setState({ ready: true, choices, permissionDenied: false });
   }
 

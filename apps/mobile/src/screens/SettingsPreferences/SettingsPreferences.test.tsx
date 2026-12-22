@@ -925,6 +925,29 @@ describe("SettingsPreferences", () => {
     expect(reminders.getState().choices).toEqual({});
   });
 
+  it("date reminders: a failed change says so", async () => {
+    const reminders = memoryDateReminders({ now: NOW });
+    jest
+      .spyOn(reminders.fakeNotifications.adapter, "requestPermissionGranted")
+      .mockRejectedValueOnce(new Error("native"));
+    await preferencesPage(fakeApi(routes(household(OWNER))), { dateReminders: reminders });
+    await arrive();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTimeAsync });
+    await user.press(screen.getByRole("switch", { name: "When a fixed mortgage rate ends" }));
+    await settle();
+    expect(screen.getByTestId("settings-date-reminders-error")).toHaveTextContent(SAVE.failed);
+    expect(reminders.getState().choices).toEqual({});
+  });
+
+  it("date reminders: unread choices show no switches", async () => {
+    const reminders = memoryDateReminders({ now: NOW });
+    jest.spyOn(reminders.store, "getItemAsync").mockRejectedValue(new Error("locked"));
+    await preferencesPage(fakeApi(routes(household(OWNER))), { dateReminders: reminders });
+    await arrive();
+    expect(screen.getByTestId("settings-phone-tabs")).toBeOnTheScreen();
+    expect(screen.queryByTestId("settings-date-reminders")).toBeNull();
+  });
+
   it("date reminders: a refused permission says so and offers the phone's settings", async () => {
     const reminders = memoryDateReminders({ granted: false, now: NOW });
     await preferencesPage(fakeApi(routes(household(OWNER))), { dateReminders: reminders });

@@ -90,7 +90,12 @@ export function useDateReminderSync(now: () => Date = systemNow): void {
       return;
     }
     const subscription = AppState.addEventListener("change", (next) => {
-      if (next === "active" && datesRef.current) {
+      if (next !== "active") {
+        return;
+      }
+      // Reads the choices again if they could not be read at launch.
+      void reminders.start().catch(() => undefined);
+      if (datesRef.current) {
         void reminders.sync(datesRef.current).catch(() => undefined);
       }
     });
