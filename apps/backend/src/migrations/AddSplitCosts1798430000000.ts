@@ -22,8 +22,8 @@ const TABLES = [
   "split_groups",
 ] as const;
 
-export class AddSplitCosts1798010000000 implements MigrationInterface {
-  name = "AddSplitCosts1798010000000";
+export class AddSplitCosts1798430000000 implements MigrationInterface {
+  name = "AddSplitCosts1798430000000";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);

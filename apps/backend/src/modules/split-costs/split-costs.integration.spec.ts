@@ -8,9 +8,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-
 import { cliDataSourceOptions } from "../../data-source.options";
 import { UserProfile } from "../../entities/user-profile.entity";
 import {
-  AddSplitCosts1798010000000,
+  AddSplitCosts1798430000000,
   SPLIT_COSTS_DOWN_REFUSAL,
-} from "../../migrations/AddSplitCosts1798010000000";
+} from "../../migrations/AddSplitCosts1798430000000";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
@@ -796,7 +796,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs (real Po
   });
 
   it("the migration refuses to go back while a group exists, and goes back and forth when none does", async () => {
-    const migration = new AddSplitCosts1798010000000();
+    const migration = new AddSplitCosts1798430000000();
     const { id } = await lisbon();
     await expect(
       ds.transaction((m) => migration.down(must(m.queryRunner, "runner"))),
