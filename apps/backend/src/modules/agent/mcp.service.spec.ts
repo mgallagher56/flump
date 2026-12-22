@@ -973,11 +973,21 @@ describe("McpService.getContextPack: notes, the salary and the Markdown (securit
     // 2.5% of 3,480 is 87.
     const estimated: BuildContextPackInput = {
       ...linked,
-      budgetEntries: [food],
+      profileFacts: { ...profileFactsFromProfile(null), housingStatus: "own_outright" },
+      budgetEntries: [
+        { ...food, id: "pay", category: "income", name: "Pay", amount: 2000, isIncome: true },
+        food,
+      ],
       accounts: [{ id: "loan", name: "Loan", type: "Loan", balance: -3480, interestRate: 7.5 }],
     };
+    // Safe to spend takes the 87 off (300 + 87 = 387 committed), so it goes as well.
+    const all = await packService(estimated, sharing(AI_DATA_SETS)).getContextPack("u1");
+    expect(all.pack.budgetSummary.safeToSpend).toMatchObject({ fixedCommitments: 387 });
     const sets = AI_DATA_SETS.filter((set) => set !== "accounts");
     const out = await packService(estimated, sharing(sets)).getContextPack("u1");
+    expect(out.pack.budgetSummary.safeToSpend).toBeNull();
+    expect(out.pack.budgetSummary.essentialBillsMonthly).toBe(300);
+    expect(out.markdown).toContain("- **Safe to spend:** Not shared");
     expect(out.pack.debtSummary.monthlyMinimumsGbp).toBeNull();
     expect(out.markdown).toContain("- **Minimum payments, a month:** Not shared");
     expect(JSON.stringify(out)).not.toMatch(/3480|3,480|\b87\b/);

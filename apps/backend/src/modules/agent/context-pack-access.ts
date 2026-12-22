@@ -89,6 +89,8 @@ interface BudgetSharing {
   shared: ReadonlyArray<AiDataSet>;
   housing: HousingSource;
   hasDebts: boolean;
+  /** A debt minimum was estimated from its balance, so what counts it gives the balance away. */
+  minimumsEstimated: boolean;
 }
 
 const isBudgetLineShown = (line: Parameters<typeof linkOf>[0], by: BudgetSharing) =>
@@ -110,7 +112,7 @@ function budgetFiguresNotShared(
   );
   const groups = new Set(hidden.flatMap((line) => (line.isIncome ? [] : [budgetGroupOf(line)])));
   const lineHidden = hidden.length > 0;
-  const minimumsHidden = by.hasDebts && !on("debt");
+  const minimumsHidden = (by.hasDebts && !on("debt")) || (by.minimumsEstimated && !on("accounts"));
   const hiddenWhen: Readonly<Record<ContextPackBudgetFigure, boolean>> = {
     monthlyIncome: hidden.some((line) => line.isIncome),
     essentialBillsMonthly: groups.has("essentials"),
@@ -204,6 +206,7 @@ function withoutDebtBalances(
         ),
       ),
     ),
+    // The contract holds this as a number: 0 means not shared, as for the portfolio's totals.
     totalStartingDebtGbp: 0,
     monthlyMinimumsGbp: debt.monthlyMinimumsEstimated ? null : debt.monthlyMinimumsGbp,
     debtFreeDate: null,
@@ -246,6 +249,7 @@ export function redactContextPack(
   const out = AiContextPackDto.parse(pack);
   // Read before the debts are emptied below.
   const hasDebts = out.debtSummary.consumerDebts.length > 0;
+  const minimumsEstimated = out.debtSummary.monthlyMinimumsEstimated;
 
   if (!(on("accounts") && on("debt") && on("budget") && on("profile"))) {
     out.observations = [];
@@ -332,7 +336,7 @@ export function redactContextPack(
       savedFactsNotInBudget: [],
     };
   } else {
-    const by: BudgetSharing = { shared, housing, hasDebts };
+    const by: BudgetSharing = { shared, housing, hasDebts, minimumsEstimated };
     budgetNotShared = budgetFiguresNotShared(out.budgetSummary, by);
     out.budgetSummary = redactBudget(out.budgetSummary, by, budgetNotShared);
   }

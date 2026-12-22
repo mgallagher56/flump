@@ -89,6 +89,8 @@ const monthOf = (m: { year: number; month: number }) =>
 /** The figures that go while the user has not shared their accounts, as missing[] names them. */
 const BALANCE_FIELDS = [
   "debts.balanceGbp",
+  "debts.minimumPaymentGbp (estimated)",
+  "totalMinimumPaymentsGbp (when one is estimated)",
   "totalConsumerDebtGbp",
   "overdrawnGbp",
   "debtFreeDateOnMinimums",
@@ -173,7 +175,7 @@ export const getDebtOverview = defineFlumpTool({
         : []),
       ...(hasEstimated
         ? [
-            `Some minimum payments are estimates: the greater of ${pounds(25)} or 2.5% of the balance.`,
+            `Some minimum payments are estimates: the greater of ${pounds(25)} or 2.5% of the balance.${balancesShared ? "" : " They are left out, with their total, while balances are not shared."}`,
           ]
         : []),
       ...(balancesShared && summary?.debtFreeDate === null
