@@ -106,7 +106,8 @@ test checks the catalogue's `user_id` tables against the registry.
   every subscription that is not already cancelled, at once, and deletes the Stripe customer,
   retrying until Stripe succeeds. Stripe keeps its own payment records under its own duties.
 - RevenueCat: the same transaction queues the user id in `revenuecat_customer_deletions`, for every
-  erased user, because the phone app gives RevenueCat that id at sign-in. `RevenueCatCleanup` then asks
+  erased user, because the phone app may have given RevenueCat that id (it does once it asks for the plans for sale to show them)
+  and Flump does not record whether it has. `RevenueCatCleanup` then asks
   RevenueCat to delete the customer, and asks again until RevenueCat says there is no such customer.
   A purchase event or transfer that Flump acts on (not a sandbox event it ignores, or a transfer to an anonymous id) and that still names an erased user queues them again. Nothing is queued where
   RevenueCat is not configured. A store subscription is not cancelled: only the person can do that.

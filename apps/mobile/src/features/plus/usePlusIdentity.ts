@@ -1,19 +1,18 @@
 /**
- * Keeps RevenueCat's app user id in step with the Flump session: `logIn` with the Flump user id
- * once signed in, `logOut` once nobody is. Mounted once, in the root data layer. A no-op in a build
- * without a RevenueCat key.
+ * Tells `plusPurchases` who is signed in: the Flump user id once signed in, nobody once signed out.
+ * RevenueCat hears of the id only once "Your plan" asks for the plans for sale to show them (`plusPurchases.ts`). Mounted
+ * once, in the root data layer. A no-op in a build without a RevenueCat key.
  */
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { readClaims } from "../../auth/claims";
 import type { SessionState } from "../../auth/sessionMachine";
 import { plusPurchases } from "./plusPurchases";
 import type { PlusPurchases } from "./plusPurchases";
 
-/**
- * States in which the account is erased, or may be: a session refused at launch can mean the account
- * was deleted on another device. RevenueCat forgets the user and any id it saved.
- */
-const FORGET_STATES: ReadonlySet<SessionState["status"]> = new Set([
+/** States with nobody signed in on this phone, or whose account is erased or may be. */
+const NOBODY_STATES: ReadonlySet<SessionState["status"]> = new Set([
+  "signedOut",
+  // Refused at launch, which can mean the account was deleted on another device.
   "sessionEnded",
   "accountDeleted",
   // The account is erased and only the sign-in is left to remove.
@@ -30,37 +29,24 @@ export function flumpUserIdFromToken(accessToken: string | null): string | null 
 }
 
 /** What the identity sync needs of `PlusPurchases`. */
-type PlusIdentity = Pick<PlusPurchases, "isAvailable" | "logIn" | "logOut">;
+type PlusIdentity = Pick<PlusPurchases, "isAvailable" | "signIn" | "signOut">;
 
 export function usePlusIdentity(
   status: SessionState["status"] | undefined,
   getAccessToken: (() => string | null) | undefined,
   plus: PlusIdentity = plusPurchases,
 ): void {
-  /** Whether this run of the app has had a session, so signing out ends one. */
-  const hadSession = useRef(false);
   useEffect(() => {
-    if (status !== undefined && status !== "loading" && status !== "signedOut") {
-      hadSession.current = true;
-    }
     if (!plus.isAvailable() || status === undefined) {
       return;
     }
     if (status === "signedIn") {
       const userId = flumpUserIdFromToken(getAccessToken?.() ?? null);
       if (userId) {
-        // A failed logIn leaves the phone anonymous for now: purchase() and restorePurchases()
-        // try it again first, and refuse only if it still fails.
-        plus.logIn(userId).catch(() => {});
+        void plus.signIn(userId);
       }
-      return;
-    }
-    if (FORGET_STATES.has(status)) {
-      void plus.logOut({ forgetSaved: true });
-    } else if (status === "signedOut") {
-      // Opened signed out: nothing to forget, so the SDK is not started.
-      void plus.logOut({ forgetSaved: hadSession.current });
-      hadSession.current = false;
+    } else if (NOBODY_STATES.has(status)) {
+      void plus.signOut();
     }
   }, [status, getAccessToken, plus]);
 }

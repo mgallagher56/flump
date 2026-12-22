@@ -172,6 +172,16 @@ Conditions: the owner sets `REVENUECAT_SECRET_KEY` and `REVENUECAT_PROJECT_ID` o
 
 Fable decider sign-off: `fable-decider`, 22 December 2026, approved with changes (applied verbatim). Not legal advice; Fable is not a solicitor.
 
+### Round 20: RevenueCat gets the account reference only when the plans are shown (privacy notice 0.11, edited in place)
+
+The phone app no longer gives RevenueCat the Flump user id at sign-in. It does so when "Your plan" (Settings, Security) shows someone without Plus the plans for sale (`apps/mobile/src/features/plus/plusPurchases.ts`, `usePlusPurchase.ts`), so the app does not give RevenueCat the id of a person for whom it never asks for them. The id goes before the prices load, so a failed load still sends it. Account deletion sends RevenueCat the id of every erased user in the delete request, whether or not RevenueCat knew them. From then on the app logs them in to RevenueCat at each launch, until they sign out. This replaces the sign-in wording of round 19.
+
+Privacy notice 0.11 is still unreleased, so it is edited in place: no 0.12, same dates. Changed: "Flump Plus and payments", "Who we share data with", "When you delete your account", the 0.11 version line and `legalChangeSummaries.ts`.
+
+Conditions: round 19's still apply. Open for the owner: the lawful basis for people who look and do not buy (`ropa.md` item 9), as the prices load when someone opens Settings, Security for any reason; either record legitimate interests, or put the prices behind a "See plans" button. Not checked: what else RevenueCat's SDK sends, and whether `app-store-privacy-labels.md` must name it.
+
+Fable decider sign-off: `fable-decider`, 22 December 2026, approved with changes (applied verbatim). Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.

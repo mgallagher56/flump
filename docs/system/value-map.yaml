@@ -5094,6 +5094,14 @@ browser_storage:
       note: 'mobile app (counting visits, privacy notice 0.11): "off" while "Count my visits" on Settings, Data is switched off, absent otherwise, as web''s umami.disabled; read before every send to Flump''s own Umami, so nothing is sent from that moment; an unreadable store counts nothing until it can be read, and the switch never shows that as an objection; kept through sign-out and, on iOS, through a reinstall (not in the reinstall wipe); an Android uninstall clears it',
     }
   - {
+      key: flump.plus-customer,
+      storage: secureStore,
+      user_data: true,
+      fact: sign-in-identity,
+      path: apps/mobile/src/device/plusCustomerMark.ts,
+      note: "mobile app (Flump Plus): a SHA-256 (base64url) of the WorkOS sub once Your plan has asked RevenueCat for the plans for sale to show that person, never the raw sub; pseudonymous personal data; makes the app log them in to RevenueCat again at each launch; cleared on sign-out, session end, account deletion and by the iOS reinstall wipe",
+    }
+  - {
       key: flump.check-in-reminder,
       storage: secureStore,
       user_data: false,

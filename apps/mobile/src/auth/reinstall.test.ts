@@ -6,6 +6,7 @@ import {
   MOTION_KEY,
   OFFLINE_CACHE_KEY,
   OUTBOX_KEY,
+  PLUS_CUSTOMER_KEY,
   SECTION_OPEN_KEY,
   THEME_KEY,
 } from "../device/storageKeys";
@@ -125,6 +126,7 @@ describe("the device keys after a reinstall (E12 S9)", () => {
       [CHECK_IN_REMINDER_KEY, { keychainAccessible: 7 }],
       [CHECK_IN_REMINDER_ID_KEY, { keychainAccessible: 7 }],
       [SECTION_OPEN_KEY, { keychainAccessible: 7 }],
+      [PLUS_CUSTOMER_KEY, { keychainAccessible: 7 }],
     ]);
     expect(prefs.values[INSTALL_MARKER_KEY]).toBe(INSTALL_MARKER_VALUE);
   });

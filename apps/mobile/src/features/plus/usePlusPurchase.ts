@@ -36,13 +36,19 @@ export interface UsePlusPurchaseResult<Pkg = PurchasesPackage> {
   reload(): void;
 }
 
-/** The hook for the app, on the app's one RevenueCat instance. */
-export function usePlusPurchase(): UsePlusPurchaseResult {
-  return usePlusPurchaseWith(plusPurchases);
+/**
+ * The hook for the app, on the app's one RevenueCat instance. `forSale` false: the person has Plus,
+ * so the packages are not read and RevenueCat is not given their id.
+ */
+export function usePlusPurchase(forSale = true): UsePlusPurchaseResult {
+  return usePlusPurchaseWith(plusPurchases, forSale);
 }
 
 /** The same hook on a given instance (tests pass a fake). */
-export function usePlusPurchaseWith<Pkg>(plus: PlusPurchases<Pkg>): UsePlusPurchaseResult<Pkg> {
+export function usePlusPurchaseWith<Pkg>(
+  plus: PlusPurchases<Pkg>,
+  forSale = true,
+): UsePlusPurchaseResult<Pkg> {
   const api = useApi();
   const queryClient = useQueryClient();
   const available = plus.isAvailable();
@@ -55,7 +61,7 @@ export function usePlusPurchaseWith<Pkg>(plus: PlusPurchases<Pkg>): UsePlusPurch
   const inFlight = useRef(false);
 
   useEffect(() => {
-    if (!available) {
+    if (!available || !forSale) {
       return;
     }
     let live = true;
@@ -80,7 +86,7 @@ export function usePlusPurchaseWith<Pkg>(plus: PlusPurchases<Pkg>): UsePlusPurch
     return () => {
       live = false;
     };
-  }, [available, plus, attempt]);
+  }, [available, forSale, plus, attempt]);
 
   const refreshEntitlements = useCallback(async () => {
     try {
@@ -143,7 +149,7 @@ export function usePlusPurchaseWith<Pkg>(plus: PlusPurchases<Pkg>): UsePlusPurch
   return {
     available,
     packages,
-    loading: available && settled !== attempt,
+    loading: available && forSale && settled !== attempt,
     busy,
     problem,
     purchase,

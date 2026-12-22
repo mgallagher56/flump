@@ -18,11 +18,9 @@ const FREE = { plus: false, until: null, source: null } as const;
 
 function fakePlus(overrides: Partial<PlusPurchases<FakePackage>> = {}) {
   return {
-    configure: jest.fn(() => true),
     isAvailable: jest.fn(() => true),
-    currentUserId: jest.fn(() => "user_1"),
-    logIn: jest.fn(async () => {}),
-    logOut: jest.fn(async () => {}),
+    signIn: jest.fn(async () => {}),
+    signOut: jest.fn(async () => {}),
     getPackages: jest.fn(async () => [annual]),
     purchase: jest.fn(async (): Promise<PurchaseOutcome> => ({ kind: "purchased" })),
     restorePurchases: jest.fn(async () => true),
@@ -66,6 +64,15 @@ describe("usePlusPurchase", () => {
     expect(result.current.available).toBe(false);
     expect(result.current.loading).toBe(false);
     expect(result.current.packages).toBeNull();
+    expect(plus.getPackages).not.toHaveBeenCalled();
+  });
+
+  it("reads no packages, and so gives RevenueCat no id, for someone who has Plus", async () => {
+    const { wrapper } = setUp();
+    const plus = fakePlus();
+    const { result } = await renderHook(() => usePlusPurchaseWith(plus, false), { wrapper });
+    expect(result.current.available).toBe(true);
+    expect(result.current.loading).toBe(false);
     expect(plus.getPackages).not.toHaveBeenCalled();
   });
 
