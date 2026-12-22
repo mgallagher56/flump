@@ -2,7 +2,7 @@ import { categorizeAccountType } from "./account-category.js";
 import type { AccountCategory } from "./account-category.js";
 import { formatWorkingPounds } from "./figure-working.js";
 import type { FigureWorking, FigureWorkingPart } from "./figure-working.js";
-import { joinNetWorthLeftOut } from "./net-worth-basis.js";
+import { netWorthLeftOutNote } from "./net-worth-basis.js";
 import type { NetWorthLeftOut } from "./net-worth-basis.js";
 import type { NetWorthPoint } from "./snapshots.js";
 
@@ -237,11 +237,6 @@ function splitMonth(point: NetWorthPoint, types: Map<string, string | null>): Mo
 const sumOf = <K extends string>(amounts: Record<K, number>, keys: ReadonlyArray<K>): number =>
   round2(keys.reduce((sum, k) => sum + amounts[k], 0));
 
-function leftOutNote(leftOut: ReadonlyArray<NetWorthLeftOut>): string | null {
-  const joined = joinNetWorthLeftOut(leftOut);
-  return joined ? `Accounts you have chosen not to count (${joined}) are left out.` : null;
-}
-
 /**
  * How the last month's figures were found when some or all have no row: the series' last month
  * uses the saved balances (`selectSavedNetWorthSeries`), so the note never calls them recorded.
@@ -318,7 +313,7 @@ export function selectHoldingsOverTime(
         : null,
       carriedNote(latest),
       lastBelowZero ? belowZeroNote(latest.month) : null,
-      leftOutNote(leftOut),
+      netWorthLeftOutNote(leftOut),
     ].filter((n): n is string => n !== null);
     working = {
       kind: "sum",
@@ -381,7 +376,8 @@ export function selectDebtsOverTime(
       firstNote,
       carriedNote(last),
       lastBelowZero ? belowZeroNote(last.month) : null,
-      leftOutNote(leftOut),
+      // A child's money is only ever savings, so what is owed has nothing to say about it.
+      netWorthLeftOutNote(leftOut.filter((item) => item !== "childSavings")),
     ].filter((n): n is string => n !== null);
     working = {
       kind: "sum",

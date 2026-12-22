@@ -24,6 +24,8 @@ export interface TaxAccount {
   accountSubtype?: string | null;
   ownership?: string | null;
   sharePercent?: number | string | null;
+  /** A child's money, whose interest is not offered as the person's own. */
+  childMoney?: boolean | null;
   linkedAccountId?: string | null;
   interestRate?: number | string | null;
   balance?: number | string | null;
@@ -150,8 +152,8 @@ const hasLinkedRecord = (
 
 /**
  * The "Calculated" figures to offer for the tax year (owner decision 5): interest on each
- * buy-to-let mortgage, and taxable interest on each savings account that is not an ISA, worked
- * out by the engine from the account's monthly balances and rate. An account already given a
+ * buy-to-let mortgage, and taxable interest on each savings account that is not an ISA or a child's money,
+ * worked out by the engine from the account's monthly balances and rate. An account already given a
  * record of that kind linked to it in the year, or whose figure cannot be worked out, is left out.
  */
 export function calculatedInterestOffers({
@@ -196,7 +198,7 @@ export function calculatedInterestOffers({
           accountVersion: account.updatedAt ?? null,
         });
       }
-    } else if (account.type === "Saving" && !isIsaAccount(account)) {
+    } else if (account.type === "Saving" && account.childMoney !== true && !isIsaAccount(account)) {
       if (hasLinkedRecord(records, account.id, "savings_interest", taxYear)) {
         continue;
       }

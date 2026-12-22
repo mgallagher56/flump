@@ -139,6 +139,8 @@ export function toMcpInputWire(raw: BuildContextPackInput, anonymise: boolean): 
         id: String(a.id ?? ""),
         name: String(a.name ?? ""),
         type: String(a.type ?? ""),
+        // Only when marked, so the input of everyone else is as older clients know it.
+        childMoney: a.childMoney === true ? true : undefined,
         balance: num(a.balance),
         interestRate: numOrNull(a.interestRate),
         monthlyContribution: numOrNull(a.monthlyContribution),

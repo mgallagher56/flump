@@ -166,6 +166,7 @@ describe("household contract, per-item sharing and the view (E34 C4)", () => {
     name: "Car loan",
     type: "Loan",
     accountSubtype: null,
+    childMoney: false,
     ownership: "joint",
     wholeBalance: -4000,
     myShare: null,
@@ -195,6 +196,7 @@ describe("household contract, per-item sharing and the view (E34 C4)", () => {
     const {
       accountId: _a,
       accountSubtype: _s,
+      childMoney: _c,
       ownership: _o,
       myShare: _m,
       history: _h,
@@ -204,6 +206,7 @@ describe("household contract, per-item sharing and the view (E34 C4)", () => {
       ...bare,
       accountId: null,
       accountSubtype: null,
+      childMoney: false,
       ownership: "sole",
       myShare: null,
       history: [],

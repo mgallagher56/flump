@@ -364,6 +364,8 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "repaymentType",
         // Mortgage rate periods (AddMortgageRatePeriods1797983000000), after the existing columns.
         "ratePeriods",
+        // Children's savings (AddAccountChildMoney1798110000000), after the existing columns.
+        "childMoney",
       ],
       excluded: { userId: USER_ID_IN_ENVELOPE },
       orderBy: ["id"],
@@ -375,6 +377,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         name: "account-name",
         type: "account-type",
         accountSubtype: "account-type",
+        childMoney: "account-child-money",
         isCurrent: "account-type",
         balance: "account-balance",
         interestRate: "account-rate",

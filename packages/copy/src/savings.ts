@@ -97,6 +97,13 @@ export const LIST = {
   showFewer: "Show fewer",
 } as const;
 
+/** The accounts marked as a child's money, listed apart from the person's own. */
+export const CHILD_LIST = {
+  title: "Children's savings",
+  description: "Accounts marked as a child's money. They are not in your savings total.",
+  total: "Total children's savings",
+} as const;
+
 /** "Edit Cash ISA": the name of the edit control. */
 export const editAccount = (name: string) => `Edit ${name}`;
 

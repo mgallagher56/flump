@@ -33,6 +33,7 @@ const row = (fields: ViewRowFields = {}) => ({
   name: null,
   type: null,
   account_subtype: null,
+  child_money: false,
   balance: null,
   interest_rate: null,
   monthly_contribution: null,

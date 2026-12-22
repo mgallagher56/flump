@@ -33,6 +33,7 @@ const step = (overrides: Partial<CheckInStep> = {}): CheckInStep => ({
   accountId: "a",
   name: "Account A",
   type: "Current",
+  childMoney: false,
   isLiability: false,
   lastValue: 1000,
   lastMonth: "2026-10",

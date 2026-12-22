@@ -39,6 +39,7 @@ interface Seed {
   /** How a month's figure was given, by month number; "manual" when not named. */
   sources?: Readonly<Partial<Record<number, "manual" | "calculated" | "confirmed">>>;
   accountSubtype?: AccountListResponse[number]["accountSubtype"];
+  childMoney?: boolean;
   ownership?: "sole" | "joint";
   sharePercent?: number | null;
 }
@@ -107,6 +108,7 @@ export function household(
       currency: "GBP",
       studentLoanPlan: null,
       accountSubtype: s.accountSubtype ?? null,
+      childMoney: s.childMoney ?? false,
       ownership: s.ownership ?? "sole",
       sharePercent: s.sharePercent ?? null,
       connectionId: null,

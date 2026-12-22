@@ -1,6 +1,8 @@
 import {
   acrossAccounts,
+  CHILD_LIST,
   depositOutcomeText,
+  editAccount,
   forecastOutcomeText,
   monthlyCaption,
   SAVINGS,
@@ -26,6 +28,8 @@ import type {
 } from "@flump/finance-engine/savings";
 import * as Crypto from "expo-crypto";
 import { useContext, useMemo, useState } from "react";
+import { AccountGroup } from "../../components/AccountGroup/AccountGroup";
+import { AccountRow } from "../../components/AccountRow/AccountRow";
 import { Button } from "../../components/Button/Button";
 import { DocumentPicture } from "../../components/DocumentPicture/DocumentPicture";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
@@ -48,6 +52,7 @@ import { useAccountGoalWrites, useRefreshAccountGoals } from "../../data/account
 import { useCheckInQueries } from "../../data/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
+import { GROUP_TILE } from "../../features/accounts/accountTiles";
 import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
 import { useSavingsData } from "../../features/savings/useSavingsData";
 import type { SavingsDataState, SavingsPageState } from "../../features/savings/useSavingsData";
@@ -111,7 +116,7 @@ export function Savings({
   if (data.status === "notSetUp") {
     return <NotSetUp edges={EDGES} />;
   }
-  const hasAccounts = data.status === "ready" && data.page.accountCount > 0;
+  const hasAccounts = data.status === "ready" && data.page.savedAccounts.length > 0;
   return (
     <Screen
       edges={EDGES}
@@ -231,7 +236,7 @@ function Ready({
   // The page's main action lives in the quick actions plus menu ("On this page"), never offline.
   // With no accounts the empty state's own button is the way in, so there is none, as on web.
   usePageActions(
-    offline || page.accountCount === 0
+    offline || page.savedAccounts.length === 0
       ? []
       : [
           {
@@ -244,7 +249,7 @@ function Ready({
   );
   const ukRules = useUkRules();
   const banner = ukRules ? <TaxRatesStatusBanner rates={page.ratesContext} /> : null;
-  if (page.accountCount === 0) {
+  if (page.savedAccounts.length === 0) {
     return (
       <>
         {banner}
@@ -273,33 +278,82 @@ function Ready({
   return (
     <>
       {banner}
-      <HeroFigure
-        label={SUMMARY.total}
-        value={page.total}
-        caption={acrossAccounts(page.accountCount)}
-        working={page.totalWorking}
-        testID="savings-hero"
-      />
-      <KpiStrip items={items} emptyPrompt={SUMMARY.promptTitle} testID="savings-figures" />
-      {items.length === 0 ? (
-        <Text textStyle="body.sm" color="secondary" testID="savings-figures-prompt-description">
-          {SUMMARY.promptDescription}
-        </Text>
+      {/* The person's own savings have the figures; with only a child's account, its list shows. */}
+      {page.accountCount > 0 ? (
+        <>
+          <HeroFigure
+            label={SUMMARY.total}
+            value={page.total}
+            caption={acrossAccounts(page.accountCount)}
+            working={page.totalWorking}
+            testID="savings-hero"
+          />
+          <KpiStrip items={items} emptyPrompt={SUMMARY.promptTitle} testID="savings-figures" />
+          {items.length === 0 ? (
+            <Text textStyle="body.sm" color="secondary" testID="savings-figures-prompt-description">
+              {SUMMARY.promptDescription}
+            </Text>
+          ) : null}
+          <SavingsList
+            accounts={page.accounts.map((account) => ({
+              id: String(account.id ?? ""),
+              name: typeof account.name === "string" ? account.name : "",
+              kind: savingsTypeLabel(account),
+              balance: savingsRowBalance(account.balance),
+            }))}
+            onEdit={offline ? undefined : onEditAccount}
+            testID="savings-list"
+          />
+        </>
       ) : null}
-      <SavingsList
-        accounts={page.accounts.map((account) => ({
-          id: String(account.id ?? ""),
-          name: typeof account.name === "string" ? account.name : "",
-          kind: savingsTypeLabel(account),
-          balance: savingsRowBalance(account.balance),
-        }))}
-        onEdit={offline ? undefined : onEditAccount}
-        testID="savings-list"
-      />
+      <ChildSavings page={page} onEdit={offline ? undefined : onEditAccount} />
       <Goals page={page} offline={offline} onOpenAccount={onOpenAccount} now={now} />
       <RecordedReturns rows={page.recordedReturns} testID="savings-returns" />
-      <WhatIf page={page} currentMonth={currentMonth} onOpenEstimates={onOpenEstimates} />
+      {page.accountCount > 0 ? (
+        <WhatIf page={page} currentMonth={currentMonth} onOpenEstimates={onOpenEstimates} />
+      ) : null}
     </>
+  );
+}
+
+/** The accounts marked as a child's money, apart from the person's own and in none of their totals. */
+function ChildSavings({
+  page,
+  onEdit,
+}: {
+  page: SavingsPageState;
+  /** Opens the account's edit form. Left out offline. */
+  onEdit?: (id: string) => void;
+}) {
+  if (page.childAccounts.length === 0) {
+    return null;
+  }
+  return (
+    <AccountGroup
+      title={CHILD_LIST.title}
+      description={CHILD_LIST.description}
+      tile={GROUP_TILE.children}
+      total={
+        page.childAccounts.length > 1 ? { label: CHILD_LIST.total, value: page.childTotal } : null
+      }
+      testID="savings-children"
+    >
+      {page.childAccounts.map((account) => {
+        const id = String(account.id ?? "");
+        const name = typeof account.name === "string" ? account.name : "";
+        return (
+          <AccountRow
+            key={id}
+            name={name}
+            typeLine={savingsTypeLabel(account)}
+            balance={savingsRowBalance(account.balance)}
+            onPress={onEdit ? () => onEdit(id) : undefined}
+            accessibilityHint={onEdit ? editAccount(name) : undefined}
+            testID={`savings-children-row-${id}`}
+          />
+        );
+      })}
+    </AccountGroup>
   );
 }
 
@@ -326,7 +380,8 @@ function Goals({
 }) {
   const goals = useSavingsGoals({ offline, now });
   const writes = useAccountGoalWrites();
-  const accounts = page.accounts.map((account) => ({
+  // Every account a goal can go on, a child's included.
+  const accounts = [...page.accounts, ...page.childAccounts].map((account) => ({
     id: String(account.id ?? ""),
     name: typeof account.name === "string" ? account.name : "",
   }));

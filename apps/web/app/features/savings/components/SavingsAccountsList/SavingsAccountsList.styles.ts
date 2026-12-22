@@ -44,6 +44,27 @@ export const actionsCell = cva({
   base: { display: "flex", justifyContent: "flex-end", gap: "4px" },
 });
 
+/** The group's total, under its rows (the children's group). */
+export const totalRow = cva({
+  base: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "4",
+    margin: 0,
+    paddingX: "4",
+    paddingY: "3",
+    borderTopWidth: "1px",
+    borderTopStyle: "solid",
+    borderColor: "border.subtle",
+    "& dd": { margin: 0 },
+  },
+});
+
+export const totalLabel = cva({
+  base: { textStyle: "label.md", color: "text.primary" },
+});
+
 /** The "Edit" word shows from sm up; below it the button is the pencil alone. */
 export const editLabel = cva({
   base: { display: { base: "none", sm: "inline" } },

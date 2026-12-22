@@ -199,6 +199,14 @@ describe("calculatedInterestOffers", () => {
     ]);
   });
 
+  it("never offers a child's savings interest as the person's own, though a record can link to it", () => {
+    const childs = { ...saver, childMoney: true };
+    expect(
+      calculatedInterestOffers({ accounts: [childs], records: [], taxYear: "2026/27" }),
+    ).toEqual([]);
+    expect(linkFits("savings", childs.id, [childs])).toBe(true);
+  });
+
   it("leaves out savings already given an interest record linked to the account", () => {
     const records = [
       record({ accountId: "s1", source: "savings", type: "income", category: "savings_interest" }),

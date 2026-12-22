@@ -1,8 +1,4 @@
-import {
-  categorizeAccountType,
-  countsTowardNetWorth,
-  doneKind,
-} from "@flump/finance-engine/check-in";
+import { accountCategory, countsTowardNetWorth, doneKind } from "@flump/finance-engine/check-in";
 import type { CheckInStep } from "@flump/finance-engine/check-in";
 import { currencyWords } from "@flump/format";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -342,7 +338,7 @@ function StepCard({
         ? CHECK_IN.saving
         : doneText(doneKind(step, figure), figure.value)
       : null;
-  const outside = !countsTowardNetWorth(categorizeAccountType(step.type), inputs.basis);
+  const outside = !countsTowardNetWorth(accountCategory(step), inputs.basis);
   const fieldLabel = step.isLiability ? CHECK_IN.owedNow : CHECK_IN.newBalance;
   const type = typeLabel(step.type, step.name);
   const update = () => {

@@ -1,6 +1,6 @@
 import { displayCurrency } from "@flump/format";
 import {
-  categorizeAccountType,
+  accountCategory,
   countsTowardBreathingRoom,
   isLiabilityCategory,
 } from "./account-category.js";
@@ -40,6 +40,8 @@ export interface RawAccount {
   name?: string;
   type?: RawAccountType;
   accountSubtype?: string | null;
+  /** Savings and investment accounts: marked "This is a child's money". */
+  childMoney?: boolean | null;
   /** Mortgage accounts: the Property account it is on (system audit slice 4), or null. */
   linkedAccountId?: string | null;
   /** Mortgage accounts: how it is repaid (system audit slice 4), or null when not set. */
@@ -226,7 +228,7 @@ export class PortfolioSnapshot {
     this.resolvedAccounts = (accounts || []).map((acc, index) => {
       const accId = String(acc.id || `acc_${index}`);
       const rawType = String(acc.type || "other");
-      const category = categorizeAccountType(rawType);
+      const category = accountCategory({ type: rawType, childMoney: acc.childMoney });
       const isLiability = isLiabilityCategory(category);
       // Student loans (D-5-B) are income-contingent: neither an asset nor a liability here.
       const isAsset = !isLiability && category !== "studentLoans";

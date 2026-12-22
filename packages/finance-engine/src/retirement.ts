@@ -1,4 +1,4 @@
-import { categorizeAccountType, isLiabilityCategory } from "./account-category.js";
+import { accountCategory, categorizeAccountType, isLiabilityCategory } from "./account-category.js";
 import type { AccountCategory } from "./account-category.js";
 import type { BudgetEntryItem } from "./ai-context-pack.js";
 import type { AccountShareInput } from "./joint-share.js";
@@ -837,6 +837,8 @@ export interface RetirementPotAccountInput {
   id?: string;
   name?: string;
   type?: string | null;
+  /** Savings and investment accounts: marked "This is a child's money". */
+  childMoney?: boolean | null;
   balanceGbp: number;
   monthlyContributionGbp?: number | null;
   /** Saved annual interest rate in percent (for example 4.5 for 4.5% AER on cash savings). */
@@ -863,9 +865,13 @@ export function defaultCountsTowardsRetirement(rawType?: string | null): boolean
 }
 
 export function doesAccountCountTowardsRetirement(
-  account: Pick<RetirementPotAccountInput, "type" | "countsTowardsRetirement">,
+  account: Pick<RetirementPotAccountInput, "type" | "countsTowardsRetirement" | "childMoney">,
 ): boolean {
-  const category = categorizeAccountType(account.type);
+  const category = accountCategory(account);
+  // A child's money is not the person's own, so no choice counts it.
+  if (category === "childSavings") {
+    return false;
+  }
   // Property never counts (decision RD8): selling or downsizing a home is a what-if only.
   if (category === "property") {
     return false;

@@ -3,6 +3,7 @@ import {
   ACCOUNT_SUBTYPE_LABEL,
   canAccountTakeNewGoal,
   canAccountTakePayoffGoal,
+  accountCategory,
   categorizeAccountType,
   countsTowardNetWorth,
   DEFAULT_NET_WORTH_BASIS,
@@ -73,14 +74,17 @@ const ACCOUNT_DETAIL_COPY = ACCOUNT;
  * answer is unknown and this returns null.
  */
 export const accountCounts = (
-  type: unknown,
+  account: { type?: unknown; childMoney?: boolean | null },
   basis: NetWorthBasis | null | undefined,
 ): boolean | null => {
   if (basis === null) {
     return null;
   }
   return countsTowardNetWorth(
-    categorizeAccountType(typeof type === "string" ? type : null),
+    accountCategory({
+      type: typeof account.type === "string" ? account.type : null,
+      childMoney: account.childMoney,
+    }),
     basis ?? DEFAULT_NET_WORTH_BASIS,
   );
 };
@@ -220,7 +224,13 @@ const AccountDetailContainer: FC = () => {
   const owner = ownerPageFor(account.type);
   // Said quietly in the hero's subline, so no extra line sits between the hero and the chart.
   // Left out when the net worth choices could not be read (basis null): unknown is not "no".
-  const notCounted = accountCounts(account.type, basis) === false ? NOT_COUNTED_TEXT : null;
+  // A child's money is never counted, whatever the choices, so it says that instead.
+  const notCounted =
+    accountCategory(account) === "childSavings"
+      ? ACCOUNT.childMoney
+      : accountCounts(account, basis) === false
+        ? NOT_COUNTED_TEXT
+        : null;
   // The whole is formatted into the hero's subline, which HeroFigure sets in tabular-nums.
   // A joint account's hero is the user's share; its own page says the whole beside it (owner
   // decision 9 A), in whole pounds as the hero shows its figure. Null for an account held alone.
@@ -264,6 +274,7 @@ const AccountDetailContainer: FC = () => {
               studentLoanPlan: account.studentLoanPlan ?? null,
               ownership: account.ownership === "joint" ? "joint" : "sole",
               sharePercent: account.sharePercent ?? null,
+              childMoney: account.childMoney === true,
               ...versionField(account, "updatedAt"),
             }}
             accountId={String(account.id ?? "")}

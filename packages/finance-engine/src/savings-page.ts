@@ -6,6 +6,7 @@
  * same call, each with its working.
  */
 
+import { accountCategory } from "./account-category.js";
 import { monthsToTarget } from "./deposit-timeline.js";
 import type { FigureWorking } from "./figure-working.js";
 import { calculateMonthsToSavingsGoal, projectCompoundSavings } from "./forecast.js";
@@ -36,16 +37,36 @@ export const isSavingsAccountType = (type: unknown): boolean =>
   type === "Saving" || type === "Investment";
 
 /**
- * The Savings page's accounts, each balance at the person's share (`PortfolioSnapshot`), or the
- * stored balance when the snapshot has no row for it.
+ * The person's own savings accounts, each balance at the person's share (`PortfolioSnapshot`), or the
+ * stored balance when the snapshot has no row for it. A child's money is listed apart
+ * (`childSavingsAccounts`).
  */
 export function savingsPageAccounts<A extends RawAccount>(
   accounts: ReadonlyArray<A>,
   details: ReadonlyArray<RawAccountDetail>,
 ): Array<A & { balance: number }> {
+  return accountsAtShare(accounts, details, (acc) => !isChildSavings(acc));
+}
+
+/** The savings and investment accounts marked as a child's money, each balance at the share. */
+export function childSavingsAccounts<A extends RawAccount>(
+  accounts: ReadonlyArray<A>,
+  details: ReadonlyArray<RawAccountDetail>,
+): Array<A & { balance: number }> {
+  return accountsAtShare(accounts, details, isChildSavings);
+}
+
+const isChildSavings = (account: RawAccount): boolean =>
+  accountCategory(account) === "childSavings";
+
+function accountsAtShare<A extends RawAccount>(
+  accounts: ReadonlyArray<A>,
+  details: ReadonlyArray<RawAccountDetail>,
+  lists: (account: A) => boolean,
+): Array<A & { balance: number }> {
   const snapshot = new PortfolioSnapshot([...accounts], [...details]);
   return accounts.flatMap((acc) =>
-    isSavingsAccountType(acc.type)
+    isSavingsAccountType(acc.type) && lists(acc)
       ? [
           {
             ...acc,
@@ -173,11 +194,15 @@ export interface SavingsPageInput<A extends RawAccount> {
 }
 
 export interface SavingsPageFigures<A extends RawAccount> {
-  /** The listed accounts, each balance at the person's share. */
+  /** The person's own accounts, each balance at the person's share. */
   accounts: Array<A & { balance: number }>;
-  /** The same accounts as stored, whole balances: the edit form starts from these. */
+  /** Every listed account, a child's too, as stored, whole balances: the edit form starts from these. */
   savedAccounts: Array<A>;
   accountCount: number;
+  /** Accounts marked as a child's money, in no other figure here. */
+  childAccounts: Array<A & { balance: number }>;
+  /** The children's savings added up; 0 with none. */
+  childTotal: number;
   total: number;
   totalWorking: FigureWorking | null;
   /** Saved each month at the person's share, or null when no account stores one. */
@@ -199,6 +224,7 @@ export function selectSavingsPage<A extends RawAccount>(
   input: SavingsPageInput<A>,
 ): SavingsPageFigures<A> {
   const accounts = savingsPageAccounts(input.accounts, input.details);
+  const childAccounts = childSavingsAccounts(input.accounts, input.details);
   // `balance` is at the person's share while `monthlyContribution` is the whole stored saving:
   // the engine scales it by the share, so both are on one basis.
   const { total: monthly, working: monthlyWorking } = totalMonthlySavingWithWorking(accounts);
@@ -210,6 +236,8 @@ export function selectSavingsPage<A extends RawAccount>(
     accounts,
     savedAccounts: input.accounts.filter((acc) => isSavingsAccountType(acc.type)),
     accountCount: accounts.length,
+    childAccounts,
+    childTotal: childAccounts.reduce((sum, acc) => sum + acc.balance, 0),
     total: input.savingsBalance,
     totalWorking: input.savingsBalanceWorking,
     monthly,

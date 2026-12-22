@@ -371,7 +371,7 @@ Authenticated POST-only resource route action used during onboarding (`useFinish
 
 Component: `AccountsContainer`. Status: Usable.
 
-- **Grouped accounts list**: `AccountsGroupList` showing what you own, what you owe, and total net worth from the shared picture (`loadWorkspacePicture`), with Home's trend bars (`NetWorthTrendBars`) beside the figure: net worth at the recorded months and today, each value on hover, tap or focus, shown from the first check-in.
+- **Grouped accounts list**: `AccountsGroupList` showing what you own, what you owe, children's savings when an account is marked as a child's money (own total, in no figure of the person's own), and total net worth from the shared picture (`loadWorkspacePicture`), with Home's trend bars (`NetWorthTrendBars`) beside the figure: net worth at the recorded months and today, each value on hover, tap or focus, shown from the first check-in.
 - **Account management**: Add, edit, and delete accounts via `AddEditAccountsDialog` (balances, rates, joint ownership share % gated by Partner mode while keeping already-joint items visible, and one combined "Home or property" form for a home and its mortgage: the two rows stay apart in the list, either opens the same form, and saving or deleting both goes through `POST /accounts/home-pair` and `POST /accounts/home-pair/delete` in one transaction).
 - **Monthly check-in**: Opens `CheckInSheet` (`?checkIn=1`) to record month-end balances across accounts and view the **"Month in brief"** summary (`CheckInSummary`).
 - **Me / Household switch** (E34 C4, household members only when the household switch is on): `HouseholdViewSwitch` toggles between Me and `HouseholdAccountsView` (`GET /household/view` only, grouping shared accounts into what is owned and what is owed, with shared pensions shown side by side, never merged).
@@ -451,7 +451,7 @@ Authenticated resource route streaming uploaded tax receipt PDFs and images (enc
 
 Component: `SavingsContainer`. Status: Usable.
 
-- **Saved summary**: Total savings balance, monthly contributions, average AER, ISA allowance used (`isaAllowanceUsed` from the shared picture), interest earned over the next year (`SavingsSummaryCards`), then one quiet line with Breathing room as Budget shows it (the picture's `monthsOfCover` with the saved choices) linking to Budget's "How long your money lasts" (`/app/budget#breathing-room`, which opens that section; `BreathingRoomLine`, owner, 21 December 2026; hidden while Budget is turned off or its rollout area is closed), `SavingsAccountsList` and `SavingsGoals` ("Your goals": add a goal on a savings account, its progress, estimated time to reach it and savings with it spent).
+- **Saved summary**: Total savings balance, monthly contributions, average AER, ISA allowance used (`isaAllowanceUsed` from the shared picture), interest earned over the next year (`SavingsSummaryCards`), then one quiet line with Breathing room as Budget shows it (the picture's `monthsOfCover` with the saved choices) linking to Budget's "How long your money lasts" (`/app/budget#breathing-room`, which opens that section; `BreathingRoomLine`, owner, 21 December 2026; hidden while Budget is turned off or its rollout area is closed), `SavingsAccountsList` (a second list, "Children's savings", holds accounts marked as a child's money, Junior ISAs included, outside every figure above) and `SavingsGoals` ("Your goals": add a goal on a savings account, its progress, estimated time to reach it and savings with it spent).
 - **Scenario zone**: Collapsible `ScenarioZone` with `Tabs` for **How it could grow** (`SavingsForecast`, with axis lines on its chart) and **Time to a target** (`DepositTimeline`: interest added monthly at the accounts' rate weighted by balance, up to 50 years).
   Each result card has an info button.
 
@@ -654,7 +654,7 @@ A new account goes to onboarding first.
 
 Screen: `Accounts`.
 
-The total of the accounts listed with Home's trend bars from the first check-in (a tap names a month's figure) and what it leaves out, **Add account**, the way to net worth history and the check-in, then what you own, what you owe and what is not counted, each row opening the account's page.
+The total of the accounts listed with Home's trend bars from the first check-in (a tap names a month's figure) and what it leaves out, **Add account**, the way to net worth history and the check-in, then what you own, what you owe, children's savings and what is not counted, each row opening the account's page.
 
 #### Budget: `/budget`
 
@@ -717,7 +717,7 @@ Not kept on the phone, so it needs a connection.
 
 Screen: `Savings`, `Pension`.
 
-Web's Savings page (total savings, the strip, accounts, your goals, recorded returns, the growth and target what-if) and Pension page (total in your pots, going in each month, details, UK pension rules, the contribution what-if, and the £100,000 line when it applies).
+Web's Savings page (total savings, the strip, accounts, children's savings in their own list, your goals, recorded returns, the growth and target what-if) and Pension page (total in your pots, going in each month, details, UK pension rules, the contribution what-if, and the £100,000 line when it applies).
 
 #### `/page/retirement`
 

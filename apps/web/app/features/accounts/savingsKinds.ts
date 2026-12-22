@@ -5,7 +5,11 @@
  * the stored `type` ("Saving" or "Investment") and `accountSubtype` pair, so saved accounts keep
  * their values. The two "Other" kinds keep an account with no subtype valid without guessing one.
  */
-import { INVESTMENT_SUBTYPE_OPTIONS, SAVINGS_SUBTYPE_OPTIONS } from "@flump/finance-engine";
+import {
+  INVESTMENT_SUBTYPE_OPTIONS,
+  JUNIOR_ISA_SUBTYPE,
+  SAVINGS_SUBTYPE_OPTIONS,
+} from "@flump/finance-engine";
 import { accountKindOptions } from "@flump/finance-engine/account-form";
 
 type SavingsAccountType = "Saving" | "Investment";
@@ -53,7 +57,14 @@ const SAVINGS_KIND_GROUPS: ReadonlyArray<SavingsKindGroup> = [
   },
   {
     label: "ISAs",
-    kinds: [saving("cash_isa"), saving("lifetime_isa"), investment("stocks_and_shares_isa")],
+    kinds: [
+      saving("cash_isa"),
+      saving("lifetime_isa"),
+      investment("stocks_and_shares_isa"),
+      // Each kind is named once here, and a Junior ISA may hold cash or shares.
+      kind("Saving", JUNIOR_ISA_SUBTYPE, "Junior cash ISA"),
+      kind("Investment", JUNIOR_ISA_SUBTYPE, "Junior stocks and shares ISA"),
+    ],
   },
   {
     label: "Investments",

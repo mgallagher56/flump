@@ -75,6 +75,7 @@ describe("response shapes", () => {
       [
         "accountSubtype",
         "balance",
+        "childMoney",
         "connectionId",
         "createdAt",
         "creditLimit",

@@ -158,6 +158,49 @@ const workingPlay: Story["play"] = async ({ canvasElement }) => {
   await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
 };
 
+/** Accounts marked as a child's money: their own group and total, in no figure above. */
+export const ChildrensSavings: Story = {
+  args: {
+    leftOut: ["childSavings"],
+    totalOwn: 2450,
+    totalOwe: 0,
+    netWorth: 2450,
+    rows: [
+      {
+        id: "a1",
+        name: "Monzo current",
+        type: "Current",
+        balance: 2450,
+        changePercent: null,
+        favourable: null,
+      },
+      {
+        id: "c1",
+        name: "Junior ISA for Sam",
+        type: "Saving",
+        accountSubtype: "junior_isa",
+        childMoney: true,
+        balance: 2000,
+        changePercent: null,
+        favourable: null,
+      },
+      {
+        id: "c2",
+        name: "Ali's savings",
+        type: "Saving",
+        childMoney: true,
+        balance: 850,
+        changePercent: null,
+        favourable: null,
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("heading", { name: "Children's savings" })).toBeDefined();
+  },
+};
+
 export const WithWorking: Story = {
   args: { workings: accountsWorkings },
   globals: { theme: "light" },

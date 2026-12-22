@@ -8,6 +8,7 @@ export type AccountCategory =
   | "mortgages"
   | "property"
   | "studentLoans"
+  | "childSavings"
   | "other";
 
 export function categorizeAccountType(rawType?: string | null): AccountCategory {
@@ -47,6 +48,29 @@ export function categorizeAccountType(rawType?: string | null): AccountCategory 
   }
 
   return "other";
+}
+
+/** What says whose money an account is: any row that may be a child's carries both fields. */
+export interface AccountCategoryInput {
+  type?: string | null;
+  /** The person marked the account "This is a child's money". */
+  childMoney?: boolean | null;
+}
+
+/**
+ * The one rule for whose money an account is. A savings or investment account marked as a child's
+ * money is `childSavings`, which no total of the person's own reads: not net worth or its history,
+ * breathing room, savings, the ISA allowance or retirement. The mark means nothing on any other
+ * type. Use this, not `categorizeAccountType`, wherever an account's figure is counted.
+ */
+export function accountCategory(account: AccountCategoryInput): AccountCategory {
+  const category = categorizeAccountType(account.type);
+  return account.childMoney === true && takesChildMoney(category) ? "childSavings" : category;
+}
+
+/** The categories an account can be in to be marked as a child's money. */
+export function takesChildMoney(category: AccountCategory): boolean {
+  return category === "savings" || category === "investments";
 }
 
 export function isLiabilityCategory(category: AccountCategory): boolean {

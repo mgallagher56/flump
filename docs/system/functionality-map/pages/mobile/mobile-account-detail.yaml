@@ -12,6 +12,7 @@ sections:
     facts_read:
       - account-name
       - account-type
+      - account-child-money
       - account-balance
       - ownership-share
       - balance-history

@@ -25,6 +25,7 @@ import {
   LineChart,
   PiggyBank,
   ShieldCheck,
+  Sprout,
   Users,
   Wallet,
 } from "@flump/icons/web";
@@ -195,7 +196,7 @@ const toItem = (row: AccountRow & { belowZeroToCheck?: true }, ukRules: boolean)
               {ACCOUNTS_LIST_COPY.belowZeroToCheck}
             </span>
           ) : null}
-          {ukRules && isIsa(row) ? (
+          {ukRules && isIsa(row) && !row.childMoney ? (
             <Link className={isaLink()} to="/app/savings">
               See your ISA allowance
             </Link>
@@ -281,7 +282,7 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
   // Own, owe and not counted, each by type (E12 S6). The engine counts an overdrawn account (a
   // current account below zero) as money owed, not as a negative asset, so it sits under "What you
   // owe" as the amount owed and each total adds up.
-  const { own, owe, notCounted } = selectAccountGroups(rows, leftOut);
+  const { own, owe, children, childrenTotal, notCounted } = selectAccountGroups(rows, leftOut);
   const countedStudentLoan = owe.some((row) => row.type === STUDENT_LOAN);
   const leftOutStudentLoan = notCounted.some((row) => row.type === STUDENT_LOAN);
   // "Change what counts" follows Settings: offered only when a choice applies to these accounts.
@@ -367,6 +368,24 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
                     text: ACCOUNTS_LIST_COPY.oweTotal,
                     value: totalOwe,
                     working: workings?.totalLiabilities,
+                  }
+                : undefined
+            }
+          />
+        ) : null}
+        {children.length > 0 ? (
+          <Group
+            description={ACCOUNTS_LIST_COPY.childrenDescription}
+            icon={Sprout}
+            id="accounts-children-heading"
+            rows={children}
+            title={ACCOUNTS_LIST_COPY.childrenTitle}
+            total={
+              children.length > 1
+                ? {
+                    id: "accounts-total-children",
+                    text: ACCOUNTS_LIST_COPY.childrenTotal,
+                    value: childrenTotal,
                   }
                 : undefined
             }

@@ -99,6 +99,7 @@ describe("AccountForm: add", () => {
       expect(shown("account-form-kind")).toBe(set.kind !== null);
       expect(shown("account-form-rate")).toBe(set.interestRate !== null);
       expect(shown("account-form-monthly")).toBe(set.monthlyContribution !== null);
+      expect(shown("account-form-child-money")).toBe(set.childMoney !== null);
       expect(shown("account-form-plan")).toBe(set.studentLoanPlan);
       expect(shown("account-form-credit-limit")).toBe(set.creditFields);
       expect(shown("account-form-promo")).toBe(set.creditFields);
@@ -114,6 +115,30 @@ describe("AccountForm: add", () => {
       expect(screen.queryByLabelText(owed ? "Amount owed" : "Balance")).toBeOnTheScreen();
     },
   );
+
+  it("marks a new savings account as a child's money", async () => {
+    const api = fakeApi(routes(household(), { "POST /accounts": created }));
+    await form(api, { kind: "add" });
+    await type("account-form-name", "For Sam");
+    await choose("account-form-type", "Saving");
+    await type("account-form-balance", "100");
+    await press("account-form-child-money");
+    await save();
+    expect(posts(api)[0]?.body).toMatchObject({ type: "Saving", childMoney: true });
+  });
+
+  it("holds the switch on for a Junior ISA, which is sent as a child's money", async () => {
+    const api = fakeApi(routes(household(), { "POST /accounts": created }));
+    await form(api, { kind: "add" });
+    await type("account-form-name", "For Sam");
+    await choose("account-form-type", "Investment");
+    await choose("account-form-kind", "junior_isa");
+    await type("account-form-balance", "100");
+    expect(screen.getByTestId("account-form-child-money")).toBeChecked();
+    expect(screen.getByTestId("account-form-child-money")).toBeDisabled();
+    await save();
+    expect(posts(api)[0]?.body).toMatchObject({ accountSubtype: "junior_isa", childMoney: true });
+  });
 
   it("adds a savings account with the fields its type shows and one key for the opening", async () => {
     const api = fakeApi(routes(household(), { "POST /accounts": created }));

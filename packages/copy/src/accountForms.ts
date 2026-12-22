@@ -33,6 +33,12 @@ export const ACCOUNT_FORM = {
   becomesSole: "An ISA or pension is held in one name, so this account will be saved as sole.",
   ownership: "Ownership",
   yourShare: "Your share",
+  /** The switch on a savings or investment account. */
+  childMoney: "This is a child's money",
+  childMoneyHint: "We show it apart and leave it out of your net worth and savings totals.",
+  /** Under the same switch for a Junior ISA, where it is on and cannot be changed. */
+  childMoneyJuniorIsa:
+    "A Junior ISA belongs to the child, so we leave it out of your net worth and savings totals.",
   repaid: "How it is repaid (optional)",
   yearsLeft: "Years left (optional)",
   months: "Months",

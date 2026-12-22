@@ -3,6 +3,9 @@
  * both apps show the same steps in the same order and compute completion identically.
  */
 
+import { accountCategory } from "./account-category.js";
+import type { AccountCategoryInput } from "./account-category.js";
+
 export type ChecklistStepKey = "budget" | "accounts" | "savings" | "pension" | "mortgage" | "tax";
 
 export interface ChecklistStep {
@@ -104,13 +107,14 @@ export interface SetupChecklistRowFlags {
  * (`taxData.recordsCount`), so a record from an earlier year never completes the tax step.
  */
 export function deriveSetupChecklistFlagsFromRows(input: {
-  accounts: ReadonlyArray<{ type?: string | null }>;
+  accounts: ReadonlyArray<AccountCategoryInput>;
   budgetEntries: ReadonlyArray<unknown>;
   completedSteps: ReadonlyArray<string>;
   currentTaxYearRecordsCount?: number;
 }): SetupChecklistRowFlags {
-  const savingsCount = input.accounts.filter(
-    (a) => a.type === "Saving" || a.type === "Investment",
+  // The person's own only, as web's Home counts them: never a child's money.
+  const savingsCount = input.accounts.filter((a) =>
+    ["savings", "investments"].includes(accountCategory(a)),
   ).length;
   const pensionCount = input.accounts.filter((a) => a.type === "Pension").length;
   const mortgageCount = input.accounts.filter((a) => a.type === "Mortgage").length;

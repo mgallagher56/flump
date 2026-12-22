@@ -587,6 +587,35 @@ describe("Savings", () => {
   });
 });
 
+describe("children's savings", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+  const SAM = { name: "For Sam", type: "Saving", balance: 2000, childMoney: true } as const;
+
+  it("lists a child's account apart, out of the total, and opens its form", async () => {
+    const h = household([{ name: "Rainy day", type: "Saving", balance: 5000 }, SAM]);
+    const props = await savings(fakeApi(routes(h)));
+    expect(
+      await screen.findByLabelText("Total savings, £5,000, Across 1 savings or investment account"),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId("savings-list")).not.toHaveTextContent(/For Sam/);
+    expect(screen.getByTestId("savings-children")).toHaveTextContent(/For Sam/);
+    await user().press(screen.getByTestId(`savings-children-row-${h.idOf("For Sam")}`));
+    expect(props.onEditAccount).toHaveBeenCalledWith(h.idOf("For Sam"));
+  });
+
+  it("with only a child's account shows its list, never the empty page or a £0 total", async () => {
+    await savings(fakeApi(routes(household([SAM]))));
+    expect(await screen.findByTestId("savings-children")).toBeOnTheScreen();
+    expect(screen.queryByTestId("savings-empty")).toBeNull();
+    expect(screen.queryByTestId("savings-hero")).toBeNull();
+    expect(screen.queryByTestId("savings-list")).toBeNull();
+  });
+});
+
 describe("outside the UK", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => {

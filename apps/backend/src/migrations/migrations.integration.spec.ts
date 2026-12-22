@@ -25,6 +25,7 @@ import {
   ACCOUNT_TYPES_AT_1795510100000,
   AccountTypeCheck1795510100000,
 } from "./AccountTypeCheck1795510100000";
+import { AddAccountChildMoney1798110000000 } from "./AddAccountChildMoney1798110000000";
 import { AddAccountDeletionTombstones1794622492000 } from "./AddAccountDeletionTombstones1794622492000";
 import { AddAccountLinkAndRepaymentType1795470000000 } from "./AddAccountLinkAndRepaymentType1795470000000";
 import { AddAccountStudentLoanPlanAndCurrencyDefault1794355800000 } from "./AddAccountStudentLoanPlanAndCurrencyDefault1794355800000";
@@ -6014,6 +6015,65 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
           is_nullable: "YES",
         },
       ]);
+    });
+  });
+
+  const addChildAccount = (type: string, subtype: string | null, childMoney: boolean) =>
+    ds.query(
+      `INSERT INTO "accounts" ("user_id", "name", "type", "account_subtype", "balance", "currency", "child_money")
+       VALUES ('user_child', 'For Sam', $1, $2, 100, 'GBP', $3)`,
+      [type, subtype, childMoney],
+    );
+  const clearChildAccounts = () =>
+    ds.query(`DELETE FROM "accounts" WHERE "user_id" = 'user_child'`);
+
+  describe("AddAccountChildMoney1798110000000 (children's savings, 22 Dec 2026)", () => {
+    const NAME = "AddAccountChildMoney1798110000000";
+
+    it("up leaves every account the person's own, and holds the mark to what can be a child's", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      await ds.query(
+        `INSERT INTO "accounts" ("user_id", "name", "type", "balance", "currency")
+         VALUES ('user_child', 'Saver', 'Saving', 100, 'GBP')`,
+      );
+      await ds.runMigrations();
+      expect(
+        await ds.query(`SELECT "child_money" FROM "accounts" WHERE "user_id" = 'user_child'`),
+      ).toEqual([{ child_money: false }]);
+      await addChildAccount("Saving", null, true);
+      await addChildAccount("Investment", "junior_isa", true);
+      await expect(addChildAccount("Current", null, true)).rejects.toThrow(
+        /CHK_accounts_child_money_type/,
+      );
+      await expect(addChildAccount("Saving", "junior_isa", false)).rejects.toThrow(
+        /CHK_accounts_junior_isa_child_money/,
+      );
+      await clearChildAccounts();
+    });
+
+    it("down is refused while an account is marked, and changes nothing", async () => {
+      await ds.runMigrations();
+      await addChildAccount("Saving", null, true);
+      await expect(undoThrough(NAME)).rejects.toThrow("marked as a child's money");
+      expect(await applied()).toContain(NAME);
+      await clearChildAccounts();
+    });
+
+    it("down with nothing marked drops the column, and up runs again and twice", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      const columns = () =>
+        ds.query(
+          `SELECT 1 FROM information_schema.columns
+           WHERE table_name = 'accounts' AND column_name = 'child_money'`,
+        );
+      expect(await columns()).toEqual([]);
+      await ds.runMigrations();
+      await expect(runUpInTransaction(new AddAccountChildMoney1798110000000())).resolves.toBe(
+        undefined,
+      );
+      expect(await columns()).toHaveLength(1);
     });
   });
 });

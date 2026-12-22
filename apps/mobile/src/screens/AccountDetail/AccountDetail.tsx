@@ -253,7 +253,7 @@ function Loaded({
   const subline = heroSentences(
     describeJointShareOfWhole(share, wholeOf, pounds(hero.whole)),
     balanceDateLine(detail.current, hero.month),
-    detail.notCounted ? ACCOUNT.notCounted : null,
+    detail.childMoney ? ACCOUNT.childMoney : detail.notCounted ? ACCOUNT.notCounted : null,
   );
   const typeSubtitle = accountTypeSubtitle({ ...account, name: detail.name });
   const jointHistory = describeJointWholeHistory(share, wholeOf);

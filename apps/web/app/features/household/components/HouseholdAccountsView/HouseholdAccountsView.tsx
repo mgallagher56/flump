@@ -1,5 +1,7 @@
 import type { HouseholdViewAccount } from "@flump/api-contract";
-import { CreditCard, Wallet } from "@flump/icons/web";
+import { ACCOUNTS } from "@flump/copy/accounts";
+import { accountCategory } from "@flump/finance-engine";
+import { CreditCard, Sprout, Wallet } from "@flump/icons/web";
 import { Button, Card, EmptyState, HeroFigure, InlineAlert, Money, PageSection } from "@repo/ui";
 import type { FC } from "react";
 import { Link } from "react-router";
@@ -123,7 +125,9 @@ export const HouseholdAccountsView: FC<HouseholdAccountsViewProps> = ({ data }) 
   }
 
   const pensions = accounts.filter((a) => a.type === "Pension");
-  const nonPensions = accounts.filter((a) => a.type !== "Pension");
+  // A child's money is in nobody's net worth, so it never sits under what is owned.
+  const children = accounts.filter((a) => accountCategory(a) === "childSavings");
+  const nonPensions = accounts.filter((a) => a.type !== "Pension" && !children.includes(a));
   const owned = nonPensions.filter((a) => !isOwedAccount(a));
   const owed = nonPensions.filter((a) => isOwedAccount(a));
   const hasJoint = accounts.some((a) => a.ownership === "joint");
@@ -166,6 +170,20 @@ export const HouseholdAccountsView: FC<HouseholdAccountsViewProps> = ({ data }) 
             </PageSection>
           ) : null}
         </div>
+      ) : null}
+
+      {children.length > 0 ? (
+        <PageSection
+          description="Shared accounts marked as a child's money. They are not in the household net worth."
+          icon={Sprout}
+          id="household-accounts-children"
+          title={ACCOUNTS.childrenTitle}
+          tone="neutral"
+        >
+          <Card grain="standard">
+            {renderAccountRows(children, data.withName, ACCOUNTS.childrenTitle)}
+          </Card>
+        </PageSection>
       ) : null}
 
       <HouseholdPensionsSideBySide otherName={data.withName} pensions={pensions} />

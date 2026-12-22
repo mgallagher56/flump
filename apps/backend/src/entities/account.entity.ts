@@ -38,6 +38,11 @@ import { numericTransformer } from "./numeric.transformer";
   "CHK_accounts_rate_periods_array",
   `"rate_periods" IS NULL OR jsonb_typeof("rate_periods") = 'array'`,
 )
+@Check("CHK_accounts_child_money_type", `NOT "child_money" OR "type" IN ('Saving', 'Investment')`)
+@Check(
+  "CHK_accounts_junior_isa_child_money",
+  `"account_subtype" IS DISTINCT FROM 'junior_isa' OR "child_money"`,
+)
 @Check(
   "CHK_accounts_share_percent",
   `"share_percent" IS NULL OR ("share_percent" >= 1 AND "share_percent" <= 100)`,
@@ -82,6 +87,13 @@ export class Account {
    */
   @Column({ name: "account_subtype", type: "varchar", nullable: true })
   accountSubtype: string | null;
+
+  /**
+   * Saving and Investment accounts: marked "This is a child's money", so no total of the person's
+   * own counts it (finance-engine `accountCategory`). Always true for a Junior ISA.
+   */
+  @Column({ name: "child_money", type: "boolean", default: false })
+  childMoney: boolean;
 
   @Column("decimal", { precision: 12, scale: 2, transformer: numericTransformer })
   balance: number;

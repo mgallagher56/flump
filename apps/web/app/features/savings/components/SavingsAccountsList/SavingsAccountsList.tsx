@@ -1,6 +1,6 @@
-import { editAccount, LIST, savingsTypeLabel } from "@flump/copy/savings";
+import { CHILD_LIST, editAccount, LIST, savingsTypeLabel } from "@flump/copy/savings";
 import { savingsRowBalance } from "@flump/finance-engine";
-import { Pencil, PiggyBank } from "@flump/icons/web";
+import { Pencil, PiggyBank, Sprout } from "@flump/icons/web";
 import {
   Button,
   Card,
@@ -29,6 +29,8 @@ import {
   row,
   rowEnd,
   rowList,
+  totalLabel,
+  totalRow,
 } from "./SavingsAccountsList.styles";
 
 export interface SavingsAccountsListProps {
@@ -42,6 +44,11 @@ export interface SavingsAccountsListProps {
   partnerMode?: boolean;
   /** The page's main action, on this section's heading from md (button placement option B). */
   pageActions?: ReadonlyArray<PageAction>;
+  /**
+   * Given, the list is the children's savings: its own heading, and this total under more than one
+   * row. The person's own accounts have their total in the page's hero.
+   */
+  childrenTotal?: number;
 }
 
 /** Law 3: a table over eight rows keeps the rest behind a drawer. */
@@ -58,7 +65,9 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
   savedAccounts,
   partnerMode = false,
   pageActions,
+  childrenTotal,
 }) => {
+  const forChildren = childrenTotal !== undefined;
   const fetcher = useFetcher();
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -74,7 +83,10 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
   // A list, not a table: at 320 to 375 the name wraps onto more lines while the balance and Edit
   // stay right-aligned on the row, so nothing clips or scrolls sideways.
   const renderRows = (rows: Array<Account>) => (
-    <ul aria-label="Savings and investment accounts" className={rowList()}>
+    <ul
+      aria-label={forChildren ? CHILD_LIST.title : "Savings and investment accounts"}
+      className={rowList()}
+    >
       {rows.map((acc) => (
         <li className={row()} data-list-row="" key={acc.id}>
           <span className={accountMeta()}>
@@ -110,12 +122,13 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
 
   return (
     <PageSection
+      description={forChildren ? CHILD_LIST.description : undefined}
       domain="savings"
-      headingId="savings-accounts-heading"
+      headingId={forChildren ? "savings-children-heading" : "savings-accounts-heading"}
       pageActions={pageActions}
-      icon={PiggyBank}
-      id="savings-accounts"
-      title={LIST.title}
+      icon={forChildren ? Sprout : PiggyBank}
+      id={forChildren ? "savings-children" : "savings-accounts"}
+      title={forChildren ? CHILD_LIST.title : LIST.title}
     >
       <Card grain="standard" material="glass" padding="none">
         {renderRows(visible)}
@@ -131,6 +144,14 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
             </CollapsibleDrawer>
           </div>
         )}
+        {forChildren && accounts.length > 1 ? (
+          <dl className={totalRow()}>
+            <dt className={totalLabel()}>{CHILD_LIST.total}</dt>
+            <dd data-testid="savings-children-total" id="savings-children-total">
+              <Money size="sm" value={savingsRowBalance(childrenTotal)} />
+            </dd>
+          </dl>
+        ) : null}
       </Card>
 
       <ConfirmDialog

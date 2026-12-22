@@ -138,6 +138,7 @@ What each page, tool and service writes, reads and shows.
   - [Joint ownership and the user's share of an account](by-fact.md#ownership-share)
   - [Value of a property](by-fact.md#home-value)
   - [Account type and kind](by-fact.md#account-type)
+  - [Savings kept for a child](by-fact.md#account-child-money)
   - [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices)
   - [Check-in day of the month](by-fact.md#check-in-day)
   - [Account name](by-fact.md#account-name)
@@ -179,6 +180,7 @@ What each page, tool and service writes, reads and shows.
   - [How a mortgage is repaid](by-fact.md#repayment-type)
   - [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage)
   - [Account type and kind](by-fact.md#account-type)
+  - [Savings kept for a child](by-fact.md#account-child-money)
   - [Estimated yearly return on an investment account](by-fact.md#investment-return)
   - [Share of a rental property, as used for tax](by-fact.md#rental-share-for-tax)
   - [Account name](by-fact.md#account-name)
@@ -320,6 +322,7 @@ What each page, tool and service writes, reads and shows.
   - [Joint ownership and the user's share of an account](by-fact.md#ownership-share)
   - [Interest rate on an account](by-fact.md#account-rate)
   - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+  - [Savings kept for a child](by-fact.md#account-child-money)
   - [Estimated yearly return on an investment account](by-fact.md#investment-return)
 - Shows figures:
   - [Savings total and saved each month](by-fact.md#savings-total)
@@ -449,6 +452,7 @@ What each page, tool and service writes, reads and shows.
   - [How a mortgage is repaid](by-fact.md#repayment-type)
   - [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage)
   - [Account type and kind](by-fact.md#account-type)
+  - [Savings kept for a child](by-fact.md#account-child-money)
   - [Estimated yearly return on an investment account](by-fact.md#investment-return)
   - [Share of a rental property, as used for tax](by-fact.md#rental-share-for-tax)
   - [Account name](by-fact.md#account-name)
@@ -605,6 +609,7 @@ What each page, tool and service writes, reads and shows.
   - [Interest rate on an account](by-fact.md#account-rate)
   - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
   - [Account type and kind](by-fact.md#account-type)
+  - [Savings kept for a child](by-fact.md#account-child-money)
   - [Estimated yearly return on an investment account](by-fact.md#investment-return)
 - Reads:
   - [Account balance today](by-fact.md#account-balance)
@@ -839,6 +844,7 @@ What each page, tool and service writes, reads and shows.
   - [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status)
   - [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost)
   - [Account type and kind](by-fact.md#account-type)
+  - [Savings kept for a child](by-fact.md#account-child-money)
   - [Budget lines](by-fact.md#budget-entries)
   - [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind)
   - [The months a budget line counts, and its later amounts](by-fact.md#budget-entry-dates)
@@ -859,6 +865,7 @@ What each page, tool and service writes, reads and shows.
   - [Whether a property is the home or a rental](by-fact.md#property-kind)
   - [Which property a mortgage is on](by-fact.md#mortgage-property-link)
   - [Account type and kind](by-fact.md#account-type)
+  - [Savings kept for a child](by-fact.md#account-child-money)
 - Reads:
   - [Whether a property is the home or a rental](by-fact.md#property-kind)
   - [Account type and kind](by-fact.md#account-type)
@@ -909,6 +916,7 @@ What each page, tool and service writes, reads and shows.
   - [Interest rate on an account](by-fact.md#account-rate)
   - [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end)
   - [Account type and kind](by-fact.md#account-type)
+  - [Savings kept for a child](by-fact.md#account-child-money)
   - [Budget lines](by-fact.md#budget-entries)
   - [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind)
   - [The months a budget line counts, and its later amounts](by-fact.md#budget-entry-dates)
@@ -1091,6 +1099,7 @@ W = writes, R = reads. Facts down, pages and tools across.
 | Housing status, has a mortgage, and mortgage type | W |  |  |  | W |  |  |  |  |  | R |  |  |  | R |  |  | R |  |  |  |  |  |  |  | WR |  | WR |  |  |  | R |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |
 | Monthly housing cost (rent or mortgage payment) | W |  |  | R | W |  |  |  |  |  | R |  |  |  | R |  |  | R |  |  |  |  |  |  |  | W |  | WR |  |  |  | R |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |
 | Account type and kind |  |  |  |  |  | R |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  | W | W | W |  |  |  |  |  |  |  |  | R | WR |  | W | R |  |  |  |  |  |  |  |  |
+| Savings kept for a child |  |  |  |  |  | R |  | W |  |  |  |  |  |  |  | R |  |  |  |  |  | W |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  | R | W |  |  | R |  |  |  |  |  |  |  |  |
 | Estimated yearly return on an investment account |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  | R |  |  |  |  |  | W |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Name and profile picture |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Budget categories the user added |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |

@@ -25,6 +25,7 @@ import { useState } from "react";
 import type { FC, FormEvent } from "react";
 import { useFetcher } from "react-router";
 import type { Account } from "~/containers/accounts/types";
+import { ChildMoneyField } from "~/features/accounts/components/ChildMoneyField/ChildMoneyField";
 import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields/JointOwnershipFields";
 import {
   savingsKindGroupsFor,
@@ -106,6 +107,10 @@ const AccountForm: FC<AccountFormProps> = ({
     name,
     accountSubtype: subtypeToSave,
   });
+  // A Junior ISA is always a child's money; any other savings account is when its switch is on.
+  const [childMoney, setChildMoney] = useState(accountToEdit?.childMoney === true);
+  const childMoneyFixedOn = fieldSet.childMoney?.fixedOn === true;
+  const childMoneyToSave = childMoneyFixedOn || childMoney;
   const [initialOwnership] = useState<AccountOwnership>(() =>
     accountToEdit?.ownership === "joint" ? "joint" : "sole",
   );
@@ -169,6 +174,9 @@ const AccountForm: FC<AccountFormProps> = ({
         ...versionField(accountToEdit),
         ...((!isEditing || name.trim() !== (accountToEdit?.name ?? "")) && { name: name.trim() }),
         ...(kindChanged && { type: kind.type, accountSubtype: kind.subtype }),
+        ...(childMoneyToSave !== (accountToEdit?.childMoney === true) && {
+          childMoney: String(childMoneyToSave),
+        }),
         // Sent only when changed (a new account sends a joint choice); an ISA is always sole.
         ...((isEditing ? ownershipChanged : effectiveOwnership === "joint") && {
           ownership: effectiveOwnership,
@@ -220,6 +228,8 @@ const AccountForm: FC<AccountFormProps> = ({
           </Select>
         )}
       </FormField>
+
+      <ChildMoneyField checked={childMoney} fixedOn={childMoneyFixedOn} onChange={setChildMoney} />
 
       <div className={fieldRow()}>
         <FormField hint={jointNote ?? undefined} label="Current balance">

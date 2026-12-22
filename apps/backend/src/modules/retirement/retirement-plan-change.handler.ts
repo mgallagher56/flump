@@ -7,7 +7,7 @@ import {
   Uuid,
 } from "@flump/api-contract";
 import type { RetirementGrowthRates, RetirementTargetDto } from "@flump/api-contract";
-import { isHousingBudgetLine, isPlanListedAccountType } from "@flump/finance-engine";
+import { isHousingBudgetLine, isPlanListedAccount } from "@flump/finance-engine";
 import { moneyFormat } from "@flump/format";
 import { In } from "typeorm";
 import type { EntityManager } from "typeorm";
@@ -172,13 +172,13 @@ async function foreignReference(
   if (accountIds.length > 0) {
     const accounts = await em.getRepository(Account).find({
       where: { userId, id: In(accountIds) },
-      select: { id: true, type: true },
+      select: { id: true, type: true, childMoney: true },
     });
     if (accounts.length !== accountIds.length) {
       return { field: "excludedAccountIds" };
     }
     const saved = new Set(sortedIds(prior.excludedAccountIds));
-    if (accounts.some((a) => !saved.has(a.id) && !isPlanListedAccountType(a.type))) {
+    if (accounts.some((a) => !saved.has(a.id) && !isPlanListedAccount(a))) {
       return { code: "account_not_countable", field: "excludedAccountIds" };
     }
   }

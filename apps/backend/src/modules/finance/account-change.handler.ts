@@ -45,6 +45,7 @@ import type { DeletedAccount } from "./account-writes";
 const EDITABLE = [
   "type",
   "accountSubtype",
+  "childMoney",
   "interestRate",
   "monthlyContribution",
   "creditLimit",
@@ -61,6 +62,7 @@ const EDITABLE = [
 const FIELD_FORMATS: ReadonlyArray<[string, ReviewField["format"]]> = [
   ["type", "text"],
   ["accountSubtype", "text"],
+  ["childMoney", "text"],
   ["interestRate", "number"],
   ["monthlyContribution", "money"],
   ["creditLimit", "money"],
@@ -98,6 +100,8 @@ export const AccountSnapshot = z.strictObject({
     name: z.string().min(1).max(2000),
     type: AccountType,
     accountSubtype: AccountSubtype.nullable(),
+    // Optional: a snapshot stored before the mark existed has none.
+    childMoney: z.boolean().optional(),
     balance: Money2,
     interestRate: Money2.nullable(),
     monthlyContribution: Money2.nullable(),
@@ -374,6 +378,13 @@ const bankOwnedConflict = () =>
 const sameValue = (a: JsonValue | undefined, b: JsonValue | undefined): boolean =>
   (a ?? null) === (b ?? null);
 
+/**
+ * An editable field as recorded, or what a record without it means: null, except the child's money
+ * mark, which is never null. An edit staged before the mark existed has none, so it was off.
+ */
+const valueOrUnset = (record: JsonObject, key: string): JsonValue =>
+  record[key] ?? (key === "childMoney" ? false : null);
+
 const num = (value: number | string | null | undefined): number | null =>
   value === null || value === undefined ? null : Number(value);
 
@@ -381,6 +392,7 @@ const num = (value: number | string | null | undefined): number | null =>
 const toPrior = (row: Account): JsonObject => ({
   type: row.type,
   accountSubtype: row.accountSubtype ?? null,
+  childMoney: row.childMoney === true,
   interestRate: num(row.interestRate),
   monthlyContribution: num(row.monthlyContribution),
   creditLimit: num(row.creditLimit),
@@ -422,7 +434,12 @@ function projectFields(
       format,
     }));
   }
-  const fields = change.fields ?? {};
+  const fields: JsonObject = { ...change.fields };
+  // A Junior ISA is always a child's money, so the write sets the mark too (`account-writes.ts`).
+  // The review says so, because it takes the account out of the person's totals.
+  if (fields.accountSubtype === "junior_isa" && before.childMoney !== true) {
+    fields.childMoney = true;
+  }
   return FIELD_FORMATS.flatMap(([name, format]) =>
     name in fields
       ? [
@@ -470,6 +487,7 @@ function toSnapshot(deleted: DeletedAccount): AccountSnapshot {
       name: deleted.storedName,
       type: a.type,
       accountSubtype: AccountSubtype.nullable().parse(a.accountSubtype ?? null),
+      childMoney: a.childMoney === true,
       balance: Number(a.balance),
       interestRate: num(a.interestRate),
       monthlyContribution: num(a.monthlyContribution),
@@ -690,12 +708,12 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
     const after = applied?.after;
     const changed = (key: string) =>
       after !== null && typeof after === "object" && !Array.isArray(after)
-        ? !sameValue(prior[key], after[key])
+        ? !sameValue(valueOrUnset(prior, key), valueOrUnset(after, key))
         : key in edited;
     const snapshot: JsonObject = {};
     for (const key of EDITABLE) {
       if (changed(key)) {
-        snapshot[key] = prior[key] ?? null;
+        snapshot[key] = valueOrUnset(prior, key);
       }
     }
     const plans = ProfilePlansMove.safeParse(applied?.profilePlans);

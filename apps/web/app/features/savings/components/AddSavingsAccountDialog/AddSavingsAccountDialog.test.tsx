@@ -31,6 +31,21 @@ import { AddSavingsAccountDialog, ISA_BECOMES_SOLE_NOTICE } from "./AddSavingsAc
 const CONFLICT =
   "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.";
 
+const childSwitch = () =>
+  screen.getByRole<HTMLInputElement>("switch", { name: "This is a child's money" });
+const editChild = (over: object) =>
+  render(
+    <AddSavingsAccountDialog
+      accountToEdit={{ id: "c1", name: "For Sam", type: "Saving", balance: 10, ...over }}
+      isOpen={true}
+      onClose={vi.fn()}
+    />,
+  );
+const saveChild = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+  return mockSubmit.mock.calls[0]?.[0];
+};
+
 describe("AddSavingsAccountDialog", () => {
   beforeEach(() => {
     mockSubmit.mockClear();
@@ -131,7 +146,16 @@ describe("AddSavingsAccountDialog", () => {
           "Other savings account",
         ],
       },
-      { label: "ISAs", kinds: ["Cash ISA", "Lifetime ISA (LISA)", "Stocks and shares ISA"] },
+      {
+        label: "ISAs",
+        kinds: [
+          "Cash ISA",
+          "Lifetime ISA (LISA)",
+          "Stocks and shares ISA",
+          "Junior cash ISA",
+          "Junior stocks and shares ISA",
+        ],
+      },
       { label: "Investments", kinds: ["General investment account", "Other investment"] },
     ]);
   });
@@ -219,7 +243,7 @@ describe("AddSavingsAccountDialog", () => {
     ["Saving", "general_investment"],
     ["Investment", "cash_isa"],
     // A subtype the select has no kind for.
-    ["Saving", "junior_isa"],
+    ["Saving", "premium_bonds"],
   ])(
     "never changes a saved %s / %s account's type or subtype unless the kind is changed",
     (type, subtype) => {
@@ -550,5 +574,45 @@ describe("AddSavingsAccountDialog outside the UK", () => {
       wrapper: OutsideUk,
     });
     expect(kinds().filter((kind) => kind.includes("isa"))).toEqual(["Saving:cash_isa"]);
+  });
+
+  describe("a child's money", () => {
+    it("is off for a new account, and sent when switched on", () => {
+      render(<AddSavingsAccountDialog isOpen={true} onClose={vi.fn()} />);
+      expect(childSwitch().checked).toBe(false);
+      fireEvent.change(screen.getByLabelText(/Account name/), { target: { value: "For Sam" } });
+      fireEvent.change(screen.getByLabelText(/Kind of account/), {
+        target: { value: "Saving:easy_access" },
+      });
+      fireEvent.click(childSwitch());
+      fireEvent.click(screen.getByRole("button", { name: "Add account" }));
+      expect(mockSubmit.mock.calls[0]?.[0]).toMatchObject({ childMoney: "true" });
+    });
+
+    it("shows on for a marked account, and taking it off is sent", () => {
+      editChild({ childMoney: true });
+      expect(childSwitch().checked).toBe(true);
+      fireEvent.click(childSwitch());
+      expect(saveChild()).toMatchObject({ childMoney: "false" });
+    });
+
+    it("sends nothing about it when it is left as it was", () => {
+      editChild({ childMoney: true });
+      expect(saveChild()).not.toHaveProperty("childMoney");
+    });
+
+    it("is held on for a Junior ISA, whose kind sends the mark too", () => {
+      editChild({});
+      fireEvent.change(screen.getByLabelText(/Kind of account/), {
+        target: { value: "Investment:junior_isa" },
+      });
+      expect(childSwitch().checked).toBe(true);
+      expect(childSwitch().disabled).toBe(true);
+      expect(saveChild()).toMatchObject({
+        type: "Investment",
+        accountSubtype: "junior_isa",
+        childMoney: "true",
+      });
+    });
   });
 });

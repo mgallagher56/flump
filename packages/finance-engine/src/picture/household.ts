@@ -1,4 +1,4 @@
-import { categorizeAccountType, isLiabilityCategory } from "../account-category.js";
+import { accountCategory, isLiabilityCategory } from "../account-category.js";
 import type { FigureWorking } from "../figure-working.js";
 import { resolveAccountOwnership, resolveAccountSharePercent } from "../joint-share.js";
 import { DEFAULT_NET_WORTH_BASIS } from "../net-worth-basis.js";
@@ -107,7 +107,7 @@ function storedNumber(value: unknown): number | null {
 }
 
 function categoryOf(account: RawAccount) {
-  return categorizeAccountType(String(account.type || "other"));
+  return accountCategory({ type: String(account.type || "other"), childMoney: account.childMoney });
 }
 
 /** Text fields a household figure reads (the home estimate label, buy-to-let by name or subtype). */

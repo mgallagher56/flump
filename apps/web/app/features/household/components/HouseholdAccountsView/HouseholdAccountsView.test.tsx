@@ -42,6 +42,7 @@ describe("<HouseholdAccountsView />", () => {
             name: "Bills account",
             type: "Current",
             accountSubtype: null,
+            childMoney: false,
             ownership: "joint",
             wholeBalance: 2400,
             myShare: 1200,
@@ -53,6 +54,7 @@ describe("<HouseholdAccountsView />", () => {
             name: "Store card",
             type: "Credit Card",
             accountSubtype: null,
+            childMoney: false,
             ownership: "sole",
             wholeBalance: -500,
             myShare: null,
@@ -64,6 +66,7 @@ describe("<HouseholdAccountsView />", () => {
             name: "Workplace pension",
             type: "Pension",
             accountSubtype: null,
+            childMoney: false,
             ownership: "sole",
             wholeBalance: 30_000,
             myShare: null,
@@ -92,5 +95,32 @@ describe("<HouseholdAccountsView />", () => {
     ).toHaveLength(1);
     expect(screen.getAllByText("Manage your household")).toHaveLength(1);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps a shared child's account out of what is owned", () => {
+    const childs = {
+      accountId: null,
+      name: "Junior ISA for Ali",
+      type: "Saving" as const,
+      accountSubtype: "junior_isa" as const,
+      childMoney: true,
+      ownership: "sole" as const,
+      wholeBalance: 900,
+      myShare: null,
+      addedBy: "other" as const,
+      history: [],
+    };
+    renderView({
+      withName: "Sam",
+      view: {
+        accounts: [childs],
+        netWorth: { netWorth: 0, totalAssets: 0, totalLiabilities: 0 },
+        netWorthHistory: [],
+      },
+    });
+    expect(screen.getByRole("list", { name: "Children's savings" }).textContent).toContain(
+      "Junior ISA for Ali",
+    );
+    expect(screen.queryByText("What is owned")).toBeNull();
   });
 });

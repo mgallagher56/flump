@@ -261,6 +261,17 @@ describe("<AccountDetailContainer />", () => {
     expect(getByRole("link", { name: "See your debts" }).getAttribute("href")).toBe("/app/debt");
   });
 
+  test("says a child's money is not in net worth, not that a choice left it out", () => {
+    mocks.mockUseLoaderData.mockReturnValueOnce({
+      account: { id: "c1", name: "For Sam", type: "Saving", balance: 900, childMoney: true },
+      accountDetails: [],
+    });
+    const { getByTestId } = customRender(<AccountDetailContainer />);
+    const hero = getByTestId("hero-figure").textContent;
+    expect(hero).toContain("This is a child's money, so it is not in your net worth.");
+    expect(hero).not.toContain("Not counted");
+  });
+
   test("says nothing about net worth when the account counts", () => {
     mocks.mockUseLoaderData.mockReturnValueOnce({
       account: { id: "s1", name: "Plan 2", type: "Student Loan", balance: -25_000 },
@@ -963,30 +974,39 @@ describe("typeSubtitle", () => {
 
 describe("accountCounts", () => {
   test("follows the net worth choices", () => {
-    expect(accountCounts("Student Loan", undefined)).toBe(false);
+    expect(accountCounts({ type: "Student Loan" }, undefined)).toBe(false);
     expect(
-      accountCounts("Student Loan", {
-        countProperty: true,
-        countStudentLoan: true,
-        countPension: true,
-      }),
+      accountCounts(
+        { type: "Student Loan" },
+        {
+          countProperty: true,
+          countStudentLoan: true,
+          countPension: true,
+        },
+      ),
     ).toBe(true);
     expect(
-      accountCounts("Mortgage", {
-        countProperty: false,
-        countStudentLoan: false,
-        countPension: true,
-      }),
+      accountCounts(
+        { type: "Mortgage" },
+        {
+          countProperty: false,
+          countStudentLoan: false,
+          countPension: true,
+        },
+      ),
     ).toBe(false);
     expect(
-      accountCounts("Property", {
-        countProperty: false,
-        countStudentLoan: false,
-        countPension: true,
-      }),
+      accountCounts(
+        { type: "Property" },
+        {
+          countProperty: false,
+          countStudentLoan: false,
+          countPension: true,
+        },
+      ),
     ).toBe(false);
-    expect(accountCounts("Current", undefined)).toBe(true);
-    expect(accountCounts("Student Loan", null)).toBeNull();
+    expect(accountCounts({ type: "Current" }, undefined)).toBe(true);
+    expect(accountCounts({ type: "Student Loan" }, null)).toBeNull();
   });
 });
 

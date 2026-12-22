@@ -78,8 +78,10 @@ describe("the types and options", () => {
     expect(ACCOUNT_SUBTYPE_LABEL.rental).toBe("Rental property");
     expect(ACCOUNT_SUBTYPE_LABEL.car_finance).toBe("Car finance or HP");
     expect(ACCOUNT_SUBTYPE_LABEL.general_investment).toBe("General investment account");
-    // 7 savings + 2 investment + 2 mortgage + 2 property + 3 loan = 16 kinds.
-    expect(Object.keys(ACCOUNT_SUBTYPE_LABEL)).toHaveLength(16);
+    expect(ACCOUNT_SUBTYPE_LABEL.junior_isa).toBe("Junior ISA");
+    // 7 savings + 2 investment + 2 mortgage + 2 property + 3 loan = 16 kinds, and the Junior ISA,
+    // which both savings and investments list.
+    expect(Object.keys(ACCOUNT_SUBTYPE_LABEL)).toHaveLength(17);
   });
 });
 
@@ -95,6 +97,7 @@ describe("accountFieldSet", () => {
       potStatus: null,
       overdraft: null,
       balanceHint: null,
+      childMoney: null,
       joint: true,
     });
   });
@@ -211,6 +214,7 @@ describe("the form's state", () => {
       ownership: "joint",
       sharePercent: 40,
       isCurrent: null,
+      childMoney: false,
     });
   });
 
@@ -1110,6 +1114,7 @@ describe("the field set of every type (each label as web shows it)", () => {
     potStatus: null,
     overdraft: null,
     balanceHint: null,
+    childMoney: null,
   };
   const kindOf = (label: string) => expect.objectContaining({ label });
   const cases: Array<[string, Omit<AccountFieldSet, "joint">]> = [
@@ -1134,6 +1139,7 @@ describe("the field set of every type (each label as web shows it)", () => {
         kind: kindOf("Kind of account (optional)"),
         interestRate: { label: "Interest rate (AER)" },
         monthlyContribution: { label: "Saved each month" },
+        childMoney: { fixedOn: false },
       },
     ],
     [
@@ -1143,6 +1149,7 @@ describe("the field set of every type (each label as web shows it)", () => {
         kind: kindOf("Kind of account (optional)"),
         interestRate: { label: "Estimated annual return (%)" },
         monthlyContribution: { label: "Saved each month" },
+        childMoney: { fixedOn: false },
       },
     ],
     [
@@ -1201,8 +1208,13 @@ describe("the field set of every type (each label as web shows it)", () => {
   it("each kind select lists its own options", () => {
     const values = (type: string) =>
       accountFieldSet({ type }).kind?.options.map((o) => o.value) ?? [];
-    expect(values("Saving")).toHaveLength(7);
-    expect(values("Investment")).toEqual(["stocks_and_shares_isa", "general_investment"]);
+    expect(values("Saving")).toHaveLength(8);
+    expect(values("Saving")).toContain("junior_isa");
+    expect(values("Investment")).toEqual([
+      "stocks_and_shares_isa",
+      "general_investment",
+      "junior_isa",
+    ]);
     expect(values("Property")).toEqual(["home", "rental"]);
     expect(values("Loan")).toEqual(["car_finance", "buy_now_pay_later", "other_loan"]);
     expect(values("Mortgage")).toEqual(["residential_mortgage", "btl_mortgage"]);

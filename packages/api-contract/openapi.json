@@ -1057,6 +1057,7 @@
                               "lifetime_isa",
                               "stocks_and_shares_isa",
                               "general_investment",
+                              "junior_isa",
                               "residential_mortgage",
                               "btl_mortgage",
                               "home",
@@ -1075,6 +1076,10 @@
                       "balance": {
                         "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
+                      },
+                      "childMoney": {
+                        "default": false,
+                        "type": "boolean"
                       },
                       "connectionId": {
                         "anyOf": [
@@ -1333,6 +1338,7 @@
                       "id",
                       "name",
                       "type",
+                      "childMoney",
                       "balance",
                       "interestRate",
                       "monthlyContribution",
@@ -1468,6 +1474,7 @@
                           "lifetime_isa",
                           "stocks_and_shares_isa",
                           "general_investment",
+                          "junior_isa",
                           "residential_mortgage",
                           "btl_mortgage",
                           "home",
@@ -1486,6 +1493,9 @@
                   "balance": {
                     "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                     "type": "number"
+                  },
+                  "childMoney": {
+                    "type": "boolean"
                   },
                   "connectionId": {
                     "anyOf": [
@@ -1674,6 +1684,7 @@
                             "lifetime_isa",
                             "stocks_and_shares_isa",
                             "general_investment",
+                            "junior_isa",
                             "residential_mortgage",
                             "btl_mortgage",
                             "home",
@@ -1692,6 +1703,10 @@
                     "balance": {
                       "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                       "type": "number"
+                    },
+                    "childMoney": {
+                      "default": false,
+                      "type": "boolean"
                     },
                     "connectionId": {
                       "anyOf": [
@@ -1871,6 +1886,7 @@
                     "id",
                     "name",
                     "type",
+                    "childMoney",
                     "balance",
                     "interestRate",
                     "monthlyContribution",
@@ -2035,6 +2051,7 @@
                                   "lifetime_isa",
                                   "stocks_and_shares_isa",
                                   "general_investment",
+                                  "junior_isa",
                                   "residential_mortgage",
                                   "btl_mortgage",
                                   "home",
@@ -2053,6 +2070,9 @@
                           "balance": {
                             "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
+                          },
+                          "childMoney": {
+                            "type": "boolean"
                           },
                           "creditLimit": {
                             "anyOf": [
@@ -2227,6 +2247,7 @@
                                     "lifetime_isa",
                                     "stocks_and_shares_isa",
                                     "general_investment",
+                                    "junior_isa",
                                     "residential_mortgage",
                                     "btl_mortgage",
                                     "home",
@@ -2245,6 +2266,9 @@
                             "balance": {
                               "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
+                            },
+                            "childMoney": {
+                              "type": "boolean"
                             },
                             "creditLimit": {
                               "anyOf": [
@@ -2421,6 +2445,7 @@
                                   "lifetime_isa",
                                   "stocks_and_shares_isa",
                                   "general_investment",
+                                  "junior_isa",
                                   "residential_mortgage",
                                   "btl_mortgage",
                                   "home",
@@ -2439,6 +2464,9 @@
                           "balance": {
                             "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
+                          },
+                          "childMoney": {
+                            "type": "boolean"
                           },
                           "creditLimit": {
                             "anyOf": [
@@ -2617,6 +2645,7 @@
                                     "lifetime_isa",
                                     "stocks_and_shares_isa",
                                     "general_investment",
+                                    "junior_isa",
                                     "residential_mortgage",
                                     "btl_mortgage",
                                     "home",
@@ -2635,6 +2664,10 @@
                             "balance": {
                               "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
+                            },
+                            "childMoney": {
+                              "default": false,
+                              "type": "boolean"
                             },
                             "connectionId": {
                               "anyOf": [
@@ -2814,6 +2847,7 @@
                             "id",
                             "name",
                             "type",
+                            "childMoney",
                             "balance",
                             "interestRate",
                             "monthlyContribution",
@@ -2853,6 +2887,7 @@
                                   "lifetime_isa",
                                   "stocks_and_shares_isa",
                                   "general_investment",
+                                  "junior_isa",
                                   "residential_mortgage",
                                   "btl_mortgage",
                                   "home",
@@ -2871,6 +2906,10 @@
                           "balance": {
                             "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                             "type": "number"
+                          },
+                          "childMoney": {
+                            "default": false,
+                            "type": "boolean"
                           },
                           "connectionId": {
                             "anyOf": [
@@ -3050,6 +3089,7 @@
                           "id",
                           "name",
                           "type",
+                          "childMoney",
                           "balance",
                           "interestRate",
                           "monthlyContribution",
@@ -3087,6 +3127,7 @@
                                     "lifetime_isa",
                                     "stocks_and_shares_isa",
                                     "general_investment",
+                                    "junior_isa",
                                     "residential_mortgage",
                                     "btl_mortgage",
                                     "home",
@@ -3105,6 +3146,10 @@
                             "balance": {
                               "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
+                            },
+                            "childMoney": {
+                              "default": false,
+                              "type": "boolean"
                             },
                             "connectionId": {
                               "anyOf": [
@@ -3284,6 +3329,7 @@
                             "id",
                             "name",
                             "type",
+                            "childMoney",
                             "balance",
                             "interestRate",
                             "monthlyContribution",
@@ -3580,6 +3626,7 @@
                               "lifetime_isa",
                               "stocks_and_shares_isa",
                               "general_investment",
+                              "junior_isa",
                               "residential_mortgage",
                               "btl_mortgage",
                               "home",
@@ -3598,6 +3645,9 @@
                       "balance": {
                         "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
+                      },
+                      "childMoney": {
+                        "type": "boolean"
                       },
                       "creditLimit": {
                         "anyOf": [
@@ -3775,6 +3825,7 @@
                                 "lifetime_isa",
                                 "stocks_and_shares_isa",
                                 "general_investment",
+                                "junior_isa",
                                 "residential_mortgage",
                                 "btl_mortgage",
                                 "home",
@@ -3793,6 +3844,10 @@
                         "balance": {
                           "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
+                        },
+                        "childMoney": {
+                          "default": false,
+                          "type": "boolean"
                         },
                         "connectionId": {
                           "anyOf": [
@@ -3972,6 +4027,7 @@
                         "id",
                         "name",
                         "type",
+                        "childMoney",
                         "balance",
                         "interestRate",
                         "monthlyContribution",
@@ -4005,6 +4061,7 @@
                                 "lifetime_isa",
                                 "stocks_and_shares_isa",
                                 "general_investment",
+                                "junior_isa",
                                 "residential_mortgage",
                                 "btl_mortgage",
                                 "home",
@@ -4023,6 +4080,10 @@
                         "balance": {
                           "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                           "type": "number"
+                        },
+                        "childMoney": {
+                          "default": false,
+                          "type": "boolean"
                         },
                         "connectionId": {
                           "anyOf": [
@@ -4202,6 +4263,7 @@
                         "id",
                         "name",
                         "type",
+                        "childMoney",
                         "balance",
                         "interestRate",
                         "monthlyContribution",
@@ -4480,6 +4542,7 @@
                             "lifetime_isa",
                             "stocks_and_shares_isa",
                             "general_investment",
+                            "junior_isa",
                             "residential_mortgage",
                             "btl_mortgage",
                             "home",
@@ -4498,6 +4561,10 @@
                     "balance": {
                       "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                       "type": "number"
+                    },
+                    "childMoney": {
+                      "default": false,
+                      "type": "boolean"
                     },
                     "connectionId": {
                       "anyOf": [
@@ -4756,6 +4823,7 @@
                     "id",
                     "name",
                     "type",
+                    "childMoney",
                     "balance",
                     "interestRate",
                     "monthlyContribution",
@@ -4906,6 +4974,7 @@
                           "lifetime_isa",
                           "stocks_and_shares_isa",
                           "general_investment",
+                          "junior_isa",
                           "residential_mortgage",
                           "btl_mortgage",
                           "home",
@@ -4924,6 +4993,9 @@
                   "balance": {
                     "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                     "type": "number"
+                  },
+                  "childMoney": {
+                    "type": "boolean"
                   },
                   "creditLimit": {
                     "anyOf": [
@@ -5128,6 +5200,7 @@
                             "lifetime_isa",
                             "stocks_and_shares_isa",
                             "general_investment",
+                            "junior_isa",
                             "residential_mortgage",
                             "btl_mortgage",
                             "home",
@@ -5146,6 +5219,10 @@
                     "balance": {
                       "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                       "type": "number"
+                    },
+                    "childMoney": {
+                      "default": false,
+                      "type": "boolean"
                     },
                     "connectionId": {
                       "anyOf": [
@@ -5325,6 +5402,7 @@
                     "id",
                     "name",
                     "type",
+                    "childMoney",
                     "balance",
                     "interestRate",
                     "monthlyContribution",
@@ -14759,6 +14837,7 @@
                                   "lifetime_isa",
                                   "stocks_and_shares_isa",
                                   "general_investment",
+                                  "junior_isa",
                                   "residential_mortgage",
                                   "btl_mortgage",
                                   "home",
@@ -14778,6 +14857,10 @@
                           "addedBy": {
                             "enum": ["you", "other"],
                             "type": "string"
+                          },
+                          "childMoney": {
+                            "default": false,
+                            "type": "boolean"
                           },
                           "history": {
                             "default": [],
@@ -14850,6 +14933,7 @@
                           "name",
                           "type",
                           "accountSubtype",
+                          "childMoney",
                           "ownership",
                           "wholeBalance",
                           "myShare",
@@ -23836,6 +23920,10 @@
                               "balance": {
                                 "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
+                              },
+                              "childMoney": {
+                                "const": true,
+                                "type": "boolean"
                               },
                               "currency": {
                                 "type": "string"
@@ -34068,6 +34156,7 @@
                                       "lifetime_isa",
                                       "stocks_and_shares_isa",
                                       "general_investment",
+                                      "junior_isa",
                                       "residential_mortgage",
                                       "btl_mortgage",
                                       "home",
@@ -34086,6 +34175,10 @@
                               "balance": {
                                 "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
+                              },
+                              "childMoney": {
+                                "default": false,
+                                "type": "boolean"
                               },
                               "connectionId": {
                                 "anyOf": [
@@ -34344,6 +34437,7 @@
                               "id",
                               "name",
                               "type",
+                              "childMoney",
                               "balance",
                               "interestRate",
                               "monthlyContribution",

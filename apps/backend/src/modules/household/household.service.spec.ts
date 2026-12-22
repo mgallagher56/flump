@@ -88,6 +88,7 @@ interface ViewRowFields {
 const viewRow = (fields: ViewRowFields) => ({
   household_id: HOUSEHOLD,
   account_subtype: null,
+  child_money: false,
   interest_rate: null,
   monthly_contribution: null,
   credit_limit: null,
@@ -300,6 +301,7 @@ describe("HouseholdService per-item sharing and the household view (E34 C4)", ()
           name: "Car loan",
           type: "Loan",
           accountSubtype: null,
+          childMoney: false,
           ownership: "joint",
           wholeBalance: -4000,
           // The other member's account: no share of it is the caller's to show.
@@ -312,6 +314,7 @@ describe("HouseholdService per-item sharing and the household view (E34 C4)", ()
           name: "House bills",
           type: "Current",
           accountSubtype: null,
+          childMoney: false,
           ownership: "joint",
           wholeBalance: 1000,
           // 30% of 1,000.00 = 300.00.
@@ -324,6 +327,7 @@ describe("HouseholdService per-item sharing and the household view (E34 C4)", ()
           name: "Rainy day",
           type: "Saving",
           accountSubtype: null,
+          childMoney: false,
           ownership: "sole",
           wholeBalance: 2500,
           myShare: null,
@@ -335,6 +339,7 @@ describe("HouseholdService per-item sharing and the household view (E34 C4)", ()
           name: "Workplace",
           type: "Pension",
           accountSubtype: null,
+          childMoney: false,
           ownership: "sole",
           wholeBalance: 20_000,
           myShare: null,

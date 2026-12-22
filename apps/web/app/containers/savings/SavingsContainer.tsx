@@ -198,7 +198,9 @@ const SavingsContainer: FC = () => {
         ? depositOutcomeText(deposit.values, saved.seedRate)
         : "";
 
-  const hasAccounts = saved.accountCount > 0;
+  // The person's own savings have the figures; with only a child's account the page is its list.
+  const hasOwnAccounts = saved.accountCount > 0;
+  const hasAccounts = hasOwnAccounts || saved.childAccounts.length > 0;
   // "?add=1" (the phone quick action "Add a savings account") opens the add dialog.
   useAddParam(() => setIsAddModalOpen(true));
   // The page's main action, decided once: on "Your accounts" from md, in the phone quick actions
@@ -229,34 +231,48 @@ const SavingsContainer: FC = () => {
 
       {hasAccounts ? (
         <>
-          <SavingsSummaryCards
-            accountCount={saved.accountCount}
-            interest={saved.interest}
-            hasIsaAccount={saved.hasIsaAccount}
-            isaUsed={saved.isaUsed}
-            ukRules={ukRules}
-            monthlySaving={saved.monthly}
-            totalSavingsBalance={saved.total}
-            workings={{
-              total: saved.totalWorking,
-              monthly: saved.monthlyWorking,
-              interest: saved.interest?.working ?? null,
-              isa: saved.isaWorking,
-            }}
-          />
+          {hasOwnAccounts ? (
+            <>
+              <SavingsSummaryCards
+                accountCount={saved.accountCount}
+                interest={saved.interest}
+                hasIsaAccount={saved.hasIsaAccount}
+                isaUsed={saved.isaUsed}
+                ukRules={ukRules}
+                monthlySaving={saved.monthly}
+                totalSavingsBalance={saved.total}
+                workings={{
+                  total: saved.totalWorking,
+                  monthly: saved.monthlyWorking,
+                  interest: saved.interest?.working ?? null,
+                  isa: saved.isaWorking,
+                }}
+              />
 
-          {/* Breathing room belongs to Budget; Savings says it once and links there (2C). */}
-          <BreathingRoomLine months={budgetShown ? breathingRoomMonths : null} />
+              {/* Breathing room belongs to Budget; Savings says it once and links there (2C). */}
+              <BreathingRoomLine months={budgetShown ? breathingRoomMonths : null} />
 
-          <SavingsAccountsList
-            accounts={saved.accounts}
-            pageActions={pageActions}
-            partnerMode={partnerMode}
-            savedAccounts={saved.savedAccounts}
-          />
+              <SavingsAccountsList
+                accounts={saved.accounts}
+                pageActions={pageActions}
+                partnerMode={partnerMode}
+                savedAccounts={saved.savedAccounts}
+              />
+            </>
+          ) : null}
+
+          {saved.childAccounts.length > 0 ? (
+            <SavingsAccountsList
+              accounts={saved.childAccounts}
+              childrenTotal={saved.childTotal}
+              pageActions={hasOwnAccounts ? undefined : pageActions}
+              partnerMode={partnerMode}
+              savedAccounts={saved.savedAccounts}
+            />
+          ) : null}
 
           <SavingsGoals
-            accounts={saved.accounts.map((acc) => ({
+            accounts={[...saved.accounts, ...saved.childAccounts].map((acc) => ({
               id: String(acc.id ?? ""),
               name: acc.name || "Savings account",
             }))}
@@ -273,60 +289,62 @@ const SavingsContainer: FC = () => {
           />
 
           {/* Below saved figures, the model starts closed and keeps a one-line summary (UX S11). */}
-          <ScenarioZone
-            announcement={announcement}
-            collapsible
-            footer={
-              // Mortgage estimates work from UK lending and tax rules.
-              tool === "deposit" && ukRules ? (
-                <Link to="/app/mortgage-estimates">{ZONE.estimates}</Link>
-              ) : undefined
-            }
-            // The anchor of /app/savings#forecast: the old Forecast page lands here.
-            id="forecast"
-            isModified={isModified}
-            intro={ZONE.intro}
-            showLabel={ZONE.show}
-            summary={
-              <span className={zoneSummary()}>
-                {savingsZoneSummary(announcement, saved.total, saved.monthly, formatCurrency)}
-              </span>
-            }
-            notice={<ProjectionNotice />}
-            title={ZONE.title}
-            tools={
-              <Tabs
-                aria-label={ZONE.tools}
-                items={[
-                  { value: "forecast", label: ZONE.forecast },
-                  { value: "deposit", label: ZONE.deposit },
-                ]}
-                panelClassName={toolPanel()}
-                panels={{
-                  forecast: (
-                    <SavingsForecast
-                      startingBalance={saved.total}
-                      values={forecast.values}
-                      onChange={(key, value) => forecast.set(key, value)}
-                    />
-                  ),
-                  deposit: (
-                    <DepositTimeline
-                      // The accounts' rate weighted by balance, as "How it could grow" opens on.
-                      annualRate={saved.seedRate}
-                      saved={savedDeposit}
-                      values={deposit.values}
-                      onChange={(key, value) => deposit.set(key, value)}
-                    />
-                  ),
-                }}
-                size="sm"
-                value={tool}
-                onValueChange={(value) => setTool(value as Tool)}
-              />
-            }
-            onReset={resetScenario}
-          />
+          {hasOwnAccounts ? (
+            <ScenarioZone
+              announcement={announcement}
+              collapsible
+              footer={
+                // Mortgage estimates work from UK lending and tax rules.
+                tool === "deposit" && ukRules ? (
+                  <Link to="/app/mortgage-estimates">{ZONE.estimates}</Link>
+                ) : undefined
+              }
+              // The anchor of /app/savings#forecast: the old Forecast page lands here.
+              id="forecast"
+              isModified={isModified}
+              intro={ZONE.intro}
+              showLabel={ZONE.show}
+              summary={
+                <span className={zoneSummary()}>
+                  {savingsZoneSummary(announcement, saved.total, saved.monthly, formatCurrency)}
+                </span>
+              }
+              notice={<ProjectionNotice />}
+              title={ZONE.title}
+              tools={
+                <Tabs
+                  aria-label={ZONE.tools}
+                  items={[
+                    { value: "forecast", label: ZONE.forecast },
+                    { value: "deposit", label: ZONE.deposit },
+                  ]}
+                  panelClassName={toolPanel()}
+                  panels={{
+                    forecast: (
+                      <SavingsForecast
+                        startingBalance={saved.total}
+                        values={forecast.values}
+                        onChange={(key, value) => forecast.set(key, value)}
+                      />
+                    ),
+                    deposit: (
+                      <DepositTimeline
+                        // The accounts' rate weighted by balance, as "How it could grow" opens on.
+                        annualRate={saved.seedRate}
+                        saved={savedDeposit}
+                        values={deposit.values}
+                        onChange={(key, value) => deposit.set(key, value)}
+                      />
+                    ),
+                  }}
+                  size="sm"
+                  value={tool}
+                  onValueChange={(value) => setTool(value as Tool)}
+                />
+              }
+              onReset={resetScenario}
+            />
+          ) : null}
         </>
       ) : (
         <div className={emptyWrap()}>

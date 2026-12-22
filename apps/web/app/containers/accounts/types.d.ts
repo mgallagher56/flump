@@ -14,6 +14,8 @@ export type Account = Omit<Partial<Database["public"]["Tables"]["accounts"]["Row
   /** End of the fixed-rate period as an ISO date (YYYY-MM-DD), or null when not set. */
   fixedRateEndDate?: string | null;
   isCurrent?: boolean;
+  /** Saving and Investment only: marked as a child's money. */
+  childMoney?: boolean;
   /** "sole" or "joint", as the backend stores it. */
   ownership?: string | null;
   /** The user's share of a joint account, 1 to 100, or null for a sole account. */

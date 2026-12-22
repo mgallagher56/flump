@@ -37,6 +37,7 @@ const CATEGORY_NAMES: Record<AccountCategory, string> = {
   mortgages: "Mortgage",
   property: "Property",
   studentLoans: "Student Loan",
+  childSavings: "Children's savings",
   other: "Other",
 };
 
@@ -123,6 +124,7 @@ export const ACCOUNT_CATEGORIES = [
   "mortgages",
   "property",
   "studentLoans",
+  "childSavings",
   "other",
 ] as const satisfies ReadonlyArray<AccountCategory>;
 
@@ -196,8 +198,13 @@ export const NET_WORTH_LEFT_OUT_VALUES = [
   "mortgage",
   "studentLoan",
   "pension",
+  "childSavings",
   "homeValueMissing",
 ] as const satisfies ReadonlyArray<NetWorthLeftOut>;
+
+/** Said wherever a total leaves out accounts the user marked as a child's money. */
+export const CHILD_SAVINGS_NOTE =
+  "Accounts the user marked as a child's money (category childSavings) are the child's, so they are in no total here: not net worth, savings, the ISA allowance or retirement.";
 
 /**
  * Neutral notes saying what net worth counts under the user's choices. They state the choice and
@@ -219,6 +226,9 @@ export function netWorthBasisNotes(basis: NetWorthBasis, leftOut: ReadonlyArray<
     notes.push(
       "Pensions are not counted in net worth under the user's choices. pensionsGbp still shows the saved amount.",
     );
+  }
+  if (leftOut.includes("childSavings")) {
+    notes.push(CHILD_SAVINGS_NOTE);
   }
   if (leftOut.includes("homeValueMissing")) {
     notes.push(

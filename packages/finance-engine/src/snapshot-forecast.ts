@@ -1,11 +1,11 @@
-import { categorizeAccountType } from "./account-category.js";
+import { accountCategory } from "./account-category.js";
 import type { AccountCategory } from "./account-category.js";
 import { addCheckInMonths, monthsBetween, selectRecordedNetWorthSeries } from "./check-in.js";
 import type { AccountDetailInput, CheckInAccountInput, CheckInMonth } from "./check-in.js";
 import type { FigureWorking, FigureWorkingPart } from "./figure-working.js";
 import { applyAccountShare } from "./joint-share.js";
 import { amortiseOneMonth } from "./mortgage.js";
-import { joinNetWorthLeftOut } from "./net-worth-basis.js";
+import { netWorthLeftOutNote } from "./net-worth-basis.js";
 import type { NetWorthBasis, NetWorthLeftOut } from "./net-worth-basis.js";
 import { monthlyRateFromAer } from "./savings-interest.js";
 import type { NetWorthPoint } from "./snapshots.js";
@@ -150,7 +150,7 @@ const NO_TERMS: AccountTerms = { category: "other", rate: null, monthly: 0 };
 
 function termsFor(account: CheckInAccountInput): AccountTerms {
   return {
-    category: categorizeAccountType(account.type),
+    category: accountCategory(account),
     rate: toNumber(account.interestRate),
     monthly: applyAccountShare(toNumber(account.monthlyContribution) ?? 0, {
       type: account.type,
@@ -330,9 +330,9 @@ export function selectSnapshotForecast(input: SnapshotForecastInput): SnapshotFo
         : `${accountsAddedLater} accounts first recorded later join the estimate at their first balance.`,
     );
   }
-  const joinedLeftOut = joinNetWorthLeftOut(leftOut);
-  if (joinedLeftOut) {
-    notes.push(`Accounts you have chosen not to count (${joinedLeftOut}) are left out.`);
+  const leftOutNote = netWorthLeftOutNote(leftOut);
+  if (leftOutNote) {
+    notes.push(leftOutNote);
   }
 
   return {

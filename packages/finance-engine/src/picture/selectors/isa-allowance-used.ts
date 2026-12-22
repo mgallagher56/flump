@@ -9,13 +9,16 @@ import { getUkTaxYearRules, resolveUkTaxYear } from "../../uk-tax-year.js";
 export interface IsaAllowanceAccount {
   name?: string | null;
   accountSubtype?: string | null;
+  /** Savings and investment accounts: marked "This is a child's money". */
+  childMoney?: boolean | null;
   monthlyContribution?: number | string | null;
 }
 
 /**
  * True when the account counts towards the ADULT ISA allowance: its subtype is an ISA, or, with
  * no subtype, its name says it is one ("Cash ISA", "Stocks and Shares ISA", "Lifetime ISA",
- * "LISA"). Junior ISAs ("Junior ISA", "JISA") have their own allowance and are left out.
+ * "LISA"). Junior ISAs ("Junior ISA", "JISA") have their own allowance and are left out,
+ * and so is any account marked as a child's money.
  *
  * Not the same rule as `isIsaAccount` in joint-share.ts (which also counts Junior ISAs, for the
  * joint-ownership rule); this one is the Savings page's allowance rule, moved here unchanged.
@@ -24,6 +27,9 @@ export function isAdultIsaAccount(
   nameOrAccount: string | IsaAllowanceAccount | null | undefined,
 ): boolean {
   if (nameOrAccount && typeof nameOrAccount === "object") {
+    if (nameOrAccount.childMoney === true) {
+      return false;
+    }
     if (nameOrAccount.accountSubtype) {
       return ISA_ACCOUNT_SUBTYPES.has(nameOrAccount.accountSubtype);
     }

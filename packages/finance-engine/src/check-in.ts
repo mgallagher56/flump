@@ -1,4 +1,4 @@
-import { categorizeAccountType, isLiabilityCategory } from "./account-category.js";
+import { accountCategory, categorizeAccountType, isLiabilityCategory } from "./account-category.js";
 import type { AccountOwnership } from "./joint-share.js";
 import { projectAmortisedBalance } from "./mortgage.js";
 import { countsTowardNetWorth } from "./net-worth-basis.js";
@@ -160,6 +160,8 @@ export interface SnapshotAccountInput {
   id?: string | null;
   name?: string | null;
   type?: string | null;
+  /** Savings and investment accounts: marked "This is a child's money". */
+  childMoney?: boolean | null;
   /** The saved current balance (D22). Debts may be stored negative. */
   balance?: number | string | null;
   connectionId?: string | null;
@@ -235,6 +237,7 @@ function toSeriesAccounts(accounts: ReadonlyArray<SnapshotAccountInput>) {
       id: String(a.id).toLowerCase(),
       type: String(a.type ?? "other"),
       name: a.name ?? undefined,
+      childMoney: a.childMoney,
       ownership: a.ownership,
       sharePercent: a.sharePercent,
     }));
@@ -332,7 +335,7 @@ export function buildCheckInRows(
     .map((a) => {
       const accountId = String(a.id).toLowerCase();
       const type = String(a.type ?? "other");
-      const category = categorizeAccountType(type);
+      const category = accountCategory({ type, childMoney: a.childMoney });
       const isLiability = isLiabilityCategory(category);
       let atMonth: number | null = null;
       let before: { index: number; value: number } | null = null;
@@ -442,6 +445,8 @@ export interface CheckInStep {
   accountId: string;
   name: string;
   type: string;
+  /** Marked as a child's money, so its figure is in no total of the person's own. */
+  childMoney: boolean;
   isLiability: boolean;
   /**
    * The figure "No change" repeats, as the user sees it (liabilities positive): the saved balance
@@ -576,6 +581,7 @@ export function buildCheckInSteps(
         accountId,
         name: String(account.name ?? "Account"),
         type,
+        childMoney: account.childMoney === true,
         isLiability,
         lastValue,
         lastMonth: before?.month ?? null,

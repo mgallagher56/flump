@@ -73,6 +73,7 @@ const ACCOUNT_COLUMNS = {
   id: true,
   name: true,
   type: true,
+  childMoney: true,
   balance: true,
   interestRate: true,
   monthlyContribution: true,
@@ -359,6 +360,8 @@ export class AgentDataService implements McpUserDataProvider {
       id: a.id,
       name: a.name,
       type: a.type,
+      // A child's money is in none of the person's totals.
+      childMoney: a.childMoney === true,
       balance: Number(a.balance),
       interestRate: a.interestRate == null ? null : Number(a.interestRate),
       monthlyContribution: a.monthlyContribution == null ? null : Number(a.monthlyContribution),

@@ -23,7 +23,7 @@ const SAVINGS_TYPES: ReadonlySet<string> = new Set(["Saving", "Investment"]);
 
 /**
  * Totals over the stored "Saving" and "Investment" accounts, the same accounts the Savings page
- * and the Dashboard list.
+ * and the Dashboard list. A child's money is not the person's, so marked accounts are left out.
  *
  * `monthlyContributions` sums the snapshot's resolved `monthlyContribution`, which is already
  * scaled by the account's share. That is the figure the Savings page shows
@@ -31,7 +31,9 @@ const SAVINGS_TYPES: ReadonlySet<string> = new Set(["Saving", "Investment"]);
  * for a joint account. An account with no stored amount adds 0.
  */
 export function selectSavingsTotals(snapshot: PortfolioSnapshot): SavingsTotals {
-  const accounts = snapshot.getResolvedAccounts().filter((a) => SAVINGS_TYPES.has(a.rawType));
+  const accounts = snapshot
+    .getResolvedAccounts()
+    .filter((a) => SAVINGS_TYPES.has(a.rawType) && a.category !== "childSavings");
   const balance = accounts.reduce((sum, a) => sum + a.nominalBalance, 0);
   const monthlyContributions = accounts.reduce((sum, a) => sum + a.monthlyContribution, 0);
   return {

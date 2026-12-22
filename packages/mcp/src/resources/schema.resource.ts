@@ -17,6 +17,8 @@ const CATEGORY_MEANING: Record<(typeof ACCOUNT_CATEGORIES)[number], string> = {
   property: "Property value.",
   studentLoans:
     "UK student loans. Income-contingent, so never in debt totals. In net worth and monthly history only when the user's choices count them.",
+  childSavings:
+    "Savings and investment accounts the user marked as a child's money, Junior ISAs included. The child's, so in no total of the user's own, such as net worth, savings or the ISA allowance.",
   other: "Anything else.",
 };
 

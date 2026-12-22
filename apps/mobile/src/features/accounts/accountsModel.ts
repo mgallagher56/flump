@@ -6,6 +6,7 @@
  * flips and shares nothing.
  */
 import {
+  accountCategory,
   categorizeAccountType,
   isOwedAccountType,
   netWorthChoicesAvailable,
@@ -54,6 +55,8 @@ export interface AppAccount {
   balance: number;
   name?: string;
   accountSubtype?: string | null;
+  /** A savings or investment account marked as a child's money. */
+  childMoney?: boolean | null;
   ownership?: string | null;
   sharePercent?: number | null;
   /** A debt's APR, its monthly payment and a 0% deal's end: the paid-off-by month reads them. */
@@ -79,6 +82,8 @@ export interface AccountRow {
   name: string;
   type: string;
   accountSubtype: string | null;
+  /** Marked as a child's money: listed apart, in none of the person's own totals. */
+  childMoney: boolean;
   ownership: "sole" | "joint";
   sharePercent: number;
   /** The person's share, an amount owed as positive; undefined when no balance is known. */
@@ -107,6 +112,9 @@ export interface AccountsList {
   own: Array<AccountRow>;
   owe: Array<AccountRow>;
   notCounted: Array<AccountRow>;
+  /** Accounts marked as a child's money, and their balances added up. */
+  children: Array<AccountRow>;
+  childrenTotal: number;
   /**
    * The same groups by kind alone, for Hide amounts (E12 S18 follow-up, 9 Dec 2026): a balance
    * below zero stays in its own kind's group, so where a row sits never gives its sign away.
@@ -143,6 +151,7 @@ function buildAccountRows(
       name: account.name ?? "",
       type: account.type,
       accountSubtype: account.accountSubtype ?? null,
+      childMoney: account.childMoney === true,
       ownership: resolveAccountOwnership(shareInput(account)),
       sharePercent: resolveAccountSharePercent(shareInput(account)),
       balance,
@@ -167,12 +176,20 @@ export function buildAccountsList(
   }
   const totals = selectNetWorth(new PortfolioSnapshot([...accounts], [...details]), basis);
   const rows = buildAccountRows(accounts, details, currentMonth);
-  const { own, owe, notCounted } = selectAccountGroups(rows, totals.leftOut);
+  const { own, owe, children, childrenTotal, notCounted } = selectAccountGroups(
+    rows,
+    totals.leftOut,
+  );
   // Grouped with no balance, the shared rule groups by kind only (it reads the balance solely to
   // decide whether a row is overdrawn, pinned in finance-engine's account-balance.test.ts); each
   // row is then its own again. Hide amounts uses this (DECISIONS D8 addendum, 9 Dec 2026).
   const kindOnly = selectAccountGroups(
-    rows.map((row) => ({ row, type: row.type, balance: undefined })),
+    rows.map((row) => ({
+      row,
+      type: row.type,
+      childMoney: row.childMoney,
+      balance: undefined,
+    })),
     totals.leftOut,
   );
   const hasHome =
@@ -193,6 +210,8 @@ export function buildAccountsList(
     own,
     owe,
     notCounted,
+    children,
+    childrenTotal,
     byKind: { own: kindOnly.own.map((g) => g.row), owe: kindOnly.owe.map((g) => g.row) },
     countedStudentLoan: owe.some((row) => row.type === "Student Loan"),
     leftOutStudentLoan: notCounted.some((row) => row.type === "Student Loan"),
@@ -212,6 +231,8 @@ export interface AccountDetail {
   /** Mortgages, loans, cards, overdrafts and student loans read "Amount owed". */
   owed: boolean;
   hero: ReturnType<typeof selectAccountBalance>["hero"];
+  /** Marked as a child's money, so never in net worth. */
+  childMoney: boolean;
   /** The net worth choices leave this account out. */
   notCounted: boolean;
   /** The recorded months web's empty state reads: none shows "No balance history yet". */
@@ -256,7 +277,8 @@ export function buildAccountDetail(
     name: account.name ?? "",
     owed: isOwedAccountType(account.type),
     hero,
-    notCounted: !countsTowardNetWorth(categorizeAccountType(account.type), basis),
+    childMoney: accountCategory(account) === "childSavings",
+    notCounted: !countsTowardNetWorth(accountCategory(account), basis),
     hasMonths: months.length > 0,
     recordedMonths: months.length,
     series,

@@ -35,12 +35,15 @@ export interface AccountShareInput {
   share_pct?: number | string | null;
 }
 
-/** Account subtypes that are ISAs (the contract's `ACCOUNT_SUBTYPES`). */
+/** Account subtypes that are adult ISAs (from the contract's `ACCOUNT_SUBTYPES`). */
 export const ISA_ACCOUNT_SUBTYPES: ReadonlySet<string> = new Set([
   "cash_isa",
   "lifetime_isa",
   "stocks_and_shares_isa",
 ]);
+
+/** The Junior ISA subtype: a child's money, with its own allowance, so never an adult ISA. */
+export const JUNIOR_ISA_SUBTYPE = "junior_isa";
 
 /** Account types: `ISA`, `JISA`, `LISA`, `CASH_ISA` and the like, in any case. */
 const ISA_PATTERN = /\b(?:j?isa|lisa)\b/i;
@@ -93,7 +96,7 @@ export function isIsaAccount(input?: AccountShareInput | string | null): boolean
     typeof normalized.accountSubtype === "string" ? normalized.accountSubtype.trim() : "";
   // A chosen subtype is the user's own answer, so it wins over a guess from the type or name.
   if (subtype) {
-    return ISA_ACCOUNT_SUBTYPES.has(subtype);
+    return ISA_ACCOUNT_SUBTYPES.has(subtype) || subtype === JUNIOR_ISA_SUBTYPE;
   }
   const rawType = normalizeTokens(resolveRawType(normalized));
   if (rawType && ISA_PATTERN.test(rawType)) {

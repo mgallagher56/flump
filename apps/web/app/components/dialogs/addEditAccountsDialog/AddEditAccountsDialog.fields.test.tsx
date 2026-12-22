@@ -1,3 +1,4 @@
+import { within } from "@testing-library/react";
 import mockUser from "__mocks__/user";
 import { vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
@@ -210,5 +211,35 @@ describe("ISA kind and joint ownership", () => {
 
     await user.selectOptions(getByLabelText("Ownership"), "joint");
     expect((getByLabelText("Your share") as HTMLInputElement).value).toBe("50");
+  });
+});
+
+describe("a child's money", () => {
+  const NAME = { name: "This is a child's money" };
+
+  test("offers the switch for savings and investments only, and sends it when on", async () => {
+    const { getByText, getAllByText, getByLabelText, getByRole, queryByRole, user } = customRender(
+      <AddEditAccountsDialogBtn />,
+    );
+    await user.click(getByText("Add account"));
+    expect(queryByRole("switch", NAME)).toBeNull();
+    await user.type(getByLabelText("Name"), "For Sam");
+    await user.selectOptions(getByLabelText("Account type"), "Saving");
+    await user.click(getByRole("switch", NAME));
+    await user.click(within(getByRole("dialog")).getByText("Add account", { selector: "button" }));
+    expect(submitted()).toMatchObject({ type: "Saving", childMoney: "true" });
+  });
+
+  test("a Junior ISA holds the switch on, and another kind gives it back", async () => {
+    const { getByText, getByLabelText, getByRole, user } = customRender(
+      <AddEditAccountsDialogBtn />,
+    );
+    await user.click(getByText("Add account"));
+    await user.selectOptions(getByLabelText("Account type"), "Saving");
+    await user.selectOptions(getByLabelText("Kind of account (optional)"), "junior_isa");
+    const control = getByRole("switch", NAME);
+    expect(control).toMatchObject({ checked: true, disabled: true });
+    await user.selectOptions(getByLabelText("Kind of account (optional)"), "cash_isa");
+    expect(control).toMatchObject({ checked: false, disabled: false });
   });
 });

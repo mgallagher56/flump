@@ -120,6 +120,8 @@ export const AccountExportAccount = z.strictObject({
   repaymentType: NullableText.optional(),
   /** Mortgage accounts: rates between dates. Optional so an older export still parses. */
   ratePeriods: z.array(RatePeriod).nullish(),
+  /** Marked as a child's money. Optional so an older export still parses. */
+  childMoney: z.boolean().optional(),
 });
 
 /** `accountDetails`: the month-end balance history of each account. */

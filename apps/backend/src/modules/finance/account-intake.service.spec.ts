@@ -397,6 +397,7 @@ describe("AccountIntakeService (Deep Module)", () => {
         // A stored row holds the fields its type does not take as null.
         creditLimit: null,
         promoZeroPercentUntil: null,
+        childMoney: false,
         ownership: "joint",
         sharePercent: 50,
       };
@@ -425,6 +426,7 @@ describe("AccountIntakeService (Deep Module)", () => {
         ratePeriods: null,
         repaymentType: null,
         linkedAccountId: null,
+        childMoney: false,
         ownership: "sole",
         sharePercent: null,
       };
@@ -470,6 +472,83 @@ describe("AccountIntakeService (Deep Module)", () => {
     );
   });
 
+  const lastCreated = () => mockAccountRepo.create.mock.calls.at(-1)?.[0];
+  const afterUpdate = (row: object, change: UpdateAccountDto) => {
+    mockAccountRepo.findOne.mockResolvedValueOnce({ id: "a1", userId: "userA", ...row });
+    return service.updateAccount("userA", "a1", change);
+  };
+
+  describe("a child's money (22 Dec 2026)", () => {
+    const saver = { name: "For Sam", type: "Saving" as const, balance: 100, currency: "GBP" };
+    const junior = { ...saver, accountSubtype: "junior_isa" as const };
+
+    it("saves the mark on a savings or investment account, off unless sent", async () => {
+      await service.createAccount("userA", { ...saver, childMoney: true });
+      expect(lastCreated()).toMatchObject({ childMoney: true });
+      await service.createAccount("userA", {
+        ...saver,
+        type: "Investment",
+        childMoney: true,
+      });
+      expect(lastCreated()).toMatchObject({ childMoney: true });
+      await service.createAccount("userA", saver);
+      expect(lastCreated()).toMatchObject({ childMoney: false });
+    });
+
+    it("marks a Junior ISA itself, and refuses one that is not a child's", async () => {
+      await service.createAccount("userA", junior);
+      expect(lastCreated()).toMatchObject({ accountSubtype: "junior_isa", childMoney: true });
+      await expect(
+        service.createAccount("userA", { ...junior, childMoney: false }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      mockAccountRepo.findOne.mockResolvedValueOnce({
+        id: "a1",
+        userId: "userA",
+        ...junior,
+        childMoney: true,
+      });
+      await expect(
+        service.updateAccount("userA", "a1", { childMoney: false }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it.each(["Current", "Pension", "Property", "Credit Card"] as const)(
+      "refuses the mark on a %s account",
+      async (type) => {
+        await expect(
+          service.createAccount("userA", { ...saver, type, childMoney: true }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+      },
+    );
+
+    it("refuses a mark that is not true or false", async () => {
+      await expect(
+        // @ts-expect-error: a body from outside the app can carry any value.
+        service.createAccount("userA", { ...saver, childMoney: "true" }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it("sets and takes off the mark, and keeps it through other changes", async () => {
+      expect(await afterUpdate(saver, { childMoney: true })).toMatchObject({ childMoney: true });
+      const marked = { ...saver, childMoney: true };
+      expect(await afterUpdate(marked, { childMoney: false })).toMatchObject({ childMoney: false });
+      expect(await afterUpdate(marked, { balance: 5 })).toMatchObject({
+        childMoney: true,
+        balance: 5,
+      });
+      expect(await afterUpdate(marked, { type: "Investment" })).toMatchObject({ childMoney: true });
+    });
+
+    it("comes with a change to Junior ISA and goes with a type that cannot hold it", async () => {
+      expect(await afterUpdate(saver, { accountSubtype: "junior_isa" })).toMatchObject({
+        childMoney: true,
+      });
+      expect(await afterUpdate({ ...saver, childMoney: true }, { type: "Current" })).toMatchObject({
+        childMoney: false,
+      });
+    });
+  });
+
   describe("account writes ignore client-supplied ids and ownership", () => {
     const valid = { name: "Savings", type: "Saving", balance: 100, currency: "GBP" };
 
@@ -481,6 +560,7 @@ describe("AccountIntakeService (Deep Module)", () => {
       const created = at(mockAccountRepo.create.mock.calls, 0)[0];
       expect(created).toEqual({
         ...valid,
+        childMoney: false,
         ownership: "sole",
         sharePercent: null,
         userId: "userA",

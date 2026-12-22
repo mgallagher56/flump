@@ -143,6 +143,7 @@ export const EDIT_FIELD_LABELS: ReadonlyMap<string, string> = new Map([
   ["isEssential", "Essential spending"],
   ["isIncome", "Money in"],
   ["notes", "Notes"],
+  ["childMoney", "A child's money"],
   ["balance", "Balance"],
   ["interestRate", "Interest rate"],
   ["monthlyContribution", "Monthly payment in"],

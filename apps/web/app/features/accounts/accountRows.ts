@@ -13,6 +13,7 @@ export interface AccountRowSource {
   name?: string;
   type?: string;
   accountSubtype?: string | null;
+  childMoney?: boolean | null;
   balance?: number | string;
   ownership?: AccountOwnership | string | null;
   sharePercent?: number | string | null;
@@ -25,6 +26,8 @@ export interface AccountRow {
   ownership?: AccountOwnership;
   sharePercent?: number;
   accountSubtype?: string | null;
+  /** Marked as a child's money: listed apart, in none of the person's own totals. */
+  childMoney?: boolean;
   /** Amount held, or amount owed for a liability. Undefined when no balance is known. */
   balance: number | undefined;
   /** Whole-number change against the previous month, or null when there is no earlier month. */
@@ -74,6 +77,7 @@ export const buildAccountRows = (
       ownership,
       sharePercent,
       accountSubtype: account.accountSubtype ?? null,
+      childMoney: account.childMoney === true,
       balance,
       changePercent,
       favourable,

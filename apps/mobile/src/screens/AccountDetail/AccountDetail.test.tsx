@@ -205,6 +205,14 @@ describe("AccountDetail", () => {
     ).toHaveTextContent("£200,000");
   });
 
+  it("says a child's money is not in net worth, not that a choice left it out", async () => {
+    const h = household([{ name: "For Sam", type: "Saving", balance: 900, childMoney: true }]);
+    await detail(fakeApi(routes(h)), h.idOf("For Sam"));
+    expect(
+      await screen.findByLabelText(/This is a child's money, so it is not in your net worth\./),
+    ).toBeOnTheScreen();
+  });
+
   it("a calculated month and a student loan left out say so under the hero", async () => {
     const h = household([
       {

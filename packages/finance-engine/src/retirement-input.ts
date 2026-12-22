@@ -1,4 +1,5 @@
 import { categorizeAccountType } from "./account-category.js";
+import type { AccountCategoryInput } from "./account-category.js";
 import type { BudgetEntryItem, BuildContextPackInput } from "./ai-context-pack.js";
 import { budgetLineAt, budgetLineTiming } from "./budget-dates.js";
 import type { BudgetMonth } from "./budget-dates.js";
@@ -198,6 +199,7 @@ function mapAccounts(
       id,
       name: a.name ?? "",
       type: a.type ?? null,
+      childMoney: a.childMoney ?? null,
       balanceGbp: applyAccountShare(balance, share),
       monthlyContributionGbp: contribution === null ? null : applyAccountShare(contribution, share),
       interestRatePct: finiteOrNull(a.interestRate),
@@ -213,14 +215,14 @@ function mapAccounts(
 }
 
 /**
- * Whether the plan details form lists an account of this type, to count or leave out: one that
- * can count towards retirement (never property, a debt, a mortgage or a student loan), and not a
- * current account. The one rule for the form's list and for what an agent may leave out.
+ * Whether the plan details form lists this account, to count or leave out: one that
+ * can count towards retirement (never property, a debt, a mortgage, a student loan or a child's money),
+ * and not a current account. The one rule for the form's list and for what an agent may leave out.
  */
-export function isPlanListedAccountType(type: string | null | undefined): boolean {
+export function isPlanListedAccount(account: AccountCategoryInput): boolean {
   return (
-    doesAccountCountTowardsRetirement({ type: type ?? undefined, countsTowardsRetirement: true }) &&
-    categorizeAccountType(type) !== "cash"
+    doesAccountCountTowardsRetirement({ ...account, countsTowardsRetirement: true }) &&
+    categorizeAccountType(account.type) !== "cash"
   );
 }
 
@@ -228,7 +230,7 @@ function countableAccounts(
   mapped: ReadonlyArray<RetirementPotAccountInput & { id: string }>,
 ): Array<RetirementCountableAccount> {
   return mapped.flatMap((a) =>
-    isPlanListedAccountType(a.type)
+    isPlanListedAccount(a)
       ? [
           {
             id: a.id,

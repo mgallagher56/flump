@@ -33,6 +33,9 @@ export const ACCOUNTS = {
   oweTotal: "Total you owe",
   notCountedTitle: "Not counted in net worth",
   notCountedDescription: "Accounts your net worth choices leave out.",
+  childrenTitle: "Children's savings",
+  childrenDescription: "Accounts marked as a child's money. They are not in your net worth.",
+  childrenTotal: "Total children's savings",
   /** The note on an overdrawn account that cannot be overdrawn (`fable-decider`, 27 Nov 2026). */
   belowZeroToCheck: "This balance is below zero. Check the amount or the account type.",
   emptyTitle: "No accounts yet",
@@ -126,6 +129,10 @@ export const ACCOUNT = {
   balanceLabel: "Current balance",
   owedLabel: "Amount owed",
   notCounted: "Not counted in your net worth.",
+  /** In place of `notCounted` for an account marked as a child's money. */
+  childMoney: "This is a child's money, so it is not in your net worth.",
+  /** After the type of a child's account, where a household's shared accounts are in one list. */
+  childMoneyShared: "a child's money, not counted",
   historyTitle: "Balance history",
   /** For an account held alone. */
   historyDescription: "This account's balance each month, as recorded.",
