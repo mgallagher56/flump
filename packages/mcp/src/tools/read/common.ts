@@ -1,5 +1,7 @@
+import { AI_DATA_SETS } from "@flump/api-contract";
 import {
   anonymiseDescription,
+  budgetGroupOf,
   createBudgetCategoryAnonymiser,
   DEFAULT_NET_WORTH_BASIS,
   genericAccountLabel,
@@ -12,12 +14,13 @@ import type {
   AccountCategory,
   BudgetEntryItem,
   BudgetLinkOffer,
+  BudgetRowLink,
   FinancialPicture,
   NetWorthBasis,
   NetWorthLeftOut,
   ResolvedAccount,
 } from "@flump/finance-engine";
-import { dataSetOn } from "../../data-access.js";
+import { budgetLinkDataSets, dataSetOn } from "../../data-access.js";
 import type { ToolOutput } from "../../envelope.js";
 import { resolveShortId, shortId, shortIdKey } from "../../short-ids.js";
 import type { McpFinancialData, McpServerContext } from "../../types.js";
@@ -374,29 +377,38 @@ export function budgetLeavesOutAssumptions(
   }));
 }
 
-/** True for a budget line or saved fact that reads the take-home pay worked out from the salary. */
-const readsTakeHome = (line: { linked?: unknown; link?: unknown }): boolean =>
-  line.linked === "take_home" || line.link === "take_home";
-
 /**
- * The budget as a tool may show it under AI data access. The take-home pay line, and the offer to
- * add one, read the saved salary or take-home pay ("Income and profile details"). While that set
- * is off they are taken out. `takeHomeHidden` is true when a take-home line was counted in the
- * budget: income and left over must then be null with `notSharedMissing("profile", ...)` (fail
- * closed, never a partial income). An offer is counted nowhere, so dropping it changes no total.
+ * The budget as a tool may show it under AI data access. A linked line, and the offer to add one,
+ * read a figure from another data set (`budgetLinkDataSets`). While a set it needs is off, it is
+ * taken out, and every total that counted it must then be null with `notSharedMissing` (fail
+ * closed, never a partial total). An offer is counted nowhere, so dropping it changes no total.
  */
-export function budgetWithoutUnsharedTakeHome(
+export function budgetWithoutUnshared(
   ctx: Pick<McpServerContext, "dataAccess">,
-  rows: ReadonlyArray<BudgetEntryItem>,
-  offers: ReadonlyArray<BudgetLinkOffer>,
+  picture: Pick<FinancialPicture, "budgetRows" | "budgetLinkOffers" | "housingPayment">,
 ) {
-  if (dataSetOn(ctx, "profile")) {
-    return { rows: [...rows], offers: [...offers], takeHomeHidden: false };
-  }
+  const offSets = (link: BudgetRowLink | undefined) =>
+    budgetLinkDataSets(link, picture.housingPayment).filter((set) => !dataSetOn(ctx, set));
+  const isShown = (link: BudgetRowLink | undefined) => offSets(link).length === 0;
+  const hidden = picture.budgetRows.filter((row) => !isShown(row.linked));
+  const spending = hidden.filter((row) => !row.isIncome);
+  const off = (rows: ReadonlyArray<BudgetEntryItem>) => {
+    const sets = new Set(rows.flatMap((row) => offSets(row.linked)));
+    return AI_DATA_SETS.filter((set) => sets.has(set));
+  };
   return {
-    rows: rows.filter((row) => !readsTakeHome(row)),
-    offers: offers.filter((offer) => !readsTakeHome(offer)),
-    takeHomeHidden: rows.some(readsTakeHome),
+    rows: picture.budgetRows.filter((row) => isShown(row.linked)),
+    offers: picture.budgetLinkOffers.filter((offer) => isShown(offer.link)),
+    isShown,
+    /** The sets that are off and hold a figure counted in the budget, in settings order. */
+    offSets: off(hidden),
+    /** Those that hold a spending or savings figure. */
+    spendingOffSets: off(spending),
+    /** A take-home line is left out: income is not known. */
+    incomeHidden: hidden.some((row) => row.isIncome),
+    /** The spending groups with a line left out, whose totals and categories are not known. */
+    hiddenGroups: new Set(spending.map(budgetGroupOf)),
+    hiddenCategories: new Set(spending.map((row) => `${budgetGroupOf(row)}|${row.category}`)),
   };
 }
 

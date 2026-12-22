@@ -5,6 +5,7 @@ import {
   CHANGE_KIND_DATA_SET,
 } from "@flump/api-contract";
 import type { AiDataSet, ChangeKind } from "@flump/api-contract";
+import type { BudgetRowLink, HousingPayment } from "@flump/finance-engine";
 
 /**
  * AI data access (owner, 20 Dec 2026): what the user lets AI read. Read per request by the host
@@ -150,6 +151,38 @@ export function notSharedMissing(set: AiDataSet, field: string) {
     why: `The user has not shared "${name}" with AI, so these figures are left out.`,
     askUser: `Would you like to share "${name}" with AI? You can turn it on in Flump, in Connect AI under "What AI can use".`,
   };
+}
+
+/** Where the budget's housing payment was read (`HousingPayment.source`), null when none is known. */
+export type HousingSource = Pick<HousingPayment, "source"> | null;
+
+/**
+ * The sets a budget line's figure is read from, beyond the budget itself. `link` is what the line
+ * (or a saved figure offered for the budget) is linked to; a line with no link holds an amount the
+ * user typed into the budget, so it needs nothing more.
+ * - take-home pay reads the saved salary or take-home pay ("Income and profile details");
+ * - housing reads the mortgage accounts, or the rent or household contribution saved in the
+ *   profile. With no source known, both are needed (fail closed);
+ * - a savings line reads its account's monthly saving;
+ * - a debt line reads its debt's monthly payment.
+ */
+export function budgetLinkDataSets(
+  link: BudgetRowLink | null | undefined,
+  housing: HousingSource,
+): ReadonlyArray<AiDataSet> {
+  switch (link) {
+    case undefined:
+    case null:
+      return [];
+    case "take_home":
+      return ["profile"];
+    case "housing":
+      return housing?.source ? [housing.source] : ["accounts", "profile"];
+    case "savings":
+      return ["accounts"];
+    case "debt":
+      return ["debt"];
+  }
 }
 
 /** Whether a set is on for this call. A context with no data access reads as nothing shared. */

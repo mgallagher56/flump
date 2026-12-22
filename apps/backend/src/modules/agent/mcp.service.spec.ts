@@ -3,6 +3,7 @@ import { AI_DATA_SETS } from "@flump/api-contract";
 import type { AiDataSet } from "@flump/api-contract";
 import { DEFAULT_FINANCIAL_BASELINE, profileFactsFromProfile } from "@flump/finance-engine";
 import type { BuildContextPackInput } from "@flump/finance-engine";
+import { withFinancialPicture } from "@flump/mcp";
 import type { HttpTransportOptions, McpAuditCaller, McpScope } from "@flump/mcp";
 import { ConflictException, Logger } from "@nestjs/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -666,7 +667,7 @@ function contextPackService(
   raw: BuildContextPackInput & { currency?: string },
   access: McpAiDataAccess,
 ) {
-  const agentData = { getUserFinancialData: vi.fn().mockResolvedValue(raw) };
+  const agentData = { getUserFinancialData: vi.fn(() => withFinancialPicture(raw)) };
   const service = new McpService(
     {} as never,
     agentData as never,
@@ -834,6 +835,102 @@ describe("McpService.getContextPack: notes, the salary and the Markdown (securit
     expect(bg.entries.map((e) => e.name)).toEqual(["Expenses 1"]);
     expect(off.markdown).not.toContain("2,400");
     expect(off.markdown).not.toContain("2,100");
+  });
+
+  // Income 2,000; essentials food 300, rent 911 (profile) and card 77 (the card's payment) = 1,288;
+  // savings 153 (the account's monthly saving). Left over: 2,000 - 1,288 - 153 = 559.
+  const linked: BuildContextPackInput = {
+    ...takeHome,
+    profileFacts: {
+      ...profileFactsFromProfile(null),
+      housingStatus: "renting",
+      monthlyHousingCost: 911,
+    },
+    accounts: [
+      { id: "isa", name: "ISA", type: "Investment", balance: 5000, monthlyContribution: 153 },
+      { id: "card", name: "Card", type: "Credit Card", balance: -1000, monthlyContribution: 77 },
+    ],
+    budgetEntries: [
+      { ...food, id: "pay", category: "income", name: "Pay", amount: 2000, isIncome: true },
+      food,
+      {
+        ...food,
+        id: "save",
+        category: "savings",
+        amount: 0,
+        isEssential: false,
+        linkKind: "savings",
+        linkAccountId: "isa",
+      },
+      {
+        ...food,
+        id: "pay-card",
+        category: "debt",
+        amount: 0,
+        linkKind: "debt",
+        linkAccountId: "card",
+      },
+    ],
+  };
+  const budgetWithout = async (...off: Array<AiDataSet>) => {
+    const sets = AI_DATA_SETS.filter((set) => !off.includes(set));
+    const out = await packService(linked, sharing(sets)).getContextPack("u1");
+    return out.pack.budgetSummary;
+  };
+
+  it("counts every linked budget line while every set is shared", async () => {
+    // Breathing room: 5,000 / 1,288 = 3.88, so 3.9.
+    const bg = await budgetWithout();
+    expect(bg).toMatchObject({
+      monthlyIncome: 2000,
+      essentialBillsMonthly: 1288,
+      plannedSavingsMonthly: 153,
+      monthlySurplus: 559,
+      emergencyRunwayMonths: 3.9,
+    });
+    expect(bg.safeToSpend).not.toBeNull();
+  });
+
+  it("leaves out each linked line whose set is off, with every total that counts it", async () => {
+    const nulled = { monthlySurplus: null, safeToSpend: null, emergencyRunwayMonths: null };
+    const noProfile = await budgetWithout("profile");
+    expect(noProfile).toMatchObject({
+      ...nulled,
+      monthlyIncome: 2000,
+      essentialBillsMonthly: null,
+      plannedSavingsMonthly: 153,
+    });
+    expect(JSON.stringify(noProfile)).not.toMatch(/911|1288|559/);
+    const noAccounts = await budgetWithout("accounts");
+    expect(noAccounts).toMatchObject({
+      ...nulled,
+      essentialBillsMonthly: 1288,
+      plannedSavingsMonthly: null,
+    });
+    expect(JSON.stringify(noAccounts)).not.toMatch(/153|559/);
+    const noDebt = await budgetWithout("debt");
+    expect(noDebt).toMatchObject({
+      ...nulled,
+      essentialBillsMonthly: null,
+      plannedSavingsMonthly: 153,
+    });
+    expect(noDebt.entries.map((e) => e.amount)).not.toContain(77);
+  });
+
+  it("nulls safe to spend and breathing room, which count debt minimums, with no linked line", async () => {
+    const plain: BuildContextPackInput = {
+      ...linked,
+      profileFacts: profileFactsFromProfile(null),
+      budgetEntries: (linked.budgetEntries ?? []).slice(0, 2),
+    };
+    const sets = AI_DATA_SETS.filter((set) => set !== "debt");
+    const bg = (await packService(plain, sharing(sets)).getContextPack("u1")).pack.budgetSummary;
+    // Left over counts no minimum: 2,000 - 300 = 1,700.
+    expect(bg).toMatchObject({
+      monthlySurplus: 1700,
+      safeToSpend: null,
+      emergencyRunwayMonths: null,
+    });
   });
 
   it("needs the profile for the Self Assessment estimate, which adds the salary (M2)", async () => {

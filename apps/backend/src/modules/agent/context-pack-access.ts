@@ -1,6 +1,13 @@
 import { AI_DATA_SETS, AiContextPackDto } from "@flump/api-contract";
 import type { AiDataSet } from "@flump/api-contract";
-import type { ContextPackMarkdownPart, FlumpAiContextPack } from "@flump/finance-engine";
+import { budgetGroupOf } from "@flump/finance-engine";
+import type {
+  BudgetRowLink,
+  ContextPackMarkdownPart,
+  FlumpAiContextPack,
+} from "@flump/finance-engine";
+import { budgetLinkDataSets } from "@flump/mcp";
+import type { HousingSource } from "@flump/mcp";
 
 /**
  * Which parts of the context pack each data set holds (AI data access, 20 Dec 2026). A part is
@@ -69,9 +76,47 @@ const BASELINE_PROFILE_FIELDS: ReadonlyArray<string> = [
   "enabledModules",
 ];
 
-/** True for a budget line or saved fact that reads the take-home pay worked out from the salary. */
-const readsTakeHome = (line: { linked?: unknown; linkKind?: unknown; link?: unknown }) =>
-  line.linked === "take_home" || line.linkKind === "take_home" || line.link === "take_home";
+/** What a budget line or saved fact in the pack is linked to. */
+const linkOf = (line: {
+  linked?: BudgetRowLink;
+  linkKind?: BudgetRowLink | null;
+  link?: BudgetRowLink;
+}) => line.linked ?? line.linkKind ?? line.link;
+
+/**
+ * The budget part, for a person who shares the budget but maybe not every set its figures read. A
+ * linked line or saved fact whose set is off is left out, and every total that counted it is null.
+ * Breathing room and safe to spend also count the saved debt minimums ("Debt details"), breathing
+ * room the account balances, and safe to spend the take-home pay.
+ */
+function redactBudget(
+  bg: AiContextPackDto["budgetSummary"],
+  shared: ReadonlyArray<AiDataSet>,
+  housing: HousingSource,
+  hasDebts: boolean,
+): AiContextPackDto["budgetSummary"] {
+  const on = (set: AiDataSet) => shared.includes(set);
+  const isShown = (line: Parameters<typeof linkOf>[0]) =>
+    budgetLinkDataSets(linkOf(line), housing).every(on);
+  const hidden = [...bg.entries, ...(bg.entriesNotSet ?? [])].filter((line) => !isShown(line));
+  const incomeHidden = hidden.some((line) => line.isIncome);
+  const groups = new Set(hidden.flatMap((line) => (line.isIncome ? [] : [budgetGroupOf(line)])));
+  const minimumsShown = !hasDebts || on("debt");
+  const nothingHidden = hidden.length === 0;
+  return {
+    monthlyIncome: incomeHidden ? null : bg.monthlyIncome,
+    essentialBillsMonthly: groups.has("essentials") ? null : bg.essentialBillsMonthly,
+    discretionarySpendMonthly: groups.has("discretionary") ? null : bg.discretionarySpendMonthly,
+    plannedSavingsMonthly: groups.has("savings") ? null : bg.plannedSavingsMonthly,
+    monthlySurplus: nothingHidden ? bg.monthlySurplus : null,
+    safeToSpend: nothingHidden && minimumsShown && on("profile") ? bg.safeToSpend : null,
+    emergencyRunwayMonths:
+      nothingHidden && minimumsShown && on("accounts") ? bg.emergencyRunwayMonths : null,
+    entries: bg.entries.filter(isShown),
+    entriesNotSet: (bg.entriesNotSet ?? []).filter(isShown),
+    savedFactsNotInBudget: (bg.savedFactsNotInBudget ?? []).filter(isShown),
+  };
+}
 
 /**
  * The pack with every part the person has not shared emptied: lists empty, figures that may be
@@ -81,17 +126,22 @@ const readsTakeHome = (line: { linked?: unknown; linkKind?: unknown; link?: unkn
  * - the baseline keeps a field only while the set holding it is on;
  * - the salary, and everything worked out from it (take-home pay in the budget, safe to spend,
  *   the salary tax, the student loan estimate and the Self Assessment estimate), goes unless
- *   "profile" is on, as the MCP tools null them.
+ *   "profile" is on, as the MCP tools null them;
+ * - a budget line linked to a figure from another set goes with that set (`redactBudget`).
+ *   `housing` says where the housing line's figure was read.
  */
 export function redactContextPack(
   pack: FlumpAiContextPack,
   shared: ReadonlyArray<AiDataSet>,
+  housing: HousingSource,
 ): AiContextPackDto {
   const on = (set: AiDataSet) => shared.includes(set);
   // Read through the contract's strict schema: a new object in the response's shape, so the
   // redaction below never changes the pack it was given, and a field the contract does not name
   // fails here instead of reaching an AI unredacted.
   const out = AiContextPackDto.parse(pack);
+  // Read before the debts are emptied below.
+  const hasDebts = out.debtSummary.consumerDebts.length > 0;
 
   if (!(on("accounts") && on("debt") && on("budget") && on("profile"))) {
     out.observations = [];
@@ -169,22 +219,8 @@ export function redactContextPack(
       entriesNotSet: [],
       savedFactsNotInBudget: [],
     };
-  } else if (!on("profile")) {
-    // Safe to spend reads the take-home pay. Income and left over read it too when the budget
-    // has a take-home line, which is then left out with any take-home offer.
-    const bg = out.budgetSummary;
-    const takeHomeIn =
-      bg.entries.some(readsTakeHome) || (bg.entriesNotSet ?? []).some(readsTakeHome);
-    out.budgetSummary = {
-      ...bg,
-      safeToSpend: null,
-      ...(takeHomeIn && { monthlyIncome: null, monthlySurplus: null }),
-      entries: bg.entries.filter((line) => !readsTakeHome(line)),
-      entriesNotSet: (bg.entriesNotSet ?? []).filter((line) => !readsTakeHome(line)),
-      savedFactsNotInBudget: (bg.savedFactsNotInBudget ?? []).filter(
-        (fact) => !readsTakeHome(fact),
-      ),
-    };
+  } else {
+    out.budgetSummary = redactBudget(out.budgetSummary, shared, housing, hasDebts);
   }
   if (!on("profile")) {
     out.taxSummary = { ...out.taxSummary, ukTaxCalculation: {} };

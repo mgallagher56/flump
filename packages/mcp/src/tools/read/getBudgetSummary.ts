@@ -8,13 +8,14 @@ import {
   selectBudgetTotals,
   takeHomeLeavesOut,
 } from "@flump/finance-engine";
+import type { BudgetGroup } from "@flump/finance-engine";
 import { currencySymbol } from "@flump/format";
 import { z } from "zod";
 import { notSharedMissing } from "../../data-access.js";
 import { defineFlumpTool } from "../../define-tool.js";
 import {
   budgetCategoryLabeller,
-  budgetWithoutUnsharedTakeHome,
+  budgetWithoutUnshared,
   budgetLeavesOutAssumptions,
   loadReadModel,
   missingIncome,
@@ -26,12 +27,15 @@ import type { Missing } from "./common.js";
 
 const result = z.object({
   monthlyIncomeGbp: z.number().nullable(),
-  /** Essential entries, savings entries left out. Debt entries marked essential are included. */
-  essentialMonthlyGbp: z.number(),
+  /**
+   * Essential entries, savings entries left out. Debt entries marked essential are included. This
+   * and the next two are null when an entry they count reads a data set the user has not shared.
+   */
+  essentialMonthlyGbp: z.number().nullable(),
   /** Every other spending entry, savings entries left out. */
-  discretionaryMonthlyGbp: z.number(),
+  discretionaryMonthlyGbp: z.number().nullable(),
   /** Entries in the savings category, whatever their essential flag. */
-  savingsMonthlyGbp: z.number(),
+  savingsMonthlyGbp: z.number().nullable(),
   /**
    * Left over each month, as the Budget page shows it: income minus essential, discretionary and
    * savings entries. Debt payments count only where they are budget entries. The key name is
@@ -73,6 +77,13 @@ const result = z.object({
     .optional(),
 });
 
+/** The total each spending group is in, in result order. */
+const SPENDING_GROUP_FIELDS = [
+  ["essentials", "essentialMonthlyGbp"],
+  ["discretionary", "discretionaryMonthlyGbp"],
+  ["savings", "savingsMonthlyGbp"],
+] as const satisfies ReadonlyArray<readonly [BudgetGroup, keyof z.infer<typeof result>]>;
+
 /** Scrubbing can make two categories identical; merge them so rows stay unique. */
 const NOT_IN_BUDGET_FIGURE = {
   take_home: "take_home_pay",
@@ -108,23 +119,27 @@ export const getBudgetSummary = defineFlumpTool({
   name: "get_budget_summary",
   title: "Budget summary",
   description:
-    "Monthly budget totals from the user's budget entries: income, essential and flexible spending, savings, the amount left over each month (the figure the Budget page shows), and spending by category. Weekly and annual entries are converted to monthly, and an entry marked joint counts at the user's share. With no income entry, income is the take-home pay worked out from the saved salary, as in the Flump budget; a saved take-home pay or housing payment that the budget does not include is listed in savedFiguresNotInBudget and not counted. Income and the left-over amount are null (with a question in missing[]) when neither exists. Detailed format lists each entry.",
+    "Monthly budget totals from the user's budget entries: income, essential and flexible spending, savings, the amount left over each month (the figure the Budget page shows), and spending by category. Weekly and annual entries are converted to monthly, and an entry marked joint counts at the user's share. With no income entry, income is the take-home pay worked out from the saved salary, as in the Flump budget; a saved take-home pay or housing payment that the budget does not include is listed in savedFiguresNotInBudget and not counted. Income and the left-over amount are null (with a question in missing[]) when neither exists. An entry linked to a saved figure from a set the user has not shared is left out, and the totals and categories that count it are null or left out, as missing[] says. Detailed format lists each entry.",
   input: {},
   result,
   maxTokens: 1500,
   async handler(_input, ctx, { responseFormat }) {
     const m = await loadReadModel(ctx);
-    // The budget as the picture resolved it: linked lines in place, shadowed rows left out. The
-    // take-home line reads the salary, so it goes while "profile" is not shared (fail closed).
-    const shared = budgetWithoutUnsharedTakeHome(ctx, m.picture.budgetRows, m.budgetLinkOffers);
-    const { rows, takeHomeHidden } = shared;
-    const entries = m.budgetEntries.filter((e) => !takeHomeHidden || e.linked !== "take_home");
+    // The budget as the picture resolved it: linked lines in place, shadowed rows left out. A
+    // linked line goes while the set its figure is read from is not shared (fail closed).
+    const shared = budgetWithoutUnshared(ctx, m.picture);
+    const { rows, incomeHidden, hiddenGroups } = shared;
+    const anyHidden = shared.offSets.length > 0;
+    const entries = m.budgetEntries.filter((e) => shared.isShown(e.linked));
     // A linked line whose saved fact is not set makes the picture's totals unknown. Spending is
     // still known: it is the same selector over the lines that are set. Income and left over stay
     // unknown, never counted with a £0 line.
     const notSetMissing = missingLinkedLines(rows, m.picture.takeHome);
-    const totalsFigure = takeHomeHidden
-      ? selectBudgetTotals(rows.filter((row) => !row.notSet))
+    const totalsFigure = anyHidden
+      ? selectBudgetTotals(
+          rows.filter((row) => !row.notSet),
+          incomeHidden ? [] : takeHomeLeavesOut(m.picture.takeHome),
+        )
       : isFigureKnown(m.picture.budget)
         ? m.picture.budget
         : notSetMissing.length > 0
@@ -135,7 +150,7 @@ export const getBudgetSummary = defineFlumpTool({
           : m.picture.budget;
     const totals = isFigureKnown(totalsFigure) ? totalsFigure.value : null;
     const missing: Array<Missing> = [];
-    if (entries.length === 0) {
+    if (entries.length === 0 && !anyHidden) {
       missing.push({
         field: "budgetEntries",
         why: "No budget entries are recorded.",
@@ -144,12 +159,24 @@ export const getBudgetSummary = defineFlumpTool({
     }
     // Income and left over are null without an income entry, or with a linked line not set.
     missing.push(...notSetMissing);
-    const incomeKnown = !takeHomeHidden && totals?.hasIncome === true && notSetMissing.length === 0;
+    const incomeKnown = !incomeHidden && totals?.hasIncome === true && notSetMissing.length === 0;
     const income = incomeKnown ? totals.income : null;
-    const surplus = incomeKnown ? totals.surplus : null;
-    if (takeHomeHidden) {
-      missing.push(notSharedMissing("profile", "monthlyIncomeGbp,monthlySurplusBeforeDebtGbp"));
-    } else if (!totals?.hasIncome && notSetMissing.length === 0) {
+    const surplus = incomeKnown && !anyHidden ? totals.surplus : null;
+    const hiddenFields = [
+      ...SPENDING_GROUP_FIELDS.flatMap(([group, field]) =>
+        hiddenGroups.has(group) ? [field] : [],
+      ),
+      ...(hiddenGroups.size > 0 ? ["categories"] : []),
+    ];
+    for (const set of shared.offSets) {
+      const fields = [
+        ...(incomeHidden && set === "profile" ? ["monthlyIncomeGbp"] : []),
+        ...(shared.spendingOffSets.includes(set) ? hiddenFields : []),
+        "monthlySurplusBeforeDebtGbp",
+      ];
+      missing.push(notSharedMissing(set, fields.join(",")));
+    }
+    if (!incomeHidden && !totals?.hasIncome && notSetMissing.length === 0) {
       missing.push(missingIncome(m.picture.takeHome));
     }
 
@@ -189,9 +216,11 @@ export const getBudgetSummary = defineFlumpTool({
     return {
       result: {
         monthlyIncomeGbp: income,
-        essentialMonthlyGbp: totals?.essentials ?? 0,
-        discretionaryMonthlyGbp: totals?.discretionary ?? 0,
-        savingsMonthlyGbp: totals?.savings ?? 0,
+        essentialMonthlyGbp: hiddenGroups.has("essentials") ? null : (totals?.essentials ?? 0),
+        discretionaryMonthlyGbp: hiddenGroups.has("discretionary")
+          ? null
+          : (totals?.discretionary ?? 0),
+        savingsMonthlyGbp: hiddenGroups.has("savings") ? null : (totals?.savings ?? 0),
         monthlySurplusBeforeDebtGbp: surplus,
         entryCount: entries.length,
         notes: [
@@ -200,18 +229,20 @@ export const getBudgetSummary = defineFlumpTool({
         ],
         savedFiguresNotInBudget: notInBudget,
         categories: mergeCategories(
-          selectBudgetByCategory(rows).map((c) => ({
-            category: categoryLabel(c.category),
-            monthlyGbp: c.monthly,
-            essential: c.essential,
-          })),
+          selectBudgetByCategory(rows)
+            .filter((c) => !shared.hiddenCategories.has(`${c.group}|${c.category}`))
+            .map((c) => ({
+              category: categoryLabel(c.category),
+              monthlyGbp: c.monthly,
+              essential: c.essential,
+            })),
         ),
         ...(detail && { entries: detail }),
       },
       provenance: { totals: "budget_entries" },
       missing,
       // The assumptions say what the take-home line leaves out, so they go with it.
-      assumptions: takeHomeHidden ? [] : budgetLeavesOutAssumptions(totalsFigure),
+      assumptions: incomeHidden ? [] : budgetLeavesOutAssumptions(totalsFigure),
       notice: MCP_NOTICE,
     };
   },

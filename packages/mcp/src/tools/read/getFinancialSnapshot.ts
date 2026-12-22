@@ -1,3 +1,4 @@
+import { AI_DATA_SETS } from "@flump/api-contract";
 import {
   getUkCalendarDate,
   isFigureKnown,
@@ -16,7 +17,7 @@ import type { McpServerContext } from "../../types.js";
 import {
   ASK_NO_ACCOUNTS,
   budgetLeavesOutAssumptions,
-  budgetWithoutUnsharedTakeHome,
+  budgetWithoutUnshared,
   indexAccounts,
   loadReadModel,
   missingIncome,
@@ -70,7 +71,7 @@ export const getFinancialSnapshot = defineFlumpTool({
   name: "get_financial_snapshot",
   title: "Summary of your figures",
   description:
-    "Summary of the user's figures in one call: net worth, what they own (assetsGbp), what they owe (liabilitiesGbp), cash, investments, pensions, debts and, when a budget exists, the amount left over each month (monthlySurplusAfterStoredMinimumsGbp: income entries minus spending and savings entries, the figure the Budget page shows) and breathing room (emergencyRunwayMonths: how long current, savings and investment balances (pensions left out) would cover the essentials; one decimal place, where the app shows it to the nearest half month in monthlyEssentialSpendGbp). Built only from recorded accounts and budget entries; the budget figures are null when the user has not shared their budget with AI. Anything not recorded is null and listed in missing[] with a question to ask the user. Pass asOfMonth (in the form 2025-04) for balances as at the end of a past month, from recorded monthly history (budget figures are then null, as the budget is not kept by month). Net worth follows the user's choices for property, student loans and pensions; netWorthLeavesOut lists what it leaves out. Call this first for a summary.",
+    "Summary of the user's figures in one call: net worth, what they own (assetsGbp), what they owe (liabilitiesGbp), cash, investments, pensions, debts and, when a budget exists, the amount left over each month (monthlySurplusAfterStoredMinimumsGbp: income entries minus spending and savings entries, the figure the Budget page shows) and breathing room (emergencyRunwayMonths: how long current, savings and investment balances (pensions left out) would cover the essentials; one decimal place, where the app shows it to the nearest half month in monthlyEssentialSpendGbp). Built only from recorded accounts and budget entries; a budget figure is null when the user has not shared the budget, or a data set it counts, with AI. Anything not recorded is null and listed in missing[] with a question to ask the user. Pass asOfMonth (in the form 2025-04) for balances as at the end of a past month, from recorded monthly history (budget figures are then null, as the budget is not kept by month). Net worth follows the user's choices for property, student loans and pensions; netWorthLeavesOut lists what it leaves out. Call this first for a summary.",
   input: {
     asOfMonth: z
       .string()
@@ -110,21 +111,39 @@ export const getFinancialSnapshot = defineFlumpTool({
 
     // Income and left over are null without an income entry, or with a linked line not set (the
     // picture's totals are then unknown): no salary-based guess, never a £0 line counted. They are
-    // null too while the budget's take-home line reads a salary the user has not shared.
-    const { rows: sharedRows, takeHomeHidden } = budgetWithoutUnsharedTakeHome(
-      ctx,
-      m.picture.budgetRows,
-      m.budgetLinkOffers,
-    );
-    missing.push(...missingLinkedLines(sharedRows, m.picture.takeHome));
-    const income = !takeHomeHidden && budget?.hasIncome ? budget.income : null;
-    const surplus = !takeHomeHidden && budget?.hasIncome ? budget.surplus : null;
-    if (takeHomeHidden) {
-      missing.push(
-        notSharedMissing("profile", "monthlyIncomeGbp,monthlySurplusAfterStoredMinimumsGbp"),
-      );
-      provenance.monthlyIncomeGbp = "not_shared";
-      provenance.monthlySurplusAfterStoredMinimumsGbp = "not_shared";
+    // null too while a linked line they count reads a data set the user has not shared.
+    const shared = budgetWithoutUnshared(ctx, m.picture);
+    const { incomeHidden } = shared;
+    const surplusHidden = shared.offSets.length > 0;
+    const debts = m.snapshot.toDebtItems();
+    // The essentials count the saved debt minimums ("Debt details") as well as the budget's lines.
+    const minimumsHidden = debts.length > 0 && !dataSetOn(ctx, "debt");
+    const essentialsHidden = shared.spendingOffSets.length > 0 || minimumsHidden;
+    // Breathing room also takes off the income lines the user keeps, which can be take-home pay.
+    const runwayHidden = essentialsHidden || (incomeHidden && (cover?.keptIncome ?? 0) > 0);
+    missing.push(...missingLinkedLines(shared.rows, m.picture.takeHome));
+    const income = !incomeHidden && budget?.hasIncome ? budget.income : null;
+    const surplus = !surplusHidden && budget?.hasIncome ? budget.surplus : null;
+    for (const set of AI_DATA_SETS) {
+      const off = shared.offSets.includes(set);
+      const inEssentials =
+        shared.spendingOffSets.includes(set) || (set === "debt" && minimumsHidden);
+      const inIncome = off && incomeHidden && set === "profile";
+      const fields = [
+        ...(inIncome ? ["monthlyIncomeGbp"] : []),
+        ...(inEssentials ? ["monthlyEssentialSpendGbp"] : []),
+        ...(off ? ["monthlySurplusAfterStoredMinimumsGbp"] : []),
+        ...(inEssentials || (inIncome && runwayHidden) ? ["emergencyRunwayMonths"] : []),
+      ];
+      if (fields.length > 0) {
+        missing.push(notSharedMissing(set, fields.join(",")));
+        for (const field of fields) {
+          provenance[field] = "not_shared";
+        }
+      }
+    }
+    if (incomeHidden) {
+      // Said above.
     } else if (income === null) {
       if (notSet.size === 0) {
         missing.push(missingIncome(m.picture.takeHome));
@@ -133,14 +152,18 @@ export const getFinancialSnapshot = defineFlumpTool({
       provenance.monthlySurplusAfterStoredMinimumsGbp = "not_available";
     } else {
       provenance.monthlyIncomeGbp = "budget_entries";
-      provenance.monthlySurplusAfterStoredMinimumsGbp = "budget_entries";
+      if (!surplusHidden) {
+        provenance.monthlySurplusAfterStoredMinimumsGbp = "budget_entries";
+      }
     }
     // The essentials the Dashboard shows beside Breathing room (monthsOfCover.monthlyEssentials):
     // essential entries without savings or debt entries, plus the larger of saved debt minimums
     // and debt entries, so a payment recorded in both places counts once.
-    const essential = cover ? cover.monthlyEssentials : null;
-    const runway = cover ? cover.months : null;
-    if (cover) {
+    const essential = cover && !essentialsHidden ? cover.monthlyEssentials : null;
+    const runway = cover && !runwayHidden ? cover.months : null;
+    if (essentialsHidden || runwayHidden) {
+      // Said above.
+    } else if (cover) {
       provenance.emergencyRunwayMonths = "account_balances_and_budget_entries";
     } else if (!notSet.has("housing")) {
       missing.push({
@@ -152,10 +175,10 @@ export const getFinancialSnapshot = defineFlumpTool({
     }
     const assumptions: Array<{ field: string; source: "default" | "derived"; reason: string }> = [
       // They say what the take-home line leaves out, so they go with it.
-      ...(takeHomeHidden ? [] : budgetLeavesOutAssumptions(m.picture.budget)),
+      ...(incomeHidden ? [] : budgetLeavesOutAssumptions(m.picture.budget)),
     ];
-    const estimatedCount = m.snapshot.toDebtItems().filter((d) => d.minimumPaymentEstimated).length;
-    if (cover && estimatedCount > 0) {
+    const estimatedCount = debts.filter((d) => d.minimumPaymentEstimated).length;
+    if (essential !== null && estimatedCount > 0) {
       assumptions.push({
         field: "monthlyEssentialSpendGbp",
         source: "default",
