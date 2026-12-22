@@ -50,4 +50,14 @@ describe("plan words", () => {
       "Until 31 July 2026",
     );
   });
+
+  it("says Until, not Paid until, for a plan bought in the App Store or Google Play", () => {
+    const spring = "2027-04-01T09:00:00.000Z";
+    expect(planStatusLine({ plus: true, until: spring, source: "app_store" })).toBe(
+      "Until 1 April 2027",
+    );
+    expect(planStatusLine({ plus: true, until: spring, source: "play" })).toBe(
+      "Until 1 April 2027",
+    );
+  });
 });
