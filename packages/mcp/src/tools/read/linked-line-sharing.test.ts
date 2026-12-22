@@ -9,6 +9,8 @@ import { connectTestClient } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 import { getBudgetSummaryResult } from "./getBudgetSummary.js";
 import { getFinancialSnapshotResult } from "./getFinancialSnapshot.js";
+import { getRetirementPictureResult } from "./getRetirementPicture.js";
+import { listAccountsResult } from "./listAccounts.js";
 
 /**
  * AI data access, fail closed: a budget line linked to the housing payment, a savings account or a
@@ -238,5 +240,140 @@ describe("get_financial_snapshot leaves out budget figures that count a set that
     // With no debt there is no minimum to hide: 300 + 911 = 1,211.
     const noDebt = { ...data, accounts: (LINKED.accounts ?? []).filter((a) => a.id === "isa") };
     expect((await snapshot(without("debt"), noDebt)).result.monthlyEssentialSpendGbp).toBe(1211);
+  });
+  it("keeps the income when a hidden debt line is not set, as get_budget_summary does", async () => {
+    // The card has no saved payment, so its line is Not set: that says nothing about income.
+    const data = {
+      ...LINKED,
+      accounts: (LINKED.accounts ?? []).map((a) =>
+        a.id === "card" ? { ...a, monthlyContribution: null } : a,
+      ),
+    };
+    const sets = without("debt");
+    expect((await snapshot(sets, data)).result.monthlyIncomeGbp).toBe(2000);
+    expect((await summary(sets, data)).result.monthlyIncomeGbp).toBe(2000);
+  });
+});
+
+describe("list_accounts leaves out what borrowing costs while debts are off", () => {
+  const ACCOUNTS: BuildContextPackInput = {
+    ...emptyUser,
+    accounts: [
+      { id: "cur", name: "Current", type: "Current", balance: 100, interestRate: 39.9 },
+      { id: "sav", name: "Saver", type: "Saving", balance: 500, interestRate: 4.1 },
+      { id: "card", name: "Card", type: "Credit Card", balance: -1000, interestRate: 19.9 },
+      { id: "loan", name: "Loan", type: "Loan", balance: -300 },
+      {
+        id: "home",
+        name: "Mortgage",
+        type: "Mortgage",
+        balance: -90_000,
+        interestRate: 5.3,
+        termMonths: 240,
+      },
+    ],
+  };
+  const list = (dataSets: ReadonlyArray<AiDataSet>) =>
+    call(listAccountsResult, dataSets, "list_accounts", {}, ACCOUNTS);
+  const rates = (e: Awaited<ReturnType<typeof list>>) =>
+    e.result.accounts.map((a) => a.interestRatePct);
+
+  it("gives every saved rate while debts are shared", async () => {
+    expect(rates(await list(AI_DATA_SETS))).toEqual([39.9, 4.1, 19.9, null, 5.3]);
+  });
+
+  it("keeps balances, savings rates and the mortgage term, and names the set once", async () => {
+    const e = await list(without("debt"));
+    expect(rates(e)).toEqual([null, 4.1, null, null, null]);
+    expect(e.result.accounts.map((a) => a.balanceGbp)).toEqual([100, 500, 1000, 300, 90_000]);
+    expect(e.result.accounts.map((a) => a.aprStatus)).not.toContain("known");
+    expect(e.result.accounts.map((a) => a.aprStatus)).not.toContain("unknown");
+    expect(e.result.accounts[4]?.termMonths).toBe(240);
+    // No question about the loan's missing APR either.
+    expect(e.missing).toEqual([notSharedMissing("debt", "accounts.interestRatePct")]);
+  });
+});
+
+describe("get_retirement_picture leaves out housing and a budget target whose sets are off", () => {
+  // Rent 911 x 12 = 10,932 a year. Target from the budget, housing aside: food 300 + gym 40 +
+  // card 77 = 417 x 12 = 5,004, plus the rent = 15,936.
+  const PLAN: BuildContextPackInput = {
+    ...LINKED,
+    birthYear: 1970,
+    retirementPlan: {
+      retirementAge: 65,
+      planToAge: 85,
+      target: { kind: "budget", lineSettings: [] },
+      realRentGrowthRate: 0,
+    },
+  };
+  const picture = (dataSets: ReadonlyArray<AiDataSet>, data = PLAN) =>
+    call(getRetirementPictureResult, dataSets, "get_retirement_picture", {}, data);
+
+  it("gives both while every set is shared", async () => {
+    const { result } = await picture(AI_DATA_SETS);
+    expect(result.housingAverageAnnualGbp).toBe(10_932);
+    expect(result.targetYearlyIncomeGbp).toBe(15_936);
+    expect(result.differenceYearlyGbp).not.toBeNull();
+  });
+
+  it.each([
+    { off: "profile", field: "housingKind,housingAverageAnnualGbp,targetYearlyIncomeGbp" },
+    { off: "budget", field: "targetYearlyIncomeGbp" },
+    { off: "debt", field: "targetYearlyIncomeGbp" },
+  ] as const)("leaves the target and every difference out without $off", async ({ off, field }) => {
+    const e = await picture(without(off));
+    expect(e.result).toMatchObject({
+      targetYearlyIncomeGbp: null,
+      differenceYearlyGbp: null,
+      differenceBeforeStatePensionAgeGbp: null,
+      differenceFromStatePensionAgeGbp: null,
+      differenceYearlyAfterTaxGbp: null,
+      differenceBeforeStatePensionAgeAfterTaxGbp: null,
+      differenceFromStatePensionAgeAfterTaxGbp: null,
+      housingAverageAnnualGbp: off === "profile" ? null : 10_932,
+    });
+    expect(e.result.estimatedYearlyIncomeGbp).not.toBeNull();
+    expect(e.missing).toContainEqual(notSharedMissing(off, field));
+    expect(e.missing?.map((m) => m.field)).not.toContain("targetYearlyGbp");
+    expect(JSON.stringify(e)).not.toContain("15936");
+  });
+
+  it("keeps a typed target and the plan's own housing choice, which are the plan's data", async () => {
+    const typed: BuildContextPackInput = {
+      ...PLAN,
+      retirementPlan: {
+        ...PLAN.retirementPlan,
+        target: { kind: "typed", yearlyAmount: 20_000 },
+        housingOverride: { kind: "own-outright" },
+      },
+    };
+    const { result } = await picture(["retirement"], typed);
+    expect(result.targetYearlyIncomeGbp).toBe(20_000);
+    expect(result.housingKind).toBe("own-outright");
+  });
+
+  it("needs the accounts too for a mortgage", async () => {
+    const mortgage: BuildContextPackInput = {
+      ...PLAN,
+      profileFacts: { ...profileFactsFromProfile(null), housingStatus: "mortgage" },
+      accounts: [
+        ...(LINKED.accounts ?? []),
+        {
+          id: "home",
+          name: "Mortgage",
+          type: "Mortgage",
+          balance: -90_000,
+          monthlyContribution: 640,
+          interestRate: 5,
+          termMonths: 240,
+        },
+      ],
+    };
+    expect((await picture(AI_DATA_SETS, mortgage)).result.housingKind).not.toBeNull();
+    const off = await picture(without("accounts"), mortgage);
+    expect(off.result.housingKind).toBeNull();
+    expect(off.result.housingAverageAnnualGbp).toBeNull();
+    expect(off.result.targetYearlyIncomeGbp).toBeNull();
   });
 });

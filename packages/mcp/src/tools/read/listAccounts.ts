@@ -2,6 +2,7 @@ import { etagFor } from "@flump/api-contract";
 import { MCP_NOTICE } from "@flump/finance-engine";
 import type { RawAccount } from "@flump/finance-engine";
 import { z } from "zod";
+import { dataSetOn, isBorrowingRate, notSharedMissing } from "../../data-access.js";
 import { defineFlumpTool } from "../../define-tool.js";
 import {
   ACCOUNT_CATEGORIES,
@@ -30,7 +31,7 @@ const result = z.object({
       isLiability: z.boolean(),
       /** A cash (current) account's rate is its arranged overdraft's, never savings interest. */
       interestRatePct: z.number().nullable(),
-      /** Debts only. */
+      /** Debts only; left out while the user has not shared their debt details. */
       aprStatus: z.enum(["known", "unknown"]).optional(),
       /** Mortgages only, when stored: remaining term in months. */
       termMonths: z.number().nullable().optional(),
@@ -92,26 +93,29 @@ export const listAccounts = defineFlumpTool({
     }
     const refs = new Map(m.accounts.map((a) => [m.idOf("acc", a.id), m.refOf(a)]));
     const stored = new Map((m.raw.accounts ?? []).map((a) => [String(a.id), a]));
-    const rows = m.accounts
-      .filter((a) => !category || a.category === category)
-      .map((a) => ({
-        id: m.idOf("acc", a.id),
-        ...versionField(stored.get(a.id)),
-        bankConnected: stored.get(a.id)?.connectionId != null,
-        label: m.labelOf(a),
-        category: a.category,
-        balanceGbp: round2(a.nominalBalance),
-        sharePercent: a.sharePercent,
-        isLiability: a.isLiability,
-        interestRatePct: a.interestRateKnown ? a.interestRate : null,
-        ...(a.category === "debt" && {
+    // What borrowing costs is "Debt details", so its rate goes while that set is off.
+    const debtShared = dataSetOn(ctx, "debt");
+    const listed = m.accounts.filter((a) => !category || a.category === category);
+    const rows = listed.map((a) => ({
+      id: m.idOf("acc", a.id),
+      ...versionField(stored.get(a.id)),
+      bankConnected: stored.get(a.id)?.connectionId != null,
+      label: m.labelOf(a),
+      category: a.category,
+      balanceGbp: round2(a.nominalBalance),
+      sharePercent: a.sharePercent,
+      isLiability: a.isLiability,
+      interestRatePct:
+        a.interestRateKnown && (debtShared || !isBorrowingRate(a.category)) ? a.interestRate : null,
+      ...(a.category === "debt" &&
+        debtShared && {
           aprStatus: a.interestRateKnown ? ("known" as const) : ("unknown" as const),
         }),
-        ...(a.category === "mortgages" && mortgageDetails(stored.get(a.id))),
-        ...(a.category === "pensions" && {
-          monthlyContributionGbp: a.monthlyContributionKnown ? round2(a.monthlyContribution) : null,
-        }),
-      }));
+      ...(a.category === "mortgages" && mortgageDetails(stored.get(a.id))),
+      ...(a.category === "pensions" && {
+        monthlyContributionGbp: a.monthlyContributionKnown ? round2(a.monthlyContribution) : null,
+      }),
+    }));
     const unknownDebt = rows.filter((r) => r.aprStatus === "unknown");
     const debtMissing: Array<Missing> = [];
     for (const r of unknownDebt) {
@@ -128,6 +132,9 @@ export const listAccounts = defineFlumpTool({
         askUser: "What is the APR on each of your debts?",
       }),
     );
+    if (!debtShared && listed.some((a) => isBorrowingRate(a.category))) {
+      missing.push(notSharedMissing("debt", "accounts.interestRatePct"));
+    }
     return {
       result: { accounts: rows, returnedCount: rows.length },
       provenance: { accounts: "account_balances" },

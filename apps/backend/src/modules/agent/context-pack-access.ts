@@ -3,10 +3,11 @@ import type { AiDataSet } from "@flump/api-contract";
 import { budgetGroupOf } from "@flump/finance-engine";
 import type {
   BudgetRowLink,
+  ContextPackBudgetFigure,
   ContextPackMarkdownPart,
   FlumpAiContextPack,
 } from "@flump/finance-engine";
-import { budgetLinkDataSets } from "@flump/mcp";
+import { budgetLinkDataSets, isBorrowingRate } from "@flump/mcp";
 import type { HousingSource } from "@flump/mcp";
 
 /**
@@ -83,39 +84,94 @@ const linkOf = (line: {
   link?: BudgetRowLink;
 }) => line.linked ?? line.linkKind ?? line.link;
 
+/** What the budget part is redacted against: the shared sets, the housing source, saved debts. */
+interface BudgetSharing {
+  shared: ReadonlyArray<AiDataSet>;
+  housing: HousingSource;
+  hasDebts: boolean;
+}
+
+const isBudgetLineShown = (line: Parameters<typeof linkOf>[0], by: BudgetSharing) =>
+  budgetLinkDataSets(linkOf(line), by.housing).every((set) => by.shared.includes(set));
+
 /**
- * The budget part, for a person who shares the budget but maybe not every set its figures read. A
- * linked line or saved fact whose set is off is left out, and every total that counted it is null.
- * Breathing room and safe to spend also count the saved debt minimums ("Debt details"), breathing
- * room the account balances, and safe to spend the take-home pay.
+ * The budget figures that count something not shared, for a person who shares the budget. A linked
+ * line whose set is off hides every total it is in. Breathing room and safe to spend also count
+ * the saved debt minimums ("Debt details"), breathing room the account balances, and safe to
+ * spend the take-home pay.
  */
+function budgetFiguresNotShared(
+  bg: AiContextPackDto["budgetSummary"],
+  by: BudgetSharing,
+): Array<ContextPackBudgetFigure> {
+  const on = (set: AiDataSet) => by.shared.includes(set);
+  const hidden = [...bg.entries, ...(bg.entriesNotSet ?? [])].filter(
+    (line) => !isBudgetLineShown(line, by),
+  );
+  const groups = new Set(hidden.flatMap((line) => (line.isIncome ? [] : [budgetGroupOf(line)])));
+  const lineHidden = hidden.length > 0;
+  const minimumsHidden = by.hasDebts && !on("debt");
+  const hiddenWhen: Readonly<Record<ContextPackBudgetFigure, boolean>> = {
+    monthlyIncome: hidden.some((line) => line.isIncome),
+    essentialBillsMonthly: groups.has("essentials"),
+    discretionarySpendMonthly: groups.has("discretionary"),
+    plannedSavingsMonthly: groups.has("savings"),
+    monthlySurplus: lineHidden,
+    safeToSpend: lineHidden || minimumsHidden || !on("profile"),
+    emergencyRunwayMonths: lineHidden || minimumsHidden || !on("accounts"),
+  };
+  return BUDGET_FIGURES.filter((key) => hiddenWhen[key]);
+}
+
+const BUDGET_FIGURES: ReadonlyArray<ContextPackBudgetFigure> = [
+  "monthlyIncome",
+  "essentialBillsMonthly",
+  "discretionarySpendMonthly",
+  "plannedSavingsMonthly",
+  "monthlySurplus",
+  "safeToSpend",
+  "emergencyRunwayMonths",
+];
+
+/** The budget part with its hidden figures null and the lines whose set is off left out. */
 function redactBudget(
   bg: AiContextPackDto["budgetSummary"],
-  shared: ReadonlyArray<AiDataSet>,
-  housing: HousingSource,
-  hasDebts: boolean,
+  by: BudgetSharing,
+  notShared: ReadonlyArray<ContextPackBudgetFigure>,
 ): AiContextPackDto["budgetSummary"] {
-  const on = (set: AiDataSet) => shared.includes(set);
-  const isShown = (line: Parameters<typeof linkOf>[0]) =>
-    budgetLinkDataSets(linkOf(line), housing).every(on);
-  const hidden = [...bg.entries, ...(bg.entriesNotSet ?? [])].filter((line) => !isShown(line));
-  const incomeHidden = hidden.some((line) => line.isIncome);
-  const groups = new Set(hidden.flatMap((line) => (line.isIncome ? [] : [budgetGroupOf(line)])));
-  const minimumsShown = !hasDebts || on("debt");
-  const nothingHidden = hidden.length === 0;
+  const isShown = (line: Parameters<typeof linkOf>[0]) => isBudgetLineShown(line, by);
   return {
-    monthlyIncome: incomeHidden ? null : bg.monthlyIncome,
-    essentialBillsMonthly: groups.has("essentials") ? null : bg.essentialBillsMonthly,
-    discretionarySpendMonthly: groups.has("discretionary") ? null : bg.discretionarySpendMonthly,
-    plannedSavingsMonthly: groups.has("savings") ? null : bg.plannedSavingsMonthly,
-    monthlySurplus: nothingHidden ? bg.monthlySurplus : null,
-    safeToSpend: nothingHidden && minimumsShown && on("profile") ? bg.safeToSpend : null,
-    emergencyRunwayMonths:
-      nothingHidden && minimumsShown && on("accounts") ? bg.emergencyRunwayMonths : null,
+    ...bg,
+    ...Object.fromEntries(notShared.map((key) => [key, null])),
     entries: bg.entries.filter(isShown),
     entriesNotSet: (bg.entriesNotSet ?? []).filter(isShown),
     savedFactsNotInBudget: (bg.savedFactsNotInBudget ?? []).filter(isShown),
   };
+}
+
+/**
+ * An account without what its borrowing costs ("Debt details"): the rate, and the monthly payment
+ * on a debt or student loan. Its balance stays, and so does a mortgage's payment, which is the
+ * housing cost and belongs to the accounts. The contract holds both as numbers, so each is 0 with
+ * its `Known` flag false, as for a figure never saved.
+ */
+function withoutBorrowingCost(
+  account: AiContextPackDto["portfolio"]["accounts"][number],
+): AiContextPackDto["portfolio"]["accounts"][number] {
+  return {
+    ...account,
+    ...(isBorrowingRate(account.category) && { interestRate: 0, interestRateKnown: false }),
+    ...((account.category === "debt" || account.category === "studentLoans") && {
+      monthlyContribution: 0,
+      monthlyContributionKnown: false,
+    }),
+  };
+}
+
+/** A redacted pack, and the budget figures the Markdown must call "Not shared". */
+export interface RedactedContextPack {
+  pack: AiContextPackDto;
+  budgetNotShared: ReadonlyArray<ContextPackBudgetFigure>;
 }
 
 /**
@@ -127,6 +183,7 @@ function redactBudget(
  * - the salary, and everything worked out from it (take-home pay in the budget, safe to spend,
  *   the salary tax, the student loan estimate and the Self Assessment estimate), goes unless
  *   "profile" is on, as the MCP tools null them;
+ * - what borrowing costs, on the accounts list too, goes with "debt";
  * - a budget line linked to a figure from another set goes with that set (`redactBudget`).
  *   `housing` says where the housing line's figure was read.
  */
@@ -134,7 +191,7 @@ export function redactContextPack(
   pack: FlumpAiContextPack,
   shared: ReadonlyArray<AiDataSet>,
   housing: HousingSource,
-): AiContextPackDto {
+): RedactedContextPack {
   const on = (set: AiDataSet) => shared.includes(set);
   // Read through the contract's strict schema: a new object in the response's shape, so the
   // redaction below never changes the pack it was given, and a field the contract does not name
@@ -187,6 +244,10 @@ export function redactContextPack(
     }
   }
   if (!on("debt")) {
+    out.portfolio = {
+      ...out.portfolio,
+      accounts: out.portfolio.accounts.map(withoutBorrowingCost),
+    };
     out.debtSummary = {
       ...out.debtSummary,
       consumerDebts: [],
@@ -206,6 +267,7 @@ export function redactContextPack(
     const { studentLoanEvaluation: _left, ...debt } = out.debtSummary;
     out.debtSummary = debt;
   }
+  let budgetNotShared: ReadonlyArray<ContextPackBudgetFigure> = [];
   if (!on("budget")) {
     out.budgetSummary = {
       monthlyIncome: null,
@@ -220,7 +282,9 @@ export function redactContextPack(
       savedFactsNotInBudget: [],
     };
   } else {
-    out.budgetSummary = redactBudget(out.budgetSummary, shared, housing, hasDebts);
+    const by: BudgetSharing = { shared, housing, hasDebts };
+    budgetNotShared = budgetFiguresNotShared(out.budgetSummary, by);
+    out.budgetSummary = redactBudget(out.budgetSummary, by, budgetNotShared);
   }
   if (!on("profile")) {
     out.taxSummary = { ...out.taxSummary, ukTaxCalculation: {} };
@@ -230,7 +294,7 @@ export function redactContextPack(
     const { selfAssessmentLedgerSummary: _left, ...tax } = out.taxSummary;
     out.taxSummary = tax;
   }
-  return out;
+  return { pack: out, budgetNotShared };
 }
 
 /**

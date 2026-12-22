@@ -848,7 +848,14 @@ describe("McpService.getContextPack: notes, the salary and the Markdown (securit
     },
     accounts: [
       { id: "isa", name: "ISA", type: "Investment", balance: 5000, monthlyContribution: 153 },
-      { id: "card", name: "Card", type: "Credit Card", balance: -1000, monthlyContribution: 77 },
+      {
+        id: "card",
+        name: "Card",
+        type: "Credit Card",
+        balance: -1000,
+        monthlyContribution: 77,
+        interestRate: 19.9,
+      },
     ],
     budgetEntries: [
       { ...food, id: "pay", category: "income", name: "Pay", amount: 2000, isIncome: true },
@@ -872,11 +879,12 @@ describe("McpService.getContextPack: notes, the salary and the Markdown (securit
       },
     ],
   };
-  const budgetWithout = async (...off: Array<AiDataSet>) => {
-    const sets = AI_DATA_SETS.filter((set) => !off.includes(set));
-    const out = await packService(linked, sharing(sets)).getContextPack("u1");
-    return out.pack.budgetSummary;
-  };
+  const packWithout = (...off: Array<AiDataSet>) =>
+    packService(linked, sharing(AI_DATA_SETS.filter((set) => !off.includes(set)))).getContextPack(
+      "u1",
+    );
+  const budgetWithout = async (...off: Array<AiDataSet>) =>
+    (await packWithout(...off)).pack.budgetSummary;
 
   it("counts every linked budget line while every set is shared", async () => {
     // Breathing room: 5,000 / 1,288 = 3.88, so 3.9.
@@ -915,6 +923,42 @@ describe("McpService.getContextPack: notes, the salary and the Markdown (securit
       plannedSavingsMonthly: 153,
     });
     expect(noDebt.entries.map((e) => e.amount)).not.toContain(77);
+  });
+
+  it("sends a closed set's figures nowhere in the pack or the Markdown", async () => {
+    const all = await packWithout();
+    expect(JSON.stringify(all)).toMatch(/\b77\b/);
+    expect(all.markdown).toContain("19.9%");
+    // The card's payment and rate also sit on its account row; its balance is account data.
+    const noDebt = await packWithout("debt");
+    expect(JSON.stringify(noDebt)).not.toMatch(/\b77\b|19\.9|1288|1,288|\b559\b/);
+    expect(noDebt.pack.portfolio.accounts.find((a) => a.category === "debt")).toMatchObject({
+      nominalBalance: 1000,
+      interestRate: 0,
+      interestRateKnown: false,
+      monthlyContribution: 0,
+      monthlyContributionKnown: false,
+    });
+    expect(JSON.stringify(await packWithout("profile"))).not.toMatch(/\b911\b|1288|1,288|\b559\b/);
+    expect(JSON.stringify(await packWithout("accounts"))).not.toMatch(/\b153\b|\b559\b/);
+    const several = await packWithout("profile", "accounts", "debt");
+    expect(JSON.stringify(several)).not.toMatch(/\b(77|153|911|559)\b|19\.9|1288|1,288/);
+    // The income is typed into the budget, so it stays.
+    expect(several.pack.budgetSummary.monthlyIncome).toBe(2000);
+  });
+
+  it('says "Not shared", never "Not set", for a budget figure hidden by a closed set', async () => {
+    const { markdown } = await packWithout("debt");
+    expect(markdown).toContain("- **Income in your budget, a month:** £2,000");
+    for (const label of [
+      "Essential spending, a month",
+      "Breathing room",
+      "Safe to spend",
+      "Income minus spending, a month",
+    ]) {
+      expect(markdown).toContain(`- **${label}:** Not shared`);
+    }
+    expect((await packWithout()).markdown).not.toContain("Not shared");
   });
 
   it("nulls safe to spend and breathing room, which count debt minimums, with no linked line", async () => {

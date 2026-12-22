@@ -5,6 +5,7 @@ import {
   MCP_NOTICE,
   PortfolioSnapshot,
   resolveNetWorthScope,
+  selectBudgetTotals,
   selectNetWorthSeries,
 } from "@flump/finance-engine";
 import { moneyFormat } from "@flump/format";
@@ -121,8 +122,16 @@ export const getFinancialSnapshot = defineFlumpTool({
     const essentialsHidden = shared.spendingOffSets.length > 0 || minimumsHidden;
     // Breathing room also takes off the income lines the user keeps, which can be take-home pay.
     const runwayHidden = essentialsHidden || (incomeHidden && (cover?.keptIncome ?? 0) > 0);
-    missing.push(...missingLinkedLines(shared.rows, m.picture.takeHome));
-    const income = !incomeHidden && budget?.hasIncome ? budget.income : null;
+    const notSetMissing = missingLinkedLines(shared.rows, m.picture.takeHome);
+    missing.push(...notSetMissing);
+    // With a line left out, income is summed from the lines that show: a hidden line that is Not
+    // set makes the picture's own totals unknown, and says nothing about income.
+    const shownTotals = surplusHidden
+      ? selectBudgetTotals(shared.rows.filter((row) => !row.notSet))
+      : m.picture.budget;
+    const shownIncome =
+      isFigureKnown(shownTotals) && shownTotals.value.hasIncome ? shownTotals.value.income : null;
+    const income = incomeHidden || notSetMissing.length > 0 ? null : shownIncome;
     const surplus = !surplusHidden && budget?.hasIncome ? budget.surplus : null;
     for (const set of AI_DATA_SETS) {
       const off = shared.offSets.includes(set);
@@ -145,7 +154,7 @@ export const getFinancialSnapshot = defineFlumpTool({
     if (incomeHidden) {
       // Said above.
     } else if (income === null) {
-      if (notSet.size === 0) {
+      if (notSetMissing.length === 0) {
         missing.push(missingIncome(m.picture.takeHome));
       }
       provenance.monthlyIncomeGbp = "not_available";
