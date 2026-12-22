@@ -104,6 +104,7 @@ describe("a joint mortgage, a joint home and a joint budget line in one picture 
       monthly: 600,
       paymentEstimated: false,
       sharePercent: 60,
+      source: "accounts",
     });
     // The housing cost's share of take-home pay reads this same payment; no salary is saved here,
     // so no tax figure enters this test.

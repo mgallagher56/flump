@@ -46,6 +46,7 @@ function readyPack(): Extract<AskFigurePack, { status: "ready" }> {
         },
       }),
       budgetRows: [],
+      housingPayment: null,
     },
   });
   if (pack.status !== "ready") {

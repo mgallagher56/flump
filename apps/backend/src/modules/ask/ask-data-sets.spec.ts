@@ -1,6 +1,6 @@
 import { AI_DATA_SETS, ASK_QUESTION_IDS } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
-import { ASK_QUESTION_DATA_SETS, budgetReadsTakeHome } from "./ask-data-sets";
+import { ASK_QUESTION_DATA_SETS, askDataSetsNeeded } from "./ask-data-sets";
 
 describe("ASK_QUESTION_DATA_SETS", () => {
   it("gives every in-app question at least one known data set", () => {
@@ -19,10 +19,43 @@ describe("ASK_QUESTION_DATA_SETS", () => {
       "budget-keep-to": ["budget"],
     });
   });
+});
 
-  it("budgetReadsTakeHome is true only for a take-home pay line", () => {
-    expect(budgetReadsTakeHome([{ linked: "take_home" }])).toBe(true);
-    expect(budgetReadsTakeHome([{ linked: "housing" }, {}])).toBe(false);
-    expect(budgetReadsTakeHome([])).toBe(false);
+const needed = (
+  lines: Parameters<typeof askDataSetsNeeded>[1]["budgetRows"],
+  housingPayment: Parameters<typeof askDataSetsNeeded>[1]["housingPayment"] = null,
+) => askDataSetsNeeded("budget-improve", { budgetRows: lines, housingPayment });
+
+describe("askDataSetsNeeded", () => {
+  it("needs the budget alone when no line reads another set", () => {
+    expect(needed([])).toEqual(["budget"]);
+    expect(needed([{}, { linked: undefined }])).toEqual(["budget"]);
+  });
+
+  it("adds the set each linked line's figure is read from", () => {
+    expect(needed([{ linked: "take_home" }])).toEqual(["budget", "profile"]);
+    expect(needed([{ linked: "savings" }])).toEqual(["accounts", "budget"]);
+    expect(needed([{ linked: "debt" }])).toEqual(["budget", "debt"]);
+  });
+
+  it("reads the housing line's set from where the payment is saved, both when unknown", () => {
+    const housing = [{ linked: "housing" as const }];
+    expect(needed(housing, { source: "profile" })).toEqual(["budget", "profile"]);
+    expect(needed(housing, { source: "accounts" })).toEqual(["accounts", "budget"]);
+    expect(needed(housing, {})).toEqual(["accounts", "budget", "profile"]);
+    expect(needed(housing, null)).toEqual(["accounts", "budget", "profile"]);
+    // A saved rent that is not a line in the budget needs nothing more.
+    expect(needed([{}], { source: "profile" })).toEqual(["budget"]);
+  });
+
+  it("lists each set once, in settings order", () => {
+    expect(
+      needed([
+        { linked: "debt" },
+        { linked: "take_home" },
+        { linked: "savings" },
+        { linked: "debt" },
+      ]),
+    ).toEqual(["accounts", "budget", "debt", "profile"]);
   });
 });

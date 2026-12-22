@@ -6,6 +6,7 @@ import {
   issuesFromZodError,
 } from "@flump/api-contract";
 import type {
+  AiDataSet,
   AskQuestionId,
   AskResponse,
   AskStatusResponse,
@@ -21,6 +22,7 @@ import {
 import type { AskFigurePack, AskModelPack } from "@flump/finance-engine";
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -37,11 +39,17 @@ import {
   AiDataAccessService,
 } from "../ai-data-access/ai-data-access.service";
 import { ASK_ANSWER_MODEL, ASK_QUESTION_MAX_COST_MICRO_USD, ASK_REVIEW_MODEL } from "./ask-cost";
-import { ASK_QUESTION_DATA_SETS, budgetReadsTakeHome } from "./ask-data-sets";
-import { askErrorName, askModelAndReview, askUsageReason } from "./ask-model-run";
+import { ASK_QUESTION_DATA_SETS, askDataSetsNeeded } from "./ask-data-sets";
+import {
+  ASK_ACCESS_CLOSED,
+  AskAccessClosedError,
+  askErrorName,
+  askModelAndReview,
+  askUsageReason,
+} from "./ask-model-run";
 import type { AskBilled } from "./ask-model-run";
 import { ASK_MODEL_BUDGET_MS, ASK_MODEL_SOURCE } from "./ask-model.client";
-import type { AskModelSource } from "./ask-model.client";
+import type { AskModelClient, AskModelSource } from "./ask-model.client";
 import {
   ASK_ANSWER_SCHEMA,
   ASK_PROMPT_VERSION,
@@ -211,21 +219,13 @@ export class AskService {
       throw askConsentRequiredException();
     }
     // AI data access: the question's figures go to the model only while every set they come
-    // from is shared (fail closed).
-    const shared = await this.aiDataAccess.enabledSets(userId);
-    if (!ASK_QUESTION_DATA_SETS[questionId].every((set) => shared.includes(set))) {
-      throw aiDataAccessRequiredException();
-    }
+    // from is shared (fail closed). Checked before any figure is read, then again below for the
+    // sets this person's own budget lines read.
+    await this.assertShared(userId, ASK_QUESTION_DATA_SETS[questionId]);
 
     const sources = await this.sources.read(userId, now);
-    // The budget's take-home pay line reads the salary, which is "Income and profile details".
-    if (
-      ASK_QUESTION_DATA_SETS[questionId].includes("budget") &&
-      !shared.includes("profile") &&
-      budgetReadsTakeHome(sources.picture.budgetRows)
-    ) {
-      throw aiDataAccessRequiredException();
-    }
+    const needed = askDataSetsNeeded(questionId, sources.picture);
+    await this.assertShared(userId, needed);
     const pack = buildAskFigurePack(questionId, sources);
     if (pack.status === "missing") {
       return { status: "missing", questionId, missing: pack.missing, notice: pack.notice ?? null };
@@ -257,6 +257,8 @@ export class AskService {
     const reservation = await this.reserveOrWait(userId, questionId, hash, pack, window, limit);
     switch (reservation.kind) {
       case "saved":
+        // It waited for another request, so the choice may have changed since.
+        await this.assertShared(userId, needed);
         return answered(reservation.answer, await this.store.monthUsed(userId, window));
       case "in_flight":
       case "answered":
@@ -278,7 +280,12 @@ export class AskService {
     const calls: Array<AskBilled> = [];
     let settled = false;
     try {
-      const ended = await askModelAndReview(model, pack, forModel, calls);
+      const ended = await askModelAndReview(
+        this.whileShared(model, userId, needed),
+        pack,
+        forModel,
+        calls,
+      );
       const result: AskUsageResult = {
         ...totals(calls),
         outcome: ended.outcome,
@@ -294,6 +301,9 @@ export class AskService {
         settled = true;
         // Codes only: never the model's text.
         this.logger.log(`ask ${questionId} ${ended.outcome} ${ended.reason}`);
+        if (ended.reason === ASK_ACCESS_CLOSED) {
+          throw aiDataAccessRequiredException();
+        }
         return { status: "fallback", questionId, reason: ended.show };
       }
       const blocks = fillAskAnswer(ended.answer, pack);
@@ -312,6 +322,9 @@ export class AskService {
         remaining: Math.max(0, limit - reservation.used - 1),
       };
     } catch (error) {
+      if (error instanceof ConflictException) {
+        throw error;
+      }
       // Saving or settling failed: no 500, and nothing shown that was not saved and logged.
       this.logger.warn(`ask ${questionId} not settled ${askErrorName(error)}`);
       return { status: "fallback", questionId, reason: "error" };
@@ -335,6 +348,44 @@ export class AskService {
   /** Whether the `ask` area is on for the caller (flag and server switch). */
   private isAskOn(userId: string): Promise<boolean> {
     return this.features.isEnabled("ask", userId);
+  }
+
+  /** Refuses with 409 `ai_data_access_required` unless every one of these sets is shared now. */
+  private async assertShared(userId: string, needed: ReadonlyArray<AiDataSet>): Promise<void> {
+    if (!(await this.isShared(userId, needed))) {
+      throw aiDataAccessRequiredException();
+    }
+  }
+
+  private async isShared(userId: string, needed: ReadonlyArray<AiDataSet>): Promise<boolean> {
+    const shared = await this.aiDataAccess.enabledSets(userId);
+    return needed.every((set) => shared.includes(set));
+  }
+
+  /**
+   * The model, reading the person's choice again before every call. A question can wait for
+   * another and be written twice, so a set switched off meanwhile stops the next call.
+   */
+  private whileShared(
+    model: AskModelClient,
+    userId: string,
+    needed: ReadonlyArray<AiDataSet>,
+  ): AskModelClient {
+    const check = async () => {
+      if (!(await this.isShared(userId, needed))) {
+        throw new AskAccessClosedError();
+      }
+    };
+    return {
+      answer: async (...args) => {
+        await check();
+        return model.answer(...args);
+      },
+      review: async (...args) => {
+        await check();
+        return model.review(...args);
+      },
+    };
   }
 
   private window(now: Date): AskWindow {

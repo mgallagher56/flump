@@ -357,7 +357,7 @@ describe("going out is one figure everywhere", () => {
     expect(budgetGoingOutTotal(result.budget)).toBe(222.99);
     // The AI pack's going_out.
     const pack = buildAskFigurePack("budget-improve", {
-      picture: { budget: result.budget, budgetRows: [] },
+      picture: { budget: result.budget, budgetRows: [], housingPayment: null },
     });
     if (pack.status !== "ready") {
       throw new Error("expected a ready pack");

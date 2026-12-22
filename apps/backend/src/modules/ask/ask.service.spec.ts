@@ -65,9 +65,25 @@ function budgetTotals(surplus: number): BudgetTotals {
   };
 }
 
-const PICTURE: AskPicture = { budget: figureKnown(budgetTotals(2134.56)), budgetRows: [] };
+const PICTURE: AskPicture = {
+  budget: figureKnown(budgetTotals(2134.56)),
+  budgetRows: [],
+  housingPayment: null,
+};
 
 const SOURCES: AskPackSources = { picture: PICTURE };
+
+/** A budget line reading a saved fact from another data set. */
+const linkedLine = (linked: "housing" | "savings" | "debt") => ({
+  id: `linked:${linked}`,
+  category: "bills",
+  name: "Linked line",
+  amount: 312.4,
+  frequency: "monthly",
+  isIncome: false,
+  isEssential: true,
+  linked,
+});
 
 const GOOD: AskSavedAnswer = {
   blocks: [
@@ -360,7 +376,9 @@ describe("AskService.ask", () => {
   });
 
   it("stops at missing figures without calling the model or counting", async () => {
-    const none: AskPackSources = { picture: { budget: figureUnknown(["budget"]), budgetRows: [] } };
+    const none: AskPackSources = {
+      picture: { budget: figureUnknown(["budget"]), budgetRows: [], housingPayment: null },
+    };
     const res = await service({ sources: none }).ask(USER, { questionId: "budget-keep-to" }, NOW);
     expect(res).toEqual({
       status: "missing",
@@ -857,6 +875,114 @@ describe("AskService consent and status", () => {
     // A budget with no take-home line needs the budget set alone.
     shared = ["budget"];
     expect((await ask("budget-keep-to")).status).toBe("answer");
+  });
+
+  it("refuses a question while a set one of the budget's linked lines reads is off, and sends nothing", async () => {
+    const rent = { kind: "rent", monthly: 312.4, paymentEstimated: false } as const;
+    const cases = [
+      { rows: [linkedLine("savings")], housingPayment: null, set: "accounts" },
+      { rows: [linkedLine("debt")], housingPayment: null, set: "debt" },
+      {
+        rows: [linkedLine("housing")],
+        housingPayment: { ...rent, source: "profile" },
+        set: "profile",
+      },
+      {
+        rows: [linkedLine("housing")],
+        housingPayment: { ...rent, source: "accounts" },
+        set: "accounts",
+      },
+    ] as const;
+    for (const { rows, housingPayment, set } of cases) {
+      const sources: AskPackSources = {
+        picture: { ...PICTURE, budgetRows: [...rows], housingPayment },
+      };
+      model.answer.mockClear();
+      // An answer saved while the set was on is not shown once it is off either.
+      shared = ["budget", set];
+      const on = await service({ sources }).ask(USER, { questionId: "budget-improve" }, NOW);
+      expect(on.status, set).toBe("answer");
+      model.answer.mockClear();
+      shared = AI_DATA_SETS.filter((s) => s !== set);
+      const error = await caught(
+        service({ sources }).ask(USER, { questionId: "budget-improve" }, NOW),
+        ConflictException,
+      );
+      expect(error.getResponse(), set).toMatchObject({ code: "ai_data_access_required" });
+      expect(model.answer, set).not.toHaveBeenCalled();
+      store.answers.clear();
+      store.rows = [];
+    }
+  });
+
+  it("reads no figures at all while the question's own set is off", async () => {
+    const read = vi.fn(async () => SOURCES);
+    const closed = new AskService(
+      store,
+      { read },
+      { current: () => model },
+      { isEnabled: async () => true },
+      { allowance: async () => allowance },
+      { enabledSets: async () => ["accounts"] },
+    );
+    await caught(closed.ask(USER, { questionId: "budget-improve" }, NOW), ConflictException);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("stops before the review when the set is switched off while the answer is written", async () => {
+    model.answer.mockImplementation(async () => {
+      shared = [];
+      return sonnet(GOOD);
+    });
+    const error = await caught(ask(), ConflictException);
+    expect(error.getResponse()).toMatchObject({ code: "ai_data_access_required" });
+    expect(model.review).not.toHaveBeenCalled();
+    expect(store.answers.size).toBe(0);
+    // Settled once at the answer's own cost: 3,000 x 2 + 500 x 10 = 11,000. It does not count.
+    expect(store.rows).toHaveLength(1);
+    expect(store.rows[0]?.result).toMatchObject({
+      outcome: "fallback",
+      reason: "access_closed",
+      costMicroUsd: 11_000,
+    });
+    expect((await service().status(USER, NOW)).used).toBe(0);
+  });
+
+  it("does not write the answer a second time once the set is switched off", async () => {
+    model.review.mockImplementation(async () => {
+      shared = [];
+      return haiku("veto", "advice");
+    });
+    await caught(ask(), ConflictException);
+    expect(model.answer).toHaveBeenCalledTimes(1);
+    expect(store.answers.size).toBe(0);
+  });
+
+  it("does not hand over a waited-for answer once the set is switched off", async () => {
+    const held = heldAnswer(sonnet(GOOD));
+    model.answer.mockImplementationOnce(held.answer);
+    // The second click's own service: its choice closes while it waits for the first.
+    let mine: Array<AiDataSet> = ["budget"];
+    const second = new AskService(
+      store,
+      { read: async () => SOURCES },
+      { current: () => model },
+      { isEnabled: async () => true },
+      { allowance: async () => allowance },
+      { enabledSets: async () => mine },
+    );
+    const first = ask();
+    await vi.waitFor(() => expect(model.answer).toHaveBeenCalledTimes(1));
+    const refused = caught(
+      second.ask(USER, { questionId: "budget-improve" }, NOW),
+      ConflictException,
+    );
+    await vi.waitFor(() => expect(store.limits).toHaveLength(2));
+    mine = [];
+    held.release();
+    expect((await first).status).toBe("answer");
+    expect((await refused).getResponse()).toMatchObject({ code: "ai_data_access_required" });
+    expect(model.answer).toHaveBeenCalledTimes(1);
   });
 
   it("counts shown answers only in used", async () => {

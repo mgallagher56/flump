@@ -429,7 +429,13 @@ describe("selectHousingPayment", () => {
         snapshot,
         [],
       ),
-    ).toEqual({ kind: "rent", monthly: 950, paymentEstimated: false, sharePercent: 100 });
+    ).toEqual({
+      kind: "rent",
+      monthly: 950,
+      paymentEstimated: false,
+      sharePercent: 100,
+      source: "profile",
+    });
   });
 
   it("is null when nothing is saved", () => {
@@ -513,7 +519,13 @@ describe("selectHousingPayment: the estimate is the person's share", () => {
         new PortfolioSnapshot(accounts, []),
         accounts,
       ),
-    ).toEqual({ kind: "mortgage", monthly: 4303.32, paymentEstimated: true, sharePercent: 50 });
+    ).toEqual({
+      kind: "mortgage",
+      monthly: 4303.32,
+      paymentEstimated: true,
+      sharePercent: 50,
+      source: "accounts",
+    });
   });
 });
 
