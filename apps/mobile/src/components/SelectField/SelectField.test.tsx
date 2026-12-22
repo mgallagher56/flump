@@ -1,13 +1,5 @@
-import { dark, light, sizes } from "@flump/tokens/native";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  userEvent,
-  waitFor,
-  within,
-} from "@testing-library/react-native";
+import { dark, durations, light, sizes } from "@flump/tokens/native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
 import { fingerOn } from "../../testing/drag";
 import { transformNow } from "../../testing/motion";
@@ -131,6 +123,9 @@ describe("SelectField", () => {
     const view = await render(ui);
     // Opened first: Jest's native views have no Android ripple for the press.
     await openSheet();
+    // The spring back plays on Jest's clock: on the real one, a stalled machine used up the wait
+    // for its last frame while the sheet was still on its way.
+    jest.useFakeTimers();
     await onPlatform("android", async () => {
       await view.rerender(renderSelect({ onChange }).ui);
       const short = fingerOn("owner-sheet-top");
@@ -138,7 +133,11 @@ describe("SelectField", () => {
       expect(pulledDown()).toBe(40);
       await short.letGo();
       expect(sheet()).not.toBeNull();
-      await waitFor(() => expect(pulledDown()).toBe(0));
+      await act(async () => jest.advanceTimersByTime(durations.base / 2));
+      expect(pulledDown()).toBeGreaterThan(0);
+      expect(pulledDown()).toBeLessThan(40);
+      await act(async () => jest.advanceTimersByTime(durations.base));
+      expect(pulledDown()).toBe(0);
       // Up, or across, is not the sheet's.
       expect(await fingerOn("owner-sheet-top").pull(0, -40)).toBe(false);
       expect(await fingerOn("owner-sheet-top").pull(40, 10)).toBe(false);
