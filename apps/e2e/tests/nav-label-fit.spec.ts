@@ -341,6 +341,39 @@ test.describe("the Debt and borrowing nav label fits", () => {
   }
 });
 
+test.describe("web top bar on a phone, signed out", () => {
+  // Pause motion, the theme button, "Sign in" and the menu button beside the logo: the fullest
+  // phone bar. It overran 375px when Pause motion joined it.
+  test.use({ storageState: { cookies: [], origins: [] } });
+  for (const { width, text, name } of [
+    { width: 320, text: 100, name: false },
+    { width: 367, text: 100, name: false },
+    { width: 368, text: 100, name: true },
+    { width: 390, text: 100, name: true },
+    { width: 375, text: 125, name: false },
+  ]) {
+    test(`at ${width} wide and ${text}% text the bar fits, with its side padding`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/tools");
+      await waitForHydration(page);
+      await page.addStyleTag({ content: `html { font-size: ${text}% !important; }` });
+      const header = page.locator("header").first();
+      await expect(header.getByRole("button", { name: "Pause motion" })).toBeVisible();
+      await expect(header.getByRole("link", { name: "Sign in" })).toBeVisible();
+      await expect(header.getByTestId("home-logo-name")).toBeVisible({ visible: name });
+      const menuButton = header.getByRole("button", { name: "Open navigation menu" });
+      await expect(menuButton).toBeVisible();
+      const menu = await menuButton.boundingBox();
+      expect((menu?.x ?? 0) + (menu?.width ?? 0)).toBeLessThanOrEqual(
+        width - (16 * text) / 100 + 0.5,
+      );
+      await expectNoPageOverflow(page);
+    });
+  }
+});
+
 test.describe("marketing top bar", () => {
   // Below 1024 the header shows the menu button and no inline links, so the navigation never
   // shows twice (phone audit P72); from 1024 the inline links show and must fit.
