@@ -24,6 +24,8 @@ describe("areaOfPath", () => {
     ["/app/accounts/abc", "accountsList"],
     ["/app/self-assessment/self-employment", "selfAssessment"],
     ["/app/invoicing", "workLog"],
+    ["/app/split-costs", "splitCosts"],
+    ["/app/split-costs/abc", "splitCosts"],
     ["/tools/stamp-duty", "calculators"],
     ["/household/join/abc", "household"],
     ["/app/plus", "plus"],

@@ -70,6 +70,13 @@ describe("DataList", () => {
     expect(valueClass(total)).not.toBe(valueClass(plain));
   });
 
+  it("centres rows only when asked, for rows that end in a button", () => {
+    const { rerender } = render(<DataList centred items={makeItems(1)} />);
+    expect(screen.getByRole("listitem").className).toContain("ai_center");
+    rerender(<DataList items={makeItems(1)} />);
+    expect(screen.getByRole("listitem").className).toContain("ai_flex-start");
+  });
+
   it("shows every row without a button when at or under the cap", () => {
     render(<DataList items={makeItems(8)} label="Accounts" />);
     expect(screen.getAllByRole("listitem")).toHaveLength(8);

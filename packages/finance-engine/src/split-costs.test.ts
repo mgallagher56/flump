@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import { convertCost, groupBalances, MAX_SHARES, settleUp, splitCost } from "./split-costs.js";
+import {
+  convertCost,
+  groupBalances,
+  groupStanding,
+  MAX_SHARES,
+  settleUp,
+  splitCost,
+} from "./split-costs.js";
 import type { GroupCost, SplitCostInput } from "./split-costs.js";
 
 const equal = (amount: number, people: Array<string>, costId = "c"): SplitCostInput => ({
@@ -433,5 +440,42 @@ describe("settleUp", () => {
 
   it("refuses balances that do not add up to zero", () => {
     expect(() => settle({ a: 5, b: -4.99 })).toThrow("do not add up to zero");
+  });
+});
+
+describe("groupStanding", () => {
+  const people = [{ id: "sam" }, { id: "priya" }, { id: "tom" }];
+  const third = (amount: number) => people.map(({ id }) => ({ personId: id, amount }));
+  const flat = { paidBy: "sam", amount: 90, parts: third(30) };
+  const taxi = { paidBy: "priya", amount: 15, parts: third(5) };
+
+  it("gives the reader's line, the total and how to settle", () => {
+    // Everyone's part is 35. Sam paid 90 (+55), Priya 15 (-20), Tom nothing (-35).
+    const group = { you: "priya", people, costs: [flat, taxi], payments: [] };
+    const standing = groupStanding(group);
+    expect(standing.total).toBe(105);
+    expect(standing.you).toEqual({ personId: "priya", paid: 15, cost: 35, balance: -20 });
+    expect(standing.balances.map((row) => row.balance)).toEqual([55, -20, -35]);
+    expect(standing.toSettle).toEqual([
+      { from: "tom", to: "sam", amount: 35 },
+      { from: "priya", to: "sam", amount: 20 },
+    ]);
+    expect(standing.allSettled).toBe(false);
+    expect(groupStanding({ ...group, payments: standing.toSettle })).toMatchObject({
+      you: { cost: 35, balance: 0 },
+      toSettle: [],
+      allSettled: true,
+    });
+  });
+
+  it("is not settled before there is a cost", () => {
+    const standing = groupStanding({ you: "sam", people, costs: [], payments: [] });
+    expect(standing).toMatchObject({ total: 0, toSettle: [], allSettled: false });
+  });
+
+  it("refuses a reader who is not in the group", () => {
+    expect(() => groupStanding({ you: "jo", people, costs: [], payments: [] })).toThrow(
+      "the reader is not in the group",
+    );
   });
 });

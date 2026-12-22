@@ -29,6 +29,8 @@ export const dataListRow = cva({
     },
   },
   variants: {
+    /** Rows that end in a button: the label and the figure share one centre line. */
+    centred: { true: { alignItems: "center" } },
     /**
      * The row that sums the rows above it (take-home pay under its deductions): a stronger line on
      * top, drawn over the previous row's hairline so the two never stack, with a semibold label and

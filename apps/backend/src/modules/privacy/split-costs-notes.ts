@@ -1,3 +1,4 @@
+import { getUkCalendarDate } from "@flump/finance-engine";
 import { In } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { SplitCostPart } from "../../entities/split-cost-part.entity";
@@ -37,7 +38,7 @@ export async function splitCostsNotes(
       order: { paidOn: "ASC", createdAt: "ASC", id: "ASC" },
     });
     notes.push(
-      `Split costs: you are "${me.name ?? ""}" in the group "${group.name}", which you have been in since ${me.createdAt.toISOString().slice(0, 10)}.`,
+      `Split costs: you are "${me.name ?? ""}" in the group "${group.name}", which you have been in since ${getUkCalendarDate(me.createdAt)}.`,
       ...costs.flatMap((cost) => {
         const part = partOf.get(cost.id);
         if (cost.paidById !== me.id && part === undefined) {

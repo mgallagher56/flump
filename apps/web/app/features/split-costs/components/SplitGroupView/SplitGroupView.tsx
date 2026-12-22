@@ -1,0 +1,591 @@
+import type {
+  SplitActivityDto,
+  SplitCostDto,
+  SplitGroupResponse,
+  SplitPaymentDto,
+  SplitPersonDto,
+} from "@flump/api-contract";
+import {
+  activityLine,
+  BALANCE_WORDS,
+  deletePaymentLabel,
+  deletePaymentTitle,
+  deleteTitle,
+  editPersonLabel,
+  groupTotalLine,
+  leaveGroupTitle,
+  markPaidLabel,
+  NOT_IN_IT,
+  originalLine,
+  paidByLine,
+  paidLine,
+  paysLine,
+  putBackLabel,
+  removePersonTitle,
+  SPLIT_CONFIRM,
+  SPLIT_COSTS_PAGE,
+  SPLIT_GROUP_PAGE as COPY,
+  yourCostLine,
+  yourPartLine,
+} from "@flump/copy/splitCosts";
+import { getUkCalendarDate } from "@flump/finance-engine";
+import { groupStanding } from "@flump/finance-engine/split-costs";
+import { HandCoins, History, Pencil, Plus, Receipt, Trash2, Users } from "@flump/icons/web";
+import {
+  Button,
+  Card,
+  CollapsibleSection,
+  ConfirmDialog,
+  DataList,
+  dataListRowLink,
+  EmptyState,
+  formatDate,
+  HeroFigure,
+  Icon,
+  IconButton,
+  InlineAlert,
+  Money,
+  PageBody,
+  PageHeader,
+  PageSection,
+} from "@repo/ui";
+import type { DataListItem, PageAction } from "@repo/ui";
+import { cx } from "@repo/ui/styled-system/css";
+import { useState } from "react";
+import type { FC } from "react";
+import { BackLink } from "~/components/navigation/BackLink/BackLink";
+import { moneyIn, nameOf, SPLIT_COSTS_ROUTE } from "../../splitCosts";
+import type { SaveState, SplitCostsSave } from "../../splitCosts";
+import { CostDialog } from "../CostDialog/CostDialog";
+import { EditGroupDialog } from "../EditGroupDialog/EditGroupDialog";
+import { PaymentDialog } from "../PaymentDialog/PaymentDialog";
+import type { PaymentDraft } from "../PaymentDialog/PaymentDialog";
+import { PersonDialog } from "../PersonDialog/PersonDialog";
+import { headerActions, rowButton, rowEnd } from "./SplitGroupView.styles";
+
+export interface SplitGroupViewProps {
+  group: SplitGroupResponse;
+  /** Newest first. */
+  activity: ReadonlyArray<SplitActivityDto>;
+  /** Today in London, "YYYY-MM-DD". */
+  today: string;
+  state: SaveState;
+  save: (request: SplitCostsSave) => void;
+}
+
+/**
+ * What is open over the page. Costs and people are held by id. `form` is the version an edit
+ * started from: the save sends it, so a change somebody else makes meanwhile is never overwritten.
+ */
+type Open =
+  | { kind: "cost"; id: string | "new"; form: string }
+  | { kind: "person"; id: string | "new"; form: string }
+  | { kind: "group"; form: string }
+  | { kind: "payment"; draft: PaymentDraft; newId: string }
+  | { kind: "leave" }
+  | { kind: "delete-cost"; id: string }
+  | { kind: "remove-person"; id: string }
+  | { kind: "delete-payment"; id: string };
+
+/** `/app/split-costs/:group`: where the reader stands, how to settle up, and every cost. */
+export const SplitGroupView: FC<SplitGroupViewProps> = ({
+  group,
+  activity,
+  today,
+  state,
+  save,
+}) => {
+  const [open, setOpen] = useState<Open | null>(null);
+  // Which form (null for the page itself) sent the last save: only that one closes when it lands,
+  // or shows why it was refused. Each opening is a new object, so an older one never matches.
+  const [sent, setSent] = useState<{ from: Open | null; another: boolean } | null>(null);
+  const [landed, setLanded] = useState(state.count);
+  const newCost = (): Open => ({ kind: "cost", id: "new", form: `new ${state.count}` });
+  const close = () => setOpen(null);
+
+  const byId = new Map(group.people.map((p) => [p.id, p]));
+  const openId = open !== null && "id" in open && open.id !== "new" ? open.id : undefined;
+  const openCost = group.costs.find((c) => c.id === openId);
+  const openPerson = openId === undefined ? undefined : byId.get(openId);
+  const openPayment = group.payments.find((p) => p.id === openId);
+  const isGone = openId !== undefined && !openCost && !openPerson && !openPayment;
+  // A payment has no edit: one that was saved by a try whose answer was lost is put right from the
+  // page, so its form closes.
+  const isRecorded =
+    open?.kind === "payment" &&
+    state.error !== null &&
+    group.payments.some((p) => p.id === open.newId);
+  const latest = open?.kind === "group" ? group : (openCost ?? openPerson);
+
+  if (landed !== state.count) {
+    setLanded(state.count);
+    setSent(null);
+    if (open !== null && sent?.from === open) {
+      setOpen(sent.another ? newCost() : null);
+    }
+  } else if (isGone || isRecorded) {
+    // Deleted by somebody else, or saved already. What was refused is then said on the page.
+    setOpen(null);
+    setSent(sent?.from === open ? { from: null, another: false } : null);
+  } else if (
+    state.conflict &&
+    open !== null &&
+    "form" in open &&
+    sent?.from === open &&
+    latest &&
+    latest.updatedAt !== open.form
+  ) {
+    // Changed somewhere else: start again from the latest, with the line that says so.
+    const again = { ...open, form: latest.updatedAt };
+    setOpen(again);
+    setSent({ from: again, another: false });
+  }
+
+  const money = moneyIn(group.currency);
+  const standing = groupStanding(group);
+  const { balance, cost: yourCost } = standing.you;
+  const name = (id: string | null) => nameOf(id === null ? undefined : byId.get(id));
+  const nameOrYou = (id: string | null) => (id === group.you ? COPY.you : name(id));
+  const youIn = (p: { from: string; to: string }) => {
+    if (p.from === group.you) {
+      return "from";
+    }
+    return p.to === group.you ? "to" : null;
+  };
+  const inUse = new Set([
+    ...group.costs.flatMap((c) => [c.paidBy, ...c.parts.map((p) => p.personId)]),
+    ...group.payments.flatMap((p) => [p.from, p.to]),
+  ]);
+  const others = group.people.filter((p) => p.id !== group.you);
+  const lastWithFlump = !others.some((p) => p.hasFlump);
+
+  const send = (request: SplitCostsSave, another = false) => {
+    // One at a time: a second would throw away the first one's answer.
+    if (state.saving) {
+      return;
+    }
+    setSent({ from: open, another });
+    save(request);
+  };
+  const error = sent?.from === open ? state.error : null;
+  const stateIn: SaveState = { ...state, error };
+
+  const addCost: PageAction = {
+    id: "split-add-cost",
+    label: COPY.addCost,
+    icon: Plus,
+    onSelect: () => setOpen(newCost()),
+  };
+  const startPayment = (draft: PaymentDraft) =>
+    setOpen({ kind: "payment", draft, newId: crypto.randomUUID() });
+  const [firstToSettle] = standing.toSettle;
+
+  const costRow = (cost: SplitCostDto): DataListItem => {
+    const part = cost.parts.find((p) => p.personId === group.you);
+    return {
+      id: cost.id,
+      label: (
+        <button
+          data-focus-managed=""
+          className={cx(rowButton(), dataListRowLink())}
+          type="button"
+          onClick={() => setOpen({ kind: "cost", id: cost.id, form: cost.updatedAt })}
+        >
+          {cost.what}
+        </button>
+      ),
+      secondary: [
+        formatDate(cost.date),
+        paidByLine(name(cost.paidBy), cost.paidBy === group.you),
+        ...(cost.original
+          ? [originalLine(moneyIn(cost.original.currency)(cost.original.amount))]
+          : []),
+      ].join(", "),
+      value: cost.amount,
+      valueProps: { currency: group.currency, fractionDigits: 2 },
+      valueSecondary: part ? yourPartLine(money(part.amount)) : NOT_IN_IT,
+    };
+  };
+
+  const personRow = (person: SplitPersonDto): DataListItem => {
+    const you = person.id === group.you;
+    const stands = standing.balances.find((b) => b.personId === person.id)?.balance ?? 0;
+    const words = you ? { owed: BALANCE_WORDS.youOwed, owes: BALANCE_WORDS.youOwe } : BALANCE_WORDS;
+    const canEdit = you || (!person.hasFlump && person.name !== null);
+    return {
+      id: person.id,
+      label: you ? COPY.you : nameOf(person),
+      secondary: person.hasLeft ? COPY.left : undefined,
+      valueDisplay: (
+        <span className={rowEnd()}>
+          {stands === 0 ? (
+            COPY.settled
+          ) : (
+            <span>
+              {stands > 0 ? words.owed : words.owes}{" "}
+              <Money currency={group.currency} fractionDigits={2} value={Math.abs(stands)} />
+            </span>
+          )}
+          {canEdit ? (
+            <IconButton
+              label={editPersonLabel(nameOf(person))}
+              size="sm"
+              variant="ghost"
+              onClick={() => setOpen({ kind: "person", id: person.id, form: person.updatedAt })}
+            >
+              <Icon icon={Pencil} size="sm" />
+            </IconButton>
+          ) : null}
+        </span>
+      ),
+    };
+  };
+
+  const paymentRow = (payment: SplitPaymentDto): DataListItem => {
+    const line = paidLine(name(payment.from), name(payment.to), youIn(payment));
+    return {
+      id: payment.id,
+      label: line,
+      secondary: formatDate(payment.date),
+      valueDisplay: (
+        <span className={rowEnd()}>
+          <Money currency={group.currency} fractionDigits={2} value={payment.amount} />
+          <IconButton
+            label={deletePaymentLabel(line)}
+            size="sm"
+            variant="dangerSubtle"
+            onClick={() => setOpen({ kind: "delete-payment", id: payment.id })}
+          >
+            <Icon icon={Trash2} size="sm" />
+          </IconButton>
+        </span>
+      ),
+    };
+  };
+
+  const activityRow = (line: SplitActivityDto): DataListItem => ({
+    id: line.id,
+    label: activityLine({
+      kind: line.kind,
+      by: nameOrYou(line.by),
+      person: nameOrYou(line.personId),
+      what: line.what ?? "",
+      money: money(line.amount ?? 0),
+      changed: line.changed,
+    }),
+    secondary: formatDate(getUkCalendarDate(new Date(line.at))),
+    valueDisplay:
+      line.canRestore && line.costId !== null ? (
+        <Button
+          aria-label={putBackLabel(line.what ?? "")}
+          pending={state.saving}
+          size="sm"
+          type="button"
+          variant="outline"
+          onClick={() => send({ intent: "restore-cost", id: line.costId ?? "" })}
+        >
+          {COPY.putBack}
+        </Button>
+      ) : (
+        ""
+      ),
+  });
+
+  const heroLabel = balance > 0 ? COPY.youAreOwed : COPY.youOwe;
+
+  return (
+    <PageBody>
+      <BackLink to={SPLIT_COSTS_ROUTE}>{SPLIT_COSTS_PAGE.back}</BackLink>
+      <PageHeader
+        actions={
+          <div className={headerActions()}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setOpen({ kind: "group", form: group.updatedAt })}
+            >
+              {COPY.editGroup}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setOpen({ kind: "leave" })}>
+              {COPY.leaveGroup}
+            </Button>
+          </div>
+        }
+        pageActions={[addCost]}
+        title={group.name}
+      />
+      {error && open === null ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
+      <HeroFigure
+        id="split-your-balance"
+        label={balance === 0 ? COPY.balance : heroLabel}
+        subline={yourCostLine(money(yourCost))}
+        value={Math.abs(balance)}
+        valueFormat={{ currency: group.currency, fractionDigits: 2 }}
+      />
+      {group.costs.length > 0 || group.payments.length > 0 ? (
+        <PageSection
+          action={
+            others.length > 0 ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  startPayment({
+                    from: firstToSettle?.from ?? group.you,
+                    to: firstToSettle?.to ?? others[0]?.id ?? "",
+                    amount: null,
+                  })
+                }
+              >
+                {COPY.recordPayment}
+              </Button>
+            ) : undefined
+          }
+          description={standing.toSettle.length > 0 ? COPY.settleDescription : COPY.allSettledLine}
+          domain="pay"
+          icon={HandCoins}
+          id="split-settle"
+          title={standing.toSettle.length > 0 ? COPY.settleTitle : COPY.allSettled}
+        >
+          {standing.toSettle.length > 0 ? (
+            <Card>
+              <DataList
+                centred
+                items={standing.toSettle.map((pay) => ({
+                  id: `${pay.from}-${pay.to}`,
+                  label: paysLine(name(pay.from), name(pay.to), youIn(pay)),
+                  valueDisplay: (
+                    <span className={rowEnd()}>
+                      <Money currency={group.currency} fractionDigits={2} value={pay.amount} />
+                      <Button
+                        aria-label={markPaidLabel(
+                          paysLine(name(pay.from), name(pay.to), youIn(pay)),
+                        )}
+                        size="sm"
+                        variant="outline"
+                        onClick={() => startPayment(pay)}
+                      >
+                        {COPY.markPaid}
+                      </Button>
+                    </span>
+                  ),
+                }))}
+                label={COPY.settleTitle}
+                noun={{ one: "payment", other: "payments" }}
+              />
+            </Card>
+          ) : null}
+        </PageSection>
+      ) : null}
+      <PageSection
+        description={group.costs.length > 0 ? groupTotalLine(money(standing.total)) : undefined}
+        domain="pay"
+        icon={Receipt}
+        id="split-costs"
+        pageActions={[addCost]}
+        title={COPY.costsTitle}
+      >
+        {group.costs.length > 0 ? (
+          <Card>
+            <DataList
+              interactive
+              items={group.costs.map(costRow)}
+              label={COPY.costsTitle}
+              noun={{ one: "cost", other: "costs" }}
+            />
+          </Card>
+        ) : (
+          <EmptyState
+            description={COPY.noCostsDescription}
+            headingLevel="h3"
+            size="sm"
+            title={COPY.noCostsTitle}
+          />
+        )}
+      </PageSection>
+      <PageSection
+        action={
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setOpen({ kind: "person", id: "new", form: "new" })}
+          >
+            {COPY.addPerson}
+          </Button>
+        }
+        domain="pay"
+        icon={Users}
+        id="split-people"
+        title={COPY.peopleTitle}
+      >
+        <Card>
+          <DataList
+            centred
+            items={group.people.map(personRow)}
+            label={COPY.peopleTitle}
+            noun={{ one: "person", other: "people" }}
+          />
+        </Card>
+      </PageSection>
+      {group.payments.length > 0 ? (
+        <CollapsibleSection
+          domain="pay"
+          icon={HandCoins}
+          id="split-payments"
+          persistKey="split-costs.payments"
+          title={COPY.paymentsTitle}
+        >
+          <Card>
+            <DataList
+              centred
+              items={group.payments.map(paymentRow)}
+              label={COPY.paymentsTitle}
+              noun={{ one: "payment", other: "payments" }}
+            />
+          </Card>
+        </CollapsibleSection>
+      ) : null}
+      {activity.length > 0 ? (
+        <CollapsibleSection
+          domain="pay"
+          icon={History}
+          id="split-activity"
+          persistKey="split-costs.activity"
+          title={COPY.activityTitle}
+        >
+          <Card>
+            <DataList
+              items={activity.map(activityRow)}
+              label={COPY.activityTitle}
+              noun={{ one: "change", other: "changes" }}
+            />
+          </Card>
+        </CollapsibleSection>
+      ) : null}
+
+      <CostDialog
+        cost={open?.kind === "cost" ? (openCost ?? "new") : null}
+        formKey={open?.kind === "cost" ? open.form : ""}
+        group={group}
+        state={stateIn}
+        today={today}
+        onCancel={close}
+        onDelete={() => openCost && setOpen({ kind: "delete-cost", id: openCost.id })}
+        onSave={({ id, ...cost }, another) => {
+          // An add whose answer was lost, sent again with a correction, is by now an edit.
+          const saved = openCost ?? group.costs.find((c) => c.id === id);
+          const version = openCost && open?.kind === "cost" ? open.form : saved?.updatedAt;
+          send(
+            saved
+              ? { intent: "update-cost", id, payload: cost, version }
+              : { intent: "add-cost", payload: { id, ...cost } },
+            another,
+          );
+        }}
+      />
+      <PaymentDialog
+        currency={group.currency}
+        draft={open?.kind === "payment" ? open.draft : null}
+        people={group.people}
+        state={stateIn}
+        today={today}
+        onCancel={close}
+        onSave={(payment) =>
+          open?.kind === "payment" &&
+          send({ intent: "add-payment", payload: { id: open.newId, ...payment } })
+        }
+      />
+      <PersonDialog
+        canRemove={openPerson !== undefined && !openPerson.hasFlump && !inUse.has(openPerson.id)}
+        formKey={open?.kind === "person" ? open.form : ""}
+        isYou={openPerson?.id === group.you}
+        person={open?.kind === "person" ? (openPerson ?? "new") : null}
+        state={stateIn}
+        onAdd={({ id, name: typed }) => {
+          const saved = byId.get(id);
+          send(
+            saved
+              ? { intent: "update-person", id, payload: { name: typed }, version: saved.updatedAt }
+              : { intent: "add-person", payload: { id, name: typed } },
+          );
+        }}
+        onCancel={close}
+        onRemove={() => openPerson && setOpen({ kind: "remove-person", id: openPerson.id })}
+        onSave={(payload) =>
+          open?.kind === "person" &&
+          send({ intent: "update-person", id: open.id, payload, version: open.form })
+        }
+      />
+      <EditGroupDialog
+        canChangeCurrency={
+          group.costs.length === 0 &&
+          group.payments.length === 0 &&
+          activity.every((a) => a.costId === null)
+        }
+        currency={group.currency}
+        formKey={open?.kind === "group" ? open.form : ""}
+        name={group.name}
+        open={open?.kind === "group"}
+        state={stateIn}
+        onCancel={close}
+        onSave={(payload) =>
+          open?.kind === "group" && send({ intent: "update-group", payload, version: open.form })
+        }
+      />
+      <ConfirmDialog
+        confirmLabel={lastWithFlump ? SPLIT_CONFIRM.deleteGroup : SPLIT_CONFIRM.leave}
+        description={
+          lastWithFlump ? SPLIT_CONFIRM.deleteDescription : SPLIT_CONFIRM.leaveDescription
+        }
+        error={error}
+        id="split-leave"
+        open={open?.kind === "leave"}
+        pending={state.saving}
+        scope="bulk"
+        title={lastWithFlump ? deleteTitle(group.name) : leaveGroupTitle(group.name)}
+        tone={lastWithFlump ? "danger" : "default"}
+        onConfirm={() => send({ intent: "leave-group", payload: { deletesGroup: lastWithFlump } })}
+        onOpenChange={(next) => !next && close()}
+      />
+      <ConfirmDialog
+        confirmLabel={SPLIT_CONFIRM.deleteCost}
+        description={SPLIT_CONFIRM.deleteCostDescription}
+        error={error}
+        id="split-delete-cost"
+        open={open?.kind === "delete-cost"}
+        pending={state.saving}
+        scope="single"
+        title={deleteTitle(openCost?.what ?? "")}
+        tone="danger"
+        onConfirm={() => openCost && send({ intent: "delete-cost", id: openCost.id })}
+        onOpenChange={(next) => !next && close()}
+      />
+      <ConfirmDialog
+        confirmLabel={SPLIT_CONFIRM.removePerson}
+        description={SPLIT_CONFIRM.removePersonDescription}
+        error={error}
+        id="split-remove-person"
+        open={open?.kind === "remove-person"}
+        pending={state.saving}
+        scope="single"
+        title={removePersonTitle(nameOf(openPerson))}
+        tone="danger"
+        onConfirm={() => openPerson && send({ intent: "remove-person", id: openPerson.id })}
+        onOpenChange={(next) => !next && close()}
+      />
+      <ConfirmDialog
+        confirmLabel={SPLIT_CONFIRM.deletePayment}
+        description={SPLIT_CONFIRM.deletePaymentDescription}
+        error={error}
+        id="split-delete-payment"
+        open={open?.kind === "delete-payment"}
+        pending={state.saving}
+        scope="single"
+        title={deletePaymentTitle(money(openPayment?.amount ?? 0))}
+        tone="danger"
+        onConfirm={() => openPayment && send({ intent: "delete-payment", id: openPayment.id })}
+        onOpenChange={(next) => !next && close()}
+      />
+    </PageBody>
+  );
+};

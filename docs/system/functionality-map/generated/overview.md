@@ -473,6 +473,29 @@
 | `household-joint-summary` | `apps/web/app/features/household/components/JointSummaryList/JointSummaryList.tsx` | - | `household-joint-summary` |
 | `household-leave` | `apps/web/app/features/household/components/LeaveHouseholdSection/LeaveHouseholdSection.tsx` | - | - |
 
+### split-costs: Split costs
+
+- Route: `/app/split-costs` (auth: `required`, file: `apps/web/app/routes/app.split-costs._index.tsx`)
+- Purpose: See the groups you share costs with and where you stand in each, and start a new group from people's names. Free for everyone. Closed until the splitCosts rollout flag is on.
+
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `groups` | `apps/web/app/features/split-costs/components/SplitGroupList/SplitGroupList.tsx` | - | - |
+| `new-group` | `apps/web/app/features/split-costs/components/NewGroupDialog/NewGroupDialog.tsx` | - | - |
+
+### split-costs-group: Split costs group
+
+- Route: `/app/split-costs/:group` (auth: `required`, file: `apps/web/app/routes/app.split-costs.$group.tsx`)
+- Purpose: See your balance and your own cost in one group, one way to settle up, every cost, the people, the payments and what changed. Add and edit costs (equally, by shares or exact amounts, in any currency), record payments, and leave or delete the group. The figures come from the group alone and count towards nothing else in Flump. Closed until the splitCosts rollout flag is on.
+
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `group` | `apps/web/app/features/split-costs/components/SplitGroupView/SplitGroupView.tsx` | - | - |
+| `cost-form` | `apps/web/app/features/split-costs/components/CostDialog/CostDialog.tsx` | - | - |
+| `payment-form` | `apps/web/app/features/split-costs/components/PaymentDialog/PaymentDialog.tsx` | - | - |
+| `person-form` | `apps/web/app/features/split-costs/components/PersonDialog/PersonDialog.tsx` | - | - |
+| `group-form` | `apps/web/app/features/split-costs/components/EditGroupDialog/EditGroupDialog.tsx` | - | - |
+
 ### take-home: Income
 
 - Route: `/app/take-home` (auth: `required`, file: `apps/web/app/routes/app.take-home.tsx`)
