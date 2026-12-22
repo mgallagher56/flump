@@ -334,6 +334,14 @@ describe("iOS-portable Maestro flows", () => {
     },
   );
 
+  // The tour's Next ends its page: straight after a scroll iOS can leave it cut off above the home
+  // indicator, still counted as on screen, and the tap misses. The subflow scrolls to the end first.
+  it("presses the tour's Next only through subflows/intro-tour-next.yaml", () => {
+    const pressing = allYaml.filter((entry) => entry.content.includes('intro-tour-next"'));
+    expect(pressing.map((entry) => entry.relPath)).toEqual(["subflows/intro-tour-next.yaml"]);
+    expect(pressing[0]?.content).toMatch(/^- scroll\n- tapOn:\n {4}id: "intro-tour-next"$/m);
+  });
+
   it("finds the confirm-alert.yaml calls", () => {
     expect(alertCalls.length).toBeGreaterThan(0);
   });

@@ -16,7 +16,7 @@ import {
 } from "@flump/copy/connectAi";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Linking, View } from "react-native";
-import type { ScrollViewInstance } from "react-native";
+import type { ScrollViewInstance, ViewInstance } from "react-native";
 import { useScreenCaptureGuard } from "../../auth/SessionProvider";
 import { AiDataAccessSection } from "../../components/AiDataAccessSection/AiDataAccessSection";
 import { Button } from "../../components/Button/Button";
@@ -103,6 +103,7 @@ export function ConnectAi({
   const flags = useFeaturesRead({ enabled: !offline });
   const scroll = useRef<ScrollViewInstance>(null);
   const dataAccessY = useRef(0);
+  const tokenBanner = useRef<ViewInstance>(null);
   const skeleton = useDelayedLoading(data.loading && data.tokens === null);
 
   // Held whenever the raw token is in memory, whatever the screen shows around it. A layout effect,
@@ -119,6 +120,22 @@ export function ConnectAi({
       screenCaptureGuard.release("oneTimeToken");
     };
   }, [screenCaptureGuard, tokenOnScreen]);
+
+  // The banner lands above the form, and the form then closes, so on a phone its title and "Copy it
+  // now" were left under the page header. Each new token brings its banner to the top, once.
+  const newToken = data.newlyCreatedToken;
+  const roomAbove = theme.spacing["4"];
+  useEffect(() => {
+    const content = scroll.current?.getInnerViewRef?.();
+    if (newToken === null || !content) {
+      return;
+    }
+    tokenBanner.current?.measureLayout(
+      content,
+      (_x, y) => scroll.current?.scrollTo({ y: Math.max(0, y - roomAbove), animated: true }),
+      () => {},
+    );
+  }, [newToken, roomAbove]);
 
   const [showForm, setShowForm] = useState(false);
   const [tokenName, setTokenName] = useState<string>(TOKEN_FORM.defaultName);
@@ -359,11 +376,13 @@ export function ConnectAi({
           ) : null}
 
           {data.newlyCreatedToken ? (
-            <McpTokenBanner
-              token={data.newlyCreatedToken}
-              copied={copiedToken}
-              onCopy={() => void handleCopyToken(data.newlyCreatedToken ?? "")}
-            />
+            <View ref={tokenBanner} testID="new-token-place">
+              <McpTokenBanner
+                token={data.newlyCreatedToken}
+                copied={copiedToken}
+                onCopy={() => void handleCopyToken(data.newlyCreatedToken ?? "")}
+              />
+            </View>
           ) : null}
 
           {tokensUnavailable ? (

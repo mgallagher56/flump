@@ -2,7 +2,7 @@ import { act, render, screen, userEvent, waitFor } from "@testing-library/react-
 import { router as appRouter, Stack } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import type { ComponentProps } from "react";
-import { Alert, AppState, Dimensions, Linking } from "react-native";
+import { Alert, AppState, Dimensions, Linking, ScrollView, View } from "react-native";
 import type { AppStateStatus } from "react-native";
 import { createScreenCaptureGuard } from "../../auth/screenCaptureGuard";
 import { SessionProvider } from "../../auth/SessionProvider";
@@ -825,6 +825,46 @@ describe("ConnectAi", () => {
     await act(async () => appRouter.replace("/check-in"));
     expect(screen.queryByTestId("connect-ai")).toBeNull();
     expect(screen.queryByText(SAMPLE_RAW_TOKEN)).toBeNull();
+  });
+});
+
+describe("the new token's banner", () => {
+  it("comes to the top of the page once, so its title and Copy it now show", async () => {
+    const content = { name: "content" };
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+    const inner = jest
+      .spyOn(ScrollView.prototype, "getInnerViewRef")
+      .mockImplementation(() => content);
+    const measureLayout = jest
+      .spyOn(View.prototype, "measureLayout")
+      .mockImplementation((...args) => {
+        const done = args[1] as (x: number, y: number, width: number, height: number) => void;
+        done(0, 900, 300, 200);
+      });
+    try {
+      const api = fakeApi({
+        "GET /mcp-tokens": () => [token()],
+        "POST /mcp-tokens": () => createdToken(),
+      });
+      const { ui } = renderScreen(api, { queryClient: testQueryClient() });
+      await render(ui);
+      await screen.findByTestId("generate-token-trigger");
+      expect(scrollTo).not.toHaveBeenCalled();
+
+      await createOnce();
+      // 900 down the page, less the 16 points of space kept above it.
+      expect(scrollTo.mock.calls).toEqual([[{ y: 884, animated: true }]]);
+      expect(measureLayout.mock.calls.map((args) => args[0])).toEqual([content]);
+
+      // Drawn again (the Copied words), the page stays where the person has it.
+      await userEvent.setup().press(screen.getByTestId("new-token-banner-copy"));
+      expect(await screen.findByText("Token copied")).toBeOnTheScreen();
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+    } finally {
+      scrollTo.mockRestore();
+      inner.mockRestore();
+      measureLayout.mockRestore();
+    }
   });
 });
 

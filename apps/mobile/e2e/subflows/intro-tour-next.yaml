@@ -1,0 +1,14 @@
+# Presses the tour's Next (or its start), which ends each tour page. The page stops above the home
+# indicator, but iOS gives Maestro the button's whole frame, so a button cut off there counts as on
+# screen and the tap lands on the strip below it, where nothing is. One more scroll takes the page
+# to its end, which leaves the button clear.
+appId: app.flump.mobile
+---
+- scrollUntilVisible:
+    element:
+      id: "intro-tour-next"
+    direction: DOWN
+    timeout: 15000
+- scroll
+- tapOn:
+    id: "intro-tour-next"
