@@ -55,7 +55,8 @@ import { BudgetEditor } from "~/features/budget/components/BudgetEditor/BudgetEd
 import { BudgetLinkNotice } from "~/features/budget/components/BudgetLinkNotice/BudgetLinkNotice";
 import { BudgetOverview } from "~/features/budget/components/BudgetOverview/BudgetOverview";
 import { useLateBudgetSetupWizard } from "~/features/budget/components/BudgetSetupWizard/useLateBudgetSetupWizard";
-import { ChildcareEntryDialog } from "~/features/budget/components/ChildcareEntryDialog/ChildcareEntryDialog";
+import { fetchChildcareEntryDialog } from "~/features/budget/components/ChildcareEntryDialog/childcareEntryDialogFile";
+import type { ChildcareEntryDialogComponent } from "~/features/budget/components/ChildcareEntryDialog/childcareEntryDialogFile";
 import { DatedBudgetLines } from "~/features/budget/components/DatedBudgetLines/DatedBudgetLines";
 import { GoingOutShareLabel } from "~/features/budget/components/GoingOutShareLabel/GoingOutShareLabel";
 import { goingOutShareWithAmount } from "~/features/budget/components/GoingOutShareLabel/GoingOutShareLabel.styles";
@@ -355,10 +356,30 @@ const BudgetContainer: FC = () => {
   const [addRequest, setAddRequest] = useState(0);
   // The childcare calculator's cost a month, handed over in memory: its own form opens, filled in.
   const [childcareMonthly, setChildcareMonthly] = useState<number | null>(null);
+  // The form's file, fetched when a cost arrives.
+  const [ChildcareForm, setChildcareForm] = useState<ChildcareEntryDialogComponent | null>(null);
   useEffect(() => {
-    if (childcareMonthly !== null) {
-      clearChildcareHandOver();
+    if (childcareMonthly === null) {
+      return;
     }
+    clearChildcareHandOver();
+    let isCurrent = true;
+    fetchChildcareEntryDialog().then(
+      (component) => {
+        if (isCurrent) {
+          setChildcareForm(() => component);
+        }
+      },
+      () => {
+        if (isCurrent) {
+          setActionError(WIZARD.openFailed);
+          setChildcareMonthly(null);
+        }
+      },
+    );
+    return () => {
+      isCurrent = false;
+    };
   }, [childcareMonthly]);
   useAddParam(() => {
     const handedOver = peekChildcareHandOver();
@@ -860,8 +881,8 @@ const BudgetContainer: FC = () => {
         </>
       )}
 
-      {childcareMonthly === null ? null : (
-        <ChildcareEntryDialog
+      {childcareMonthly === null || ChildcareForm === null ? null : (
+        <ChildcareForm
           entries={entries}
           monthly={childcareMonthly}
           onAdd={addOwnEntry}

@@ -8,6 +8,7 @@ import {
   fetchBudgetSetupWizard,
   fetchedBudgetSetupWizard,
 } from "~/features/budget/components/BudgetSetupWizard/budgetSetupWizardFile";
+import { fetchChildcareEntryDialog } from "~/features/budget/components/ChildcareEntryDialog/childcareEntryDialogFile";
 
 const mockUpdateProfile = vi.fn().mockResolvedValue({});
 const mockRevalidate = vi.fn();
@@ -209,6 +210,18 @@ vi.mock(
       fetchBudgetSetupWizard: vi.fn(file.fetchBudgetSetupWizard),
       fetchedBudgetSetupWizard: vi.fn(file.fetchedBudgetSetupWizard),
     };
+  },
+);
+
+// The real file, spied on so a test can make its fetch fail.
+vi.mock(
+  "~/features/budget/components/ChildcareEntryDialog/childcareEntryDialogFile",
+  async (original) => {
+    const file =
+      await original<
+        typeof import("~/features/budget/components/ChildcareEntryDialog/childcareEntryDialogFile")
+      >();
+    return { fetchChildcareEntryDialog: vi.fn(file.fetchChildcareEntryDialog) };
   },
 );
 
@@ -628,7 +641,7 @@ describe("BudgetContainer", () => {
         row({ id: "c-1", name: "Childcare or nursery", category: "children", amount: 401 }),
       );
       render(<BudgetContainer />);
-      const dialog = within(screen.getByRole("dialog"));
+      const dialog = within(await screen.findByRole("dialog"));
       expect(dialog.getByLabelText<HTMLInputElement>(/Amount/).value).toBe("401");
       expect(screen.queryByText("Step 1 of 8")).toBeNull();
       expect(peekChildcareHandOver()).toBeUndefined();
@@ -642,6 +655,17 @@ describe("BudgetContainer", () => {
         }),
       );
       expect(document.getElementById("budget-category-children")).not.toBeNull();
+    });
+
+    it("says so and keeps the page when the calculator's form cannot be fetched", async () => {
+      vi.mocked(fetchChildcareEntryDialog).mockRejectedValueOnce(new Error("offline"));
+      openBudgetWithChildcare(vi.fn(), 401);
+      mockLoaderData = { ...baseLoaderData, budgetEntries: seeded };
+      mockSearchParams = new URLSearchParams("add=1");
+      render(<BudgetContainer />);
+      expect((await screen.findByRole("alert")).textContent).toContain(WIZARD.openFailed);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByRole("button", { name: "Edit budget" })).toBeDefined();
     });
 
     it("the editor opened as usual has no add row open", () => {
