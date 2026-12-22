@@ -1,8 +1,13 @@
+import { WIZARD } from "@flump/copy/budget";
 import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
 import { countFigures, expectPageRules } from "@repo/ui/testing";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  fetchBudgetSetupWizard,
+  fetchedBudgetSetupWizard,
+} from "~/features/budget/components/BudgetSetupWizard/budgetSetupWizardFile";
 
 const mockUpdateProfile = vi.fn().mockResolvedValue({});
 const mockRevalidate = vi.fn();
@@ -185,6 +190,28 @@ const addInEditor = (slug: string, name: string, amount: string) => {
   fireEvent.change(field, { target: { value: amount } });
   fireEvent.click(screen.getByTestId(`budget-editor-add-${slug}`));
 };
+
+const pressAdd = () => fireEvent.click(screen.getByTestId("add-common-items-btn"));
+
+// The real file, spied on so the tests of a slow or failed fetch can hold it back.
+vi.mock(
+  "~/features/budget/components/BudgetSetupWizard/budgetSetupWizardFile",
+  async (original) => {
+    const file =
+      await original<
+        typeof import("~/features/budget/components/BudgetSetupWizard/budgetSetupWizardFile")
+      >();
+    return {
+      fetchBudgetSetupWizard: vi.fn(file.fetchBudgetSetupWizard),
+      fetchedBudgetSetupWizard: vi.fn(file.fetchedBudgetSetupWizard),
+    };
+  },
+);
+
+// It has arrived, as it has soon after the page draws.
+beforeAll(async () => {
+  await fetchBudgetSetupWizard();
+});
 
 describe("BudgetContainer", () => {
   beforeEach(() => {
@@ -605,6 +632,93 @@ describe("BudgetContainer", () => {
       render(<BudgetContainer />);
       expect(screen.queryByText(/Step 1 of/)).toBeNull();
       expect(mockSetSearchParams).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("when the wizard's file has not arrived", () => {
+    /** Each fetch waits for the test to settle it; the first is the page's own. */
+    const fetches: Array<{ arrive: () => Promise<void>; fail: () => Promise<void> }> = [];
+
+    beforeEach(async () => {
+      const wizard = await fetchBudgetSetupWizard();
+      fetches.length = 0;
+      vi.mocked(fetchedBudgetSetupWizard).mockReturnValue(null);
+      vi.mocked(fetchBudgetSetupWizard).mockImplementation(
+        async () =>
+          await new Promise((resolve, reject) => {
+            fetches.push({
+              arrive: async () => await act(async () => resolve(wizard)),
+              fail: async () => await act(async () => reject(new Error("offline"))),
+            });
+          }),
+      );
+      mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.mocked(fetchedBudgetSetupWizard).mockReset();
+      vi.mocked(fetchBudgetSetupWizard).mockReset();
+    });
+
+    it("the page asks for it unprompted, and says nothing if that fails", async () => {
+      render(<BudgetContainer />);
+      expect(fetches).toHaveLength(1);
+      await fetches[0]?.fail();
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("the budget stays on screen until it arrives, and a slow one says it is opening", async () => {
+      vi.useFakeTimers();
+      render(<BudgetContainer />);
+      pressAdd();
+      expect(screen.queryByText(WIZARD.opening)).toBeNull();
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(screen.getByText(WIZARD.opening)).toBeDefined();
+      expect(screen.getByRole("button", { name: "Edit budget" })).toBeDefined();
+      await fetches[1]?.arrive();
+      expect(screen.getByText(/Step 1 of/)).toBeDefined();
+      expect(screen.queryByText(WIZARD.opening)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Edit budget" })).toBeNull();
+    });
+
+    it("a failure is said on the page, and pressing again opens it", async () => {
+      render(<BudgetContainer />);
+      pressAdd();
+      await fetches[1]?.fail();
+      expect(screen.getByRole("alert").textContent).toContain(WIZARD.openFailed);
+      expect(screen.getByRole("button", { name: "Edit budget" })).toBeDefined();
+      pressAdd();
+      expect(screen.queryByRole("alert")).toBeNull();
+      await fetches[2]?.arrive();
+      expect(screen.getByText(/Step 1 of/)).toBeDefined();
+    });
+
+    it("Edit budget clears the failure", async () => {
+      render(<BudgetContainer />);
+      pressAdd();
+      await fetches[1]?.fail();
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("pressing something else drops the wait: it neither opens nor reports a failure", async () => {
+      render(<BudgetContainer />);
+      pressAdd();
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+      fireEvent.click(screen.getByTestId("finish-editing-btn"));
+      await fetches[1]?.arrive();
+      expect(screen.getByRole("button", { name: "Edit budget" })).toBeDefined();
+      expect(screen.queryByText(/Step 1 of/)).toBeNull();
+    });
+
+    it("?setup=common opens it when it arrives", async () => {
+      mockSearchParams = new URLSearchParams("setup=common");
+      render(<BudgetContainer />);
+      expect(screen.queryByText(/Step 1 of/)).toBeNull();
+      await fetches[1]?.arrive();
+      expect(screen.getByText(/Step 1 of/)).toBeDefined();
     });
   });
 
