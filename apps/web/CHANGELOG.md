@@ -1,5 +1,125 @@
 # Changelog
 
+## [1.72.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.71.0...flump/web-v1.72.0) (2026-12-22)
+
+
+### Features ✨
+
+* **backend:** household income comparison answer refreshes at most every 30 days ([8d8ca11](https://github.com/mgallagher56/flump/commit/8d8ca11b8cabbabc9728168365a02fdd09c99214))
+* **budget:** going out is spending only; savings are their own Saved figure (owner answer 3B) ([c1995e7](https://github.com/mgallagher56/flump/commit/c1995e7a4bfd2fb42463c77d939e55c9a73019cd))
+* **budget:** let people choose what Breathing room counts (B14) ([a3d153d](https://github.com/mgallagher56/flump/commit/a3d153dd3565e760ac87ec811b8cb98566b1d743))
+* give each person a country and close UK-only areas outside the UK ([62ee83c](https://github.com/mgallagher56/flump/commit/62ee83c765ad86c5f1192a47e69bf0559baa042c))
+* hide the UK-only parts of shared areas outside the UK ([ce3de77](https://github.com/mgallagher56/flump/commit/ce3de77b44dfe3fb564853ffdcab60e33385bd39))
+* **household:** a household works in one currency ([1a992ca](https://github.com/mgallagher56/flump/commit/1a992ca9915c8b9b4f545664be85c6338405da62))
+* **household:** compare incomes for the Child Benefit charge for two (E34 C6) ([5714d62](https://github.com/mgallagher56/flump/commit/5714d625c8dd71a0b734d45354dc3af3a2ab1256))
+* **household:** show the Child Benefit answer on the signed-in pay rise page (E34 C6) ([88cc905](https://github.com/mgallagher56/flump/commit/88cc905091b535f6bf333fb15043e097116fff6d))
+* **invoicing:** a work timer that saves time to the work log ([3d6bc7d](https://github.com/mgallagher56/flump/commit/3d6bc7d94b5c47fecce6276f37528a6f83b3fb1a))
+* **marketing:** upgrade to React Router 8 ([2ddd6eb](https://github.com/mgallagher56/flump/commit/2ddd6ebbd52cbf539b08122e01688434d45d1921))
+* **mobile:** retirement for two on the phone (E34 C7) ([003d75b](https://github.com/mgallagher56/flump/commit/003d75b72ba6f470cfb958bccdf4bc9d90e9e166))
+* **mobile:** the pay rise calculator says whose the Child Benefit charge is in a household (E34 C6) ([2a73416](https://github.com/mgallagher56/flump/commit/2a73416a6980a7e5907ad5a3740ecb58bc50c1e0))
+* neutral wording and advice boundary for people outside the UK (step 6) ([a05f3f9](https://github.com/mgallagher56/flump/commit/a05f3f9cb4920206b096b696b58ebe922a171883))
+* show every amount in the person's own currency ([dfba2f2](https://github.com/mgallagher56/flump/commit/dfba2f23510a93d0aa8afe3dd02ef5b8b00a52a6))
+* **tax:** mortgage rate start and end dates for let property interest ([2aa7b80](https://github.com/mgallagher56/flump/commit/2aa7b80c22b12d4d8159f304b3feddceb8dda8a7))
+* **web:** apply the owner's Budget feedback (B1 to B13, B14 removals, B15, B16) ([35e5ec0](https://github.com/mgallagher56/flump/commit/35e5ec0fcc48d9f7a86ed8830d0300142f741c85))
+* **web:** count visits with self-hosted Umami ([4146836](https://github.com/mgallagher56/flump/commit/414683691a9cc977a388d01c371d3265a3ef246f))
+* **web:** Home drops the left over and what you owe strip (owner answer 7B) ([f825ba7](https://github.com/mgallagher56/flump/commit/f825ba713768422ffc226eaa86ad1b0b6f391272))
+* **web:** Savings shows Budget's breathing room with a link to it (owner answer 2C) ([7e1d445](https://github.com/mgallagher56/flump/commit/7e1d445757a4a1b5eed545fc41f893a5bc00f9cc))
+* **web:** Self Assessment page feedback (A2 to A12, A14, A15) ([31d2019](https://github.com/mgallagher56/flump/commit/31d2019f5d4bdc6f8f1385227f8e184ef74cc161))
+* **web:** Self Assessment workings show the PAYE tax so the bill adds up (A6) ([5b3a794](https://github.com/mgallagher56/flump/commit/5b3a794cc55e9fac728ef8b4b29c382edd3fca1a))
+* **web:** Take-home and Savings owner feedback (T2-T9, S2-S7) ([f598b83](https://github.com/mgallagher56/flump/commit/f598b83c1f185f31365287cc69c8c05c7057b15d))
+* **web:** upgrade to React Router 8 ([c35fdc3](https://github.com/mgallagher56/flump/commit/c35fdc396f638b913a70572ca1f2bd64d3a62ac0))
+
+
+### Bug Fixes 🪲
+
+* **analytics:** fail closed, send Umami page views from Flump's own code ([fff2d32](https://github.com/mgallagher56/flump/commit/fff2d323c014a486b11f441b3ae8dc11039f614d))
+* **ask:** check the choice once more before an AI answer is saved or shown ([6779e81](https://github.com/mgallagher56/flump/commit/6779e81b3572af44123980d3c83e58708c922181))
+* **ask:** refuse an AI question while any data set its figures come from is off ([5546f08](https://github.com/mgallagher56/flump/commit/5546f082bce37d5f80398555c11256254ee6c092))
+* **backend:** give the work timers migration its own timestamp ([97bc69d](https://github.com/mgallagher56/flump/commit/97bc69d45e4f93b63203cf5f42c6fdf14190f267))
+* **budget:** going out is one figure, and Saved notes show only above £0 ([b909f10](https://github.com/mgallagher56/flump/commit/b909f10bd0f6509a704ffecdc7ac2da0fb4ca38a))
+* **copy:** budget review fixes ([bf7f720](https://github.com/mgallagher56/flump/commit/bf7f7209aed8f1469eb958bd9a898b7aaba169fb))
+* **copy:** the Mortgage page no longer loads the estimates page's words ([6159f3c](https://github.com/mgallagher56/flump/commit/6159f3cd9df4d044f595e91a91dd8388c8b1e57e))
+* **copy:** web's Invoices tab reads the shared label ([a412ca5](https://github.com/mgallagher56/flump/commit/a412ca53c113bb3940c3f411f1eb2a39843827db))
+* **copy:** web's tax estimate note and region line read the shared words ([4c91ea3](https://github.com/mgallagher56/flump/commit/4c91ea3d8352b5803e29d9ea23e3763af494b740))
+* Income container tests follow the notice outside the zone; marketing points investment returns at the account page ([6a50d99](https://github.com/mgallagher56/flump/commit/6a50d999044b79bd110e3a4c9ad9a742a858e78c))
+* **invoicing:** timer stop and discard name their timer; lock order with entry delete ([943f4b2](https://github.com/mgallagher56/flump/commit/943f4b28392125fbe899216a17682b1dad6cb44f))
+* **mcp:** keep debt balances and retirement pots behind the accounts set ([c8acd4b](https://github.com/mgallagher56/flump/commit/c8acd4bee46c7056ee9ad161e97d1b1cc102e835))
+* review findings on Irish topic words, UK rule wiring and the policy text ([f00e582](https://github.com/mgallagher56/flump/commit/f00e582b910f907151162c4869d50623aa567326))
+* **tax:** keep rate dates reachable for every buy-to-let mortgage ([bcc446f](https://github.com/mgallagher56/flump/commit/bcc446f3a78e18efe2b82f8d8a49ff0a1bfd0080))
+* **tax:** salary sacrifice lowers the Class 1 pay the Class 4 maximum assumes ([aa7361d](https://github.com/mgallagher56/flump/commit/aa7361d3358a722475cee4271565c1b65e2f8b50))
+* **ui:** fit Self Assessment source records table at 390px ([3fd40dc](https://github.com/mgallagher56/flump/commit/3fd40dcb85c9ffbf98e6a7fd59a6eccfb22a1887))
+* **ui:** keep learnGuides.ts free of runtime imports ([4220755](https://github.com/mgallagher56/flump/commit/4220755c1778a3bbe3dc9092db914269a76b9eda))
+* **visual:** story shots can write diffs and new baselines again under Storybook 11 ([e03a2ea](https://github.com/mgallagher56/flump/commit/e03a2ea0d5bfbedd11435c9221ef175fa3b598d7))
+* **web,marketing:** visit count controls follow the browser setting ([0dbbbef](https://github.com/mgallagher56/flump/commit/0dbbbef54e6724d6acb87f8bf6d1e9fa6c3f9a6c))
+* **web,mobile:** Debt's overdraft sentence and the setup flow follow Home without the owe strip ([7550bec](https://github.com/mgallagher56/flump/commit/7550bece3a6095a5f88c5788df58ef72b8f82f57))
+* **web:** a 2 second limit on the pay rise page's household reads ([fea3343](https://github.com/mgallagher56/flump/commit/fea3343fcaadd0413bc91b04f2842f8f2a439676))
+* **web:** drop the drawer label's inner span ([5af91a7](https://github.com/mgallagher56/flump/commit/5af91a7ac8ebedb49fac0265fbc8d35b3c97666a))
+* **web:** drop the drawer text column's redundant flex-grow ([a2ee715](https://github.com/mgallagher56/flump/commit/a2ee71573a399066db1c5d4ae10b39dbd6cffbf9))
+* **web:** fold the drawer tile text column into the label style ([9edbba8](https://github.com/mgallagher56/flump/commit/9edbba8dd116a42067f4ecdfa3aa8601078686a9))
+* **web:** Income keeps its unverified notice on the page while the what-if is closed ([1c66ba9](https://github.com/mgallagher56/flump/commit/1c66ba96a07438525b8448a76142afb57e35d82c))
+* **web:** keep source maps and the Sentry upload to the browser build ([f169354](https://github.com/mgallagher56/flump/commit/f169354b7779e8394487ca0494b28f173ce19ece))
+* **web:** let a long unbroken record name break inside its cell ([43a22ef](https://github.com/mgallagher56/flump/commit/43a22ef764eb98df301e4004125aad3eb31340bf))
+* **web:** one Going out total, tidy breathing room choices, shell owns the footer gap ([b464bc9](https://github.com/mgallagher56/flump/commit/b464bc99c3f81d6b807a9fa8dc46ae96e37d237c))
+* **web:** Savings breathing room line only while Budget is shown ([3b981aa](https://github.com/mgallagher56/flump/commit/3b981aaa21fa317921add2b844da988f62eecfeb))
+* **web:** Self Assessment review fixes (A8, A12, copy parity) ([c60e322](https://github.com/mgallagher56/flump/commit/c60e322a197b012587a094ab8f767f35c0ab7264))
+* **web:** Self Assessment workings say when the tax lines miss the year's tax by rounding ([fc8c6c3](https://github.com/mgallagher56/flump/commit/fc8c6c317709dd4512dce10a19bdfb394d0b62a0))
+* **web:** stack the Coming soon tag under the drawer footer tile label ([e811163](https://github.com/mgallagher56/flump/commit/e811163a0ad8083762bca6a785d708ca9c52f1b8))
+* **web:** the payments on account rule says 80% or less, as HMRC does ([f32ed11](https://github.com/mgallagher56/flump/commit/f32ed1160ca3cb076d94272815c9f2da9ba097f9))
+
+
+### Performance ⚡️
+
+* **web:** keep legal version history out of the first load ([6dec599](https://github.com/mgallagher56/flump/commit/6dec599bd63898f08eab4adb88fde6a575b56277))
+* **web:** keep the onboarding engine out of the entry bundle ([a4b43eb](https://github.com/mgallagher56/flump/commit/a4b43eb1bfff21897cf786548c036572af5ce9ef))
+* **web:** load the not-invited data actions only when that page shows ([25a71ac](https://github.com/mgallagher56/flump/commit/25a71ac616831c262f9035b004a6e86f8d6fdaaf))
+* **web:** the invite page draws the picture style every page already loads ([17be8f6](https://github.com/mgallagher56/flump/commit/17be8f6d2dcda417c4141b3ede03751e5fd2d6f7))
+
+
+### Refactor 🔥
+
+* **copy:** Household, Plan, Feedback and savings goals words live in @flump/copy for web and phone ([39a2cab](https://github.com/mgallagher56/flump/commit/39a2cab266e69806ef56e3d172319e58cb3d02b1))
+* **copy:** Settings, Home, Accounts, history and onboarding words live in @flump/copy for web and phone ([a5abecf](https://github.com/mgallagher56/flump/commit/a5abecf62f63d8676509d280ebc3621d19162bd0))
+* **copy:** the account forms' words live in @flump/copy for web and phone ([e027e1c](https://github.com/mgallagher56/flump/commit/e027e1c2bf3c0e80adae825334f704ed21fe03ba))
+* **copy:** the Budget page's words live in @flump/copy for web and phone ([ef3c49d](https://github.com/mgallagher56/flump/commit/ef3c49da4e106dc4290c85e44bb542c80dce5558))
+* **copy:** the Connect AI page's words live in @flump/copy for web and phone ([e20c717](https://github.com/mgallagher56/flump/commit/e20c717bcd0e445eca1fdc2e7315d291e5b202c0))
+* **copy:** the Debt page's words live in @flump/copy for web and phone ([8a13b8c](https://github.com/mgallagher56/flump/commit/8a13b8c92bce40a0e059ead6e9ef98c58356f47f))
+* **copy:** the Income page's words live in @flump/copy for web and phone ([02a304a](https://github.com/mgallagher56/flump/commit/02a304a82d205424a4fca5839bc95f8c18be5404))
+* **copy:** the intro tour and page help words live in @flump/copy, not the API contract ([a762ec4](https://github.com/mgallagher56/flump/commit/a762ec4c3aa885e0a6c19f7c235ea34743b43bbb))
+* **copy:** the Invoicing page's words live in @flump/copy for web and phone ([c9529da](https://github.com/mgallagher56/flump/commit/c9529da503894fe1f3a084b7f2158482742078e1))
+* **copy:** the Mortgage estimates page's words live in @flump/copy for web and phone ([7e8d9c6](https://github.com/mgallagher56/flump/commit/7e8d9c6a894ac8c6fa397054a7a1cfd187536593))
+* **copy:** the Mortgage history page's words live in @flump/copy for web and phone ([e7f9529](https://github.com/mgallagher56/flump/commit/e7f95293acb0b926dc648b52d8794ea669b85496))
+* **copy:** the Mortgage page's words live in @flump/copy for web and phone ([3913af8](https://github.com/mgallagher56/flump/commit/3913af8128280a6831dac6bfcd79cff3499cd4f5))
+* **copy:** the Net worth history forecast page's words live in @flump/copy for web and phone ([8c98d72](https://github.com/mgallagher56/flump/commit/8c98d7238e081c3740ae06d1599f159d4d11fb47))
+* **copy:** the Pension page's words live in @flump/copy for web and phone ([e979946](https://github.com/mgallagher56/flump/commit/e979946d892c0b6c182cf81bc0db7852208db323))
+* **copy:** the Retirement page's words live in @flump/copy for web and phone ([c80325e](https://github.com/mgallagher56/flump/commit/c80325e402f9222326d857636624ecb8331a8bfd))
+* **copy:** the Savings page's words live in @flump/copy for web and phone ([6b3ef3a](https://github.com/mgallagher56/flump/commit/6b3ef3aadea3a211af8568dea58ada11ec3c93ea))
+* **ui:** share the app event list and id mask for the phone app ([d7c23c5](https://github.com/mgallagher56/flump/commit/d7c23c556e0a3e49d80c7da739436a3c2ea71330))
+
+
+### Tests 🧪
+
+* **ask:** wait for focus to reach the consent heading ([9105749](https://github.com/mgallagher56/flump/commit/91057490c2c617dadeb2aea7f5c63da9041d7f1b))
+* **copy:** pin every Debt sentence in full ([11858cb](https://github.com/mgallagher56/flump/commit/11858cb4d8a8ecba6747084c2698e5327bd4bf03))
+* **copy:** pin the plan line for App Store and Google Play plans ([2f0f4ce](https://github.com/mgallagher56/flump/commit/2f0f4ce35df3864a97275f5665899166e5a15419))
+* **copy:** pin web-only words and tidy review findings ([9b4ef93](https://github.com/mgallagher56/flump/commit/9b4ef9331dbd420c70fcf90ebdd8382f8dca703c))
+* **copy:** the Self Assessment parity test reads the shared conflict message ([6295bcc](https://github.com/mgallagher56/flump/commit/6295bcc7db86ed64119df37bfa14e0e56d5a3317))
+* **e2e:** cover a person who lives outside the UK ([804a6d6](https://github.com/mgallagher56/flump/commit/804a6d60d6cbe7b85448735ae1b22b56b2a4eae0))
+* **e2e:** read the profile, an account and every folded part outside the UK ([c50d0b1](https://github.com/mgallagher56/flump/commit/c50d0b189256d7b829aec50a1652ad61d5a18c8b))
+* read the Irish country in the budget page test from its own value ([d141465](https://github.com/mgallagher56/flump/commit/d141465152f5d476182851ebdcd186b1e7d9e234))
+* **visual:** Self Assessment figures baselines with the wider search, after rebase ([f5d682c](https://github.com/mgallagher56/flump/commit/f5d682c3bd8733121aaa58e43aafa08dbf062943))
+* **web:** await the updates the tests trigger instead of leaving them to act warnings ([8a974d7](https://github.com/mgallagher56/flump/commit/8a974d72868a43aa0cd18d8ef3ab71ecfff94f5a))
+* **web:** contract fixtures for the work timer routes ([ba5b8ef](https://github.com/mgallagher56/flump/commit/ba5b8efa7e9924fbd04c1000965db2700aea3000))
+* **web:** drawer tile test follows the label into its text column ([e1287da](https://github.com/mgallagher56/flump/commit/e1287daf1158a2c55759188fb2518bc7a473f3d9))
+
+
+### Miscellaneous 🙃
+
+* clear the build and test warnings Panda, Vite, Sentry, Turbo and npm print ([c86a4c1](https://github.com/mgallagher56/flump/commit/c86a4c1881a4fcaa91a28c824cd92bef6c438804))
+* **deps:** take the 21 Dec Renovate updates together ([0cb549c](https://github.com/mgallagher56/flump/commit/0cb549c25f10c0c4ebd25bf91464180bcdbd4db3))
+* **deps:** update Storybook to 11.0.5 ([ae44d72](https://github.com/mgallagher56/flump/commit/ae44d72ee73f133ae80584305a2fe5e95c9a06dc))
+* **lint:** clear 178 of 186 lint warnings at their cause ([2800b05](https://github.com/mgallagher56/flump/commit/2800b05fa0b13b848d11fb2ef384c2de82e6d1db))
+* **lint:** drop an unused query from a take-home test main added ([be62d88](https://github.com/mgallagher56/flump/commit/be62d888b73fc40f42f3f279963f99a16ef1e540))
+
 ## [1.71.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.70.0...flump/web-v1.71.0) (2026-12-21)
 
 
