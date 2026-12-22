@@ -61,9 +61,10 @@ Source: section 2 of `docs/audit/plans/E20-plan-draft.md`. This is a living summ
 
 ## Known weak points in the request check
 
-Both found on 22 Dec 2026 while fixing the receipt file parser (`receiptBody`), and both older than it. The check is `apps/backend/src/contract/contract-shadow.interceptor.ts`.
+All found on 22 Dec 2026 while fixing the receipt file parser (`receiptBody`), and all older than it. The check is `apps/backend/src/contract/contract-shadow.interceptor.ts`.
 
-- **Many unknown fields are slow to refuse.** A 1 MB JSON body of unknown field names takes about 0.2 to 0.6 seconds, because an issue is built for every one. The write limit of 120 requests a minute for each person bounds it. To do: stop after the first few.
+- **A 1 MB account map takes about a quarter of a second to refuse.** The import preview and commit routes take a map of any size, and zod checks every entry. Only the limit of 300 requests a minute for each address bounds it, for the reason below.
+- **A refused request does not count towards the limit for each person.** The request check runs before `UserRateLimitInterceptor`, because the root module's interceptors run first. To do: count first, then check.
 - **A check that throws lets the request through.** This is a written choice, so that a fault in the check cannot break the app. No request within the size limits was found that makes it throw. Refusing instead needs a review of what it would break first.
 
 ## Worst current chain (AC1)
