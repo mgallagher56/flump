@@ -1,4 +1,7 @@
+import express from "express";
+import request from "supertest";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { z } from "zod";
 import {
   applySecurity,
   DEFAULT_JSON_LIMIT,
@@ -49,10 +52,14 @@ function fakeApp() {
   };
 }
 
+/** `applySecurity` on a stand-in with only the parts of a Nest app that it uses. */
+const secure = (app: object, env: Record<string, string | undefined>) =>
+  applySecurity(app as never, env);
+
 describe("applySecurity", () => {
   it("sets cors without credentials, trust proxy, and registers middleware", () => {
     const app = fakeApp();
-    applySecurity(app as never, {
+    secure(app, {
       NODE_ENV: "production",
       CORS_ALLOWED_ORIGINS: "https://a.example",
       TRUST_PROXY_HOPS: "1",
@@ -76,13 +83,13 @@ describe("applySecurity", () => {
 
   it("does not set trust proxy when unset", () => {
     const app = fakeApp();
-    applySecurity(app as never, {});
+    secure(app, {});
     expect(app.set).not.toHaveBeenCalledWith("trust proxy", expect.anything());
   });
 
   it("trusts one proxy hop by default in production", () => {
     const app = fakeApp();
-    applySecurity(app as never, {
+    secure(app, {
       NODE_ENV: "production",
       CORS_ALLOWED_ORIGINS: "https://a.example",
     });
@@ -92,23 +99,23 @@ describe("applySecurity", () => {
   it("does not throw in production without CORS_ALLOWED_ORIGINS and allows no origins", () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     const app = fakeApp();
-    expect(() => applySecurity(app as never, { NODE_ENV: "production" })).not.toThrow();
+    expect(() => secure(app, { NODE_ENV: "production" })).not.toThrow();
     expect(app.enableCors).toHaveBeenCalledWith(expect.objectContaining({ origin: [] }));
     err.mockRestore();
   });
 
   it("trusts one hop by default when RAILWAY_ENVIRONMENT is set", () => {
     const app = fakeApp();
-    applySecurity(app as never, { RAILWAY_ENVIRONMENT: "production" });
+    secure(app, { RAILWAY_ENVIRONMENT: "production" });
     expect(app.set).toHaveBeenCalledWith("trust proxy", 1);
   });
 
   it("lets TRUST_PROXY_HOPS override the default, including 0", () => {
     const a = fakeApp();
-    applySecurity(a as never, { RAILWAY_ENVIRONMENT: "production", TRUST_PROXY_HOPS: "2" });
+    secure(a, { RAILWAY_ENVIRONMENT: "production", TRUST_PROXY_HOPS: "2" });
     expect(a.set).toHaveBeenCalledWith("trust proxy", 2);
     const b = fakeApp();
-    applySecurity(b as never, { NODE_ENV: "production", TRUST_PROXY_HOPS: "0" });
+    secure(b, { NODE_ENV: "production", TRUST_PROXY_HOPS: "0" });
     expect(b.set).toHaveBeenCalledWith("trust proxy", 0);
   });
 
@@ -117,5 +124,45 @@ describe("applySecurity", () => {
     // The largest receipt, a PDF: 4 x 1,024 x 1,024 bytes. No route takes a larger JSON body.
     expect(RECEIPT_RAW_LIMIT).toBe(4_194_304);
     expect(STRIPE_WEBHOOK_RAW_LIMIT).toBe(262_144);
+  });
+});
+
+describe("receipt files", () => {
+  // Through applySecurity, so the parser is tested where the app mounts it.
+  const app = express();
+  secure(
+    {
+      use: app.use.bind(app),
+      enableCors: vi.fn(),
+      getHttpAdapter: () => ({ getInstance: () => app }),
+    },
+    {},
+  );
+  app.use((req, res) => void res.json({ bytes: Buffer.isBuffer(req.body) }));
+  const id = "5f0c6a1e-6f0b-4a37-9d0e-0a3c1f1f8a10";
+  const reads = async (
+    method: "put" | "post" | "patch",
+    path: string,
+    type = "application/pdf",
+  ) => {
+    const agent = request(app);
+    const res = await agent[method](path).set("Content-Type", type).send(Buffer.from("%PDF"));
+    return z.object({ bytes: z.boolean() }).parse(res.body).bytes;
+  };
+
+  it("reads the file on each route that takes one", async () => {
+    expect(await reads("put", `/tax-records/${id}/receipt`)).toBe(true);
+    expect(await reads("post", "/tax-records/read-receipt")).toBe(true);
+    expect(await reads("post", "/v1/tax-records/read-receipt")).toBe(true);
+  });
+
+  it("leaves every other route, method and type alone", async () => {
+    expect(await reads("post", "/tax-records")).toBe(false);
+    expect(await reads("post", "/tax-records/bulk")).toBe(false);
+    expect(await reads("patch", `/tax-records/${id}`)).toBe(false);
+    // The record route takes any id, "read-receipt" included.
+    expect(await reads("patch", "/tax-records/read-receipt")).toBe(false);
+    expect(await reads("post", `/tax-records/${id}/receipt`)).toBe(false);
+    expect(await reads("put", `/tax-records/${id}/receipt`, "text/html")).toBe(false);
   });
 });
