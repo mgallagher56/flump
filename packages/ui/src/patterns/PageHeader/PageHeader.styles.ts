@@ -31,8 +31,10 @@ const CLEAR_OF_ORBS = {
  * Below md: a wrapping flex row, read in order h1, description, then the actions on a row of their
  * own, so wrapped actions never sit between the h1 and its description (phone sweep 4). With no
  * description the actions sit beside the h1 when both fit, and drop under it otherwise, so the h1
- * is never squeezed and nothing overlaps it (phone audit RC-1). From md (W1 spec 4): the text and
- * the actions under it, centred in a header at least 112px tall; with orbs, 128px tall with 240px
+ * is never squeezed and nothing overlaps it (phone audit RC-1). From md: the text and the
+ * actions under it start at the top of a header at least 112px tall, so every page's title sits at
+ * one height whether its description takes one line or two (owner, 22 Dec 2026; W1 spec 4 centred
+ * them, which moved the title by up to 15px from page to page); with orbs, 128px tall with 240px
  * kept clear on the right for them, so they sit beside text only. `position: relative` places the
  * orb group.
  */
@@ -42,8 +44,8 @@ export const pageHeaderContainer = cva({
     display: "flex",
     flexWrap: "wrap",
     justifyContent: "space-between",
-    alignItems: "center",
-    alignContent: { md: "center" },
+    alignItems: { base: "center", md: "start" },
+    alignContent: { md: "start" },
     minHeight: { md: "112px" },
     columnGap: "4",
     rowGap: { base: "2", md: "4" },
@@ -160,7 +162,7 @@ export const pageHeaderDescription = cva({
     textStyle: "body.lg",
     color: "text.secondary",
     margin: "0",
-    mt: { base: "0", md: "1" },
+    mt: { base: "0", md: "2" },
     maxWidth: "44ch",
     order: 5,
     minWidth: 0,

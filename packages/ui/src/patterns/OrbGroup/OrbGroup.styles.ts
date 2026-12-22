@@ -1,6 +1,7 @@
 /**
  * The header's orb group (A4, G6; spec 4): top right of the page header, beside the title only.
- * Under 48rem a 112 by 56 box at the header's top; from 48rem 220 by 128, centred on the header.
+ * Under 48rem a 112 by 56 box at the header's top; from 48rem 220 by 128, at its top too, so a
+ * header made taller by actions keeps them where every other page has them.
  * Never takes a pointer, so it can never cover a control.
  *
  * Global CSS keyed on the group's data attributes (`data-orb-group`, each orb's `data-orb`), added
@@ -14,7 +15,7 @@ const orbGroup = {
   width: "112px",
   height: "56px",
   pointerEvents: "none",
-  md: { width: "220px", height: "128px", top: "50%", translate: "0 -50%" },
+  md: { width: "220px", height: "128px" },
   _highContrast: { display: "none" },
   _print: { display: "none" },
 };
