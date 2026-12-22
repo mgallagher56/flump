@@ -64,7 +64,7 @@ Web application (apps/web)
 └── /app/forecast, /app/tax, /:feature, /app/tax/receipts/:id, /app/onboarding/mortgage-with-property, /app/send-feedback, /api/*, /account/export, /healthz, /ping, /robots.txt, /csp-report
 
 Mobile app (apps/mobile, Expo Router; see section 4)
-├── Signed out: /, /tools, /tools/:slug    # Sign in or create account, and the nine calculators with no account
+├── Signed out: /, /tools, /tools/:slug    # Sign in or create account, and the ten calculators with no account
 ├── Tabs: Home, Accounts, Budget, Income, More
 ├── /accounts/:id, /accounts/:id/edit, /accounts/new, /accounts/history, /check-in
 ├── /page/:key                      # Pages under /page/:key: Self Assessment, Savings, Pension, Retirement, Cards and loans, Mortgage, Connect AI, Calculators from More; Mortgage estimates from Mortgage and Savings
@@ -297,6 +297,8 @@ Slugs match case-insensitively with 301 redirects from aliases to canonical slug
 - `uk-debt-snowball-vs-avalanche-calculator`
 - `0-percent-balance-transfer-payoff-calculator`
 - `overdraft-cost-and-payoff-calculator`
+- `childcare-cost-calculator`
+- `child-benefit-calculator`
 - `mortgage-overpayment-vs-isa-calculator`
 - `uk-student-loan-overpay-or-invest-calculator`
 - `uk-pay-rise-take-home-calculator`
@@ -659,7 +661,7 @@ The name and tagline, **Sign in** and **Create account** (WorkOS AuthKit in the 
 
 Screen: `Calculators`, `Calculator`.
 
-The nine public calculators with no account (web's `/tools`), starting from web's examples, each with a link to its guide on the website and a prompt back to sign-in.
+The ten public calculators with no account (web's `/tools`), starting from web's examples, each with a link to its guide on the website and a prompt back to sign-in.
 Nothing is read, stored or sent.
 
 #### (session gate)
@@ -789,7 +791,7 @@ A failed send keeps the words; offline nothing is sent or queued, and it says so
 
 Screen: `Calculators`, `Calculator`.
 
-The nine calculators signed in, with the same tools as web's `/tools`; nothing they need is read, and nothing typed is saved or sent, so they work offline.
+The ten calculators signed in, with the same tools as web's `/tools`; nothing they need is read, and nothing typed is saved or sent, so they work offline.
 Online, the pay rise calculator also asks whose saved income is higher in the household (`GET /household/child-benefit-charge`, behind the backend's household switch) and says whose the Child Benefit charge is, as web's does.
 Under Include Child Benefit it also holds the person's own "Compare my income for the Child Benefit charge" switch (`POST /household/income-comparison-sharing`), which web has in Settings (UK rules and one currency only, as there).
 The childcare calculator's "Add to budget" opens Budget's add sheet filled in, to check and save.
@@ -829,7 +831,7 @@ Profile (name, net worth switches, check-in day, the Self Assessment switch), Th
   The sidebar grows with the text size, so its names never break inside a word (528 points at 200% text), and the window keeps it only while the pages still have the 336 points beside it that a 600 point window leaves at the default size: at 200% text from 864 points wide, so an iPad mini in portrait keeps the tab bar (16 December 2026).
   Turning the device or resizing a Split View window switches between the sidebar and the tab bar live, keeping the page open as it is (a page not on the phone's bar stays in place with no tab selected, until the person leaves it).
   Wide pages (tablet plan, piece 3, 12 December 2026): a page may run wide, up to web's 1,200 point main column, once its own width is 840 points or more (under 840, and always in a sheet, it keeps the one column).
-  Calculators does so: its eight tools sit on cards of their own, two across as on web, in the same order.
+  Calculators does so: its tools sit on cards of their own, two across as on web, in the same order.
   Home does too: the net worth trend bars sit beside the figure at the end of the hero, larger (up to 112 points high), with a tap on a bar still naming its month under them, and the check-in and Log work rows sit side by side (one alone takes the row); the setup checklist stays full width above them.
   At large text, where the hero has no room for both, the bars go back under the figure.
   A strip of three or four figures on a wide page sits in one row, as web's, unless the text is large.

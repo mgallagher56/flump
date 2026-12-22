@@ -55,6 +55,13 @@ export const TOOL_ITEMS = [
     icon: "users",
   },
   {
+    slug: "child-benefit-calculator",
+    title: "Child Benefit calculator",
+    description: "Estimate what Child Benefit pays a year and the charge on higher incomes.",
+    domain: "budget",
+    icon: "banknote",
+  },
+  {
     slug: "mortgage-overpayment-vs-isa-calculator",
     title: "Mortgage overpayment or Stocks and Shares ISA",
     description:

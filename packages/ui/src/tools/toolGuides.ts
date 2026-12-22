@@ -116,6 +116,38 @@ export const TOOL_GUIDES: Readonly<Record<ToolSlug, ToolGuideContent>> = {
       },
     ],
   },
+  "child-benefit-calculator": {
+    guideSections: [
+      {
+        heading: "How the yearly amount is worked out",
+        body: [
+          "Child Benefit has 2 weekly rates: one for the eldest or only child, and a lower one for each other child. The calculator adds the rates for the number of children entered and multiplies them by the weeks in the tax year.",
+          "A week counts in the tax year its Monday falls in, so a tax year has 52 or 53 weeks.",
+        ],
+      },
+      {
+        heading: "The charge on higher incomes",
+        body: [
+          'The High Income Child Benefit Charge starts above an income limit. It is 1% of Child Benefit for each full step of income over the limit, up to all of it. The limit and the step for the tax year are in the calculator, under "How this is worked out".',
+          "Income here means adjusted net income: taxable income before the Personal Allowance, less pension contributions and Gift Aid donations.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: "Are both partners' incomes added together for the charge?",
+        a: "No. It is worked out on the higher of the two incomes alone. Two partners who are each at or under the limit have no charge, even where their incomes together are over it.",
+      },
+      {
+        q: "Who pays the charge?",
+        a: "A person with no partner who is paid Child Benefit pays any charge on their own income. Of two partners, the one with the higher income pays it, whoever claims. If both incomes are the same, the partner who claims pays it. It is paid through PAYE or Self Assessment.",
+      },
+      {
+        q: "Does the calculator include other benefits?",
+        a: "No. It works out Child Benefit and its charge only. GOV.UK has the rules for other benefits.",
+      },
+    ],
+  },
   "mortgage-overpayment-vs-isa-calculator": {
     guideSections: [
       {

@@ -45,6 +45,15 @@ import {
 } from "@flump/copy/calculators";
 import type { TaxAssumptionCode } from "@flump/copy/calculators";
 import {
+  CHILD_BENEFIT,
+  CHILD_BENEFIT_TOOL,
+  CHILD_BENEFIT_TOOL_CHILDREN,
+  childBenefitRows,
+  childBenefitToolAnnouncement,
+  childBenefitWorking,
+} from "@flump/copy/childBenefit";
+import type { ChildBenefitRow } from "@flump/copy/childBenefit";
+import {
   CHILDCARE,
   CHILDCARE_FUNDED_LINKS,
   CHILDCARE_NATION_LABELS,
@@ -63,6 +72,9 @@ import {
 } from "@flump/copy/childcare";
 import { asAtTaxYear } from "@flump/copy/pension";
 import {
+  CHILD_BENEFIT_TOOL_EXAMPLE,
+  CHILD_BENEFIT_TOOL_LIMITS,
+  childBenefitTool,
   childcareBudgetAmount,
   CHILDCARE_EXAMPLE,
   CHILDCARE_LIMITS,
@@ -109,6 +121,7 @@ import {
   zeroPercentTool,
 } from "@flump/finance-engine/calculators";
 import type {
+  ChildBenefitToolInput,
   ChildcareNation,
   ChildcareToolInput,
   DebtMethodCard,
@@ -233,6 +246,8 @@ export function Calculator({
       return <Overdraft page={page} />;
     case "childcare-cost-calculator":
       return <ChildcareCost page={page} onAddToBudget={onAddToBudget} />;
+    case "child-benefit-calculator":
+      return <ChildBenefitTool page={page} />;
     case "mortgage-overpayment-vs-isa-calculator":
       return <MortgageOrIsa page={page} />;
     case "uk-student-loan-overpay-or-invest-calculator":
@@ -1025,6 +1040,117 @@ function ChildcareCost({
             </View>
           </CollapsibleDrawer>
         </>
+      }
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Child Benefit
+
+const childBenefitFigure = (row: ChildBenefitRow): ToolFigure => ({
+  label: row.label,
+  value:
+    row.amount === null
+      ? { kind: "text", text: row.figure }
+      : { kind: "money", amount: row.amount },
+  caption: row.note,
+});
+
+/**
+ * Web's `ChildBenefitCalculator`: the same engine tool and the same words as it and Income's Child
+ * Benefit section. Nothing typed is saved, and it never says whether the person can get it.
+ */
+function ChildBenefitTool({ page }: { page: Page }) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const [values, setValues] = useState<ChildBenefitToolInput>(CHILD_BENEFIT_TOOL_EXAMPLE);
+  const { year, banner, rules, estimate } = useMemo(() => childBenefitTool(values), [values]);
+  const [benefit, charge, left] = childBenefitRows(estimate, rules).map(childBenefitFigure);
+  const income: ToolField<"higherIncome"> = {
+    key: "higherIncome",
+    label: CHILD_BENEFIT.income,
+    hint: CHILD_BENEFIT.incomeHint,
+    kind: "money",
+    limit: CHILD_BENEFIT_TOOL_LIMITS.higherIncome,
+    value: values.higherIncome,
+  };
+  return (
+    <ToolLayout
+      page={page}
+      announcement={childBenefitToolAnnouncement(estimate)}
+      noticeLead={CHILD_BENEFIT_TOOL.noticeLead}
+      outcome={
+        <View style={styles.outcome}>
+          <View style={styles.badge}>
+            <StatusBadge label={asAtTaxYear(year)} testID="child-benefit-year" />
+          </View>
+          {/* Draws nothing when the rates are the calendar year's confirmed ones. */}
+          <TaxRatesStatusBanner
+            rates={{
+              calendarYear: banner.calendarYear,
+              ratesYear: year,
+              isFallback: banner.isFallback,
+              kind: banner.kind,
+            }}
+          />
+          {benefit ? (
+            <ToolOutcome
+              headline={benefit}
+              supporting={charge && left ? [charge, left] : charge ? [charge] : []}
+            />
+          ) : null}
+          <Text textStyle="body.sm" color="secondary" testID="child-benefit-not-checked">
+            {CHILD_BENEFIT_TOOL.notChecked}
+          </Text>
+          {estimate.charge === null ? (
+            <Text textStyle="body.sm" color="secondary" testID="child-benefit-income-needed">
+              {CHILD_BENEFIT.incomeNeeded}
+            </Text>
+          ) : null}
+        </View>
+      }
+      inputs={
+        <>
+          <FormField label={CHILD_BENEFIT.children}>
+            <SelectField
+              label={CHILD_BENEFIT.children}
+              options={CHILD_BENEFIT_TOOL_CHILDREN}
+              value={String(values.children)}
+              onChange={(children) => setValues((was) => ({ ...was, children: Number(children) }))}
+              testID="child-benefit-children"
+            />
+          </FormField>
+          <ToolInputs
+            fields={[income]}
+            onChange={(_, higherIncome) => setValues((was) => ({ ...was, higherIncome }))}
+          />
+        </>
+      }
+      drawers={
+        <CollapsibleDrawer
+          label={CHILD_BENEFIT.working}
+          openLabel={CHILD_BENEFIT.working}
+          testID="child-benefit-working"
+        >
+          <View style={styles.paragraphs}>
+            {childBenefitWorking(estimate, rules, "calculator").map((line) => (
+              <Text key={line} textStyle="body.sm" color="secondary" tabular>
+                {line}
+              </Text>
+            ))}
+            <View style={styles.guide}>
+              <Button
+                label={CHILD_BENEFIT.guidance}
+                variant="link"
+                size="sm"
+                accessibilityRole="link"
+                testID="child-benefit-link"
+                onPress={() => void Linking.openURL(CHILD_BENEFIT.guidanceUrl)}
+              />
+            </View>
+          </View>
+        </CollapsibleDrawer>
       }
     />
   );

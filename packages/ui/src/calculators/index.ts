@@ -1,3 +1,4 @@
+export * from "./ChildBenefitCalculator/ChildBenefitCalculator";
 export * from "./ChildcareCostCalculator/ChildcareCostCalculator";
 export * from "./DebtSnowballCalculator/DebtSnowballCalculator";
 export * from "./MarginalRateExplorer/MarginalRateExplorer";

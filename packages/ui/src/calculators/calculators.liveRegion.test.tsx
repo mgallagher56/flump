@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
+  ChildBenefitCalculator,
   ChildcareCostCalculator,
   DebtSnowballCalculator,
   MortgageVsIsaCalculator,
@@ -56,6 +57,14 @@ const CASES: Array<{
     control: () => screen.getByLabelText("Yearly salary before tax"),
     value: "50000",
     expected: /^Illustration: estimated repayment £155 a month, £1,855 a year$/,
+  },
+  {
+    name: "ChildBenefitCalculator",
+    // A date the rates held cover, so the figure does not move with the calendar.
+    element: <ChildBenefitCalculator now={new Date("2026-12-22T12:00:00Z")} />,
+    control: () => screen.getByRole("slider", { name: "Higher income a year, before tax" }),
+    value: "80000",
+    expected: /^Child Benefit for 2 children: £2,382 a year\. Charge: £2,382 a year\.$/,
   },
   {
     name: "ChildcareCostCalculator",

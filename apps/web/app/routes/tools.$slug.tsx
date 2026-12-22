@@ -1,5 +1,6 @@
 import { PageHeader } from "@repo/ui";
 import {
+  ChildBenefitCalculator,
   ChildcareCostCalculator,
   DebtSnowballCalculator,
   MarginalRateExplorerStandalone,
@@ -61,6 +62,7 @@ const TOOL_COMPONENTS: Record<ToolSlug, ComponentType<ToolCalculatorProps>> = {
   "0-percent-balance-transfer-payoff-calculator": ZeroPercentCliffCalculator,
   "overdraft-cost-and-payoff-calculator": OverdraftCostCalculator,
   "childcare-cost-calculator": ChildcareCostCalculator,
+  "child-benefit-calculator": ChildBenefitCalculator,
   "mortgage-overpayment-vs-isa-calculator": MortgageVsIsaCalculator,
   "uk-student-loan-overpay-or-invest-calculator": StudentLoanCalculator,
   "uk-pay-rise-take-home-calculator": MarginalRateExplorerStandalone,

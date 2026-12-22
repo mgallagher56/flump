@@ -64,6 +64,13 @@ export {
   childcareTool,
 } from "./calculator-tools-childcare.js";
 export {
+  CHILD_BENEFIT_TOOL_EXAMPLE,
+  CHILD_BENEFIT_TOOL_LIMITS,
+  type ChildBenefitTool,
+  type ChildBenefitToolInput,
+  childBenefitTool,
+} from "./calculator-tools-child-benefit.js";
+export {
   CHILDCARE_NATIONS,
   type ChildcareNation,
   type ChildcareSupportRules,
