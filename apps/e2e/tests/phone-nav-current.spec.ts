@@ -38,6 +38,8 @@ const CASES: Array<Case> = [
   { path: "/app/settings?tab=connect-ai", bar: null, drawer: "Connect AI" },
   { path: "/app/imports", bar: null, drawer: null },
   { path: "/tools", bar: null, drawer: "Calculators" },
+  { path: "/learn", bar: null, drawer: "Money guides" },
+  { path: "/learn/help", bar: null, drawer: "Where to get help with money" },
 ];
 
 const BAR = 'nav[aria-label="Main navigation"]';

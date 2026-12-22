@@ -7,6 +7,7 @@ import {
   helpGroup,
   helpLink,
   helpList,
+  helpNations,
   helpNotice,
   helpRoot,
   helpText,
@@ -41,7 +42,7 @@ export const MoneyHelpList: FC = () => (
                   <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
                 </a>
                 <p className={helpText()}>{entry.line}</p>
-                <StatusBadge>{entry.nations}</StatusBadge>
+                <StatusBadge className={helpNations()}>{entry.nations}</StatusBadge>
               </li>
             ))}
           </ul>

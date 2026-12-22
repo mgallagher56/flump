@@ -30,8 +30,8 @@ interface AvatarMenuProps {
 }
 
 /**
- * Account menu (IA review T-IA-6): Profile, Settings, Connect AI, Calculators, Money guides, Send feedback and
- * Sign out.
+ * Account menu (IA review T-IA-6): Profile, Settings, Connect AI, Calculators, Money guides,
+ * Where to get help with money, Send feedback and Sign out.
  * It replaces the bare avatar link so these destinations share one home, and it is where help and
  * contact live in the app (UX-GUIDELINES N8), since the app footer is a single line.
  */

@@ -170,7 +170,7 @@ describe("<AvatarMenu />", () => {
 });
 
 describe("<AvatarMenu /> outside the UK", () => {
-  it("lists no Calculators or Money guides", () => {
+  it("lists no Calculators, Money guides or help page", () => {
     customRender(<AvatarMenu user={{ id: "1" }} />, { wrapper: OutsideUk });
     open();
     const links = screen.getAllByRole("menuitem").filter((el) => el.tagName === "A");

@@ -66,6 +66,8 @@ describe("Footer", () => {
     const link = screen.getByRole("link", { name: "Money guides" });
     expect(link.getAttribute("href")).toMatch(/\/learn$/);
     expect(link.getAttribute("href")).not.toBe("/learn");
+    const help = screen.getByRole("link", { name: "Where to get help with money" });
+    expect(help.getAttribute("href")).toMatch(/^https?:.*\/learn\/help$/);
   });
 
   it("states the tagline as the brand line under the name", () => {

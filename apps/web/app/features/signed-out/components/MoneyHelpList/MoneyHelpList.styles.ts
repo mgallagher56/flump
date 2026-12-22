@@ -49,6 +49,9 @@ export const helpLink = cva({
   },
 });
 
+/** Up to four nations: wraps on a narrow screen or at large text, where a badge would not. */
+export const helpNations = cva({ base: { whiteSpace: "normal" } });
+
 export const helpNotice = cva({
   base: { textStyle: "body.sm", color: "text.secondary", margin: 0 },
 });

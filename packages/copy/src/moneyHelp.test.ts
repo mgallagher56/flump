@@ -42,7 +42,9 @@ describe("where to get help with money", () => {
     expect(new Set(entries.map((entry) => entry.url)).size).toBe(entries.length);
   });
 
-  it("lists each group's entries in alphabetical order, so none is featured", () => {
+  it("lists topics and their entries in alphabetical order, so none is featured", () => {
+    const headings = MONEY_HELP.groups.map((group) => group.heading);
+    expect(headings).toEqual([...headings].sort((a, b) => a.localeCompare(b, "en-GB")));
     for (const { entries: group } of MONEY_HELP.groups) {
       const names = group.map((entry) => entry.name);
       expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "en-GB")));
