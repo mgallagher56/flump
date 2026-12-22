@@ -16,7 +16,7 @@ import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { featureDisabledException } from "../../features/feature-gate.interceptor";
 import { FeatureStatesService } from "../../features/feature-states.service";
-import { createBudgetEntryWith, setsBudgetDates, writeBudgetEntryUpdate } from "./budget-writes";
+import { createBudgetEntryWith, setsNewBudgetDates, writeBudgetEntryUpdate } from "./budget-writes";
 import type { BudgetWriteRepos } from "./budget-writes";
 
 export { FULL_SHARE_MESSAGE, LINKED_LINE_SHARE_MESSAGE, ZERO_SHARE_MESSAGE } from "./budget-writes";
@@ -102,7 +102,7 @@ export class BudgetService {
   }
 
   async createEntry(userId: string, body: CreateBudgetEntryRequest): Promise<BudgetEntry> {
-    await this.assertMaySetDates(userId, body);
+    await this.assertMaySetDates(userId, null, body);
     return createBudgetEntryWith(this.repos(this.budgetEntryRepository), userId, body);
   }
 
@@ -113,7 +113,7 @@ export class BudgetService {
     body: UpdateBudgetEntryRequest,
     expected: Date | undefined,
   ): Promise<BudgetEntry> {
-    await this.assertMaySetDates(userId, body);
+    await this.assertMaySetDates(userId, id, body);
     return withVersionClaim(
       this.budgetEntryRepository,
       { id, user_id: userId },
@@ -124,11 +124,21 @@ export class BudgetService {
   }
 
   /**
-   * Setting a line's dates needs the `budgetDates` area. Only the setting is gated: saved dates
-   * always count, and clearing them always works, so closing the area never changes a figure.
+   * Setting a line's dates needs the `budgetDates` area. Only a new date is gated: saved dates
+   * always count, and sending them back or clearing them always works, so closing the area never
+   * changes a figure or blocks an edit of something else.
    */
-  private async assertMaySetDates(userId: string, body: UpdateBudgetEntryRequest): Promise<void> {
-    if (setsBudgetDates(body) && !(await this.features.isEnabled("budgetDates", userId))) {
+  private async assertMaySetDates(
+    userId: string,
+    id: string | null,
+    body: UpdateBudgetEntryRequest,
+  ): Promise<void> {
+    if (!setsNewBudgetDates(null, body) || (await this.features.isEnabled("budgetDates", userId))) {
+      return;
+    }
+    const saved =
+      id === null ? null : await this.budgetEntryRepository.findOne({ where: { id, userId } });
+    if (setsNewBudgetDates(saved, body)) {
       throw featureDisabledException();
     }
   }

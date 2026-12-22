@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { selectBudgetChangesAhead } from "./budget-changes.js";
 import { selectBudgetPageFromRows } from "./budget-page.js";
 import { selectDebtPageFromRows } from "./debt-page.js";
 import { selectHomeStripFromRows } from "./home-strip.js";
@@ -278,6 +279,41 @@ describe("linked lines with dates", () => {
       ["food", 300, undefined],
       ["linked:housing", 800, "2027-05"],
     ]);
+  });
+
+  it("counts a saved figure until the first of the person's own lines of that kind starts", () => {
+    const food = row({ id: "food", name: "Food", amount: 300 });
+    const budget = [
+      food,
+      typedRent("later flat", { startMonth: "2028-01" }),
+      typedRent("new flat", { startMonth: "2027-04", endMonth: "2027-12" }),
+    ];
+    const outgoings = (picture: ReturnType<typeof rentingPicture>) =>
+      picture.budget.status === "known" ? picture.budget.value.outgoings : null;
+    // The saved £800 rent counts up to March: 300 + 800. The new flat is £700 from April.
+    const march = rentingPicture(budget, "2027-03-31");
+    expect(outgoings(march)).toBe(1100);
+    expect(march.budgetLinkOffers).toEqual([]);
+    expect(selectBudgetChangesAhead(march.budgetRowsEveryMonth, "2027-03", 1)).toMatchObject([
+      {
+        month: "2027-04",
+        changes: [
+          { name: "new flat", kind: "starts" },
+          { id: "linked:housing", kind: "ends", monthlyBefore: 800 },
+        ],
+      },
+    ]);
+    expect(outgoings(rentingPicture(budget, "2027-04-01"))).toBe(1000);
+  });
+
+  it("does not add a saved figure back once the person's own line has ended", () => {
+    const ended = [
+      typedRent("old", { endMonth: "2027-03" }),
+      typedRent("next", { startMonth: "2027-06" }),
+    ];
+    const picture = rentingPicture(ended, "2027-04-15");
+    expect(picture.budgetRows).toEqual([]);
+    expect(picture.budgetLinkOffers).toMatchObject([{ link: "housing", rowIds: ["next"] }]);
   });
 
   it("never offers to replace a line that has ended with a saved figure", () => {

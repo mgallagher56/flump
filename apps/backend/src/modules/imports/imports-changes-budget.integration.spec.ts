@@ -332,7 +332,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await ds.query(
         `UPDATE budget_entries
             SET start_month = '2027-01', end_month = '2028-08',
-                amount_changes = '[{"month":"2027-09","amount":500}]'
+                amount_changes = CASE name WHEN 'Nursery'
+                  THEN '[{"month":"2027-09","amount":500}]'::jsonb ELSE '[]'::jsonb END
           WHERE user_id = $1`,
         [OWNER_ID],
       );

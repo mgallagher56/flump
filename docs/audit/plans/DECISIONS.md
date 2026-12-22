@@ -725,8 +725,9 @@ The owner accepted the recommendation to block households whose two people use d
 The owner said "start" to dated budget lines on 22 December 2026, the first piece of the financial planning work. The choices below are the session's design, shared with him that day.
 
 - **Decision.** A budget line can start, end and change its amount in a month the person picks (`budget_entries.start_month`, `end_month`, `amount_changes`). Both months count in full, by the London calendar. A line with no dates counts every month at its one amount, exactly as before.
-- **One filter.** `withLinkedBudgetRows` settles links over every line, then cuts the budget to the month. No selector filters by month itself. A linked line that has ended still holds its fact, so the engine does not add take-home pay or rent back.
+- **One filter.** `withLinkedBudgetRows` settles links over every line, then cuts the budget to the month. No selector filters by month itself. A linked line that has ended still holds its fact, so the engine does not add take-home pay or rent back. Where the person's own lines of that kind have all yet to start, the saved figure counts up to the month before the first of them.
 - **Linked lines.** Take-home, housing, savings and debt lines can start and end, but never hold an amount change: their amount lives with the saved fact.
 - **Retirement.** A line that has ended is left out of the plan. One that ends by the year of retirement always stops, whatever was saved for it.
-- **AI tools.** They read the dates. A change set cannot set them, nor the amount of a line whose amount changes later.
+- **AI tools.** They read the dates. A change set cannot set them, nor the amount, frequency or link of a line whose amount changes later.
 - **Rollout.** The `budgetDates` area, off by default, gates setting a date only. Saved dates always count and can always be cleared, so switching the area off never moves a figure.
+- **Before it opens to everyone.** A phone app or local AI server from before this change ignores the dates and counts every line in every month, so the lowest supported phone version (`CLIENT_POLICY_*_MIN_VERSION`) must be raised to one that reads them first.

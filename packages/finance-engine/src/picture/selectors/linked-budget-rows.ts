@@ -1,6 +1,11 @@
 import { categorizeAccountType } from "../../account-category.js";
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
-import { budgetLineMonths, budgetLinesInMonth, budgetLineTiming } from "../../budget-dates.js";
+import {
+  addBudgetMonths,
+  budgetLineMonths,
+  budgetLinesInMonth,
+  budgetLineTiming,
+} from "../../budget-dates.js";
 import type { BudgetMonth } from "../../budget-dates.js";
 import { BUDGET_HOUSING_CATEGORY } from "../../budget-entry-names.js";
 import type { PortfolioSnapshot, ResolvedAccount } from "../../portfolio.js";
@@ -119,6 +124,12 @@ function notSetLine(base: BudgetEntryItem, chosen: BudgetEntryItem): BudgetEntry
   return { ...base, amount: 0, linkedRowId: chosen.id, notSet: true };
 }
 
+/** The last month a saved figure counts before the first of these lines starts; {} with none. */
+function untilFirstOf(rows: ReadonlyArray<BudgetEntryItem>): Pick<BudgetEntryItem, "endMonth"> {
+  const [first] = rows.flatMap((row) => row.startMonth ?? []).sort();
+  return first === undefined ? {} : { endMonth: addBudgetMonths(first, -1) };
+}
+
 const isIncomeRow = (row: BudgetEntryItem): boolean => row.isIncome === true;
 
 /** A spending row in the housing category. Names are never read. */
@@ -180,6 +191,10 @@ export function withLinkedBudgetRows(
   // A line that has ended is not offered to be replaced: nobody pays it any more.
   const replaceable = (rows: ReadonlyArray<BudgetEntryItem>): Array<string> =>
     rows.flatMap((row) => (budgetLineTiming(row, sources.month) === "ended" ? [] : [row.id]));
+  // Where the person's own lines of a kind have all yet to start, the saved figure counts up to the
+  // month before the first of them: from then on their own line is the budget's.
+  const isUpcoming = (row: BudgetEntryItem): boolean =>
+    budgetLineTiming(row, sources.month) === "upcoming";
   const replaced = new Map<string, BudgetEntryItem>();
   let addTakeHome: BudgetEntryItem | null = null;
   let addHousing: BudgetEntryItem | null = null;
@@ -213,8 +228,8 @@ export function withLinkedBudgetRows(
         : notSetLine(takeHomeBase, chosenTakeHome),
     );
   } else if (takeHome !== null) {
-    if (incomeRows.length === 0) {
-      addTakeHome = takeHomeBase;
+    if (incomeRows.every(isUpcoming)) {
+      addTakeHome = { ...takeHomeBase, ...untilFirstOf(incomeRows) };
     } else {
       offers.push({
         link: "take_home",
@@ -255,8 +270,8 @@ export function withLinkedBudgetRows(
         : notSetLine(housingBase, chosenHousing),
     );
   } else if (housing) {
-    if (housingRows.length === 0) {
-      addHousing = housingBase;
+    if (housingRows.every(isUpcoming)) {
+      addHousing = { ...housingBase, ...untilFirstOf(housingRows) };
     } else if (housing.monthly > 0) {
       // A saved £0 left out changes no figure, so it is not offered.
       offers.push({

@@ -20,6 +20,10 @@ import type { AddedRow } from "../../changes/batch-writes";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { Account } from "../../entities/account.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
+import {
+  BUDGET_MONTHS_CHECK,
+  LINKED_NO_CHANGES_CHECK,
+} from "../../migrations/AddBudgetEntryDates1798100000000";
 import { LINK_KIND_UNIQUE_INDEX } from "../../migrations/AddBudgetEntryLinkKind1795440000000";
 import {
   LINK_ACCOUNT_FOREIGN_KEY,
@@ -210,11 +214,23 @@ function budgetDatesFor(
   return dates;
 }
 
-/** Whether a write sets a date, rather than leaving the dates out or clearing them. */
-export function setsBudgetDates(
+/**
+ * Whether a write sets a date the saved line does not hold (`saved` null for an add). Leaving the
+ * dates out, clearing them, sending back the saved ones or removing some of the changes sets none.
+ */
+export function setsNewBudgetDates(
+  saved: StoredDates | null,
   body: Pick<UpdateBudgetEntryRequest, "startMonth" | "endMonth" | "amountChanges">,
 ): boolean {
-  return Boolean(body.startMonth || body.endMonth || body.amountChanges?.length);
+  const line = saved ?? NO_DATES;
+  return (
+    (body.startMonth ?? line.startMonth) !== line.startMonth ||
+    (body.endMonth ?? line.endMonth) !== line.endMonth ||
+    (body.amountChanges ?? []).some(
+      (change) =>
+        !line.amountChanges.some((c) => c.month === change.month && c.amount === change.amount),
+    )
+  );
 }
 
 /**
@@ -574,7 +590,9 @@ function pgError(err: unknown): PgErrorFields {
  * A write that raced past `assertLinkable` and hit the database's own guard: the one-line-per-fact
  * or one-line-per-account index (400), or the account foreign key, which fires when the account
  * was deleted in between or (never through the checks above) belongs to someone else (404, as
- * for any account the caller does not have). Any other error is thrown unchanged.
+ * for any account the caller does not have). Or two saves of one line at once, each sound on its
+ * own, whose dates or link contradict each other together (400). Any other error is thrown
+ * unchanged.
  */
 function throwLinkWriteError(err: unknown): never {
   const { code, constraint } = pgError(err);
@@ -586,6 +604,12 @@ function throwLinkWriteError(err: unknown): never {
   }
   if (code === "23503" && constraint === LINK_ACCOUNT_FOREIGN_KEY) {
     throw new NotFoundException("Account not found");
+  }
+  if (code === "23514" && constraint === BUDGET_MONTHS_CHECK) {
+    throw new BadRequestException(BUDGET_DATES_PROBLEM.order);
+  }
+  if (code === "23514" && constraint === LINKED_NO_CHANGES_CHECK) {
+    throw new BadRequestException(LINKED_LINE_CHANGES_MESSAGE);
   }
   throw err;
 }

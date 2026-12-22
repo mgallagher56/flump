@@ -188,7 +188,8 @@ export function toMcpInputWire(raw: BuildContextPackInput, anonymise: boolean): 
       // accounts in this input (the database already guarantees it; this guards the mapping).
       ...(typeof e.linkAccountId === "string" &&
         owned.has(e.linkAccountId) && { linkAccountId: e.linkAccountId }),
-      // The months it counts, only where it has them, so the local tools count the same lines.
+      // The months it counts, only where it has them, so a local server that knows them counts the same
+      // lines (one from before 22 December 2026 counts every line in every month).
       ...(e.startMonth && { startMonth: e.startMonth }),
       ...(e.endMonth && { endMonth: e.endMonth }),
       ...(e.amountChanges?.length && {

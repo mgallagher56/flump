@@ -1,18 +1,18 @@
 import type { MigrationInterface, QueryRunner } from "typeorm";
 import { takeMigrationLock } from "../config/migration-lock";
 
+export const BUDGET_MONTHS_CHECK = "CHK_budget_entries_months";
+export const LINKED_NO_CHANGES_CHECK = "CHK_budget_entries_linked_no_amount_changes";
+
 const CHECKS = [
   [
-    "CHK_budget_entries_months",
+    BUDGET_MONTHS_CHECK,
     `("start_month" IS NULL OR "start_month" ~ '^[12][0-9]{3}-(0[1-9]|1[0-2])$')
      AND ("end_month" IS NULL OR "end_month" ~ '^[12][0-9]{3}-(0[1-9]|1[0-2])$')
      AND ("start_month" IS NULL OR "end_month" IS NULL OR "start_month" <= "end_month")`,
   ],
   ["CHK_budget_entries_amount_changes_array", `jsonb_typeof("amount_changes") = 'array'`],
-  [
-    "CHK_budget_entries_linked_no_amount_changes",
-    `"link_kind" IS NULL OR "amount_changes" = '[]'::jsonb`,
-  ],
+  [LINKED_NO_CHANGES_CHECK, `"link_kind" IS NULL OR "amount_changes" = '[]'::jsonb`],
 ] as const;
 
 // Budget lines with dates (owner, 22 Dec 2026): a line can start, end or change its amount in a set

@@ -143,7 +143,8 @@ const targetLineIds = (value: JsonValue | undefined): Array<string> => {
 /**
  * Whether a budget entry is one of the spending lines the plan details form lists for a budget
  * line target (retirementBudgetLines): not income, not housing (the plan models housing on its
- * own), not savings, and not a line linked to take-home pay, housing or a savings account.
+ * own), not savings, and not a line linked to take-home pay, housing or a savings account. Dates are
+ * not read: the plan itself leaves out a line that has ended and stops one that ends by retirement.
  */
 const isPlanSpendingLine = (entry: Pick<BudgetEntry, "isIncome" | "category" | "linkKind">) =>
   !entry.isIncome &&
