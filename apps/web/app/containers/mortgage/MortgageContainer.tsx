@@ -62,7 +62,7 @@ import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { SectionIntro } from "~/features/intro/components/SectionIntro/SectionIntro";
 import { BtlOverview } from "~/features/mortgage/components/BtlOverview/BtlOverview";
 import { MortgageAlerts } from "~/features/mortgage/components/MortgageAlerts/MortgageAlerts";
-import { MortgageEditDialog } from "~/features/mortgage/components/MortgageEditDialog/MortgageEditDialog";
+import { LazyMortgageEditDialog } from "~/features/mortgage/components/MortgageEditDialog/lazyMortgageEditDialog";
 import { MortgageRecordedHistory } from "~/features/mortgage/components/MortgageRecordedHistory/MortgageRecordedHistory";
 import { MortgageScenarioInputs } from "~/features/mortgage/components/MortgageScenarioInputs/MortgageScenarioInputs";
 import { MortgageSummary } from "~/features/mortgage/components/MortgageSummary/MortgageSummary";
@@ -192,6 +192,8 @@ const MortgageContainer: FC = () => {
   const [savedAt, setSavedAt] = useState<string | null>(null);
 
   const [isEditing, setIsEditing] = useState(false);
+  // The form is mounted on the first request and stays, so closing it runs as before.
+  const [editRequested, setEditRequested] = useState(false);
   // Mortgage adds its own account in place (owner, 12 Dec 2026: Accounts is the shared data, not
   // where an area sends people to add): the home form, opened on this kind, saved by Accounts'
   // action. "?add=1" (Home's "Add your mortgage") opens it on arrival.
@@ -380,6 +382,7 @@ const MortgageContainer: FC = () => {
     setEditFixEndTouched(false);
     setEditMonthlyPayment(storedPayment > 0 ? storedPayment : null);
     setEditHomeValue(savedPropertyValue > 0 ? savedPropertyValue : null);
+    setEditRequested(true);
     setIsEditing(true);
   };
 
@@ -797,43 +800,47 @@ const MortgageContainer: FC = () => {
 
   const editDialog = (
     <>
-      <MortgageEditDialog
-        canSaveFigures={canSaveFigures}
-        canSaveTerm={canSaveTerm}
-        editFixEndDate={editFixEndDate}
-        editInterestRate={editInterestRate}
-        editLoanAmount={editLoanAmount}
-        editMortgageType={editMortgageType}
-        editPayment={editPayment}
-        editTermMonths={editTermMonths}
-        editTermYears={editTermYears}
-        mortgageAccounts={categoryAccounts}
-        open={isEditing}
-        propertyCategory={propertyCategory}
-        saveError={saveError}
-        selectedAccountId={selectedAccountId}
-        onAddAccount={openAddMortgage}
-        onEditFixEndDateChange={(value) => {
-          setEditFixEndDate(value);
-          setEditFixEndTouched(true);
-        }}
-        onEditInterestRateChange={setEditInterestRate}
-        editMonthlyPayment={editMonthlyPayment}
-        editHomeValue={homeFromAccounts ? null : editHomeValue}
-        homeSharePercent={homeSharePercent}
-        mortgageSharePercent={mortgageSharePercent}
-        homeValueMode={homeFromAccounts ? "fromAccounts" : "input"}
-        onEditHomeValueChange={setEditHomeValue}
-        onEditLoanAmountChange={setEditLoanAmount}
-        onEditMonthlyPaymentChange={setEditMonthlyPayment}
-        onEditMortgageTypeChange={setEditMortgageType}
-        onEditTermMonthsChange={setEditTermMonths}
-        onEditTermYearsChange={setEditTermYears}
-        onOpenChange={setIsEditing}
-        onSave={() => void handleSaveMortgageDetails()}
-        onSelectAccount={selectAccount}
-        saving={saving}
-      />
+      {editRequested && (
+        <Suspense fallback={null}>
+          <LazyMortgageEditDialog
+            canSaveFigures={canSaveFigures}
+            canSaveTerm={canSaveTerm}
+            editFixEndDate={editFixEndDate}
+            editInterestRate={editInterestRate}
+            editLoanAmount={editLoanAmount}
+            editMortgageType={editMortgageType}
+            editPayment={editPayment}
+            editTermMonths={editTermMonths}
+            editTermYears={editTermYears}
+            mortgageAccounts={categoryAccounts}
+            open={isEditing}
+            propertyCategory={propertyCategory}
+            saveError={saveError}
+            selectedAccountId={selectedAccountId}
+            onAddAccount={openAddMortgage}
+            onEditFixEndDateChange={(value) => {
+              setEditFixEndDate(value);
+              setEditFixEndTouched(true);
+            }}
+            onEditInterestRateChange={setEditInterestRate}
+            editMonthlyPayment={editMonthlyPayment}
+            editHomeValue={homeFromAccounts ? null : editHomeValue}
+            homeSharePercent={homeSharePercent}
+            mortgageSharePercent={mortgageSharePercent}
+            homeValueMode={homeFromAccounts ? "fromAccounts" : "input"}
+            onEditHomeValueChange={setEditHomeValue}
+            onEditLoanAmountChange={setEditLoanAmount}
+            onEditMonthlyPaymentChange={setEditMonthlyPayment}
+            onEditMortgageTypeChange={setEditMortgageType}
+            onEditTermMonthsChange={setEditTermMonths}
+            onEditTermYearsChange={setEditTermYears}
+            onOpenChange={setIsEditing}
+            onSave={() => void handleSaveMortgageDetails()}
+            onSelectAccount={selectAccount}
+            saving={saving}
+          />
+        </Suspense>
+      )}
       {/* Mounted on the first request only; it then opens on each new key. */}
       {addRequestKey > 0 && (
         <Suspense fallback={null}>

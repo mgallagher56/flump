@@ -258,10 +258,10 @@ describe("<MortgageContainer />", () => {
       expect(getByText(/^Add your years left to see/)).toBeDefined();
     });
 
-    test("the prompt button opens the edit dialog", () => {
-      const { getByRole } = customRender(<MortgageContainer />);
+    test("the prompt button opens the edit dialog", async () => {
+      const { findByRole, getByRole } = customRender(<MortgageContainer />);
       fireEvent.click(getByRole("button", { name: "Add mortgage details" }));
-      expect(getByRole("dialog", { name: "Edit your mortgage details" })).toBeDefined();
+      expect(await findByRole("dialog", { name: "Edit your mortgage details" })).toBeDefined();
       expect(field(/^Interest rate/)).toBeDefined();
     });
 
@@ -300,10 +300,11 @@ describe("<MortgageContainer />", () => {
       expect(getAllByRole("button", { name: "Add mortgage account" })).toHaveLength(1);
     });
 
-    test("uses the stored account term (months) as years", () => {
+    test("uses the stored account term (months) as years", async () => {
       loaderData = { ...defaultLoaderData(), accounts: [account({ termMonths: 240 })] };
       const { getByRole } = customRender(<MortgageContainer />);
       fireEvent.click(getByRole("button", { name: "Add mortgage details" }));
+      await screen.findByRole("dialog");
       expect(field(/^Years left/).value).toBe("20");
     });
   });
@@ -426,14 +427,14 @@ describe("<MortgageContainer />", () => {
       expect(hero.textContent).toContain("Fixed rate has ended");
     });
 
-    test("loan to value without a home value is one Not set with one action", () => {
+    test("loan to value without a home value is one Not set with one action", async () => {
       loaderData = { ...loaded(), accounts: [account({ interestRate: 4.5, termMonths: 240 })] };
       const { container, getByRole, queryByRole } = customRender(<MortgageContainer />);
       expect(countNotSet(container)).toBe(1);
       expect(queryByRole("button", { name: "Show loan to value bands" })).toBeNull();
       // The mortgage's own form holds the home's value (owner, 12 Dec 2026), as for a rental.
       fireEvent.click(getByRole("button", { name: "Add your home's value" }));
-      expect(screen.getByLabelText("What your home is worth")).toBeDefined();
+      expect(await screen.findByLabelText("What your home is worth")).toBeDefined();
       expect(mockNavigate).not.toHaveBeenCalled();
     });
 
@@ -628,7 +629,7 @@ describe("<MortgageContainer />", () => {
       expect(comparisons.textContent).toContain("Payment at 2%, 1 point lower");
     });
 
-    test("Edit in Your details opens the dialog with the saved values, not the scenario", () => {
+    test("Edit in Your details opens the dialog with the saved values, not the scenario", async () => {
       loaderData = loaded();
       const { container, getByRole } = customRender(<MortgageContainer />);
       openZone();
@@ -636,6 +637,7 @@ describe("<MortgageContainer />", () => {
       const slider = container.querySelector("input[type='range']") as HTMLInputElement;
       fireEvent.change(slider, { target: { value: "500000" } });
       fireEvent.click(getByRole("button", { name: "Edit" }));
+      await screen.findByRole("dialog");
       expect(field(/^Interest rate/).value).toMatch(/^4\.50?$/);
       expect(field(/^Years left/).value).toBe("20");
     });
@@ -1075,6 +1077,7 @@ describe("<MortgageContainer />", () => {
       const fetchSpy = okFetch();
       const { getByRole, findByText } = customRender(<MortgageContainer />);
       fireEvent.click(getByRole("button", { name: "Add mortgage details" }));
+      await screen.findByRole("dialog");
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.5" } });
       fireEvent.change(field(/^Years left/), { target: { value: "18" } });
       fireEvent.change(field(/^Months/), { target: { value: "2" } });
@@ -1182,6 +1185,7 @@ describe("<MortgageContainer />", () => {
       const fetchSpy = okFetch();
       const { getByRole, findByText } = customRender(<MortgageContainer />);
       fireEvent.click(getByRole("button", { name: "Add mortgage details" }));
+      await screen.findByRole("dialog");
       fireEvent.change(field(/^Years left/), { target: { value: "60" } });
       save();
       await findByText(/^Saved /);
@@ -1198,10 +1202,11 @@ describe("<MortgageContainer />", () => {
       expect(field(/^Months/).value).toBe("0");
     });
 
-    test("prefills a stored term as whole years and months, never decimal years", () => {
+    test("prefills a stored term as whole years and months, never decimal years", async () => {
       loaderData = { ...defaultLoaderData(), accounts: [account({ termMonths: 218 })] };
       const { getByRole } = customRender(<MortgageContainer />);
       fireEvent.click(getByRole("button", { name: "Add mortgage details" }));
+      await screen.findByRole("dialog");
       expect(field(/^Years left/).value).toBe("18");
       expect(field(/^Months/).value).toBe("2");
     });
@@ -1241,9 +1246,10 @@ describe("<MortgageContainer />", () => {
       expect(JSON.parse(bodyOf())).toEqual({ fixedRateEndDate: null });
     });
 
-    test("the term field says where it is saved", () => {
+    test("the term field says where it is saved", async () => {
       const { getByRole } = customRender(<MortgageContainer />);
       fireEvent.click(getByRole("button", { name: "Add mortgage details" }));
+      await screen.findByRole("dialog");
       const term = field(/^Years left/);
       const hintId = term.getAttribute("aria-describedby") ?? "";
       expect(document.getElementById(hintId.split(" ")[0] ?? "")?.textContent).toBe(
@@ -1260,6 +1266,7 @@ describe("<MortgageContainer />", () => {
       );
       const { getByRole, findByRole, queryByText } = customRender(<MortgageContainer />);
       fireEvent.click(getByRole("button", { name: "Add mortgage details" }));
+      await screen.findByRole("dialog");
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.5" } });
       save();
       expect((await findByRole("alert")).textContent).toContain(
@@ -1284,6 +1291,7 @@ describe("<MortgageContainer />", () => {
         );
       const { getByRole, findByRole, queryByText } = customRender(<MortgageContainer />);
       fireEvent.click(getByRole("button", { name: "Add mortgage details" }));
+      await screen.findByRole("dialog");
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.5" } });
       save();
       expect((await findByRole("alert")).textContent).toContain(
@@ -1299,9 +1307,10 @@ describe("<MortgageContainer />", () => {
       expect(field(/^Interest rate/).value).toBe("4.5");
     });
 
-    test("blanking the rate and term fields leaves them empty rather than 0 or 1", () => {
+    test("blanking the rate and term fields leaves them empty rather than 0 or 1", async () => {
       const { getByRole } = customRender(<MortgageContainer />);
       fireEvent.click(getByRole("button", { name: "Add mortgage details" }));
+      await screen.findByRole("dialog");
       const term = field(/^Years left/);
       const rate = field(/^Interest rate/);
       expect(rate.value).toBe("");
@@ -2210,9 +2219,10 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       expect(field(/^Monthly payment/).value).toBe("");
     });
 
-    test("a term that is not saved leaves both term fields empty", () => {
+    test("a term that is not saved leaves both term fields empty", async () => {
       const { getByRole } = customRender(<MortgageContainer />);
       fireEvent.click(getByRole("button", { name: "Add mortgage details" }));
+      await screen.findByRole("dialog");
       expect(field(/^Years left/).value).toBe("");
       expect(field(/^Months/).value).toBe("");
     });
