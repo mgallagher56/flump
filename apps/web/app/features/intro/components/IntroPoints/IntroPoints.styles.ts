@@ -37,7 +37,10 @@ export const introPointsRecipe = sva({
       textStyle: "body.lg",
       color: "text.secondary",
     },
-    tick: { flex: "none", marginTop: "1", color: "primary" },
+    // A flex box exactly one line tall (`1lh`, the point's own line height), the glyph centred in it.
+    // As an inline box the wrapper grew to a whole line with the glyph on its baseline, and the old
+    // margin then pushed the tick a further 4px below the first line's centre.
+    tick: { flex: "none", display: "flex", alignItems: "center", height: "1lh", color: "primary" },
   },
   variants: {
     size: {

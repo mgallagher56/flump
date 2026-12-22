@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { ReactNode, Ref } from "react";
 import { View } from "react-native";
 import type { IntroTile } from "../../illustrations/introVisuals";
@@ -64,12 +64,41 @@ export function IntroPoints({
       </Text>
       <View style={styles.list}>
         {points.map((point) => (
-          <View key={point} style={styles.point}>
-            <Icon name="circle-check" size="sm" color="primary" />
-            <Text style={styles.pointText}>{point}</Text>
-          </View>
+          <Point key={point} point={point} styles={styles} />
         ))}
       </View>
+    </View>
+  );
+}
+
+/**
+ * One ticked point. The tick sits in a box as tall as the point's first drawn line, centred in it,
+ * so it stays on that line's centre at any text size (the system's text size changes the line
+ * height, so a fixed offset cannot do it). The line height is the token's until the text is laid out.
+ */
+function Point({ point, styles }: { point: string; styles: ReturnType<typeof createStyles> }) {
+  const [firstLineHeight, setFirstLineHeight] = useState<number | null>(null);
+  return (
+    <View style={styles.point}>
+      <View
+        style={[
+          styles.tick,
+          firstLineHeight === null ? styles.tickBeforeLayout : { height: firstLineHeight },
+        ]}
+      >
+        <Icon name="circle-check" size="sm" color="primary" />
+      </View>
+      <Text
+        style={styles.pointText}
+        onTextLayout={(event) => {
+          const first = event.nativeEvent.lines[0];
+          if (first) {
+            setFirstLineHeight(first.height);
+          }
+        }}
+      >
+        {point}
+      </Text>
     </View>
   );
 }
