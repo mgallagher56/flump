@@ -1,8 +1,10 @@
 import { EDITOR } from "@flump/copy/budget";
 import { childcareBudgetNote } from "@flump/copy/childcare";
 import { childcareBudgetPlan } from "@flump/finance-engine/budget";
-import { useState } from "react";
+import type { ChildcareBudgetPlan } from "@flump/finance-engine/budget";
+import { useRef, useState } from "react";
 import type { FC } from "react";
+import { CONFLICT_MESSAGE, isConflict } from "~/services/conflict";
 import { getCategoryLabel } from "~/types/budget";
 import type { BudgetEntry } from "~/types/budget";
 import { BudgetEntryDialog } from "../BudgetEntryDialog/BudgetEntryDialog";
@@ -14,7 +16,10 @@ export interface ChildcareEntryDialogProps {
   /** The saved rows, to fill a childcare line that has no amount yet and say what is there. */
   entries: ReadonlyArray<BudgetEntry>;
   /** Rejects when the entry was not saved. */
-  onAdd: (entry: Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt">) => Promise<void>;
+  onAdd: (
+    entry: Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt">,
+    options: { idempotencyKey: string },
+  ) => Promise<void>;
   /** Rejects when the change was not saved. */
   onUpdate: (id: string, update: Partial<BudgetEntry>) => Promise<void>;
   /** Saved, under this category. */
@@ -34,15 +39,18 @@ export const ChildcareEntryDialog: FC<ChildcareEntryDialogProps> = ({
   onSaved,
   onClose,
 }) => {
-  // Fixed as it opens: a save reloads the rows while the form is still up.
-  const [plan] = useState(() => childcareBudgetPlan(entries));
-  const [saving, setSaving] = useState(false);
+  // Read from the rows as they are now, so an amount saved elsewhere is seen and never replaced.
+  // Held during a save, which changes the rows itself.
+  const [heldPlan, setHeldPlan] = useState<ChildcareBudgetPlan<BudgetEntry> | null>(null);
+  const plan = heldPlan ?? childcareBudgetPlan(entries);
+  // The same entry tried again keeps its key, so one that landed but timed out is not added twice.
+  const lastAdd = useRef<{ body: string; key: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { fill, entry, alreadyMonthly } = plan;
   const category = fill?.category ?? entry.category;
 
   const save = async (values: EntryFormValues) => {
-    setSaving(true);
+    setHeldPlan(plan);
     setError(null);
     const typed = {
       name: values.name.trim(),
@@ -52,9 +60,15 @@ export const ChildcareEntryDialog: FC<ChildcareEntryDialogProps> = ({
       notes: values.notes.trim() || null,
     };
     try {
-      await (fill
-        ? onUpdate(fill.id, typed)
-        : onAdd({
+      if (fill) {
+        await onUpdate(fill.id, typed);
+      } else {
+        const body = JSON.stringify(typed);
+        if (lastAdd.current?.body !== body) {
+          lastAdd.current = { body, key: crypto.randomUUID() };
+        }
+        await onAdd(
+          {
             ...typed,
             category,
             isIncome: false,
@@ -62,10 +76,15 @@ export const ChildcareEntryDialog: FC<ChildcareEntryDialogProps> = ({
             ownership: "sole",
             sharePercent: null,
             isDefault: false,
-          }));
-    } catch {
-      setSaving(false);
-      setError(fill ? EDITOR.saveFailed : EDITOR.addFailed);
+          },
+          { idempotencyKey: lastAdd.current.key },
+        );
+      }
+    } catch (saveError) {
+      setHeldPlan(null);
+      setError(
+        isConflict(saveError) ? CONFLICT_MESSAGE : fill ? EDITOR.saveFailed : EDITOR.addFailed,
+      );
       return;
     }
     onSaved(category);
@@ -86,7 +105,7 @@ export const ChildcareEntryDialog: FC<ChildcareEntryDialogProps> = ({
       isIncome={false}
       mode={fill ? "edit" : "add"}
       note={childcareBudgetNote(alreadyMonthly)}
-      saving={saving}
+      saving={heldPlan !== null}
       showContractDate={false}
       onClose={onClose}
       onSave={(values) => void save(values)}

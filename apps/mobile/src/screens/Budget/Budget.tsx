@@ -103,6 +103,7 @@ import type {
 } from "../../features/budget/useBudgetData";
 import { clearChildcareHandOver, peekChildcareHandOver } from "../../navigation/childcareHandOver";
 import { usePageActions } from "../../navigation/pageActions";
+import { CHILDCARE_REQUEST_PREFIX } from "../../navigation/quickActions";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
@@ -303,14 +304,16 @@ function Body({
 
 type ReadyData = Extract<BudgetDataState, { status: "ready" }>;
 
-/** The sheet over the page: adding to a category, or editing one saved row. */
 /** What a sheet opens filled in with, over an empty form or a saved entry's own values. */
 interface SheetPrefill {
   values: Partial<EntryValues>;
   /** Where the values come from, in words. */
   note: string;
+  /** Names the form, which keeps what is typed when the entry it saves to changes. */
+  key: string;
 }
 
+/** The sheet over the page: adding to a category, or editing one saved row. */
 type Sheet =
   /**
    * `requestKey` is the add's Idempotency-Key, made when the sheet opens (expo-crypto: Hermes has no
@@ -319,6 +322,13 @@ type Sheet =
   | { mode: "add"; category: string; requestKey: string; prefill?: SheetPrefill }
   | { mode: "edit"; id: string; row: AppBudgetEntry; prefill?: SheetPrefill }
   | null;
+
+/** The childcare calculator's cost a month: `childcareSheet` finds the entry it goes in. */
+interface ChildcareRequest {
+  mode: "childcare";
+  monthly: number;
+  requestKey: string;
+}
 
 /** "Saved" or "Entry deleted", with a count so the same words are read again. */
 interface ToastState {
@@ -407,18 +417,24 @@ function Ready({
         ]
       : [],
   );
-  const [sheet, setSheet] = useState<Sheet>(null);
+  const [chosenSheet, setSheet] = useState<Sheet | ChildcareRequest>(null);
+  // Read from the rows as they are now, so an amount saved elsewhere is seen and never replaced.
+  const sheet =
+    chosenSheet?.mode === "childcare" ? childcareSheet(chosenSheet, saved) : chosenSheet;
   // The "Add an expense" quick action: each new request opens the add sheet once, unless a sheet is
   // already open; never offline. Adjusted during render, as the wizard request below.
   const [handledAdd, setHandledAdd] = useState<string | undefined>(undefined);
   if (addRequest !== undefined && addRequest !== handledAdd) {
     setHandledAdd(addRequest);
     if (!offline && sheet === null) {
-      const childcare = peekChildcareHandOver();
+      const requestKey = Crypto.randomUUID();
+      const monthly = addRequest.startsWith(CHILDCARE_REQUEST_PREFIX)
+        ? peekChildcareHandOver()
+        : undefined;
       setSheet(
-        childcare === undefined
-          ? { mode: "add", category: ADD_EXPENSE_CATEGORY, requestKey: Crypto.randomUUID() }
-          : childcareSheet(childcare, [...saved.values()]),
+        monthly === undefined
+          ? { mode: "add", category: ADD_EXPENSE_CATEGORY, requestKey }
+          : { mode: "childcare", monthly, requestKey },
       );
     }
   }
@@ -814,17 +830,24 @@ function useReduceMotion(): boolean {
  * The sheet for the childcare calculator's cost a month: a childcare entry with no amount yet is
  * filled in, else a new one is added beside what is there. The person checks and saves it.
  */
-function childcareSheet(monthly: number, rows: ReadonlyArray<AppBudgetEntry>): Sheet {
-  const { fill, entry, alreadyMonthly } = childcareBudgetPlan(rows);
+function childcareSheet(
+  { monthly, requestKey }: ChildcareRequest,
+  saved: ReadonlyMap<string, AppBudgetEntry>,
+): Sheet {
+  const { fill, entry, alreadyMonthly } = childcareBudgetPlan([...saved.values()]);
   const cost = { amount: monthly, frequency: "monthly" } as const;
   const note = childcareBudgetNote(alreadyMonthly);
   return fill?.id
-    ? { mode: "edit", id: fill.id, row: fill, prefill: { values: cost, note } }
+    ? { mode: "edit", id: fill.id, row: fill, prefill: { values: cost, note, key: requestKey } }
     : {
         mode: "add",
         category: entry.category,
-        requestKey: Crypto.randomUUID(),
-        prefill: { values: { ...cost, name: entry.name, isEssential: entry.isEssential }, note },
+        requestKey,
+        prefill: {
+          values: { ...cost, name: entry.name, isEssential: entry.isEssential },
+          note,
+          key: requestKey,
+        },
       };
 }
 
@@ -832,7 +855,7 @@ function childcareSheet(monthly: number, rows: ReadonlyArray<AppBudgetEntry>): S
 function EntrySheet({
   page,
   canSetDates,
-  sheet,
+  sheet: openSheet,
   offline,
   savesLater,
   categories,
@@ -859,8 +882,13 @@ function EntrySheet({
   const [confirming, setConfirming] = useState(false);
   // Out of the dates and back to the entry, while they are open in the sheet.
   const stepBack = useRef<(() => void) | null>(null);
+  // The entry being saved: held until the save ends, as the save itself changes the rows.
+  const [held, setHeld] = useState<Sheet>(null);
+  const sheet = saving ? held : openSheet;
   // A new sheet starts with no error.
-  const sheetKey = sheet ? (sheet.mode === "add" ? `add-${sheet.requestKey}` : sheet.id) : "";
+  const sheetKey = sheet
+    ? (sheet.prefill?.key ?? (sheet.mode === "add" ? `add-${sheet.requestKey}` : sheet.id))
+    : "";
   useEffect(() => {
     setError(null);
     setConfirming(false);
@@ -885,6 +913,7 @@ function EntrySheet({
     if (!sheet || offline) {
       return;
     }
+    setHeld(sheet);
     setSaving(true);
     setError(null);
     const isIncome = values.category === "income";
@@ -938,6 +967,7 @@ function EntrySheet({
     if (sheet?.mode !== "edit" || offline) {
       return;
     }
+    setHeld(sheet);
     setSaving(true);
     setError(null);
     const result = await writes.remove(sheet.id);
@@ -963,6 +993,9 @@ function EntrySheet({
           dates: savedDates(sheet.row),
         };
   const initial = base && { ...base, ...sheet?.prefill?.values };
+  // A budget with nothing under Children yet does not list it, but this entry goes there.
+  const choices =
+    base && !categories.includes(base.category) ? [...categories, base.category] : categories;
 
   return (
     <SheetModal
@@ -979,7 +1012,7 @@ function EntrySheet({
             initial={initial}
             month={page.month}
             canSetDates={canSetDates}
-            categories={categories}
+            categories={choices}
             saving={saving}
             note={sheet.prefill?.note}
             error={error}

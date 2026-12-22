@@ -382,12 +382,14 @@ const BudgetContainer: FC = () => {
 
   const addEntry = async (
     entry: Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt">,
+    idempotencyKey?: string,
   ) => {
     try {
       const created = await apiFetch("/budget-entries", {
         method: "POST",
         body: writableEntryFields(entry),
         schema: BudgetEntryResponse,
+        idempotencyKey,
       });
       setActionError(null);
       savedEntriesRef.current = [...savedEntriesRef.current, created];
@@ -404,7 +406,7 @@ const BudgetContainer: FC = () => {
   // (`linkedLineToKeep`). A figure typed over that line replaces it, so it is saved alone.
   const addOwnEntry = async (
     entry: Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt">,
-    options?: { replacesLinkedLine?: boolean },
+    options?: { replacesLinkedLine?: boolean; idempotencyKey?: string },
   ) => {
     const kept = options?.replacesLinkedLine
       ? null
@@ -421,7 +423,7 @@ const BudgetContainer: FC = () => {
     if (kept) {
       await addSavedFigureEntry(kept);
     }
-    await addEntry(entry);
+    await addEntry(entry, options?.idempotencyKey);
   };
 
   const updateEntry = async (id: string, update: Partial<BudgetEntry>) => {

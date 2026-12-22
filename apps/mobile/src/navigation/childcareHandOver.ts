@@ -23,7 +23,7 @@ export function peekChildcareHandOver(): number | undefined {
   return pending?.monthly;
 }
 
-/** Budget has taken it, or dropped the request: the next one finds nothing. */
+/** Budget has taken it: the next request finds nothing. */
 export function clearChildcareHandOver(): void {
   pending = undefined;
 }

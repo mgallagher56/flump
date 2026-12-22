@@ -75,6 +75,8 @@ export const ADD_ACCOUNT_TYPE = {
 
 /** Budget's `add` value that opens its add sheet on everyday expenses. */
 const ADD_EXPENSE_REQUEST_PREFIX = "expense";
+/** Starts Budget's `add` value when the childcare calculator left a cost for it. */
+export const CHILDCARE_REQUEST_PREFIX = "childcare";
 
 /**
  * Settings, Preferences at the quick actions picker (the menu's "Choose quick actions"). Matches
@@ -165,10 +167,10 @@ export function quickActionLabel(key: QuickActionKey): string {
 }
 
 /** Budget at its add sheet (`/budget?add=`, a fresh value each time, as Work log's `log`). */
-const budgetAddHref = () =>
+const budgetAddHref = (prefix: string) =>
   ({
     pathname: "/budget",
-    params: { add: `${ADD_EXPENSE_REQUEST_PREFIX}-${freshRequest()}` },
+    params: { add: `${prefix}-${freshRequest()}` },
   }) as const;
 
 /** Opens Budget's add sheet filled in with the childcare calculator's cost a month, to check and save. */
@@ -177,7 +179,7 @@ export function useAddChildcareToBudget(): (monthly: number) => void {
   return useCallback(
     (monthly: number) => {
       leaveChildcareHandOver(monthly);
-      openTab(budgetAddHref());
+      openTab(budgetAddHref(CHILDCARE_REQUEST_PREFIX));
     },
     [openTab],
   );
@@ -203,7 +205,7 @@ export function useOpenQuickAction(): (key: QuickActionKey) => void {
           openLogWork();
           return;
         case "addExpense":
-          openTab(budgetAddHref());
+          openTab(budgetAddHref(ADD_EXPENSE_REQUEST_PREFIX));
           return;
         case "addDebt":
           openAddAccount(ADD_ACCOUNT_TYPE.debt);
