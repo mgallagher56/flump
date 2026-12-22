@@ -1,7 +1,7 @@
 import type { EntityManager } from "typeorm";
 import { describe, expect, it } from "vite-plus/test";
 import type { JsonObject, StagedChange } from "../../entities/import-batch.entity";
-import { budgetEntryHandler } from "./budget-entry-change.handler";
+import { budgetEntryHandler, BudgetEntrySnapshot } from "./budget-entry-change.handler";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
@@ -74,19 +74,28 @@ describe("budgetEntryHandler.editSnapshot", () => {
   });
 });
 
-describe("budgetEntryHandler.editSnapshot of changes of amount", () => {
-  const amountChanges = [{ month: "2027-04", amount: 990 }];
-  const prior = { name: "Rent", amount: 900, linkKind: null, amountChanges };
-
-  it("keeps them with a link change, which clears them, and only then", () => {
-    expect(budgetEntryHandler.editSnapshot(prior, { linkKind: "housing" })).toMatchObject({
+describe("BudgetEntrySnapshot", () => {
+  it("reads a deleted line kept before lines had dates as one with none", () => {
+    const old = {
+      id: uuid(1),
+      ...validAdd,
+      frequency: "monthly",
+      isIncome: false,
+      isPrimaryIncome: false,
+      isEssential: true,
+      notes: null,
+      ownership: "sole",
+      sharePercent: null,
       linkKind: null,
-      amount: 900,
-      amountChanges,
-    });
-    expect(budgetEntryHandler.editSnapshot(prior, { name: "Flat" })).toEqual({
-      name: "Rent",
-      amount: 900,
+      linkAccountId: null,
+      isDefault: false,
+      createdAt: "2026-11-01T09:00:00.000Z",
+    };
+    expect(BudgetEntrySnapshot.parse(old)).toEqual({
+      ...old,
+      startMonth: null,
+      endMonth: null,
+      amountChanges: [],
     });
   });
 });
@@ -137,10 +146,12 @@ describe("budgetEntryHandler.checkFields in memory", () => {
     expect(await checkEdit({ amount: 2100, linkKind: null }, takeHome)).toBeNull();
   });
 
-  it("refuses an amount on a line whose amount changes in later months", async () => {
+  it("refuses what would alter the later amounts of a line that has some", async () => {
     const changing = { ...unlinked, amountChanges: [{ month: "2027-04", amount: 990 }] };
     expect(await checkEdit({ amount: 2100 }, changing)).toEqual({ field: "amount" });
-    expect(await checkEdit({ name: "Flat" }, changing)).toBeNull();
+    expect(await checkEdit({ frequency: "weekly" }, changing)).toEqual({ field: "frequency" });
+    expect(await checkEdit({ linkKind: "housing" }, changing)).toEqual({ field: "linkKind" });
+    expect(await checkEdit({ name: "Flat", linkKind: null }, changing)).toBeNull();
     expect(await checkEdit({ amount: 2100 }, { ...unlinked, amountChanges: [] })).toBeNull();
   });
 

@@ -3,6 +3,10 @@ import type { UpdateBudgetEntryRequest } from "@flump/api-contract";
 import { BUDGET_ACCOUNT_LINK_CATEGORY } from "@flump/finance-engine";
 import { BadRequestException, HttpException, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vite-plus/test";
+import {
+  BUDGET_MONTHS_CHECK,
+  LINKED_NO_CHANGES_CHECK,
+} from "../../migrations/AddBudgetEntryDates1798100000000";
 import { LINK_KIND_UNIQUE_INDEX } from "../../migrations/AddBudgetEntryLinkKind1795440000000";
 import {
   LINK_ACCOUNT_FOREIGN_KEY,
@@ -290,6 +294,19 @@ describe("BudgetService dates (budget lines that start, end or change)", () => {
     ).toMatchObject({ linkKind: null, amount: 900, amountChanges });
   });
 
+  it.each([
+    [BUDGET_MONTHS_CHECK, BUDGET_DATES_PROBLEM.order],
+    [LINKED_NO_CHANGES_CHECK, LINKED_LINE_CHANGES_MESSAGE],
+  ])("answers 400 when a save at the same moment made %s fail", async (constraint, message) => {
+    const { service, budget } = build();
+    budget.save.mockRejectedValueOnce(
+      Object.assign(new Error("check"), { code: "23514", constraint }),
+    );
+    const error = await caught(service.createEntry(USER, spending));
+    expect(status(error)).toBe(400);
+    expect(error).toMatchObject({ message });
+  });
+
   it("with the area off refuses to set a date (404), and still saves and clears", async () => {
     const budget = createInMemoryRepository();
     const { id } = await build(budget).service.createEntry(USER, nursery);
@@ -307,6 +324,12 @@ describe("BudgetService dates (budget lines that start, end or change)", () => {
       startMonth: "2027-01",
       amountChanges: sorted,
     });
+    // Sending the saved dates back, or fewer of the changes, sets nothing new.
+    const kept = { startMonth: "2027-01", endMonth: "2028-08", amountChanges: sorted.slice(0, 1) };
+    expect(await off.updateEntry(USER, id, kept, undefined)).toMatchObject(kept);
+    // A saved month at another amount is a new change.
+    const repriced = { amountChanges: [{ month: "2027-09", amount: 501 }] };
+    expect(status(await caught(off.updateEntry(USER, id, repriced, undefined)))).toBe(404);
     const cleared = { startMonth: null, endMonth: null, amountChanges: [] };
     expect(await off.updateEntry(USER, id, cleared, undefined)).toMatchObject(cleared);
     expect(await off.createEntry(USER, { ...spending, ...cleared })).toMatchObject(cleared);

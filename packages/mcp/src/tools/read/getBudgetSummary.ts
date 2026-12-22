@@ -152,11 +152,16 @@ export const getBudgetSummary = defineFlumpTool({
             )
           : m.picture.budget;
     const totals = isFigureKnown(totalsFigure) ? totalsFigure.value : null;
+    // Budget lines with dates: only the lines running this month are counted or listed.
+    const otherMonths = m.picture.budgetRowsEveryMonth.length - m.picture.budgetRows.length;
     const missing: Array<Missing> = [];
     if (entries.length === 0 && !anyHidden) {
       missing.push({
         field: "budgetEntries",
-        why: "No budget entries are recorded.",
+        why:
+          otherMonths > 0
+            ? "No budget entry counts this month: each has ended or has yet to start."
+            : "No budget entries are recorded.",
         askUser: "What are your main monthly outgoings, such as rent or mortgage, bills and food?",
       });
     }
@@ -214,8 +219,6 @@ export const getBudgetSummary = defineFlumpTool({
         `The user's saved ${NOT_IN_BUDGET_NAME[f.figure]} of ${f.estimated ? "about " : ""}${currencySymbol()}${f.monthlyGbp.toLocaleString("en-GB", { maximumFractionDigits: 0 })} a month is not in this budget and is not counted in these totals. The budget has its own entries of that kind; the user can add the saved figure or choose an entry for it to replace on the budget page.`,
     );
 
-    // Budget lines with dates: only the lines running this month are counted or listed.
-    const otherMonths = m.picture.budgetRowsEveryMonth.length - m.picture.budgetRows.length;
     const otherMonthsNotes =
       otherMonths > 0
         ? [

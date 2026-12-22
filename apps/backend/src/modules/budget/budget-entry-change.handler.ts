@@ -64,7 +64,6 @@ export type BudgetEntrySnapshot = z.infer<typeof BudgetEntrySnapshot>;
 const BudgetEntryEditSnapshot = UpdateBudgetEntryChangeRequest.extend({
   linkKind: z.enum(BUDGET_ENTRY_LINK_KINDS).nullable().optional(),
   linkAccountId: Uuid.nullable().optional(),
-  amountChanges: AmountChanges.optional(),
 });
 
 /** The saved link and share an edit's staging check merges the fields over (toPrior wrote them). */
@@ -77,6 +76,9 @@ const PriorShare = z.object({
 
 /** Fields whose change makes the write check a linked line's link against other rows. */
 const LINK_RULE_FIELDS = ["linkKind", "category", "isIncome"] as const;
+
+/** Fields whose change would alter a line's later amounts. */
+const LATER_AMOUNT_FIELDS = ["amount", "frequency", "linkKind"] as const;
 
 type Add = z.infer<typeof CreateBudgetEntryChangeRequest>;
 type Edit = z.infer<typeof UpdateBudgetEntryChangeRequest>;
@@ -96,8 +98,8 @@ const FIELD_FORMATS: ReadonlyArray<[string, ReviewField["format"]]> = [
 ];
 
 /**
- * The entry's reviewable fields, plus its account link and changes of amount: never shown, kept so
- * an edit that changes the link (linking clears the changes) can put them back on undo.
+ * The entry's reviewable fields, plus two that are never shown: its account link, kept so an edit
+ * that changes the link can put it back on undo, and its later amounts, which the staging check reads.
  */
 const toPrior = (row: BudgetEntry): JsonObject => ({
   category: row.category,
@@ -220,10 +222,14 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
     if (change.fields.amount !== undefined && linkKind !== null) {
       return { field: "amount" };
     }
-    // Where later months have amounts of their own, `amount` is only the one before the first of
-    // them, so setting it would not do what an assistant means: the person edits it in Flump.
-    if (change.fields.amount !== undefined && prior.data.amountChanges.length > 0) {
-      return { field: "amount" };
+    // Later amounts are the person's to change. `amount` is only the one before the first of them,
+    // `frequency` would restate every one and a link would clear them, and the review page shows
+    // none of that, so on a line that has some all three are refused.
+    if (prior.data.amountChanges.length > 0) {
+      const field = LATER_AMOUNT_FIELDS.find((key) => (change.fields[key] ?? null) !== null);
+      if (field !== undefined) {
+        return { field };
+      }
     }
     if (linkKind !== null && LINK_RULE_FIELDS.some((key) => change.fields[key] !== undefined)) {
       return dryRun();
@@ -341,10 +347,6 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
     // the link), so the undo puts all three back together.
     if ("linkKind" in edited) {
       snapshot.linkAccountId = prior.linkAccountId ?? null;
-      // Linking clears the line's changes of amount. Left out where there were none.
-      if (Array.isArray(prior.amountChanges) && prior.amountChanges.length > 0) {
-        snapshot.amountChanges = prior.amountChanges;
-      }
       snapshot.ownership = prior.ownership ?? "sole";
       snapshot.sharePercent = prior.sharePercent ?? null;
     }
