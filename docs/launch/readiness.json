@@ -581,6 +581,22 @@
           "attestation": {}
         }
       ]
+    },
+    {
+      "id": "company-accounts",
+      "text": "Every provider account is held by Flump Tech Ltd under a Flump email address, with a copy of each agreement saved",
+      "epic": "E24",
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "docs/legal/ropa.md"
+        },
+        {
+          "kind": "owner",
+          "label": "Provider accounts moved to the company",
+          "attestation": {}
+        }
+      ]
     }
   ]
 }
