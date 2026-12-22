@@ -27,6 +27,8 @@ export interface UsePlusPurchaseResult<Pkg = PurchasesPackage> {
   asked: boolean;
   /** The current offering's packages; null until loaded, when unavailable or when reading failed. */
   packages: ReadonlyArray<Pkg> | null;
+  /** The plans for two, or null when they are not on sale to this person or not loaded. */
+  packagesForTwo: ReadonlyArray<Pkg> | null;
   loading: boolean;
   /** A purchase or restore is under way. */
   busy: boolean;
@@ -41,17 +43,26 @@ export interface UsePlusPurchaseResult<Pkg = PurchasesPackage> {
   reload(): void;
 }
 
+export interface PlusPurchaseOptions {
+  /** The plan for two is on sale to this person: its prices are read too. */
+  forTwo?: boolean;
+}
+
 /** The hook for the app, on the app's one RevenueCat instance. */
-export function usePlusPurchase(): UsePlusPurchaseResult {
-  return usePlusPurchaseWith(plusPurchases);
+export function usePlusPurchase(options?: PlusPurchaseOptions): UsePlusPurchaseResult {
+  return usePlusPurchaseWith(plusPurchases, options);
 }
 
 /** The same hook on a given instance (tests pass a fake). */
-export function usePlusPurchaseWith<Pkg>(plus: PlusPurchases<Pkg>): UsePlusPurchaseResult<Pkg> {
+export function usePlusPurchaseWith<Pkg>(
+  plus: PlusPurchases<Pkg>,
+  { forTwo = false }: PlusPurchaseOptions = {},
+): UsePlusPurchaseResult<Pkg> {
   const api = useApi();
   const queryClient = useQueryClient();
   const available = plus.isAvailable();
   const [packages, setPackages] = useState<ReadonlyArray<Pkg> | null>(null);
+  const [packagesForTwo, setPackagesForTwo] = useState<ReadonlyArray<Pkg> | null>(null);
   const [asked, setAsked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<PlusPurchaseProblem | null>(null);
@@ -65,13 +76,16 @@ export function usePlusPurchaseWith<Pkg>(plus: PlusPurchases<Pkg>): UsePlusPurch
       return;
     }
     let live = true;
-    plus
-      .getPackages()
-      .then((found) => {
-        if (live) {
-          setPackages(found);
-        }
-      })
+    const load = async () => {
+      const one = await plus.getPackages();
+      // Without the plans for two the ordinary ones still sell.
+      const two = forTwo ? await plus.getPackages(2).catch((): null => null) : null;
+      if (live) {
+        setPackages(one);
+        setPackagesForTwo(two);
+      }
+    };
+    load()
       // Left null: the caller sees no packages once loading ends, and offers reload.
       .catch(() => {})
       .finally(() => {
@@ -82,11 +96,15 @@ export function usePlusPurchaseWith<Pkg>(plus: PlusPurchases<Pkg>): UsePlusPurch
     return () => {
       live = false;
     };
-  }, [available, asked, plus, attempt]);
+  }, [available, asked, plus, attempt, forTwo]);
 
   const refreshEntitlements = useCallback(async () => {
     try {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.entitlements() });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.entitlements() }),
+        // A plan for two bought just now has a second place to offer.
+        queryClient.invalidateQueries({ queryKey: queryKeys.plusSharing() }),
+      ]);
       return await queryClient.fetchQuery({
         queryKey: queryKeys.entitlements(),
         queryFn: ({ signal }) => fetchEntitlements(api, signal),
@@ -151,6 +169,7 @@ export function usePlusPurchaseWith<Pkg>(plus: PlusPurchases<Pkg>): UsePlusPurch
     available,
     asked,
     packages,
+    packagesForTwo,
     loading: available && asked && settled !== attempt,
     busy,
     problem,

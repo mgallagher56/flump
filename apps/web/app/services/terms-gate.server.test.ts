@@ -104,6 +104,8 @@ describe("termsGateMiddleware", () => {
       "/email/confirm",
       "/email/news",
       "/invite/abc",
+      "/plus/join/abc",
+      "/household/join/abc",
       "/api/user-profile",
     ]) {
       const { result, loaderRan } = runGate(path);

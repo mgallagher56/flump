@@ -3497,7 +3497,7 @@ facts:
       - {
           surface: settings,
           path: apps/backend/src/modules/billing/plus-sharing.controller.ts,
-          note: "POST /v1/plus-sharing/invitations/accept (the second person joins by the payer's link), /remove (the payer, sets ends_at) and /leave (the second person, deletes the row). No screen yet: the web and phone screens come in the next change.",
+          note: "POST /v1/plus-sharing/invitations/accept (the second person joins by the payer's link), /remove (the payer, sets ends_at) and /leave (the second person, deletes the row). Web: Settings (PlusForTwoSection) and /plus/join. Phone: Settings, Security (PlusForTwoSection).",
         }
     verdict: holds
     note: "One second person a payer and one payer a second person. Holds who pays and until when only; whether the second person has Plus is worked out from the payer's entitlement_grants row (plus-entitlement). Neither person is told who the other is. Behind the plusForTwo rollout flag, off."
@@ -5547,6 +5547,13 @@ browser_storage:
       user_data: false,
       path: apps/web/app/features/split-costs/split-link-cookie.server.ts,
       note: "the secret of the last Split costs share link opened, from /split/<token>, so the shared group on /split can be opened again without the message it came in; Path=/, HttpOnly, SameSite=Lax, Max-Age 604800 (a week); cleared on sign-out, on joining or when the link no longer works; stored in split_links, encrypted, with a hash to look it up by",
+    }
+  - {
+      key: flump_plus_invite,
+      storage: cookie,
+      user_data: false,
+      path: apps/web/app/features/plus/plus-invite-cookie.server.ts,
+      note: "the raw token of a link to somebody's Flump Plus for two, from /plus/join/<token> (behind the plusForTwo rollout flag), held until the person accepts on /plus/join; Path=/plus, HttpOnly, SameSite=Lax, Max-Age 3600; cleared on accepting or when the link cannot be used; only its SHA-256 hash is stored, in plus_invitations.token_hash",
     }
   - {
       key: flump_dev_session,

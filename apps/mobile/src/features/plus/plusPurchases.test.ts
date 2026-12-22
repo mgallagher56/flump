@@ -235,6 +235,21 @@ describe("createPlusPurchases", () => {
     expect(sdk.purchasePackage).not.toHaveBeenCalled();
   });
 
+  it("reads the plans for two from their own offering, and none where there is no such offering", async () => {
+    const two: FakePackage = { identifier: "$rc_monthly" };
+    const { plus } = setUp({
+      getOfferings: async () => ({
+        current: { availablePackages: [monthly] },
+        all: { two: { availablePackages: [two] } },
+      }),
+    });
+    await plus.signIn("user_1");
+    expect((await plus.getPackages(2))?.[0]).toBe(two);
+    const without = setUp().plus;
+    await without.signIn("user_1");
+    await expect(without.getPackages(2)).resolves.toEqual([]);
+  });
+
   it("reads no packages where there is no offering", async () => {
     const { plus } = setUp({ getOfferings: async () => ({ current: null }) });
     await plus.signIn("user_1");

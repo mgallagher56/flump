@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { PlusPage } from "./PlusPage";
 
 const TICK = "I have read the key terms. I want Flump Plus to start today and to pay now.";
@@ -38,7 +39,7 @@ export const MonthlyTicked: Story = {
     await userEvent.click(canvas.getByRole("checkbox", { name: TICK }));
     await expect(button).toBeEnabled();
     await userEvent.click(button);
-    await expect(args.onCheckout).toHaveBeenCalledWith("monthly");
+    await expect(args.onCheckout).toHaveBeenCalledWith("monthly", 1);
   },
 };
 
@@ -65,3 +66,43 @@ export const HasPlus: Story = {
 };
 
 export const HasPlusDark: Story = { ...HasPlus, globals: { theme: "dark" } };
+
+/** The plan for two, while it is on sale. */
+const onSale: Story["decorators"] = [
+  (Story) => (
+    <RolloutFeaturesContext.Provider value={["plus", "plusForTwo"]}>
+      <Story />
+    </RolloutFeaturesContext.Provider>
+  ),
+];
+
+export const ForTwo: Story = {
+  decorators: onSale,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("radio", { name: /You and one other person/ }));
+    await userEvent.click(canvas.getByRole("radio", { name: /Annual/ }));
+    await expect(canvas.getByTestId("plus-key-terms")).toHaveTextContent("£64.99 a year");
+  },
+};
+
+export const ForTwoDark: Story = { ...ForTwo, globals: { theme: "dark" } };
+
+export const MoveToTwo: Story = {
+  decorators: onSale,
+  args: {
+    canMoveTo: ["monthly", "annual"],
+    entitlements: {
+      plus: true,
+      until: "2027-01-16T12:00:00.000Z",
+      source: "stripe",
+      shared: false,
+    },
+    onMoveToTwo: fn(),
+  },
+};
+
+export const PaidByOther: Story = {
+  decorators: onSale,
+  args: { entitlements: { plus: true, until: null, source: null, shared: true } },
+};

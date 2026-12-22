@@ -63,6 +63,26 @@ describe("usePlusPurchase", () => {
     expect(result.current.problem).toBeNull();
   });
 
+  it("still sells the plans for one when the plans for two cannot be read", async () => {
+    const { wrapper } = setUp();
+    const plus = fakePlus({
+      getPackages: jest.fn(async (people?: 1 | 2) => {
+        if (people === 2) {
+          throw new Error("no such offering");
+        }
+        return [annual];
+      }),
+    });
+    const { result } = await renderHook(() => usePlusPurchaseWith(plus, { forTwo: true }), {
+      wrapper,
+    });
+    await act(async () => result.current.seePlans());
+    await waitFor(() => expect(result.current.packages).toEqual([annual]));
+    expect(plus.getPackages).toHaveBeenCalledWith(2);
+    expect(result.current.packagesForTwo).toBeNull();
+    expect(result.current.problem).toBeNull();
+  });
+
   it("is unavailable, loads nothing and buys nothing without a RevenueCat key", async () => {
     const { wrapper } = setUp();
     const plus = fakePlus({ isAvailable: jest.fn(() => false) });

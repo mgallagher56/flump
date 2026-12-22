@@ -11,6 +11,7 @@ import { useLocation } from "react-router";
 import { PROFILE_ROUTE } from "~/components/navigation/navConfig";
 import { HouseholdTab } from "~/features/household/components/HouseholdTab/HouseholdTab";
 import type { HouseholdSettingsData } from "~/features/household/household";
+import type { PlusSharingState } from "~/features/plus/plusSharing";
 import { ConnectAiTab } from "~/features/settings/components/ConnectAiTab/ConnectAiTab";
 import { DataTab } from "~/features/settings/components/DataTab/DataTab";
 import { GeneralTab } from "~/features/settings/components/GeneralTab/GeneralTab";
@@ -59,6 +60,8 @@ export interface SettingsPageProps {
    * `plus` area is off (no tab then).
    */
   plan?: EntitlementsResponse | null;
+  /** The person's side of a plan for two: null when it could not be read, absent with `plus` off. */
+  plusSharing?: PlusSharingState;
   /**
    * Whether the admin's own manual Plus grant exists (GET /beta/admin/plus): null or absent when
    * not read (not an admin, `plus` off, or the read failed), and then there is no switch.
@@ -93,6 +96,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({
   household = null,
   initialTab = "general",
   plan,
+  plusSharing,
   adminPlusEnabled = null,
 }) => {
   const optionalTabs = {
@@ -193,7 +197,11 @@ export const SettingsPage: FC<SettingsPageProps> = ({
           </Tabs.Panel>
           {plan === undefined ? null : (
             <Tabs.Panel value="plan">
-              <PlanTab adminPlusEnabled={isBetaAdmin ? adminPlusEnabled : null} plan={plan} />
+              <PlanTab
+                adminPlusEnabled={isBetaAdmin ? adminPlusEnabled : null}
+                plan={plan}
+                plusSharing={plusSharing}
+              />
             </Tabs.Panel>
           )}
           <Tabs.Panel value="connect-ai">

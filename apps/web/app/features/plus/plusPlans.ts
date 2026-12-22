@@ -22,14 +22,18 @@ export const FREE_INVOICES_PER_MONTH = FREE_PLAN_LIMITS.invoicesPerMonth;
 /** Receipts someone on Flump (the free plan) can attach each tax year. */
 export const FREE_RECEIPTS_PER_TAX_YEAR = FREE_PLAN_LIMITS.receiptsPerTaxYear;
 
+/** How many people a plan covers: the payer, or the payer and one other person. */
+export type PlanPeople = 1 | 2;
+
 /** A plan's price in en-GB currency: pence only when there are some ("£4.99", "£45"). */
-export function formatPlusPrice(plan: BillingPlan): string {
-  return formatPrice(BUSINESS_DETAILS.price.value[plan]);
+export function formatPlusPrice(plan: BillingPlan, people: PlanPeople = 1): string {
+  const price = people === 2 ? BUSINESS_DETAILS.priceForTwo : BUSINESS_DETAILS.price;
+  return formatPrice(price.value[plan]);
 }
 
 /** A plan's price with how often it is paid: "£4.99 a month", "£44.99 a year". */
-export function plusPriceLine(plan: BillingPlan): string {
-  return `${formatPlusPrice(plan)} ${PLAN_ACTION.plans[plan].period}`;
+export function plusPriceLine(plan: BillingPlan, people: PlanPeople = 1): string {
+  return `${formatPlusPrice(plan, people)} ${PLAN_ACTION.plans[plan].period}`;
 }
 
 /** Whether a value names one of the plans sold through Stripe Checkout. */

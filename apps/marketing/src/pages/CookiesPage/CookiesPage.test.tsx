@@ -30,6 +30,8 @@ const NOT_LISTED: Record<string, string> = {
   flump_runway_calculator_settings: "no longer written, only removed",
   flump_household_invite:
     "set only when households are switched on (E34 C3, off until the owner turns them on); listed here then",
+  flump_plus_invite:
+    "set only when the plan for two is on sale (`plusForTwo`, off until terms 0.6 apply); listed here with those terms",
 };
 
 /** The browser storage kinds the cookies page covers: the two websites write only these. */

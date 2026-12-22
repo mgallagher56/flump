@@ -6,7 +6,7 @@ import { backendFetch } from "~/services/backend-client.server";
 import { BackendError, isTermsNotAccepted } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
-import { isStripePage } from "./billing";
+import { isBillingIntent, isStripePage } from "./billing";
 import type { BillingActionData, BillingIntent, BillingOutcome } from "./billing";
 import type { PlusPromptKind } from "./plusCopy";
 
@@ -35,9 +35,42 @@ function outcomeOf(error: BackendError): BillingOutcome {
   return "failed";
 }
 
+/** Asks the backend for the Stripe page a billing write opens. */
+function openStripePage(
+  accessToken: string,
+  intent: BillingIntent,
+  plan: BillingPlan | undefined,
+  forTwo: boolean,
+): Promise<BillingSessionUrlResponse> {
+  if (intent === "checkout") {
+    return backendFetch("/billing/checkout", {
+      accessToken,
+      method: "POST",
+      // Sent only when chosen: the backend's switch covers `people: 2`.
+      body: forTwo ? { plan, people: 2 } : { plan },
+      schema: BillingSessionUrlResponse,
+    });
+  }
+  if (intent === "change-to-two") {
+    return backendFetch("/billing/change-to-two", {
+      accessToken,
+      method: "POST",
+      body: { plan },
+      schema: BillingSessionUrlResponse,
+    });
+  }
+  return backendFetch("/billing/portal", {
+    accessToken,
+    method: "POST",
+    body: {},
+    schema: BillingSessionUrlResponse,
+  });
+}
+
 /**
  * The Plus page's action, also posted to by the plan section in Settings: `intent=checkout` with a
- * `plan` (POST /billing/checkout), or `intent=portal` (POST /billing/portal). The backend answers
+ * `plan` and, for the plan for two, `people=2` (POST /billing/checkout), `intent=change-to-two` with
+ * a `plan` (POST /billing/change-to-two), or `intent=portal` (POST /billing/portal). The backend answers
  * with a Stripe page; only an https address on Stripe's host for that write (`isStripePage`) is
  * passed on. The backend's rollout gate still refuses these routes while the `plus` area is off.
  */
@@ -47,30 +80,21 @@ export async function billingAction(args: ActionFunctionArgs) {
     throwRouteError(new BackendError("unauthorised", "/billing"));
   }
   const form = await args.request.formData();
-  const intentField = form.get("intent");
-  const intent: BillingIntent = intentField === "portal" ? "portal" : "checkout";
-  if (intentField !== "checkout" && intentField !== "portal") {
-    return failed(intent, "failed", 400);
+  const intent = form.get("intent");
+  if (!isBillingIntent(intent)) {
+    return failed("checkout", "failed", 400);
   }
   const plan = BillingPlan.safeParse(form.get("plan"));
-  if (intent === "checkout" && !plan.success) {
+  if (intent !== "portal" && !plan.success) {
     return failed(intent, "failed", 400);
   }
   try {
-    const session =
-      intent === "checkout"
-        ? await backendFetch("/billing/checkout", {
-            accessToken,
-            method: "POST",
-            body: { plan: plan.data },
-            schema: BillingSessionUrlResponse,
-          })
-        : await backendFetch("/billing/portal", {
-            accessToken,
-            method: "POST",
-            body: {},
-            schema: BillingSessionUrlResponse,
-          });
+    const session = await openStripePage(
+      accessToken,
+      intent,
+      plan.data,
+      form.get("people") === "2",
+    );
     if (!isStripePage(intent, session.url)) {
       return failed(intent, "failed", 502);
     }

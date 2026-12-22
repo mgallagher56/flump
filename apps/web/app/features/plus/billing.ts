@@ -1,12 +1,21 @@
-/** The two billing writes: open Stripe Checkout for a plan, or the Stripe customer portal. */
-export type BillingIntent = "checkout" | "portal";
+/**
+ * The billing writes: open Stripe Checkout for a plan, Stripe's page that confirms a move from a
+ * plan for one to a plan for two, or the Stripe customer portal.
+ */
+const BILLING_INTENTS = ["checkout", "change-to-two", "portal"] as const;
+export type BillingIntent = (typeof BILLING_INTENTS)[number];
+
+/** Whether a posted value names a billing write. */
+export const isBillingIntent = (value: unknown): value is BillingIntent =>
+  (BILLING_INTENTS as ReadonlyArray<unknown>).includes(value);
 
 /**
  * The one Stripe host each billing write may send the browser to: Checkout for a plan, the
- * customer portal for managing it. Any other address from the backend is refused.
+ * customer portal for managing it (moving to a plan for two is one of its pages). Any other address from the backend is refused.
  */
 const STRIPE_HOST: Readonly<Record<BillingIntent, string>> = {
   checkout: "checkout.stripe.com",
+  "change-to-two": "billing.stripe.com",
   portal: "billing.stripe.com",
 };
 

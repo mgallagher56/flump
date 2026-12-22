@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { PLUS_KEY_TERMS } from "./plusCopy";
+import { PLUS_FOR_TWO_KEY_TERMS, PLUS_KEY_TERMS, PLUS_MOVE_TO_TWO_KEY_TERMS } from "./plusCopy";
 import { formatPlusPrice, isBillingPlan, PLUS_PLAN_OPTIONS, plusPriceLine } from "./plusPlans";
 
 describe("Flump Plus prices", () => {
@@ -27,6 +27,15 @@ describe("Flump Plus prices", () => {
     }
     expect(PLUS_KEY_TERMS.monthly).toContain("£4.99 a month, paid today");
     expect(PLUS_KEY_TERMS.annual).toContain("£44.99 a year, paid today");
+  });
+
+  it("the plan for two costs £7.49 a month or £64.99 a year, as its signed terms say", () => {
+    expect(plusPriceLine("monthly", 2)).toBe("£7.49 a month");
+    expect(plusPriceLine("annual", 2)).toBe("£64.99 a year");
+    for (const { plan } of PLUS_PLAN_OPTIONS) {
+      expect(PLUS_FOR_TWO_KEY_TERMS[plan]).toContain(`${plusPriceLine(plan, 2)}, paid today`);
+      expect(PLUS_MOVE_TO_TWO_KEY_TERMS[plan]).toContain(`${plusPriceLine(plan, 2)} in place of`);
+    }
   });
 
   it.each([

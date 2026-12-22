@@ -1,10 +1,7 @@
 import { HouseholdInvitationToken } from "@flump/api-contract";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { redirect } from "react-router";
-import {
-  clearHouseholdInviteCookie,
-  householdInviteCookie,
-} from "~/features/household/household-cookie.server";
+import { householdInviteCookie } from "~/features/household/household-cookie.server";
 import { householdNotFound, householdSwitchOn } from "~/features/household/household.server";
 
 // The token is in this URL: the title stays generic and nothing here renders.
@@ -25,8 +22,8 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   }
   const token = params.token ?? "";
   const cookie = HouseholdInvitationToken.safeParse(token).success
-    ? householdInviteCookie(token, request)
-    : clearHouseholdInviteCookie(request);
+    ? householdInviteCookie.set(token, request)
+    : householdInviteCookie.clear(request);
   return redirect("/household/join", {
     headers: { "Set-Cookie": cookie, "Cache-Control": "no-store" },
   });

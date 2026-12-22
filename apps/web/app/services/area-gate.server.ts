@@ -39,7 +39,9 @@ const AREA_PAGES: ReadonlyArray<readonly [RegExp, FeatureKey]> = [
   [/^\/app\/imports(\/|$)/, "imports"],
   [/^\/app\/plus(\/|$)/, "plus"],
   [/^\/tools(\/|$)/, "calculators"],
-  [/^\/household\/join(\/|$)/, "household"],
+  // Not `/join/<token>`: stopping there would leave the secret in the address bar.
+  [/^\/household\/join\/?$/, "household"],
+  [/^\/plus\/join\/?$/, "plusForTwo"],
 ];
 
 /** The rollout flag a page path belongs to, or undefined for a page that belongs to none. */

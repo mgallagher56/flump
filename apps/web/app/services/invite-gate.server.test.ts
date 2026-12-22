@@ -213,6 +213,8 @@ describe("inviteGateMiddleware", () => {
     ["/split", "GET"],
     ["/split/", "GET"],
     [`/split/${"a".repeat(43)}`, "GET"],
+    ["/plus/join/abc", "GET"],
+    ["/household/join/abc", "GET"],
     ["/api/user-profile", "GET"],
     ["/app/accounts", "POST"],
   ])("never checks %s (%s)", async (path, method) => {

@@ -20,6 +20,8 @@ import { householdAction, loadHouseholdSettings } from "~/features/household/hou
 import { ADMIN_PLUS_INTENT } from "~/features/plus/adminPlus";
 import { adminPlusAction, readAdminPlusEnabled } from "~/features/plus/adminPlus.server";
 import { readEntitlements } from "~/features/plus/plus.server";
+import { isPlusSharingIntent } from "~/features/plus/plusSharing";
+import { plusSharingAction, readPlusSharing } from "~/features/plus/plusSharing.server";
 import { DELETE_ACCOUNT_INTENT } from "~/features/settings/account";
 import { deleteAccountAction } from "~/features/settings/account.server";
 import { CHECK_IN_REMINDERS_INTENT } from "~/features/settings/checkInReminders";
@@ -84,6 +86,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       adminPlus,
       checkInReminders,
       newsEmails,
+      plusSharing,
     ] = await Promise.all([
       backendFetch("/user-profile", {
         accessToken,
@@ -128,6 +131,13 @@ export const loader = async (args: LoaderFunctionArgs) => {
       readCheckInReminders(accessToken, args.request.signal),
       // News and offers by email: shown to someone who can join or already has. Any failure: null.
       readNewsEmails(accessToken, args.request.signal),
+      // A plan for two, read whenever `plus` is on whatever `plusForTwo` says: somebody on one can
+      // always see it and leave.
+      plusOnRead.then((plusOn) =>
+        plusOn
+          ? readPlusSharing(accessToken, args.request.signal).catch((): null => null)
+          : undefined,
+      ),
     ]);
     // Chosen here so the first HTML already shows the tab `?tab=` names; unknown names, and a
     // Plan or Household tab that is not there, open General.
@@ -147,6 +157,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       adminPlus,
       checkInReminders,
       newsEmails,
+      plusSharing,
       user,
       aiGuideUrl: `${getMarketingUrl(args.request.url)}/features/ai-connection#setup`,
       mcpServerUrl: `${apiConfig.publicApiBaseUrl}/mcp`,
@@ -168,6 +179,13 @@ export const action = async (args: ActionFunctionArgs) => {
       throwRouteError(new BackendError("unauthorised", "/household"));
     }
     return householdAction(args.request, accessToken, intent, formData);
+  }
+  if (isPlusSharingIntent(intent)) {
+    const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
+    if (!accessToken) {
+      throwRouteError(new BackendError("unauthorised", "/plus-sharing"));
+    }
+    return plusSharingAction(args.request, accessToken, intent);
   }
   if (intent === ADMIN_PLUS_INTENT) {
     const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
@@ -220,6 +238,7 @@ const SettingsRoute = (): ReactElement => {
     adminPlus,
     checkInReminders,
     newsEmails,
+    plusSharing,
   } = useLoaderData<typeof loader>();
 
   return (
@@ -231,6 +250,7 @@ const SettingsRoute = (): ReactElement => {
       household={household}
       initialTab={initialTab}
       plan={plan}
+      plusSharing={plusSharing}
       adminPlusEnabled={adminPlus}
       isBetaAdmin={isBetaAdmin}
       netWorthChoices={netWorthChoices}

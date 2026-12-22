@@ -1,11 +1,12 @@
 # Flump Plus for two
 
-> Decisions: open. The price and the shape are the owner's (22 December 2026). Three points wait: when a removed person's Plus stops, whether the phone apps sell the plan, and the terms wording. The build follows the recommended answer to the first two.
+> Decisions: made. The price and the shape are the owner's (22 December 2026). On 23 December 2026 the owner also chose that a removed person's Plus stops 14 days later, and that the website and the phone apps both sell the plan. The owner approved the draft terms wording the same day; it goes live as terms 0.6.
 
 One person pays and a second person gets Flump Plus too. The owner's words: "The second account can be completely separate from the main account, only the payment comes from 1 account."
 
 ## What it is
 
+- **Changing your mind after a move to two** (owner, 23 December 2026): a full refund of what was paid for the move, within 14 days.
 - **Price** (owner, 22 December 2026): £7.49 a month or £64.99 a year. Two separate plans cost £9.98 a month or £89.98 a year. The single prices stay £4.99 and £44.99.
 - **What the two accounts share:** the payment, and nothing else. Neither person sees the other's name, figures or use of Flump. The payer sees that the second place is taken, and since when. The second person sees that somebody else pays.
 - **Not the household.** No code, table or switch of the household feature is used. Two people can have either, both or neither.
@@ -22,7 +23,7 @@ One person pays and a second person gets Flump Plus too. The owner's words: "The
 | -------------------------------------------------- | ------------------------------------------------------------------------------- |
 | The payer cancels the plan                         | Stays on until the end of the period paid for, as the payer's does              |
 | The payer moves to a plan for one                  | Stays on until the end of the period paid for (Stripe makes the change then)    |
-| The payer removes them (open, recommended answer)  | Stays on for 14 days. The place is free for somebody else after that            |
+| The payer removes them (owner, 23 December 2026)  | Stays on for 14 days. The place is free for somebody else after that            |
 | A payment fails for good, is refunded or disputed  | Ends when the payer's does                                                      |
 | The payer deletes their account                    | Ends at once, as the payer's plan does                                          |
 | They leave                                         | Ends at once. The place is free at once                                         |
@@ -46,7 +47,7 @@ Retention: an expired link goes with the daily job. So does a membership that ha
 ## Selling it
 
 - **Web, Stripe:** two prices with lookup keys `flump_plus_two_monthly` and `flump_plus_two_annual`. Somebody already on a single Stripe plan confirms the change on Stripe's page, after the same key terms and tick box as a new buyer. A yearly plan moves only to the yearly plan for two: a move to monthly would wait for the year to end.
-- **Phones (open, recommended answer: yes):** two more products in each store with the same ids, in a RevenueCat offering named `two`. App Store rule 3.1.3(b) lets an app unlock a plan bought on the web only when the app sells it too, and 3.1.3(c) says family sales must use in-app purchase. Apple has published no answer we could find on one buyer giving a second account access; its staff point such questions to an App Review consultation. Ask there before the first store release that has this.
+- **Phones (owner, 23 December 2026: yes; built, and nothing shows until the stores have the plans):** two more products in each store with the same ids, in a RevenueCat offering named `two`. App Store rule 3.1.3(b) lets an app unlock a plan bought on the web only when the app sells it too, and 3.1.3(c) says family sales must use in-app purchase. Apple has published no answer we could find on one buyer giving a second account access; its staff point such questions to an App Review consultation. Ask there before the first store release that has this.
 - Nothing is created in Stripe, RevenueCat or a store by the build. The owner's steps are in the runbooks.
 
 ## Legal pages

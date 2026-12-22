@@ -36,6 +36,7 @@ Added 22 December 2026.
    - **Lawful bases.** Is consent right for sending the receipt, and legitimate interests for the log that limits cost and misuse? What basis covers another person named on a receipt, who has not consented?
    - **Sensitive data (Article 9).** When a receipt happens to show a health purchase, is the opt-in, which names medicine as an example, enough as explicit consent? If not, what is needed?
    - **Sending data to the US.** Does Anthropic's data agreement with the UK Addendum protect it to a standard not materially lower than the UK's, and does Flump need its own written transfer risk assessment?
+7. **Moving from a plan for one to a plan for two.** Flump Plus for two costs more and covers a second person. Is a move, agreed on Stripe's page, a new contract with its own 14 days to cancel? The key terms promise a full refund of what was paid for the move within 14 days. And do the 2024 Act's rules, once in force, give a new right to cancel at each yearly renewal, which the key terms for yearly plans do not mention?
 
 ## Before this goes to the solicitor
 

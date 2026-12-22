@@ -5,6 +5,7 @@
  */
 import type { EntitlementsResponse } from "@flump/api-contract";
 import { getUkCalendarDate } from "@flump/finance-engine/check-in";
+import { longDate } from "./longDate.js";
 
 export const PLAN = {
   title: "Your plan",
@@ -12,6 +13,8 @@ export const PLAN = {
   /** The free plan is just "Flump". */
   freeName: "Flump",
   plusName: "Flump Plus",
+  /** Plus from somebody else's plan for two. */
+  paidByOther: "Somebody else pays for it",
   /** Phone. Shown quietly while the plan is read, never flashing a name. */
   loading: "Loading your plan…",
   /**
@@ -25,24 +28,17 @@ export const PLAN = {
   unavailableWeb: "We could not load your plan. Reload the page to try again.",
 } as const;
 
-/** "16 January 2027". */
-function longDate(isoDate: string): string {
-  const [year, month, day] = isoDate.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1)));
-}
-
 /**
  * The line under the plan's name: "No end date" for Plus given with none, "Paid until 16 January 2027" for a
- * Stripe plan, "Until 16 January 2027" for any other grant (UK calendar date). Null on Flump.
+ * Stripe plan, "Until 16 January 2027" for any other grant (UK calendar date). Null on Flump. When
+ * somebody else pays, the date is theirs and the plan renews with it, so none is given.
  */
 export function planStatusLine(entitlements: EntitlementsResponse): string | null {
   if (!entitlements.plus) {
     return null;
+  }
+  if (entitlements.shared) {
+    return PLAN.paidByOther;
   }
   if (entitlements.until === null) {
     return "No end date";

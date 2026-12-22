@@ -464,6 +464,12 @@ describe("household invitation tokens (web /household/join/<token>)", () => {
     expect(crumb?.data).toEqual({ from: "/household/join/[redacted]", to: "/household/join" });
   });
 
+  it("treats a link to a plan for two the same (web /plus/join/<token>)", () => {
+    expect(scrubEvent({ transaction: `GET /plus/join/${token}` })?.transaction).toBe(
+      "GET /plus/join/[redacted]",
+    );
+  });
+
   it("leaves the bare /household/join page and other household paths alone", () => {
     expect(scrubEvent({ transaction: "GET /household/join" })?.transaction).toBe(
       "GET /household/join",

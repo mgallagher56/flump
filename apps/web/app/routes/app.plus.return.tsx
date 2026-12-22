@@ -25,7 +25,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
   }
   try {
     const entitlements = await readEntitlements(accessToken, args.request.signal);
-    return data({ plus: entitlements.plus });
+    // Their own Plus: somebody whose Plus another person pays for has "plus" before they pay.
+    return data({ plus: entitlements.plus && !entitlements.shared });
   } catch (error) {
     // A redirect (sign in again) goes on; a backend failure is "not yet".
     if (!(error instanceof BackendError)) {

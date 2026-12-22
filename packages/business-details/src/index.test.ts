@@ -47,6 +47,7 @@ describe("BUSINESS_DETAILS", () => {
       value: { monthly: 4.99, annual: 44.99 },
       isPlaceholder: false,
     });
+    expect(BUSINESS_DETAILS.priceForTwo.value).toEqual({ monthly: 7.49, annual: 64.99 });
   });
 
   it("keeps an email on the RFC 2606 .invalid domain while it is a placeholder, on flump.io once real", () => {
@@ -63,7 +64,7 @@ const isStandIn = (value: string) =>
   /^0+$/.test(value) || value.endsWith(".invalid") || /to be confirmed/i.test(value);
 
 describe("BUSINESS_DETAILS shape for the launch guard", () => {
-  const { price: _price, ...textFields } = BUSINESS_DETAILS;
+  const { price: _price, priceForTwo: _priceForTwo, ...textFields } = BUSINESS_DETAILS;
   const stringFields = Object.entries(textFields);
 
   it("gives every text field a non-empty value and a placeholder flag", () => {

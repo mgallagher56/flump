@@ -14,11 +14,18 @@ export const annualPackage: PlanPackage = {
 };
 export const storePackages: ReadonlyArray<PlanPackage> = [monthlyPackage, annualPackage];
 
+/** The plans for two. RevenueCat names its packages alike in every offering. */
+export const packagesForTwo: ReadonlyArray<PlanPackage> = [
+  { ...monthlyPackage, product: { priceString: "£7.49" } },
+  { ...annualPackage, product: { priceString: "£64.99" } },
+];
+
 /** A store that answers nothing: the gallery only draws each state. */
 const idleStore: UsePlusPurchaseResult<PlanPackage> = {
   available: true,
   asked: true,
   packages: storePackages,
+  packagesForTwo: null,
   loading: false,
   busy: false,
   problem: null,
@@ -36,6 +43,11 @@ const UNTIL = "2027-12-20T10:00:00.000Z";
 export const planActionStates = {
   notAsked: { entitlements: FREE, store: { ...idleStore, asked: false, packages: null } },
   free: { entitlements: FREE, store: idleStore },
+  forTwoOnSale: { entitlements: FREE, store: { ...idleStore, packagesForTwo } },
+  paidForByOther: {
+    entitlements: { plus: true, until: UNTIL, source: null, shared: true },
+    store: { ...idleStore, asked: false, packages: null },
+  },
   loading: { entitlements: FREE, store: { ...idleStore, packages: null, loading: true } },
   loadFailed: {
     entitlements: FREE,

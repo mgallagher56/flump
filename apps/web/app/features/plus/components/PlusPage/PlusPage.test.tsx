@@ -42,6 +42,8 @@ const whyOff = () => {
   return id === null ? undefined : document.getElementById(id)?.textContent;
 };
 
+const choose = (name: RegExp | string) => fireEvent.click(screen.getByRole("radio", { name }));
+
 describe("<PlusPage />", () => {
   it("lists what Plus adds, the free limits and the two prices, with no option chosen", () => {
     withFeatures(["plus"], <PlusPage entitlements={FREE} onCheckout={vi.fn()} />);
@@ -108,7 +110,7 @@ describe("<PlusPage />", () => {
     expect(whyOff()).toBeUndefined();
     fireEvent.click(checkout());
     expect(onCheckout).toHaveBeenCalledTimes(1);
-    expect(onCheckout).toHaveBeenCalledWith("annual");
+    expect(onCheckout).toHaveBeenCalledWith("annual", 1);
 
     // Ticking off again closes the button.
     fireEvent.click(tick());
@@ -129,7 +131,7 @@ describe("<PlusPage />", () => {
     );
     fireEvent.click(tick());
     fireEvent.click(checkout());
-    expect(onCheckout).toHaveBeenCalledWith("annual");
+    expect(onCheckout).toHaveBeenCalledWith("annual", 1);
   });
 
   it("marks the button busy while Checkout opens", () => {
@@ -182,5 +184,75 @@ describe("<PlusPage />", () => {
       <PlusPage entitlements={FREE} onCheckout={vi.fn()} />,
     );
     expect(container.innerHTML).toBe("");
+  });
+
+  describe("the plan for two", () => {
+    const BOTH: RolloutFeatures = ["plus", "plusForTwo"];
+
+    it("is not offered while its switch is off, or the switches are not known", () => {
+      for (const features of [["plus"], null] as const) {
+        const { unmount } = withFeatures(
+          features,
+          <PlusPage
+            canMoveTo={["monthly"]}
+            entitlements={FREE}
+            onCheckout={vi.fn()}
+            onMoveToTwo={vi.fn()}
+          />,
+        );
+        expect(screen.queryByRole("radio", { name: /one other person/ })).toBeNull();
+        expect(screen.queryByTestId("plus-move")).toBeNull();
+        unmount();
+      }
+    });
+
+    it("has its own prices and key terms, and a new tick after changing who it is for", () => {
+      const onCheckout = vi.fn();
+      withFeatures(BOTH, <PlusPage entitlements={FREE} onCheckout={onCheckout} />);
+      choose(/Monthly/);
+      fireEvent.click(tick());
+      choose(/You and one other person/);
+      expect(screen.queryByTestId("plus-key-terms")).toBeNull();
+      choose(/Annual.*£64\.99 a year/);
+      expect(screen.getByTestId("plus-key-terms").textContent).toContain("£64.99 a year");
+      expect(tick().checked).toBe(false);
+      fireEvent.click(tick());
+      fireEvent.click(checkout());
+      expect(onCheckout).toHaveBeenCalledWith("annual", 2);
+    });
+
+    it("lets somebody who pays for a year move, on that plan's terms, to a year only", () => {
+      const onMoveToTwo = vi.fn();
+      withFeatures(
+        BOTH,
+        <PlusPage
+          canMoveTo={["annual"]}
+          entitlements={{ plus: true, until: null, source: "stripe", shared: false }}
+          onCheckout={vi.fn()}
+          onMoveToTwo={onMoveToTwo}
+        />,
+      );
+      expect(screen.getAllByRole("radio")).toHaveLength(1);
+      expect(screen.getByTestId("plus-key-terms").textContent).toContain("in place of your plan");
+      const button = screen.getByRole("button", { name: "Continue to Stripe" });
+      expect(button).toHaveProperty("disabled", true);
+      fireEvent.click(screen.getByRole("checkbox"));
+      fireEvent.click(button);
+      expect(onMoveToTwo).toHaveBeenCalledWith("annual");
+    });
+
+    it("lets somebody whose Plus another person pays for buy their own", () => {
+      withFeatures(
+        BOTH,
+        <PlusPage
+          entitlements={{ plus: true, until: null, source: null, shared: true }}
+          onCheckout={vi.fn()}
+        />,
+      );
+      expect(screen.getByTestId("plus-current-status").textContent).toBe(
+        "Somebody else pays for it",
+      );
+      expect(screen.getByRole("heading", { name: "Pay for your own" })).toBeDefined();
+    });
   });
 });

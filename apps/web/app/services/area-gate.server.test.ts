@@ -29,7 +29,8 @@ describe("areaOfPath", () => {
     ["/app/split-costs/abc", "splitCosts"],
     ["/app/business", "business"],
     ["/tools/stamp-duty", "calculators"],
-    ["/household/join/abc", "household"],
+    ["/household/join", "household"],
+    ["/plus/join", "plusForTwo"],
     ["/app/plus", "plus"],
     ["/app/plus/return", "plus"],
   ])("%s belongs to %s", (path, area) => {
@@ -45,6 +46,9 @@ describe("areaOfPath", () => {
     "/app/plusses",
     // Routes with a loader and no page: a refusal here would reach the browser as raw JSON.
     "/app/forecast",
+    // The secret leaves the address first; the page it goes on to is checked.
+    "/household/join/abc",
+    "/plus/join/abc",
     "/app/tax",
     "/app/tax/receipts/abc",
     "/app/business/receipts/abc",

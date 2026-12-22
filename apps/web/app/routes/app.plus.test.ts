@@ -40,19 +40,38 @@ const statusOf = (thrown: unknown) =>
     ? thrown.init.status
     : undefined;
 
-describe("Plus routes", () => {
-  beforeEach(() => vi.clearAllMocks());
+const FREE = { plus: false, until: null, source: null, shared: false };
+/** Answers each path with its reply; an error is thrown. */
+const answer = (replies: { "/me/entitlements": object; "/plus-sharing": object }) =>
+  backendFetch.mockImplementation((endpoint) => {
+    const reply =
+      endpoint === "/me/entitlements" ? replies["/me/entitlements"] : replies["/plus-sharing"];
+    return reply instanceof Error ? Promise.reject(reply) : Promise.resolve(reply);
+  });
 
-  it("the Plus page reads the caller's entitlement", async () => {
-    backendFetch.mockResolvedValueOnce({ plus: false, until: null, source: null, shared: false });
+describe("Plus routes", () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it("the Plus page reads the caller's entitlement and the plans for two they can move to", async () => {
+    answer({ "/me/entitlements": FREE, "/plus-sharing": { canMoveTo: ["annual"] } });
     expect(await plusLoader(args("/app/plus"))).toMatchObject({
-      data: { entitlements: { plus: false, until: null, source: null, shared: false } },
+      data: { entitlements: FREE, canMoveTo: ["annual"] },
     });
-    expect(backendFetch.mock.calls[0]?.[0]).toBe("/me/entitlements");
+  });
+
+  it("the Plus page offers no move when that cannot be read", async () => {
+    answer({
+      "/me/entitlements": FREE,
+      "/plus-sharing": new BackendError("server", "/plus-sharing", 500),
+    });
+    expect(await plusLoader(args("/app/plus"))).toMatchObject({ data: { canMoveTo: [] } });
   });
 
   it("the Plus page shows the error page when the entitlement cannot be read", async () => {
-    backendFetch.mockRejectedValueOnce(new BackendError("server", "/me/entitlements", 500));
+    answer({
+      "/me/entitlements": new BackendError("server", "/me/entitlements", 500),
+      "/plus-sharing": { canMoveTo: [] },
+    });
     const thrown = await plusLoader(args("/app/plus")).catch((error: unknown) => error);
     expect(statusOf(thrown)).toBe(502);
   });
@@ -60,6 +79,8 @@ describe("Plus routes", () => {
   it.each([
     [{ plus: true, until: null, source: "stripe", shared: false }, true],
     [{ plus: false, until: null, source: null, shared: false }, false],
+    // Paying for their own while somebody else pays: not confirmed until it is theirs.
+    [{ plus: true, until: null, source: null, shared: true }, false],
   ])("the return page answers plus from the entitlement (%#)", async (entitlements, plus) => {
     backendFetch.mockResolvedValueOnce(entitlements);
     expect(await returnLoader(args("/app/plus/return?session_id=cs_1"))).toMatchObject({

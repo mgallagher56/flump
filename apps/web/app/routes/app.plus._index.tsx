@@ -3,6 +3,7 @@ import { data, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { PlusPage } from "~/features/plus/components/PlusPage/PlusPage";
 import { billingAction, readEntitlements } from "~/features/plus/plus.server";
+import { readPlusSharing } from "~/features/plus/plusSharing.server";
 import { useBillingSession } from "~/features/plus/useBillingSession";
 import { BackendError } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
@@ -20,7 +21,12 @@ export const loader = async (args: LoaderFunctionArgs) => {
     throwRouteError(new BackendError("unauthorised", "/me/entitlements"));
   }
   try {
-    return data({ entitlements: await readEntitlements(accessToken, args.request.signal) });
+    const [entitlements, sharing] = await Promise.all([
+      readEntitlements(accessToken, args.request.signal),
+      // Only which plans for two this person can move to: without it the page offers no move.
+      readPlusSharing(accessToken, args.request.signal).catch((): null => null),
+    ]);
+    return data({ entitlements, canMoveTo: sharing?.canMoveTo ?? [] });
   } catch (error) {
     throwRouteError(error);
   }
@@ -30,14 +36,16 @@ export const loader = async (args: LoaderFunctionArgs) => {
 export const action = (args: ActionFunctionArgs) => billingAction(args);
 
 export default function PlusRoute(): ReactElement {
-  const { entitlements } = useLoaderData<typeof loader>();
+  const { entitlements, canMoveTo } = useLoaderData<typeof loader>();
   const billing = useBillingSession();
   return (
     <PlusPage
+      canMoveTo={canMoveTo}
       entitlements={entitlements}
       outcome={billing.outcome}
       pending={billing.pending}
-      onCheckout={(plan) => billing.start("checkout", plan)}
+      onCheckout={(plan, people) => billing.start("checkout", plan, people)}
+      onMoveToTwo={(plan) => billing.start("change-to-two", plan)}
     />
   );
 }

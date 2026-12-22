@@ -74,6 +74,21 @@ describe("billingAction", () => {
     },
   );
 
+  it("asks for two people only when chosen", async () => {
+    backendFetch.mockResolvedValueOnce({ url: "https://checkout.stripe.com/c/pay/cs_1" });
+    await billingAction(post({ intent: "checkout", plan: "annual", people: "2" }));
+    expect(backendFetch.mock.calls[0]?.[1]).toMatchObject({ body: { plan: "annual", people: 2 } });
+  });
+
+  it("moving to two posts the plan and answers a page on the portal's host", async () => {
+    const url = "https://billing.stripe.com/p/session/2";
+    backendFetch.mockResolvedValueOnce({ url });
+    const res = settled(await billingAction(post({ intent: "change-to-two", plan: "annual" })));
+    expect(res.data).toEqual({ ok: true, intent: "change-to-two", url });
+    expect(backendFetch.mock.calls[0]?.[0]).toBe("/billing/change-to-two");
+    expect(backendFetch.mock.calls[0]?.[1]).toMatchObject({ body: { plan: "annual" } });
+  });
+
   it("portal posts an empty body and answers Stripe's address", async () => {
     backendFetch.mockResolvedValueOnce({ url: "https://billing.stripe.com/p/session/1" });
     const res = settled(await billingAction(post({ intent: "portal" })));
@@ -89,6 +104,7 @@ describe("billingAction", () => {
   it.each([
     [{ intent: "checkout", plan: "manual" }],
     [{ intent: "checkout" }],
+    [{ intent: "change-to-two" }],
     [{ intent: "refund", plan: "monthly" }],
     [{}],
   ])("refuses %j without calling the backend", async (fields) => {

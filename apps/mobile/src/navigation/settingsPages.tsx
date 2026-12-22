@@ -7,7 +7,7 @@ import { ReceiptReadingSetting } from "../components/ReceiptReadingSetting/Recei
 import { VisitCountSetting } from "../components/VisitCountSetting/VisitCountSetting";
 import { loadUmamiConfig } from "../config";
 import { useAskClient } from "../data/ask";
-import { useFeatures, useFeaturesRead } from "../data/features";
+import { isPlusForTwoOn, useFeatures, useFeaturesRead } from "../data/features";
 import { useHouseholdMembership } from "../data/household";
 import { useReceiptReadingClient } from "../data/receiptReading";
 import { useVisitCountingState } from "../device/visitCounting";
@@ -91,6 +91,7 @@ export function SecuritySettingsPage() {
     <SettingsSecurity
       offline={shell.offline}
       changePassword={webLink(shell, SECURITY_SETTINGS_WEB_ROUTE)}
+      webAppOrigin={shell.webAppOrigin}
       planAction={(entitlements) => <StorePlanAction entitlements={entitlements} />}
     />
   );
@@ -119,7 +120,9 @@ export function useHouseholdListed(): boolean {
  * RevenueCat the person's Flump user id, only when they press "See plans".
  */
 function StorePlanAction({ entitlements }: { entitlements: EntitlementsResponse }) {
-  const store = usePlusPurchase();
+  const shell = useShell();
+  const forTwo = isPlusForTwoOn(useFeatures({ enabled: !shell.offline }));
+  const store = usePlusPurchase({ forTwo });
   return <PlanAction entitlements={entitlements} store={store} />;
 }
 

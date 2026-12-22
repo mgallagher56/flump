@@ -37,6 +37,7 @@ export interface BusinessDetails {
   supportEmail: BusinessField<string>;
   securityContact: BusinessField<string>;
   price: BusinessField<BusinessPrice>;
+  priceForTwo: BusinessField<BusinessPrice>;
 }
 
 /**
@@ -52,6 +53,12 @@ export const BUSINESS_DETAILS: BusinessDetails = {
   securityContact: { value: "security@flump.io", isPlaceholder: false },
   price: {
     value: { monthly: 4.99, annual: 44.99 },
+    isPlaceholder: false,
+  },
+  // One payment for two accounts (owner, 22 December 2026). Stripe's lookup keys are
+  // `flump_plus_two_monthly` and `flump_plus_two_annual`.
+  priceForTwo: {
+    value: { monthly: 7.49, annual: 64.99 },
     isPlaceholder: false,
   },
 };

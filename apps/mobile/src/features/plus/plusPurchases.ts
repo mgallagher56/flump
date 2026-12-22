@@ -30,10 +30,15 @@ export interface PurchasesSdk<Pkg> {
   logOut(): Promise<object>;
   getOfferings(): Promise<{
     readonly current: { readonly availablePackages: ReadonlyArray<Pkg> } | null;
+    /** Every offering by its RevenueCat name. */
+    readonly all?: Readonly<Record<string, { readonly availablePackages: ReadonlyArray<Pkg> }>>;
   }>;
   purchasePackage(aPackage: Pkg): Promise<object>;
   restorePurchases(): Promise<object>;
 }
+
+/** The RevenueCat offering that holds the plans for two (docs/runbooks/plus-for-two.md). */
+const TWO_OFFERING = "two";
 
 export interface RevenueCatKeySource {
   readonly EXPO_PUBLIC_REVENUECAT_IOS_KEY?: string;
@@ -96,9 +101,9 @@ export interface PlusPurchases<Pkg = PurchasesPackage> {
   signOut(): Promise<void>;
   /**
    * The current offering's packages, or null when unavailable. For "Your plan" only: this is what
-   * gives RevenueCat the signed-in person's id.
+   * gives RevenueCat the signed-in person's id. `people: 2` reads the plans for two instead.
    */
-  getPackages(): Promise<ReadonlyArray<Pkg> | null>;
+  getPackages(people?: 1 | 2): Promise<ReadonlyArray<Pkg> | null>;
   purchase(pkg: Pkg): Promise<PurchaseOutcome>;
   /** True when the store answered (whether or not anything was found). */
   restorePurchases(): Promise<boolean>;
@@ -189,7 +194,7 @@ export function createPlusPurchases<Pkg>(deps: {
         await deps.mark.clear();
       });
     },
-    async getPackages() {
+    async getPackages(people = 1) {
       if (!apiKey) {
         return null;
       }
@@ -199,7 +204,8 @@ export function createPlusPurchases<Pkg>(deps: {
         throw new Error("RevenueCat has not started: nobody is signed in, or the SDK failed");
       }
       const offerings = await deps.sdk.getOfferings();
-      return offerings.current?.availablePackages ?? [];
+      const offering = people === 2 ? offerings.all?.[TWO_OFFERING] : offerings.current;
+      return offering?.availablePackages ?? [];
     },
     async purchase(pkg) {
       if (!(await ensureIdentity())) {

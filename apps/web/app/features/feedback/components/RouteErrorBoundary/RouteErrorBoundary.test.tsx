@@ -356,6 +356,10 @@ describe("routeKeyFor covers every dynamic route", () => {
       ["/split/plain", "/split/:id"],
       ["/split/join", "/split/join"],
     ],
+    "plus.join.$token": [
+      [`/plus/join/${"z".repeat(43)}`, "/plus/join/:id"],
+      ["/plus/join/plain", "/plus/join/:id"],
+    ],
     "invite.$token": [
       [`/invite/${"x".repeat(43)}`, "/invite/:id"],
       ["/invite/plain", "/invite/:id"],

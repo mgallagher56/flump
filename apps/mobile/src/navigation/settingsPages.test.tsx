@@ -39,7 +39,10 @@ jest.mock("../config", () => ({
   ...jest.requireActual<typeof import("../config")>("../config"),
   loadUmamiConfig: jest.fn(),
 }));
-jest.mock("../data/features", () => ({ useFeatures: () => null }));
+jest.mock("../data/features", () => ({
+  ...jest.requireActual<typeof import("../data/features")>("../data/features"),
+  useFeatures: () => null,
+}));
 jest.mock("../data/ask", () => ({ useAskClient: () => null }));
 const mockReceiptClient = { status: jest.fn(), setConsent: jest.fn(), read: jest.fn() };
 jest.mock("../data/receiptReading", () => ({ useReceiptReadingClient: () => mockReceiptClient }));
@@ -80,6 +83,7 @@ const store = {
   available: true,
   asked: false,
   packages: null,
+  packagesForTwo: null,
   loading: false,
   busy: false,
   problem: null,

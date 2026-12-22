@@ -1,0 +1,17 @@
+id: plus-join
+app: web
+route: /plus/join
+title: Get Flump Plus from somebody else's plan
+auth: required
+purpose: |-
+  Say what a link to somebody's plan for two gives (Flump Plus on the person's own account, paid for by the other), that neither sees the other's account, and when it stops, then accept it.
+  The link's token is held in the flump_plus_invite cookie, set by /plus/join/:token.
+  A link that cannot be used says so without saying why.
+  Belongs to the rollout flag plusForTwo.
+route_file: apps/web/app/routes/plus.join._index.tsx
+
+sections:
+  - id: join-plan-for-two
+    component: apps/web/app/features/plus/components/PlusJoin/PlusJoin.tsx
+    facts_read:
+      - plus-second-place

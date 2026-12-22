@@ -7,6 +7,7 @@ purpose: |-
   What Flump Plus adds (Connect AI, no monthly invoice limit, no yearly receipt limit, the last only in the UK) and the two ways to pay (monthly, annual).
   The payment button always shows and stays off until an option is chosen and its required tick box is ticked; choosing one shows its signed key terms above it; the button opens Stripe Checkout.
   Someone who already has Plus is told so.
+  While the rollout flag plusForTwo is on (Off by default), they first choose who it is for: just them, or them and one other person at the price for two; someone who pays for one through Stripe can move to two on Stripe's own page, and someone whose Plus another person pays for can still buy their own.
   Its action also opens the Stripe customer portal for the plan section in Settings.
   Belongs to the rollout flag plus.
 route_file: apps/web/app/routes/app.plus._index.tsx
@@ -16,3 +17,4 @@ sections:
     component: apps/web/app/features/plus/components/PlusPage/PlusPage.tsx
     facts_read:
       - plus-entitlement
+      - plus-second-place

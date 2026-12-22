@@ -9,3 +9,12 @@ import { isFeatureOn } from "~/utils/rollout";
 export function usePlusOn(): boolean {
   return isFeatureOn(useRolloutFeatures(), "plus");
 }
+
+/**
+ * Whether the plan for two is on sale to this person (the `plusForTwo` flag). Unlike an area, unknown
+ * flags count as off: nobody should be shown a price the backend may refuse. The ways out of a plan
+ * for two do not ask this.
+ */
+export function usePlusForTwoOn(): boolean {
+  return useRolloutFeatures()?.includes("plusForTwo") ?? false;
+}
