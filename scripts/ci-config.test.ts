@@ -329,6 +329,35 @@ describe("merge gate (BE-01)", () => {
     });
   });
 
+  // The release PR skips main's suites, so its tick must carry main's own result (22 Dec 2026).
+  test("the release PR is marked with main's result, from every job a push runs", () => {
+    const { jobs } = readWorkflow("ci-pipeline.yml");
+    const marker = jobs["main-result"];
+    const onPush = Object.keys(jobs).filter(
+      (id) =>
+        id !== "main-result" && !jobs[id]?.if?.startsWith("github.event_name == 'pull_request'"),
+    );
+    expect([marker?.needs ?? []].flat().sort()).toEqual(onPush.sort());
+    expect(marker?.if).toBe("${{ always() && github.event_name == 'push' }}");
+    expect(marker?.["continue-on-error"]).toBe(true);
+    const last = marker?.steps?.at(-1);
+    expect(last?.run).toBe("bash .github/scripts/release-ready.sh end");
+    expect(last?.env).toMatchObject({
+      SHA: "${{ github.sha }}",
+      RESULTS: "${{ toJson(needs.*.result) }}",
+    });
+    expect(jobs["already-tested"]?.steps?.map((step) => step.run)).toContain(
+      "bash .github/scripts/release-ready.sh start",
+    );
+    expect(jobs["release-ready"]?.steps?.at(-1)?.run).toBe(
+      "bash .github/scripts/release-ready.sh rewrite",
+    );
+    expect(jobs["release-ready"]?.if).toBe(
+      "github.event_name == 'pull_request' && github.head_ref == 'release-please--branches--main' && github.event.pull_request.head.repo.full_name == github.repository",
+    );
+    expect(jobs["release-ready"]?.["continue-on-error"]).toBeUndefined();
+  });
+
   // A job that passes a PR without running (its diff cannot reach the suite) must not count as
   // tested after the merge, so it uploads its marker only after the suite really ran.
   test("the PR run records its tree, and each path-filtered suite records that it ran", () => {

@@ -7,7 +7,7 @@
 # release pull request leaves no tested-tree artifact, so its merge runs everything on main, and
 # Railway waits for that run before it deploys.
 #
-# So this pull request being green says nothing about main: look at main's own run before merging it.
+# Its tick still means main is healthy: release-ready.sh copies main's own CI result onto it.
 #
 # Any other file, any other changed line, a cut-off diff or any error prints tested=false.
 # Needs GH_TOKEN, REPO and PR. Tested by scripts/release-only.test.ts.
