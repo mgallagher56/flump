@@ -2,6 +2,7 @@ import { addToLabel, deleteTitle, EDITOR, perFrequency } from "@flump/copy/budge
 import {
   applyBudgetEntryShare,
   BUDGET_ACCOUNT_LINK_CATEGORY,
+  NO_BUDGET_DATES,
   budgetAmountInMonth,
   budgetAmountUpdate,
   defaultIsEssential,
@@ -9,7 +10,12 @@ import {
   isBudgetAccountLink,
   isIncomeEntry,
 } from "@flump/finance-engine";
-import type { BudgetAccountLinkOffer, BudgetLinkOffer, BudgetMonth } from "@flump/finance-engine";
+import type {
+  BudgetDatesValues,
+  BudgetAccountLinkOffer,
+  BudgetLinkOffer,
+  BudgetMonth,
+} from "@flump/finance-engine";
 import { getUkMonth } from "@flump/finance-engine/budget";
 import { Plus, Trash2 } from "@flump/icons/web";
 import {
@@ -37,8 +43,6 @@ import { ESSENTIAL_SPENDING_HINT } from "../../essentialSpending";
 import { isNotSetEntry, linkedAccountFor, notSetActionFor } from "../../linkedEntries";
 import type { LinkableAccount } from "../../linkedEntries";
 import { rankCategories } from "../BudgetCategoryList/BudgetCategoryList";
-import { NO_BUDGET_DATES } from "../BudgetDatesDialog/BudgetDatesDialog";
-import type { BudgetDatesValues } from "../BudgetDatesDialog/BudgetDatesDialog";
 import { ChildCosts } from "../ChildCosts/ChildCosts";
 import { EntryDates } from "../EntryDates/EntryDates";
 import { EntryOwnershipField } from "../EntryOwnershipField/EntryOwnershipField";

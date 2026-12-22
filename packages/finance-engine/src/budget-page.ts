@@ -5,6 +5,8 @@ import { selectBudgetChangesAhead } from "./budget-changes.js";
 import type { BudgetMonthChange } from "./budget-changes.js";
 import { budgetLineAt, budgetLineMonths, budgetLineTiming } from "./budget-dates.js";
 import type { BudgetLineDates, BudgetMonth } from "./budget-dates.js";
+import { applyBudgetEntryShare } from "./budget-entry-share.js";
+import type { BudgetEntryShareInput } from "./budget-entry-share.js";
 import { budgetCountsWorkedOutTakeHome } from "./home-strip.js";
 import { selectBudgetFigures } from "./picture/budget-figures.js";
 import { budgetEntryFromRow } from "./picture/budget-rows.js";
@@ -19,6 +21,7 @@ import {
   SAVINGS_CATEGORY,
 } from "./picture/selectors/budget-totals.js";
 import type { BudgetTotals } from "./picture/selectors/budget-totals.js";
+import type { HousingPayment } from "./picture/selectors/housing-cost.js";
 import {
   accountFitsBudgetLink,
   isBudgetAccountLink,
@@ -336,6 +339,32 @@ export function budgetLinesOutsideMonth<
     );
   };
   return { upcoming: linesOf("upcoming", "startMonth"), ended: linesOf("ended", "endMonth") };
+}
+
+/**
+ * The dates to say under a listed entry. `row` is the entry as listed; `saved` is its saved row,
+ * which holds the later amounts, or undefined for a line Flump adds. Later amounts are at the
+ * person's share, as the figure beside them. `madeFromSavedFigure` marks a line Flump adds.
+ */
+export function listedEntryDates(
+  row: BudgetLineDates & {
+    frequency: string;
+    linked?: string | null;
+    linkedRowId?: string | null;
+  },
+  saved: (BudgetLineDates & BudgetEntryShareInput & { frequency: string }) | undefined,
+): BudgetLineDates & { frequency: string; madeFromSavedFigure: boolean } {
+  const { startMonth, endMonth, frequency, amountChanges } = saved ?? row;
+  return {
+    startMonth,
+    endMonth,
+    frequency,
+    amountChanges: amountChanges?.map((change) => ({
+      ...change,
+      amount: applyBudgetEntryShare(change.amount, saved ?? {}),
+    })),
+    madeFromSavedFigure: Boolean(row.linked) && !row.linkedRowId,
+  };
 }
 
 /** An account as the page needs it to name a linked line: its id, name and stored type. */
@@ -906,6 +935,12 @@ export function selectBudgetPageFromRows(rows: BudgetPageRows): BudgetPage<
 > & {
   ratesContext: UkTaxYearContext | null;
   takeHomeRates: UkTaxYearContext | null;
+  /** The month the figures are for (London). */
+  month: BudgetMonth;
+  /** How housing is paid and what it costs, or null when it is not known. */
+  housingPayment: HousingPayment | null;
+  /** The rows an editor lists: `rows`, with the lines yet to start and those that have ended. */
+  rowsEveryMonth: Array<BudgetPageSavedRow | LinkedBudgetPageRow>;
   /** No budget to show yet (`isBudgetEmpty` over the saved rows): the empty state, never £0. */
   isEmpty: boolean;
 } {
@@ -954,6 +989,9 @@ export function selectBudgetPageFromRows(rows: BudgetPageRows): BudgetPage<
   });
   return {
     ...page,
+    month,
+    housingPayment: figures.housingPayment,
+    rowsEveryMonth: pageBudgetRows(budget, figures.linked.everyMonth),
     ratesContext: rates,
     takeHomeRates: budgetCountsWorkedOutTakeHome(figures.takeHome, budgetRows) ? rates : null,
     isEmpty: isBudgetEmpty(savedRows),

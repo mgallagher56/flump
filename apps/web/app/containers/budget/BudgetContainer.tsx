@@ -6,25 +6,27 @@ import {
 } from "@flump/api-contract";
 import { BUDGET, budgetDatesText, CATEGORIES, EDITOR, EMPTY } from "@flump/copy/budget";
 import {
-  applyBudgetEntryShare,
+  linkedBudgetEntry,
+  linkedLineToKeep,
+  listedEntryDates,
   BUDGET_ACCOUNT_LINK_CATEGORY,
-  BUDGET_HOUSING_CATEGORY,
   budgetCategoryEntries,
   budgetGoingOutTotal,
   budgetLinesOutsideMonth,
-  budgetLineTiming,
   isSavingsCategory,
   budgetPageCategories,
   getUkTaxYearContext,
-  HOUSING_ROW_NAME,
-  INCOME_CATEGORY,
   isBudgetEmpty as isBudgetEmptyRows,
   PortfolioSnapshot,
   selectBudgetChangesAhead,
   STANDARD_BUDGET_CATEGORIES,
   takeHomeLeavesOut,
 } from "@flump/finance-engine";
-import type { BudgetAccountLinkOffer, BudgetLinkOffer } from "@flump/finance-engine";
+import type {
+  BudgetAccountLinkOffer,
+  BudgetLinkOffer,
+  LinkedBudgetEntry,
+} from "@flump/finance-engine";
 import { getUkMonth } from "@flump/finance-engine/budget";
 import { ListPlus } from "@flump/icons/web";
 import {
@@ -97,8 +99,6 @@ const SETUP_COMMON = "common";
  * Leaves out the keys the backend accepts and ignores on budget-entry writes (`isPrimaryIncome`
  * and `isDefault` are server-owned, `contractEndDate` has no column), so they are never sent.
  */
-const LINKED_TAKE_HOME_ENTRY = { link: "take_home", kind: null } as const;
-
 function writableEntryFields<T extends Partial<BudgetEntry>>(entry: T) {
   const {
     isPrimaryIncome: _primary,
@@ -291,25 +291,12 @@ const BudgetContainer: FC = () => {
 
   // "Add your take-home pay of £X" (or rent): a new entry linked to the saved figure, beside the
   // person's own entries. Its stored amount is £0 and never read.
-  const addLinkedEntry = (
-    offer: Pick<BudgetLinkOffer, "link" | "kind">,
-    dates: Pick<BudgetEntry, "endMonth"> = {},
-  ) =>
-    addEntry({
-      category: offer.link === "take_home" ? INCOME_CATEGORY : BUDGET_HOUSING_CATEGORY,
-      name: offer.link === "take_home" ? "Take-home pay" : HOUSING_ROW_NAME[offer.kind ?? "rent"],
-      amount: 0,
-      frequency: "monthly",
-      isIncome: offer.link === "take_home",
-      isPrimaryIncome: false,
-      isEssential: true,
-      ownership: "sole",
-      sharePercent: null,
-      notes: null,
-      isDefault: false,
-      linkKind: offer.link,
-      ...dates,
-    });
+  const addLinkedEntry = (offer: Pick<BudgetLinkOffer, "link" | "kind">) =>
+    addSavedFigureEntry(
+      linkedBudgetEntry(offer.link === "take_home" ? "take_home" : "housing", offer.kind),
+    );
+  const addSavedFigureEntry = (entry: LinkedBudgetEntry) =>
+    addEntry({ ...entry, isPrimaryIncome: false, notes: null, isDefault: false });
 
   // A linked row stores £0 and reads its figure from a saved fact, so it is a budget line whatever
   // its stored amount. With no saved rows at all the budget is empty, saved facts or not, so a new
@@ -391,48 +378,27 @@ const BudgetContainer: FC = () => {
     }
   };
 
-  // An entry the person adds themselves (editor add row, wizard). A take-home or housing line the
-  // engine added on its own counts only until the first of their own rows of that kind starts, so
-  // adding one ("Child benefit") would drop the figure they were looking at. While the line is
-  // there, it is first saved as a stored row linked to the saved figure (amount £0, the link
-  // checks apply), so it stays in the budget and the link rule holds from then on. A figure
-  // typed over that line replaces it, so it is saved alone and the line is not kept. Nor is it for
-  // an entry that starts later: the engine keeps the line up to the month before by itself.
+  // An entry the person adds themselves (editor add row, wizard). Where it would take the place of
+  // the take-home or housing line Flump adds, that line is saved first so it stays
+  // (`linkedLineToKeep`). A figure typed over that line replaces it, so it is saved alone.
   const addOwnEntry = async (
     entry: Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt">,
     options?: { replacesLinkedLine?: boolean },
   ) => {
-    const current = savedEntriesRef.current;
-    const startsLater = budgetLineTiming(entry, month) === "upcoming";
-    if (!entry.linkKind && !options?.replacesLinkedLine && !startsLater && current.length > 0) {
-      const isHousing = !entry.isIncome && entry.category === BUDGET_HOUSING_CATEGORY;
-      // The engine's own rule for adding the line (`withLinkedBudgetRows`), on the rows as of the
-      // last write: every saved row of the kind has yet to start.
-      const engineLineShows = (ofKind: (row: BudgetEntry) => boolean) =>
-        current.every(
-          (row) => !ofKind(row) || (!row.linkKind && budgetLineTiming(row, month) === "upcoming"),
+    const kept = options?.replacesLinkedLine
+      ? null
+      : linkedLineToKeep(
+          entry,
+          savedEntriesRef.current,
+          {
+            takeHome: picture.takeHome,
+            housingPayment: picture.housingPayment,
+            everyMonth: picture.budgetRowsEveryMonth,
+          },
+          month,
         );
-      // Where a row of theirs already starts later, the line ends the month before it: kept.
-      const lastMonth = (link: BudgetLinkOffer["link"]): Pick<BudgetEntry, "endMonth"> => {
-        const endMonth = linkedEntries.find((e) => e.linked === link && !e.linkedRowId)?.endMonth;
-        return endMonth ? { endMonth } : {};
-      };
-      if (
-        entry.isIncome &&
-        picture.takeHome.status === "known" &&
-        engineLineShows((row) => row.isIncome)
-      ) {
-        await addLinkedEntry(LINKED_TAKE_HOME_ENTRY, lastMonth("take_home"));
-      } else if (
-        isHousing &&
-        picture.housingPayment &&
-        engineLineShows((row) => !row.isIncome && row.category === BUDGET_HOUSING_CATEGORY)
-      ) {
-        await addLinkedEntry(
-          { link: "housing", kind: picture.housingPayment.kind },
-          lastMonth("housing"),
-        );
-      }
+    if (kept) {
+      await addSavedFigureEntry(kept);
     }
     await addEntry(entry);
   };
@@ -618,17 +584,11 @@ const BudgetContainer: FC = () => {
   // Under an entry's name: where a linked figure comes from, then its dates. The saved row holds
   // the later amounts; the page's row holds only this month's.
   const entryNote = (entry: BudgetEntry): string | undefined => {
-    const saved = entries.find((e) => e.id === entry.id) ?? entry;
     const dates = budgetDatesText(
-      {
-        ...saved,
-        // At the person's share, as the figure beside it.
-        amountChanges: saved.amountChanges?.map((change) => ({
-          ...change,
-          amount: applyBudgetEntryShare(change.amount, saved),
-        })),
-        madeFromSavedFigure: Boolean(entry.linked) && !entry.linkedRowId,
-      },
+      listedEntryDates(
+        entry,
+        entries.find((e) => e.id === entry.id),
+      ),
       month,
     );
     const source = linkedSourceText(entry, linkableAccounts);

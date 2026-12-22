@@ -1,6 +1,6 @@
+import { NO_BUDGET_DATES } from "@flump/finance-engine";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { NO_BUDGET_DATES } from "../BudgetDatesDialog/BudgetDatesDialog";
 import { EntryDates } from "./EntryDates";
 import type { EntryDatesProps } from "./EntryDates";
 

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { selectBudgetPage, selectBudgetPageFromRows } from "./budget-page.js";
+import { pageBudgetRows, selectBudgetPage, selectBudgetPageFromRows } from "./budget-page.js";
 import { PERSONAS } from "./picture/__fixtures__/index.js";
 import type { BudgetRowLike } from "./picture/budget-rows.js";
 import { buildFinancialPicture, financialPictureInputFromRows } from "./picture/build.js";
@@ -72,8 +72,14 @@ function expectSameFigures(rows: Rows, today: string) {
     ratesContext: _rates,
     takeHomeRates: _takeHomeRates,
     isEmpty: _isEmpty,
+    month,
+    housingPayment,
+    rowsEveryMonth,
     ...phonePage
   } = phone;
+  expect(month).toBe(today.slice(0, 7));
+  expect(housingPayment).toEqual(picture.housingPayment);
+  expect(rowsEveryMonth).toEqual(pageBudgetRows(input.budget, picture.budgetRowsEveryMonth));
   expect(phonePage).toEqual(web);
   return phone;
 }
