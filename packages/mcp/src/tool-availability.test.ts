@@ -70,7 +70,7 @@ describe("ukRules: the tools built on UK rules", () => {
       JSON.stringify(dictionary),
     ]) {
       expect(text).not.toMatch(
-        /Self Assessment|tax[ -]record|tax_|tax year|\bISAs?\b|State Pension|hours log|pay_hours_entry/i,
+        /Self Assessment|tax[ -]record|tax_|tax year|\bISAs?\b|State Pension|hours log|pay_hours_entry|\bUK\b/i,
       );
     }
   });
