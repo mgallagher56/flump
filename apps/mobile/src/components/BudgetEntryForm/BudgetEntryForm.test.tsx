@@ -290,6 +290,7 @@ describe("BudgetEntryForm", () => {
     expect(onInvalid).toHaveBeenCalledTimes(1);
     // A blank one is not needed yet.
     await user.clear(amountBox());
+    expect(screen.queryByTestId("budget-entry-form-fix")).toBeNull();
     await user.press(screen.getByRole("button", { name: "Add dates" }));
     expect(screen.getByTestId("budget-entry-form-dates-form")).toBeOnTheScreen();
   });
@@ -304,6 +305,21 @@ describe("BudgetEntryForm", () => {
     expect(amountBox().props.value).toBe("700");
     expect(announce).toHaveBeenLastCalledWith("Edit entry");
     expect(onStep).toHaveBeenLastCalledWith(null);
+  });
+
+  it("left open into the month of a change, still saves the amount as the one it showed", async () => {
+    const onSave = jest.fn();
+    const props = { ...budgetEntryFormStates.dated, onSave };
+    const { rerender } = await draw(props);
+    await rerender(
+      <ThemeProvider scheme="light">
+        <BudgetEntryForm {...props} month="2027-09" />
+      </ThemeProvider>,
+    );
+    await userEvent.setup().press(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 650, dates: props.initial.dates }),
+    );
   });
 
   it("shows what went wrong with the last save", async () => {

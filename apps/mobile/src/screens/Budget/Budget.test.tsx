@@ -710,7 +710,6 @@ describe("Budget", () => {
       // Not moved into or out of income: what the entry is stays as saved, so no isIncome is sent.
       expect(call?.body).toEqual({
         name: "Side work",
-        amount: 200,
         frequency: "monthly",
         category: "expenses",
         isEssential: true,
@@ -1120,10 +1119,49 @@ describe("Budget", () => {
         await press("Save");
         await settle();
         const body = patch.mock.calls[0]?.[0];
-        expect(body).toMatchObject({ amount: 950, endMonth: "2027-08" });
-        // Dates not changed here are not sent, so another device's are never written over.
+        expect(body).toMatchObject({ endMonth: "2027-08" });
+        // What was not changed here is not sent, so another device's are never written over.
+        expect(body).not.toHaveProperty("amount");
         expect(body).not.toHaveProperty("startMonth");
         expect(body).not.toHaveProperty("amountChanges");
+      });
+
+      it("saved again after another device took the dates out, keeps that device's amount", async () => {
+        const h = dated({ Rent: { amountChanges: [{ month: "2026-10", amount: 1000 }] } });
+        const rent = h.budgetEntries.find((r) => r.name === "Rent");
+        const elsewhere = {
+          amount: 1000,
+          amountChanges: [],
+          updatedAt: "2026-11-21T10:00:00.000Z",
+        };
+        let changed = false;
+        const patch = jest.fn((body: unknown) => {
+          if (changed) {
+            return answered(rent, body, elsewhere);
+          }
+          changed = true;
+          return fail("client", 412);
+        });
+        await budget(
+          fakeApi(
+            routes(h, {
+              [`PATCH /budget-entries/${rent?.id}`]: patch,
+              "GET /budget-entries": () =>
+                h.budgetEntries.map((r) => (changed && r === rent ? { ...r, ...elsewhere } : r)),
+            }),
+          ),
+        );
+        await screen.findByTestId("budget-hero");
+        await openEntry(/^Rent, £1,000 a month/);
+        await user().type(screen.getByLabelText(/^Name/), " and parking");
+        await press("Save");
+        await settle();
+        await press("Save");
+        await settle();
+        const again = patch.mock.calls[1]?.[0];
+        expect(again).toMatchObject({ name: "Rent and parking" });
+        expect(again).not.toHaveProperty("amount");
+        expect(again).not.toHaveProperty("amountChanges");
       });
 
       it("Back in the dates returns to the entry, then closes the sheet", async () => {
@@ -1183,10 +1221,9 @@ describe("Budget", () => {
         await user().type(amount, "1010");
         await press("Save");
         await settle();
-        expect(patch.mock.calls[0]?.[0]).toMatchObject({
-          amount: 950,
-          amountChanges: [{ month: "2026-10", amount: 1010 }],
-        });
+        const body = patch.mock.calls[0]?.[0];
+        expect(body).toMatchObject({ amountChanges: [{ month: "2026-10", amount: 1010 }] });
+        expect(body).not.toHaveProperty("amount");
       });
 
       it("with the area closed, offers no new dates but shows and removes saved ones", async () => {
@@ -1915,7 +1952,8 @@ describe("budget edits kept on this phone while offline (11 December 2026)", () 
     await settle();
     const [kept] = phone.saved();
     expect(kept?.base).toMatchObject({ endMonth: "2027-08" });
-    expect(kept?.body).toMatchObject({ amount: 950, endMonth: null });
+    expect(kept?.body).toMatchObject({ endMonth: null });
+    expect(kept?.body).not.toHaveProperty("amount");
     expect(screen.queryByText("What changes next")).toBeNull();
     expect(screen.getByText(OFFLINE_EDITS.kept)).toBeOnTheScreen();
   });

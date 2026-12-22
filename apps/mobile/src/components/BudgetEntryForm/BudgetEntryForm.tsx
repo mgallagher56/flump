@@ -274,6 +274,7 @@ export function BudgetEntryForm({
           onValueChange={(amount, text) => {
             set("amount", amount);
             setAmountText(text);
+            setAmountTried(false);
           }}
           accessibilityLabel={EDITOR.amount}
           testID={`${testID}-amount`}

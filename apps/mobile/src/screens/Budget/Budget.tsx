@@ -888,7 +888,8 @@ function EntrySheet({
       values.category === "income" || (sheet.row.category !== "income" && wasIncome);
     const result = await writes.update(sheet.id, {
       name: values.name,
-      amount: values.amount,
+      // As with the dates: an amount not changed here is not put back over another device's.
+      ...(values.amount !== sheet.row.amount && { amount: values.amount }),
       frequency: values.frequency,
       category: values.category,
       isEssential: stillIncome ? true : values.isEssential,
