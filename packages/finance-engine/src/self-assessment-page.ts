@@ -690,6 +690,8 @@ export interface SelfAssessmentPage<R extends TaxRecordFields> {
   payments: SelfAssessmentPaymentDates | null;
   sources: Array<SelfAssessmentSourceRow>;
   shareNotice: RentalShareNotice | null;
+  /** The same notice for every year on offer that has one, by tax year (the tax pot reads it). */
+  shareNotices: Partial<Record<string, RentalShareNotice>>;
   shareLines: Array<RentalShareLine>;
   /** True when any record is active in the shown year. */
   hasRecordsInYear: boolean;
@@ -730,6 +732,12 @@ export function selectSelfAssessmentPage<R extends TaxRecordFields>(
       : null,
     sources: selfAssessmentSourceRows(records, taxYear),
     shareNotice: rentalShareNotice(accounts, records, taxYear),
+    shareNotices: Object.fromEntries(
+      years.flatMap((year) => {
+        const notice = rentalShareNotice(accounts, records, year);
+        return notice ? [[year, notice]] : [];
+      }),
+    ),
     shareLines: rentalShareLines(accounts, records, taxYear),
     hasRecordsInYear: records.some(isActive),
     recordSources: SELF_ASSESSMENT_SOURCE_ORDER.filter((source) =>

@@ -6,7 +6,7 @@ import * as Crypto from "expo-crypto";
 import type { ReactElement } from "react";
 import { AccessibilityInfo, Alert, Linking, ScrollView, StyleSheet } from "react-native";
 import { OFFLINE_HEADING } from "../../copy/auth";
-import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { fail, fakeApi, fakePage, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
 import { OutboxProvider } from "../../data/OutboxProvider";
@@ -24,7 +24,7 @@ import {
 import { ShellContext } from "../../navigation/shell";
 import { savedFrom } from "../../testing/bodies";
 import { propHandler } from "../../testing/hostTree";
-import { memoryOutboxDevice } from "../../testing/outboxDevice";
+import { keptProfileEdit, memoryOutboxDevice } from "../../testing/outboxDevice";
 import { pageContentSide } from "../../testing/pageSide";
 import { layOutScreen } from "../../testing/pageWidth";
 import { chooseReceiptSource } from "../../testing/receiptSource";
@@ -1330,5 +1330,108 @@ describe("SelfAssessment", () => {
       expect(screen.queryByTestId("self-assessment-workings-sheet")).toBeNull();
       expect(onOpenPay).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe("SelfAssessment: the tax pot", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const POT = "00000000-0000-4000-8000-0000000000c1";
+  const saver = {
+    id: POT,
+    name: "Savings pot",
+    type: "Saving",
+    balance: 1000,
+    currency: "GBP",
+  };
+  const withFeatures = (features: Array<string>, over: Case = {}) =>
+    fakeApi(
+      routesFor({
+        accounts: [saver],
+        ...over,
+        overrides: { "GET /features": () => ({ features }), ...over.overrides },
+      }),
+    );
+
+  it("shows only with its rollout area on", async () => {
+    await selfAssessment(withFeatures(["selfAssessment"]));
+    await screen.findByTestId("self-assessment-hero");
+    await settle();
+    expect(screen.queryByTestId("tax-pot")).toBeNull();
+  });
+
+  it("stays away when the areas could not be read, never guessed on", async () => {
+    await selfAssessment(
+      withFeatures([], { overrides: { "GET /features": () => fail("unavailable") } }),
+    );
+    await screen.findByTestId("self-assessment-hero");
+    await settle();
+    expect(screen.queryByTestId("tax-pot")).toBeNull();
+  });
+
+  it("sets the saved account against the page's own estimate", async () => {
+    await selfAssessment(
+      withFeatures(["taxPot"], { profile: { ...SELF_EMPLOYED, taxPotAccountId: POT } }),
+    );
+    const bill = await screen.findByTestId("tax-pot-bills-row-2026/27");
+    // 24,000 less the 1,000 trading allowance is 23,000, 10,430 over 12,570: 20% is 2,086 and
+    // Class 4 at 6% is 625.80, so 2,711.80, shown 2,712. 1,000 is counted, 1,712 left.
+    expect(bill).toHaveAccessibleName(/^2026\/27 estimated bill, £2,712, Due 31 January 2028\./);
+    expect(bill).toHaveAccessibleName(
+      /£1,000 counted from Savings pot\. £1,712 not yet in the pot/,
+    );
+  });
+
+  it("brings the page's estimate notice with it when the year shown has no estimate", async () => {
+    const records = [
+      taxRecord({ id: IDS.trading, amount: 20_000, frequency: "one-off", date: "2025-05-01" }),
+    ];
+    await selfAssessment(withFeatures(["taxPot"], { records }));
+    // 19,000 after the trading allowance: 6,430 at 20% and 6% is 1,671.80.
+    expect(await screen.findByTestId("tax-pot-bills-row-2025/26")).toHaveAccessibleName(/£1,672/);
+    expect(screen.queryByTestId("self-assessment-strip")).toBeNull();
+    expect(screen.getByTestId("self-assessment-notice")).toBeOnTheScreen();
+  });
+
+  it("says in the notice which other year's rent is counted in full", async () => {
+    const records = [
+      taxRecord({ id: IDS.trading, amount: 20_000, frequency: "one-off", date: "2026-05-01" }),
+      taxRecord({ id: IDS.expense, amount: 20_000, frequency: "one-off", date: "2025-05-01" }),
+      taxRecord({
+        id: IDS.rent,
+        source: "rental",
+        category: "rental_income",
+        amount: 20_000,
+        frequency: "one-off",
+        date: "2025-05-01",
+      }),
+    ];
+    await selfAssessment(withFeatures(["taxPot"], { records }));
+    await screen.findByTestId("tax-pot-bills-row-2025/26");
+    expect(screen.getByTestId("self-assessment-notice")).toHaveTextContent(
+      /Rental records for the 2025 to 2026 tax year are counted in full\./,
+    );
+    expect(screen.getByTestId("self-assessment-share-accounts")).toBeOnTheScreen();
+  });
+
+  it("marks an account kept on this phone as not sent yet", async () => {
+    const phone = memoryOutboxDevice([keptProfileEdit({ taxPotAccountId: POT })]);
+    await selfAssessment(
+      withFeatures(["taxPot"], {
+        overrides: { "PATCH /user-profile": () => fail("unavailable") },
+      }),
+      { phone },
+    );
+    expect(await screen.findByTestId("tax-pot-not-sent")).toHaveTextContent(OFFLINE_EDITS.notSent);
+  });
+
+  it("saves the account chosen on the profile", async () => {
+    const patch = jest.fn((body: unknown) => savedFrom(SELF_EMPLOYED, body));
+    await selfAssessment(withFeatures(["taxPot"], { overrides: { "PATCH /user-profile": patch } }));
+    await user().press(await screen.findByTestId("tax-pot-account"));
+    await user().press(screen.getByTestId(`tax-pot-account-option-${POT}`));
+    await user().press(screen.getByTestId("tax-pot-save"));
+    expect(patch.mock.calls.map(([body]) => body)).toEqual([{ taxPotAccountId: POT }]);
   });
 });

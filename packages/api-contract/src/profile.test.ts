@@ -186,6 +186,17 @@ describe("UpdateProfileRequest", () => {
     expect(field.parse({ childBenefitChildren: 3 }).childBenefitChildren).toBe(3);
   });
 
+  it("takes an account id or null for the tax pot, and reads an older server's profile as none", () => {
+    const id = "6f1c2b52-3f0a-4d0e-9a53-0f2f6f0c7a11";
+    const accepted = [id, null, "", "savings", 3].filter(
+      (taxPotAccountId) => UpdateProfileRequest.safeParse({ taxPotAccountId }).success,
+    );
+    expect(accepted).toEqual([id, null]);
+    const field = UserProfileResponse.pick({ taxPotAccountId: true });
+    expect(field.parse({}).taxPotAccountId).toBeNull();
+    expect(field.parse({ taxPotAccountId: id }).taxPotAccountId).toBe(id);
+  });
+
   it("accepts a check-in day from 1 to 31 or null, and rejects 0, 32 and fractions", () => {
     const parse = (checkInDay: unknown) => UpdateProfileRequest.safeParse({ checkInDay }).success;
     expect(parse(1)).toBe(true);

@@ -3173,6 +3173,32 @@ facts:
     verdict: holds
     note: "Owner, 22 December 2026: a number only (1 to 12, null for none), no names or ages, saved only on Save. UK only. Never read by the household, the AI tools or in-app AI questions."
 
+  - id: tax-pot-account
+    name: Account counted as the Self Assessment tax pot
+    area: tax
+    source_of_truth:
+      {
+        ref: user_profiles.tax_pot_account_id,
+        path: apps/backend/src/entities/user-profile.entity.ts,
+      }
+    writers:
+      - {
+          surface: self-assessment,
+          path: apps/web/app/features/tax/components/TaxPotCard/TaxPotCard.tsx,
+        }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/components/TaxPotCard/TaxPotCard.tsx,
+        }
+    readers:
+      - { surface: self-assessment, path: apps/web/app/containers/tax/TaxContainer.tsx }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx,
+        }
+    verdict: holds
+    note: "Owner, 22 December 2026: null until chosen, saved only on Save. UK only, behind the taxPot rollout flag. The person's own current or savings account in pounds (canBeTaxPot, checked by the backend on every save); it goes with the account. Never read by the household, the AI tools or in-app AI questions."
+
   - id: phone-tabs
     name: Phone bottom bar middle tabs
     area: preferences
@@ -5102,6 +5128,35 @@ figures:
         }
     verdict: not-checked
     note: "E34 C6: each sharing member's own estimate is retirement-income worked out on their own saved rows (computeRetirementPlan, apps/backend/src/modules/household/household-retirement-rows.ts); the household figure adds their after-tax incomes per case, keeps State Pension per person, starts at the later retirement, and is compared with the household target. Whose estimate may be read is decided by householdRetirementSources (apps/backend/src/modules/household/household-visibility.ts); the sharing choice holds no fact about the person's money (user-data-registry.ts, noUserFacts). Not shown to AI connections."
+
+  - id: tax-pot
+    name: Monthly amount that would bring the tax pot account up to the estimated bills
+    area: tax
+    computed_by: { function: selectTaxPot, path: packages/finance-engine/src/tax-pot.ts }
+    other_paths: []
+    inputs:
+      [
+        tax-pot-account,
+        account-balance,
+        account-type,
+        ownership-share,
+        tax-records,
+        salary,
+        employment-type,
+        tax-region,
+        rental-share-for-tax,
+      ]
+    shown_on:
+      - {
+          surface: self-assessment,
+          path: apps/web/app/features/tax/components/TaxPotCard/TaxPotCard.tsx,
+        }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/components/TaxPotCard/TaxPotCard.tsx,
+        }
+    verdict: holds
+    note: "Each bill is estimated-tax as the page's headline shows it (selfAssessmentHeadline), for every year up to the current one whose 31 January has not passed; the pot counts towards the earliest first. Payments on account are stated beside it and are in no total. The amount is in no other figure."
 
   - id: child-benefit
     name: Child Benefit a year, and the High Income Child Benefit Charge

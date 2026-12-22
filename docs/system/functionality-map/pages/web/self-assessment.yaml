@@ -6,6 +6,7 @@ auth: required
 purpose: |-
   Turn on the opt-in Self Assessment module, then track income and expenses outside PAYE for each tax year, view the estimated tax bill, open how it is worked out from the bill's info button (the PAYE salary, the workings and the payment dates, viewed as payments on account or all at once) in a dialog, add calculated savings figures, copy records from last year, compare years, and manage records and receipts (from a file, a photo or, while the driveReceipts rollout flag is on and the Drive config is set, a copy of a file chosen in Google Drive, with an "Open in Google Drive" link on the saved receipt).
   While the receiptReading rollout flag, Off by default, is on, a new self-employed or rental expense starts with its receipt, and "Fill in from receipt" has AI read a photo of it (not a PDF) and fill in the name, amount, date and category for the person to check and save, after a separate opt-in.
+  While the taxPot rollout flag, Off by default, is on (UK only), a "Tax pot" card shows the monthly amount that would bring one account the person picks up to their estimated bills by the due dates, and what is counted towards each bill.
 route_file: apps/web/app/routes/app.self-assessment.tsx
 
 sections:
@@ -62,6 +63,19 @@ sections:
       - tax-records
       - account-closed
     figures_shown:
+      - estimated-tax
+
+  - id: tax-pot
+    component: apps/web/app/features/tax/components/TaxPotCard/TaxPotCard.tsx
+    facts_read:
+      - tax-pot-account
+      - account-balance
+      - account-name
+      - account-type
+      - ownership-share
+      - tax-records
+    figures_shown:
+      - tax-pot
       - estimated-tax
 
   - id: sources-panel

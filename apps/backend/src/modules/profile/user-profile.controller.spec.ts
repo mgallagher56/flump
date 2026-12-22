@@ -13,6 +13,8 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Mock } from "vite-plus/test";
 import { AuthGuard } from "../../auth/auth.guard";
+import { featureDisabledException } from "../../features/feature-gate.interceptor";
+import { FeatureStatesService } from "../../features/feature-states.service";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import {
   ADDRESS_KEYED_RATE_LIMIT_CLASSES,
@@ -34,6 +36,8 @@ import { UserProfileService } from "./user-profile.service";
 
 /** A WorkOS auth_time from a moment ago: the recent-login check passes. */
 const freshAuthTime = () => Math.floor(Date.now() / 1000) - 30;
+
+const isEnabled = vi.fn();
 
 describe("UserProfileController", () => {
   let controller: UserProfileController;
@@ -107,6 +111,7 @@ describe("UserProfileController", () => {
       ),
     };
     identityAdapter = new InMemoryIdentityAdapter();
+    isEnabled.mockReset().mockResolvedValue(false);
     controller = new UserProfileController(
       new UserProfileService(
         ...([
@@ -123,7 +128,37 @@ describe("UserProfileController", () => {
       {} as never,
       {} as never,
       {} as never,
+      { isEnabled },
     );
+  });
+
+  it("refuses to choose a tax pot while its area is off for the person, and writes nothing", async () => {
+    const update = vi.spyOn(UserProfileService.prototype, "updateProfile");
+    const taxPotAccountId = "6f1c2b52-3f0a-4d0e-9a53-0f2f6f0c7a11";
+    await expect(
+      controller.updateUserProfile({ user: { id: "user-123" } }, { taxPotAccountId }),
+    ).rejects.toThrow(featureDisabledException());
+    expect(isEnabled).toHaveBeenCalledWith("taxPot", "user-123");
+    expect(update).not.toHaveBeenCalled();
+    update.mockRestore();
+  });
+
+  it("chooses a tax pot with its area on, and clears one or saves anything else with it off", async () => {
+    const update = vi
+      .spyOn(UserProfileService.prototype, "updateProfile")
+      .mockRejectedValue(new Error("reached the service"));
+    const user = { user: { id: "user-123" } };
+    const reached = "reached the service";
+    await expect(controller.updateUserProfile(user, { taxPotAccountId: null })).rejects.toThrow(
+      reached,
+    );
+    await expect(controller.updateUserProfile(user, { firstName: "Ada" })).rejects.toThrow(reached);
+    expect(isEnabled).not.toHaveBeenCalled();
+    isEnabled.mockResolvedValue(true);
+    const taxPotAccountId = "6f1c2b52-3f0a-4d0e-9a53-0f2f6f0c7a11";
+    await expect(controller.updateUserProfile(user, { taxPotAccountId })).rejects.toThrow(reached);
+    expect(update).toHaveBeenCalledTimes(3);
+    update.mockRestore();
   });
 
   it("should be defined", () => {
@@ -187,6 +222,7 @@ describe("UserProfileController", () => {
         {} as never,
         {} as never,
         {} as never,
+        { isEnabled },
       );
 
       await expect(localController.getUserEmail({ user: { id: "user-123" } })).resolves.toEqual({
@@ -483,7 +519,9 @@ const fakeRes = () => {
 };
 
 const make = (deletion?: object, exporter?: object) =>
-  new UserProfileController({} as never, deletion as never, exporter as never, {} as never);
+  new UserProfileController({} as never, deletion as never, exporter as never, {} as never, {
+    isEnabled,
+  });
 
 describe("UserProfileController account deletion and export (BE-04)", () => {
   const fresh = { id: "user-123", authTime: Math.floor(Date.now() / 1000) - 30 };
@@ -617,7 +655,7 @@ describe("UserProfileController terms acceptance", () => {
   // privacy notice 0.8. Which pairs are allowed is the service's decision (its spec covers it).
   const pair = { termsVersion: "0.1", privacyNoticeVersion: "0.8" };
   const make = (terms: { accept?: unknown; status?: unknown } = {}) =>
-    new UserProfileController({} as never, {} as never, {} as never, terms as never);
+    new UserProfileController({} as never, {} as never, {} as never, terms as never, { isEnabled });
 
   it("records the pair through the service and answers what it recorded", async () => {
     const accept = vi.fn().mockResolvedValue({ ...pair, recorded: true });
@@ -718,6 +756,7 @@ describe("GET /user-profile/email rate limiting (HTTP, SecurityModule)", () => {
         { provide: AccountDeletionService, useValue: {} },
         { provide: AccountExportService, useValue: {} },
         { provide: TermsAcceptanceService, useValue: {} },
+        { provide: FeatureStatesService, useValue: { isEnabled: vi.fn() } },
       ],
     })
       .overrideGuard(AuthGuard)

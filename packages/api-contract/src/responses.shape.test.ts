@@ -66,6 +66,7 @@ describe("response shapes", () => {
         "setupChecklistCompletedSteps",
         "setupChecklistDismissed",
         "studentLoanPlans",
+        "taxPotAccountId",
         "taxRegion",
         "updatedAt",
         "userId",

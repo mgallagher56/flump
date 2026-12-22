@@ -1,3 +1,4 @@
+import type { FeatureKey } from "@flump/api-contract";
 import { PAGE_HELP_BUTTON } from "@flump/copy/intro";
 import {
   buildCopiedRecordForTaxYear,
@@ -136,6 +137,7 @@ let mockDashboardWidgets: Array<string> | null = ["accounts"];
 let mockDashboardWidgetOrder: Array<string> | null = ["accounts"];
 let mockSearch = "";
 let mockNoProfile = false;
+let mockTaxPotAccountId: string | null = null;
 // The section intro is seen unless a test says otherwise (its own tests set this).
 let mockIntrosSeen: Array<string> = ["tax"];
 let mockNoLists = false;
@@ -181,13 +183,18 @@ vi.mock("react-router", () => ({
 vi.mock("~/hooks/useUserProfile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~/hooks/useUserProfile")>()),
   useUserProfile: () => ({
-    profile: { enabledPages: mockEnabledPages ?? [], introsSeen: mockIntrosSeen },
+    profile: {
+      enabledPages: mockEnabledPages ?? [],
+      introsSeen: mockIntrosSeen,
+      taxPotAccountId: mockTaxPotAccountId,
+    },
     updateProfile: mockUpdateProfile,
   }),
 }));
 
 import { expectPageRules } from "@repo/ui/testing";
 import { SCOTTISH_BANDS_NOTE } from "~/features/tax/tax-labels";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import TaxContainer from "./TaxContainer";
 
 const openDrawer = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
@@ -1142,6 +1149,7 @@ const reset = () => {
   mockDashboardWidgetOrder = ["accounts"];
   mockSearch = "";
   mockNoProfile = false;
+  mockTaxPotAccountId = null;
   mockNoLists = false;
   fetcherData.current = null;
   mockSubmit.mockClear();
@@ -1158,6 +1166,23 @@ const record = (over: Partial<TaxRecord>): TaxRecord => ({
 
 /** The salary field's figure without its thousands separators. */
 const salaryShown = () => salaryField().value.replaceAll(",", "");
+
+const withFeatures = (features: Array<FeatureKey> | null) => (
+  <RolloutFeaturesContext.Provider value={features}>
+    <TaxContainer />
+  </RolloutFeaturesContext.Provider>
+);
+const tradingIncome = (id: string, date: string) =>
+  record({
+    id,
+    source: "self-employed",
+    category: "self_employed_income",
+    amount: 20_000,
+    date,
+  });
+
+const taxPotMonthly = () => screen.getByTestId("tax-pot-monthly").textContent;
+const estimateNotice = () => screen.queryByRole("note", { name: "Guidance, not advice" });
 
 describe("TaxContainer, what the page decides (E41 M5)", () => {
   const year = getCurrentUKTaxYear();
@@ -1569,6 +1594,81 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
     render(<TaxContainer />);
     openDrawer(/Year by year/);
     expect(salaryRow().textContent).not.toContain("£0");
+  });
+
+  describe("the tax pot", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-22T12:00:00Z") });
+      mockEmploymentType = "self-employed";
+      mockProfileSalary = null;
+      mockLoaderRecords = [
+        tradingIncome("now", "2026-05-01"),
+        tradingIncome("before", "2025-05-01"),
+      ];
+      mockAccounts = [
+        { id: "pot", name: "Savings pot", type: "Saving", balance: 2000, currency: "GBP" },
+        { id: "euro", name: "Euro saver", type: "Saving", balance: 9000, currency: "EUR" },
+      ];
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("is on the page only with its rollout area on, never when the areas are not known", () => {
+      const { rerender } = render(withFeatures(["selfAssessment"]));
+      expect(screen.queryByTestId("tax-pot")).toBeNull();
+      rerender(withFeatures(null));
+      expect(screen.queryByTestId("tax-pot")).toBeNull();
+      rerender(withFeatures(["selfAssessment", "taxPot"]));
+      expect(screen.getByTestId("tax-pot")).toBeDefined();
+    });
+
+    it("works from the page's own estimates and the saved account, whichever year is shown", () => {
+      mockTaxPotAccountId = "pot";
+      render(withFeatures(["taxPot"]));
+      // Each year: 20,000 less the 1,000 trading allowance is 19,000, 6,430 over 12,570. 20% is
+      // 1,286 and Class 4 at 6% is 385.80: 1,671.80, shown 1,672. 2,000 covers the first bill and
+      // 328 of the second: 1,344 over 13 months is 103.38, up to 104.
+      expect(taxPotMonthly()).toContain("£104 a month until 31 January 2028.");
+      fireEvent.change(screen.getByLabelText("Tax year"), { target: { value: "2025/26" } });
+      expect(taxPotMonthly()).toContain("£104 a month until 31 January 2028.");
+    });
+
+    it("brings the page's estimate notice with it when the year shown has no estimate", () => {
+      mockLoaderRecords = [tradingIncome("before", "2025-05-01")];
+      const { rerender } = render(withFeatures([]));
+      expect(estimateNotice()).toBeNull();
+      rerender(withFeatures(["taxPot"]));
+      expect(screen.getByTestId("tax-pot-monthly").textContent).toContain("£1,672");
+      expect(estimateNotice()).not.toBeNull();
+    });
+
+    it("says in the notice which other year's rent is counted in full", () => {
+      mockLoaderRecords = [
+        tradingIncome("now", "2026-05-01"),
+        tradingIncome("before", "2025-05-01"),
+        record({
+          id: "rent",
+          source: "rental",
+          category: "rental_income",
+          amount: 20_000,
+          date: "2025-05-01",
+        }),
+      ];
+      const { rerender } = render(withFeatures([]));
+      expect(screen.queryByTestId("rental-share-notice")).toBeNull();
+      rerender(withFeatures(["taxPot"]));
+      expect(screen.getByTestId("rental-share-notice").textContent).toContain(
+        "Rental records for the 2025 to 2026 tax year are counted in full.",
+      );
+    });
+
+    it("offers accounts in pounds only, and saves the one chosen on the profile", async () => {
+      render(withFeatures(["taxPot"]));
+      const picker = screen.getByLabelText<HTMLSelectElement>("Account to count as your tax pot");
+      expect([...picker.options].map((o) => o.text)).toEqual(["No account chosen", "Savings pot"]);
+      fireEvent.change(picker, { target: { value: "pot" } });
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save account" })));
+      expect(mockUpdateProfile).toHaveBeenLastCalledWith({ taxPotAccountId: "pot" });
+    });
   });
 
   it("closes the copy dialog", async () => {

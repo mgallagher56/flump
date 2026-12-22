@@ -22,6 +22,7 @@ import {
   Get,
   Headers,
   HttpCode,
+  Inject,
   Logger,
   Patch,
   Post,
@@ -40,6 +41,8 @@ import { assertRecentLogin } from "../../auth/recent-login";
 import { AllowWithoutTerms } from "../../auth/terms-acceptance";
 import { safeErrorSummary } from "../../common/log-safe";
 import { expectedVersion, setEtag } from "../../contract/etag";
+import { featureDisabledException } from "../../features/feature-gate.interceptor";
+import { FeatureStatesService } from "../../features/feature-states.service";
 import { RateLimit } from "../../security/rate-limit.decorator";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
 import {
@@ -62,6 +65,8 @@ export class UserProfileController {
     private readonly accountDeletion: AccountDeletionService,
     private readonly accountExport: AccountExportService,
     private readonly termsAcceptance: TermsAcceptanceService,
+    @Inject(FeatureStatesService)
+    private readonly features: Pick<FeatureStatesService, "isEnabled">,
   ) {}
 
   @Get("user-profile")
@@ -95,6 +100,13 @@ export class UserProfileController {
     @Headers("if-match") ifMatch?: string,
     @Res({ passthrough: true }) res?: Response,
   ): Promise<ProfileView> {
+    // Choosing a tax pot needs its area open; clearing one never does.
+    if (
+      updateData.taxPotAccountId != null &&
+      !(await this.features.isEnabled("taxPot", req.user.id))
+    ) {
+      throw featureDisabledException();
+    }
     // `If-Match` makes the update conditional (412 when stale, BE-09); the answer carries the ETag.
     const profile = await this.userProfileService.updateProfile(
       req.user.id,

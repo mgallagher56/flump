@@ -98,6 +98,7 @@ export const profileFixture = {
   birthYear: 1990,
   checkInDay: null,
   childBenefitChildren: null,
+  taxPotAccountId: null,
   studentLoanPlans: [],
   housingStatus: "mortgage",
   monthlyHousingCost: 812.5,

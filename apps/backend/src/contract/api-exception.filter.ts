@@ -140,8 +140,11 @@ const pgCodeOf = (exception: unknown): string | undefined => {
 const PG_CHECK_VIOLATION = "23514";
 /** unique_violation: a concurrent or repeated write hit a unique index. */
 const PG_UNIQUE_VIOLATION = "23505";
-/** lock_not_available (lock timeout) and query_canceled (statement timeout): try again. */
-const PG_RETRYABLE = new Set(["55P03", "57014"]);
+/**
+ * lock_not_available (lock timeout), query_canceled (statement timeout) and deadlock_detected (this
+ * transaction was the one rolled back): try again.
+ */
+const PG_RETRYABLE = new Set(["55P03", "57014", "40P01"]);
 export const DB_RETRY_AFTER_SECONDS = "2";
 
 const CLIENT_ERROR_MESSAGES = new Map([

@@ -82,6 +82,7 @@ export * from "./snapshots.js";
 export * from "./tax-allowances.js";
 export * from "./tax-calculator.js";
 export * from "./tax-estimate-inputs.js";
+export * from "./tax-pot.js";
 export * from "./tax-rules.js";
 export * from "./tax-year-verification.js";
 export * from "./types.js";

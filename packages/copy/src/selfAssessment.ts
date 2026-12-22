@@ -248,7 +248,7 @@ const MONTH_NAMES = [
  * "2028-01-31" as "31 January 2028", read as a calendar date so no time zone moves the day. A date
  * it cannot read is "Not set", never "NaN".
  */
-function longDate(iso: string): string {
+export function longDate(iso: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   const month = match ? MONTH_NAMES[Number(match[2]) - 1] : undefined;
   if (!match || !month) {
@@ -324,7 +324,7 @@ const SIGN_UP_LINK: MtdNoticeLink = {
 const startDateInWords = (iso: string): string => `6 April ${iso.slice(0, 4)}`;
 
 /** "2025/26" to "2025 to 2026". */
-const taxYearInWords = (taxYear: string): string => {
+export const taxYearInWords = (taxYear: string): string => {
   const start = Number.parseInt(taxYear, 10);
   return `${start} to ${start + 1}`;
 };
@@ -450,12 +450,35 @@ export const RENTAL_SHARE_NOTICE = {
   },
 } as const;
 
+/**
+ * The share notice's words, around its link. With `years` it is about those tax years and not the
+ * one the page shows, so it names them (`fable-decider`, 22 December 2026, the tax pot).
+ */
+export function rentalShareWords(
+  notice: keyof typeof RENTAL_SHARE_NOTICE,
+  years: ReadonlyArray<string> = [],
+): { before: string; link: string | null; after: string } {
+  const words = RENTAL_SHARE_NOTICE[notice];
+  if (years.length === 0) {
+    return words;
+  }
+  const named = `the ${years.map(taxYearInWords).join(" and ")} tax ${years.length === 1 ? "year" : "years"}`;
+  return {
+    ...words,
+    before:
+      notice === "no-rental-property"
+        ? `Rental records for ${named} are counted in full. `
+        : `Your rental properties have different shares. Link each rental record for ${named} to its property so the right share is used.`,
+  };
+}
+
 /** Phone. The foot notice's lead; web builds its own around the estimate badge. */
 export function noticeLead(
   scottish: boolean,
   shareNotice: keyof typeof RENTAL_SHARE_NOTICE | null,
+  shareYears: ReadonlyArray<string> = [],
 ): string {
-  const share = shareNotice ? RENTAL_SHARE_NOTICE[shareNotice] : null;
+  const share = shareNotice ? rentalShareWords(shareNotice, shareYears) : null;
   const parts: Array<string> = [UNVERIFIED_NOTICE];
   if (scottish) {
     parts.push(SCOTTISH_BANDS_NOTE);

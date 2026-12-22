@@ -49,6 +49,13 @@ describe("TaxEstimateNotice", () => {
     expect(notice.textContent).toContain("Guidance, not advice.");
   });
 
+  it("names the years when the share note is about other years' bills", () => {
+    draw({ scottish: false, shareNotice: "no-rental-property", shareYears: ["2025/26"] });
+    expect(screen.getByTestId("rental-share-notice").textContent).toBe(
+      "Rental records for the 2025 to 2026 tax year are counted in full. Add the property in Accounts to set your share.",
+    );
+  });
+
   it("names a different share note without a link", () => {
     draw({ scottish: false, shareNotice: "shares-differ" });
     expect(screen.getByTestId("rental-share-notice").textContent).toBe(

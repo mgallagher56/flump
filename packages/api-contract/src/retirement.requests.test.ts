@@ -141,6 +141,7 @@ describe("agent change set schemas (retirement_plan, profile_finance)", () => {
       ["checkInDay", 5],
       ["childBenefitChildren", 2],
       ["breathingRoomTargetMonths", 6],
+      ["taxPotAccountId", "6f1c2b52-3f0a-4d0e-9a53-0f2f6f0c7a11"],
       ["partnerMode", true],
       ["netWorthCountsProperty", false],
       ["netWorthCountsStudentLoan", false],

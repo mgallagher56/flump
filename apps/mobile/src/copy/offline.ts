@@ -1,5 +1,6 @@
 import { DATES } from "@flump/copy/budget";
 import { deviceNoun, thisDevice } from "@flump/copy/device";
+import { TAX_POT } from "@flump/copy/taxPot";
 
 /**
  * The words around saved figures shown offline (E12 S7). Neutral, en-GB, and true: the time is
@@ -33,6 +34,10 @@ export const OFFLINE_EDITS = {
     count === 1
       ? "1 change is not sent yet. It is sent when you reconnect."
       : `${count} changes are not sent yet. They are sent when you reconnect.`,
+  /** In place of an account's name: it may be deleted, or too new for this phone to have it. */
+  get accountNotListed() {
+    return `An account not listed on ${thisDevice()}`;
+  },
   /** On a form opened offline: Save works and keeps the change here. */
   get formNote() {
     return `You are offline. Saving keeps this change on your ${deviceNoun()} and sends it when you reconnect.`;
@@ -179,6 +184,7 @@ export const EDIT_FIELD_LABELS: ReadonlyMap<string, string> = new Map([
   ["studentLoanPlans", "Student loan plan"],
   ["breathingRoomTargetMonths", "Breathing room target"],
   ["childBenefitChildren", "Children you get Child Benefit for"],
+  ["taxPotAccountId", TAX_POT.account],
   ["pensionPercent", "Your pension contribution"],
   ["pensionEmployerPercent", "Employer pension contribution"],
   ["isSalarySacrifice", "Salary sacrifice"],

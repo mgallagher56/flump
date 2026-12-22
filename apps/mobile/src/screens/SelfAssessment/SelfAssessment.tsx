@@ -16,7 +16,7 @@ import {
   RECORDS,
   recordCount,
   recordTypeCounts,
-  RENTAL_SHARE_NOTICE,
+  rentalShareWords,
   SOURCE_LABEL,
   SOURCES,
   STRIP,
@@ -28,9 +28,15 @@ import {
   getTaxYearForRecordDate,
   isRecordActiveInTaxYear,
   ratesContextForYear,
+  estimateShareNotice,
+  selectTaxPot,
   taxYearToParam,
 } from "@flump/finance-engine/self-assessment";
-import type { SelfAssessmentSourceRow, TaxSource } from "@flump/finance-engine/self-assessment";
+import type {
+  SelfAssessmentSourceRow,
+  TaxPot,
+  TaxSource,
+} from "@flump/finance-engine/self-assessment";
 import { formatDate } from "@flump/format";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -59,6 +65,7 @@ import type { ScreenHandle } from "../../components/Screen/Screen";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { SectionIntro } from "../../components/SectionIntro/SectionIntro";
 import { SheetModal } from "../../components/SheetModal/SheetModal";
+import { TaxPotCard } from "../../components/TaxPotCard/TaxPotCard";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
 import { TaxRecordForm } from "../../components/TaxRecordForm/TaxRecordForm";
 import type { TaxRecordDraft } from "../../components/TaxRecordForm/TaxRecordForm";
@@ -70,6 +77,9 @@ import type { ToastTone } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { useFeatures } from "../../data/features";
+import { PROFILE_ROW } from "../../data/outbox";
+import { useNotSentNote } from "../../data/OutboxProvider";
+import { TAX_POT_FIELDS } from "../../data/pay";
 import { useSaveProfile } from "../../data/profile";
 import type { AppProfile } from "../../data/profile";
 import { taxReceiptPath } from "../../data/receiptFiles";
@@ -374,6 +384,7 @@ function Ready({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { page, records, accounts, facts, rates, scottish, mtdPosition } = data;
   const { taxYear, headline, result } = page;
+  const taxPot = useTaxPot(data, offline);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [receiptNotice, setReceiptNotice] = useState<ReceiptNotice | null>(null);
   const toasts = useRef(0);
@@ -477,8 +488,12 @@ function Ready({
     );
   }
 
-  const shareNotice = page.shareNotice;
-  const share = shareNotice ? RENTAL_SHARE_NOTICE[shareNotice] : null;
+  const share = estimateShareNotice(page, taxPot);
+  const shareLink = share ? rentalShareWords(share.notice).link : null;
+  // The records to link are the named year's when the notice is about another year's bill.
+  const shareYearLink = links.website(
+    links.yearRoute(taxYearToParam(share?.years.at(0) ?? taxYear)),
+  );
 
   return (
     <>
@@ -534,6 +549,7 @@ function Ready({
           testID="self-assessment-workings"
         />
       ) : null}
+      {taxPot ? <TaxPotSection pot={taxPot} currentTaxYear={rates.ratesYear} /> : null}
       {page.sources.length > 0 ? (
         <View style={styles.section} testID="self-assessment-sources">
           <SectionHeader title={SOURCES.title} description={SOURCES.description} />
@@ -628,25 +644,26 @@ function Ready({
           ) : null}
         </View>
       ) : null}
-      {/* The page's one notice, at its foot, under everything it covers, only with an estimate. */}
-      {result !== undefined ? (
+      {/* The page's one notice, at its foot, under everything it covers, only with an estimate: the
+          shown year's, or another year's in the tax pot. */}
+      {result !== undefined || (taxPot?.bills.length ?? 0) > 0 ? (
         <>
           <ProjectionNotice
-            lead={noticeLead(scottish, shareNotice)}
+            lead={noticeLead(scottish, share?.notice ?? null, share?.years)}
             testID="self-assessment-notice"
           />
-          {share?.link ? (
+          {shareLink ? (
             <Button
-              label={share.link}
+              label={shareLink}
               variant="link"
               size="sm"
               accessibilityRole="link"
               testID="self-assessment-share-accounts"
               onPress={onOpenAccounts}
             />
-          ) : shareNotice === "shares-differ" ? (
+          ) : share ? (
             <WebsiteLink
-              link={yearLink}
+              link={shareYearLink}
               label={WEBSITE.linkRentalRecords}
               testID="self-assessment-share-link"
             />
@@ -669,6 +686,44 @@ function Ready({
         }}
       />
     </>
+  );
+}
+
+const TAX_POT_ROWS = [{ row: PROFILE_ROW, fields: TAX_POT_FIELDS }];
+
+/**
+ * The tax pot's figures (rollout flag `taxPot`, UK only): every bill still to come from the page's
+ * own estimates, whichever year is shown. Null while the area is off or not known.
+ */
+function useTaxPot({ page, accounts, facts, rates, today }: ReadyData, offline: boolean) {
+  const on = useFeatures({ enabled: !offline })?.includes("taxPot") ?? false;
+  return useMemo(
+    () =>
+      on
+        ? selectTaxPot({
+            years: page.years,
+            estimates: page.estimates,
+            currentTaxYear: rates.ratesYear,
+            today,
+            accounts,
+            accountId: facts.taxPotAccountId,
+          })
+        : null,
+    [on, page.years, page.estimates, rates.ratesYear, today, accounts, facts.taxPotAccountId],
+  );
+}
+
+/** Web's tax pot card, in web's place, saving on the profile. */
+function TaxPotSection({ pot, currentTaxYear }: { pot: TaxPot; currentTaxYear: string }) {
+  const save = useSaveProfile();
+  const notSent = useNotSentNote(TAX_POT_ROWS);
+  return (
+    <TaxPotCard
+      pot={pot}
+      currentTaxYear={currentTaxYear}
+      notSent={notSent}
+      onSave={(taxPotAccountId) => save({ taxPotAccountId })}
+    />
   );
 }
 

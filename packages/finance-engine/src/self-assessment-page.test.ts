@@ -692,6 +692,7 @@ describe("rental shares", () => {
     });
     expect(page.result?.rentalIncomeGrossShare).toBe(13_200);
     expect(page.shareNotice).toBe("shares-differ");
+    expect(page.shareNotices[page.taxYear]).toBe("shares-differ");
   });
 
   it("no rental property: counted in full, no lines", () => {

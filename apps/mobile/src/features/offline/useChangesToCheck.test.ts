@@ -92,6 +92,24 @@ describe("clashFields", () => {
     ).toEqual([{ label, mine: "Every month", theirs: "Twice a month", money: false }]);
   });
 
+  it("names the accounts of a tax pot choice, never their ids", () => {
+    const names = new Map([["acc-1", "Savings pot"]]);
+    const chosen = (mine: string | null, theirs: string | null) =>
+      clashFields(
+        edit({
+          body: { taxPotAccountId: mine },
+          check: { reason: "clash", theirs: { taxPotAccountId: theirs }, version: null },
+        }),
+        false,
+        (id) => names.get(id) ?? null,
+      );
+    const label = "Account to count as your tax pot";
+    expect(chosen("acc-1", "acc-2")).toEqual([
+      { label, mine: "Savings pot", theirs: OFFLINE_EDITS.accountNotListed, money: false },
+    ]);
+    expect(chosen("acc-1", null)[0]?.theirs).toBe(OFFLINE_EDITS.none);
+  });
+
   it("is empty for any other check", () => {
     expect(clashFields(edit({ check: { reason: "gone" } }))).toEqual([]);
   });

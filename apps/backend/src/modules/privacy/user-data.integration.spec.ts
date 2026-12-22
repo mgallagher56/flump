@@ -1876,6 +1876,80 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       deletion,
     );
 
+  const addPotAccount = async (over: Partial<Account>): Promise<string> => {
+    const m = ds.manager;
+    const base = { userId: USER_A, name: "Pot", type: "Saving" as const, balance: 5 };
+    return (await m.save(m.create(Account, { ...base, ...over }))).id;
+  };
+  const savedTaxPot = async (): Promise<string | null> =>
+    (await repo(UserProfile).findOneByOrFail({ userId: USER_A })).taxPotAccountId;
+
+  describe("tax pot account", () => {
+    it("saves the person's own savings or current account, exports it, and clears on null", async () => {
+      const id = await addPotAccount({});
+      const view = await profiles().updateProfile(USER_A, { taxPotAccountId: id });
+      expect(view.taxPotAccountId).toBe(id);
+      const doc = AccountExportDocument.parse(JSON.parse(await exportFor(USER_A)));
+      expect(doc.profile).toMatchObject({ taxPotAccountId: id });
+      await profiles().updateProfile(USER_A, { firstName: "Again" });
+      expect(await savedTaxPot()).toBe(id);
+      const cleared = await profiles().updateProfile(USER_A, { taxPotAccountId: null });
+      expect(cleared.taxPotAccountId).toBeNull();
+    });
+
+    it("refuses another person's account, a missing one and one that cannot be a tax pot, all alike", async () => {
+      const own = await addPotAccount({});
+      await profiles().updateProfile(USER_A, { taxPotAccountId: own });
+      const refused = [
+        await addPotAccount({ userId: USER_B }),
+        "6f1c2b52-3f0a-4d0e-9a53-0f2f6f0c7a11",
+        await addPotAccount({ type: "Investment" }),
+        await addPotAccount({ childMoney: true }),
+        await addPotAccount({ accountSubtype: "lifetime_isa" }),
+        await addPotAccount({ currency: "EUR" }),
+        await addPotAccount({ balance: 0, closedOn: "2026-12-20" }),
+      ];
+      for (const taxPotAccountId of refused) {
+        await expect(profiles().updateProfile(USER_A, { taxPotAccountId })).rejects.toThrow(
+          "taxPotAccountId must be one of your current or savings accounts, or null",
+        );
+      }
+      expect(await savedTaxPot()).toBe(own);
+    });
+
+    it("answers the same when the account is deleted between the check and the save", async () => {
+      const id = await addPotAccount({});
+      // The profile exists, so the save caught below is the one after the check.
+      await profiles().updateProfile(USER_A, { firstName: "Ada" });
+      const raced = vi.spyOn(Repository.prototype, "save").mockImplementationOnce(async function (
+        this: Repository<UserProfile>,
+        row: UserProfile,
+      ) {
+        // Another connection, committed: the check has read the account, the save has not begun.
+        raced.mockRestore();
+        expect(row.taxPotAccountId).toBe(id);
+        await repo(Account).delete({ id });
+        return this.save(row);
+      });
+      await expect(profiles().updateProfile(USER_A, { taxPotAccountId: id })).rejects.toThrow(
+        "taxPotAccountId must be one of your current or savings accounts, or null",
+      );
+      expect(await savedTaxPot()).toBeNull();
+    });
+
+    it("goes with the account when it is deleted, and with a financial data reset", async () => {
+      const first = await addPotAccount({});
+      await profiles().updateProfile(USER_A, { taxPotAccountId: first });
+      await repo(Account).delete({ id: first });
+      expect(await savedTaxPot()).toBeNull();
+      const second = await addPotAccount({});
+      await profiles().updateProfile(USER_A, { taxPotAccountId: second });
+      const { profile } = await profiles().resetFinancialData(USER_A);
+      expect(profile.taxPotAccountId).toBeNull();
+      expect(await savedTaxPot()).toBeNull();
+    });
+  });
+
   describe("net worth choices", () => {
     it("a new profile has the defaults: property counts, student loans and pensions do not", async () => {
       const view = await profiles().getProfile(USER_A);
