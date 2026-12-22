@@ -1158,7 +1158,7 @@ describe("the field set of every type (each label as web shows it)", () => {
             {
               value: "current",
               label: "Current pot",
-              description: "Active workplace pension or SIPP",
+              description: "Active workplace or personal pension",
             },
             { value: "past", label: "Past pot", description: "Previous employer or frozen pot" },
           ],

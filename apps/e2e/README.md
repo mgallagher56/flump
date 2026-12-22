@@ -113,6 +113,16 @@ next seed), so about five runs an hour reach the limit. To skip the journey whil
 another spec, run `bunx playwright test --project=chromium`. To run only the journey, run
 `bunx playwright test --project=new-user --no-deps`.
 
+### The journeys outside the UK
+
+`tests/outside-uk.spec.ts` follows the `movedtoireland` persona: someone who moved from the UK to
+Ireland, whose profile keeps the UK answers saved before the move. UK-only pages must say so, every
+other page must show euros and no UK rule, and a move back must keep every figure. It runs last, in
+its own project, `outside-uk`, because it moves the one user to another country; its last test moves
+them back. The smoke backend runs with `OPEN_COUNTRIES=IE` for this. Its first test can wait up to a
+minute, since the web server and the backend each reuse a person's areas for 30 seconds. To run it
+alone, run `bunx playwright test --project=outside-uk --no-deps`.
+
 ## Known gaps
 
 - `api-proxy.spec.ts` carries a `test.fail` for E20-N8: the root loader still serialises the

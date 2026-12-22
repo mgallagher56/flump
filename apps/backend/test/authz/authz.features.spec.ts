@@ -7,7 +7,9 @@ import {
   FeatureListResponse,
   FeatureReviewDto,
   PublicFeatureListResponse,
+  routes,
 } from "@flump/api-contract";
+import type { RouteDefinition } from "@flump/api-contract";
 import {
   afterAll,
   afterEach,
@@ -18,11 +20,19 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+import { TaxRecord } from "../../src/entities/tax-record.entity";
 import { FeatureStatesService } from "../../src/features/feature-states.service";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { parseBody } from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
-import { bootAuthzHarness, sansRequestId, truncateAll, USER_A } from "./support";
+import {
+  bootAuthzHarness,
+  MISSING_ID,
+  sansRequestId,
+  truncateAll,
+  USER_A,
+  USER_B,
+} from "./support";
 import type { AuthzHarness } from "./support";
 
 // Migrations run on boot; see support.ts.
@@ -37,6 +47,18 @@ vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
  * open.
  */
 const dbMode = resolveDbTestMode(process.env);
+
+/** Moves B by the database, so the test needs no country opened (OPEN_COUNTRIES). */
+async function moveB(h: AuthzHarness, country: string, currency: string): Promise<void> {
+  // The profile row exists once B has saved anything.
+  const saved = await h.call("patch", "/user-profile", h.tokens.b, { firstName: "Casey" });
+  expect(saved.status).toBe(200);
+  await h.dataSource.query(
+    `UPDATE "user_profiles" SET "country" = $1, "currency" = $2 WHERE "user_id" = $3`,
+    [country, currency, USER_B],
+  );
+  h.app.get(FeatureStatesService).forget();
+}
 
 describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () => {
   let h: AuthzHarness;
@@ -162,6 +184,103 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
     expect((await h.call("get", "/mcp-tokens", h.tokens.b)).status).toBe(200);
     const rows = await h.dataSource.query(`SELECT count(*)::int AS n FROM "mcp_tokens"`);
     expect(rows[0].n).toBe(0);
+  });
+
+  /**
+   * The country's side of the gate (plan "Opening Flump beyond the UK", step 10): B lives in
+   * Ireland, and every area's own flag is on, so only the country can refuse.
+   */
+  describe("a person outside the UK", () => {
+    const METHOD = {
+      GET: "get",
+      PUT: "put",
+      POST: "post",
+      PATCH: "patch",
+      DELETE: "delete",
+    } as const;
+    // Written out by hand from the plan's table, not read from UK_ONLY_FEATURES. `ask` has routes of
+    // its own but is off here for everyone, so its refusal would prove nothing.
+    const UK_ONLY = [
+      "calculators",
+      "mortgageEstimates",
+      "pension",
+      "retirement",
+      "selfAssessment",
+      "bankSync",
+    ];
+    const UK_ONLY_ROUTES = [
+      "DELETE tax-records/:id",
+      "GET tax-records/:id",
+      "GET tax-records/:id/receipt",
+      "PATCH tax-records/:id",
+      "POST bank-connections",
+      "POST bank-connections/:id/refresh",
+      "POST tax-records",
+      "POST tax-records/bulk",
+      "PUT retirement-plan",
+      "PUT tax-records/:id/receipt",
+    ];
+
+    it("GET /features leaves out the UK-only areas and keeps every other one", async () => {
+      const uk = await featuresOf(h.tokens.b);
+      await moveB(h, "IE", "EUR");
+      expect(uk).toEqual(expect.arrayContaining(UK_ONLY));
+      expect(await featuresOf(h.tokens.b)).toEqual(uk.filter((key) => !UK_ONLY.includes(key)));
+      ran("GET /features");
+    });
+
+    it("refuses every route of a UK-only area, and still answers in the open ones", async () => {
+      const tagged = Object.values(routes)
+        .flatMap((group) => Object.values<RouteDefinition>(group))
+        .filter((route) => route.feature !== undefined && UK_ONLY.includes(route.feature));
+      // A new route in one of these areas is added to the list above, and so is checked here.
+      expect(tagged.map((r) => `${r.method} ${r.path}`).sort()).toEqual(UK_ONLY_ROUTES);
+
+      await moveB(h, "IE", "EUR");
+      for (const route of tagged) {
+        const path = `/${route.path.replace(":id", MISSING_ID)}`;
+        const body = route.method === "GET" ? undefined : {};
+        const res = await h.call(METHOD[route.method], path, h.tokens.b, body);
+        expect([res.status, res.body.code], route.id).toEqual([404, "feature_disabled"]);
+      }
+      expect((await h.call("post", "/budget-entries", h.tokens.b, line)).status).toBe(201);
+    });
+
+    it("never adds a paid invoice to Self Assessment, by either route, but still marks it paid", async () => {
+      await moveB(h, "IE", "EUR");
+      const work = await h.call("post", "/work-logs", h.tokens.b, {
+        date: "2026-11-10",
+        description: "Consulting",
+        hoursWorked: 5,
+        hourlyRate: 80,
+      });
+      expect(work.status).toBe(201);
+      const made = await h.call("post", "/invoices", h.tokens.b, {
+        workLogEntryIds: [work.body.entry.id],
+        clientName: "A client",
+        issueDate: "2026-11-15",
+      });
+      expect(made.status).toBe(201);
+      const invoice = `/invoices/${made.body.invoice.id}`;
+      expect((await h.call("post", `${invoice}/issue`, h.tokens.b)).status).toBe(200);
+
+      const paid = { paidDate: "2026-11-20" };
+      const both = await h.call("post", `${invoice}/mark-paid`, h.tokens.b, {
+        ...paid,
+        addToSelfAssessment: true,
+      });
+      expect([both.status, both.body.code]).toEqual([404, "feature_disabled"]);
+      const alone = await h.call("post", `${invoice}/mark-paid`, h.tokens.b, paid);
+      expect([alone.status, alone.body.invoice.status]).toEqual([200, "paid"]);
+      const sync = await h.call("post", `${invoice}/sync-to-tax`, h.tokens.b);
+      expect([sync.status, sync.body.code]).toEqual([404, "feature_disabled"]);
+      expect(await h.dataSource.getRepository(TaxRecord).count()).toBe(0);
+
+      // The same call from the UK adds it, so it was the country that refused.
+      await moveB(h, "GB", "GBP");
+      expect((await h.call("post", `${invoice}/sync-to-tax`, h.tokens.b)).status).toBe(200);
+      expect(await h.dataSource.getRepository(TaxRecord).count()).toBe(1);
+    });
   });
 
   const review = {

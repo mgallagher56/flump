@@ -172,7 +172,7 @@ cmd_up() {
   # output goes only to its log (no inherited stdout keeps a caller's pipe open).
   log "starting backend on $BACKEND_URL"
   (cd "$REPO/apps/backend" && exec env "${common[@]}" PORT="$BACKEND_PORT" DATABASE_URL="$DATABASE_URL" DB_SSL=false \
-    CORS_ALLOWED_ORIGINS="$WEB_URL" FRONTEND_URL="$WEB_URL" nohup bun dist/main.js) \
+    CORS_ALLOWED_ORIGINS="$WEB_URL" FRONTEND_URL="$WEB_URL" OPEN_COUNTRIES=IE nohup bun dist/main.js) \
     >"$EVIDENCE_DIR/logs/backend.log" 2>&1 </dev/null &
   echo "BACKEND_PID=$!" >>"$STATE_DIR/run.env"
   log "starting web on $WEB_URL"

@@ -3,7 +3,6 @@ import { resolve } from "node:path";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createRoutesStub, data } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { OutsideUk } from "~/testUtils/outsideUk";
 import { RouteErrorBoundary, routeKeyFor } from "./RouteErrorBoundary";
 
 // The global test setup stubs useRevalidator and Form; this suite needs the real router behaviour.
@@ -379,12 +378,16 @@ describe("routeKeyFor covers every dynamic route", () => {
   });
 });
 
-const closedPage = () => {
+/** What the area gate throws (area-gate.server.ts). */
+const closedPage = (payload: { ukOnly?: boolean } = {}) => {
   const Stub = createRoutesStub([
     {
       path: "/",
       loader: () => {
-        throw data({ kind: "not-found", comingSoon: "selfAssessment" }, { status: 404 });
+        throw data(
+          { kind: "not-found", comingSoon: "selfAssessment", ...payload },
+          { status: 404 },
+        );
       },
       Component: RouteContent,
       ErrorBoundary: RouteErrorBoundary,
@@ -394,13 +397,18 @@ const closedPage = () => {
 };
 
 describe("RouteErrorBoundary on a UK-only page", () => {
-  it("says it is only for the UK to a person elsewhere, and coming soon in the UK", async () => {
-    const { unmount } = render(closedPage(), { wrapper: OutsideUk });
+  // The gate refuses before the root loader runs, so nothing here gives the page a country.
+  it("says it is only for the UK when the gate says so, and coming soon when it does not", async () => {
+    const { unmount } = render(closedPage({ ukOnly: true }));
     expect(
       await screen.findByRole("heading", { name: "This page is only for the UK" }),
     ).toBeDefined();
+    expect(screen.queryByText(/coming soon/i)).toBeNull();
     unmount();
     render(closedPage());
-    expect(await screen.findByRole("heading", { name: /coming soon/i })).toBeDefined();
+    expect(
+      await screen.findByRole("heading", { name: "Self Assessment is coming soon" }),
+    ).toBeDefined();
+    expect(screen.queryByText(/only for the UK/i)).toBeNull();
   });
 });

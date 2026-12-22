@@ -26,7 +26,8 @@ export type PersonaName =
   | "debtpayer"
   | "selfemployed"
   | "retiree"
-  | "everything";
+  | "everything"
+  | "movedtoireland";
 
 export interface SeedAccount {
   name: string;
@@ -59,6 +60,11 @@ export interface SeedBudgetEntry {
 
 export interface Persona {
   name: PersonaName;
+  /**
+   * Where the person lives and the currency that follows from it; the UK and pounds when left out.
+   * A country other than GB needs a backend whose OPEN_COUNTRIES names it (support/servers.ts).
+   */
+  home?: { country: "IE"; currency: "EUR" };
   profile: Record<string, unknown>;
   accounts: Array<SeedAccount>;
   budget: Array<SeedBudgetEntry>;
@@ -787,6 +793,105 @@ export const EVERYTHING: Persona = {
   },
 };
 
+/**
+ * Age 39, moved from the UK to Ireland and bought a home there (plan "Opening Flump beyond the UK",
+ * step 10). Every amount is in euros. The profile still holds what was saved in the UK (a salary, a
+ * tax region, a student loan plan and the UK-only pages switched on), because a move keeps those
+ * facts and only stops showing them: the hardest case for a page that must not draw a UK figure.
+ */
+export const MOVED_TO_IRELAND: Persona = {
+  name: "movedtoireland",
+  home: { country: "IE", currency: "EUR" },
+  profile: {
+    firstName: "Casey",
+    employmentType: "employed",
+    annualSalary: 55_000,
+    monthlyTakeHome: 3600,
+    taxRegion: "ENGLAND",
+    birthYear: birthYear(39),
+    studentLoanPlans: ["PLAN_2"],
+    housingStatus: "mortgage",
+    monthlyHousingCost: 1240,
+    monthlyOtherOutgoings: 1035,
+    hasMortgage: true,
+    mortgageType: "repayment",
+    propertyOwnershipShare: 100,
+    pensionPercent: 5,
+    pensionEmployerPercent: 5,
+    isSalarySacrifice: false,
+    enabledPages: [
+      "accounts",
+      "budget",
+      "savings",
+      "debt",
+      "pension",
+      "retirement",
+      "mortgage",
+      "tax",
+      "invoicing",
+    ],
+    dashboardWidgets: [
+      "accounts",
+      "budget",
+      "savings",
+      "debt",
+      "pension",
+      "retirement",
+      "mortgage",
+      "tax",
+    ],
+  },
+  accounts: [
+    { name: "Current account", type: "Current", balance: 2400, monthlyChange: 30 },
+    {
+      name: "Rainy day savings",
+      type: "Saving",
+      balance: 9000,
+      interestRate: 3,
+      monthlyContribution: 300,
+      monthlyChange: 320,
+    },
+    { name: "Home", type: "Property", balance: 360_000, monthlyChange: 400 },
+    {
+      // 3.8% over 300 months on €240,000 is about €1,240 a month.
+      name: "Home mortgage",
+      type: "Mortgage",
+      balance: 240_000,
+      interestRate: 3.8,
+      termMonths: 300,
+      monthlyContribution: 1240,
+      fixedRateEndsInMonths: 30,
+      monthlyChange: -480,
+    },
+    {
+      name: "Work pension",
+      type: "Pension",
+      balance: 40_000,
+      interestRate: 5,
+      monthlyChange: 460,
+    },
+    {
+      name: "Credit card",
+      type: "Credit Card",
+      balance: 1500,
+      interestRate: 21.9,
+      monthlyContribution: 75,
+      monthlyChange: -45,
+    },
+  ],
+  budget: [
+    { name: "Pay", category: "income", amount: 3600, isIncome: true },
+    { name: "Mortgage payment", category: "housing", amount: 1240, isEssential: true },
+    { name: "Electricity", category: "bills", amount: 120, isEssential: true },
+    { name: "Phone and broadband", category: "bills", amount: 50, isEssential: true },
+    { name: "Groceries", category: "expenses", amount: 450, isEssential: true },
+    { name: "Travel", category: "expenses", amount: 140, isEssential: true },
+    { name: "Everything else", category: "expenses", amount: 200 },
+    { name: "Credit card payment", category: "bills", amount: 75, isEssential: true },
+    { name: "Rainy day savings", category: "savings", amount: 300 },
+  ],
+};
+
 export const PERSONAS: Record<PersonaName, Persona> = {
   renter: RENTER,
   homeowner: HOMEOWNER,
@@ -794,6 +899,7 @@ export const PERSONAS: Record<PersonaName, Persona> = {
   selfemployed: SELF_EMPLOYED,
   retiree: NEAR_RETIREMENT,
   everything: EVERYTHING,
+  movedtoireland: MOVED_TO_IRELAND,
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -865,7 +971,7 @@ function planFor(persona: Persona, now: Date): SeedPlan {
   const accounts = persona.accounts.map(
     ({ monthlyChange: _change, fixedRateEndsInMonths, ...account }) => ({
       ...account,
-      currency: "GBP",
+      currency: persona.home?.currency ?? "GBP",
       ...(fixedRateEndsInMonths && { fixedRateEndDate: monthEnd(now, fixedRateEndsInMonths) }),
     }),
   );
@@ -888,6 +994,8 @@ function planFor(persona: Persona, now: Date): SeedPlan {
     profile: {
       ...persona.profile,
       ...existingUserSwitches(persona.profile),
+      // Always sent: a reset keeps the country, so the next persona must not inherit the last one's.
+      country: persona.home?.country ?? "GB",
       // Each persona has turned the pension choice on (pensions are left out by default since
       // 19 December 2026), as the engine's personas do, so the hand-worked net worths still hold.
       netWorthCountsPension: true,

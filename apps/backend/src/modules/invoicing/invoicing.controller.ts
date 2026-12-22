@@ -21,6 +21,7 @@ import {
   Get,
   Headers,
   HttpCode,
+  Inject,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -35,13 +36,30 @@ import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
 import { expectedVersion, setEtag } from "../../contract/etag";
 import { resolvePage } from "../../contract/pagination";
+import { featureDisabledException } from "../../features/feature-gate.interceptor";
+import { FeatureStatesService } from "../../features/feature-states.service";
 import { RateLimit } from "../../security/rate-limit.decorator";
 import { InvoicingService } from "./invoicing.service";
 
 @Controller()
 @UseGuards(AuthGuard)
 export class InvoicingController {
-  constructor(private readonly invoicingService: InvoicingService) {}
+  constructor(
+    private readonly invoicingService: InvoicingService,
+    @Inject(FeatureStatesService)
+    private readonly features: Pick<FeatureStatesService, "ukRulesFor">,
+  ) {}
+
+  /**
+   * Refuses to add an invoice to Self Assessment for a person outside the UK. The invoice routes
+   * belong to the work log, which is open there, so the route gate cannot see that these two also
+   * write a Self Assessment record. The apps never ask for it outside the UK.
+   */
+  private async assertSelfAssessmentInCountry(userId: string): Promise<void> {
+    if (!(await this.features.ukRulesFor(userId))) {
+      throw featureDisabledException();
+    }
+  }
 
   @Get("invoicing/settings")
   @HttpCode(200)
@@ -231,6 +249,9 @@ export class InvoicingController {
     @Headers("if-match") ifMatch?: string,
     @Res({ passthrough: true }) res?: Response,
   ): Promise<InvoiceResponse> {
+    if (body.addToSelfAssessment === true) {
+      await this.assertSelfAssessmentInCountry(req.user.id);
+    }
     const view = await this.invoicingService.markInvoicePaid(
       req.user.id,
       id,
@@ -279,6 +300,7 @@ export class InvoicingController {
     @Headers("if-match") ifMatch?: string,
     @Res({ passthrough: true }) res?: Response,
   ): Promise<InvoiceResponse> {
+    await this.assertSelfAssessmentInCountry(req.user.id);
     const view = await this.invoicingService.syncInvoiceToTax(
       req.user.id,
       id,

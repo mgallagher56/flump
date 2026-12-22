@@ -200,7 +200,7 @@ export interface AccountFieldSet {
 
 /** A pension pot's status, in web's Pension dialog words (E12 S12 ruling 2). */
 export const POT_STATUS_OPTIONS = [
-  { value: "current", label: "Current pot", description: "Active workplace pension or SIPP" },
+  { value: "current", label: "Current pot", description: "Active workplace or personal pension" },
   { value: "past", label: "Past pot", description: "Previous employer or frozen pot" },
 ] as const;
 

@@ -1,11 +1,10 @@
-import { FEATURE_KEYS, FEATURE_NAME, featureAllowedInCountry } from "@flump/api-contract";
+import { FEATURE_KEYS, FEATURE_NAME } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import { PageBody } from "@repo/ui";
 import { lazy, Suspense } from "react";
 import type { ReactElement } from "react";
 import { isRouteErrorResponse, useLocation, useRevalidator, useRouteError } from "react-router";
 import { forgetRootUserOnAuthError, useRootUser } from "../../../../hooks/useRootUser";
-import { useCountry } from "../../../../hooks/useUkRules";
 import { BACKEND_ERROR_KINDS } from "../../../../services/backend-error";
 import { RouteErrorState } from "../RouteErrorState/RouteErrorState";
 import type { RouteErrorStateProps } from "../RouteErrorState/RouteErrorState";
@@ -117,6 +116,12 @@ function comingSoonFrom(error: unknown): FeatureKey | undefined {
   return FEATURE_KEYS.find((key) => key === area);
 }
 
+/** Whether the gate said the area is closed by the person's country, not only for now. */
+function isUkOnly(error: unknown): boolean {
+  const data: unknown = isRouteErrorResponse(error) ? error.data : undefined;
+  return typeof data === "object" && data !== null && "ukOnly" in data && data.ukOnly === true;
+}
+
 /**
  * The status shown under the copy. A forbidden page is shown as not found, so it must not reveal
  * its real 403 either; it reports the 404 it is pretending to be.
@@ -153,7 +158,6 @@ export function RouteErrorBoundary({
   }
   const revalidator = useRevalidator();
   const { pathname } = useLocation();
-  const country = useCountry();
   // Signed-out visitors have no dashboard, so the home link gets a neutral label for them.
   forgetRootUserOnAuthError(error);
   const signedIn = Boolean(useRootUser());
@@ -166,7 +170,7 @@ export function RouteErrorBoundary({
     <PageBody className={boundaryRoot()}>
       <RouteErrorState
         comingSoonArea={comingSoon === undefined ? undefined : FEATURE_NAME[comingSoon]}
-        ukOnly={comingSoon !== undefined && !featureAllowedInCountry(comingSoon, country)}
+        ukOnly={comingSoon !== undefined && isUkOnly(error)}
         kind={kind}
         status={statusFor(error, kind)}
         headingLevel={headingLevel}

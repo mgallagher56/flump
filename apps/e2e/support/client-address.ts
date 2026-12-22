@@ -21,6 +21,7 @@ export const PROJECT_CLIENT_ADDRESS = {
   chromium: "192.0.2.10",
   links: "192.0.2.30",
   "new-user": "192.0.2.20",
+  "outside-uk": "192.0.2.25",
 } as const;
 
 export type SmokeProject = keyof typeof PROJECT_CLIENT_ADDRESS;

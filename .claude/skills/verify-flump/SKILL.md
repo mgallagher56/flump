@@ -121,7 +121,7 @@ All executable, run from the repo root:
 
 - `scripts/verify-flump`: the launcher described above. `V` with no arguments prints usage.
 - `scripts/lib.ts`: the journey harness, imported by journeys. Journeys run under `V drive`, which sets `NODE_PATH` to `apps/e2e/node_modules` so `@playwright/test` resolves, and sets `VERIFY_WEB_URL`, `VERIFY_BACKEND_URL`, `VERIFY_MARKETING_URL`, `VERIFY_STATE_DIR`, `VERIFY_EVIDENCE_DIR` and the `E2E_*_PORT` variables.
-- `scripts/seed.ts`: signs in and writes a persona with `applyPersona` from `apps/e2e/support/personas.ts`. Called by `V up` and `V seed <persona>`. Personas: `homeowner` (default), `renter`, `debtpayer`, `selfemployed`, `retiree`, `everything`.
+- `scripts/seed.ts`: signs in and writes a persona with `applyPersona` from `apps/e2e/support/personas.ts`. Called by `V up` and `V seed <persona>`. Personas: `homeowner` (default), `renter`, `debtpayer`, `selfemployed`, `retiree`, `everything`, `movedtoireland` (lives in Ireland, in euros, with the UK-only areas closed; the pages can take a minute to follow a move).
 - `scripts/env.ts`: `requireEnv` and `optionalEnv`, the only way these scripts read `VERIFY_*` variables (lib re-exports `optionalEnv`). Use them rather than `process.env.X`, so every variable the scripts read goes through one place.
 - `tsconfig.json`: type checks every script and journey here against `apps/e2e`'s Playwright. `bun run check:laws` runs it, so CI fails on a type error in a journey. Run it alone with `bunx tsrs -p .claude/skills/verify-flump/tsconfig.json`.
 
