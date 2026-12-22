@@ -17,6 +17,7 @@ purpose: |-
   Connect AI (connectAi, S16) lists, creates (with the same off-by-default choice to let the connection propose changes for review) and revokes AI connection tokens, shows the setup steps, a Review imports button that opens the app's own Imports list (/imports) and copies a summary for any AI assistant; it is never kept offline. flump://page/imports (the Imports row in More, in Connect AI's rollout area) opens that list.
   Calculators (tools, S14) lists web's ten calculators, each opening in the app, and reads nothing.
   Money guides (learn) lists web's twelve money guides as equal rows, each opening in the app at /learn/:slug; public reading with no rollout flag, and it reads nothing. flump://page/settings opens the Settings list (S9).
+  Where to get help with money (moneyHelp, web's /learn/help) lists UK public bodies and charities by topic, each opening in the browser; the same for every reader, and it reads nothing.
   An unknown key shows not found with one way back, to More.
   A key whose area is not open to the person yet (rollout flags) says "<Page> is coming soon" in web's words, with one way back to More (AreaComingSoon); More and the tablet sidebar list such a page marked Coming soon and open it here, never its tab.
   Pages that read figures show the saved figures with their age when restored offline.
@@ -424,6 +425,9 @@ sections:
 
   - id: learn-list
     component: apps/mobile/src/screens/Learn/Learn.tsx
+
+  - id: money-help
+    component: apps/mobile/src/screens/MoneyHelp/MoneyHelp.tsx
 
   - id: placeholder
     component: apps/mobile/src/screens/ComingSoon/ComingSoon.tsx

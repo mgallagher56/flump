@@ -35,6 +35,7 @@ export const redirectTable = (appUrl: string): ReadonlyArray<readonly [string, s
   ...toolRedirects(appUrl),
   // The money guides live in the web app too, so a marketing address for one lands on it.
   ["/learn", `${appUrl}/learn`],
+  ["/learn/help", `${appUrl}/learn/help`],
   ...LEARN_SLUGS.map((slug) => [`/learn/${slug}`, `${appUrl}/learn/${slug}`] as const),
 ];
 

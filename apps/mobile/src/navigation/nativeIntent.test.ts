@@ -116,12 +116,21 @@ describe("redirectSystemPath and the money guides", () => {
     },
   );
 
-  it.each(["flump://learn/reading-your-payslip", "flump://learning", "flump://page/learn"])(
-    "leaves %s alone",
+  it.each(["flump://learn/help", "/learn/help/", "learn/help?from=x"])(
+    "sends web's help page %s to the app's own",
     (path) => {
-      expect(redirectSystemPath({ path, initial: true })).toBe(path);
+      expect(redirectSystemPath({ path, initial: true })).toBe("/page/moneyHelp");
     },
   );
+
+  it.each([
+    "flump://learn/help-with-living-costs",
+    "flump://learn/reading-your-payslip",
+    "flump://learning",
+    "flump://page/learn",
+  ])("leaves %s alone", (path) => {
+    expect(redirectSystemPath({ path, initial: true })).toBe(path);
+  });
 });
 
 describe("linkedPath, for a link pressed while the app is locked (F4)", () => {

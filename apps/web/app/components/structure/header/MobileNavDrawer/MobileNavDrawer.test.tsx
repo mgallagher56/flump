@@ -108,7 +108,7 @@ describe("<MobileNavDrawer /> keyboard", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  test("links Accounts, Settings, Connect AI, Calculators and Money guides for signed-in users", () => {
+  test("links Accounts, Settings, Connect AI, Calculators, Money guides and the help page for signed-in users", () => {
     customRender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
     const grid = screen.getByTestId("mobile-drawer-footer-grid");
     const rows = within(grid)
@@ -120,6 +120,7 @@ describe("<MobileNavDrawer /> keyboard", () => {
       ["connectAi", "/app/settings?tab=connect-ai"],
       ["calculators", "/tools"],
       ["moneyGuides", "/learn"],
+      ["moneyHelp", "/learn/help"],
     ]);
   });
 
@@ -310,6 +311,8 @@ describe("<MobileNavDrawer /> current page", () => {
     ["/tools/mortgage-overpayment-vs-isa-calculator", "", "tools"],
     ["/learn", "", "learn"],
     ["/learn/reading-your-payslip", "", "learn"],
+    ["/learn/help", "", "moneyHelp"],
+    ["/learn/help-with-living-costs", "", "learn"],
     ["/learning", "", undefined],
     ["/app/mortgage", "", undefined],
     ["/app/budget", "", undefined],
@@ -429,6 +432,7 @@ describe("drawerFooterRows: what the header and the phone bar already show leave
       "connectAi:shown",
       "tools:shown",
       "learn:shown",
+      "moneyHelp:shown",
     ]);
   });
 
@@ -444,6 +448,7 @@ describe("drawerFooterRows: what the header and the phone bar already show leave
       "tools:shown:open",
       // Public reading, open to everyone: no rollout flag, never coming soon.
       "learn:shown:open",
+      "moneyHelp:shown:open",
     ]);
   });
 
@@ -453,6 +458,7 @@ describe("drawerFooterRows: what the header and the phone bar already show leave
       "connectAi:shown",
       "tools:shown",
       "learn:shown",
+      "moneyHelp:shown",
     ]);
   });
 });

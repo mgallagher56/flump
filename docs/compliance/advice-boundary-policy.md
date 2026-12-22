@@ -1,13 +1,13 @@
 # Advice boundary policy (E29-T1)
 
 > **APPROVED by the owner on 2026-11-13. Not legal advice.**
-> Version 1.0, 2026-11-13 (drafted by an agent as v0.1 on 2026-11-12). v1.2, 2026-12-21 ("Countries outside the UK"): agent-drafted, approved by the owner on 2026-12-21. v1.3, 2026-12-22 (Child Benefit, childcare help and statutory leave pay): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-22. v1.5, 2026-12-22 (Help with living costs on Budget): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-22; v1.4 is set aside for the year plan's "Things you could try". A later solicitor view (E29b) may supersede this document.
+> Version 1.0, 2026-11-13 (drafted by an agent as v0.1 on 2026-11-12). v1.2, 2026-12-21 ("Countries outside the UK"): agent-drafted, approved by the owner on 2026-12-21. v1.3, 2026-12-22 (Child Benefit, childcare help and statutory leave pay): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-22. v1.5, 2026-12-22 (Help with living costs on Budget): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-22. v1.6, 2026-12-22 (Where to get help with money): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-22; v1.4 is set aside for the year plan's "Things you could try". A later solicitor view (E29b) may supersede this document.
 
 This is the single numbered rule set for how Flump words and presents anything that could be read as a personal recommendation. The advice-language guard (E29-T3), the MCP output policy (E29-T6), the E25 tax copy, the E26 tools and every copy review cite these rules by id (R1 to R8) instead of inventing ad-hoc wording.
 
 The rules are deliberately stricter than the likely legal line. Loosening a rule later is cheap. Walking back a shipped nudge is not.
 
-**Status of the rules.** The owner approved this policy on 2026-11-13 (v1.0) and the v1.1 amendment (budget ideas) on 2026-12-20 and the v1.2 amendment (countries outside the UK) on 2026-12-21 and the v1.3 amendment (Child Benefit, childcare help and statutory leave pay) and the v1.5 amendment (Help with living costs on Budget) on 2026-12-22; sign-off is recorded in the table at the end. The rules are the working standard for agents. A solicitor view (E29b) may supersede them later.
+**Status of the rules.** The owner approved this policy on 2026-11-13 (v1.0) and the v1.1 amendment (budget ideas) on 2026-12-20 and the v1.2 amendment (countries outside the UK) on 2026-12-21 and the v1.3 amendment (Child Benefit, childcare help and statutory leave pay) and the v1.5 (Help with living costs on Budget) and v1.6 (Where to get help with money) amendments on 2026-12-22; sign-off is recorded in the table at the end. The rules are the working standard for agents. A solicitor view (E29b) may supersede them later.
 
 **Scope.** Every surface that shows a computed result or explanatory text to a user: `apps/web`, `apps/marketing`, `packages/ui`, `packages/finance-engine` (strings that flow into the UI, the context pack and MCP), `packages/mcp` (tool descriptions, prompts, results), the AI context pack, emails and any future agent. Tax-rule explanations are in scope for R2 and R6 treated here as in scope for wording, pending E29b, because the wording reaches the same reader.
 
@@ -77,7 +77,7 @@ Replace the instruction with a statement of fact about the user's figures, in th
 
 **Exception: MoneyHelper debt advice (owner decision, 2026-11-13, E31).** The debt page shows one neutral line, "Free, impartial debt help is available from MoneyHelper", linking to MoneyHelper's debt advice locator with an external-link cue (`apps/web/app/features/debt/components/DebtHelpLink`). Conditions:
 
-- MoneyHelper is the only named service. No other debt-advice provider, charity or commercial firm is named anywhere.
+- MoneyHelper is the only named service. No other debt-advice provider, charity or commercial firm is named anywhere, except on the page "Where to get help with money" below.
 - Every user sees the same line in the same place, with or without debts. It is never triggered, moved, reworded or emphasised by balances, arrears, missed payments, APRs or any other signal (R4). The component takes no props so it cannot be.
 - The wording is a factual signpost, not a recommendation (R2) and not a judgement (copy guide 2.3, `docs/copy/COPY-GUIDE.md`).
 
@@ -88,7 +88,7 @@ Replace the instruction with a statement of fact about the user's figures, in th
 - It is a muted note with an ordinary text link: not a button, card or banner, and not styled as a call to action.
 - It never says or implies that the person should seek guidance because of their numbers. It is a factual signpost, not a recommendation (R2) and not a judgement (copy guide 2.3).
 
-These two MoneyHelper lines are the only named-service exceptions to R3.
+These two MoneyHelper lines and the page "Where to get help with money" below are the only named-service exceptions to R3.
 
 **Universal Credit and other benefits (owner decision, 2026-11-13, E31; changed in part 2026-12-22).** Flump does not model benefits, apart from the three in the next paragraph. If a surface mentions any other, Universal Credit included, it signposts only, with no eligibility or amount estimate.
 
@@ -109,6 +109,16 @@ These two MoneyHelper lines are the only named-service exceptions to R3.
 - It never says or implies that the person qualifies or is missing out, and it says Flump does not check. No amounts, thresholds or figures.
 - The note counts nothing: no view, no press. The guide counts a visit as it does from anywhere, without saying where it came from. No other surface repeats or reads the note.
 - The list of links is the owner's. UK only.
+
+**Where to get help with money (owner decision, 2026-12-22).** One public page may name public bodies and registered charities that give free help with money: web `/learn/help` and the phone's Where to get help with money (words in `packages/copy/src/moneyHelp.ts`). The owner approved the page, its list and naming debt charities besides MoneyHelper on that page only (v1.6). The working conditions below were drafted by an agent and ruled by `fable-decider`:
+
+- **Who can be listed.** A UK public body or a registered charity whose help is free, that sells nothing and arranges no paid product, and whose nations can be stated. No firm is named, though a listed government page may itself lead to one. No payment, referral or tracking link.
+- **Whose list it is.** Each name is approved by the owner. Removing a dead or changed entry needs no approval; adding one does.
+- **Kept to one page.** Charities are named there and nowhere else. The Debt, Retirement and Budget lines are unchanged.
+- **The same for every reader (R4).** It reads no figures and checks no eligibility. It is never opened, moved, reworded or pointed to because of a balance, a short budget or any other signal. The links to it sit in the menu, at the foot of every money guide and in the public footers, the same for everyone. It is not in cards, emails, notifications, AI answers or AI connections.
+- **Plain facts (R2).** Each entry says what it is, who runs it and which nations it covers. Entries and topics are in alphabetical order, so none is featured. The page says where it has gaps.
+- **Kept true.** Every link is opened and read before release and each quarter, and the page shows the month.
+- **UK only.** The menu row is hidden outside the UK, as for the money guides. No presses are counted.
 
 ## R4. No segment-based nudges
 
@@ -215,7 +225,7 @@ R1 to R8 are the same in every country Flump opens, word for word. A country nev
 
 - **Not checked against Irish law.** The rules were written against the UK advice boundary. Working assumption, not verified: the Central Bank of Ireland regulates financial advice in Ireland. The solicitor question (E29b) asks about Ireland too. Whether Ireland opens before that view arrives is the owner's decision.
 - **No Irish rules worked out or explained.** Flump shows no Irish tax, pension, state benefit or property tax rule, figure, threshold or deadline, in any surface or AI answer. Where a UK figure would have been, the person types their own figure or the part is not shown. A UK rule is never shown as if it applied in Ireland.
-- **No named service (R3).** The two MoneyHelper lines are UK services. They must be hidden in Ireland before `OPEN_COUNTRIES` names it. No Irish service takes their place until the owner approves one by name, as an R3 exception with the same conditions: one line, the same for every user, never triggered by a figure. No Irish public body is named either.
+- **No named service (R3).** The two MoneyHelper lines are UK services. They must be hidden in Ireland before `OPEN_COUNTRIES` names it. No Irish service takes their place until the owner approves one by name, as an R3 exception with the same conditions: one line, the same for every user, never triggered by a figure. No Irish public body is named either. The page "Where to get help with money" is for the UK and says so: its menu row is hidden in Ireland, and it lists no Irish service.
 - **Notices (R6).** `PROJECTION_NOTICE` and `MCP_NOTICE` name no country and are used unchanged. No surface says or implies that Flump is, or need not be, authorised in Ireland.
 - **AI questions.** Closed in Ireland (`ask` is in `UK_ONLY_FEATURES`) until the eval has been re-run and the solicitor view and DPIA cover Ireland. The fence is the same in every country, and Irish names of fenced topics are refused too. Property tax and motor tax named as a bill pass, as council tax does.
 - **Wording.** Shared areas use words that are true in both countries. A UK name (council tax, HMRC, ISA, National Insurance) appears only in a part shown to people in the UK, in what the person typed, or in a list of words a model must refuse.
@@ -242,6 +252,7 @@ Cases the rules do not settle on their own. Each was ruled on by a fable decider
 | 2026-12-21 | R1 to R8          | The rules apply unchanged in every country Flump opens, and each country has an entry under "Countries outside the UK" first. Ireland is the first entry. Ruled by `fable-decider`.                                                                                                                                                                                                                                                                                                        | Approved by owner 21 Dec 2026 10:50 PM (v1.2)  |
 | 2026-12-22 | R3 (benefits)     | The 2026-12-21 guide ruling stands, with its quoted sentence replaced by "Flump can estimate Child Benefit from the number of children you enter. It does not check who can get any benefit.", because the owner's decision of 22 December allows that estimate. The sentence names no other estimate and need not change when one is added. The guide still gives no amounts, no income thresholds, no use of the reader's figures and no link to the estimate. Ruled by `fable-decider`. | Approved by the owner, 22 December 2026        |
 | 2026-12-22 | R3 (benefits), R4 | A fixed GOV.UK signpost may sit on the Budget page beside the person's own figures, under the conditions in "Help with living costs on Budget". Ruled by `fable-decider`.                                                                                                                                                                                                                                                                                                                  | Approved by the owner, 22 December 2026 (v1.5) |
+| 2026-12-22 | R3, R4            | One public page may name public bodies and registered charities, under the conditions in "Where to get help with money". This replaces "No charity, guidance service or firm is named" in the 2026-12-21 public bodies ruling for that page only. Ruled by `fable-decider`.                                                                                                                                                                                                                | Approved by the owner, 22 December 2026 (v1.6) |
 
 ### In-app AI ideas questions (Fable ruling, 2026-12-20)
 
@@ -272,4 +283,5 @@ The owner chose "ideas questions only" for in-app AI questions on 2026-12-20. A 
 | Owner                    | Owner | 2026-12-21 | Approved v1.2 |
 | Owner                    | Owner | 2026-12-22 | Approved v1.3 |
 | Owner                    | Owner | 2026-12-22 | Approved v1.5 |
+| Owner                    | Owner | 2026-12-22 | Approved v1.6 |
 | Solicitor (E29b, launch) |       |            |               |

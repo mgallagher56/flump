@@ -16,6 +16,7 @@ async function show(
       <LearnGuide
         guide={getLearnGuide(slug)}
         onOpenTool={onOpenTool}
+        onOpenHelp={jest.fn()}
         showCalculators={showCalculators}
       />
     </ThemeProvider>,
@@ -29,7 +30,11 @@ describe("LearnGuide", () => {
     await show("reading-your-payslip");
     await screen.rerender(
       <ThemeProvider scheme="light">
-        <LearnGuide guide={getLearnGuide("reading-your-payslip")} onOpenTool={jest.fn()} />
+        <LearnGuide
+          guide={getLearnGuide("reading-your-payslip")}
+          onOpenTool={jest.fn()}
+          onOpenHelp={jest.fn()}
+        />
       </ThemeProvider>,
     );
     expect(jest.mocked(trackAppEvent).mock.calls).toEqual([

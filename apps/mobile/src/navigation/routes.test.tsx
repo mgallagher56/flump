@@ -1134,6 +1134,16 @@ describe("the signed-in routes", () => {
     expect(screen.getByTestId("learn-guide-reading-your-payslip")).toBeOnTheScreen();
   });
 
+  it("a guide's foot opens the app's own help page, as web's /learn/help", async () => {
+    const { router } = await openApp("/learn/understanding-debt");
+    await userEvent.setup().press(await screen.findByTestId("learn-guide-help"));
+    expect(router.getPathname()).toBe("/page/moneyHelp");
+    expect(
+      await screen.findAllByRole("header", { name: "Where to get help with money" }),
+    ).toHaveLength(1);
+    expect(screen.getByTestId("money-help")).toBeOnTheScreen();
+  });
+
   it("restored offline, a money guide still shows: it reads nothing", async () => {
     await openApp("/learn/understanding-debt", { status: "restoredOffline" });
     expect(screen.queryByRole("header", { name: "We could not reach Flump" })).toBeNull();

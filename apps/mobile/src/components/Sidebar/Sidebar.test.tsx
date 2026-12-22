@@ -86,6 +86,7 @@ describe("Sidebar", () => {
       "sidebar-row-connectAi",
       "sidebar-row-tools",
       "sidebar-row-learn",
+      "sidebar-row-moneyHelp",
       "sidebar-row-profile",
     ]);
     expect(screen.getByTestId("sidebar-row-takeHome")).toHaveTextContent("Income");

@@ -34,6 +34,7 @@ describe("LearnGuide", () => {
       "/tools/uk-debt-snowball-vs-avalanche-calculator",
       "/tools/overdraft-cost-and-payoff-calculator",
       "/tools/0-percent-balance-transfer-payoff-calculator",
+      "/learn/help",
     ]);
     const calculators = screen.getByRole("region", { name: "Calculators for this topic" });
     expect(
@@ -89,6 +90,15 @@ describe("LearnGuide", () => {
       const html = renderToStaticMarkup(<LearnGuide guide={guide} />);
       expect(html).toContain(`${LEARN_NOTICE} Rules and figures checked ${guide.checked}.`);
       expect(html).toContain(guide.sections.at(-1)?.body[0]?.replaceAll("'", "&#x27;"));
+    }
+  });
+
+  it("links the help page at the foot of every guide, the same on each", () => {
+    for (const guide of LEARN_GUIDES) {
+      const { unmount } = render(<LearnGuide guide={guide} />);
+      const link = screen.getByRole("link", { name: "Where to get help with money" });
+      expect(link.getAttribute("href")).toBe("/learn/help");
+      unmount();
     }
   });
 });

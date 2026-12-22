@@ -1,0 +1,22 @@
+id: learn-help
+app: web
+route: /learn/help
+title: Where to get help with money
+auth: public
+purpose: |-
+  Find a UK public body or charity that gives free help with money, by topic: benefits and bills, debt, housing, money and mental health, pensions and tax, scams and complaints.
+  Each entry links to its own site and says who runs it and which nations it covers.
+  A fixed list, the same for every reader; it reads no figures, checks no eligibility and counts no presses.
+  Linked from the account menu, the phone drawer's footer rows, the foot of every money guide, the signed-out footer and the marketing footer.
+  The phone app has the same page under More.
+route_file: apps/web/app/routes/learn.help.tsx
+
+sections:
+  - id: header
+    component: apps/web/app/routes/learn.help.tsx
+
+  - id: help-list
+    component: apps/web/app/features/signed-out/components/MoneyHelpList/MoneyHelpList.tsx
+
+  - id: signed-out-footer
+    component: apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx

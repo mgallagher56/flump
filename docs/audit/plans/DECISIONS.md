@@ -851,6 +851,15 @@ Idea F10 in the owner's feature plan was signposts to official help "from Budget
 - **Left out.** The Warm Home Discount (mostly taken off the bill without a claim, and not in Northern Ireland) and help with NHS costs (the rules differ by nation). The guide mentions both. The nidirect benefits calculator is held until someone reads the page and the owner allows nidirect by name.
 - **Rollout.** The `helpSignposts` area, off by default and UK only.
 
+## Where to get help with money (22 December 2026)
+
+The owner asked for "links to official resources from gov / respected national bodies / charities etc" across the site or on a page of their own. On two cards on 22 December 2026 the owner chose "Yes, with this list" and, for debt charities besides MoneyHelper, "Yes, on that page only".
+
+- **Decision.** One public page, web `/learn/help` and a row in the phone's More, linked from the menu, the foot of every money guide and the public footers. The conditions are in the advice policy (R3, v1.6). The words are `MONEY_HELP` in `@flump/copy/moneyHelp`, so web and phone cannot drift.
+- **Differs from the approved list.** Help with NHS costs is left out, because GOV.UK's page does not say which nations it covers. Citizens Advice has three entries, not four: its site says it does not cover Northern Ireland.
+- **Held until someone reads their pages and the owner approves them by name.** Turn2us, Age UK, Advice NI, Shelter Scotland, Shelter Cymru, mygov.scot, TaxAid, Tax Help for Older People and Scotland's Accountant in Bankruptcy. StepChange waits for the solicitor, because it also arranges debt management plans.
+- **No rollout area.** It is public reading, like the money guides. Links are opened and read again each quarter.
+
 ## Benefits and Gift Aid above £100,000, and student loan beside a pension (22 December 2026)
 
 The owner said on 22 December 2026 that the ideas in the roadmap proposal can start in parallel, before launch, with the ones close to personal advice checked by Fable first. The design is [`E25-calculator-extensions-design.md`](./E25-calculator-extensions-design.md).

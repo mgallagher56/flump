@@ -21,6 +21,9 @@ describe("SignedOutFooter", () => {
       "/tools",
     );
     expect(screen.getByRole("link", { name: "Money guides" }).getAttribute("href")).toBe("/learn");
+    expect(
+      screen.getByRole("link", { name: "Where to get help with money" }).getAttribute("href"),
+    ).toBe("/learn/help");
     expect(screen.getByRole("link", { name: "Sign up" }).getAttribute("href")).toBe("/signup");
     expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/login");
     expect(screen.getByRole("link", { name: "Send feedback" }).getAttribute("href")).toContain(

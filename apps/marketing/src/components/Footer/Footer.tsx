@@ -1,5 +1,6 @@
 import { BUSINESS_DETAILS, companyLine, LEGAL_PAGES } from "@flump/business-details";
 import { TAGLINE } from "@flump/copy/brand";
+import { MONEY_HELP } from "@flump/copy/moneyHelp";
 import { SiteFooter, siteFooterLink } from "@repo/ui";
 import type { SiteFooterRenderLink } from "@repo/ui";
 import type { FC } from "react";
@@ -65,6 +66,7 @@ export const Footer: FC = () => {
             { key: "pricing", label: "Pricing", href: "/pricing" },
             // The money guides' one home is the web app, as the calculators' is (feature review, 9 Dec 2026).
             { key: "learn", label: "Money guides", href: `${appUrl}/learn`, external: true },
+            { key: "help", label: MONEY_HELP.title, href: `${appUrl}/learn/help`, external: true },
           ],
         },
         {

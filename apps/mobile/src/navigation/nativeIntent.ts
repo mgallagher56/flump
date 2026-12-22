@@ -16,7 +16,8 @@ import { quickActionPath } from "./quickActions";
  * signed out, as before S17.
  *
  * The money guides: web's `/learn` is the app's Money guides list, `flump://page/learn`, so a bare
- * `flump://learn` goes there; `flump://learn/<slug>` is already the guide's own route.
+ * `flump://learn` goes there; `flump://learn/<slug>` is already the guide's own route, but for
+ * web's `/learn/help`, which is the app's `/page/moneyHelp`.
  *
  * The home screen widgets (F4): `flump://quick/<key>` opens that quick action's form, after sign-in
  * and the app lock like every other link. A key this build does not know opens Home.
@@ -24,6 +25,7 @@ import { quickActionPath } from "./quickActions";
 const SIGN_IN_CALLBACK = /^(?:flump:\/\/\/?|\/)?auth\/callback(?:[/?#]|$)/;
 const SIGNED_OUT_TOOLS = /^(?:flump:\/\/\/?|\/)?tools(?:\/([^/?#]+))?\/?(?:[?#].*)?$/;
 const QUICK_ACTION = /^(?:flump:\/\/\/?|\/)?quick\/([^/?#]+)\/?(?:[?#].*)?$/;
+const MONEY_HELP_PAGE = /^(?:flump:\/\/\/?|\/)?learn\/help\/?(?:[?#].*)?$/;
 /** The app's own links alone: anything else that opens the app is not a page. */
 const APP_LINK = /^flump:\/\/\/?/;
 const LEARN_INDEX = /^(?:flump:\/\/\/?|\/)?learn\/?(?:[?#].*)?$/;
@@ -41,6 +43,9 @@ export function redirectSystemPath({
   const tools = SIGNED_OUT_TOOLS.exec(path);
   if (tools) {
     return tools[1] ? `/calculators/${tools[1]}` : "/page/tools";
+  }
+  if (MONEY_HELP_PAGE.test(path)) {
+    return "/page/moneyHelp";
   }
   if (LEARN_INDEX.test(path)) {
     return "/page/learn";

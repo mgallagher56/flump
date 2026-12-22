@@ -1,5 +1,5 @@
 import { getLearnGuide, isLearnSlug } from "@repo/ui/learn";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useOpenTab } from "../../../src/navigation/openTab";
 import { isAreaOpen } from "../../../src/navigation/pageSwitches";
 import { usePhoneTabs } from "../../../src/navigation/phoneTabs";
@@ -33,6 +33,7 @@ export default function LearnGuideRoute() {
         key={guide.slug}
         guide={guide}
         onOpenTool={openTool}
+        onOpenHelp={() => router.push({ pathname: "/page/[key]", params: { key: "moneyHelp" } })}
         showCalculators={isAreaOpen({ features, country: profile.data?.country }, "calculators")}
       />
     </>
