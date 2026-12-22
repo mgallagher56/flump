@@ -3,7 +3,7 @@
  * once signed in, `logOut` once nobody is. Mounted once, in the root data layer. A no-op in a build
  * without a RevenueCat key.
  */
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { readClaims } from "../../auth/claims";
 import type { SessionState } from "../../auth/sessionMachine";
 import { plusPurchases } from "./plusPurchases";
@@ -37,7 +37,12 @@ export function usePlusIdentity(
   getAccessToken: (() => string | null) | undefined,
   plus: PlusIdentity = plusPurchases,
 ): void {
+  /** Whether this run of the app has had a session, so signing out ends one. */
+  const hadSession = useRef(false);
   useEffect(() => {
+    if (status !== undefined && status !== "loading" && status !== "signedOut") {
+      hadSession.current = true;
+    }
     if (!plus.isAvailable() || status === undefined) {
       return;
     }
@@ -53,7 +58,9 @@ export function usePlusIdentity(
     if (FORGET_STATES.has(status)) {
       void plus.logOut({ forgetSaved: true });
     } else if (status === "signedOut") {
-      void plus.logOut();
+      // Opened signed out: nothing to forget, so the SDK is not started.
+      void plus.logOut({ forgetSaved: hadSession.current });
+      hadSession.current = false;
     }
   }, [status, getAccessToken, plus]);
 }

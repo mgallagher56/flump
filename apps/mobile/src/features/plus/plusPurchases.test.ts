@@ -229,6 +229,17 @@ describe("createPlusPurchases", () => {
     expect(plus.currentUserId()).toBeNull();
   });
 
+  it("logs the same person in again after a sign-out, before they buy", async () => {
+    const sdk = fakeSdk();
+    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
+    await plus.logIn("user_1");
+    await plus.logOut();
+    await plus.logIn("user_1");
+    await expect(plus.purchase(monthly)).resolves.toEqual({ kind: "purchased" });
+    expect(sdk.logIn).toHaveBeenCalledTimes(2);
+    expect(sdk.logIn).toHaveBeenLastCalledWith("user_1");
+  });
+
   it("never logs in a person who signed out before their turn", async () => {
     const sdk = fakeSdk();
     const plus = createPlusPurchases({ sdk, os: "ios", source: keys });

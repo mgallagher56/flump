@@ -50,7 +50,17 @@ describe("usePlusIdentity", () => {
     await rerender({ status: "signingOut" });
     expect(plus.logOut).not.toHaveBeenCalled();
     await rerender({ status: "signedOut" });
-    expect(plus.logOut.mock.calls).toEqual([[]]);
+    expect(plus.logOut.mock.calls).toEqual([[{ forgetSaved: true }]]);
+  });
+
+  it("does not start the SDK when the app opens signed out", async () => {
+    const plus = fakePlus();
+    const { rerender } = await renderHook(
+      ({ status }: { status: SessionState["status"] }) => usePlusIdentity(status, getToken, plus),
+      { initialProps: { status: "loading" } },
+    );
+    await rerender({ status: "signedOut" });
+    expect(plus.logOut.mock.calls).toEqual([[{ forgetSaved: false }]]);
   });
 
   it.each(["sessionEnded", "accountDeleted", "deletionPending"] as const)(
