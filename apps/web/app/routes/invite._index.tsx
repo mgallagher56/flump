@@ -1,4 +1,4 @@
-import { Button, EmptyState, Illustration, PageBody } from "@repo/ui";
+import { Button, DocumentIllustration, EmptyState, PageBody } from "@repo/ui";
 import { configure, getSignUpUrl } from "@workos-inc/authkit-react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data, Link, redirect, useLoaderData } from "react-router";
@@ -96,7 +96,7 @@ export default function InviteRoute() {
         description={copy.description}
         headingLevel="h1"
         id="invite-outcome"
-        illustration={<Illustration scene="empty-accounts" size="sm" />}
+        illustration={<DocumentIllustration scene="empty-accounts" size="sm" />}
         title={copy.title}
       />
     </PageBody>
