@@ -108,6 +108,7 @@ it("hasReminderAccount looks only at the account type the date belongs to", () =
   expect(hasReminderAccount("fixedRate", [mortgage(null)])).toBe(true);
   expect(hasReminderAccount("zeroPercent", [mortgage(null)])).toBe(false);
   expect(hasReminderAccount("zeroPercent", [card(null)])).toBe(true);
+  expect(hasReminderAccount("zeroPercent", [mortgage(null), card(null)])).toBe(true);
   expect(hasReminderAccount("fixedRate", [card(null)])).toBe(false);
 });
 
