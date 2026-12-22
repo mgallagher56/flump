@@ -1,5 +1,10 @@
 import { defineConfig } from "@pandacss/dev";
-import { colorSchemeConditions, flumpMarketingPreset, flumpPreset } from "@repo/ui/preset";
+import {
+  colorSchemeConditions,
+  flumpColoursOnly,
+  flumpMarketingPreset,
+  flumpPreset,
+} from "@repo/ui/preset";
 
 export default defineConfig({
   // File extension for generated javascript files
@@ -26,6 +31,7 @@ export default defineConfig({
   // Utilize the shared preset
   // flumpMarketingPreset adds the calm motion scale, for the marketing site only (STYLE-GUIDE 11).
   presets: ["@pandacss/preset-base", "@pandacss/preset-panda", flumpPreset, flumpMarketingPreset],
+  plugins: [flumpColoursOnly],
 
   // Useful for theme customization
   conditions: {

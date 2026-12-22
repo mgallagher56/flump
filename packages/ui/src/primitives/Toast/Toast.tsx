@@ -316,7 +316,11 @@ export const ToastProvider: FC<ToastProviderProps> = ({
         visuallyHidden
       />
       {toasts.length > 0 ? (
-        <ol aria-label={label} className={cx(toastViewportRecipe(), viewportClassName)}>
+        <ol
+          aria-label={label}
+          className={cx(toastViewportRecipe(), viewportClassName)}
+          data-toasts=""
+        >
           {toasts.map((entry) => (
             <ToastItem
               key={entry.id}

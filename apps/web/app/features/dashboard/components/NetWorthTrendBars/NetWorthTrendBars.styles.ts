@@ -31,12 +31,6 @@ export const trendBars = sva({
       maxWidth: "100%",
       overflow: "visible",
       forcedColorAdjust: "none",
-      // The bars rise from their baseline the first time they are seen (`useDrawOnce`).
-      "[data-draw] > &": {
-        _motionSafe: { animation: "drawUp token(durations.draw) token(easings.standard) both" },
-        _print: { animation: "none" },
-      },
-      "[data-draw=waiting] > &": { animationPlayState: "paused" },
     },
     earlier: {
       color: "text.onHero",

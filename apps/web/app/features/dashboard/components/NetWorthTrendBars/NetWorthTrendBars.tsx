@@ -213,6 +213,7 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
       <svg
         aria-hidden="true"
         className={slots.plot}
+        data-draws-up=""
         data-testid={`${id}-plot`}
         focusable="false"
         id={`${id}-plot`}

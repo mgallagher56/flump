@@ -2,9 +2,11 @@ import { defineConfig } from "@pandacss/dev";
 import {
   appLookTheme,
   colorSchemeConditions,
+  flumpColoursOnly,
   flumpMarketingPreset,
   flumpPreset,
 } from "@repo/ui/preset";
+import { chartDrawInGlobalCss } from "../../packages/ui/src/patterns/ChartFigure/ChartFigure.drawIn";
 import { orbGroupGlobalCss } from "../../packages/ui/src/patterns/OrbGroup/OrbGroup.styles";
 import { areaInkGlobalCss } from "../../packages/ui/src/primitives/IconTile/IconTile.areaInk";
 import { orbImageGlobalCss } from "../../packages/ui/src/primitives/OrbImage/OrbImage.styles";
@@ -44,6 +46,7 @@ export default defineConfig({
     flumpPreset,
     ...(process.env.STORYBOOK === "true" ? [flumpMarketingPreset] : []),
   ],
+  plugins: [flumpColoursOnly],
 
   // Useful for theme customization
   conditions: {
@@ -64,6 +67,7 @@ export default defineConfig({
   // app shell sets `--area-ink`), which the marketing site never uses.
   globalCss: {
     ...areaInkGlobalCss,
+    ...chartDrawInGlobalCss,
     ...pageTransitionGlobalCss,
     ...orbImageGlobalCss,
     ...orbGroupGlobalCss,

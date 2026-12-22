@@ -155,7 +155,7 @@ export const motionKeyframes = {
     to: { strokeDashoffset: "0" },
   },
   // A chart drawing in over durations.draw (owner, 22 December 2026): a window opens over the
-  // finished marks, lines from the left and bars up from their baseline. The margins keep a line's
+  // finished marks, lines from the left and bars up from the foot. The margins keep a line's
   // own thickness and a bar's edge inside the window once it is open.
   drawAcross: {
     from: { clipPath: "inset(-8px 100% -8px -8px)" },

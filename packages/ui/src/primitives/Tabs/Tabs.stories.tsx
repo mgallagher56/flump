@@ -341,9 +341,10 @@ const depthPlay =
     const current = canvas
       .getAllByRole("tab")
       .find((t) => t.getAttribute("aria-selected") === "true");
-    await expect(getComputedStyle(domAs(current, HTMLElement)).backgroundImage).toContain(
-      "linear-gradient",
-    );
+    // The raised part is the marker behind the label, which slides from tab to tab.
+    await expect(
+      getComputedStyle(domAs(current, HTMLElement), "::before").backgroundImage,
+    ).toContain("linear-gradient");
   };
 
 export const DepthLight: Story = { ...Default, play: depthPlay(Default) };

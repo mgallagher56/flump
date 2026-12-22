@@ -1,7 +1,6 @@
 import type { FigureWorking } from "@flump/finance-engine";
 import { Money } from "@repo/ui";
 import type { FC } from "react";
-import { SharedFigure } from "~/components/motion/SharedFigure/SharedFigure";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import { WidgetCard } from "../WidgetCard/WidgetCard";
 
@@ -19,13 +18,7 @@ export const MortgageWidget: FC<MortgageWidgetProps> = ({ data }) => {
   const known = data.hasMortgageAccount && balance > 0;
   return (
     <WidgetCard
-      figure={
-        known ? (
-          <SharedFigure name="mortgage-balance">
-            <Money fractionDigits={0} size="lg" value={balance} />
-          </SharedFigure>
-        ) : null
-      }
+      figure={known ? <Money fractionDigits={0} size="lg" value={balance} /> : null}
       icon={WIDGET_ICONS.mortgage}
       id="mortgage"
       label="Mortgage balance"

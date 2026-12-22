@@ -4,10 +4,9 @@ export const PAGE_ARRIVE = "page-arrive";
 /** The class of a figure carried from one page to the next (`SharedFigure`). */
 export const PAGE_FIGURE = "page-figure";
 
-const TIMING = {
-  animationDuration: "token(durations.base)",
-  animationTimingFunction: "token(easings.standard)",
-};
+/** The class of a layer that stays over the page: the bars, the add button, the toasts. */
+const PAGE_BAR = "page-bar";
+const bar = (name: string) => ({ viewTransitionName: name, viewTransitionClass: PAGE_BAR });
 
 /**
  * One page fades out as the next fades in, over `base` (STYLE-GUIDE 11.1). View transition layers
@@ -15,18 +14,23 @@ const TIMING = {
  * keyed on classes that only `PageTransition` and `SharedFigure` hand to React.
  */
 export const pageTransitionGlobalCss = {
-  // The bars that stay on screen: each its own layer over the fading pages, as they are over the
-  // page itself, and never faded. The top bar's marker slides in the live one.
-  "header[data-top-bar]": { viewTransitionName: "top-bar" },
-  "::view-transition-old(top-bar)": { display: "none" },
-  "::view-transition-new(top-bar)": { animation: "none" },
-  "::view-transition-old(root)": { ...TIMING },
+  // What stays on screen: each its own layer, live, over the fading pages and a carried figure as
+  // it is over the page itself. The top bar's marker slides in the live one.
+  "header[data-top-bar]": bar("top-bar"),
+  "[data-bottom-bar]": bar("bottom-bar"),
+  "[data-quick-actions]": bar("quick-actions"),
+  "[data-toasts]": bar("toasts"),
+  [`::view-transition-group(.${PAGE_BAR})`]: { zIndex: "2" },
+  [`::view-transition-old(.${PAGE_BAR})`]: { display: "none" },
+  [`::view-transition-new(.${PAGE_BAR})`]: { animation: "none" },
   // The layers cover the page while they fade. A tap in that moment belongs to the new page.
   "::view-transition": { pointerEvents: "none" },
-  [`::view-transition-old(.${PAGE_LEAVE})`]: { animationName: "fadeOut", ...TIMING },
-  [`::view-transition-new(.${PAGE_ARRIVE})`]: { animationName: "fadeIn", ...TIMING },
-  // The figure moves and grows in one piece: over the fading pages, and never seen twice.
-  [`::view-transition-group(.${PAGE_FIGURE})`]: { zIndex: "1", ...TIMING },
-  [`::view-transition-old(.${PAGE_FIGURE})`]: { ...TIMING },
-  [`::view-transition-new(.${PAGE_FIGURE})`]: { ...TIMING },
+  "::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*)": {
+    animationDuration: "token(durations.base)",
+    animationTimingFunction: "token(easings.standard)",
+  },
+  [`::view-transition-old(.${PAGE_LEAVE})`]: { animationName: "fadeOut" },
+  [`::view-transition-new(.${PAGE_ARRIVE})`]: { animationName: "fadeIn" },
+  // The figure moves and grows in one piece, over the fading pages.
+  [`::view-transition-group(.${PAGE_FIGURE})`]: { zIndex: "1" },
 };

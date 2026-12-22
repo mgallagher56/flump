@@ -1,7 +1,8 @@
 import { durations, easings } from "@flump/tokens/native";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
+import { useIsomorphicLayoutEffect } from "../../hooks/useIsomorphicLayoutEffect";
 import { isReducedMotion } from "../../hooks/usePrefersReducedMotion";
 import { changingFigure } from "./ChangingFigure.styles";
 
@@ -26,15 +27,19 @@ export interface ChangingFigureProps {
 /**
  * An estimate that answers an input: the old figure fades out as the new one fades in, over `fast`
  * (STYLE-GUIDE 11.1). It never counts from one to the other, so no figure shows that is not a
- * result (UX-GUIDELINES M3), and it follows a dragged slider with no fade at all. With reduced
+ * result (UX-GUIDELINES M3), and while a slider is dragged it follows each step at once: only
+ * the first can start a fade, and the next step ends it. With reduced
  * motion the figure swaps at once.
  */
 export const ChangingFigure: FC<ChangingFigureProps> = ({ children, className }) => {
   const ref = useRef<HTMLSpanElement>(null);
   const last = useRef<{ text: string; at: number } | null>(null);
 
-  // The figure is a node, so what it says is read from the page.
-  useEffect(() => {
+  const fades = useRef<ReadonlyArray<Animation>>([]);
+
+  // The figure is a node, so what it says is read from the page. A layout effect, so the new figure
+  // is never seen whole before it fades in.
+  useIsomorphicLayoutEffect(() => {
     const node = ref.current;
     // The drawn figure: a negative one also carries its spoken words, hidden from sight.
     const text = (node?.querySelector('[aria-hidden="true"]') ?? node)?.textContent ?? "";
@@ -44,6 +49,10 @@ export const ChangingFigure: FC<ChangingFigureProps> = ({ children, className })
     }
     const at = performance.now();
     last.current = { text, at };
+    for (const fade of fades.current) {
+      fade.cancel();
+    }
+    fades.current = [];
     if (
       !before?.text ||
       at - before.at < SETTLED_MS ||
@@ -59,9 +68,12 @@ export const ChangingFigure: FC<ChangingFigureProps> = ({ children, className })
       pseudoElement: "::after",
     });
     leaving.addEventListener("finish", () => node.removeAttribute("data-was"));
-    for (const child of node.children) {
-      child.animate([{ opacity: 0 }, { opacity: 1 }], { ...TIMING, fill: "none" });
-    }
+    fades.current = [
+      leaving,
+      ...[...node.children].map((child) =>
+        child.animate([{ opacity: 0 }, { opacity: 1 }], { ...TIMING, fill: "none" }),
+      ),
+    ];
   }, [children]);
 
   return (

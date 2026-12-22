@@ -12,6 +12,7 @@ import {
   useChartFigure,
 } from "./ChartFigure";
 import type { ChartFigureConfig } from "./ChartFigure";
+import { chartDrawInGlobalCss } from "./ChartFigure.drawIn";
 
 let seenConfig: ChartFigureConfig | undefined;
 /** Records what a chart drawn inside a ChartFigure reads from its context. */
@@ -416,5 +417,33 @@ describe("ChartFigure, later changes", () => {
     expect(caption({ hideTitle: true })).not.toBe(hidden);
     expect(caption({ showSummary: false })).not.toBe(hidden);
     expect(caption({ hideTitle: true, showSummary: false })).toBe(hidden);
+  });
+});
+
+const chart = (pointCount: number) => (
+  <ChartFigure pointCount={pointCount} summary="Up." title="A chart never seen before">
+    <svg data-testid="plot" />
+  </ChartFigure>
+);
+
+describe("ChartFigure drawing in", () => {
+  it("holds a chart that is off screen at its start, and leaves a line of words alone", () => {
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    const { rerender } = render(chart(12));
+    const plot = screen.getByTestId("plot").parentElement;
+    expect(plot?.getAttribute("data-draw")).toBe("waiting");
+    // The state is carried by a variable the animation reads, so rule order cannot undo it.
+    const [css] = Object.values(chartDrawInGlobalCss);
+    expect(css?.["[data-draw=waiting]"]).toEqual({ "--chart-play": "paused" });
+    expect(css?.["[data-draw]"]["--chart-draw"]).toContain("var(--chart-play,)");
+    rerender(chart(1));
+    expect(screen.queryByTestId("plot")).toBeNull();
+    vi.unstubAllGlobals();
   });
 });

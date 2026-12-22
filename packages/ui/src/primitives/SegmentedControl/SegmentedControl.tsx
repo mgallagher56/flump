@@ -60,7 +60,7 @@ export const SegmentedControl = <V extends string = string>({
   const selected = value !== undefined ? value : internal;
   const classes = segmentedControlRecipe();
   const trackRef = useRef<HTMLDivElement>(null);
-  useSlidingMarker(trackRef, { selector: "label:has(input:checked)", current: selected });
+  useSlidingMarker(trackRef, { selector: "[data-current]", current: selected });
 
   const select = (next: V) => {
     if (value === undefined) {
@@ -85,6 +85,7 @@ export const SegmentedControl = <V extends string = string>({
           return (
             <label
               className={classes.segment}
+              data-current={selected === option.value ? "" : undefined}
               data-disabled={isDisabled ? "true" : undefined}
               htmlFor={optionId}
               key={option.value}

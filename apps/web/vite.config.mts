@@ -14,6 +14,7 @@ import checker from "vite-plugin-checker";
 import { defineConfig, loadEnv, lazyPlugins } from "vite-plus";
 import { defineBrowserCommand, playwright } from "vite-plus/test/browser-playwright";
 import { resolveAppVersion } from "../../scripts/lib/app-version";
+import { oneStyledSystem } from "../../scripts/lib/one-styled-system";
 import { sentrySourceMaps } from "./server/sentrySourceMaps";
 
 /**
@@ -110,6 +111,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     plugins: lazyPlugins(() => [
+      oneStyledSystem(configDir),
       !process.env.VITEST && !process.env.STORYBOOK ? reactRouter() : react(),
       visualizer({ emitFile: true }),
       ...(mode === "development"

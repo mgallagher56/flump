@@ -3,8 +3,7 @@ import { useRef } from "react";
 import type { FC } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { useDrawOnce } from "./useDrawOnce";
-import { clearSceneSettled } from "./useSceneSettle";
+import { forgetDrawnCharts, useDrawOnce } from "./useDrawOnce";
 
 let onScreen: (() => void) | undefined;
 
@@ -33,7 +32,7 @@ const stage = () => screen.getByTestId("chart").getAttribute("data-draw");
 const scrollTo = () => act(() => onScreen?.());
 
 beforeEach(() => {
-  clearSceneSettled();
+  forgetDrawnCharts();
   onScreen = undefined;
   vi.stubGlobal("IntersectionObserver", FakeObserver);
 });

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, userEvent, within } from "@storybook/test";
 import { useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
 import { css } from "../../../styled-system/css";
 import { SegmentedControl } from "../SegmentedControl/SegmentedControl";
 import { ChangingFigure } from "./ChangingFigure";

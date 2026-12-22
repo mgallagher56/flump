@@ -7,7 +7,8 @@ import { cva } from "../../../styled-system/css";
 export const changingFigure = cva({
   base: {
     position: "relative",
-    "&[data-was]::after": {
+    _after: {
+      // Empty unless `data-was` is set.
       content: 'attr(data-was) / ""',
       position: "absolute",
       left: "0",

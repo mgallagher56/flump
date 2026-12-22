@@ -491,6 +491,7 @@ const SelfAssessmentPage: FC<{
           emptyAction={hasRecordsInYear ? undefined : addIncome}
           onAddExpense={() => editor.openAdd(expenseSource, "expense")}
           result={activeYearData}
+          onHome={selectedTaxYear === currentTaxYear}
           taxYear={selectedTaxYear}
           unknownAction={refusalNotice ? undefined : unknownAction}
           onOpenWorkings={workingsOffered ? openWorkings : undefined}

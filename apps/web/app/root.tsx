@@ -22,6 +22,7 @@ import {
   ScrollRestoration,
   useLoaderData,
   useLocation,
+  useMatches,
   useRevalidator,
   useRouteError,
 } from "react-router";
@@ -389,6 +390,7 @@ export default function App() {
   }
   const currency = displayCurrency();
   const location = useLocation();
+  const page = useMatches().at(-1)?.id;
   const nonce = useNonce();
   const { theme, preference, setPreference, toggleTheme } = useThemePreference();
   const focused = useIsFocusedShell() || notInvited;
@@ -448,7 +450,7 @@ export default function App() {
           <RolloutFeaturesContext.Provider value={features ?? null}>
             <ResponsiveProvider serverIsMobile={isMobileClient}>
               <AppShell key={currency} focused={focused} user={user}>
-                <PageTransition>
+                <PageTransition page={page}>
                   <RouteOutlet />
                 </PageTransition>
                 {/* Below the page, never above its h1 (UX-GUIDELINES E8). */}

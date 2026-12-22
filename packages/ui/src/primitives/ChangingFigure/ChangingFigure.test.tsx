@@ -51,14 +51,14 @@ describe("ChangingFigure", () => {
     expect(root?.hasAttribute("data-was")).toBe(false);
   });
 
-  it("follows a dragged slider with no fade, however long the drag", () => {
+  it("follows a dragged slider at once: the second step ends the first one's fade", () => {
     const { root, change } = show("£41,400");
     change("£41,500", 2000);
     for (let step = 1; step <= 30; step += 1) {
       change(`£${41_500 + step}`, 30);
     }
-    // The first step only.
-    expect(animations.played).toHaveLength(2);
+    // The first step only, and cut short.
+    expect(animations.played.map((a) => a.cancelled)).toEqual([1, 1]);
     expect(root?.hasAttribute("data-was")).toBe(false);
   });
 

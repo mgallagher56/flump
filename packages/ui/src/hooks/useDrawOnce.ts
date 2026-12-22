@@ -3,10 +3,18 @@ import type { RefObject } from "react";
 import { useHydratingRender } from "./useHydratingRender";
 import { useIsomorphicLayoutEffect } from "./useIsomorphicLayoutEffect";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
-import { isSceneSettled, markSceneSettled } from "./useSceneSettle";
 
 /** `waiting`: held at the start until it is on screen. Undefined: drawn, with nothing to play. */
 export type DrawStage = "waiting" | "drawing" | undefined;
+
+/**
+ * The charts already drawn, until the app is next loaded. In memory only: a chart's name can hold
+ * an account's, which must not reach browser storage.
+ */
+const drawn = new Set<string>();
+
+/** For tests: every chart is new again. */
+export const forgetDrawnCharts = (): void => drawn.clear();
 
 /** How much of the drawing must be on screen before it plays. */
 const IN_VIEW = 0.25;
@@ -39,9 +47,9 @@ export function useDrawOnce(
       return;
     }
     if (hydratedFromServer.current) {
-      markSceneSettled(name);
+      drawn.add(name);
     }
-    if (reducedMotion || isSceneSettled(name) || typeof IntersectionObserver === "undefined") {
+    if (reducedMotion || drawn.has(name) || typeof IntersectionObserver === "undefined") {
       over.current = true;
       return;
     }
@@ -62,7 +70,7 @@ export function useDrawOnce(
     const finish = () => {
       if (drawing) {
         over.current = true;
-        markSceneSettled(name);
+        drawn.add(name);
         setStage(undefined);
       }
     };

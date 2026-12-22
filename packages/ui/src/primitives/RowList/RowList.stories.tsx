@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, userEvent, within } from "@storybook/test";
 import { useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
 import { css } from "../../../styled-system/css";
 import { Button } from "../Button/Button";
 import { RowList } from "./RowList";
@@ -52,6 +52,10 @@ const play: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await userEvent.click(canvas.getByRole("button", { name: "Add" }));
   await expect(canvas.getByText("Holiday fund")).toBeInTheDocument();
+  // The new row fades in: the accessibility check and the picture are of the list at rest.
+  await Promise.all(
+    canvasElement.getAnimations({ subtree: true }).map((motion) => motion.finished),
+  );
 };
 
 export const Default: Story = { render: () => <Example />, globals: { theme: "light" }, play };
