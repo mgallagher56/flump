@@ -1878,7 +1878,20 @@ describe("the Add an expense quick action (?add=)", () => {
     // An amount saved elsewhere arrives while the sheet is open: it is said, and never replaced.
     await act(async () => {
       queryClient.setQueryData<Array<AppBudgetEntry>>(queryKeys.budgetEntries(), (rows) =>
-        rows?.map((r) => (r.id === nursery.id ? { ...r, amount: 300, frequency: "monthly" } : r)),
+        rows?.flatMap((r) =>
+          r.id === nursery.id
+            ? [
+                { ...r, amount: 300, frequency: "monthly" as const },
+                // Finished before the page's month, so not said to be there.
+                {
+                  ...r,
+                  id: "5a1f0c52-3c1e-4c8e-9a55-0d6f3f1f7a11",
+                  amount: 90,
+                  endMonth: "2026-01",
+                },
+              ]
+            : [r],
+        ),
       );
     });
     expect(await screen.findByText("Add to children")).toBeOnTheScreen();

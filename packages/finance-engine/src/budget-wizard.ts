@@ -2,6 +2,7 @@
  * Shared BudgetSetupWizard helpers (E12 S15): common budget items, synonym deduplication,
  * linked housing item creation, wizard summary totals, and linkable account choices.
  */
+import { budgetLinesInMonth } from "./budget-dates.js";
 import type { BudgetMonth } from "./budget-dates.js";
 import {
   BUDGET_CHILDREN_CATEGORY,
@@ -192,10 +193,12 @@ export interface ChildcareBudgetPlan<Row> {
  * Where a calculator's childcare estimate goes among the saved rows. "Costs for children" adds the
  * line at 0, so a line like that is filled in rather than doubled. A line with an amount is never
  * written over: the calculator works out one child at a time, so it may be another child's.
- * Nor is a joint line filled: only a share of what is typed there counts, and the form cannot say so.
+ * Nor is a joint line filled, as only a share of what is typed there counts, or one with a start,
+ * an end or later amounts: the form shows neither. `month` is the month the page counts.
  */
 export function childcareBudgetPlan<Row extends BudgetRowLike>(
   rows: ReadonlyArray<Row>,
+  month: BudgetMonth,
 ): ChildcareBudgetPlan<Row> {
   const childcare = rows.flatMap((row) => {
     const entry = budgetEntryFromRow(row);
@@ -210,13 +213,23 @@ export function childcareBudgetPlan<Row extends BudgetRowLike>(
       : [];
   });
   const fill =
-    childcare.find(({ entry }) => entry.amount === 0 && entry.ownership === "sole")?.row ?? null;
+    childcare.find(
+      ({ entry }) =>
+        entry.amount === 0 &&
+        entry.ownership === "sole" &&
+        !entry.startMonth &&
+        !entry.endMonth &&
+        !entry.amountChanges,
+    )?.row ?? null;
   return {
     fill,
     entry: CHILDCARE_ITEM.entry,
     alreadyMonthly: fill
       ? 0
-      : childcare.reduce((sum, { entry }) => sum + budgetRowMonthly(entry), 0),
+      : budgetLinesInMonth(
+          childcare.map(({ entry }) => entry),
+          month,
+        ).reduce((sum, entry) => sum + budgetRowMonthly(entry), 0),
   };
 }
 

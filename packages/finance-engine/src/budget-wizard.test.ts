@@ -260,21 +260,25 @@ describe("costs for children", () => {
 });
 
 describe("where a childcare estimate goes in a budget", () => {
+  const MONTH = "2026-12";
   const nursery = { id: "n", name: "Nursery", category: "expenses", amount: 0, isIncome: false };
 
   it("adds the childcare line of Costs for children to a budget with none", () => {
     expect(
-      childcareBudgetPlan([
-        { name: "Groceries", category: "expenses", amount: 0 },
-        { name: "Childcare", category: "income", amount: 0, isIncome: true },
-        { name: "Childcare", category: "savings", amount: 0, linkKind: "savings" },
-      ]),
+      childcareBudgetPlan(
+        [
+          { name: "Groceries", category: "expenses", amount: 0 },
+          { name: "Childcare", category: "income", amount: 0, isIncome: true },
+          { name: "Childcare", category: "savings", amount: 0, linkKind: "savings" },
+        ],
+        MONTH,
+      ),
     ).toEqual({ fill: null, entry: CHILD_COST_ITEMS[0]?.entry, alreadyMonthly: 0 });
   });
 
   it("fills a childcare line that has no amount yet, under any spending category", () => {
     const other = { ...nursery, id: "o", name: "Childminder", amount: 300 };
-    expect(childcareBudgetPlan([other, nursery])).toMatchObject({
+    expect(childcareBudgetPlan([other, nursery], MONTH)).toMatchObject({
       fill: nursery,
       alreadyMonthly: 0,
     });
@@ -282,9 +286,9 @@ describe("where a childcare estimate goes in a budget", () => {
 
   it("leaves a joint line alone, as only a share of it counts", () => {
     const joint = { ...nursery, ownership: "joint", sharePercent: 50 };
-    expect(childcareBudgetPlan([joint])).toMatchObject({ fill: null, alreadyMonthly: 0 });
+    expect(childcareBudgetPlan([joint], MONTH)).toMatchObject({ fill: null, alreadyMonthly: 0 });
     // Half of £500 a month.
-    expect(childcareBudgetPlan([{ ...joint, amount: 500 }]).alreadyMonthly).toBe(250);
+    expect(childcareBudgetPlan([{ ...joint, amount: 500 }], MONTH).alreadyMonthly).toBe(250);
   });
 
   it("never writes over an amount, and says what is there a month", () => {
@@ -293,6 +297,22 @@ describe("where a childcare estimate goes in a budget", () => {
       { ...nursery, id: "y", name: "Childcare", amount: 1200, frequency: "annual" },
     ];
     // £300 a month + £1,200 a year (£100 a month).
-    expect(childcareBudgetPlan(rows)).toMatchObject({ fill: null, alreadyMonthly: 400 });
+    expect(childcareBudgetPlan(rows, MONTH)).toMatchObject({ fill: null, alreadyMonthly: 400 });
+  });
+
+  it.each([
+    { startMonth: "2027-01" },
+    { endMonth: "2027-06" },
+    { amountChanges: [{ month: "2027-01", amount: 200 }] },
+  ])("leaves a line with dates alone, as the form does not show them: %o", (dates) => {
+    expect(childcareBudgetPlan([{ ...nursery, ...dates }], MONTH).fill).toBeNull();
+  });
+
+  it("counts what is there in the month: not an ended line, and a changed amount from its month", () => {
+    const rows = [
+      { ...nursery, amount: 300, endMonth: "2026-11" },
+      { ...nursery, id: "c", amount: 100, amountChanges: [{ month: "2026-12", amount: 250 }] },
+    ];
+    expect(childcareBudgetPlan(rows, MONTH).alreadyMonthly).toBe(250);
   });
 });

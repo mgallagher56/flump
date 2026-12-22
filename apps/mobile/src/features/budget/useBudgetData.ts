@@ -5,7 +5,7 @@
  * once, and every figure, rank and rule comes from the engine's `selectBudgetPageFromRows`, which
  * web's Budget page calls the parts of too: the app adds, subtracts and compares no money.
  */
-import { selectBudgetPageFromRows } from "@flump/finance-engine/budget";
+import { getUkMonth, selectBudgetPageFromRows } from "@flump/finance-engine/budget";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { parseBudgetProfile, useBudgetEntriesQuery } from "../../data/budget";
@@ -29,6 +29,8 @@ export type BudgetDataState =
   | {
       status: "ready";
       page: BudgetPageState;
+      /** The month the page counts. */
+      month: string;
       /** The saved rows as the API sent them, by id: the version an edit sends, and who owns it. */
       saved: ReadonlyMap<string, AppBudgetEntry>;
       /** How the person pays for housing, for the housing row's tenure and link. */
@@ -104,6 +106,7 @@ export function useBudgetData(now: () => Date = () => new Date()): BudgetDataSta
   return {
     status: "ready",
     page,
+    month: getUkMonth(today),
     saved,
     housingStatus: typeof facts.housingStatus === "string" ? facts.housingStatus : null,
     customCategories: (facts.customBudgetCategories ?? []).filter(
