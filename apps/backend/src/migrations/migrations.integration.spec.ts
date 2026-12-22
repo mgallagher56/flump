@@ -58,6 +58,10 @@ import { AddNetWorthChoices1794800000000 } from "./AddNetWorthChoices17948000000
 import { AddNetWorthCountsPension1797700100000 } from "./AddNetWorthCountsPension1797700100000";
 import { AddProfileFacts1794355723000 } from "./AddProfileFacts1794355723000";
 import { AddRateLimitBuckets1794632012000 } from "./AddRateLimitBuckets1794632012000";
+import {
+  AddRevenueCatCustomerDeletions1798000000000,
+  REVENUECAT_QUEUE_DOWN_REFUSAL,
+} from "./AddRevenueCatCustomerDeletions1798000000000";
 import { AddUserIdIndexes1794358100000, USER_ID_INDEXES } from "./AddUserIdIndexes1794358100000";
 import { AddWellbeingAnswers1795740000000 } from "./AddWellbeingAnswers1795740000000";
 import {
@@ -1645,6 +1649,31 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       await ds.query(
         `DELETE FROM migrations WHERE name = 'AddAccountDeletionTombstones1794622492000'`,
       );
+      await ds.runMigrations();
+      expect(await sortedTables()).toEqual(entityTables());
+    });
+  });
+
+  describe("AddRevenueCatCustomerDeletions1798000000000", () => {
+    it("creates the queue; down() refuses while a customer waits, then drops it, and up() runs again", async () => {
+      const migration = new AddRevenueCatCustomerDeletions1798000000000();
+      await ds.runMigrations();
+      await ds.query(
+        `INSERT INTO revenuecat_customer_deletions (app_user_id, due_at) VALUES ('user_erased', now())`,
+      );
+      const rows: Array<unknown> = await ds.query(
+        `SELECT app_user_id, attempts FROM revenuecat_customer_deletions`,
+      );
+      expect(rows).toEqual([{ app_user_id: "user_erased", attempts: 0 }]);
+      await expect(runMigrationDown(migration)).rejects.toThrow(REVENUECAT_QUEUE_DOWN_REFUSAL);
+      expect(await tables()).toContain("revenuecat_customer_deletions");
+
+      await ds.query(`DELETE FROM revenuecat_customer_deletions`);
+      await runMigrationDown(migration);
+      expect(await tables()).not.toContain("revenuecat_customer_deletions");
+      // With the table already gone, down() has nothing to do.
+      await runMigrationDown(migration);
+      await ds.query(`DELETE FROM migrations WHERE name = $1`, [migration.name]);
       await ds.runMigrations();
       expect(await sortedTables()).toEqual(entityTables());
     });

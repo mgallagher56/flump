@@ -32,8 +32,9 @@ Flump Plus is sold in the iPhone and Android apps through the App Store and Goog
 
      `REVENUECAT_ALLOW_SANDBOX` grants Plus for sandbox (test purchase) events only when it is exactly `true`; otherwise the backend records each sandbox event and ignores it, so nobody gets Plus from a free test purchase. Keep it on in staging and off in production at live launch. With it off, an Apple reviewer's sandbox purchase against the production app does not show Plus; if App Review needs it, turning it on for the review and off again is the owner's call.
 
-5. **App keys.** Copy the two public SDK keys (Project settings, API keys) into the EAS build environment: `EXPO_PUBLIC_REVENUECAT_IOS_KEY` (`appl_...`) and `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` (`goog_...`) (`docs/runbooks/staging.md` section 4.4). Never put a secret RevenueCat key (`sk_...`) in the app.
-6. **Check.** Send RevenueCat's test event from the webhook page: the backend answers 200 and records it. Then buy the monthly plan with a sandbox account in a development build signed in to a test account, and check that `GET /v1/me/entitlements` answers `plus: true` with source `app_store` (or `play`).
+5. **Deletion key.** Do this before step 6, so that nobody has a RevenueCat customer the backend cannot delete. In RevenueCat, Project settings, API keys, make a new secret API key: version V2, with only the customer information permission for customers, set to read and write (`customer_information:customers:read_write`), and nothing else. On the backend service set `REVENUECAT_SECRET_KEY` to it (`sk_...`) and `REVENUECAT_PROJECT_ID` to the project's id, shown in the project settings (`docs/runbooks/staging.md` section 4.1). The backend uses them only to delete the customer of a deleted account.
+6. **App keys.** Copy the two public SDK keys (Project settings, API keys) into the EAS build environment: `EXPO_PUBLIC_REVENUECAT_IOS_KEY` (`appl_...`) and `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` (`goog_...`) (`docs/runbooks/staging.md` section 4.4). Never put a secret RevenueCat key (`sk_...`) in the app.
+7. **Check.** Send RevenueCat's test event from the webhook page: the backend answers 200 and records it. Then buy the monthly plan with a sandbox account in a development build signed in to a test account, and check that `GET /v1/me/entitlements` answers `plus: true` with source `app_store` (or `play`).
 
 ## The app's RevenueCat version
 
@@ -58,4 +59,11 @@ CocoaPods has taken no new versions since 2 December 2026, and 11.1.1 needs `Pur
 
 Deleting a Flump account deletes its store grants with the rest of its data. Flump cannot cancel an App Store or Google Play subscription: only the person can, in their Apple or Google account. Telling them so on the Plus page is separate work.
 
-RevenueCat keeps the Flump user id (its app user id) and the purchase history after the Flump account is deleted. Deleting that RevenueCat customer (REST `DELETE /v1/subscribers/{app_user_id}`) needs the owner's secret RevenueCat API key (`sk_...`), which the backend does not hold, so account deletion does not call RevenueCat today. Follow-up: once the owner adds a secret key to the backend, delete the RevenueCat customer as part of account deletion.
+RevenueCat knows each person by their Flump user id (its app user id) from the moment they sign in to the phone app, bought or not. So deleting an account also queues that id in `revenuecat_customer_deletions`, in the same transaction, and `RevenueCatCleanup` (`apps/backend/src/billing/revenuecat-cleanup.ts`) calls RevenueCat's `DELETE /v2/projects/{project_id}/customers/{customer_id}`.
+
+- RevenueCat deletes some time after it accepts a request. The backend asks again after 10 minutes or more until RevenueCat answers 404, and only then removes the id from the queue.
+- A 404 for a mistyped project id would look the same, so the first 404 counts only once the project's customer list answers. Otherwise the log says `project not readable, check REVENUECAT_PROJECT_ID` and the id stays queued.
+- A failed call is tried again on a later run. The log line `revenuecat_customers_requested=... gone=... failed=...` gives counts only, never an id.
+- A webhook event that still names a deleted account (a store renewal, say) queues its customer again.
+- With `REVENUECAT_WEBHOOK_AUTH` set but not both variables of step 5, ids wait in the queue, the backend warns at start, and they are deleted once both are set. With no RevenueCat variable set, nothing is queued. An account deleted while the app has its keys but the backend has none is therefore missed: hence the order of the steps.
+- To check it: delete a test account that has signed in to a build with the app keys, then look for its user id under Customers in RevenueCat. It is gone within about 20 minutes.

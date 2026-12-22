@@ -297,6 +297,27 @@ describe("parseBackendEnv", () => {
     expect(parseBackendEnv({ STRIPE_SECRET_KEY: rkLive }).STRIPE_SECRET_KEY).toBe(rkLive);
   });
 
+  it("reads the RevenueCat API settings and refuses a public key without echoing it", () => {
+    const secretKey = ["sk", randomBytes(12).toString("hex")].join("_");
+    const parsed = parseBackendEnv({
+      REVENUECAT_SECRET_KEY: ` ${secretKey} `,
+      REVENUECAT_PROJECT_ID: " proj1a2b ",
+    });
+    expect(parsed.REVENUECAT_SECRET_KEY).toBe(secretKey);
+    expect(parsed.REVENUECAT_PROJECT_ID).toBe("proj1a2b");
+    expect(parseBackendEnv({ REVENUECAT_SECRET_KEY: "" }).REVENUECAT_SECRET_KEY).toBeUndefined();
+
+    const publicKey = ["appl", randomBytes(12).toString("hex")].join("_");
+    for (const [variable, value] of [
+      ["REVENUECAT_SECRET_KEY", publicKey],
+      ["REVENUECAT_PROJECT_ID", "proj 1a2b"],
+    ] as const) {
+      const issues = issuesOf({ [variable]: value });
+      expect(issues.map((i) => i.variable)).toEqual([variable]);
+      expect(new EnvValidationError(issues).message).not.toContain(value);
+    }
+  });
+
   it("refuses sk_ Stripe secret keys and malformed webhook/portal ids without echoing values", () => {
     const skTest = ["sk", "test", randomBytes(12).toString("hex")].join("_");
     const skLive = ["sk", "live", randomBytes(12).toString("hex")].join("_");

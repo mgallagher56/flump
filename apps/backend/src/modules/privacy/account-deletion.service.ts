@@ -4,6 +4,7 @@ import { DataSource, In, LessThan } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { allowAuditDelete } from "../../audit/audit-delete-guard";
 import { recordAuditEvent } from "../../audit/audit-events";
+import { queueRevenueCatDeletion, RevenueCatCleanup } from "../../billing/revenuecat-cleanup";
 import { StripeCleanup } from "../../billing/stripe-cleanup";
 import { safeErrorSummary } from "../../common/log-safe";
 import { AccountDeletionTombstone } from "../../entities/account-deletion-tombstone.entity";
@@ -58,6 +59,7 @@ export class AccountDeletionService {
     @Inject(BANK_CONSENT_REVOKER) private readonly bankConsentRevoker: BankConsentRevoker,
     private readonly receiptCleanup: ReceiptCleanup,
     private readonly stripeCleanup: StripeCleanup,
+    private readonly revenueCatCleanup: RevenueCatCleanup,
   ) {
     const { key, warning } = resolveTombstoneKey(process.env);
     this.key = key;
@@ -237,6 +239,9 @@ export class AccountDeletionService {
         // removes the other member's shares the same way.
         const household = await leaveHousehold(manager, userId);
         const linked = await this.sweepLinked(manager, userId);
+        // The RevenueCat customer is keyed by the user id, which no row holds once this commits, so
+        // the clean-up queue takes it here. A retry of the erasure queues it again: harmless.
+        await queueRevenueCatDeletion(manager, userId);
         const now = new Date();
         const tombstones = manager.getRepository(AccountDeletionTombstone);
         // A retry keeps the first deletion time: ON CONFLICT DO NOTHING, then read the row back.
@@ -286,11 +291,13 @@ export class AccountDeletionService {
       (n, i) => n + (stragglers.linked[i] ?? 0),
     );
     this.rememberErased(userId);
-    // (b3) Receipt files and Stripe customer deletion outbox. Deleting tax_records and
-    // billing_customers in (b) queued each item via trigger in the same transaction; kick both
-    // clean-up drainers now (anything missed is retried on schedule).
+    // (b3) Receipt files, Stripe customer and RevenueCat customer deletion outboxes. Deleting
+    // tax_records and billing_customers in (b) queued each item via trigger, and (b) queued the
+    // RevenueCat customer itself, all in the same transaction; kick the clean-up drainers now
+    // (anything missed is retried on schedule).
     this.receiptCleanup.kick();
     this.stripeCleanup.kick();
+    this.revenueCatCleanup.kick();
 
     // Audit (after commit): the tombstone id and row counts only. No user id: the account is gone,
     // and the scrubber passes this exact shape through (isAuditEventEntry).

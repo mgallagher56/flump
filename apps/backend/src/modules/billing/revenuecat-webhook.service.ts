@@ -11,6 +11,7 @@ import {
   RevenueCatWebhookBody,
 } from "../../billing/revenuecat";
 import type { RevenueCatAction, RevenueCatEvent } from "../../billing/revenuecat";
+import { queueRevenueCatDeletion } from "../../billing/revenuecat-cleanup";
 import { isErasedIn } from "../privacy/erased-in";
 import { lockUserDataShared } from "../privacy/user-data-lock";
 
@@ -33,8 +34,7 @@ const REACTIVATE_GUARD = `(${NOT_REFUNDED_GUARD}
       AND $6::timestamptz > "entitlement_grants"."current_period_end"))`;
 
 /**
- * RevenueCat may deliver events out of order and Flump has no RevenueCat secret API key to re-fetch
- * the subscriber, so a dated grant never moves backwards: a write applies only when its period end
+ * RevenueCat may deliver events out of order and this handler does not re-fetch the subscriber, so a dated grant never moves backwards: a write applies only when its period end
  * is later than the stored one (or equal, while the grant is still active). A stale `RENEWAL` after
  * an `EXPIRATION` therefore cannot reactivate the grant, and a stale `EXPIRATION` cannot end a
  * renewed one.
@@ -69,10 +69,10 @@ const invalidPayload = () =>
  * cannot cancel an App Store or Google Play subscription: only the person can, in their store
  * account, so it keeps renewing in the store after deletion until they cancel it there.
  *
- * RevenueCat itself keeps the Flump user id (the app user id) and the purchase history after the
- * Flump account is deleted. Deleting that RevenueCat customer (REST `DELETE /v1/subscribers/{id}`)
- * needs the owner's secret RevenueCat API key, which Flump does not hold, so it is follow-up work
- * (docs/runbooks/revenuecat.md, "Account deletion"); account deletion does not call RevenueCat.
+ * Account deletion also queues the RevenueCat customer (the Flump user id and the purchase history)
+ * for deletion, and `RevenueCatCleanup` deletes it. An event that still names an erased user shows
+ * RevenueCat holds them again (a store renewal, a phone that was still signed in), so it queues
+ * that customer once more.
  */
 @Injectable()
 export class RevenueCatWebhookService {
@@ -149,12 +149,13 @@ export class RevenueCatWebhookService {
 
   /**
    * Whether `userId` is a known Flump user who is not erased; holds the shared user-data lock for
-   * the rest of the transaction. A known user is one who has agreed to the terms or has a
+   * the rest of the transaction. An erased one is queued for deletion at RevenueCat. A known user is one who has agreed to the terms or has a
    * profile: the phone app can only sign in such a person and pass their id to `Purchases.logIn`.
    */
   private async fenceUser(manager: EntityManager, userId: string): Promise<boolean> {
     await lockUserDataShared(manager, userId);
     if (await isErasedIn(manager, userId)) {
+      await queueRevenueCatDeletion(manager, userId);
       return false;
     }
     const rows = await manager.query<Array<unknown>>(

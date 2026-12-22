@@ -1740,6 +1740,8 @@ export const NON_USER_ENTITIES: Readonly<Record<string, string>> = {
     "Stripe and RevenueCat webhook event idempotency log: provider event id, type and timestamp, no user id and no personal data",
   StripeCustomerDeletion:
     "the queue of Stripe customers to cancel and delete after account erasure: a Stripe customer id and retry schedule, no user id",
+  RevenueCatCustomerDeletion:
+    "the queue of RevenueCat customers to delete after account erasure: RevenueCat knows them by the Flump user id, so it holds that id and a retry schedule, only until RevenueCat says the customer is gone; written by the erasure itself, so never there for a live account and not exported",
 };
 
 /**
@@ -1812,6 +1814,20 @@ export const CASCADE_ONLY_TABLES: Readonly<Record<string, { parent: string; reas
     parent: "user_profiles",
     reason:
       "migration before-image (the 0/0/false pension answers the old financial data reset wrote, cleared by ClearResetPensionZeros) kept 90 days so its down() can restore them; rows go with the profile by ON DELETE CASCADE; not exported, as it is a rollback copy and the current answers are in the export",
+  },
+};
+
+/**
+ * Columns outside the registry that do hold a user id, but only of an account already erased: the
+ * erasure writes the row itself, in its own transaction, so that another service's copy is deleted
+ * too, and the row goes when that is done. Never written for a live account, so there is nothing to
+ * export or reset. Keys are table names.
+ */
+export const ERASURE_QUEUE_COLUMNS: Readonly<Record<string, { column: string; reason: string }>> = {
+  revenuecat_customer_deletions: {
+    column: "app_user_id",
+    reason:
+      "RevenueCat knows a customer only by the Flump user id, so deleting them there needs it; the row goes once RevenueCat says the customer is gone",
   },
 };
 
