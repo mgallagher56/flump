@@ -1293,6 +1293,62 @@ describe("Budget setup wizard (S15)", () => {
     expect(screen.getByTestId("budget-editor")).toBeOnTheScreen();
   });
 
+  it("a first budget: nursery and uniform added in set-up are under Children, then in the total", async () => {
+    const h = renterHousehold([]);
+    const api = fakeApi(wizardRoutes(h));
+    await budget(api);
+    const u = user();
+    await u.press(await screen.findByRole("link", { name: "Add common budget items" }));
+    await u.press(screen.getByRole("button", { name: "Next" }));
+    await u.press(screen.getByRole("button", { name: "Costs for children" }));
+    await u.press(screen.getByRole("button", { name: "Add childcare or nursery" }));
+    await settle();
+    await u.press(screen.getByRole("button", { name: "Add school uniform" }));
+    await settle();
+    expect(api.calls.filter((c) => c.method === "POST").map((c) => c.body)).toEqual([
+      {
+        category: "children",
+        name: "Childcare or nursery",
+        amount: 0,
+        frequency: "monthly",
+        isIncome: false,
+        isEssential: true,
+      },
+      {
+        category: "children",
+        name: "School uniform",
+        amount: 0,
+        frequency: "annual",
+        isIncome: false,
+        isEssential: false,
+      },
+    ]);
+    await u.press(screen.getByRole("button", { name: "Start blank" }));
+    await settle();
+    const children = within(screen.getByTestId("budget-editor-children"));
+    expect(
+      children.getByRole("button", { name: "Childcare or nursery, £0 a month" }),
+    ).toBeOnTheScreen();
+    expect(children.getByRole("button", { name: "School uniform, £0 a year" })).toBeOnTheScreen();
+    // The same group is at the editor's foot, without the two just added.
+    await u.press(screen.getByRole("button", { name: "Costs for children" }));
+    expect(screen.queryByRole("button", { name: "Add school uniform" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Add school meals" })).toBeOnTheScreen();
+  });
+
+  it("yearly uniform counts a twelfth in Going out, under Children", async () => {
+    const h = renterHousehold([
+      { name: "Salary after tax", category: "income", amount: 2085, isIncome: true },
+      { name: "Childcare or nursery", category: "children", amount: 850, isEssential: true },
+      { name: "School uniform", category: "children", amount: 180, frequency: "annual" },
+    ]);
+    await budget(fakeApi(wizardRoutes(h)));
+    // £850 + £180 / 12 (£15) = £865 a month.
+    const list = within(await screen.findByTestId("budget-categories"));
+    expect(list.getByText("Children")).toBeOnTheScreen();
+    expect(list.getByText("£865")).toBeOnTheScreen();
+  });
+
   it("a first budget in Ireland is not given council tax", async () => {
     const h = renterHousehold([]);
     const api = fakeApi({

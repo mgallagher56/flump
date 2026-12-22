@@ -1172,3 +1172,68 @@ describe("BudgetSetupWizard: one card height, scrolling inside", () => {
     expect(region.dataset.moreAbove).toBe("false");
   });
 });
+
+const childRow = (over: Partial<BudgetEntry>): BudgetEntry => ({
+  ...mockEntries[1],
+  category: "children",
+  ...over,
+});
+const drawForChildCosts = (entries: Array<BudgetEntry>) => {
+  const props = {
+    onAddEntry: vi.fn().mockResolvedValue(undefined),
+    onUpdateEntry: vi.fn().mockResolvedValue(undefined),
+  };
+  render(
+    <BudgetSetupWizard
+      {...props}
+      entries={entries}
+      mode="edit"
+      monthlyTakeHome={null}
+      onCancel={vi.fn()}
+      onComplete={vi.fn()}
+      onDeleteEntry={vi.fn()}
+    />,
+  );
+  return props;
+};
+const nextStep = async (title: string) => {
+  fireEvent.click(screen.getByRole("button", { name: /next/i }));
+  await screen.findByRole("heading", { level: 2, name: title });
+};
+const goToExpenses = async () => {
+  await nextStep("Housing");
+  await nextStep("Bills");
+  expect(screen.queryByRole("button", { name: "Costs for children" })).toBeNull();
+  await nextStep("Expenses");
+};
+
+describe("BudgetSetupWizard: costs for children", () => {
+  it("offers them closed on the Expenses step only, and adds the one chosen", async () => {
+    const { onAddEntry } = drawForChildCosts([]);
+    await goToExpenses();
+    expect(screen.queryByRole("heading", { name: "Children" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Costs for children" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add childcare or nursery" }));
+    });
+    expect(onAddEntry).toHaveBeenCalledTimes(1);
+    expect(onAddEntry).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Childcare or nursery", category: "children", amount: 0 }),
+    );
+    await nextStep("Savings");
+    expect(screen.queryByRole("button", { name: "Costs for children" })).toBeNull();
+  });
+
+  it("fills in the amount of one already added there, so it is not left at £0 unseen", async () => {
+    const { onUpdateEntry } = drawForChildCosts([
+      childRow({ id: "uniform", name: "School uniform", amount: 0, frequency: "annual" }),
+    ]);
+    await goToExpenses();
+    expect(screen.getByRole("heading", { level: 3, name: "Children" })).toBeDefined();
+    fireEvent.change(screen.getByRole("textbox", { name: "Amount for School uniform" }), {
+      target: { value: "180" },
+    });
+    await nextStep("Savings");
+    expect(onUpdateEntry).toHaveBeenCalledWith("uniform", { amount: 180 });
+  });
+});

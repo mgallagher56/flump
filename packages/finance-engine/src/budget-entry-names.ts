@@ -6,7 +6,7 @@
  * of these.
  */
 export interface BudgetSynonymGroup {
-  /** "housing", "bills", "expenses", "savings" or "income". */
+  /** "housing", "bills", "expenses", "children", "savings" or "income". */
   category: string;
   names: ReadonlyArray<string>;
 }
@@ -38,6 +38,9 @@ export const TAKE_HOME_PAY_NAMES: ReadonlyArray<string> = [
   "take home pay",
 ];
 
+/** Where the costs for children added from the suggestions sit. Not a standard category. */
+export const BUDGET_CHILDREN_CATEGORY = "children";
+
 export const BUDGET_SYNONYM_GROUPS: ReadonlyArray<BudgetSynonymGroup> = [
   { category: "housing", names: HOUSING_PAYMENT_NAMES },
   {
@@ -54,15 +57,43 @@ export const BUDGET_SYNONYM_GROUPS: ReadonlyArray<BudgetSynonymGroup> = [
   },
   { category: "bills", names: ["council tax", "council tax bill"] },
   { category: "bills", names: ["water", "water bill", "water rates"] },
+  {
+    category: BUDGET_CHILDREN_CATEGORY,
+    names: [
+      "childcare or nursery",
+      "childcare",
+      "childcare costs",
+      "childcare fees",
+      "nursery",
+      "nursery fees",
+      "childminder",
+      "nanny",
+    ],
+  },
+  {
+    category: BUDGET_CHILDREN_CATEGORY,
+    names: ["after-school club", "after school club", "after-school clubs", "after school clubs"],
+  },
+  {
+    category: BUDGET_CHILDREN_CATEGORY,
+    names: ["school meals", "school dinners", "school lunches"],
+  },
+  { category: BUDGET_CHILDREN_CATEGORY, names: ["school uniform", "school uniforms"] },
+  {
+    category: BUDGET_CHILDREN_CATEGORY,
+    names: ["children's activities", "childrens activities", "kids' activities", "kids activities"],
+  },
+  { category: BUDGET_CHILDREN_CATEGORY, names: ["child maintenance", "child support"] },
   { category: "savings", names: ["savings", "emergency fund", "isa or investments"] },
   { category: BUDGET_INCOME_CATEGORY, names: TAKE_HOME_PAY_NAMES },
 ];
 
-/** Lower case, trimmed, "/" read as "or", "&" as "and", and runs of spaces collapsed. */
+/** Lower case, trimmed, a curly apostrophe read as a straight one, "/" read as "or", "&" as "and", and runs of spaces collapsed. */
 export const normaliseEntryName = (name: string): string =>
   name
     .trim()
     .toLowerCase()
+    .replaceAll("’", "'")
     .replaceAll("/", " or ")
     .replaceAll("&", " and ")
     .replaceAll(/\s+/g, " ")

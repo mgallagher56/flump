@@ -1,6 +1,11 @@
 import type { BudgetEditorProps } from "./BudgetEditor";
 
 const noop = () => undefined;
+const childCosts = {
+  entries: [],
+  onAdd: async () => "saved" as const,
+  makeKey: () => "key",
+};
 
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
 export const budgetEditorStates = {
@@ -40,6 +45,7 @@ export const budgetEditorStates = {
     onAdd: noop,
     onOpenWebsite: noop,
     onFinish: noop,
+    childCosts,
   },
   linkedNotSet: {
     sections: [
@@ -60,5 +66,6 @@ export const budgetEditorStates = {
     onAdd: noop,
     onOpenWebsite: noop,
     onFinish: noop,
+    childCosts,
   },
 } satisfies Record<string, BudgetEditorProps>;

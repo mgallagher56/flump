@@ -1159,4 +1159,23 @@ describe("BudgetEditor", () => {
     fireEvent.click(removePets);
     expect(onDeleteCategory).toHaveBeenCalledWith("pets");
   });
+
+  it("offers the costs for children the budget lacks, and saves the one chosen as its own entry", async () => {
+    const { onAdd } = setup({
+      entries: [...entries, row({ id: "n", name: "Nursery", category: "bills", amount: 850 })],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Costs for children" }));
+    expect(screen.queryByRole("button", { name: "Add childcare or nursery" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add school uniform" }));
+    await screen.findByText("School uniform added under Children.");
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(onAdd).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "School uniform",
+        category: "children",
+        amount: 0,
+        frequency: "annual",
+      }),
+    );
+  });
 });

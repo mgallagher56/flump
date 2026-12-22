@@ -2,7 +2,7 @@ import { cva, sva } from "@repo/ui/styled-system/css";
 
 /** The editor card: a heading, a quiet "saves as you go" line and one section per category. */
 export const budgetEditor = sva({
-  slots: ["root", "header", "title", "hint", "sections", "foot"],
+  slots: ["root", "header", "title", "hint", "sections", "childCosts", "foot"],
   base: {
     // 16px on a phone so each entry fits two lines at 375; the card's usual 28px from md.
     root: { p: { base: "4", md: "7" } },
@@ -10,6 +10,7 @@ export const budgetEditor = sva({
     title: { margin: "0", textStyle: "heading.sm", color: "text.primary" },
     hint: { margin: "0", textStyle: "body.sm", color: "text.muted" },
     sections: { display: "flex", flexDirection: "column", gap: "6" },
+    childCosts: { mt: "6" },
     foot: {
       display: "flex",
       flexWrap: "wrap",

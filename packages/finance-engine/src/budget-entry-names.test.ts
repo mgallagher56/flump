@@ -32,6 +32,10 @@ describe("normaliseEntryName", () => {
     expect(normaliseEntryName("Gas &")).toBe("gas and");
   });
 
+  it("reads a phone keyboard's curly apostrophe as a straight one", () => {
+    expect(normaliseEntryName("Children’s activities")).toBe("children's activities");
+  });
+
   it("collapses runs of spaces and tabs to one space", () => {
     expect(normaliseEntryName("water\t\t  bill")).toBe("water bill");
     expect(normaliseEntryName("food    shop")).toBe("food shop");
@@ -68,6 +72,30 @@ describe("BUDGET_SYNONYM_GROUPS", () => {
     ["Water", "bills"],
     ["Water bill", "bills"],
     ["Water rates", "bills"],
+    ["Childcare or nursery", "children"],
+    ["Childcare", "children"],
+    ["Childcare costs", "children"],
+    ["Childcare fees", "children"],
+    ["Nursery", "children"],
+    ["Nursery fees", "children"],
+    ["Childminder", "children"],
+    ["Nanny", "children"],
+    ["After-school club", "children"],
+    ["After school club", "children"],
+    ["After-school clubs", "children"],
+    ["After school clubs", "children"],
+    ["School meals", "children"],
+    ["School dinners", "children"],
+    ["School lunches", "children"],
+    ["School uniform", "children"],
+    ["School uniforms", "children"],
+    ["Children's activities", "children"],
+    ["Children’s activities", "children"],
+    ["Childrens activities", "children"],
+    ["Kids' activities", "children"],
+    ["Kids activities", "children"],
+    ["Child maintenance", "children"],
+    ["Child support", "children"],
     ["Savings", "savings"],
     ["Emergency fund", "savings"],
     ["ISA / Investments", "savings"],
@@ -92,6 +120,8 @@ describe("BUDGET_SYNONYM_GROUPS", () => {
     expect(groupOf("Wifi")).toBe(groupOf("Broadband"));
     expect(groupOf("Water")).not.toBe(groupOf("Council tax"));
     expect(groupOf("Rent")).not.toBe(groupOf("Salary"));
+    expect(groupOf("Nanny")).toBe(groupOf("Nursery"));
+    expect(groupOf("School meals")).not.toBe(groupOf("School uniform"));
   });
 
   it("does not read a longer name as one of the entries", () => {

@@ -66,6 +66,8 @@ export interface BudgetSeed {
   name: string;
   category: string;
   amount: number;
+  /** Defaults to monthly. */
+  frequency?: "monthly" | "annual" | "weekly";
   isIncome?: boolean;
   isEssential?: boolean;
   linkKind?: "take_home" | "housing" | "savings" | "debt";
@@ -206,7 +208,7 @@ export function household(
       name: b.name,
       // A linked line's stored amount is 0 and never read, as the backend stores it.
       amount: b.linkKind ? 0 : b.amount,
-      frequency: "monthly",
+      frequency: b.frequency ?? "monthly",
       isIncome: b.isIncome ?? false,
       isPrimaryIncome: false,
       isEssential: b.isEssential ?? false,

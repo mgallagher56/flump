@@ -34,6 +34,7 @@ import { ESSENTIAL_SPENDING_HINT } from "../../essentialSpending";
 import { isNotSetEntry, linkedAccountFor, notSetActionFor } from "../../linkedEntries";
 import type { LinkableAccount } from "../../linkedEntries";
 import { rankCategories } from "../BudgetCategoryList/BudgetCategoryList";
+import { ChildCosts } from "../ChildCosts/ChildCosts";
 import { EntryOwnershipField } from "../EntryOwnershipField/EntryOwnershipField";
 import {
   addActions,
@@ -1240,6 +1241,11 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
             </section>
           );
         })}
+      </div>
+
+      {/* Here too, not only in the set-up, so a budget made before still has them. */}
+      <div className={editor.childCosts}>
+        <ChildCosts entries={entries} onAdd={(entry) => onAdd(entry)} />
       </div>
 
       {onAddCategory || onFinishEditing ? (

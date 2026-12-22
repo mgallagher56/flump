@@ -377,6 +377,7 @@
 | `breathing-room-choices`          | `web.savings.breathing-room-line`                                 | web/savings                          | `/app/savings`                 |
 | `budget-entries`                  | `mobile.mobile-budget.breathing-room`                             | mobile/mobile-budget                 | `/budget`                      |
 | `budget-entries`                  | `mobile.mobile-budget.category-list`                              | mobile/mobile-budget                 | `/budget`                      |
+| `budget-entries`                  | `mobile.mobile-budget.child-costs`                                | mobile/mobile-budget                 | `/budget`                      |
 | `budget-entries`                  | `mobile.mobile-budget.editor`                                     | mobile/mobile-budget                 | `/budget`                      |
 | `budget-entries`                  | `mobile.mobile-budget.entry-form`                                 | mobile/mobile-budget                 | `/budget`                      |
 | `budget-entries`                  | `mobile.mobile-budget.overview`                                   | mobile/mobile-budget                 | `/budget`                      |
@@ -396,6 +397,7 @@
 | `budget-entries`                  | `web.budget.breathing-room`                                       | web/budget                           | `/app/budget`                  |
 | `budget-entries`                  | `web.budget.breathing-room-choices`                               | web/budget                           | `/app/budget`                  |
 | `budget-entries`                  | `web.budget.category-list`                                        | web/budget                           | `/app/budget`                  |
+| `budget-entries`                  | `web.budget.child-costs`                                          | web/budget                           | `/app/budget`                  |
 | `budget-entries`                  | `web.budget.editor`                                               | web/budget                           | `/app/budget`                  |
 | `budget-entries`                  | `web.budget.link-notice`                                          | web/budget                           | `/app/budget`                  |
 | `budget-entries`                  | `web.budget.overview`                                             | web/budget                           | `/app/budget`                  |

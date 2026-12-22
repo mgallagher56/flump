@@ -16,6 +16,7 @@ import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
+import { ChildCosts } from "../ChildCosts/ChildCosts";
 import { Icon } from "../Icon/Icon";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { Text } from "../Text/Text";
@@ -226,6 +227,15 @@ export function BudgetSetupWizard({
               </View>
             </>
           )}
+          {step === "defaults" ? (
+            <ChildCosts
+              entries={entries}
+              onAdd={onAddEntry}
+              makeKey={makeKey}
+              disabled={adding}
+              testID={`${testID}-child-costs`}
+            />
+          ) : null}
         </View>
       </Card>
       <View style={styles.nav}>

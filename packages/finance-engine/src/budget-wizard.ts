@@ -3,6 +3,7 @@
  * linked housing item creation, wizard summary totals, and linkable account choices.
  */
 import {
+  BUDGET_CHILDREN_CATEGORY,
   BUDGET_HOUSING_CATEGORY,
   BUDGET_INCOME_CATEGORY,
   BUDGET_SYNONYM_GROUPS,
@@ -63,7 +64,7 @@ export interface WizardCommonEntryTemplate {
   name: string;
   amount: number;
   category: string;
-  frequency: "monthly";
+  frequency: "monthly" | "annual";
   isIncome: boolean;
   isPrimaryIncome: false;
   isEssential: boolean;
@@ -76,11 +77,12 @@ const commonItem = (
   name: string,
   category: string,
   isEssential: boolean,
+  frequency: WizardCommonEntryTemplate["frequency"] = "monthly",
 ): WizardCommonEntryTemplate => ({
   name,
   amount: 0,
   category,
-  frequency: "monthly",
+  frequency,
   isIncome: false,
   isPrimaryIncome: false,
   isEssential,
@@ -130,6 +132,47 @@ export const missingWizardCommonItems = (
   ukRules = true,
 ): Array<{ label: string; entry: WizardCommonEntryTemplate }> =>
   wizardCommonItems(ukRules).filter((item) => !hasCommonEntry(entries, item.entry));
+
+const childCost = (
+  name: string,
+  isEssential: boolean,
+  frequency?: WizardCommonEntryTemplate["frequency"],
+): { label: string; entry: WizardCommonEntryTemplate } => ({
+  label: name,
+  entry: commonItem(name, BUDGET_CHILDREN_CATEGORY, isEssential, frequency),
+});
+
+/**
+ * The costs for children a person can add, one at a time and never with the common entries: Flump
+ * offers them to everyone and never asks who has children. Each starts at 0, as the common entries
+ * do. None belongs to one country. Uniform is bought once or twice a year, so it starts yearly.
+ */
+export const CHILD_COST_ITEMS: ReadonlyArray<{ label: string; entry: WizardCommonEntryTemplate }> =
+  [
+    childCost("Childcare or nursery", true),
+    childCost("After-school club", false),
+    childCost("School meals", true),
+    childCost("School uniform", false, "annual"),
+    childCost("Children's activities", false),
+    childCost("Pocket money", false),
+    childCost("Child maintenance", true),
+  ];
+
+/**
+ * The costs for children `entries` does not already have. A spending entry counts whatever its
+ * category, as nursery fees may already sit under Expenses. An income entry never does: child
+ * maintenance coming in is not child maintenance paid.
+ */
+export const missingChildCostItems = (
+  entries: ReadonlyArray<CommonEntryKey>,
+): typeof CHILD_COST_ITEMS => {
+  const spending = entries.flatMap((entry) =>
+    categoryOf(entry) === BUDGET_INCOME_CATEGORY
+      ? []
+      : [{ name: entry.name, category: BUDGET_CHILDREN_CATEGORY }],
+  );
+  return CHILD_COST_ITEMS.filter((item) => !hasCommonEntry(spending, item.entry));
+};
 
 /**
  * Builds the entry payload for adding a common item in the wizard, linking the housing item to
