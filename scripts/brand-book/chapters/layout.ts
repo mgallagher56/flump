@@ -118,7 +118,7 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
         ${renderScreenPair({
           baseName: "web-budget",
           title: "Progressive disclosure in practice",
-          copy: "Your budget opens with the single left-over figure, followed by money in and money out, keeping detailed adjustments tucked cleanly underneath.",
+          copy: "Your budget opens with the single left-over figure, followed by money in, money going out and what is saved, keeping detailed adjustments tucked cleanly underneath.",
           desktopAlt:
             "Your budget page at 1280px showing left over figure above income and outgoing cards",
           phoneAlt: "Your budget page at 375px phone width",
@@ -143,6 +143,7 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
               <li>Phone navigation switches to a compact top bar at 768 pixels and expands to the full navigation bar at 1024 pixels.</li>
               <li>Interactive buttons and links preserve a 44 by 44 pixel minimum tap target even in tighter desktop layouts.</li>
               <li>What-if areas use a dashed border with no background fill so estimates never look like saved balances.</li>
+              <li>Decorative orbs never sit behind words. A title beside them is given enough height that the line below starts underneath.</li>
             </ul>
           </div>
         </div>
@@ -155,7 +156,7 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
           <div class="editorial-copy">
             <h3 class="sub-title">Corner radii</h3>
             <p class="prose">
-              A nested shape always uses a smaller corner radius than the container around it, stepping smoothly from 24 pixel trays down to 4 pixel table tags. In the web app, cards with grain and summary cards take the 20 pixel panel corner, and the hero block, dialogs and sheets take the 24 pixel tray on all four corners, even where a sheet meets the edge of the screen. The marketing site uses the panel for its fact, depth and AI panels and has a 28 pixel showcase corner for its closing card. These corners halve on compact screens.
+              A nested shape always uses a smaller corner radius than the container around it, stepping smoothly from 24 pixel trays down to 4 pixel table tags. Buttons take the 16 pixel corner. In the web app, cards with grain and summary cards take the 20 pixel panel corner, and the hero block, dialogs and sheets take the 24 pixel tray on all four corners, even where a sheet meets the edge of the screen. The marketing site uses the panel for its fact, depth and AI panels and has a 28 pixel showcase corner for its closing card. These corners halve on compact screens.
             </p>
           </div>
           ${renderRadiusScaleDiagram(tokens)}

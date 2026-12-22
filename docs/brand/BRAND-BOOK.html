@@ -8150,7 +8150,7 @@ tr:last-child td {
           <article class="specimen-sheet">
             <span class="chapter-kicker">Display and headings</span>
             <div class="specimen-glyph" style="font-family:var(--font-heading)">Plus Jakarta Sans</div>
-            <p class="prose" style="font-family:var(--font-heading);font-size:1.25rem;line-height:1.45;word-spacing:0.06em">
+            <p class="prose" style="font-family:var(--font-heading);font-size:1.25rem;line-height:1.45;word-spacing:0.12em">
               ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 £ % . ,
             </p>
             <p class="swatch-note">
@@ -9009,7 +9009,7 @@ tr:last-child td {
       <div class="editorial-split screen-phone-beside">
         <div class="editorial-copy">
           <h3 class="sub-title">Progressive disclosure in practice</h3>
-          <p class="prose">Your budget opens with the single left-over figure, followed by money in and money out, keeping detailed adjustments tucked cleanly underneath.</p>
+          <p class="prose">Your budget opens with the single left-over figure, followed by money in, money going out and what is saved, keeping detailed adjustments tucked cleanly underneath.</p>
           <div style="margin-top:var(--space-2)"><ol class="reading-order-list">
       <li class="reading-order-step">
             <span class="reading-step-num num">1</span>
@@ -9197,6 +9197,7 @@ tr:last-child td {
               <li>Phone navigation switches to a compact top bar at 768 pixels and expands to the full navigation bar at 1024 pixels.</li>
               <li>Interactive buttons and links preserve a 44 by 44 pixel minimum tap target even in tighter desktop layouts.</li>
               <li>What-if areas use a dashed border with no background fill so estimates never look like saved balances.</li>
+              <li>Decorative orbs never sit behind words. A title beside them is given enough height that the line below starts underneath.</li>
             </ul>
           </div>
         </div>
@@ -9209,7 +9210,7 @@ tr:last-child td {
           <div class="editorial-copy">
             <h3 class="sub-title">Corner radii</h3>
             <p class="prose">
-              A nested shape always uses a smaller corner radius than the container around it, stepping smoothly from 24 pixel trays down to 4 pixel table tags. In the web app, cards with grain and summary cards take the 20 pixel panel corner, and the hero block, dialogs and sheets take the 24 pixel tray on all four corners, even where a sheet meets the edge of the screen. The marketing site uses the panel for its fact, depth and AI panels and has a 28 pixel showcase corner for its closing card. These corners halve on compact screens.
+              A nested shape always uses a smaller corner radius than the container around it, stepping smoothly from 24 pixel trays down to 4 pixel table tags. Buttons take the 16 pixel corner. In the web app, cards with grain and summary cards take the 20 pixel panel corner, and the hero block, dialogs and sheets take the 24 pixel tray on all four corners, even where a sheet meets the edge of the screen. The marketing site uses the panel for its fact, depth and AI panels and has a 28 pixel showcase corner for its closing card. These corners halve on compact screens.
             </p>
           </div>
           <figure class="diagram-figure" data-diagram="radius-scale">
@@ -11300,6 +11301,17 @@ tr:last-child td {
             </p>
             <!-- Provenance: STYLE-GUIDE 7.2, 14 (W5, 3 Dec 2026); UX-GUIDELINES G15; PRODUCTION-PLAN W5 -->
           </article>
+
+          <article class="timeline-entry">
+            <div class="timeline-head">
+              <span class="pill num">22 December 2026</span>
+              <h3 class="card-title">A design and motion pass over everything</h3>
+            </div>
+            <p class="prose">
+              A review of the site, the web app and the phone app set the details level with each other. Headings got back the word spacing they were drawn with, orbs were given room so they never sit behind a title or the line under it, summary cards took the same corners and padding as every other card, and guides and calculators opened from the app show the app's one footer.
+            </p>
+            <!-- Provenance: STYLE-GUIDE 2.7 (MC5), 3, 5, 12; PR 1476 -->
+          </article>
         </div>
       </div>
     </div>
@@ -12957,7 +12969,7 @@ tr:last-child td {
         <code>radii.control</code>
         <span class="num ref-scale-val" data-path="radii.control" data-value="8px"><strong>8px</strong></span>
       </div>
-      <p class="swatch-note">Buttons, inputs and slider readouts (6px compact)</p>
+      <p class="swatch-note">Inputs and slider readouts (6px compact)</p>
     </div>
   </div><div class="ref-radius-card">
     <div class="ref-radius-shape" style="border-radius:12px" aria-hidden="true"></div>
@@ -12975,7 +12987,7 @@ tr:last-child td {
         <code>radii.card</code>
         <span class="num ref-scale-val" data-path="radii.card" data-value="16px"><strong>16px</strong></span>
       </div>
-      <p class="swatch-note">Cards, KPI cards, tables and drawers (8px compact)</p>
+      <p class="swatch-note">Buttons, tables, drawers and marketing cards (8px compact)</p>
     </div>
   </div><div class="ref-radius-card">
     <div class="ref-radius-shape" style="border-radius:24px" aria-hidden="true"></div>
@@ -12993,7 +13005,7 @@ tr:last-child td {
         <code>radii.panel</code>
         <span class="num ref-scale-val" data-path="radii.panel" data-value="20px"><strong>20px</strong></span>
       </div>
-      <p class="swatch-note">Marketing fact, depth and AI cards (10px compact)</p>
+      <p class="swatch-note">App cards and KPI cards, marketing fact, depth and AI cards (10px compact)</p>
     </div>
   </div><div class="ref-radius-card">
     <div class="ref-radius-shape" style="border-radius:28px" aria-hidden="true"></div>
