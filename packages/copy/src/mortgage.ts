@@ -439,3 +439,12 @@ export const interestShare = (percent: number) =>
 export const loanLegend = (interestOnly: boolean, loan: number) =>
   `${interestOnly ? "Loan to repay at the end" : "Loan repaid"}: ${pounds(loan)}`;
 export const interestLegend = (interest: number) => `Interest: ${pounds(interest)}`;
+
+/**
+ * The rate change tool's new-loan fields, beside the rest of its words
+ * (`RATE_CHANGE` and the comparison lines above).
+ */
+export const RATE_NEW_LOAN = {
+  loan: "Loan amount",
+  rate: "Interest rate",
+} as const;

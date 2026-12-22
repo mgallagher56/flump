@@ -164,15 +164,6 @@ export const incomeNote = (incomeGbp: number, low: number, high: number) =>
 /** Phone. The result read out once the inputs settle: its label and its figure. */
 export const resultAnnouncement = (label: string, figure: string) => `${label}, ${figure}`;
 
-/**
- * The rate change tool's new-loan fields. The rest of the tool's words are the Mortgage page's
- * (`RATE_CHANGE` and the comparison lines in `mortgage.ts`).
- */
-export const RATE_NEW_LOAN = {
-  loan: "Loan amount",
-  rate: "Interest rate",
-} as const;
-
 /** The stamp duty estimate. */
 export const STAMP_DUTY = {
   drawer: "Stamp duty estimate",

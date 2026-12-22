@@ -8,7 +8,8 @@ import {
   rateChangeBasis,
   rateChangeNote,
 } from "@flump/copy/mortgage";
-import { RATE_NEW_LOAN, resultAnnouncement } from "@flump/copy/mortgageEstimates";
+import { RATE_NEW_LOAN } from "@flump/copy/mortgage";
+import { resultAnnouncement } from "@flump/copy/mortgageEstimates";
 import { roundRateChange, selectRateChange } from "@flump/finance-engine/mortgage";
 import type { FixedRateEndFact, RepaymentType } from "@flump/finance-engine/mortgage";
 import { RATE_CHANGE_LIMITS, rateChangeView } from "@flump/finance-engine/mortgage-estimates";
