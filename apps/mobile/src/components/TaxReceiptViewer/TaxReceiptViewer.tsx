@@ -61,7 +61,7 @@ export function TaxReceiptViewer({
         {title}
       </Text>
       {state.status === "failed" ? (
-        <InlineAlert message={RECEIPT.viewFailed} testID={`${testID}-failed`} />
+        <InlineAlert haptic={false} message={RECEIPT.viewFailed} testID={`${testID}-failed`} />
       ) : (
         <View style={styles.preview}>
           {uri === null ? (

@@ -27,7 +27,7 @@ appId: app.flump.mobile
 - extendedWaitUntil:
     visible: "Sign out of Flump\\?"
     timeout: 10000
-# The dialog's positive button (Android's AlertDialog puts the last button there): "Sign out".
+# The dialog's positive button (the action, last): "Sign out".
 - runFlow:
     file: confirm-alert.yaml
     env:

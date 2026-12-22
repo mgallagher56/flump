@@ -40,6 +40,20 @@ export const SPLASH = {
 } as const;
 
 /**
+ * The headings' font, linked into each app at build time so no title changes font as the app opens.
+ * Android takes the family name from here, iOS from the font file: both are `HEADING_FONT`
+ * (src/theme/textStyle.ts; appConfig.test.ts checks).
+ */
+const HEADING_FONT_FILES = [
+  { path: "./assets/fonts/FlumpHeading-SemiBold.ttf", weight: 600 },
+  { path: "./assets/fonts/FlumpHeading-Bold.ttf", weight: 700 },
+];
+export const FONTS = {
+  android: { fonts: [{ fontFamily: "Flump Heading", fontDefinitions: HEADING_FONT_FILES }] },
+  ios: { fonts: HEADING_FONT_FILES.map(({ path }) => path) },
+};
+
+/**
  * Flump mobile app config (E12 S1a). No signing or store values yet: those are owner steps OS2 and
  * OS3 in docs/audit/plans/E12-mobile-rebuild-plan.md section 11. The EAS project is linked below
  * (`eas init` cannot write to a dynamic config, so the ID is set here by hand). The bundle
@@ -91,6 +105,7 @@ const baseConfig: ExpoConfig = {
     ["expo-secure-store", { configureAndroidBackup: true, faceIDPermission: FACE_ID_PERMISSION }],
     ["expo-local-authentication", { faceIDPermission: FACE_ID_PERMISSION }],
     ["expo-splash-screen", SPLASH],
+    ["expo-font", FONTS],
     ["expo-notifications", { enableRemoteNotifications: false }],
     // A tax record's receipt: the camera and the photos, never the microphone (en-GB, as FACE_ID).
     [

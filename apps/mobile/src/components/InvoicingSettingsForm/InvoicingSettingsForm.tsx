@@ -274,7 +274,7 @@ export function InvoicingSettingsForm({
       ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
       {tried && hasFieldErrors(fieldErrors) ? (
-        <InlineAlert message={FIX_FIELDS} testID={`${testID}-fix`} />
+        <InlineAlert haptic={false} message={FIX_FIELDS} testID={`${testID}-fix`} />
       ) : null}
       {offline ? null : (
         <Button

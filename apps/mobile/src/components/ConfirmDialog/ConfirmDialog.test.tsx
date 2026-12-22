@@ -1,12 +1,13 @@
-import { render, renderHook } from "@testing-library/react-native";
-import type { ReactNode } from "react";
-import { Alert } from "react-native";
+import { dark, light, radii } from "@flump/tokens/native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { AccessibilityInfo, Alert, Platform } from "react-native";
 import type { AlertButton, AlertOptions } from "react-native";
-import { ThemeProvider, useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { viewStyle } from "../../testing/styles";
+import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ConfirmDialog } from "./ConfirmDialog";
 import type { ConfirmDialogProps } from "./ConfirmDialog";
 import { confirmDialogStates } from "./ConfirmDialog.states";
-import { createStyles } from "./ConfirmDialog.styles";
 
 type AlertCall = [string, string, Array<AlertButton>, AlertOptions];
 
@@ -28,17 +29,11 @@ function setup(overrides: Partial<ConfirmDialogProps> = {}) {
 
 afterEach(() => jest.restoreAllMocks());
 
-describe("ConfirmDialog", () => {
-  it("draws nothing of its own: the platform draws the dialog, so it has no styles", async () => {
-    const { props } = setup({ visible: false });
+describe("ConfirmDialog on iOS", () => {
+  it("draws nothing of its own: the platform draws the alert", async () => {
+    const { props } = setup();
     const view = await render(<ConfirmDialog {...props} />);
     expect(view.toJSON()).toBeNull();
-    const { result } = await renderHook(() => useTheme(), {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <ThemeProvider scheme="light">{children}</ThemeProvider>
-      ),
-    });
-    expect(Object.keys(createStyles(result.current))).toEqual([]);
   });
 
   it("shows the platform alert with the title, consequence, Cancel and the action, in that order", async () => {
@@ -78,7 +73,7 @@ describe("ConfirmDialog", () => {
     expect(props.onConfirm).not.toHaveBeenCalled();
   });
 
-  it("Android's back button (dismiss) counts as Cancel", async () => {
+  it("a dismiss counts as Cancel", async () => {
     const { props, lastCall } = setup();
     await render(<ConfirmDialog {...props} />);
     lastCall()[3].onDismiss?.();
@@ -109,5 +104,112 @@ describe("ConfirmDialog", () => {
     press("Delete account");
     expect(later).toHaveBeenCalledTimes(1);
     expect(props.onConfirm).not.toHaveBeenCalled();
+  });
+});
+
+const dialog = (props: ConfirmDialogProps, scheme: "light" | "dark" = "light") => (
+  <ThemeProvider scheme={scheme}>
+    <ConfirmDialog {...props} />
+  </ThemeProvider>
+);
+
+const fillOf = (testID: string) =>
+  viewStyle(screen.getByTestId(testID).props.style).backgroundColor;
+
+describe("ConfirmDialog on Android", () => {
+  beforeEach(() => {
+    jest.replaceProperty(Platform, "OS", "android");
+  });
+
+  it("draws our dialog, not the system's, with the title as its header", async () => {
+    const { alert, props } = setup();
+    await render(dialog(props));
+    expect(alert).not.toHaveBeenCalled();
+    expect(screen.getByRole("header", { name: "Delete this account?" })).toBeOnTheScreen();
+    expect(
+      screen.getByText("Its balance and history are removed. This cannot be undone."),
+    ).toBeOnTheScreen();
+    const [first, second] = screen.getAllByRole("button");
+    expect(first).toHaveAccessibleName("Cancel");
+    expect(second).toHaveAccessibleName("Delete account");
+  });
+
+  it.each([
+    ["light", light],
+    ["dark", dark],
+  ] as const)("is a rounded card with a red delete in %s", async (scheme, tokens) => {
+    const { props } = setup();
+    await render(dialog(props, scheme));
+    const card = viewStyle(screen.getByTestId("confirm-dialog-card").props.style);
+    expect(card.backgroundColor).toBe(tokens.colors["surface.card"]);
+    expect(card.borderRadius).toBe(radii.tray);
+    const danger = tokens.colors["status.danger.solid"];
+    expect(fillOf("confirm-dialog-confirm")).toBe(danger);
+    expect(fillOf("confirm-dialog-cancel")).not.toBe(danger);
+  });
+
+  it("the default tone is not red", async () => {
+    const { props } = setup(confirmDialogStates.signOut);
+    await render(dialog(props));
+    expect(fillOf("confirm-dialog-confirm")).toBe(light.colors["primary.solid"]);
+  });
+
+  it("shows nothing while not visible", async () => {
+    const { props } = setup({ visible: false });
+    await render(dialog(props));
+    expect(screen.queryByTestId("confirm-dialog-card")).toBeNull();
+  });
+
+  it("a second tap on the action is not a second answer; showing it again asks afresh", async () => {
+    const { props } = setup();
+    const view = await render(dialog(props));
+    const confirm = screen.getByTestId("confirm-dialog-confirm");
+    await act(async () => {
+      void fireEvent.press(confirm);
+      void fireEvent.press(confirm);
+    });
+    expect(props.onConfirm).toHaveBeenCalledTimes(1);
+    expect(props.onCancel).not.toHaveBeenCalled();
+    await view.rerender(dialog({ ...props, visible: false }));
+    await view.rerender(dialog(props));
+    await fireEvent.press(screen.getByTestId("confirm-dialog-confirm"));
+    expect(props.onConfirm).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(["confirm-dialog-cancel", "confirm-dialog-scrim"])("a tap on %s cancels", async (id) => {
+    const { props } = setup();
+    await render(dialog(props));
+    await fireEvent.press(screen.getByTestId(id, { includeHiddenElements: true }));
+    expect(props.onCancel).toHaveBeenCalledTimes(1);
+    expect(props.onConfirm).not.toHaveBeenCalled();
+  });
+
+  it("closes on any answer, even when the parent leaves it showing, as the system's alert does", async () => {
+    const { props } = setup();
+    await render(dialog(props));
+    await fireEvent.press(screen.getByTestId("confirm-dialog-cancel"));
+    expect(screen.queryByTestId("confirm-dialog-card")).toBeNull();
+  });
+
+  it.each([
+    ["fades in", false, "fade"],
+    ["appears at once when the phone asks for less motion", true, "none"],
+  ] as const)("%s", async (_name, reduced, animation) => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(reduced);
+    const { props } = setup();
+    await render(dialog(props));
+    await act(async () => {});
+    expect(screen.getByTestId("confirm-dialog").props.animationType).toBe(animation);
+  });
+
+  it("the back button cancels", async () => {
+    const { props } = setup();
+    await render(dialog(props));
+    await fireEvent(screen.getByTestId("confirm-dialog"), "requestClose");
+    expect(props.onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds at 200% text", async () => {
+    await expectHoldsAtDoubleText(<ConfirmDialog {...confirmDialogStates.destructive} />);
   });
 });

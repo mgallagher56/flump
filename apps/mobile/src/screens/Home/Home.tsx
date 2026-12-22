@@ -3,7 +3,7 @@ import { changeLine, HOME, STRIP } from "@flump/copy/home";
 import { WORK_LOG_ROW } from "@flump/copy/invoicing";
 import type { ChecklistStepKey } from "@flump/finance-engine/onboarding";
 import { useContext, useMemo } from "react";
-import { useWindowDimensions } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
@@ -352,6 +352,7 @@ function NetWorth({
   const layout = usePageLayout();
   const { wide } = layout;
   const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const { fontScale } = useWindowDimensions();
   if (home.status === "error") {
     // Never "Add an account" or £0 for a failed read; out of step never blames the connection.
@@ -425,23 +426,29 @@ function NetWorth({
         }
         testID="home-hero"
       />
-      {open.accounts ? (
-        <Button
-          label={HOME.yourAccounts}
-          variant="link"
-          accessibilityRole="link"
-          testID="home-open-accounts"
-          onPress={onOpenAccounts}
-        />
-      ) : null}
-      {hero.trend && open.history ? (
-        <Button
-          label={ACCOUNTS.seeHowItHasChanged}
-          variant="link"
-          accessibilityRole="link"
-          testID="home-view-history"
-          onPress={onOpenHistory}
-        />
+      {open.accounts || (hero.trend && open.history) ? (
+        <View style={styles.heroLinks} testID="home-hero-links">
+          {open.accounts ? (
+            <Button
+              label={HOME.yourAccounts}
+              variant="link"
+              size="inline"
+              accessibilityRole="link"
+              testID="home-open-accounts"
+              onPress={onOpenAccounts}
+            />
+          ) : null}
+          {hero.trend && open.history ? (
+            <Button
+              label={ACCOUNTS.seeHowItHasChanged}
+              variant="link"
+              size="inline"
+              accessibilityRole="link"
+              testID="home-view-history"
+              onPress={onOpenHistory}
+            />
+          ) : null}
+        </View>
       ) : null}
       <NetWorthBasisLine
         leftOut={hero.leftOut}

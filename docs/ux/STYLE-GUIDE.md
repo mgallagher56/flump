@@ -192,7 +192,7 @@ The marketing site adds an orb, bubble fields and two card materials to the pale
 | Body, labels, numbers | Inter (variable)             | System sans |
 | Code samples only     | System monospace             |             |
 
-The app bundles exactly two fonts, self-hosted through `@repo/ui/fonts.css`. No third family, no monospace for decoration.
+The web app bundles exactly two fonts, self-hosted through `@repo/ui/fonts.css`. The phone app bundles Plus Jakarta Sans for every heading style, and draws the body, label and numeric styles in the phone's own font (CROSS-PLATFORM section 6). No third family, no monospace for decoration.
 
 ### 3.2 Scale
 

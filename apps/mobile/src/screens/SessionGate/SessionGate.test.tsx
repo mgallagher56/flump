@@ -177,7 +177,12 @@ describe("SessionGate", () => {
     await gate(fakeSession({ status: "signedIn" }));
     // fireEvent: a user-event press runs Android's ripple, which needs a native view.
     await act(async () => fireEvent.press(screen.getByRole("button", { name: "Sign out" })));
-    expect(alert.mock.calls[0]?.[1]).toBe(message);
+    // iOS shows the system's alert, Android our own dialog.
+    if (os === "ios") {
+      expect(alert.mock.calls[0]?.[1]).toBe(message);
+    } else {
+      expect(screen.getByText(message)).toBeOnTheScreen();
+    }
   });
 
   it.each<[SessionState, string | null]>([

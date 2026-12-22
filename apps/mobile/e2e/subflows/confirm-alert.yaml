@@ -1,10 +1,9 @@
-# Taps a native alert's button on both platforms. Takes BUTTON ("positive" or "negative"; anything
+# Taps a confirmation's button on both platforms. Takes BUTTON ("positive" or "negative"; anything
 # else fails at once on both platforms), LABEL (the button's visible text) and TITLE (the alert's
 # title as a Maestro regex, `?` escaped as `\\?`, from the ConfirmDialog title in src/).
 #
-# Android: AlertDialog assigns fixed resource ids (android:id/button1 for positive,
-# android:id/button2 for negative), which avoids matching an identically named button behind the
-# dialog.
+# Android: the app draws the dialog (src/components/ConfirmDialog), so its buttons have test ids,
+# which avoids matching an identically named button behind the dialog.
 #
 # iOS: there are no such ids, and a same-named button often sits behind the alert ("Sign out" on
 # More and on Not invited, "Delete record" on the Self Assessment form). Maestro resolves a
@@ -35,14 +34,14 @@ appId: app.flump.mobile
       true: ${BUTTON == 'positive'}
     commands:
       - tapOn:
-          id: "android:id/button1"
+          id: "confirm-dialog-confirm"
 - runFlow:
     when:
       platform: Android
       true: ${BUTTON == 'negative'}
     commands:
       - tapOn:
-          id: "android:id/button2"
+          id: "confirm-dialog-cancel"
 - runFlow:
     when:
       platform: iOS

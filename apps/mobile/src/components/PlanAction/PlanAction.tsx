@@ -145,7 +145,11 @@ export function PlanAction<Pkg extends PlanPackage>({
         </Text>
       ) : plans.length === 0 ? (
         <>
-          <InlineAlert message={PLAN_ACTION.loadFailed} testID={`${testID}-load-failed`} />
+          <InlineAlert
+            haptic={false}
+            message={PLAN_ACTION.loadFailed}
+            testID={`${testID}-load-failed`}
+          />
           <Button label={PLAN_ACTION.retry} variant="outline" onPress={() => store.reload()} />
         </>
       ) : (

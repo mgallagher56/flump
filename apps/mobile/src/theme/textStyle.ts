@@ -31,22 +31,35 @@ export type SizedTextStyle = TextStyle & {
 };
 
 /**
- * A token text style as a React Native style. The token's `fontFamily` is a role name ("body",
- * "heading"), not an installed font, so it is left out and the system font is used until the brand
- * fonts are bundled. Sizes follow the system text size because React Native scales them by default.
+ * The headings' font, Plus Jakarta Sans with web's wider word gap built in
+ * (scripts/build-heading-fonts.py). It is part of the app itself (the expo-font plugin in
+ * app.config.ts), so it is there from the first frame. On iOS the name comes from the font file.
+ */
+export const HEADING_FONT = "Flump Heading";
+
+/** The token's `fontFamily` is a role name. The body, label and numeric
+ * styles keep the phone's own font. */
+const FAMILY: Record<string, { fontFamily?: string }> = {
+  heading: { fontFamily: HEADING_FONT },
+  body: {},
+};
+
+/**
+ * A token text style as a React Native style, its font role read through `FAMILY`. Sizes follow the system text size because React Native scales them by default.
  */
 export function textStyle(key: TextStyleKey): SizedTextStyle {
   if (key === "pageTitle" || key === "numeric.hero") {
-    const { fontFamily: _role, fontSize, lineHeight, letterSpacing, ...rest } = textStyles[key];
+    const { fontFamily: role, fontSize, lineHeight, letterSpacing, ...rest } = textStyles[key];
     return {
       ...(rest as TextStyle),
+      ...FAMILY[role],
       fontSize: fontSize.min,
       lineHeight: lineHeight.min,
       letterSpacing: letterSpacing.min,
     };
   }
-  const { fontFamily: _role, ...style } = textStyles[key];
-  return style;
+  const { fontFamily: role, ...style } = textStyles[key];
+  return { ...style, ...FAMILY[role] };
 }
 
 /**

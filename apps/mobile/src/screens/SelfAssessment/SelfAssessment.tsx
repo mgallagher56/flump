@@ -70,6 +70,7 @@ import { TaxRecordList } from "../../components/TaxRecordList/TaxRecordList";
 import { TaxWorkings } from "../../components/TaxWorkings/TaxWorkings";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
+import type { ToastTone } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { useReceiptDevice } from "../../data/ApiProvider";
@@ -355,6 +356,7 @@ export function useReceiptNoticeShown(notice: ReceiptNotice | null, show: () => 
 /** "Saved", with a count so the same words are read again. */
 interface ToastState {
   message: string;
+  tone: ToastTone | undefined;
   count: number;
 }
 
@@ -514,10 +516,16 @@ function Ready({
         />
       ) : null}
       {toast ? (
-        <Toast key={toast.count} message={toast.message} testID="self-assessment-toast" />
+        <Toast
+          key={toast.count}
+          message={toast.message}
+          tone={toast.tone}
+          testID="self-assessment-toast"
+        />
       ) : null}
       {receiptNotice ? (
         <InlineAlert
+          haptic={false}
           tone={receiptNotice.tone}
           message={receiptNotice.message}
           // Said by `useReceiptNoticeShown` on both platforms, after the saved toast, so once.
@@ -676,11 +684,11 @@ function Ready({
         yearLink={yearLink}
         offline={offline}
         onClose={() => setSheet(null)}
-        onDone={(message, notice) => {
+        onDone={(message, notice, tone) => {
           setSheet(null);
           setReceiptNotice(notice ?? null);
           toasts.current += 1;
-          setToast({ message, count: toasts.current });
+          setToast({ message, tone, count: toasts.current });
         }}
       />
     </>
@@ -933,7 +941,7 @@ export function RecordSheet({
   offline?: boolean;
   onClose: () => void;
   /** The write ended: the toast's words, and why the receipt alone did not save, if it did not. */
-  onDone: (message: string, receiptNotice?: ReceiptNotice | null) => void;
+  onDone: (message: string, receiptNotice?: ReceiptNotice | null, tone?: ToastTone) => void;
 }) {
   const writes = useTaxRecordWrites();
   const receipts = useReceiptDevice();
@@ -962,7 +970,7 @@ export function RecordSheet({
   const deletedElsewhere = sheet?.mode === "edit" && record === undefined && !saving;
   useEffect(() => {
     if (deletedElsewhere) {
-      onDone(RECORD_FORM.deletedElsewhere);
+      onDone(RECORD_FORM.deletedElsewhere, null, "notice");
     }
   }, [deletedElsewhere, onDone]);
   const confirming = confirmingFor === sheetId;

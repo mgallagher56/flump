@@ -317,6 +317,17 @@ describe("Button", () => {
     const box = viewStyle(screen.getByRole("link", { name: "Change what counts" }).props.style);
     expect(box).toMatchObject({ paddingHorizontal: 0, minHeight: 48, minWidth: 48 });
   });
+
+  it("a link sits on the text edge: no padding or border beside its words, still 48 high", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Button label="Your accounts" variant="link" accessibilityRole="link" />
+      </ThemeProvider>,
+    );
+    const box = viewStyle(screen.getByRole("link", { name: "Your accounts" }).props.style);
+    expect(box).toMatchObject({ paddingHorizontal: 0, borderWidth: 0, minHeight: 48 });
+  });
+
   it("the label breaks only between words: a word too wide at the largest text shrinks instead", async () => {
     // Device check (M1 step 5, iOS AX5): "Add accou / nt".
     await render(

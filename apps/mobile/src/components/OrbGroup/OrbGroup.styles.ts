@@ -49,7 +49,7 @@ export const showsOrbs = (area: OrbArea): boolean => area !== "settings" && area
  * W1's orb images, read where W1 keeps them (no copy in the app). Metro bundles each `require` as
  * an image asset; Expo's Metro watches the whole workspace, as it does for
  * `@repo/ui/illustration-data`. One file per tone and theme serves every density: the largest
- * phone orb is 48 points drawn at 140%, 202 pixels at 3x, inside the 256 pixel file.
+ * phone orb is 34 points drawn at 140%, 143 pixels at 3x, inside the 256 pixel file.
  */
 export const ORB_IMAGES: Record<OrbTone, Record<Theme["scheme"], ImageSourcePropType>> = {
   teal: {
@@ -71,28 +71,28 @@ export const ORB_IMAGES: Record<OrbTone, Record<Theme["scheme"], ImageSourceProp
 };
 
 /**
- * The phone geometry, copied from W1 with no native token for it (web keeps these as literals too):
- * the group's 112 by 56 box and each slot's size, right and top from `orbGroup` and `orbSlots`
- * (`base`) in packages/ui/src/patterns/OrbGroup/OrbGroup.styles.ts; the title's 112 point end
- * padding from `pageHeaderTitle` in packages/ui/src/patterns/PageHeader/PageHeader.styles.ts.
+ * The phone geometry: web's phone group (`orbGroup` and `orbSlots` `base` in packages/ui
+ * OrbGroup.styles.ts, 112 by 56) at five sevenths of its size. The app's header stays put while the
+ * page scrolls, where web's scrolls away, so its band is only as tall as the title's one line
+ * (owner, 22 December 2026).
  */
-export const ORB_GROUP_BOX = { width: 112, height: 56 } as const;
+export const ORB_GROUP_BOX = { width: 80, height: 40 } as const;
 export const ORB_SLOTS = [
-  { size: 48, right: 22, top: 0 },
-  { size: 24, right: 0, top: 30 },
-  { size: 16, right: 80, top: 34 },
+  { size: 34, right: 16, top: 0 },
+  { size: 17, right: 0, top: 21 },
+  { size: 11, right: 57, top: 24 },
 ] as const;
 
 /**
- * Each phone slot's drift (spec 5.2), copied from W1's `orbSlots` (`base`): the move at the middle
+ * Each phone slot's drift (spec 5.2), W1's `orbSlots` (`base`) at the same five sevenths: the move at the middle
  * of the cycle towards the group's middle (`dx`, `dy`, points), the size there (`scale`, 2.5 to 5%
  * larger) and the phase, as a share of the cycle (web's negative `animationDelay`: 0, -0.075 and
  * -0.13125 of `durations.drift`), so each orb is on its own phase.
  */
 export const ORB_DRIFT = [
-  { dx: -5, dy: 3, scale: 1.025, phase: 0 },
-  { dx: -6, dy: -5, scale: 1.04, phase: 0.075 },
-  { dx: 7, dy: -4, scale: 1.05, phase: 0.13125 },
+  { dx: -4, dy: 2, scale: 1.025, phase: 0 },
+  { dx: -4, dy: -4, scale: 1.04, phase: 0.075 },
+  { dx: 5, dy: -3, scale: 1.05, phase: 0.13125 },
 ] as const;
 
 /**

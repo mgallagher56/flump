@@ -1,5 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
+import { notificationAsync } from "expo-haptics";
 import { AccessibilityInfo, Platform } from "react-native";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -17,7 +18,28 @@ function announced() {
   return spy;
 }
 
+const wentWrong = (tone: "danger" | "info") => (
+  <ThemeProvider scheme="light">
+    <InlineAlert message="Went wrong." tone={tone} />
+  </ThemeProvider>
+);
+
 describe("InlineAlert", () => {
+  it("gives the error haptic once for a problem, and none for a notice", async () => {
+    jest.mocked(notificationAsync).mockClear();
+    const view = await render(wentWrong("info"));
+    expect(notificationAsync).not.toHaveBeenCalled();
+    await view.rerender(wentWrong("danger"));
+    await view.rerender(wentWrong("danger"));
+    expect(jest.mocked(notificationAsync).mock.calls).toEqual([["error"]]);
+    await view.rerender(
+      <ThemeProvider scheme="light">
+        <InlineAlert message="Another." haptic={false} />
+      </ThemeProvider>,
+    );
+    expect(notificationAsync).toHaveBeenCalledTimes(1);
+  });
+
   it("is an alert that screen readers announce, with the message as its words", async () => {
     await render(
       <ThemeProvider scheme="light">

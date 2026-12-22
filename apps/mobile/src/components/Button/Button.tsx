@@ -44,8 +44,8 @@ export interface ButtonProps extends Omit<
  * ripple when pressed on Android and a dim on iOS. While pressed it also takes web's hover look
  * (the variant's hover fill, edge and ink), as a phone has no hover; the redesign's shadows come
  * from the `buttonPrimary` and `buttonOutline` tokens, and the primary's lit face from
- * `gradients.buttonPrimary`. The success haptic arrives with the first action
- * that can succeed.
+ * `gradients.buttonPrimary`. A press gives no haptic of its own: what comes of it
+ * does (`Toast` saved, `InlineAlert` went wrong).
  */
 export function Button({
   label,

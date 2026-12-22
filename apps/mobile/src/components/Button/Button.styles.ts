@@ -178,8 +178,9 @@ export const createStyles = (theme: Theme) => {
       paddingHorizontal: theme.spacing["8"],
       minHeight: theme.sizes["control.lg"] + theme.spacing["2"],
     },
-    link: { paddingHorizontal: theme.spacing["1"], alignSelf: "flex-start" },
-    // On the text edge, as web's inline link: no padding beside the words.
+    // On the text edge, in line with everything above and below it: no padding or edge beside the
+    // words.
+    link: { paddingHorizontal: theme.spacing["0"], borderWidth: 0, alignSelf: "flex-start" },
     inline: { paddingHorizontal: theme.spacing["0"] },
     // The redesign's medium depth (spec 2.5): the filled primary's lit edge and drop, and the
     // outline and secondary buttons' lit edge (web's app-look.css gives both the outline shadow).

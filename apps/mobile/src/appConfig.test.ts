@@ -1,16 +1,18 @@
 import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { FACE_ID_PERMISSION as COPY_FACE_ID_PERMISSION } from "@flump/copy/accountData";
 import { dark, light } from "@flump/tokens/native";
 import type { AndroidManifest } from "expo/config-plugins";
 import config, {
   CAMERA_PERMISSION,
   FACE_ID_PERMISSION,
+  FONTS,
   PHOTOS_PERMISSION,
   ICON_BACKGROUND,
   SPLASH,
   SPLASH_BACKGROUND,
 } from "../app.config";
+import { HEADING_FONT } from "./theme/textStyle";
 
 const options = (name: string) =>
   (config.plugins ?? []).find((plugin) => Array.isArray(plugin) && plugin[0] === name)?.[1];
@@ -197,5 +199,35 @@ describe("app.config tablets (tablet plan, owner pick 11 Dec 2026)", () => {
     expect(readFileSync(resolve(dir, "TabletOrientation.kt"), "utf8")).toContain(
       "TABLET_SMALLEST_WIDTH_DP = 600",
     );
+  });
+});
+
+/** The font file's family name (OpenType `name` table, name 16), which iOS finds it by. */
+function familyOf(path: string): string | undefined {
+  const file = readFileSync(join(__dirname, "..", path));
+  for (let i = 0; i < file.readUInt16BE(4); i += 1) {
+    const entry = 12 + i * 16;
+    if (file.toString("latin1", entry, entry + 4) === "name") {
+      const table = file.readUInt32BE(entry + 8);
+      for (let n = 0; n < file.readUInt16BE(table + 2); n += 1) {
+        const record = table + 6 + n * 12;
+        if (file.readUInt16BE(record) === 3 && file.readUInt16BE(record + 6) === 16) {
+          const start = table + file.readUInt16BE(table + 4) + file.readUInt16BE(record + 10);
+          const words = file.subarray(start, start + file.readUInt16BE(record + 8));
+          return Buffer.from(words).swap16().toString("utf16le");
+        }
+      }
+    }
+  }
+  return undefined;
+}
+
+describe("the headings' font", () => {
+  it("is built into both apps under the one name the text styles ask for", () => {
+    const [android] = FONTS.android.fonts;
+    expect(android?.fontFamily).toBe(HEADING_FONT);
+    expect(android?.fontDefinitions.map(({ weight }) => weight)).toEqual([600, 700]);
+    expect(FONTS.ios.fonts).toEqual(android?.fontDefinitions.map(({ path }) => path));
+    expect(FONTS.ios.fonts.map(familyOf)).toEqual([HEADING_FONT, HEADING_FONT]);
   });
 });

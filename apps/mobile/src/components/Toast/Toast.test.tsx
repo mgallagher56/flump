@@ -1,6 +1,8 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
+import { NotificationFeedbackType, notificationAsync } from "expo-haptics";
 import { AccessibilityInfo } from "react-native";
+import { OFFLINE_EDITS } from "../../copy/offline";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -16,6 +18,7 @@ const ui = (message: string | null, scheme: "light" | "dark" = "light") => (
 describe("Toast", () => {
   let announce: jest.SpyInstance;
   beforeEach(() => {
+    jest.mocked(notificationAsync).mockClear();
     announce = jest
       .spyOn(AccessibilityInfo, "announceForAccessibility")
       .mockImplementation(() => {});
@@ -53,16 +56,43 @@ describe("Toast", () => {
     ["light", light],
     ["dark", dark],
   ] as const)(
-    "uses the info surface and ordinary text, never red, in %s",
+    "is green with ordinary text once something is done, in %s",
     async (scheme, tokens) => {
       await render(ui("Saved.", scheme));
       const box = viewStyle(screen.getByTestId("toast").props.style);
       const text = textStyle(screen.getByText("Saved.").props.style);
-      expect(box.backgroundColor).toBe(tokens.colors["status.info.bg"]);
-      expect(box.borderColor).toBe(tokens.colors["status.info.border"]);
+      expect(box.backgroundColor).toBe(tokens.colors["status.positive.bg"]);
+      expect(box.borderColor).toBe(tokens.colors["status.positive.border"]);
       expect(text.color).toBe(tokens.colors["text.primary"]);
     },
   );
+
+  it("an edit kept until the phone is back online is a notice, not a success", async () => {
+    await render(ui(OFFLINE_EDITS.kept));
+    const box = viewStyle(screen.getByTestId("toast").props.style);
+    expect(box.backgroundColor).toBe(light.colors["status.info.bg"]);
+    expect(notificationAsync).not.toHaveBeenCalled();
+  });
+
+  it("a notice from the caller is not green and gives no success haptic", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Toast message="This goal was removed somewhere else." tone="notice" testID="toast" />
+      </ThemeProvider>,
+    );
+    const box = viewStyle(screen.getByTestId("toast").props.style);
+    expect(box.backgroundColor).toBe(light.colors["status.info.bg"]);
+    expect(notificationAsync).not.toHaveBeenCalled();
+  });
+
+  it("gives the success haptic once for each new message", async () => {
+    const view = await render(ui("Saved."));
+    await view.rerender(ui("Saved."));
+    expect(notificationAsync).toHaveBeenCalledTimes(1);
+    expect(notificationAsync).toHaveBeenCalledWith(NotificationFeedbackType.Success);
+    await view.rerender(ui(null));
+    expect(notificationAsync).toHaveBeenCalledTimes(1);
+  });
 
   it("saved holds at 200% text", async () => {
     await expectHoldsAtDoubleText(<Toast {...toastStates.saved} />);

@@ -1,6 +1,7 @@
 import { contrast, parseColor } from "@flump/tokens/contrast";
 import { dark, durations, light } from "@flump/tokens/native";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { selectionAsync } from "expo-haptics";
 import { Dimensions, Platform, StyleSheet } from "react-native";
 import type { ViewStyle } from "react-native";
 import { callProp } from "../../testing/hostTree";
@@ -453,8 +454,10 @@ describe("Switch", () => {
         <Switch label="Count" value={false} onValueChange={onValueChange} />
       </ThemeProvider>,
     );
+    jest.mocked(selectionAsync).mockClear();
     await userEvent.setup().press(screen.getByText("Count"));
     expect(onValueChange.mock.calls).toEqual([[true]]);
+    expect(selectionAsync).toHaveBeenCalledTimes(1);
   });
 
   it("at 200% text the switch goes under the words, which take the whole row (320 dp device check)", async () => {

@@ -171,7 +171,9 @@ export function DraftInvoiceForm({
         />
       ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
-      {tried && hasAnyError ? <InlineAlert message={FIX_FIELDS} testID={`${testID}-fix`} /> : null}
+      {tried && hasAnyError ? (
+        <InlineAlert haptic={false} message={FIX_FIELDS} testID={`${testID}-fix`} />
+      ) : null}
 
       <FormField
         label={DRAFT_INVOICE_FORM.clientNameLabel}

@@ -263,7 +263,9 @@ export function BudgetEntryForm({
         <InlineAlert tone="info" message={OFFLINE_EDITS.formNote} testID={`${testID}-later`} />
       ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
-      {invalid ? <InlineAlert message={FIX_FIELDS} testID={`${testID}-fix`} /> : null}
+      {invalid ? (
+        <InlineAlert haptic={false} message={FIX_FIELDS} testID={`${testID}-fix`} />
+      ) : null}
       {/* While it saves the fields are locked: the save sends what was there when Save was pressed
           and the sheet then closes, so a change made after that was lost (10 Dec 2026). */}
       <FormField label={EDITOR.name} error={nameError}>

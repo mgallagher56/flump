@@ -488,7 +488,7 @@ function RetirementWhatIfPreview(props: RetirementWhatIfProps) {
 }
 
 /**
- * The dialog is the platform's alert, so the gallery shows a button that opens it rather than
+ * The dialog opens over the page (iOS's own alert, ours on Android), so the gallery shows a button that opens it rather than
  * opening one alert per panel on arrival.
  */
 function ConfirmDialogPreview(props: ConfirmDialogProps) {

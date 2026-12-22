@@ -189,7 +189,9 @@ export function WorkLogEntryForm({
         <InlineAlert tone="info" message={OFFLINE_EDITS.formNote} testID={`${testID}-later`} />
       ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
-      {tried && hasAnyError ? <InlineAlert message={FIX_FIELDS} testID={`${testID}-fix`} /> : null}
+      {tried && hasAnyError ? (
+        <InlineAlert haptic={false} message={FIX_FIELDS} testID={`${testID}-fix`} />
+      ) : null}
 
       <Text textStyle="label.md" tabular testID={`${testID}-live-amount`}>
         {liveAmountText}

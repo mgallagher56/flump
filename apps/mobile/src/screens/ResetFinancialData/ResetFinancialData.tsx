@@ -16,8 +16,8 @@ export interface ResetFinancialDataProps {
 
 /**
  * "Delete your financial data" (E12 S15, plan 9.10i): web's list of what goes and the typed phrase,
- * on a page of its own because the platform alert cannot hold a field, then web's confirmation in
- * the platform alert before anything is sent. The sign-in and the terms agreement stay. What each
+ * on a page of its own because a confirmation cannot hold a field, then web's confirmation in
+ * `ConfirmDialog` before anything is sent. The sign-in and the terms agreement stay. What each
  * answer leads to is `useResetFinancialDataFlow`'s.
  */
 export function ResetFinancialData({ offline = false, onReset }: ResetFinancialDataProps) {

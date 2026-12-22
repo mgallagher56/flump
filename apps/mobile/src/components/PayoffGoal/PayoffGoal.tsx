@@ -13,6 +13,7 @@ import { SectionHeader } from "../SectionHeader/SectionHeader";
 import { SelectField } from "../SelectField/SelectField";
 import { Text } from "../Text/Text";
 import { Toast } from "../Toast/Toast";
+import type { ToastTone } from "../Toast/Toast";
 import { createStyles } from "./PayoffGoal.styles";
 
 /** The furthest year offered, as web's: 40 years on covers a new mortgage's term. */
@@ -91,16 +92,18 @@ export function PayoffGoal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
-  const [toast, setToast] = useState<{ message: string; count: number } | null>(null);
+  const [toast, setToast] = useState<{ message: string; tone: ToastTone; count: number } | null>(
+    null,
+  );
   // The same set tried again keeps its key, so one that landed but lost its answer is not made twice.
   const lastSet = useRef<{ date: string; key: string } | null>(null);
 
   const ready = status === "ready";
   const editing = formOpen && !offline && ready;
-  const done = (message: string) => {
+  const done = (message: string, tone: ToastTone = "done") => {
     setFormOpen(false);
     setError(null);
-    setToast((t) => ({ message, count: (t?.count ?? 0) + 1 }));
+    setToast((t) => ({ message, tone, count: (t?.count ?? 0) + 1 }));
   };
   const open = () => {
     setError(null);
@@ -125,7 +128,7 @@ export function PayoffGoal({
     }
     setSaving(false);
     if (result.status === "gone") {
-      done(PAYOFF_GOAL.removedElsewhere);
+      done(PAYOFF_GOAL.removedElsewhere, "notice");
       return;
     }
     const words = failedWords(result);
@@ -179,7 +182,7 @@ export function PayoffGoal({
       ) : null}
       {status === "error" ? (
         <>
-          <InlineAlert message={PAYOFF_GOAL.loadError} testID={`${testID}-error`} />
+          <InlineAlert haptic={false} message={PAYOFF_GOAL.loadError} testID={`${testID}-error`} />
           {onRetry ? (
             <Button
               label={PAYOFF_GOAL.tryAgain}
@@ -249,7 +252,12 @@ export function PayoffGoal({
       ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-save-error`} /> : null}
       {toast ? (
-        <Toast key={toast.count} message={toast.message} testID={`${testID}-toast`} />
+        <Toast
+          key={toast.count}
+          message={toast.message}
+          tone={toast.tone}
+          testID={`${testID}-toast`}
+        />
       ) : null}
       {confirmRemove ? (
         <ConfirmDialog

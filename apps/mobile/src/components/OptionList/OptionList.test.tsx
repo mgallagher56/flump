@@ -1,5 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
+import { selectionAsync } from "expo-haptics";
 import { StyleSheet } from "react-native";
 import { stringProp } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
@@ -56,10 +57,12 @@ describe("OptionList", () => {
         <OptionList {...optionListStates.theme} onChange={onChange} />
       </ThemeProvider>,
     );
+    jest.mocked(selectionAsync).mockClear();
     const user = userEvent.setup();
     await user.press(screen.getByRole("radio", { name: "Dark" }));
     await user.press(screen.getByRole("radio", { name: "System" }));
     expect(onChange.mock.calls).toEqual([["dark"]]);
+    expect(selectionAsync).toHaveBeenCalledTimes(1);
   });
 
   it("disabled, every option ignores presses, says it is disabled, and the choice is unchanged", async () => {
