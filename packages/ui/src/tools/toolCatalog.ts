@@ -12,6 +12,7 @@ export const TOOL_SLUGS = [
   "uk-debt-snowball-vs-avalanche-calculator",
   "0-percent-balance-transfer-payoff-calculator",
   "overdraft-cost-and-payoff-calculator",
+  "childcare-cost-calculator",
   "mortgage-overpayment-vs-isa-calculator",
   "uk-student-loan-overpay-or-invest-calculator",
   "uk-pay-rise-take-home-calculator",
@@ -22,13 +23,14 @@ export const TOOL_SLUGS = [
 export type ToolSlug = (typeof TOOL_SLUGS)[number];
 
 /** The money domain a tool belongs to. Picks its `IconTile` colour (see ICON_TILE_DOMAIN_TONE). */
-export type ToolDomain = "debt" | "mortgage" | "pay" | "tax";
+export type ToolDomain = "debt" | "budget" | "mortgage" | "pay" | "tax";
 
 /** Names a Lucide icon in `toolIcons.ts`; kept as a string so this file stays free of React. */
 export type ToolIconName =
   | "layers"
   | "credit-card"
   | "wallet"
+  | "users"
   | "house"
   | "graduation-cap"
   | "pound-sterling"
@@ -76,6 +78,15 @@ const ENTRIES: Record<ToolSlug, Omit<ToolCatalogueEntry, "slug">> = {
     metaTitle: "Arranged overdraft interest calculator",
     domain: "debt",
     icon: "wallet",
+  },
+  "childcare-cost-calculator": {
+    title: "Childcare cost calculator",
+    shortTitle: "Childcare cost",
+    description:
+      "Estimate what childcare for one child costs a month after funded hours and Tax-Free Childcare.",
+    metaTitle: "Childcare cost calculator: estimate the cost after funded hours",
+    domain: "budget",
+    icon: "users",
   },
   "mortgage-overpayment-vs-isa-calculator": {
     title: "Mortgage overpayment or Stocks and Shares ISA",

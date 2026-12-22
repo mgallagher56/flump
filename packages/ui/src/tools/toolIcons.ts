@@ -6,6 +6,7 @@ import {
   Layers,
   Percent,
   PoundSterling,
+  Users,
   Wallet,
 } from "@flump/icons/web";
 import type { IconComponent } from "@flump/icons/web";
@@ -16,6 +17,7 @@ export const TOOL_ICONS: Record<ToolIconName, IconComponent> = {
   layers: Layers,
   "credit-card": CreditCard,
   wallet: Wallet,
+  users: Users,
   house: House,
   "graduation-cap": GraduationCap,
   "pound-sterling": PoundSterling,

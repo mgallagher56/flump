@@ -44,8 +44,30 @@ import {
   zeroPercentAnnouncement,
 } from "@flump/copy/calculators";
 import type { TaxAssumptionCode } from "@flump/copy/calculators";
+import {
+  CHILDCARE,
+  CHILDCARE_FUNDED_LINKS,
+  CHILDCARE_NATION_LABELS,
+  CHILDCARE_NI_SUBSIDY_LINK,
+  CHILDCARE_TAX_FREE_LINK,
+  childcareAnnouncement,
+  childcareFundedConditions,
+  childcareFundedHint,
+  childcareHoursLine,
+  childcareMonthCaption,
+  childcareNiSubsidyConditions,
+  childcareRulesOutOfDate,
+  childcareRulesYear,
+  childcareSteps,
+  childcareTaxFreeConditions,
+} from "@flump/copy/childcare";
 import { asAtTaxYear } from "@flump/copy/pension";
 import {
+  CHILDCARE_EXAMPLE,
+  CHILDCARE_LIMITS,
+  CHILDCARE_NATIONS,
+  childcareFundedStart,
+  childcareTool,
   coupleHicbcLiableIsViewer,
   DEBT_METHODS_EXAMPLE_DEBTS,
   DEBT_METHODS_EXAMPLE_EXTRA,
@@ -86,6 +108,8 @@ import {
   zeroPercentTool,
 } from "@flump/finance-engine/calculators";
 import type {
+  ChildcareNation,
+  ChildcareToolInput,
   DebtMethodCard,
   DebtMethodsRow,
   HouseholdHigherIncome,
@@ -200,6 +224,8 @@ export function Calculator({
       return <ZeroPercent page={page} />;
     case "overdraft-cost-and-payoff-calculator":
       return <Overdraft page={page} />;
+    case "childcare-cost-calculator":
+      return <ChildcareCost page={page} />;
     case "mortgage-overpayment-vs-isa-calculator":
       return <MortgageOrIsa page={page} />;
     case "uk-student-loan-overpay-or-invest-calculator":
@@ -729,6 +755,234 @@ function Overdraft({ page }: { page: Page }) {
           paragraphs={[OVERDRAFT.explainer]}
           testID="overdraft-explainer"
         />
+      }
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Childcare cost
+
+const CHILDCARE_NATION_OPTIONS = CHILDCARE_NATIONS.map((value) => ({
+  value,
+  label: CHILDCARE_NATION_LABELS[value],
+}));
+
+type ChildcareKey = "hoursPerWeek" | "weeksPerYear" | "hourlyRate" | "fundedHoursPerYear";
+
+/** One support's main conditions, the same words for everyone, with its official page. */
+function ChildcareConditions({
+  id,
+  heading,
+  lines,
+  link,
+}: {
+  id: string;
+  heading: string;
+  lines: ReadonlyArray<string>;
+  link: { label: string; url: string };
+}) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  return (
+    <View style={styles.paragraphs}>
+      <Text textStyle="label.md" accessibilityRole="header">
+        {heading}
+      </Text>
+      {lines.map((line) => (
+        <Text key={line} textStyle="body.sm" color="secondary" tabular>
+          {line}
+        </Text>
+      ))}
+      <View style={styles.guide}>
+        <Button
+          label={link.label}
+          variant="link"
+          size="sm"
+          accessibilityRole="link"
+          testID={`childcare-link-${id}`}
+          onPress={() => void Linking.openURL(link.url)}
+        />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Web's `ChildcareCostCalculator`: the same engine tool and the same words. The support choices sit
+ * in a drawer that starts open, since they are part of the figure shown. Nothing typed is saved.
+ */
+function ChildcareCost({ page }: { page: Page }) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const [values, setValues] = useState<ChildcareToolInput>(CHILDCARE_EXAMPLE);
+  const set = (change: Partial<ChildcareToolInput>) => setValues((was) => ({ ...was, ...change }));
+  const tool = useMemo(() => childcareTool(values), [values]);
+  const { rules, rulesYear, calendarYear, isFallback } = tool.context;
+  const field = (
+    key: ChildcareKey,
+    label: string,
+    kind: ToolField["kind"],
+    hint?: string,
+  ): ToolField<ChildcareKey> => ({
+    key,
+    label,
+    hint,
+    kind,
+    limit: CHILDCARE_LIMITS[key],
+    value: values[key],
+  });
+  const change = (key: ChildcareKey, value: number | null) => set({ [key]: value });
+  return (
+    <ToolLayout
+      page={page}
+      announcement={childcareAnnouncement(tool.monthlyCost)}
+      outcome={
+        <View style={styles.outcome}>
+          <View style={styles.badge}>
+            <StatusBadge label={childcareRulesYear(rulesYear)} testID="childcare-year" />
+          </View>
+          {isFallback ? (
+            <Text textStyle="body.sm" color="secondary" testID="childcare-rules-out-of-date">
+              {childcareRulesOutOfDate(rulesYear, calendarYear)}
+            </Text>
+          ) : null}
+          <ToolOutcome
+            headline={{
+              label: CHILDCARE.kpiMonth,
+              value: { kind: "money", amount: tool.monthlyCost },
+              caption: childcareMonthCaption(tool.outcome),
+            }}
+            supporting={[
+              { label: CHILDCARE.kpiYear, value: { kind: "money", amount: tool.annualCost } },
+            ]}
+          />
+        </View>
+      }
+      inputs={
+        <>
+          <ToolInputs
+            fields={[
+              field("hoursPerWeek", CHILDCARE.hoursPerWeek, "number"),
+              field("weeksPerYear", CHILDCARE.weeksPerYear, "whole"),
+              field("hourlyRate", CHILDCARE.hourlyRate, "money", CHILDCARE.hourlyRateHelp),
+            ]}
+            onChange={change}
+          />
+          <CollapsibleDrawer
+            label={CHILDCARE.supportTitle}
+            openLabel={CHILDCARE.supportTitle}
+            initiallyOpen
+            testID="childcare-support"
+          >
+            <View style={styles.outcome}>
+              <FormField label={CHILDCARE.nation}>
+                <SelectField<ChildcareNation>
+                  label={CHILDCARE.nation}
+                  options={CHILDCARE_NATION_OPTIONS}
+                  value={values.nation}
+                  // Funded hours belong to a nation, so another nation starts from its own.
+                  onChange={(nation) =>
+                    set({ nation, fundedHoursPerYear: childcareFundedStart(nation) })
+                  }
+                  testID="childcare-nation"
+                />
+              </FormField>
+              <ToolInputs
+                fields={[
+                  field(
+                    "fundedHoursPerYear",
+                    CHILDCARE.fundedHours,
+                    "whole",
+                    childcareFundedHint(values.nation, rules),
+                  ),
+                ]}
+                onChange={change}
+              />
+              <Switch
+                label={CHILDCARE.taxFree}
+                value={values.includeTaxFree}
+                onValueChange={(includeTaxFree) => set({ includeTaxFree })}
+                testID="childcare-tax-free"
+              />
+              {tool.showHigherLimit ? (
+                <Switch
+                  label={CHILDCARE.higherLimit}
+                  value={values.higherLimit}
+                  onValueChange={(higherLimit) => set({ higherLimit })}
+                  testID="childcare-higher-limit"
+                />
+              ) : null}
+              {tool.showNiSubsidy ? (
+                <Switch
+                  label={CHILDCARE.niSubsidy}
+                  value={values.includeNiSubsidy}
+                  onValueChange={(includeNiSubsidy) => set({ includeNiSubsidy })}
+                  testID="childcare-ni-subsidy"
+                />
+              ) : null}
+            </View>
+          </CollapsibleDrawer>
+        </>
+      }
+      drawers={
+        <>
+          <CollapsibleDrawer
+            label={CHILDCARE.workingTitle}
+            openLabel={CHILDCARE.workingTitle}
+            testID="childcare-working"
+          >
+            <View style={styles.paragraphs}>
+              <Text textStyle="body.sm" color="secondary" tabular>
+                {childcareHoursLine(tool)}
+              </Text>
+              <DataList
+                caption={CHILDCARE.workingCaption}
+                rows={childcareSteps(tool, values.higherLimit)}
+                testID="childcare-steps"
+              />
+              {CHILDCARE.assumptions.map((line) => (
+                <Text key={line} textStyle="body.sm" color="secondary">
+                  {line}
+                </Text>
+              ))}
+            </View>
+          </CollapsibleDrawer>
+          <CollapsibleDrawer
+            label={CHILDCARE.conditionsTitle}
+            openLabel={CHILDCARE.conditionsTitle}
+            testID="childcare-conditions"
+          >
+            <View style={styles.outcome}>
+              <Text textStyle="body.sm" color="secondary">
+                {CHILDCARE.conditionsIntro}
+              </Text>
+              <ChildcareConditions
+                id="funded"
+                heading={CHILDCARE.fundedHeading}
+                lines={childcareFundedConditions(values.nation)}
+                link={CHILDCARE_FUNDED_LINKS[values.nation]}
+              />
+              <ChildcareConditions
+                id="tax-free"
+                heading={CHILDCARE.taxFreeHeading}
+                lines={childcareTaxFreeConditions(rules)}
+                link={CHILDCARE_TAX_FREE_LINK}
+              />
+              {values.nation === "northernIreland" ? (
+                <ChildcareConditions
+                  id="ni-subsidy"
+                  heading={CHILDCARE.niSubsidyHeading}
+                  lines={childcareNiSubsidyConditions(rules)}
+                  link={CHILDCARE_NI_SUBSIDY_LINK}
+                />
+              ) : null}
+              <Text textStyle="body.sm" color="secondary">
+                {CHILDCARE.universalCredit}
+              </Text>
+            </View>
+          </CollapsibleDrawer>
+        </>
       }
     />
   );

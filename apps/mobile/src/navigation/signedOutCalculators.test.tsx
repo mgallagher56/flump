@@ -25,7 +25,7 @@ import { TOOL_ITEMS } from "./toolItems";
 /**
  * Signed-out calculators (E12 S17, plan 9.10k): mounted outside `(app)` and `SessionGate` on the
  * real `(signed-out)` routes alongside the signed-in `(app)` layout. Verifies the SignIn entry,
- * all eight tools with web's signed-out example starting values, ways back to SignIn, `flump://`
+ * all nine tools with web's signed-out example starting values, ways back to SignIn, `flump://`
  * deep links still gating behind SignIn, zero network requests, zero writes to storage or
  * preferences, ignoring any in-memory Pay hand-over, and static import isolation.
  */
@@ -187,7 +187,7 @@ describe("signed-out calculators (S17)", () => {
     jest.restoreAllMocks();
   });
 
-  it("opens the signed-out calculators list from SignIn with all eight tools and returns to SignIn", async () => {
+  it("opens the signed-out calculators list from SignIn with all nine tools and returns to SignIn", async () => {
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     const router = await openApp("/");
 
