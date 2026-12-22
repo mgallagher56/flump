@@ -1358,6 +1358,7 @@
   - One Self Assessment income source (Self-employed, Rental property, Savings and dividends or Employment (PAYE)) in one tax year, opened from the Self Assessment page's income sources; the header carries the source's name.
   - Also opened by flump://self-assessment/<source>?year=2026-27 (E12 S13), as web's source page for the same records.
   - Income and expenses for the year, the estimate's notice when there is one, and the records, added, edited and deleted in a sheet with their receipts (add from the camera, photos or files, replace, remove and view).
+  - While the receiptReading rollout flag, Off by default, is on, a new self-employed or rental expense starts with its receipt, and "Fill in from receipt" has AI fill in the name, amount, date and category for the person to check and save, after a separate opt-in.
   - The allowance comparison is a website link.
   - Offline it shows Offline; an unknown source shows not found with one way back, to More.
 
@@ -1403,7 +1404,7 @@
 - Route: `/settings/data` (auth: `required`, file: `apps/mobile/app/(app)/settings/data.tsx`)
 - Purpose:
   - Web's Data tab on a phone, less its browser storage switch (E12 S9, S15).
-  - Download your data hands the JSON export to the system share sheet and deletes the app's copy when the sheet closes; Delete your financial data and Delete your account each open their own page; the "Count my visits" switch, on by default, stops Flump's own Umami counting from this phone (kept on this phone, with a link to the cookies page's section on counting visits); the AI answers switch (in-app AI questions on or off; off deletes saved answers) shows only while the ask rollout flag, Off by default, is on; the four legal pages open in the system browser.
+  - Download your data hands the JSON export to the system share sheet and deletes the app's copy when the sheet closes; Delete your financial data and Delete your account each open their own page; the "Count my visits" switch, on by default, stops Flump's own Umami counting from this phone (kept on this phone, with a link to the cookies page's section on counting visits); the AI answers switch (in-app AI questions on or off; off deletes saved answers) shows only while the ask rollout flag, Off by default, is on; the Receipt reading switch (the opt-in for AI to read a receipt) shows while the receiptReading rollout flag, Off by default, is on or the person still has it turned on; the four legal pages open in the system browser.
   - Restored offline the actions wait for a connection.
   - The Not invited and Terms screens offer the same two actions.
 
@@ -1413,6 +1414,7 @@
 | `delete` | `apps/mobile/src/screens/AccountDataActions/AccountDataActions.tsx` | - | - |
 | `visit-count` | `apps/mobile/src/components/VisitCountSetting/VisitCountSetting.tsx` | - | - |
 | `ai-answers` | `apps/mobile/src/components/AiAnswersSetting/AiAnswersSetting.tsx` | - | - |
+| `receipt-reading` | `apps/mobile/src/components/ReceiptReadingSetting/ReceiptReadingSetting.tsx` | - | - |
 | `legal` | `apps/mobile/src/screens/DataSettings/DataSettings.tsx` | - | - |
 
 ### mobile-settings-delete-account: Delete your account
@@ -1563,7 +1565,9 @@
 ### mobile-tax: Self Assessment
 
 - Route: `/tax` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/tax.tsx`)
-- Purpose: Self Assessment when shown as a tab in the phone bottom bar, rendering the Self Assessment screen with estimated bill, the calculation and payment dates in a sheet, income sources, MTD notice and records, added, edited and deleted in a sheet with their receipts (add from the camera, photos or files, replace, remove and view).
+- Purpose:
+  - Self Assessment when shown as a tab in the phone bottom bar, rendering the Self Assessment screen with estimated bill, the calculation and payment dates in a sheet, income sources, MTD notice and records, added, edited and deleted in a sheet with their receipts (add from the camera, photos or files, replace, remove and view).
+  - While the receiptReading rollout flag, Off by default, is on, a new self-employed or rental expense starts with its receipt, and "Fill in from receipt" has AI fill in the name, amount, date and category for the person to check and save, after a separate opt-in.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |

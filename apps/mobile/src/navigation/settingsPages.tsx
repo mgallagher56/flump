@@ -3,10 +3,12 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { AiAnswersSetting } from "../components/AiAnswersSetting/AiAnswersSetting";
 import { PlanAction } from "../components/PlanAction/PlanAction";
+import { ReceiptReadingSetting } from "../components/ReceiptReadingSetting/ReceiptReadingSetting";
 import { VisitCountSetting } from "../components/VisitCountSetting/VisitCountSetting";
 import { loadUmamiConfig } from "../config";
 import { useAskClient } from "../data/ask";
 import { useFeatures } from "../data/features";
+import { useReceiptReadingClient } from "../data/receiptReading";
 import { useVisitCountingState } from "../device/visitCounting";
 import { usePlusPurchase } from "../features/plus/usePlusPurchase";
 import { DataSettings } from "../screens/DataSettings/DataSettings";
@@ -88,7 +90,7 @@ function StorePlanAction({ entitlements }: { entitlements: EntitlementsResponse 
 
 /**
  * Data: download, delete your financial data, delete your account, each on a page of its own, then
- * the Count my visits and AI answers switches and the legal pages. The Count my visits switch is
+ * the Count my visits, AI answers and Receipt reading switches and the legal pages. The Count my visits switch is
  * left out of a build that does not count visits (`loadUmamiConfig`), as it would change nothing.
  */
 export function DataSettingsPage() {
@@ -96,6 +98,7 @@ export function DataSettingsPage() {
   const [countingConfigured] = useState(() => loadUmamiConfig() !== null);
   const features = useFeatures({ enabled: !shell.offline });
   const askClient = useAskClient();
+  const receiptReadingClient = useReceiptReadingClient();
   const [visits, setVisitsOff] = useVisitCountingState();
   return (
     <DataSettings
@@ -111,6 +114,9 @@ export function DataSettingsPage() {
       }
       aiAnswers={
         <AiAnswersSetting client={askClient} features={features} offline={shell.offline} />
+      }
+      receiptReading={
+        <ReceiptReadingSetting client={receiptReadingClient} offline={shell.offline} />
       }
       marketingOrigin={shell.marketingOrigin}
       onOpenDelete={() => router.push("/settings/delete-account")}

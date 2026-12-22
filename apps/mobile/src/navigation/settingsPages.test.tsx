@@ -2,6 +2,7 @@ import type { EntitlementsResponse } from "@flump/api-contract";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import type { PlanActionProps } from "../components/PlanAction/PlanAction";
+import type { ReceiptReadingSettingProps } from "../components/ReceiptReadingSetting/ReceiptReadingSetting";
 import { loadUmamiConfig } from "../config";
 import { VISIT_COUNTING_OFF_KEY } from "../device/storageKeys";
 import { usePlusPurchase } from "../features/plus/usePlusPurchase";
@@ -40,12 +41,21 @@ jest.mock("../config", () => ({
 }));
 jest.mock("../data/features", () => ({ useFeatures: () => null }));
 jest.mock("../data/ask", () => ({ useAskClient: () => null }));
+const mockReceiptClient = { status: jest.fn(), setConsent: jest.fn(), read: jest.fn() };
+jest.mock("../data/receiptReading", () => ({ useReceiptReadingClient: () => mockReceiptClient }));
+jest.mock("../components/ReceiptReadingSetting/ReceiptReadingSetting", () => ({
+  ReceiptReadingSetting: (props: ReceiptReadingSettingProps) => mockReceiptReadingSetting(props),
+}));
 jest.mock("../components/AiAnswersSetting/AiAnswersSetting", () => ({
   AiAnswersSetting: () => null,
 }));
-// Draws only the visit count slot, as the page puts it.
+const mockReceiptReadingSetting = jest.fn((_props: ReceiptReadingSettingProps) => null);
+// Draws only the visit count and receipt reading slots, as the page puts them.
 jest.mock("../screens/DataSettings/DataSettings", () => ({
-  DataSettings: ({ visitCount }: { visitCount?: ReactNode }) => visitCount ?? null,
+  DataSettings: (slots: { visitCount?: ReactNode; receiptReading?: ReactNode }) => [
+    slots.visitCount,
+    slots.receiptReading,
+  ],
 }));
 /**
  * The phone's secure store behind the app's one "Count my visits" choice. The choice is made once
@@ -107,6 +117,14 @@ const showDataPage = () =>
       <DataSettingsPage />
     </ThemeProvider>,
   );
+
+it("DataSettingsPage: gives the receipt reading switch the app's own calls", async () => {
+  await showDataPage();
+  expect(mockReceiptReadingSetting.mock.calls[0]?.[0]).toEqual({
+    client: mockReceiptClient,
+    offline: false,
+  });
+});
 
 describe("DataSettingsPage: Count my visits", () => {
   const CONFIG = { origin: "https://stats.example", websiteId: "site" };

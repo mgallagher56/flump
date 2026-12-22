@@ -957,6 +957,10 @@ Profile (name, net worth switches, check-in day, the Self Assessment switch), Th
   Editing a saved record, income and other sources do not offer it.
   Settings, Data, Privacy and browser storage has a "Receipt reading" switch on the same opt-in, with what is sent and to whom; it stays while the area is closed for anyone who has it on.
   The `/api` proxy forwards the file as raw bytes on that one route (the receipt types and sizes only, waiting up to 45 seconds), and the status and opt-in calls.
+- **Receipt reading on the phone (same `receiptReading` flag)**: a new self-employed or rental expense starts with its receipt (from the camera, the photos or the files), and "Fill in from receipt" (`ReceiptReader`) works as on web, with the same words and the same rules for what it fills in and keeps (`@flump/copy/receiptReading`).
+  Offline the button is disabled.
+  Settings, Data has the same "Receipt reading" switch.
+  Nothing read is kept on the phone beyond the open form.
 - **In-app AI questions on web (`ask` rollout flag, Off by default)**: the page help (the info button) on Budget ends with "Ask about this page" while the `ask` flag is in the person's rollout list, the budget area is on and `GET /v1/ask/status` says AI questions are open.
   It shows two preset ideas questions as plain buttons ("How can I improve my budget?" and "How could I make my budget easier to keep to?"; owner's choice of 20 December 2026, ideas questions only: what a page already works out is explained by its own working) and one line with the month's allowance ("2 of 3 left this month").
   A first press before AI answers are on shows a consent step in the same dialog (what is sent and to whom; Turn on AI answers or Not now), which calls `PUT /v1/me/ask-consent` and then asks.

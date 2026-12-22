@@ -74,9 +74,11 @@ import type { ToastTone } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { useReceiptDevice } from "../../data/ApiProvider";
+import { useFeatures } from "../../data/features";
 import { useSaveProfile } from "../../data/profile";
 import type { AppProfile } from "../../data/profile";
 import type { ReceiptSource } from "../../data/receiptFiles";
+import { receiptReadingFlagOn, useReceiptReadingClient } from "../../data/receiptReading";
 import { useTaxRecordWrites } from "../../data/taxRecords";
 import type {
   AppTaxRecord,
@@ -945,6 +947,8 @@ export function RecordSheet({
 }) {
   const writes = useTaxRecordWrites();
   const receipts = useReceiptDevice();
+  const readingOn = receiptReadingFlagOn(useFeatures({ enabled: !offline }));
+  const readingClient = useReceiptReadingClient();
   const [viewer, setViewer] = useState<TaxReceiptViewerState | null>(null);
   const [opening, setOpening] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
@@ -1167,6 +1171,7 @@ export function RecordSheet({
             }
             pickReceipt={pickReceipt}
             discardReceipt={receipts ? (file) => void receipts.discardChosen(file) : undefined}
+            receiptReading={readingOn ? readingClient : null}
             onViewReceipt={receipts ? () => void viewReceipt() : undefined}
             saving={saving}
             error={error}

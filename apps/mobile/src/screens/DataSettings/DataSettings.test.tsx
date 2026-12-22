@@ -74,7 +74,7 @@ describe("DataSettings", () => {
     expect(screen.getByRole("link", { name: LEGAL_PAGES[0]?.title ?? "" })).toBeEnabled();
   });
 
-  it("draws the visit count and AI answers slots before the legal pages, as web's privacy choices", async () => {
+  it("draws the visit count, AI answers and receipt reading slots before the legal pages, as web's privacy choices", async () => {
     await renderWithSession(
       <DataSettings
         marketingOrigin={ORIGIN}
@@ -82,13 +82,21 @@ describe("DataSettings", () => {
         onOpenReset={() => {}}
         visitCount={<Text testID="visit-count-slot">Count my visits</Text>}
         aiAnswers={<Text testID="ai-answers-slot">AI answers</Text>}
+        receiptReading={<Text testID="receipt-reading-slot">Receipt reading</Text>}
       />,
       fakeApp(),
     );
     const order = screen
-      .getAllByTestId(/^(visit-count-slot|ai-answers-slot|data-settings-legal)$/)
+      .getAllByTestId(
+        /^(visit-count-slot|ai-answers-slot|receipt-reading-slot|data-settings-legal)$/,
+      )
       .map((node) => stringProp(node, "testID"));
-    expect(order).toEqual(["visit-count-slot", "ai-answers-slot", "data-settings-legal"]);
+    expect(order).toEqual([
+      "visit-count-slot",
+      "ai-answers-slot",
+      "receipt-reading-slot",
+      "data-settings-legal",
+    ]);
   });
 
   it("holds at 200% text", async () => {

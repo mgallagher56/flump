@@ -1,4 +1,6 @@
+import type { ReceiptReading } from "@flump/api-contract";
 import { FIX_FIELDS } from "@flump/copy/accountForms";
+import { fillFromReceipt, receiptFilledLine, receiptSourceOf } from "@flump/copy/receiptReading";
 import {
   categoryHint,
   categoryShortLabel,
@@ -18,6 +20,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import type { ReadyReceipt, ReceiptSource } from "../../data/receiptFiles";
+import type { ReceiptReadingClient } from "../../data/receiptReading";
 import type { TaxRecordValues } from "../../data/taxRecords";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -28,6 +31,7 @@ import { DateField } from "../DateField/DateField";
 import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { OptionList } from "../OptionList/OptionList";
+import { ReceiptReader } from "../ReceiptReader/ReceiptReader";
 import { ReceiptSourceSheet } from "../ReceiptSourceSheet/ReceiptSourceSheet";
 import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
@@ -107,6 +111,11 @@ export interface TaxRecordFormProps {
    * the form closes (a file already sent is removed by the screen too; removing twice is fine).
    */
   discardReceipt?: (file: ReadyReceipt) => void;
+  /**
+   * Add only: the receipt reading calls, when "Fill in from receipt" is offered on a new expense
+   * (the `receiptReading` flag is on). Null or missing leaves it out.
+   */
+  receiptReading?: ReceiptReadingClient | null;
   /** Opens the stored receipt's viewer ("View receipt"). */
   onViewReceipt?: () => void;
   /** A save or delete is running: the buttons say so and ignore presses. */
@@ -151,7 +160,8 @@ const DATE_RANGE_ERROR = recordDateRangeError(Number(FIRST_START), Number(LAST_E
  * type, and under "Category and notes" the category with web's short names and hints, and notes.
  * A saved account link is shown, never changed. Under the notes, the receipt (optional), as web's:
  * add one from the camera, the photos or the files, see its name, replace or remove it, and view
- * the stored one. It saves nothing itself: the screen sends the change and passes back what went
+ * the stored one. While receipts can be read, a new expense starts with its receipt, and a press
+ * fills in the rest for the person to check. It saves nothing itself: the screen sends the change and passes back what went
  * wrong.
  */
 export function TaxRecordForm({
@@ -162,6 +172,7 @@ export function TaxRecordForm({
   savedReceipt = null,
   pickReceipt,
   discardReceipt,
+  receiptReading: receiptReadingClient = null,
   onViewReceipt,
   saving = false,
   error = null,
@@ -175,8 +186,13 @@ export function TaxRecordForm({
 }: TaxRecordFormProps) {
   const theme = useTheme();
   const markEdited = useMarkSheetEdited();
+  // Adding only: an edit already holds figures the person saved.
+  const receiptReading = mode === "add" ? receiptReadingClient : null;
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [draft, setDraft] = useState<TaxRecordDraft>(initial);
+  // The form as Flump last set it: a field that differs is the person's own, and a read receipt
+  // leaves it alone.
+  const untouched = useRef<TaxRecordDraft>(initial);
   const [amountText, setAmountText] = useState(() =>
     initial.amount === null ? "" : String(initial.amount),
   );
@@ -195,6 +211,9 @@ export function TaxRecordForm({
     setChoosing(false);
   }
   const [preparing, setPreparing] = useState(false);
+  // A receipt is being read: saving waits for it, so the form's starting date and "monthly" are not
+  // saved in place of the receipt's.
+  const [readingReceipt, setReadingReceipt] = useState(false);
   const [receiptError, setReceiptError] = useState<string | null>(null);
   // A newer pick wins: an older one still shrinking is dropped when it ends (web's `receiptPick`).
   const receiptPick = useRef(0);
@@ -232,13 +251,70 @@ export function TaxRecordForm({
   const initialUnlisted = !selectableCategories(initial.source, initial.type, keptCategory).some(
     (c) => c.id === initial.category,
   );
-  const changeSourceOrType = (source: TaxSource, type: RecordType) =>
+  // "Category and notes" starts open when the saved record has notes or a category no list holds, so
+  // neither is hidden. A read that leaves a category to check opens it too.
+  const [detailsOpen, setDetailsOpen] = useState(initial.notes.trim() !== "" || initialUnlisted);
+  const changeSourceOrType = (source: TaxSource, type: RecordType) => {
+    const category = selectableCategories(source, type, keptCategory)[0]?.id ?? "";
+    untouched.current = { ...untouched.current, category };
+    setDraft((d) => ({ ...d, source, type, category }));
+  };
+
+  // The form as it stands. Text that is not an amount or a date counts as the person's own too.
+  const entered = useMemo<TaxRecordDraft>(
+    () => ({
+      ...draft,
+      amount: draft.amount === null && amountText.trim() !== "" ? Number.NaN : draft.amount,
+      date: dateBlank ? "" : (dateIso ?? "unfinished"),
+      endDate: endBlank ? "" : (endIso ?? "unfinished"),
+    }),
+    [draft, amountText, dateBlank, dateIso, endBlank, endIso],
+  );
+  const latest = useRef(entered);
+  useEffect(() => {
+    latest.current = entered;
+  }, [entered]);
+  const readSource = receiptSourceOf(draft);
+  // First in the form when the record opens as one a receipt can fill in. It then stays put while
+  // the source and type change.
+  const receiptFirst = receiptReading !== null && receiptSourceOf(initial) !== null;
+
+  /** Puts a read receipt into the form for the person to check. Returns the line that says so. */
+  const onReceiptRead = (reading: ReceiptReading): string => {
+    const before = latest.current;
+    const result = fillFromReceipt(
+      before,
+      untouched.current,
+      reading,
+      categories.map((c) => c.id),
+    );
+    const { form } = result;
+    untouched.current = result.untouched;
     setDraft((d) => ({
       ...d,
-      source,
-      type,
-      category: selectableCategories(source, type, keptCategory)[0]?.id ?? "",
+      name: form.name,
+      category: form.category,
+      frequency: form.frequency,
+      amount: Object.is(form.amount, before.amount) ? d.amount : form.amount,
+      date: form.date === before.date ? d.date : form.date,
+      endDate: form.endDate === before.endDate ? d.endDate : form.endDate,
     }));
+    if (!Object.is(form.amount, before.amount)) {
+      setAmountText(form.amount === null ? "" : String(form.amount));
+    }
+    if (form.date !== before.date) {
+      setDateIso(form.date || null);
+      setDateBlank(form.date === "");
+    }
+    if (form.endDate !== before.endDate) {
+      setEndIso(null);
+      setEndBlank(true);
+    }
+    if (result.filled.includes("category") || result.blank.includes("category")) {
+      setDetailsOpen(true);
+    }
+    return receiptFilledLine(result);
+  };
 
   const nameError = draft.name.trim() === "" ? RECORD_FORM.nameMissing : null;
   const typed = amountProblem(draft.amount, amountText);
@@ -312,8 +388,8 @@ export function TaxRecordForm({
         : { kind: "keep" };
 
   const submit = () => {
-    // Save waits while an image is made smaller (web's `busy`).
-    if (offline || saving || preparing) {
+    // Save waits while an image is made smaller or a receipt is read (web's `busy`).
+    if (offline || saving || preparing || readingReceipt) {
       return;
     }
     onTry?.();
@@ -344,6 +420,85 @@ export function TaxRecordForm({
   ];
   const linkable = draft.source === "rental" || draft.source === "savings";
 
+  // Goes first or last: see `receiptFirst`.
+  const receiptPart = pickReceipt ? (
+    <View style={styles.receipt} testID={`${testID}-receipt`}>
+      <Text textStyle="label.md" accessibilityRole="header">
+        {RECORD_FORM.receipt}
+      </Text>
+      <Text color="secondary">{RECEIPT.hint}</Text>
+      {receipt.kind === "none" ? (
+        <Button
+          label={RECEIPT.add}
+          variant="secondary"
+          style={styles.link}
+          pending={preparing}
+          disabled={offline || saving}
+          testID={`${testID}-receipt-add`}
+          onPress={() => setChoosing(true)}
+        />
+      ) : (
+        <View style={styles.receiptActions}>
+          <Text testID={`${testID}-receipt-name`}>
+            {receipt.kind === "saved" ? receipt.receipt.name : receipt.file.name}
+          </Text>
+          {receipt.kind === "saved" && onViewReceipt ? (
+            <Button
+              label={RECEIPT.view}
+              variant="secondary"
+              style={styles.link}
+              testID={`${testID}-receipt-view`}
+              onPress={onViewReceipt}
+            />
+          ) : null}
+          <Button
+            label={RECEIPT.replace}
+            variant="secondary"
+            style={styles.link}
+            pending={preparing}
+            disabled={offline || saving}
+            testID={`${testID}-receipt-replace`}
+            onPress={() => setChoosing(true)}
+          />
+          <Button
+            label={RECEIPT.remove}
+            variant="dangerSubtle"
+            style={styles.link}
+            disabled={offline || saving}
+            testID={`${testID}-receipt-remove`}
+            onPress={removeReceipt}
+          />
+        </View>
+      )}
+      {receiptReading && readSource && receipt.kind === "chosen" ? (
+        <ReceiptReader
+          // Another file or source starts again, and drops a read of the one before.
+          key={`${readSource} ${receipt.file.uri}`}
+          client={receiptReading}
+          file={receipt.file}
+          source={readSource}
+          offline={offline}
+          disabled={saving || preparing}
+          onReadingChange={setReadingReceipt}
+          onRead={onReceiptRead}
+        />
+      ) : null}
+      <ReceiptSourceSheet
+        visible={choosing}
+        onClose={() => setChoosing(false)}
+        onChoose={(source) => void pick(source)}
+        testID={`${testID}-receipt-source`}
+      />
+      {/* Always present, so a screen reader hears its text change (web's output). */}
+      <Text color="secondary" accessibilityLiveRegion="polite" testID={`${testID}-receipt-status`}>
+        {preparing ? RECEIPT.preparing : ""}
+      </Text>
+      {receiptError ? (
+        <InlineAlert message={receiptError} testID={`${testID}-receipt-error`} />
+      ) : null}
+    </View>
+  ) : null;
+
   return (
     <View style={styles.base} testID={testID}>
       <Text accessibilityRole="header" textStyle="heading.md">
@@ -357,6 +512,7 @@ export function TaxRecordForm({
       {tried && invalid !== null ? (
         <InlineAlert haptic={false} message={FIX_FIELDS} testID={`${testID}-fix`} />
       ) : null}
+      {receiptFirst ? receiptPart : null}
       <FormField
         label={RECORD_FORM.name}
         hint={RECORD_FORM.namePlaceholder}
@@ -467,8 +623,8 @@ export function TaxRecordForm({
       <CollapsibleDrawer
         label={RECORD_FORM.categoryAndNotes}
         openLabel={RECORD_FORM.categoryAndNotes}
-        // Open when the saved record has notes or a category no list holds, so neither is hidden.
-        initiallyOpen={initial.notes.trim() !== "" || initialUnlisted}
+        open={detailsOpen}
+        onOpenChange={setDetailsOpen}
         testID={`${testID}-details`}
       >
         <OptionList
@@ -492,78 +648,11 @@ export function TaxRecordForm({
           />
         </FormField>
       </CollapsibleDrawer>
-      {pickReceipt ? (
-        <View style={styles.receipt} testID={`${testID}-receipt`}>
-          <Text textStyle="label.md" accessibilityRole="header">
-            {RECORD_FORM.receipt}
-          </Text>
-          <Text color="secondary">{RECEIPT.hint}</Text>
-          {receipt.kind === "none" ? (
-            <Button
-              label={RECEIPT.add}
-              variant="secondary"
-              style={styles.link}
-              pending={preparing}
-              disabled={offline || saving}
-              testID={`${testID}-receipt-add`}
-              onPress={() => setChoosing(true)}
-            />
-          ) : (
-            <View style={styles.receiptActions}>
-              <Text testID={`${testID}-receipt-name`}>
-                {receipt.kind === "saved" ? receipt.receipt.name : receipt.file.name}
-              </Text>
-              {receipt.kind === "saved" && onViewReceipt ? (
-                <Button
-                  label={RECEIPT.view}
-                  variant="secondary"
-                  style={styles.link}
-                  testID={`${testID}-receipt-view`}
-                  onPress={onViewReceipt}
-                />
-              ) : null}
-              <Button
-                label={RECEIPT.replace}
-                variant="secondary"
-                style={styles.link}
-                pending={preparing}
-                disabled={offline || saving}
-                testID={`${testID}-receipt-replace`}
-                onPress={() => setChoosing(true)}
-              />
-              <Button
-                label={RECEIPT.remove}
-                variant="dangerSubtle"
-                style={styles.link}
-                disabled={offline || saving}
-                testID={`${testID}-receipt-remove`}
-                onPress={removeReceipt}
-              />
-            </View>
-          )}
-          <ReceiptSourceSheet
-            visible={choosing}
-            onClose={() => setChoosing(false)}
-            onChoose={(source) => void pick(source)}
-            testID={`${testID}-receipt-source`}
-          />
-          {/* Always present, so a screen reader hears its text change (web's output). */}
-          <Text
-            color="secondary"
-            accessibilityLiveRegion="polite"
-            testID={`${testID}-receipt-status`}
-          >
-            {preparing ? RECEIPT.preparing : ""}
-          </Text>
-          {receiptError ? (
-            <InlineAlert message={receiptError} testID={`${testID}-receipt-error`} />
-          ) : null}
-        </View>
-      ) : null}
+      {receiptFirst ? null : receiptPart}
       <View style={styles.actions}>
         <Button
           label={mode === "edit" ? RECORD_FORM.save : RECORD_FORM.add}
-          pending={saving || preparing}
+          pending={saving || preparing || readingReceipt}
           disabled={offline}
           testID={`${testID}-save`}
           onPress={submit}
