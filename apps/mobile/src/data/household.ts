@@ -18,6 +18,7 @@
  * the other member's figures must not sit on the phone. Offline the switch does not show and no
  * request is sent; a write is never held for later.
  */
+import { BackendError } from "@flump/api-client";
 import type { ApiClient } from "@flump/api-client";
 import {
   HouseholdChildBenefitChargeResponse,
@@ -108,25 +109,35 @@ export async function fetchHouseholdHigherIncome(
   }
 }
 
-/** "failed": read again, and the choice is as it was. "unconfirmed": it could not be read again. */
+/** "failed": the server refused the change. "unconfirmed": it may still land, so nobody can say. */
 export type SharingFailure = "failed" | "unconfirmed";
 
-class UnconfirmedChoiceError extends Error {}
+/** The server read the request and turned it down (a 4xx), so nothing was saved. */
+const isRefusal = (error: unknown) =>
+  error instanceof BackendError &&
+  error.status !== undefined &&
+  error.status >= 400 &&
+  error.status < 500;
 
 /**
  * Saves one of the person's own sharing switches and puts the answer in the probe's membership.
  *
  * A save with no reply may still have landed, and the person must never be told they are not sharing
- * when they are. So a failed save reads the membership again and goes by that: the choice made is a
- * save, the old one a failure, and no membership means the household has ended.
+ * when they are. So a failed save reads the membership again: the choice made means it was saved, and
+ * no membership means the household has ended. The old choice proves nothing after a time-out, as the
+ * save can still land after the read, so only a refusal says that nothing has changed. A failure goes
+ * as soon as any later read shows the choice made, so "Try again" never undoes it.
  */
 function useSharingChoice({
   field,
+  current,
   send,
   onSaved,
   onSettled,
 }: {
   field: "sharesIncomeComparison" | "sharesRetirementEstimate";
+  /** The choice as last read. */
+  current: boolean;
   /** Sends the choice and gives back the saved one. */
   send: (api: ApiClient, shares: boolean) => Promise<boolean>;
   /** The choice is saved, just before the membership says so. */
@@ -147,17 +158,22 @@ function useSharingChoice({
           (was) => (was ? { ...was, [field]: saved } : was),
         );
       } catch (error) {
-        const now = await client.request("/household", { schema: HouseholdResponse }).catch(() => {
-          throw new UnconfirmedChoiceError();
-        });
-        const landed = now.household?.[field] === shares;
+        const now = await client
+          .request("/household", { schema: HouseholdResponse })
+          .catch(() => null);
+        if (!now) {
+          throw error;
+        }
+        const { household } = now;
+        const landed = household?.[field] === shares;
         if (landed) {
           onSaved?.();
         }
         await writeAnswer<HouseholdMembershipDto | null>(
           queryClient,
           queryKeys.household(),
-          now.household,
+          // Only this switch: the other one may have been saved while this was read.
+          (was) => (was && household ? { ...was, [field]: household[field] } : household),
         );
         if (!landed) {
           throw error;
@@ -167,8 +183,8 @@ function useSharingChoice({
     onSettled,
   });
   let failure: SharingFailure | null = null;
-  if (mutation.isError) {
-    failure = mutation.error instanceof UnconfirmedChoiceError ? "unconfirmed" : "failed";
+  if (mutation.isError && mutation.variables !== current) {
+    failure = isRefusal(mutation.error) ? "failed" : "unconfirmed";
   }
   return { change: mutation.mutate, pending: mutation.isPending, failure };
 }
@@ -208,7 +224,7 @@ export function useHouseholdChildBenefit({ enabled }: { enabled: boolean }): Hou
     queryFn: ({ signal }) => fetchHouseholdHigherIncome(api, signal),
     enabled: shares,
   });
-  const sharing = useHouseholdIncomeComparisonSharing();
+  const sharing = useHouseholdIncomeComparisonSharing(shares);
   return {
     higherIncome: shares ? (query.data ?? null) : null,
     sharing: member
@@ -227,10 +243,11 @@ export function useHouseholdChildBenefit({ enabled }: { enabled: boolean }): Hou
  * held from before is dropped once the choice is saved, so switching off and on asks again and never
  * shows an old one.
  */
-function useHouseholdIncomeComparisonSharing() {
+function useHouseholdIncomeComparisonSharing(current: boolean) {
   const queryClient = useQueryClient();
   return useSharingChoice({
     field: "sharesIncomeComparison",
+    current,
     send: async (api, shares) => {
       const answer = await api.request("/household/income-comparison-sharing", {
         method: "POST",
@@ -269,10 +286,11 @@ export function useHouseholdRetirement({ enabled }: { enabled: boolean }) {
  * probe's membership, and the household retirement is read again, since the person's own figures
  * join or leave it.
  */
-export function useHouseholdRetirementSharing() {
+export function useHouseholdRetirementSharing(current: boolean) {
   const queryClient = useQueryClient();
   return useSharingChoice({
     field: "sharesRetirementEstimate",
+    current,
     send: async (api, shares) => {
       const answer = await api.request("/household/retirement-sharing", {
         method: "POST",

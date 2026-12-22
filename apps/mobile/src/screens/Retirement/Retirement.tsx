@@ -239,7 +239,7 @@ function HouseholdView({
   sharesRetirementEstimate: boolean;
 }) {
   const retirement = useHouseholdRetirement({ enabled: !currenciesDiffer });
-  const sharing = useHouseholdRetirementSharing();
+  const sharing = useHouseholdRetirementSharing(sharesRetirementEstimate);
   const target = useHouseholdRetirementTarget();
   const [targetSuccess, setTargetSuccess] = useState<string | null>(null);
   const [targetError, setTargetError] = useState<string | null>(null);

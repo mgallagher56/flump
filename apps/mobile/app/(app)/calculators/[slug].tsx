@@ -34,8 +34,8 @@ export default function CalculatorRoute() {
   const [fromPay] = useState(() => (isPayRise ? peekPayRiseHandOver() : undefined));
   const enabled = isPayRise && !shell.offline;
   const household = useHouseholdChildBenefit({ enabled });
-  // Offered under UK rules only, once the country is known, but never taken from someone sharing:
-  // they must be able to stop.
+  // Offered under UK rules only, once the country is known, but never taken from someone already
+  // sharing who reaches this page.
   const profile = useProfile({ enabled }).data;
   const offered = profile !== undefined && usesUkRules(profile?.country);
   const sharing = offered || household.sharing?.shares ? household.sharing : null;
