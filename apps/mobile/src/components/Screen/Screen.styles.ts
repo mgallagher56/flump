@@ -21,6 +21,20 @@ export const createStyles = (theme: Theme, side: number = theme.spacing["page.gu
       gap: theme.spacing["density.gap"],
     },
     centred: { justifyContent: "center", alignItems: "center" },
+    // Centred content under a scrolling title: centred in the room the title leaves.
+    centredUnderTitle: {
+      flexGrow: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      gap: theme.spacing["density.gap"],
+    },
+    // The title right under the header's buttons: up over the page's top space, which it puts back
+    // below itself, so the title and buttons read as one band.
+    titleUnderButtons: {
+      marginTop: -theme.spacing["page.top.sm"],
+      marginBottom:
+        theme.spacing["page.top.sm"] + theme.spacing["1"] - theme.spacing["density.gap"],
+    },
     // A wide page of panes: the panes keep the top and bottom space, each in its own scroll.
     fill: { flexGrow: 1, flexShrink: 1, paddingVertical: 0 },
     underHeader: { paddingTop: theme.spacing["density.gap"] },
@@ -40,8 +54,9 @@ export const createStyles = (theme: Theme, side: number = theme.spacing["page.gu
       borderBottomColor: theme.colors["border.subtle"],
       backgroundColor: theme.colors["surface.canvas"],
     },
-    /** With no title above, the backdrop also covers the page's top space. */
+    /** The backdrop also covers the page's top space, or under a title the gap below it. */
     stickyBackdropTop: { top: -theme.spacing["page.top.sm"] },
+    stickyBackdropUnderTitle: { top: -theme.spacing["density.gap"] },
     header: {
       paddingHorizontal: side,
       paddingTop: theme.spacing["page.top.sm"],

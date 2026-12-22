@@ -1,6 +1,5 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
-import { ORB_GROUP_BOX } from "../OrbGroup/OrbGroup.styles";
 
 /**
  * The most of the screen's height the sticky header may take; past it the title scrolls with the
@@ -19,6 +18,19 @@ export const createStyles = (theme: Theme, side: number = theme.spacing["page.gu
       borderBottomWidth: 1,
       borderBottomColor: theme.colors.border,
     },
+    // Buttons only, over a title that scrolls with the page: the line is `line`'s, drawn only once
+    // the title is under the bar, so at the top of the page the buttons and title read as one band.
+    barOverTitle: { borderBottomColor: "transparent" },
+    line: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: -1,
+      height: 1,
+      backgroundColor: theme.colors.border,
+    },
+    // The name in the bar, on one line in the room between Back and the actions.
+    barTitle: { flex: 1 },
     // The bar's buttons, at the top of the one band: no line between them and the title, so the
     // header reads as one bar, not a strip of buttons stacked on a title bar.
     row: {
@@ -31,8 +43,7 @@ export const createStyles = (theme: Theme, side: number = theme.spacing["page.gu
     // Back sits where the gutter would, at the start of the bar.
     rowWithBack: { paddingLeft: theme.spacing["1"] },
     spacer: { flex: 1 },
-    // The page title, at web's pageTitle size; it wraps at large text rather than clip. The orbs
-    // sit in its top right corner, inside the gutter.
+    // The page title where the header keeps it, inside the gutter.
     titleBlock: {
       marginHorizontal: side,
       marginTop: theme.spacing["4"],
@@ -41,15 +52,6 @@ export const createStyles = (theme: Theme, side: number = theme.spacing["page.gu
     // Under the buttons the title sits close, in the same band; with no buttons it keeps the full
     // space under the status bar.
     titleBlockUnderButtons: { marginTop: theme.spacing["0"] },
-    // With orbs the band is at least the orb group's height, so the orbs sit inside the header and
-    // never hang over the rows scrolled under it; the clip keeps anything ornamental inside too.
-    titleBlockWithOrbs: { minHeight: ORB_GROUP_BOX.height, overflow: "hidden" },
-    // The title stops the orb group's width short of the edge, as web's does (PageHeader.styles).
-    // The heading font's g and y reach a little below its tight line, so the clip leaves them room.
-    titleBesideOrbs: {
-      paddingRight: ORB_GROUP_BOX.width,
-      paddingBottom: theme.spacing["1"],
-    },
     // The glyph keeps this padding inside the button: at 200% text the icon fills 48 points, so the
     // button grows rather than put the glyph against the screen edge (PauseMotionButton matches).
     menu: {

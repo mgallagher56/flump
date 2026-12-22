@@ -27,15 +27,14 @@ function routePath(name: string, params: { key?: unknown } | undefined): string 
 }
 
 /**
- * Pages whose title scrolls with the page at every text size, by path: pinned, it takes room the
- * page needs above the keyboard. Mortgage estimates' title wraps to two lines beside its orbs and
+ * Pages whose title scrolls with the page even where the header keeps other titles (under the
+ * offline notice), by path: pinned, it takes room the page needs above the keyboard. Mortgage estimates' title wraps to two lines beside its orbs and
  * hid the tools' results (S22 device check).
  */
 const TITLE_ALWAYS_SCROLLS: ReadonlySet<string> = new Set(["/page/mortgage-estimates"]);
 
 /**
- * Pages whose title scrolls only in a window wider than it is tall, where the keyboard leaves the
- * least room. On an iPad mini on its side, Send feedback's pinned title left 171 points above the
+ * The same, but only in a window wider than it is tall, where the keyboard leaves the least room. On an iPad mini on its side, Send feedback's pinned title left 171 points above the
  * keyboard for a message box and Send button that need 212, so Send was half covered (iPad device
  * pass, 21 December 2026).
  */

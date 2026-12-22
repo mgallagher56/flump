@@ -31,6 +31,7 @@ import type {
   ScrollViewInstance,
   ScrollViewProps,
   ViewInstance,
+  ViewStyle,
 } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
 import type { Edge } from "react-native-safe-area-context";
@@ -43,7 +44,13 @@ import {
 } from "../../device/keyboardInset";
 import { QuickActionsRoomContext, QuickActionsScrollContext } from "../../navigation/pageActions";
 import { claimWideRoute } from "../../navigation/routeColumn";
-import { useScrollingTitle } from "../../navigation/scrollingTitle";
+import {
+  setTitleFolded,
+  useKeepTitleInHeader,
+  useScrollingTitle,
+  useTitleFolded,
+} from "../../navigation/scrollingTitle";
+import type { ScrollingTitle } from "../../navigation/scrollingTitle";
 import {
   PageAreaWidthContext,
   PAGE_COLUMN_MAX,
@@ -54,7 +61,7 @@ import {
 } from "../../theme/pageColumn";
 import type { PageColumn } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
-import { Text } from "../Text/Text";
+import { PageTitle } from "../PageTitle/PageTitle";
 import { createStyles, stickySlotStyle } from "./Screen.styles";
 
 export interface ScreenHandle {
@@ -168,7 +175,7 @@ const NO_SCROLL: ScrollFollower = { current: () => 0, follow: () => () => {} };
 
 /**
  * Whether the sticky header is pinned, how far its backdrop reaches above its slot (the page's top
- * space when no scrolling title sits above it), so it sticks with that space above it, and the
+ * space, or the gap under a scrolling title), so it sticks with that space above it, and the
  * page's scroll, so the slot can tell React where it is drawn.
  */
 const StickyPinnedContext = createContext<{
@@ -255,6 +262,32 @@ function StickyHeaderSlot({
   );
 }
 
+/** How much of the title's foot may still show when the name moves into the bar. */
+const FOLD_EARLY = 8;
+
+/** The page's title and orbs, first in its content (`setScrollingTitle`); the orbs rest once it is under the bar. */
+function TitleInPage({
+  routeKey,
+  title: { title, orbArea, underButtons },
+  style,
+  onLayout,
+}: {
+  routeKey: string | undefined;
+  title: ScrollingTitle;
+  style: ViewStyle;
+  onLayout: (event: LayoutChangeEvent) => void;
+}) {
+  return (
+    <PageTitle
+      title={title}
+      orbArea={orbArea}
+      outOfSight={useTitleFolded(routeKey)}
+      style={underButtons ? style : null}
+      onLayout={onLayout}
+    />
+  );
+}
+
 /** How many frames a scroll to a field is followed up for: about a third of a second. */
 const FOLLOW_FRAMES = 20;
 /** How long after a press a new bottom overlay still counts as its answer (a save's round trip). */
@@ -263,9 +296,9 @@ const PRESS_ANSWER_MS = 5000;
 /**
  * The page around every screen: the canvas colour, safe areas, the gutter and spacing. On a tablet
  * the content is one column of at most `PAGE_COLUMN_MAX` in the middle of the page, or up to
- * `PAGE_WIDE_MAX` on a wide page (`column`) from 840. At
- * large text the header hands over the page title (`AppHeader`), drawn here first in the content
- * so it scrolls away under the bar.
+ * `PAGE_WIDE_MAX` on a wide page (`column`) from 840. The header hands over the page title and its
+ * orbs (`AppHeader`), drawn here first in the content so they scroll away under the bar, and is told
+ * when they have, to show the name in their place.
  */
 export function Screen({
   children,
@@ -302,6 +335,9 @@ export function Screen({
   // A sheet drawn beside the pane's Screen (not inside it) still reads the pane context: it is not a pane.
   const pane = useContext(PaneContext) && !sheet;
   const belowAround = useContext(PageBelow);
+  // A pane is part of its page, whose title is already drawn.
+  const routeTitle = useScrollingTitle();
+  const scrollingTitle = pane ? null : routeTitle;
   // The tab bar under a tab page. A sheet is its own window over the tab bar, so not below it.
   const tabBarAround = useContext(BottomTabBarHeightContext);
   // Beside the tablet sidebar the tabs draw no bar and report 0: nothing under the page holds the
@@ -311,10 +347,18 @@ export function Screen({
   // SafeAreaView pads its provider's insets, not its own overlap, so a bottom edge here added that
   // inset again: a blank strip above the bar (phone look, PR 1195: Work log as a tab). A page that
   // is both a tab and a pushed page (`useOnBarTab`) passes its edges once; the bar decides.
+  // A page that draws its header's title is under that header, which already clears the top: one
+  // that keeps the default edges (`Loading`) would put the title a status bar's height too low.
+  const underTitle = scrollingTitle !== null;
   const withBar = useMemo(
     () =>
-      pane ? NO_EDGES : tabBar === undefined ? edges : edges.filter((edge) => edge !== "bottom"),
-    [pane, tabBar, edges],
+      pane
+        ? NO_EDGES
+        : edges.filter(
+            (edge) =>
+              (edge !== "bottom" || tabBar === undefined) && (edge !== "top" || !underTitle),
+          ),
+    [pane, tabBar, edges, underTitle],
   );
   const overlayEdges = useMemo(() => withBar.filter((edge) => edge !== "top"), [withBar]);
   const statusBarTop = sheet && Platform.OS === "android" && edges.includes("top");
@@ -355,26 +399,59 @@ export function Screen({
   // A wide page of panes fills the page; the panes scroll, and keep the page's top space themselves.
   const fills = fillWhenWide && layout.wide;
   const scrolls = scroll && !fills;
+  // The page around does not scroll, so its title could never go under the bar. (A sheet's page and
+  // a pane are not the route's page.)
+  useKeepTitleInHeader(!scrolls && !pane && !sheet && !claimAround);
   // Under a held header the page's top space is already above the header: the content starts
   // the same gap below the header's rule as the header ends above it, not the page's top again.
   const content = [
     styles.content,
-    centred ? styles.centred : null,
+    centred && !scrollingTitle ? styles.centred : null,
     header ? styles.underHeader : null,
     fills ? styles.fill : null,
   ];
-  // A pane is part of its page, whose title is already drawn.
-  const routeTitle = useScrollingTitle();
-  const scrollingTitle = pane ? null : routeTitle;
+  const scrollY = useRef(0);
+  // Where the title ends in the content: scrolled past it, the title is under the bar.
+  const titleEnd = useRef<number | null>(null);
+  const reportFold = useCallback(() => {
+    if (routeKey !== undefined && underTitle && titleEnd.current !== null) {
+      setTitleFolded(routeKey, scrollY.current >= titleEnd.current - FOLD_EARLY);
+    }
+  }, [routeKey, underTitle]);
+  // The page's scroll view goes (a page of panes turned wide): the next one starts at its top.
+  useEffect(
+    () => () => {
+      scrollY.current = 0;
+    },
+    [scrolls],
+  );
+  // The page goes, or stops scrolling its title: the next page on this route starts at its top.
+  useEffect(() => {
+    if (routeKey === undefined || !underTitle) {
+      return;
+    }
+    return () => {
+      titleEnd.current = null;
+      setTitleFolded(routeKey, false);
+    };
+  }, [routeKey, underTitle]);
   const titleNode = scrollingTitle ? (
-    <Text accessibilityRole="header" textStyle="pageTitle" wholeWords testID="page-title">
-      {scrollingTitle}
-    </Text>
+    <TitleInPage
+      routeKey={routeKey}
+      title={scrollingTitle}
+      style={styles.titleUnderButtons}
+      onLayout={({ nativeEvent: { layout: box } }) => {
+        titleEnd.current = box.y + box.height;
+        reportFold();
+      }}
+    />
   ) : null;
+  const body =
+    centred && scrollingTitle ? <View style={styles.centredUnderTitle}>{children}</View> : children;
   // Pinned, the header's canvas and rule are drawn by a backdrop that takes no room (up over the
-  // page's top space when no title sits above, down over the gap below), so pinning or unpinning
+  // page's top space, or the gap under a title, and down over the gap below), so pinning or unpinning
   // moves nothing on the page.
-  const stickyAbove = scrollingTitle ? 0 : theme.spacing["page.top.sm"];
+  const stickyAbove = theme.spacing[scrollingTitle ? "density.gap" : "page.top.sm"];
   const stickyHeight = useRef(0);
   const stickyNode = stickyHeader ? (
     <View
@@ -388,13 +465,15 @@ export function Screen({
       {stickyHeaderPinned ? (
         <View
           pointerEvents="none"
-          style={[styles.stickyBackdrop, scrollingTitle ? null : styles.stickyBackdropTop]}
+          style={[
+            styles.stickyBackdrop,
+            scrollingTitle ? styles.stickyBackdropUnderTitle : styles.stickyBackdropTop,
+          ]}
         />
       ) : null}
       {stickyHeader}
     </View>
   ) : null;
-  const scrollY = useRef(0);
   // The sticky slot follows the page's scroll to tell React where it is drawn while pinned.
   const scrollFollowers = useRef(new Set<() => void>());
   const scrollFollower = useMemo<ScrollFollower>(
@@ -499,11 +578,12 @@ export function Screen({
       TextInput.State.blurTextInput(focused);
     }
     scrollY.current = 0;
+    reportFold();
     for (const onScroll of scrollFollowers.current) {
       onScroll();
     }
     own.current?.scrollTo({ y: 0, animated: false });
-  }, [stopFollowing]);
+  }, [stopFollowing, reportFold]);
   useImperativeHandle(ref, () => ({ scrollToTop }), [scrollToTop]);
   const scrollUntilThere = useCallback(
     (to: number) => {
@@ -676,6 +756,7 @@ export function Screen({
     scrollEventThrottle: 16,
     onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       scrollY.current = e.nativeEvent.contentOffset.y;
+      reportFold();
       reportScroll?.(scrollY.current);
       for (const onScroll of scrollFollowers.current) {
         onScroll();
@@ -730,14 +811,14 @@ export function Screen({
       >
         {titleNode}
         {stickyNode}
-        {children}
+        {body}
       </ScrollView>
     </StickyPinnedContext.Provider>
   ) : (
     <View style={content}>
       {titleNode}
       {stickyHeader}
-      {children}
+      {body}
     </View>
   );
 

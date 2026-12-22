@@ -96,12 +96,15 @@ export function useEntrance({
 }
 
 /**
- * A share (0 to 1) that fills to its new value over `slow` when it changes, and holds still on
+ * A share (0 to 1) that fills to its new value over `duration` (`slow`) when it changes, and holds still on
  * first view. A change made while another page is in front plays when the person comes back to
  * this one, so progress made elsewhere is seen. `native` is off for a value the native driver
  * cannot carry (an svg stroke).
  */
-export function useFill(share: number, { native = true } = {}): Animated.Value {
+export function useFill(
+  share: number,
+  { native = true, duration = durations.slow }: { native?: boolean; duration?: number } = {},
+): Animated.Value {
   const focused = useScreenFocused();
   const moves = useMayMove();
   const [fill] = useState(() => new Animated.Value(share));
@@ -127,12 +130,12 @@ export function useFill(share: number, { native = true } = {}): Animated.Value {
     shown.current = share;
     Animated.timing(fill, {
       toValue: share,
-      duration: durations.slow,
+      duration,
       easing: Easing.bezier(...easings.standard),
       useNativeDriver: native,
       isInteraction: false,
     }).start();
-  }, [share, moves, focused, native, fill]);
+  }, [share, moves, focused, native, duration, fill]);
   useEffect(
     () => () => {
       fill.stopAnimation();

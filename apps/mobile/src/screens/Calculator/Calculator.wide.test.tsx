@@ -52,6 +52,10 @@ const inControls = () => within(screen.getByTestId("calculator-tool-controls"));
 
 describe("Calculator on a tablet (tablet plan, piece 3)", () => {
   beforeEach(() => {
+    // Jest's own window is at 200% text, where nothing is held.
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 750, height: 1334, scale: 2, fontScale: 1 });
     jest.useFakeTimers({ now: NOW });
     jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
   });

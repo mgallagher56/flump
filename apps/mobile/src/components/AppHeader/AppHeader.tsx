@@ -1,11 +1,14 @@
 import type { PageHelpKey } from "@flump/api-contract";
-import { useEffect, useMemo, useState } from "react";
-import { useWindowDimensions, View } from "react-native";
-import type { LayoutChangeEvent } from "react-native";
+import { durations } from "@flump/tokens/native";
+import { useLayoutEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { Animated, useWindowDimensions, View } from "react-native";
+import type { LayoutChangeEvent, ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BACK, OPEN_MENU } from "../../copy/navigation";
 import { useRouteWideSide } from "../../navigation/routeColumn";
-import { setScrollingTitle } from "../../navigation/scrollingTitle";
+import { setScrollingTitle, useTitleFolded, useTitleKept } from "../../navigation/scrollingTitle";
+import { useFill } from "../../theme/entrance";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useWindowPageSides } from "../../theme/pageColumn";
 import { usePlainSurfaces } from "../../theme/plainSurfaces";
@@ -13,10 +16,10 @@ import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { LARGE_TEXT_SCALE, useTextScale } from "../../theme/useTextScale";
 import { useWindowControlsRoom } from "../../theme/windowControls";
 import { Icon } from "../Icon/Icon";
-import { OrbGroup } from "../OrbGroup/OrbGroup";
 import { orbsFit, showsOrbs } from "../OrbGroup/OrbGroup.styles";
 import type { OrbArea } from "../OrbGroup/OrbGroup.styles";
 import { PageHelp } from "../PageHelp/PageHelp";
+import { PageTitle } from "../PageTitle/PageTitle";
 import { PauseMotionButton } from "../PauseMotionButton/PauseMotionButton";
 import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
@@ -32,14 +35,15 @@ export interface AppHeaderProps {
   /** The screen's area: three orbs in its tones beside the title (web's `OrbGroup`). None in Settings. */
   orbArea?: OrbArea;
   /**
-   * The route this header belongs to. Given (as the navigators do), the title moves out of the
-   * sticky header into the top of that route's page at large text, so it scrolls away.
+   * The route this header belongs to. Given (as the navigators do), the title and orbs move out of
+   * the sticky header into the top of that route's page, so they scroll away under the bar.
    */
   routeKey?: string;
   /**
-   * The title always scrolls with the page, at any text size (with `routeKey`). For a page whose
-   * title wraps and whose results must stay in view above the keyboard (S22 device check: on
-   * Mortgage estimates the pinned two-line title took about 22% of the screen).
+   * The title scrolls with the page even where the header would keep it (with `routeKey`): no button
+   * to leave in the bar, or a page that asks for it to be kept (`useKeepTitleInHeader`). For a
+   * page whose title wraps and whose results must stay in view above the keyboard (S22 device
+   * check: on Mortgage estimates the pinned two-line title took about 22% of the screen).
    */
   titleAlwaysScrolls?: boolean;
   /**
@@ -47,6 +51,38 @@ export interface AppHeaderProps {
    * the bar's actions that opens the page's help. Only on a page with help copy.
    */
   help?: PageHelpKey;
+}
+
+/**
+ * Fades in once the title is under the bar, and out as it comes back (STYLE-GUIDE 11.1). The fade
+ * lives here with what it fades: React Native stops a value when the view it moves goes, so a fade
+ * kept in the header was cut off part-way when the title went back to the header, and the name
+ * stayed in the bar. Not read out: the title itself is the page's heading.
+ */
+function ShownWhenFolded({
+  folded,
+  style,
+  testID,
+  children,
+}: {
+  folded: boolean;
+  style: ViewStyle;
+  testID: string;
+  children?: ReactNode;
+}) {
+  const shown = useFill(folded ? 1 : 0, { duration: durations.base });
+  return (
+    <Animated.View
+      testID={testID}
+      // Inline: an animated value cannot live in a StyleSheet.
+      style={[style, { opacity: shown }]}
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {children}
+    </Animated.View>
+  );
 }
 
 /**
@@ -59,10 +95,15 @@ export interface AppHeaderProps {
  * so the title starts the band. The colour theme choice is in the menu (More and the sidebar) and
  * on Settings, This phone, not here. One header everywhere, not the platform's on stacked pages.
  *
- * The sticky part stays small: from 150% text, or wherever the header would take more than a
- * quarter of the screen, the title leaves it for the top of the page's scroll content (`Screen`)
- * and scrolls away under the bar, as web's page title and iOS's large title do. Only the buttons
- * stay put. A screen reader still meets the bar's buttons, then the title as a header, then the page.
+ * Only the buttons stay put (owner, 22 December 2026). The title and orbs are drawn at the top of the
+ * page's scroll content (`Screen`), right under the buttons, and scroll away under the bar, as web's
+ * page title and iOS's large title do; once they have, the name fades in between the buttons, with
+ * the line under the bar (STYLE-GUIDE 11.1). At large text there is no room for the name beside the
+ * buttons, so it only scrolls away. With no button there would be no bar left to say where you are,
+ * so the header keeps its title, as it does where the page asks (`useKeepTitleInHeader`: a list, panes
+ * side by side, the offline notice), unless the text is large or it would take more than a quarter of the
+ * screen. A screen reader meets the bar's buttons, then the title as a header, then the page; the
+ * name in the bar is the same words again, so it is not read.
  */
 export function AppHeader({
   title,
@@ -83,44 +124,11 @@ export function AppHeader({
   const { side, left, right } = useWindowPageSides(theme, useRouteWideSide(routeKey));
   const styles = useMemo(() => createStyles(theme, side), [theme, side]);
   const textScale = useTextScale();
-  // A header measured too tall for this title, text size and window keeps its title out until one
-  // of them changes (without the title it is shorter, so measuring again would bring it back).
-  const fitKey = `${textScale}\0${width}\0${height}\0${title}`;
-  const [tooTallFor, setTooTallFor] = useState<string | null>(null);
-  const titleScrolls =
-    routeKey !== undefined &&
-    title !== "" &&
-    (titleAlwaysScrolls || textScale >= LARGE_TEXT_SCALE || tooTallFor === fitKey);
-  useEffect(() => {
-    if (routeKey === undefined) {
-      return;
-    }
-    setScrollingTitle(routeKey, titleScrolls ? title : null);
-  }, [routeKey, title, titleScrolls]);
-  useEffect(
-    () => () => {
-      if (routeKey !== undefined) {
-        setScrollingTitle(routeKey, null);
-      }
-    },
-    [routeKey],
-  );
-  const onLayout = (event: LayoutChangeEvent) => {
-    if (titleScrolls || routeKey === undefined) {
-      return;
-    }
-    if (event.nativeEvent.layout.height > height * HEADER_MAX_SHARE) {
-      setTooTallFor(fitKey);
-    }
-  };
   const titleWidth = width - left - right;
-  // The orbs sit beside the header's title: none while the title scrolls with the page (or there
-  // is none), and so no Pause motion either.
   const orbs =
     orbArea !== undefined &&
     showsOrbs(orbArea) &&
     title !== "" &&
-    !titleScrolls &&
     orbsFit(theme, titleWidth, textScale)
       ? orbArea
       : undefined;
@@ -129,13 +137,54 @@ export function AppHeader({
   // beside the tablet sidebar, once the theme button that filled it moved to the menu.
   const hasButtons =
     onBack !== undefined || onOpenMenu !== undefined || showPause || help !== undefined;
+  // A header measured too tall for this title, text size and window keeps its title out until one
+  // of them changes (without the title it is shorter, so measuring again would bring it back).
+  const fitKey = `${textScale}\0${width}\0${height}\0${title}`;
+  const [tooTallFor, setTooTallFor] = useState<string | null>(null);
+  const largeText = textScale >= LARGE_TEXT_SCALE;
+  const mayFold = !useTitleKept(routeKey) && hasButtons;
+  const titleScrolls =
+    routeKey !== undefined &&
+    title !== "" &&
+    (mayFold || titleAlwaysScrolls || largeText || tooTallFor === fitKey);
+  // Before the first paint, so the page is never drawn once without its title.
+  useLayoutEffect(() => {
+    if (routeKey !== undefined) {
+      setScrollingTitle(routeKey, titleScrolls ? title : null, {
+        orbArea: orbs,
+        underButtons: mayFold,
+      });
+    }
+  }, [routeKey, title, titleScrolls, orbs, mayFold]);
+  useLayoutEffect(
+    () => () => {
+      if (routeKey !== undefined) {
+        setScrollingTitle(routeKey, null);
+      }
+    },
+    [routeKey],
+  );
+  const folds = titleScrolls && mayFold;
+  const folded = useTitleFolded(routeKey) && folds;
+  const onLayout = (event: LayoutChangeEvent) => {
+    if (titleScrolls || routeKey === undefined) {
+      return;
+    }
+    if (event.nativeEvent.layout.height > height * HEADER_MAX_SHARE) {
+      setTooTallFor(fitKey);
+    }
+  };
   // A resized iPad window has its own buttons in this corner: the bar's row starts past them, as
   // the platform's bars do; with no row, the title starts under them.
   const windowControls = useWindowControlsRoom();
   return (
     <SafeAreaView
       edges={["top", "right", "left"]}
-      style={[styles.bar, hasButtons ? null : { paddingTop: windowControls.top }]}
+      style={[
+        styles.bar,
+        folds ? styles.barOverTitle : null,
+        hasButtons ? null : { paddingTop: windowControls.top },
+      ]}
       onLayout={onLayout}
       testID="header-shell"
     >
@@ -159,7 +208,15 @@ export function AppHeader({
               <Icon name="chevron-left" color="primary" />
             </Pressable>
           ) : null}
-          <View style={styles.spacer} />
+          {folds && !largeText ? (
+            <ShownWhenFolded folded={folded} style={styles.barTitle} testID="header-bar-title">
+              <Text textStyle="heading.sm" truncate>
+                {title}
+              </Text>
+            </ShownWhenFolded>
+          ) : (
+            <View style={styles.spacer} />
+          )}
           {/* Web's Pause motion, first in the bar's actions: only where orbs move, and gone while
               the phone already asks for reduced motion or the orbs draw plain, when nothing moves. */}
           {showPause ? (
@@ -183,25 +240,14 @@ export function AppHeader({
       ) : null}
       {/* A page with no name (an unknown link) has no heading, not an empty one. */}
       {title && !titleScrolls ? (
-        <View
+        <PageTitle
+          title={title}
+          orbArea={orbs}
           testID="header-title-block"
-          style={[
-            styles.titleBlock,
-            hasButtons ? styles.titleBlockUnderButtons : null,
-            orbs ? styles.titleBlockWithOrbs : null,
-          ]}
-        >
-          <Text
-            accessibilityRole="header"
-            textStyle="pageTitle"
-            wholeWords
-            style={orbs ? styles.titleBesideOrbs : null}
-          >
-            {title}
-          </Text>
-          {orbs ? <OrbGroup area={orbs} testID="header-orbs" /> : null}
-        </View>
+          style={[styles.titleBlock, hasButtons ? styles.titleBlockUnderButtons : null]}
+        />
       ) : null}
+      {folds ? <ShownWhenFolded folded={folded} style={styles.line} testID="header-line" /> : null}
     </SafeAreaView>
   );
 }

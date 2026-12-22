@@ -22,6 +22,8 @@ import type { OrbArea } from "./OrbGroup.styles";
 export interface OrbGroupProps {
   /** The screen's area: picks each slot's tone (web's `ORB_TONES_BY_AREA`). */
   area: OrbArea;
+  /** Scrolled out of sight with its title: the orbs hold their place until they are back. */
+  outOfSight?: boolean;
   testID?: string;
 }
 
@@ -83,13 +85,14 @@ function useDriftClock(state: AmbientMotionState): Animated.Value {
  * They drift slowly (spec 5.2): transform only on the native driver, one 16 second cycle with the
  * drift's sine ease, each orb on its own phase with a 2.5 to 5% size change. At rest under the
  * phone's Reduce Motion and the app's Reduce motion choice; holding their place while the app is in
- * the background (`useAmbientMotion`).
+ * the background (`useAmbientMotion`) or the title is scrolled out of sight.
  */
-export function OrbGroup({ area, testID = "orb-group" }: OrbGroupProps) {
+export function OrbGroup({ area, outOfSight = false, testID = "orb-group" }: OrbGroupProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const plain = usePlainSurfaces();
-  const state = useAmbientMotion();
+  const ambient = useAmbientMotion();
+  const state = ambient === "running" && outOfSight ? "paused" : ambient;
   const clock = useDriftClock(state);
   const drifts = useMemo(
     () =>

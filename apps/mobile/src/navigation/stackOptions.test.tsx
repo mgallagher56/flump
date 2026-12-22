@@ -22,7 +22,7 @@ const headerFor = async (key: string) => {
 };
 
 describe("useSignedInStackOptions", () => {
-  it("Mortgage estimates' title scrolls with its page at every text size; other pages keep the rule (S22)", async () => {
+  it("Mortgage estimates' title scrolls with its page even where the header would keep it; other pages keep the rule (S22)", async () => {
     const estimates = await headerFor("mortgage-estimates");
     expect(estimates.props.titleAlwaysScrolls).toBe(true);
     expect(estimates.props.routeKey).toBe("page-mortgage-estimates");
@@ -38,7 +38,7 @@ describe("useSignedInStackOptions Send feedback", () => {
     ["on its side", { width: 1133, height: 744 }, true],
     ["upright", { width: 744, height: 1133 }, false],
   ])(
-    "an iPad mini %s: whether its title scrolls, so the message and Send fit above the keyboard",
+    "an iPad mini %s: whether its title scrolls even where the header would keep it, so the message and Send fit above the keyboard",
     async (_, size, scrolls) => {
       jest.spyOn(Dimensions, "get").mockReturnValue({ ...size, scale: 2, fontScale: 1 });
       expect((await headerAt(false, "feedback")).props.titleAlwaysScrolls).toBe(scrolls);
