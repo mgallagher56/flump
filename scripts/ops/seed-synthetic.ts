@@ -122,6 +122,13 @@ export const USER_DATA_TABLES = [
   "household_members",
   "household_invitations",
   "households",
+  // Split costs groups, children first. Cleared so a reseed starts with no group.
+  "split_activity",
+  "split_payments",
+  "split_cost_parts",
+  "split_costs",
+  "split_people",
+  "split_groups",
   // BE-07 shared rate-limit counters (keys built from user ids and client IPs, short windows):
   // cleared so a reseed starts every persona with fresh limits.
   "rate_limit_buckets",

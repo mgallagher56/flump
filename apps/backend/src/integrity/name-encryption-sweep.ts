@@ -15,6 +15,10 @@ export const NAME_TARGETS = [
   { table: "accounts", column: "name" },
   { table: "account_goals", column: "label" },
   { table: "mcp_tokens", column: "name" },
+  { table: "split_groups", column: "name" },
+  { table: "split_people", column: "name" },
+  { table: "split_costs", column: "what" },
+  { table: "split_activity", column: "what" },
 ] as const;
 
 export type NameTarget = (typeof NAME_TARGETS)[number];
@@ -284,7 +288,15 @@ export async function sweepNames(
   direction: SweepDirection,
   batchSize = SWEEP_BATCH_SIZE,
 ): Promise<Record<NameTarget["table"], number>> {
-  const updated = { accounts: 0, account_goals: 0, mcp_tokens: 0 };
+  const updated: Record<NameTarget["table"], number> = {
+    accounts: 0,
+    account_goals: 0,
+    mcp_tokens: 0,
+    split_groups: 0,
+    split_people: 0,
+    split_costs: 0,
+    split_activity: 0,
+  };
   for (const target of NAME_TARGETS) {
     for await (const rows of batches(runner, target, batchSize)) {
       const changes: Array<{ id: string; old: string; next: string }> = [];

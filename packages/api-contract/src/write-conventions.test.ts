@@ -124,6 +124,10 @@ describe("idempotency keys (BE-09, audit M7)", () => {
       "invoicing.createWorkLog",
       "invoicing.startWorkTimer",
       "profile.createPayHours",
+      "splitCosts.addCost",
+      "splitCosts.addPayment",
+      "splitCosts.addPerson",
+      "splitCosts.createGroup",
       "tax.bulkCreate",
       "tax.create",
     ]);
@@ -171,6 +175,9 @@ describe("conditional updates (BE-09, audit M7, L15)", () => {
       "profile.update",
       "retirementPlan.upsert",
       "snapshots.upsert",
+      "splitCosts.updateCost",
+      "splitCosts.updateGroup",
+      "splitCosts.updatePerson",
       "tax.update",
       "tax.uploadReceipt",
     ]);

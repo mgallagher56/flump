@@ -39,6 +39,12 @@ import { ReceiptObjectDeletion } from "../entities/receipt-object-deletion.entit
 import { RetirementPlan } from "../entities/retirement-plan.entity";
 import { RevenueCatCustomerDeletion } from "../entities/revenuecat-customer-deletion.entity";
 import { SnapshotCheckin } from "../entities/snapshot-checkin.entity";
+import { SplitActivity } from "../entities/split-activity.entity";
+import { SplitCostPart } from "../entities/split-cost-part.entity";
+import { SplitCost } from "../entities/split-cost.entity";
+import { SplitGroup } from "../entities/split-group.entity";
+import { SplitPayment } from "../entities/split-payment.entity";
+import { SplitPerson } from "../entities/split-person.entity";
 import { StripeCustomerDeletion } from "../entities/stripe-customer-deletion.entity";
 import { TaxRecord } from "../entities/tax-record.entity";
 import { TermsAcceptance } from "../entities/terms-acceptance.entity";
@@ -83,6 +89,12 @@ export const ENTITIES: Array<abstract new (...args: never) => object> = [
   InvoicingSettings,
   WorkLogEntry,
   WorkTimer,
+  SplitGroup,
+  SplitPerson,
+  SplitCost,
+  SplitCostPart,
+  SplitPayment,
+  SplitActivity,
   PayHoursEntry,
   Invoice,
   Household,

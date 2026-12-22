@@ -222,6 +222,9 @@ describe("countNames and describeNameCounts", () => {
       `accounts.name: rows=5 empty=1 plaintext=2 ciphertext=[v1=2] longest=${good.length} undecryptable=1`,
       "account_goals.label: rows=1 empty=1 plaintext=0 ciphertext=[] longest=0 undecryptable=0",
       "mcp_tokens.name: rows=0 empty=0 plaintext=0 ciphertext=[] longest=0 undecryptable=0",
+      ...["split_groups.name", "split_people.name", "split_costs.what", "split_activity.what"].map(
+        (column) => `${column}: rows=0 empty=0 plaintext=0 ciphertext=[] longest=0 undecryptable=0`,
+      ),
     ]);
   });
 

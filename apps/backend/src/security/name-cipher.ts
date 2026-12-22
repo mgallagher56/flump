@@ -39,6 +39,10 @@ export const NAME_COLUMNS = {
   accounts: "name",
   account_goals: "label",
   mcp_tokens: "name",
+  split_groups: "name",
+  split_people: "name",
+  split_costs: "what",
+  split_activity: "what",
 } as const;
 
 export type NameTable = keyof typeof NAME_COLUMNS;
@@ -92,7 +96,7 @@ export function nameEncryptionMode(env: Record<string, string | undefined>): Nam
 
 const COLUMN_BY_TABLE: ReadonlyMap<string, string> = new Map(Object.entries(NAME_COLUMNS));
 
-/** True for the three tables whose name column is encrypted. */
+/** True for the tables with an encrypted name column. */
 export function isNameTable(table: string): table is NameTable {
   return COLUMN_BY_TABLE.has(table);
 }

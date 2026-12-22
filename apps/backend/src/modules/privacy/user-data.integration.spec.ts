@@ -461,6 +461,27 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
        VALUES ($1, $2, '2026-11-20T10:00:00Z')`,
       [createHash("sha256").update(randomBytes(32)).digest("hex"), userId],
     );
+    // Split costs: in a group with someone added by name, who paid for a dinner they shared.
+    const [group] = await m.query(
+      `INSERT INTO split_groups (id, name, currency)
+       VALUES (gen_random_uuid(), $1, 'GBP') RETURNING id`,
+      [`${label} trip`],
+    );
+    const [own, friend] = await m.query(
+      `INSERT INTO split_people (id, group_id, member_user_id, name, created_at)
+       VALUES (gen_random_uuid(), $1, $2, $3, '2026-11-04T10:00:00Z'),
+              (gen_random_uuid(), $1, NULL, $4, '2026-11-04T10:00:00Z') RETURNING id`,
+      [group.id, userId, `${label}Nick`, `${label}Friend`],
+    );
+    const [dinner] = await m.query(
+      `INSERT INTO split_costs (id, group_id, what, amount, paid_by_id, spent_on, method)
+       VALUES (gen_random_uuid(), $1, $2, 30, $3, '2026-11-05', 'equal') RETURNING id`,
+      [group.id, `${label} dinner`, friend.id],
+    );
+    await m.query(
+      `INSERT INTO split_cost_parts (cost_id, person_id, amount) VALUES ($1, $2, 15), ($1, $3, 15)`,
+      [dinner.id, own.id, friend.id],
+    );
     // Send feedback: a note the person sent.
     await m.query(
       `INSERT INTO feedback_reports (user_id, kind, message, source, app_version, platform)
@@ -631,6 +652,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       `SELECT inviter_user_id FROM household_invitations`,
     );
     expect(inviters).toEqual([{ inviter_user_id: USER_B }]);
+    // Split costs: nobody else in A's group has an account, so all of it went. B's is untouched.
+    expect(await ds.query(`SELECT name FROM split_groups`)).toEqual([{ name: "B trip" }]);
+    expect(await ds.query(`SELECT what FROM split_costs`)).toEqual([{ what: "B dinner" }]);
   });
 
   it("erases cascade-only rows (the BE-05 sign before-image) with the user's accounts", async () => {
@@ -1380,6 +1404,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(text).not.toContain(bShared.account_id);
     expect(text).not.toContain(partnerOf("A"));
     expect(text).not.toContain(partnerOf("B"));
+
+    // Split costs: the person's own name, costs and part, and never the name of anyone else there.
+    expect(doc.notes).toContain(
+      'Split costs: you are "ANick" in the group "A trip", which you have been in since 2026-11-04.',
+    );
+    expect(doc.notes).toContain(
+      'Split costs, "A trip", 2026-11-05: "A dinner", 30.00 GBP, paid by someone else. Your part was 15.00 GBP.',
+    );
+    expect(text).not.toContain("AFriend");
+    expect(text).not.toContain("B trip");
 
     // Nothing of B's, and no secret of anyone's.
     expect(text).not.toContain(USER_B);

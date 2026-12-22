@@ -10,12 +10,14 @@ import { z } from "zod";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { parseRows } from "../../common/parse-rows";
 import { personCurrency } from "../../common/person-currency";
+import { SplitPerson } from "../../entities/split-person.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { RECEIPT_OBJECT_STORE } from "../../receipts/receipt-object-store";
 import type { ReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { getReceiptObject } from "../../receipts/receipt-objects";
 import { sniffReceiptMime } from "../../security/receipt-validation";
 import { formatCsvRow } from "./csv-export";
+import { splitCostsNotes } from "./split-costs-notes";
 import { revertDataForExport } from "./undo-data-names";
 import { withoutWriteFence } from "./user-data-lock";
 import { USER_DATA_REGISTRY } from "./user-data-registry";
@@ -181,6 +183,7 @@ export class AccountExportService {
             await personCurrency(manager.getRepository(UserProfile), userId),
             () => householdNotes(manager, userId),
           )),
+          ...(await splitCostsNotes(manager, userId)),
         ],
       };
       // The envelope without its closing brace, then each section appended to it.
@@ -275,7 +278,10 @@ export class AccountExportService {
     const tables = USER_DATA_REGISTRY.filter((t) => EXPORT_SECTION_KIND[t.key] === "data");
     // Plain reads by user id, one at a time so a page load holds one pool connection, and no
     // transaction: a yes or no needs no consistent snapshot, and nothing here can write.
-    let found = false;
+    // Split costs groups are in the export's notes, not a section, and count as data all the same.
+    let found = await this.dataSource
+      .getRepository(SplitPerson)
+      .exists({ where: { memberUserId: userId } });
     for (const table of tables) {
       const repo = this.dataSource.getRepository(table.entity);
       if (await repo.exists({ where: { userId } as never })) {

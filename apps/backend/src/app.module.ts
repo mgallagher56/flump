@@ -48,6 +48,7 @@ import { RetirementModule } from "./modules/retirement/retirement.module";
 import { SessionModule } from "./modules/session/session.module";
 import { balanceHandler } from "./modules/snapshots/balance-change.handler";
 import { SnapshotsModule } from "./modules/snapshots/snapshots.module";
+import { SplitCostsModule } from "./modules/split-costs/split-costs.module";
 import { taxRecordHandler } from "./modules/tax/tax-record-change.handler";
 import { TaxModule } from "./modules/tax/tax.module";
 import { WorkspaceModule } from "./modules/workspace/workspace.module";
@@ -119,6 +120,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
     FeaturesModule,
     RetentionModule,
     HouseholdModule,
+    SplitCostsModule,
     SessionModule,
   ],
   controllers: [AppController, HealthController],

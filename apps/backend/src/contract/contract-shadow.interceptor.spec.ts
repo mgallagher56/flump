@@ -460,6 +460,7 @@ describe("log volume limits", () => {
           "household",
           "feedback",
           "ask",
+          "split-costs",
           "app",
         ]),
       );

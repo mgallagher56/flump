@@ -1,6 +1,6 @@
 # Name encryption (E36 H4)
 
-Field-level encryption of `accounts.name`, `account_goals.label` and `mcp_tokens.name` (decision SD5, design `name-encryption-design.md` with its section 6 review fixes). Only the owner runs these steps: they change stored data on staging. The code is safe to deploy before any of this: with `NAME_ENCRYPTION_MODE` unset nothing is encrypted, decrypted or required.
+Field-level encryption of `accounts.name`, `account_goals.label`, `mcp_tokens.name` and the Split costs text (`split_groups.name`, `split_people.name`, `split_costs.what`, `split_activity.what`) (decision SD5, design `name-encryption-design.md` with its section 6 review fixes). Only the owner runs these steps: they change stored data on staging. The code is safe to deploy before any of this: with `NAME_ENCRYPTION_MODE` unset nothing is encrypted, decrypted or required.
 
 Both data steps are staged in `apps/backend/src/staged-migrations/`, outside the folder boot runs, so merging the code changes no stored data and records no migration:
 
@@ -21,7 +21,7 @@ The API refuses a typed account name, goal label or AI connection name in the ci
 
 ## Deploy 1: write mode and the backfill
 
-1. Merge the PR that moves `apps/backend/src/staged-migrations/EncryptNames1795770100000.ts` into `src/migrations`.
+1. Merge the PR that moves `apps/backend/src/staged-migrations/EncryptNames1795770100000.ts` into `src/migrations`. In that move, give the file and its class a timestamp later than every migration that creates a protected column (the newest is `AddSplitCosts1798010000000`): an empty database runs migrations in timestamp order, so with the old one the backfill would look for tables that do not exist yet. Do the same for the file in deploy 2.
 2. Set `NAME_ENCRYPTION_MODE=write` (and the key) on every service that runs the backend or its migrations, then deploy. The migration always resolves the key first and refuses before changing anything when the key is missing, when the mode is unset, or when a stored value in the ciphertext format does not decrypt. Then it encrypts in batches of 500. A refused run records nothing, so it runs again on the next deploy once fixed.
 3. Run the dry run with `--verify` (and `NAME_ENCRYPTION_KEYS` set): `plaintext=0` and `undecryptable=0` on every column.
 
