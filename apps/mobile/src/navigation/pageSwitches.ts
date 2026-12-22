@@ -12,7 +12,7 @@ import {
   usesUkRules,
 } from "@flump/api-contract";
 import type { FeatureKey, SectionSwitchKey } from "@flump/api-contract";
-import { MORE_APP_ONLY_FOOTER, MORE_FOOTER, MORE_GROUPS } from "./navItems";
+import { findMorePage, MORE_APP_ONLY_FOOTER, MORE_FOOTER, MORE_GROUPS } from "./navItems";
 import type { MorePage } from "./navItems";
 
 /** Web's `AppPageKey`: the pages a person can switch on and off. */
@@ -106,9 +106,6 @@ export type MoreEntry =
       /** The page's area is not open to the person yet: listed marked "Coming soon". */
       readonly comingSoon?: boolean;
     };
-
-/** The area of More's always-on page, Take-home pay. */
-const ALWAYS_ON_AREA: FeatureKey = "pay";
 
 /** The default middle tab page keys (when `phoneTabs` is null or omitted). */
 const DEFAULT_BAR_PAGE_KEYS: ReadonlySet<string> = new Set(DEFAULT_PHONE_TABS);
@@ -222,12 +219,24 @@ function isSelfEmployedWorkChosen(enabledPages: ReadonlyArray<string> | null | u
   return isPageEnabled(enabledPages, "invoicing");
 }
 
-/** A More page's area: its own page's, Take-home pay's for the always-on one, Work log's. */
+/** A More page's area: its own page's, or Work log's. */
 function morePageArea(page: MorePage): FeatureKey | undefined {
   if (page.showWhen === "selfEmployedWork") {
     return "workLog";
   }
-  return page.alwaysOn === true ? ALWAYS_ON_AREA : pageArea(page.key);
+  return pageArea(page.key);
+}
+
+/**
+ * Whether the menus may list a page: always, but for one listed only once its area is known to be
+ * open (`onlyOnceOpen`). The tablet's header asks too: a page with no row to mark keeps its Back.
+ */
+export function isMoreRowListed(key: string, facts: MoreNavFacts): boolean {
+  if (findMorePage(key)?.onlyOnceOpen !== true) {
+    return true;
+  }
+  const area = pageArea(key);
+  return area !== undefined && facts.features?.includes(area) === true;
 }
 
 /**
@@ -249,6 +258,9 @@ function chosenMorePages(
     }
     const area = morePageArea(page);
     if (area !== undefined && !featureAllowedInCountry(area, facts.country)) {
+      return [];
+    }
+    if (!isMoreRowListed(page.key, facts)) {
       return [];
     }
     return area === undefined || isAreaOpen(facts, area) ? [page] : [{ ...page, comingSoon: true }];

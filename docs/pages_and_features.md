@@ -516,7 +516,7 @@ Rate changes live on Mortgage only: owners with a saved balance get a link to `/
 Components: `SplitGroupList`, `SplitGroupView`.
 Status: Closed (`splitCosts` rollout flag, off).
 The phone app has the same pages at `flump://split-costs` and `flump://split-costs/<id>`, where a cost can also be added with no signal: it is kept on the phone and sent when Flump answers.
-No menu entry yet on either.
+It is in the Budget menu, beside Budget, on both, and only once the area is open to the person: until then Budget stays one direct link and nothing says the page is coming.
 
 Free for everyone, always, with no Flump Plus check.
 The list shows each group with your balance in it, keeps settled groups apart, and starts a new group from a name and the people in it.
@@ -867,7 +867,7 @@ Profile (name, net worth switches, check-in day, the Self Assessment switch), Th
 
 ## 5. App-wide behaviour
 
-- **Navigation (`navConfig.ts`, `pageConfig.ts`)**: Single navigation source for desktop header and mobile drawer (`Budget`, `Income` -> `Income` + opt-in `Self Assessment` + `Work log and invoicing` (invoicing switch on), `Savings and retirement` -> `Savings` + `Pension` + `Retirement`, `Debt and borrowing` -> `Cards and loans` + `Mortgage` + `Mortgage estimates`), plus the drawer footer (`Accounts`, `Settings`, `Connect AI`, `Calculators`) and the phone bottom bar tabs (`Home`, three tabs chosen in Settings, `Work log` among them for people who work for themselves, `More`; by default `Budget`, `Income`, `Savings`, which the mobile app shows until it reads `phoneTabs`).
+- **Navigation (`navConfig.ts`, `pageConfig.ts`)**: Single navigation source for desktop header and mobile drawer (`Budget`, a group with `Split costs` once that area is open to the person, never marked "Coming soon" (`onlyOnceOpen`), `Income` -> `Income` + opt-in `Self Assessment` + `Work log and invoicing` (invoicing switch on), `Savings and retirement` -> `Savings` + `Pension` + `Retirement`, `Debt and borrowing` -> `Cards and loans` + `Mortgage` + `Mortgage estimates`), plus the drawer footer (`Accounts`, `Settings`, `Connect AI`, `Calculators`) and the phone bottom bar tabs (`Home`, three tabs chosen in Settings, `Work log` among them for people who work for themselves, `More`; by default `Budget`, `Income`, `Savings`, which the mobile app shows until it reads `phoneTabs`).
   Accounts is not a menu area (owner, 12 December 2026): it is the data every area reads and writes, reached from the top bar's `Accounts` link (from the nav breakpoint, `AccountsLink`), the drawer footer and the mobile app's More footer; anyone can still pick it as a phone tab.
   Below 1024px the top bar shows no page links, only the menu button, so the drawer is the one menu there (owner, 18 December 2026): on a tablet it lists Home and every page; on a phone it leaves out what the bar shows.
   From 1024px every page is in the top bar and the menu button goes.

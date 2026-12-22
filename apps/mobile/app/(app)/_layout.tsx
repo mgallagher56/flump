@@ -8,6 +8,7 @@ import { CHECK_IN } from "../../src/copy/checkIn";
 import { CountryProvider } from "../../src/data/CountryProvider";
 import { useCheckInReminderSync } from "../../src/features/check-in/useCheckInReminderSync";
 import { PageHelpAskContext } from "../../src/navigation/pageHelpAsk";
+import { usePhoneTabs } from "../../src/navigation/phoneTabs";
 import { SidebarFrame } from "../../src/navigation/sidebarFrame";
 import { useSignedInStackOptions } from "../../src/navigation/signedInStackOptions";
 import { DisplayCurrencyProvider } from "../../src/screens/DisplayCurrencyProvider/DisplayCurrencyProvider";
@@ -32,7 +33,8 @@ function CheckInReminderBridge() {
  * the answer was always no, and a sidebar row's own page kept its Back.
  */
 function SignedInStack() {
-  const screenOptions = useSignedInStackOptions();
+  const { features } = usePhoneTabs();
+  const screenOptions = useSignedInStackOptions(features);
   return (
     <Stack screenOptions={screenOptions}>
       {/* The title is what iOS's back button on the next screen reads. */}

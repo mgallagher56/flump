@@ -20,6 +20,7 @@ import {
   Scale,
   Settings,
   TrendingDown,
+  Users,
   Wallet,
 } from "@flump/icons/web";
 import type { IconComponent } from "@flump/icons/web";
@@ -40,6 +41,11 @@ export interface NavRouteItem {
    * `PAGE_FEATURE`). While the area is off for the person, the item is left out.
    */
   feature?: FeatureKey;
+  /**
+   * Left out of the menus until its area is open to the person, never marked "Coming soon": for an
+   * area nobody chose, so there is nothing of theirs to keep in place. Unknown flags leave it out.
+   */
+  onlyOnceOpen?: boolean;
   /**
    * Shown by the invoicing section switch (`isSelfEmployedWorkVisible`), which is not a page of
    * its own.
@@ -113,7 +119,23 @@ export const HOME_NAV_ROUTE: NavRouteItem = { key: "home", route: "/", icon: Hou
  * borrowing never collapses: Mortgage estimates is always on.
  */
 export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
-  { key: "budget", route: "/app/budget", icon: Wallet },
+  {
+    // One link to Budget until Split costs opens to the person; then a group of the two.
+    key: "budget",
+    icon: Wallet,
+    children: [
+      { key: "budget", route: "/app/budget", description: "navBudgetDesc", icon: Wallet },
+      {
+        key: "splitCosts",
+        route: "/app/split-costs",
+        description: "navSplitCostsDesc",
+        icon: Users,
+        alwaysOn: true,
+        feature: "splitCosts",
+        onlyOnceOpen: true,
+      },
+    ],
+  },
   {
     key: "taxAndPay",
     icon: Calculator,
@@ -254,6 +276,9 @@ export function filterNavRoutes(
   const marked = (item: NavRouteItem): Array<NavRouteItem> => {
     if (!isChosen(item) || !inCountry(item)) {
       return [];
+    }
+    if (item.onlyOnceOpen) {
+      return features !== null && isNavItemAreaOn(item, features) ? [item] : [];
     }
     return isNavItemAreaOn(item, features) ? [item] : [{ ...item, comingSoon: true }];
   };

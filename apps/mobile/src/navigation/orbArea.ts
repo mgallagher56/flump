@@ -10,6 +10,7 @@ const PAGE_AREAS: Readonly<Record<string, OrbArea>> = {
   // Web's areaFor puts /app/mortgage-estimates under mortgage (S22: no More row, a deep link only).
   "mortgage-estimates": "mortgage",
   savings: "savings",
+  splitCosts: "budget",
   pension: "pension",
   retirement: "pension",
   connectAi: "settings",
@@ -43,6 +44,10 @@ export function orbAreaFor(name: string, key?: string): OrbArea {
   }
   if (name === "profile" || name === "settings" || name.startsWith("settings/")) {
     return "settings";
+  }
+  // Split costs is in the Budget menu, as web's areaFor has it.
+  if (name.startsWith("split-costs/")) {
+    return "budget";
   }
   if (name === "page/[key]") {
     return (key && PAGE_AREAS[key]) || "other";
