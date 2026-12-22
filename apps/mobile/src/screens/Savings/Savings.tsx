@@ -43,6 +43,7 @@ import { SavingsWhatIf } from "../../components/SavingsWhatIf/SavingsWhatIf";
 import type { SavingsTool } from "../../components/SavingsWhatIf/SavingsWhatIf";
 import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
+import { TaxAllowances } from "../../components/TaxAllowances/TaxAllowances";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
@@ -50,6 +51,7 @@ import { CHECK_IN } from "../../copy/checkIn";
 import { useUkRules } from "../../country/ukRules";
 import { useAccountGoalWrites, useRefreshAccountGoals } from "../../data/accountGoals";
 import { useCheckInQueries } from "../../data/checkIn";
+import { useRefreshTaxRecords } from "../../data/taxRecords";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import { GROUP_TILE } from "../../features/accounts/accountTiles";
@@ -57,6 +59,7 @@ import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotic
 import { useSavingsData } from "../../features/savings/useSavingsData";
 import type { SavingsDataState, SavingsPageState } from "../../features/savings/useSavingsData";
 import { goalItem, goalPounds, useSavingsGoals } from "../../features/savings/useSavingsGoals";
+import { useTaxAllowances } from "../../features/savings/useTaxAllowances";
 import { usePageActions } from "../../navigation/pageActions";
 import { ShellContext } from "../../navigation/shell";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
@@ -84,7 +87,7 @@ export interface SavingsProps {
  * Savings (E12 S12, plan 9.10e): web's Savings page for the same rows. The rates banner, the hero
  * ("Total savings"), the strip of up to three (or the one prompt), "Your accounts", "Recorded
  * returns" and the what-if closed under the saved figures, in web's order and words, with "Your
- * goals" after the accounts (owner, 10 Dec 2026). Add, edit and
+ * goals" after the accounts (owner, 10 Dec 2026) and "Your tax allowances" before them. Add, edit and
  * delete go through S8's account form. Every figure and its working comes from the engine
  * (`selectSavingsPageFromRows`, `selectSavingsForecast`, `depositOutcome`).
  */
@@ -100,6 +103,7 @@ export function Savings({
   const data = useSavingsData(now);
   const { refreshAll } = useCheckInQueries();
   const refreshGoals = useRefreshAccountGoals();
+  const refreshTaxRecords = useRefreshTaxRecords();
   const skeleton = useDelayedLoading(data.status === "loading");
   // An edit made from here and kept on this phone is said once back here.
   const kept = useKeptAccountNotice();
@@ -122,7 +126,9 @@ export function Savings({
       edges={EDGES}
       column="wide"
       testID="savings"
-      onRefresh={() => Promise.all([refreshAll(), refreshGoals()]).then(() => undefined)}
+      onRefresh={() =>
+        Promise.all([refreshAll(), refreshGoals(), refreshTaxRecords()]).then(() => undefined)
+      }
     >
       {/* The title is the header's page title. With no accounts the empty state explains. */}
       {hasAccounts ? <Text color="secondary">{SAVINGS.description}</Text> : null}
@@ -248,6 +254,7 @@ function Ready({
         ],
   );
   const ukRules = useUkRules();
+  const allowances = useTaxAllowances({ offline, now });
   const banner = ukRules ? <TaxRatesStatusBanner rates={page.ratesContext} /> : null;
   if (page.savedAccounts.length === 0) {
     return (
@@ -274,7 +281,9 @@ function Ready({
       </>
     );
   }
-  const items = page.strip.map((card) => stripItem(card, page.accountCount));
+  // The allowances panel has the ISA figure while it shows: one figure, one place.
+  const strip = page.strip.filter((card) => card.key !== "isa" || allowances.status !== "ready");
+  const items = strip.map((card) => stripItem(card, page.accountCount));
   return (
     <>
       {banner}
@@ -307,6 +316,7 @@ function Ready({
         </>
       ) : null}
       <ChildSavings page={page} onEdit={offline ? undefined : onEditAccount} />
+      {allowances.status === "ready" ? <TaxAllowances allowances={allowances.allowances} /> : null}
       <Goals page={page} offline={offline} onOpenAccount={onOpenAccount} now={now} />
       <RecordedReturns rows={page.recordedReturns} testID="savings-returns" />
       {page.accountCount > 0 ? (

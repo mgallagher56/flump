@@ -671,6 +671,19 @@ export function propertyRatesFor(rules: UkTaxYearRules, region: UkTaxRegion): Uk
 // Calculators (pure; each takes the year's rules)
 // ---------------------------------------------------------------------------
 
+/** The Personal Savings Allowance by band, and the taxable income above which there is none. */
+export function personalSavingsAllowanceBands(rules: UkTaxYearRules): {
+  basic: number;
+  higher: number;
+  noneAbove: number;
+} {
+  return {
+    basic: rules.savings.psaBasic,
+    higher: rules.savings.psaHigher,
+    noneAbove: rules.ewni.additionalRateThreshold,
+  };
+}
+
 /**
  * Personal allowance after the taper: GBP1 lost per GBP2 of adjusted net
  * income above the taper start, taper floored to whole pounds, never below 0.

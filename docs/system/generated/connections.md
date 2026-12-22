@@ -1057,8 +1057,10 @@ flowchart LR
   s_dashboard["Dashboard"]
   s_mobile_home["Mobile app Home"]
   s_mobile_account_form["Mobile app Add or edit account"]
+  s_mobile_savings["Mobile app Savings"]
   s_mobile_self_assessment["Mobile app Self Assessment"]
   s_accounts["Accounts"]
+  s_savings["Savings"]
   s_self_assessment["Self Assessment"]
   s_self_assessment_source["Self Assessment source page"]
   s_invoicing["Invoicing and work log"]
@@ -1159,6 +1161,14 @@ flowchart LR
   g_mtd_qualifying_income -.-> s_self_assessment
   g_mtd_qualifying_income -.-> s_invoicing
   g_mtd_qualifying_income -.-> s_mobile_self_assessment
+  g_tax_allowances_used{{"Personal Savings Allowance and dividend allowance used this tax year"}}
+  f_tax_records ==> g_tax_allowances_used
+  f_salary ==> g_tax_allowances_used
+  f_employment_type ==> g_tax_allowances_used
+  f_tax_region ==> g_tax_allowances_used
+  f_rental_share_for_tax ==> g_tax_allowances_used
+  g_tax_allowances_used -.-> s_savings
+  g_tax_allowances_used -.-> s_mobile_savings
   g_self_assessment_page{{"Self Assessment page (sources, estimate, payments on account, workings)"}}
   f_tax_records ==> g_self_assessment_page
   f_salary ==> g_self_assessment_page

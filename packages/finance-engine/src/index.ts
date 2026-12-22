@@ -71,6 +71,7 @@ export * from "./snapshot-forecast.js";
 export * from "./snapshot-holdings.js";
 export * from "./snapshots.js";
 export * from "./tax-calculator.js";
+export * from "./tax-allowances.js";
 export * from "./tax-estimate-inputs.js";
 export * from "./tax-rules.js";
 export * from "./tax-year-verification.js";

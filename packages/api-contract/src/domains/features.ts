@@ -49,6 +49,7 @@ export const FEATURE_KEYS = [
   "mailingList",
   "overpayBesidePension",
   "business",
+  "allowances",
 ] as const;
 
 export const FeatureKey = z.enum(FEATURE_KEYS);
@@ -94,6 +95,7 @@ export const FEATURE_NAME: Readonly<Record<FeatureKey, string>> = {
   mailingList: "News by email",
   overpayBesidePension: "Overpay beside a pension",
   business: "Business",
+  allowances: "Tax allowances",
 };
 
 /**

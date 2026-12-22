@@ -84,6 +84,8 @@ const ISA_WORKING_NOTES = ["Lump sums, transfers and Junior ISAs are not counted
 
 interface IsaAllowanceDetails {
   used: number | null;
+  /** Paid in so far before the cap, in whole pounds; null with `used`. */
+  paidIn: number | null;
   working: FigureWorking;
 }
 
@@ -101,6 +103,7 @@ export function selectIsaAllowanceDetails(
   if (!(monthly > 0)) {
     return {
       used: null,
+      paidIn: null,
       working: FIGURE_WORKINGS_BUILT ? noIsaSavingWorking(today) : OMITTED_FIGURE_WORKING,
     };
   }
@@ -110,6 +113,7 @@ export function selectIsaAllowanceDetails(
   const used = Math.min(allowance, raw);
   return {
     used,
+    paidIn: raw,
     working: FIGURE_WORKINGS_BUILT
       ? isaSavingWorking({ monthly, months, raw, allowance, used })
       : OMITTED_FIGURE_WORKING,

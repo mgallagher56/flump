@@ -12970,7 +12970,8 @@
                           "homeWidget",
                           "mailingList",
                           "overpayBesidePension",
-                          "business"
+                          "business",
+                          "allowances"
                         ],
                         "type": "string"
                       },
@@ -13097,7 +13098,8 @@
                               "homeWidget",
                               "mailingList",
                               "overpayBesidePension",
-                              "business"
+                              "business",
+                              "allowances"
                             ],
                             "type": "string"
                           },
@@ -13701,7 +13703,8 @@
                         "homeWidget",
                         "mailingList",
                         "overpayBesidePension",
-                        "business"
+                        "business",
+                        "allowances"
                       ],
                       "type": "string"
                     },
@@ -13937,7 +13940,8 @@
                           "homeWidget",
                           "mailingList",
                           "overpayBesidePension",
-                          "business"
+                          "business",
+                          "allowances"
                         ],
                         "type": "string"
                       },

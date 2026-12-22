@@ -128,14 +128,17 @@
 | `account-child-money` | `mobile.mobile-account-detail.hero` | mobile/mobile-account-detail | `/accounts/:id` |
 | `account-child-money` | `mobile.mobile-account-edit.edit-account-form` | mobile/mobile-account-edit | `/accounts/:id/edit` |
 | `account-child-money` | `mobile.mobile-accounts.accounts-lists` | mobile/mobile-accounts | `/accounts` |
+| `account-child-money` | `mobile.mobile-more-page.savings-tax-allowances` | mobile/mobile-more-page | `/page/:key` |
 | `account-child-money` | `mobile.mobile-savings.accounts-list` | mobile/mobile-savings | `/savings` |
 | `account-child-money` | `mobile.mobile-savings.hero-and-kpis` | mobile/mobile-savings | `/savings` |
+| `account-child-money` | `mobile.mobile-savings.tax-allowances` | mobile/mobile-savings | `/savings` |
 | `account-child-money` | `web.account-detail.edit-account-dialog` | web/account-detail | `/app/accounts/:account` |
 | `account-child-money` | `web.account-detail.hero` | web/account-detail | `/app/accounts/:account` |
 | `account-child-money` | `web.accounts.accounts-lists` | web/accounts | `/app/accounts` |
 | `account-child-money` | `web.accounts.household-view` | web/accounts | `/app/accounts` |
 | `account-child-money` | `web.savings.accounts-list` | web/savings | `/app/savings` |
 | `account-child-money` | `web.savings.hero-and-kpis` | web/savings | `/app/savings` |
+| `account-child-money` | `web.savings.tax-allowances` | web/savings | `/app/savings` |
 | `account-goal` | `mobile.mobile-account-detail.payoff-goal` | mobile/mobile-account-detail | `/accounts/:id` |
 | `account-goal` | `mobile.mobile-account-detail.savings-goals` | mobile/mobile-account-detail | `/accounts/:id` |
 | `account-goal` | `mobile.mobile-debt.list` | mobile/mobile-debt | `/debt` |
@@ -161,6 +164,7 @@
 | `account-monthly-amount` | `mobile.mobile-more-page.savings-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
 | `account-monthly-amount` | `mobile.mobile-more-page.savings-recorded-returns` | mobile/mobile-more-page | `/page/:key` |
 | `account-monthly-amount` | `mobile.mobile-more-page.savings-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
+| `account-monthly-amount` | `mobile.mobile-more-page.savings-tax-allowances` | mobile/mobile-more-page | `/page/:key` |
 | `account-monthly-amount` | `mobile.mobile-mortgage.hero-and-kpis` | mobile/mobile-mortgage | `/mortgage` |
 | `account-monthly-amount` | `mobile.mobile-mortgage.recorded-history` | mobile/mobile-mortgage | `/mortgage` |
 | `account-monthly-amount` | `mobile.mobile-net-worth-history.forecast-drawer` | mobile/mobile-net-worth-history | `/accounts/history` |
@@ -170,6 +174,7 @@
 | `account-monthly-amount` | `mobile.mobile-savings.recorded-returns` | mobile/mobile-savings | `/savings` |
 | `account-monthly-amount` | `mobile.mobile-savings.savings-goals` | mobile/mobile-savings | `/savings` |
 | `account-monthly-amount` | `mobile.mobile-savings.scenario-zone` | mobile/mobile-savings | `/savings` |
+| `account-monthly-amount` | `mobile.mobile-savings.tax-allowances` | mobile/mobile-savings | `/savings` |
 | `account-monthly-amount` | `web.account-detail.balance-history` | web/account-detail | `/app/accounts/:account` |
 | `account-monthly-amount` | `web.account-detail.edit-account-dialog` | web/account-detail | `/app/accounts/:account` |
 | `account-monthly-amount` | `web.account-detail.payoff-goal` | web/account-detail | `/app/accounts/:account` |
@@ -193,6 +198,7 @@
 | `account-monthly-amount` | `web.savings.hero-and-kpis` | web/savings | `/app/savings` |
 | `account-monthly-amount` | `web.savings.savings-goals` | web/savings | `/app/savings` |
 | `account-monthly-amount` | `web.savings.scenario-zone` | web/savings | `/app/savings` |
+| `account-monthly-amount` | `web.savings.tax-allowances` | web/savings | `/app/savings` |
 | `account-name` | `mobile.check-in.cards` | mobile/check-in | `/check-in` |
 | `account-name` | `mobile.mobile-account-add.add-account-form` | mobile/mobile-account-add | `/accounts/new` |
 | `account-name` | `mobile.mobile-account-detail.hero` | mobile/mobile-account-detail | `/accounts/:id` |
@@ -301,6 +307,7 @@
 | `account-type` | `mobile.mobile-more-page.mortgage-header` | mobile/mobile-more-page | `/page/:key` |
 | `account-type` | `mobile.mobile-more-page.savings-accounts-list` | mobile/mobile-more-page | `/page/:key` |
 | `account-type` | `mobile.mobile-more-page.savings-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
+| `account-type` | `mobile.mobile-more-page.savings-tax-allowances` | mobile/mobile-more-page | `/page/:key` |
 | `account-type` | `mobile.mobile-mortgage.header` | mobile/mobile-mortgage | `/mortgage` |
 | `account-type` | `mobile.mobile-mortgage.recorded-history` | mobile/mobile-mortgage | `/mortgage` |
 | `account-type` | `mobile.mobile-net-worth-history.debts-over-time` | mobile/mobile-net-worth-history | `/accounts/history` |
@@ -308,6 +315,7 @@
 | `account-type` | `mobile.mobile-net-worth-history.holdings-over-time` | mobile/mobile-net-worth-history | `/accounts/history` |
 | `account-type` | `mobile.mobile-savings.accounts-list` | mobile/mobile-savings | `/savings` |
 | `account-type` | `mobile.mobile-savings.hero-and-kpis` | mobile/mobile-savings | `/savings` |
+| `account-type` | `mobile.mobile-savings.tax-allowances` | mobile/mobile-savings | `/savings` |
 | `account-type` | `mobile.mobile-settings-preferences.date-reminders` | mobile/mobile-settings-preferences | `/settings/preferences` |
 | `account-type` | `mobile.mobile-settings-preferences.net-worth-choices` | mobile/mobile-settings-preferences | `/settings/preferences` |
 | `account-type` | `mobile.sign-in.net-worth-basis` | mobile/sign-in | `/` |
@@ -335,6 +343,7 @@
 | `account-type` | `web.savings.accounts-list` | web/savings | `/app/savings` |
 | `account-type` | `web.savings.breathing-room-line` | web/savings | `/app/savings` |
 | `account-type` | `web.savings.hero-and-kpis` | web/savings | `/app/savings` |
+| `account-type` | `web.savings.tax-allowances` | web/savings | `/app/savings` |
 | `account-type` | `web.self-assessment.sources-panel` | web/self-assessment | `/app/self-assessment` |
 | `account-type` | `web.settings.household-what-i-share` | web/settings | `/app/settings` |
 | `balance-history` | `mobile.check-in.cards` | mobile/check-in | `/check-in` |
@@ -488,6 +497,7 @@
 | `custom-budget-categories` | `web.budget.editor` | web/budget | `/app/budget` |
 | `employment-type` | `mobile.mobile-calculator.inputs` | mobile/mobile-calculator | `/calculators/:slug` |
 | `employment-type` | `mobile.mobile-more-page.retirement-rules` | mobile/mobile-more-page | `/page/:key` |
+| `employment-type` | `mobile.mobile-more-page.savings-tax-allowances` | mobile/mobile-more-page | `/page/:key` |
 | `employment-type` | `mobile.mobile-more-page.self-assessment-headline-or-empty` | mobile/mobile-more-page | `/page/:key` |
 | `employment-type` | `mobile.mobile-more-page.self-assessment-mtd-notice` | mobile/mobile-more-page | `/page/:key` |
 | `employment-type` | `mobile.mobile-more.list` | mobile/mobile-more | `/more` |
@@ -498,6 +508,7 @@
 | `employment-type` | `mobile.mobile-pay.parental-leave` | mobile/mobile-pay | `/pay` |
 | `employment-type` | `mobile.mobile-pay.pay-details-sheet` | mobile/mobile-pay | `/pay` |
 | `employment-type` | `mobile.mobile-retirement.rules` | mobile/mobile-retirement | `/retirement` |
+| `employment-type` | `mobile.mobile-savings.tax-allowances` | mobile/mobile-savings | `/savings` |
 | `employment-type` | `mobile.mobile-self-assessment-source.estimate-notice` | mobile/mobile-self-assessment-source | `/self-assessment/:source` |
 | `employment-type` | `mobile.mobile-settings-preferences.phone-tabs` | mobile/mobile-settings-preferences | `/settings/preferences` |
 | `employment-type` | `mobile.mobile-tax.headline-or-empty` | mobile/mobile-tax | `/tax` |
@@ -507,6 +518,7 @@
 | `employment-type` | `web.onboarding.step-review` | web/onboarding | `/app/onboarding` |
 | `employment-type` | `web.profile.age-and-pay` | web/profile | `/app/profile` |
 | `employment-type` | `web.retirement.self-employed-pensions` | web/retirement | `/app/retirement` |
+| `employment-type` | `web.savings.tax-allowances` | web/savings | `/app/savings` |
 | `employment-type` | `web.self-assessment.headline-or-empty` | web/self-assessment | `/app/self-assessment` |
 | `employment-type` | `web.self-assessment.mtd-notice` | web/self-assessment | `/app/self-assessment` |
 | `employment-type` | `web.settings.phone-tabs` | web/settings | `/app/settings` |
@@ -787,14 +799,17 @@
 | `property-kind` | `mobile.mobile-account-add.add-account-form` | mobile/mobile-account-add | `/accounts/new` |
 | `property-kind` | `mobile.mobile-account-edit.edit-account-form` | mobile/mobile-account-edit | `/accounts/:id/edit` |
 | `quick-actions` | `web.settings.quick-actions` | web/settings | `/app/settings` |
+| `rental-share-for-tax` | `mobile.mobile-more-page.savings-tax-allowances` | mobile/mobile-more-page | `/page/:key` |
 | `rental-share-for-tax` | `mobile.mobile-more-page.self-assessment-calculation-sheet` | mobile/mobile-more-page | `/page/:key` |
 | `rental-share-for-tax` | `mobile.mobile-more-page.self-assessment-headline-or-empty` | mobile/mobile-more-page | `/page/:key` |
 | `rental-share-for-tax` | `mobile.mobile-more-page.self-assessment-mtd-notice` | mobile/mobile-more-page | `/page/:key` |
+| `rental-share-for-tax` | `mobile.mobile-savings.tax-allowances` | mobile/mobile-savings | `/savings` |
 | `rental-share-for-tax` | `mobile.mobile-self-assessment-source.estimate-notice` | mobile/mobile-self-assessment-source | `/self-assessment/:source` |
 | `rental-share-for-tax` | `mobile.mobile-tax.calculation-sheet` | mobile/mobile-tax | `/tax` |
 | `rental-share-for-tax` | `mobile.mobile-tax.headline-or-empty` | mobile/mobile-tax | `/tax` |
 | `rental-share-for-tax` | `mobile.mobile-tax.mtd-notice` | mobile/mobile-tax | `/tax` |
 | `rental-share-for-tax` | `web.invoicing.mtd-notice` | web/invoicing | `/app/invoicing` |
+| `rental-share-for-tax` | `web.savings.tax-allowances` | web/savings | `/app/savings` |
 | `rental-share-for-tax` | `web.self-assessment-source.allowance-comparison` | web/self-assessment-source | `/app/self-assessment/:source` |
 | `rental-share-for-tax` | `web.self-assessment.calculation-dialog` | web/self-assessment | `/app/self-assessment` |
 | `rental-share-for-tax` | `web.self-assessment.estimate-notice` | web/self-assessment | `/app/self-assessment` |
@@ -840,6 +855,7 @@
 | `salary` | `mobile.mobile-more-page.pension-tax-trap-note` | mobile/mobile-more-page | `/page/:key` |
 | `salary` | `mobile.mobile-more-page.retirement-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
 | `salary` | `mobile.mobile-more-page.retirement-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
+| `salary` | `mobile.mobile-more-page.savings-tax-allowances` | mobile/mobile-more-page | `/page/:key` |
 | `salary` | `mobile.mobile-more-page.self-assessment-calculation-sheet` | mobile/mobile-more-page | `/page/:key` |
 | `salary` | `mobile.mobile-more-page.self-assessment-headline-or-empty` | mobile/mobile-more-page | `/page/:key` |
 | `salary` | `mobile.mobile-onboarding.step-income` | mobile/mobile-onboarding | `/onboarding` |
@@ -857,6 +873,7 @@
 | `salary` | `mobile.mobile-profile.money-basics` | mobile/mobile-profile | `/profile` |
 | `salary` | `mobile.mobile-retirement.hero-and-kpis` | mobile/mobile-retirement | `/retirement` |
 | `salary` | `mobile.mobile-retirement.scenario-zone` | mobile/mobile-retirement | `/retirement` |
+| `salary` | `mobile.mobile-savings.tax-allowances` | mobile/mobile-savings | `/savings` |
 | `salary` | `mobile.mobile-self-assessment-source.estimate-notice` | mobile/mobile-self-assessment-source | `/self-assessment/:source` |
 | `salary` | `mobile.mobile-tax.calculation-sheet` | mobile/mobile-tax | `/tax` |
 | `salary` | `mobile.mobile-tax.headline-or-empty` | mobile/mobile-tax | `/tax` |
@@ -876,6 +893,7 @@
 | `salary` | `web.retirement.hero` | web/retirement | `/app/retirement` |
 | `salary` | `web.retirement.what-if-zone` | web/retirement | `/app/retirement` |
 | `salary` | `web.retirement.workplace-salary-notice` | web/retirement | `/app/retirement` |
+| `salary` | `web.savings.tax-allowances` | web/savings | `/app/savings` |
 | `salary` | `web.self-assessment-source.allowance-comparison` | web/self-assessment-source | `/app/self-assessment/:source` |
 | `salary` | `web.self-assessment.calculation-dialog` | web/self-assessment | `/app/self-assessment` |
 | `salary` | `web.self-assessment.headline-or-empty` | web/self-assessment | `/app/self-assessment` |
@@ -911,6 +929,7 @@
 | `student-loan-plan` | `web.take-home.parental-leave` | web/take-home | `/app/take-home` |
 | `student-loan-plan` | `web.take-home.scenario-zone` | web/take-home | `/app/take-home` |
 | `tax-records` | `mobile.mobile-more-page.mortgage-btl-overview` | mobile/mobile-more-page | `/page/:key` |
+| `tax-records` | `mobile.mobile-more-page.savings-tax-allowances` | mobile/mobile-more-page | `/page/:key` |
 | `tax-records` | `mobile.mobile-more-page.self-assessment-calculation-sheet` | mobile/mobile-more-page | `/page/:key` |
 | `tax-records` | `mobile.mobile-more-page.self-assessment-headline-or-empty` | mobile/mobile-more-page | `/page/:key` |
 | `tax-records` | `mobile.mobile-more-page.self-assessment-mtd-notice` | mobile/mobile-more-page | `/page/:key` |
@@ -919,6 +938,7 @@
 | `tax-records` | `mobile.mobile-more-page.self-assessment-records` | mobile/mobile-more-page | `/page/:key` |
 | `tax-records` | `mobile.mobile-more-page.self-assessment-sources` | mobile/mobile-more-page | `/page/:key` |
 | `tax-records` | `mobile.mobile-mortgage.btl-overview` | mobile/mobile-mortgage | `/mortgage` |
+| `tax-records` | `mobile.mobile-savings.tax-allowances` | mobile/mobile-savings | `/savings` |
 | `tax-records` | `mobile.mobile-self-assessment-source.estimate-notice` | mobile/mobile-self-assessment-source | `/self-assessment/:source` |
 | `tax-records` | `mobile.mobile-self-assessment-source.kpi-strip` | mobile/mobile-self-assessment-source | `/self-assessment/:source` |
 | `tax-records` | `mobile.mobile-self-assessment-source.receipt-viewer` | mobile/mobile-self-assessment-source | `/self-assessment/:source` |
@@ -936,6 +956,7 @@
 | `tax-records` | `web.dashboard.sections-grid` | web/dashboard | `/` |
 | `tax-records` | `web.invoicing.mtd-notice` | web/invoicing | `/app/invoicing` |
 | `tax-records` | `web.mortgage.btl-overview` | web/mortgage | `/app/mortgage` |
+| `tax-records` | `web.savings.tax-allowances` | web/savings | `/app/savings` |
 | `tax-records` | `web.self-assessment-source.allowance-comparison` | web/self-assessment-source | `/app/self-assessment/:source` |
 | `tax-records` | `web.self-assessment-source.kpi-strip` | web/self-assessment-source | `/app/self-assessment/:source` |
 | `tax-records` | `web.self-assessment-source.record-dialogs` | web/self-assessment-source | `/app/self-assessment/:source` |
@@ -957,6 +978,7 @@
 | `tax-region` | `mobile.mobile-more-page.pension-tax-trap-note` | mobile/mobile-more-page | `/page/:key` |
 | `tax-region` | `mobile.mobile-more-page.retirement-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
 | `tax-region` | `mobile.mobile-more-page.retirement-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
+| `tax-region` | `mobile.mobile-more-page.savings-tax-allowances` | mobile/mobile-more-page | `/page/:key` |
 | `tax-region` | `mobile.mobile-more-page.self-assessment-headline-or-empty` | mobile/mobile-more-page | `/page/:key` |
 | `tax-region` | `mobile.mobile-onboarding.step-income` | mobile/mobile-onboarding | `/onboarding` |
 | `tax-region` | `mobile.mobile-onboarding.step-review` | mobile/mobile-onboarding | `/onboarding` |
@@ -971,6 +993,7 @@
 | `tax-region` | `mobile.mobile-profile.money-basics` | mobile/mobile-profile | `/profile` |
 | `tax-region` | `mobile.mobile-retirement.hero-and-kpis` | mobile/mobile-retirement | `/retirement` |
 | `tax-region` | `mobile.mobile-retirement.scenario-zone` | mobile/mobile-retirement | `/retirement` |
+| `tax-region` | `mobile.mobile-savings.tax-allowances` | mobile/mobile-savings | `/savings` |
 | `tax-region` | `mobile.mobile-self-assessment-source.estimate-notice` | mobile/mobile-self-assessment-source | `/self-assessment/:source` |
 | `tax-region` | `mobile.mobile-tax.headline-or-empty` | mobile/mobile-tax | `/tax` |
 | `tax-region` | `mobile.sign-in.kpis` | mobile/sign-in | `/` |
@@ -981,6 +1004,7 @@
 | `tax-region` | `web.retirement.hero` | web/retirement | `/app/retirement` |
 | `tax-region` | `web.retirement.kpis` | web/retirement | `/app/retirement` |
 | `tax-region` | `web.retirement.what-if-zone` | web/retirement | `/app/retirement` |
+| `tax-region` | `web.savings.tax-allowances` | web/savings | `/app/savings` |
 | `tax-region` | `web.self-assessment.estimate-notice` | web/self-assessment | `/app/self-assessment` |
 | `tax-region` | `web.self-assessment.headline-or-empty` | web/self-assessment | `/app/self-assessment` |
 | `tax-region` | `web.take-home.breakdown` | web/take-home | `/app/take-home` |
@@ -1088,8 +1112,11 @@
 | `invoicing-kpis` | `mobile.mobile-invoicing.workspace` | mobile/mobile-invoicing | `/invoicing` |
 | `invoicing-kpis` | `web.invoicing.kpi-strip` | web/invoicing | `/app/invoicing` |
 | `isa-allowance-used` | `mobile.mobile-more-page.savings-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
+| `isa-allowance-used` | `mobile.mobile-more-page.savings-tax-allowances` | mobile/mobile-more-page | `/page/:key` |
 | `isa-allowance-used` | `mobile.mobile-savings.hero-and-kpis` | mobile/mobile-savings | `/savings` |
+| `isa-allowance-used` | `mobile.mobile-savings.tax-allowances` | mobile/mobile-savings | `/savings` |
 | `isa-allowance-used` | `web.savings.hero-and-kpis` | web/savings | `/app/savings` |
+| `isa-allowance-used` | `web.savings.tax-allowances` | web/savings | `/app/savings` |
 | `left-over` | `mobile.mobile-budget.dated-lines` | mobile/mobile-budget | `/budget` |
 | `left-over` | `mobile.mobile-budget.overview` | mobile/mobile-budget | `/budget` |
 | `left-over` | `mobile.mobile-debt.scenario-zone` | mobile/mobile-debt | `/debt` |
@@ -1229,6 +1256,9 @@
 | `take-home` | `web.take-home.breakdown` | web/take-home | `/app/take-home` |
 | `take-home` | `web.take-home.hero-and-kpis` | web/take-home | `/app/take-home` |
 | `take-home` | `web.take-home.scenario-zone` | web/take-home | `/app/take-home` |
+| `tax-allowances-used` | `mobile.mobile-more-page.savings-tax-allowances` | mobile/mobile-more-page | `/page/:key` |
+| `tax-allowances-used` | `mobile.mobile-savings.tax-allowances` | mobile/mobile-savings | `/savings` |
+| `tax-allowances-used` | `web.savings.tax-allowances` | web/savings | `/app/savings` |
 | `total-debts` | `mobile.mobile-accounts.accounts-lists` | mobile/mobile-accounts | `/accounts` |
 | `total-debts` | `mobile.mobile-debt.hero-and-kpis` | mobile/mobile-debt | `/debt` |
 | `total-debts` | `mobile.mobile-debt.scenario-zone` | mobile/mobile-debt | `/debt` |

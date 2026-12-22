@@ -126,6 +126,8 @@ export interface TaxRecordsQuery {
   data?: Array<AppTaxRecord>;
   error: unknown;
   isFetching: boolean;
+  /** A read has finished, with records or with an error. */
+  isFetched: boolean;
   refetch(): void;
 }
 
@@ -142,6 +144,18 @@ export function useTaxRecordsQuery({
     queryFn: ({ signal }) => fetchAllTaxRecords(api, signal),
     enabled,
   });
+}
+
+/**
+ * Reads the records again, for a screen's pull to refresh. Only a query in use and switched on is
+ * read, so offline it sends nothing.
+ */
+export function useRefreshTaxRecords(): () => Promise<void> {
+  const queryClient = useQueryClient();
+  return useCallback(
+    () => queryClient.refetchQueries({ queryKey: queryKeys.taxRecords(), type: "active" }),
+    [queryClient],
+  );
 }
 
 /** What the record form gives: web's dialog fields, less the link and the receipt (sent apart). */

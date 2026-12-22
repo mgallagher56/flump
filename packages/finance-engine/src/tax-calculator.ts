@@ -630,6 +630,12 @@ export interface TaxCalculationResult {
   dividendAllowance: number;
   taxableSavingsInterest: number;
   taxableDividends: number;
+  /** Interest the starting rate for savings (0%) covers, after the Personal Allowance. */
+  startingRateForSavingsUsed: number;
+  /** Interest the Personal Savings Allowance covers, after the two above it. */
+  personalSavingsAllowanceUsed: number;
+  /** Dividends the dividend allowance covers, after the Personal Allowance. */
+  dividendAllowanceUsed: number;
   /**
    * Tax on savings interest as it would be without the rent. Extra savings tax the rent causes
    * (a higher band, a smaller allowance) is in `rentalPropertyTaxDueBeforeCredit`.
@@ -1102,6 +1108,9 @@ export function calculateUKTax(
         dividendTax,
         taxableSavingsInterest,
         taxableDividends,
+        startingRateUsed,
+        psaUsed,
+        dividendAllowanceUsed,
       };
     };
 
@@ -1295,6 +1304,9 @@ export function calculateUKTax(
       dividendAllowance,
       taxableSavingsInterest,
       taxableDividends,
+      startingRateForSavingsUsed: lowest.startingRateUsed,
+      personalSavingsAllowanceUsed: lowest.psaUsed,
+      dividendAllowanceUsed: lowest.dividendAllowanceUsed,
       savingsTaxDue: savingsTaxShown,
       dividendTaxDue: dividendTaxShown,
 

@@ -1,4 +1,6 @@
 import { CreateAccountResponse } from "@flump/api-contract";
+import { profileFactsFromProfile, selectTaxAllowances } from "@flump/finance-engine";
+import type { TaxAllowancesInput } from "@flump/finance-engine";
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
@@ -78,8 +80,8 @@ export const action = async (args: ActionFunctionArgs) => {
 export const shouldRevalidate = revalidateOnConflict;
 
 export const loader = async (args: LoaderFunctionArgs) => {
-  const [{ accounts, accountDetails, userProfile, budgetEntries, user, picture }, goals] =
-    await Promise.all([loadWorkspacePicture(args), savingsGoals(args)]);
+  const [workspace, goals] = await Promise.all([loadWorkspacePicture(args), savingsGoals(args)]);
+  const { accounts, accountDetails, userProfile, budgetEntries, user, picture } = workspace;
 
   return data({
     accounts,
@@ -96,9 +98,30 @@ export const loader = async (args: LoaderFunctionArgs) => {
     // Breathing room as Budget shows it (owner answer 2C): the same engine figure, worked out with
     // the person's saved breathing room choices. Null while there are no essentials to cover.
     breathingRoomMonths: picture ? (knownOrNull(picture.monthsOfCover)?.months ?? null) : null,
+    taxAllowances: picture ? taxAllowancesOf(workspace) : null,
     goals,
   });
 };
+
+/**
+ * The tax year's allowances and what the saved figures use of them, worked out here so the person's
+ * tax records stay on the server. Null outside the UK.
+ */
+function taxAllowancesOf(rows: {
+  accounts: TaxAllowancesInput["accounts"];
+  userProfile: Parameters<typeof profileFactsFromProfile>[0];
+  taxRecords: TaxAllowancesInput["records"];
+}) {
+  const facts = profileFactsFromProfile(rows.userProfile);
+  return facts.ukRules === false
+    ? null
+    : selectTaxAllowances({
+        accounts: rows.accounts,
+        facts,
+        records: rows.taxRecords,
+        today: new Date(),
+      });
+}
 
 /** The user's goals, read alongside the picture with the request's own session. */
 async function savingsGoals(args: LoaderFunctionArgs) {

@@ -154,6 +154,21 @@ sections:
       - account-type
       - ownership-share
 
+  - id: savings-tax-allowances
+    component: apps/mobile/src/components/TaxAllowances/TaxAllowances.tsx
+    facts_read:
+      - account-monthly-amount
+      - account-type
+      - account-child-money
+      - tax-records
+      - salary
+      - employment-type
+      - tax-region
+      - rental-share-for-tax
+    figures_shown:
+      - isa-allowance-used
+      - tax-allowances-used
+
   - id: savings-recorded-returns
     component: apps/mobile/src/components/RecordedReturns/RecordedReturns.tsx
     facts_read:

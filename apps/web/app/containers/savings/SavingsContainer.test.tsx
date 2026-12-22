@@ -1,3 +1,4 @@
+import type { FeatureKey } from "@flump/api-contract";
 import { SUMMARY } from "@flump/copy/savings";
 import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -102,7 +103,7 @@ vi.mock("recharts", async () => {
   };
 });
 
-import { withFullStop } from "@flump/finance-engine";
+import { selectTaxAllowances, withFullStop } from "@flump/finance-engine";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { OutsideUk } from "~/testUtils/outsideUk";
 import SavingsContainer from "./SavingsContainer";
@@ -119,6 +120,8 @@ const savedFacts = () =>
     screen.getByTestId("hero-figure").textContent,
     screen.getByText("Saved each month").closest("[data-kpi-card]")?.textContent,
   ].join("|");
+
+const allowancesPanel = () => screen.queryByRole("heading", { name: "Your tax allowances" });
 
 describe("SavingsContainer", () => {
   afterEach(() => {
@@ -422,6 +425,48 @@ describe("SavingsContainer", () => {
       render(<SavingsContainer />);
       const card = screen.getByText("Paid into ISAs this tax year").closest("[data-kpi-card]");
       expect(card?.textContent).toContain("£2,400");
+    });
+
+    describe("your tax allowances", () => {
+      const allowances = selectTaxAllowances({
+        accounts: FILLED,
+        facts: {},
+        records: [],
+        today: new Date("2026-12-22T12:00:00Z"),
+      });
+      const show = (features: ReadonlyArray<FeatureKey> | null) => {
+        loader.overrides = { taxAllowances: allowances };
+        return (
+          <RolloutFeaturesContext.Provider value={features}>
+            <SavingsContainer />
+          </RolloutFeaturesContext.Provider>
+        );
+      };
+
+      it("shows once its area is open, after the accounts, and takes the ISA figure's place", () => {
+        render(show(["savings", "allowances"]));
+        // In page order: the accounts, the allowances, then the goals.
+        const headings = screen.getAllByRole("heading").map((heading) => heading.textContent);
+        const order = ["Your accounts", "Your tax allowances", "Your goals"];
+        expect(headings.filter((name) => order.includes(name))).toEqual(order);
+        // 200 x 9 months from April to December.
+        expect(screen.getByText("£1,800 of £20,000")).toBeDefined();
+        expect(screen.queryByText("Paid into ISAs this tax year")).toBeNull();
+      });
+
+      it("stays hidden while its area is closed or the flags are not known", () => {
+        for (const features of [["savings"] satisfies Array<FeatureKey>, null]) {
+          const { unmount } = render(show(features));
+          expect(allowancesPanel()).toBeNull();
+          expect(screen.getByText("Paid into ISAs this tax year")).toBeDefined();
+          unmount();
+        }
+      });
+
+      it("never shows outside the UK", () => {
+        render(<OutsideUk>{show(["savings", "allowances"])}</OutsideUk>);
+        expect(allowancesPanel()).toBeNull();
+      });
     });
 
     it("follows the loader when an account is added, in the figures and the model's starting point", async () => {

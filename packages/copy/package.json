@@ -83,6 +83,12 @@
       "import": "./dist/savings.js",
       "default": "./src/savings.ts"
     },
+    "./taxAllowances": {
+      "types": "./dist/taxAllowances.d.ts",
+      "bun": "./src/taxAllowances.ts",
+      "import": "./dist/taxAllowances.js",
+      "default": "./src/taxAllowances.ts"
+    },
     "./childBenefit": {
       "types": "./dist/childBenefit.d.ts",
       "bun": "./src/childBenefit.ts",

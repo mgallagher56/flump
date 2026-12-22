@@ -329,6 +329,7 @@ What each page, tool and service writes, reads and shows.
   - [Savings interest over the next 12 months](by-fact.md#savings-interest)
   - [ISA allowance used this tax year](by-fact.md#isa-allowance-used)
   - [Savings page (totals, interest, ISA allowance, recorded returns, forecast)](by-fact.md#savings-page)
+  - [Personal Savings Allowance and dividend allowance used this tax year](by-fact.md#tax-allowances-used)
 
 ## Mobile app Pension
 
@@ -636,6 +637,7 @@ What each page, tool and service writes, reads and shows.
   - [A savings goal's progress, estimated time to reach it and savings with it spent](by-fact.md#savings-goal-progress)
   - [ISA allowance used this tax year](by-fact.md#isa-allowance-used)
   - [Savings page (totals, interest, ISA allowance, recorded returns, forecast)](by-fact.md#savings-page)
+  - [Personal Savings Allowance and dividend allowance used this tax year](by-fact.md#tax-allowances-used)
 
 ## Debt
 
