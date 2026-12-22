@@ -347,7 +347,7 @@ export function renderMotionChapter(tokens: BrandTokens): string {
               ${renderUiExampleTagSpecimen("paper")}
             </div>
             <p class="prose">
-              Real balances never count up, roll or glide inside the apps. On the marketing site only, a fixed sample figure tagged "Example" may count up once on first view, and the interactive pay rise calculator glides smoothly between inputs.
+              Real balances never count up, roll or glide inside the apps. On the marketing site only, a fixed sample figure tagged "Example" may count up once on first view, and the interactive pay rise calculator glides smoothly between inputs. The other sample figures a visitor can change with a slider swap at once.
             </p>
           </article>
 
@@ -364,7 +364,7 @@ export function renderMotionChapter(tokens: BrandTokens): string {
           <article class="card">
             <h3 class="card-title">Reduced motion and the "Reduce motion" switch</h3>
             <p class="prose">
-              When reduced motion is active, transitions become instant or short fades, ambient scenes stop and the app's orbs rest. The marketing site renders its finished still state in HTML first and never loads heavy animation scripts under reduced motion. Every marketing page also has a "Reduce motion" switch in its header: it gives the same still site, stops any scene that would move for more than 5 seconds, and is remembered across pages and visits.
+              When reduced motion is active, transitions become instant or short fades, ambient scenes stop and the app's orbs rest. The marketing site renders its finished still state in HTML first and never loads heavy animation scripts under reduced motion. Every marketing page also has a "Reduce motion" switch in its header: it gives the same still site, stops any scene that would move for more than 5 seconds, the phone that steps through the app's screens included, and is remembered across pages and visits.
             </p>
           </article>
         </div>

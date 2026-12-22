@@ -6,6 +6,8 @@ export interface DrawnLineChartProps {
   /** Unique on the page: names the line's clip. */
   id: string;
   values: ReadonlyArray<number>;
+  /** A second line on the same scale, dashed and with no marker: the same thing with one change. */
+  compare?: ReadonlyArray<number>;
   /** The marker's readout at each point, for example "£21,000, Nov". */
   readouts: ReadonlyArray<string>;
   min: number;
@@ -34,6 +36,7 @@ const LIFT = 12;
 export const DrawnLineChart: FC<DrawnLineChartProps> = ({
   id,
   values,
+  compare,
   readouts,
   min,
   max,
@@ -95,6 +98,14 @@ export const DrawnLineChart: FC<DrawnLineChartProps> = ({
           <g clipPath={`url(#${clipId})`}>
             <path className={s.area} d={area} />
             <path className={s.line} d={line} vectorEffect="non-scaling-stroke" />
+            {compare && (
+              <path
+                className={s.compare}
+                d={plotPath(compare, max, min)}
+                data-chart-compare=""
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
           </g>
         </svg>
         <circle className={s.marker} cx="100%" cy={pct(lastY)} data-chart-marker="" r="7" />

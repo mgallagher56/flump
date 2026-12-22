@@ -66,7 +66,14 @@ const RETIREMENT_YEARS = 30;
  * Every figure the journey's samples show for one sample household. A missing account reads as
  * £0, and a figure the engine does not know is null.
  */
-export function sampleFiguresFor(fixture: Fixture, pensionEmployerPercent: number | null = null) {
+export function sampleFiguresFor(
+  fixture: Fixture,
+  pensionEmployerPercent: number | null = null,
+  {
+    extraMonthly = EXTRA_MONTHLY,
+    retirementYears = RETIREMENT_YEARS,
+  }: { extraMonthly?: number; retirementYears?: number } = {},
+) {
   const snapshot = new PortfolioSnapshot(fixture.accounts, fixture.details);
   const picture = buildFinancialPicture(fixture, { snapshot });
   const account = (type: string) => fixture.accounts.find((a) => a.type === type);
@@ -231,11 +238,15 @@ export function sampleFiguresFor(fixture: Fixture, pensionEmployerPercent: numbe
      * Highest rate first and smallest balance first give the same schedule here (the card is
      * both the smaller balance and the higher rate), so no order is compared.
      */
-    const withExtra = calculateDebtSchedule(debts, EXTRA_MONTHLY, "AVALANCHE", {
+    const withExtra = calculateDebtSchedule(debts, extraMonthly, "AVALANCHE", {
       referenceDate: monthDate(NOW.year, NOW.month),
     });
     const extra = {
-      monthly: EXTRA_MONTHLY,
+      monthly: extraMonthly,
+      // What is still owed at each of the plan's months, nothing once it is paid off.
+      values: points.map((_, index) =>
+        index === 0 ? start : (withExtra.schedule[index - 1]?.remainingDebtGbp ?? 0),
+      ),
       endLabel: endOf(withExtra.schedule),
       interestLess: Math.round(result.totalInterestPaidGbp - withExtra.totalInterestPaidGbp),
     };
@@ -266,22 +277,65 @@ export function sampleFiguresFor(fixture: Fixture, pensionEmployerPercent: numbe
             initialBalance: pot,
             monthlyContribution: monthly,
             nominalRate: DEFAULT_RETIREMENT_GROWTH_CASES.middle,
-            years: RETIREMENT_YEARS,
+            years: retirementYears,
           });
     const estimate = projection ? Math.round(projection.endBalance / 1000) * 1000 : null;
     // The estimate's assumptions, stated beside it (copy guide 4.4 rule 4).
     const growthPercent = Math.round(DEFAULT_RETIREMENT_GROWTH_CASES.middle * 100);
     const inflationPercent = Math.round(DEFAULT_RETIREMENT_INFLATION_RATE * 100);
-    return { pot, monthly, years: RETIREMENT_YEARS, estimate, growthPercent, inflationPercent };
+    return { pot, monthly, years: retirementYears, estimate, growthPercent, inflationPercent };
   })();
 
   return { home, homeSummary, accountCards, budget, payslip, savings, debt, pension };
 }
 
-const FIGURES = sampleFiguresFor(
-  SAMPLE_HOUSEHOLDS.homeowner.fixture,
-  SAMPLE_HOUSEHOLDS.homeowner.pensionEmployerPercent,
-);
+/** Every figure the samples show for one household. */
+export type SampleFigures = ReturnType<typeof sampleFiguresFor>;
+
+const { fixture: HOMEOWNER, pensionEmployerPercent: EMPLOYER_PERCENT } =
+  SAMPLE_HOUSEHOLDS.homeowner;
+const FIGURES = sampleFiguresFor(HOMEOWNER, EMPLOYER_PERCENT);
+
+/**
+ * The one example figure a visitor can change on each area page's set piece: where it starts, how
+ * far it goes, and the same household worked out again by the engine with it changed. Every other
+ * figure of the household stays as it was.
+ */
+const groceries = HOMEOWNER.budget.find((entry) => entry.name === "Groceries");
+export const TRY_GROCERIES = {
+  start: num(groceries?.amount),
+  figures: (amount: number) =>
+    sampleFiguresFor(
+      {
+        ...HOMEOWNER,
+        budget: HOMEOWNER.budget.map((entry) =>
+          entry === groceries ? { ...entry, amount } : entry,
+        ),
+      },
+      EMPLOYER_PERCENT,
+    ),
+} as const;
+export const TRY_HOME_ESTIMATE = {
+  start: balanceOf(HOMEOWNER.accounts.find((a) => a.type === "Property")),
+  figures: (balance: number) =>
+    sampleFiguresFor(
+      {
+        ...HOMEOWNER,
+        accounts: HOMEOWNER.accounts.map((a) => (a.type === "Property" ? { ...a, balance } : a)),
+      },
+      EMPLOYER_PERCENT,
+    ),
+} as const;
+export const TRY_EXTRA = {
+  start: EXTRA_MONTHLY,
+  figures: (extraMonthly: number) =>
+    sampleFiguresFor(HOMEOWNER, EMPLOYER_PERCENT, { extraMonthly }),
+} as const;
+export const TRY_YEARS = {
+  start: RETIREMENT_YEARS,
+  figures: (retirementYears: number) =>
+    sampleFiguresFor(HOMEOWNER, EMPLOYER_PERCENT, { retirementYears }),
+} as const;
 
 /** The Home page's three figures, from the engine (null when the engine does not know one). */
 export const SAMPLE_HOME = FIGURES.home;

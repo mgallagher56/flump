@@ -1,6 +1,6 @@
 import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, fireEvent, userEvent, within } from "storybook/test";
 import { StillMotionProvider } from "../../context/StillMotionContext";
 import { JourneySample } from "./JourneySample";
 
@@ -154,5 +154,46 @@ export const SavingsSetPieceDark: Story = {
   parameters: { backgrounds: { default: "dark" } },
   render: () => <SavingsSetPiece />,
   play: assertSavingsSetPiece,
+  tags: ["!visual"],
+};
+
+/** The other set pieces a visitor can change, one below the other, each with its slider moved. */
+const TriedSetPieces = () => (
+  <div className={column}>
+    <JourneySample setPiece stop="accounts" />
+    <JourneySample setPiece stop="budget" />
+    <JourneySample setPiece stop="debt-and-borrowing" />
+  </div>
+);
+
+const TRIED = [
+  ["Home (your estimate)", 300_000],
+  ["Groceries each month", 700],
+  ["Extra a month", 200],
+] as const;
+
+const assertTried: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  for (const [name, value] of TRIED) {
+    await fireEvent.change(canvas.getByRole("slider", { name }), {
+      target: { value: String(value) },
+    });
+  }
+  await expect(canvas.getByText("Short each month")).toBeVisible();
+  await expect(canvas.getByText("Estimated with £200 a month more")).toBeVisible();
+};
+
+export const TriedSetPiecesLight: Story = {
+  globals: { theme: "light" },
+  render: () => <TriedSetPieces />,
+  play: assertTried,
+  tags: ["!visual"],
+};
+
+export const TriedSetPiecesDark: Story = {
+  globals: { theme: "dark" },
+  parameters: { backgrounds: { default: "dark" } },
+  render: () => <TriedSetPieces />,
+  play: assertTried,
   tags: ["!visual"],
 };

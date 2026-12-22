@@ -1,5 +1,5 @@
 import { SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { chart } from "../DrawnLineChart/DrawnLineChart.styles";
@@ -446,7 +446,12 @@ describe("sampleFiguresFor", () => {
     expect(figures.debt.points).toHaveLength(1);
     expect(figures.debt.endLabel).toBe("November 2026");
     expect(figures.debt.startLabel).toBe("November 2026");
-    expect(figures.debt.extra).toEqual({ monthly: 50, endLabel: "November 2026", interestLess: 0 });
+    expect(figures.debt.extra).toEqual({
+      monthly: 50,
+      values: [0],
+      endLabel: "November 2026",
+      interestLess: 0,
+    });
   });
 
   it("reads a renter's figures, with £0 cards for the accounts they do not have", () => {
@@ -578,5 +583,101 @@ describe("sampleFiguresFor", () => {
   it("leaves out the Home page figures the engine cannot know", () => {
     const { home } = sampleFiguresFor({ ...renter, accounts: [], budget: [] });
     expect(home).toEqual({ netWorth: 0, leftOverMonthly: null, monthsOfCover: null });
+  });
+});
+
+/** Moves a set piece's slider to a value. */
+const slide = (label: string, value: number) =>
+  fireEvent.change(screen.getByRole("slider", { name: label }), {
+    target: { value: String(value) },
+  });
+
+describe("the example figure a visitor can change on an area page", () => {
+  it("is not on the home journey's samples", () => {
+    for (const stop of [
+      "accounts",
+      "budget",
+      "savings-and-pension",
+      "debt-and-borrowing",
+    ] satisfies Array<JourneyStopKey>) {
+      const { unmount } = render(<JourneySample stop={stop} />);
+      expect(screen.queryByRole("slider")).toBeNull();
+      unmount();
+    }
+  });
+
+  it("adds a higher home estimate to net worth, and to its own card", () => {
+    render(<JourneySample setPiece stop="accounts" />);
+    // £5,000 + £21,000 + £300,000 - £155,000 - £1,200 - £4,800 = £165,000.
+    slide("Home (your estimate)", 300_000);
+    expect(screen.getByText("£300,000")).toBeDefined();
+    expect(screen.getByTestId("account-tiles-net-worth").textContent).toContain("£165,000");
+  });
+
+  it("moves the budget's bar, what is left over and breathing room together", () => {
+    const { container } = render(<JourneySample setPiece stop="budget" />);
+    slide("Groceries each month", 250);
+    // £2,277 in - (£800 + £280 + £250 + £150 + £250 + £190) = £357.
+    const stats = [...container.querySelectorAll("[data-budget-stat]")].map((el) => el.textContent);
+    expect(stats[0]).toBe("Left over each month£357");
+    // £5,000 over the essentials, £800 + £280 + £250 + £190 = £1,520: 3.3, shown to the half month.
+    expect(stats[1]).toContain("3.5 months");
+  });
+
+  it("says short, not a negative left over, when groceries come to more than there is", () => {
+    const { container } = render(<JourneySample setPiece stop="budget" />);
+    slide("Groceries each month", 700);
+    // £2,277 in - (£800 + £280 + £700 + £150 + £250 + £190) = -£93.
+    expect(container.querySelector("[data-budget-stat]")?.textContent).toBe("Short each month£93");
+    expect(container.querySelector("[data-budget-left-row]")).toBeNull();
+  });
+
+  it("speaks the answer once the slider settles, whole and by name", async () => {
+    render(<JourneySample setPiece stop="budget" />);
+    expect(screen.getByRole("status").textContent).toBe("");
+    slide("Groceries each month", 250);
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe(
+        "Left over each month £357. Breathing room 3.5 months.",
+      ),
+    );
+  });
+
+  it("gives up its moment once the visitor has changed it, so none can start late", () => {
+    const { container } = render(<JourneySample setPiece stop="debt-and-borrowing" />);
+    expect(container.querySelector("[data-sample=debt]")).not.toBeNull();
+    slide("Extra a month", 200);
+    expect(container.querySelector("[data-sample]")).toBeNull();
+  });
+
+  it("looks further ahead for the pension estimate, and leaves the pot as it is", () => {
+    render(<JourneySample setPiece stop="savings-and-pension" />);
+    slide("Years ahead", 15);
+    expect(screen.getByText("Estimated pot in 15 years")).toBeDefined();
+    // Real growth is 1.05 / 1.02 a year, 1.0024185 a month. £21,000 x 1.02941^15 (1.54467) =
+    // £32,438, and £262.50 a month x (0.54467 / 0.0024185) = £59,118: £91,556, shown to £1,000.
+    expect(screen.getByText("£92,000")).toBeDefined();
+    expect(screen.getByText("£21,000")).toBeDefined();
+  });
+
+  it("draws the debt with the extra as a second line that reaches nothing sooner", () => {
+    const { container } = render(<JourneySample setPiece stop="debt-and-borrowing" />);
+    const line = () => container.querySelector("[data-chart-compare]")?.getAttribute("d");
+    const first = line();
+    slide("Extra a month", 200);
+    expect(line()).not.toBe(first);
+    expect(screen.getByText(/Estimated with £200 a month more/)).toBeDefined();
+    // £6,000 at £390 a month is gone in 16 to 17 months from November 2026, not 38.
+    expect(screen.getByText("April 2028")).toBeDefined();
+    expect(screen.getByText("£736 less interest")).toBeDefined();
+    // The plan itself does not move.
+    expect(screen.getByText(SAMPLE_DEBT.endLabel)).toBeDefined();
+    const { extra, points } = sampleFiguresFor(
+      SAMPLE_HOUSEHOLDS.homeowner.fixture,
+      SAMPLE_HOUSEHOLDS.homeowner.pensionEmployerPercent,
+      { extraMonthly: 200 },
+    ).debt;
+    expect(extra.values).toHaveLength(points.length);
+    expect(extra.values.at(-1)).toBe(0);
   });
 });

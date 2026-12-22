@@ -1,7 +1,7 @@
 import { SITE_TAGLINE } from "@flump/copy/brand";
 import { useRef } from "react";
 import type { FC } from "react";
-import { AppPhone } from "../../components/AppPhone/AppPhone";
+import { AppPhoneTour } from "../../components/AppPhoneTour/AppPhoneTour";
 import { Footer } from "../../components/Footer/Footer";
 import { GlassOrb } from "../../components/GlassOrb/GlassOrb";
 import type { OrbTone } from "../../components/GlassOrb/GlassOrb";
@@ -39,7 +39,7 @@ const FACT_TONES: ReadonlyArray<OrbTone> = ["sky", "teal", "violet", "rose"];
 
 const factsArrive = arriveMoment("[data-arrive-item]", 14);
 
-/** What the app does today, as glass cards, beside the finished Home sample in a phone outline. */
+/** What the app does today, as glass cards, beside the app itself stepping through three screens. */
 const Facts: FC = () => {
   const ref = useRef<HTMLDivElement>(null);
   useGsapMoment(ref, factsArrive);
@@ -62,7 +62,7 @@ const Facts: FC = () => {
           ))}
         </ul>
         <div className={splitPhone} data-arrive-item="">
-          <AppPhone />
+          <AppPhoneTour />
         </div>
       </div>
     </MarketingBand>
@@ -71,7 +71,7 @@ const Facts: FC = () => {
 
 /**
  * The Flump mobile app (feature review, owner, 9 Dec 2026): the still hero with the greyed store
- * badges and "Join the waitlist", what the app does today beside the Home sample in a phone
+ * badges and "Join the waitlist", what the app does today beside three of its screens in a phone
  * outline, then a close that says the website works on a phone until the app is out. Nothing
  * claims the app is in the stores yet; the badges become links at store release.
  */
