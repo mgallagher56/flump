@@ -5,6 +5,8 @@ import {
   groupChanges,
   groupStanding,
   lastRate,
+  hasRatesFor,
+  offeredRate,
   MAX_SHARES,
   settleUp,
   splitCost,
@@ -541,5 +543,47 @@ describe("lastRate", () => {
   it("takes the first in the list of two costs added at the same moment", () => {
     const at = "2026-12-02T10:00:00.000Z";
     expect(lastRate([foreign(at, "EUR", 1.15), foreign(at, "EUR", 1.16)], "EUR")).toBe(1.15);
+  });
+});
+
+describe("hasRatesFor", () => {
+  it("goes back as far as the limit, and covers a day still to come", () => {
+    expect(hasRatesFor("2025-12-21", "2026-12-22", 366)).toBe(true);
+    expect(hasRatesFor("2025-12-20", "2026-12-22", 366)).toBe(false);
+    expect(hasRatesFor("2027-01-09", "2026-12-22", 366)).toBe(true);
+    // A year half typed.
+    expect(hasRatesFor("0202-12-22", "2026-12-22", 366)).toBe(false);
+  });
+});
+
+describe("offeredRate", () => {
+  const lookup = { day: "2026-12-18", rates: { EUR: 1, GBP: 0.8 } };
+  const costs = [foreign("2026-12-02T10:00:00.000Z", "EUR", 1.16)];
+  const ask = { typed: null, lookup, costs, group: "GBP", other: "EUR" };
+
+  it("is the day's rate, and says the day", () => {
+    expect(offeredRate(ask)).toEqual({ from: "day", rate: 1.25, day: "2026-12-18" });
+  });
+
+  it("is what was typed over anything looked up, even when that is nothing yet", () => {
+    expect(offeredRate({ ...ask, typed: { rate: 1.2 } })).toEqual({ from: "typed", rate: 1.2 });
+    expect(offeredRate({ ...ask, typed: { rate: null } })).toEqual({ from: "typed", rate: null });
+    expect(offeredRate({ ...ask, typed: { rate: 1.2 }, lookup: "looking" }).from).toBe("typed");
+  });
+
+  it("waits for the day's rate, so a rate from another day never flashes past", () => {
+    expect(offeredRate({ ...ask, lookup: "looking" })).toEqual({ from: "looking", rate: null });
+  });
+
+  it("falls back to the rate last used in the group, then to none", () => {
+    const last = { from: "last", rate: 1.16 };
+    expect(offeredRate({ ...ask, lookup: null })).toEqual(last);
+    expect(offeredRate({ ...ask, lookup: { day: null, rates: null } })).toEqual(last);
+    expect(offeredRate({ ...ask, lookup: { day: null, rates: lookup.rates } })).toEqual(last);
+    expect(offeredRate({ ...ask, lookup: { ...lookup, rates: { EUR: 1 } } })).toEqual(last);
+    expect(offeredRate({ ...ask, lookup: null, costs: [] })).toEqual({
+      from: "nowhere",
+      rate: null,
+    });
   });
 });

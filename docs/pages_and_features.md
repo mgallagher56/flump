@@ -591,7 +591,8 @@ It is in the Budget menu, beside Budget, on both, and only once the area is open
 Free for everyone, always, with no Flump Plus check.
 The list shows each group with your balance in it, keeps settled groups apart, and starts a new group from a name and the people in it.
 A group opens on your balance and your own cost, then one way to settle up (`groupStanding` in the finance engine), the costs, the people, the payments and an activity list from which a deleted cost can be put back.
-A cost is split equally, by shares or by exact amounts, and can be paid in another currency at a typed rate or at what the bank charged.
+A cost is split equally, by shares or by exact amounts, and can be paid in another currency at an exchange rate or at what the bank charged.
+The rate starts as the one for the day of the cost, from Frankfurter (looked up by the server and kept), then the one last used in the group, and can always be changed.
 Balances are a record only: nothing here counts towards net worth, the budget or any other page, and Flump moves no money.
 "Share" (`ShareDialog`) makes the group's one link, copies it, sends it with the device's share sheet where there is one, and turns it off.
 "End access" beside a person is for a name somebody joined under by mistake: only a member who joined earlier sees it, and it turns the link off too.

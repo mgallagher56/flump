@@ -7,8 +7,8 @@
  */
 
 import { convertCost } from "@flump/finance-engine/split-costs";
-import type { SplitProblem } from "@flump/finance-engine/split-costs";
-import { DEFAULT_CURRENCY, formatCurrency } from "@flump/format";
+import type { OfferedRate, SplitProblem } from "@flump/finance-engine/split-costs";
+import { DEFAULT_CURRENCY, formatCurrency, formatDate } from "@flump/format";
 
 const countFormat = new Intl.NumberFormat("en-GB");
 
@@ -185,6 +185,8 @@ export interface TypedPrice {
   byRate: boolean;
   rate: number | null;
   charged: number | null;
+  /** The rate is on its way: nothing is wrong yet, and nothing can be saved yet. */
+  isLooking?: boolean;
   /** True where the amount can be left empty. */
   optional?: boolean;
 }
@@ -193,13 +195,14 @@ export interface TypedPrice {
 export function readPrice(typed: TypedPrice) {
   const { ownCurrency, currency, asked, byRate, rate, charged, optional = false } = typed;
   const abroad = currency !== ownCurrency;
+  const isLooking = abroad && byRate && typed.isLooking === true;
   const isEmpty = optional && asked === null;
   const converted = asked !== null && rate !== null ? convertCost(asked, rate) : null;
   const ownAmount = byRate ? converted : charged;
   const askedLine = isEmpty ? undefined : amountProblem(asked);
   // The rate is only wrong once there is an amount for it to turn into.
   const rateLine =
-    abroad && byRate && !isEmpty && !askedLine && converted === null
+    abroad && byRate && !isLooking && !isEmpty && !askedLine && converted === null
       ? SPLIT_COST_FORM.rateMissing
       : undefined;
   const chargedLine = abroad && !byRate && !isEmpty ? amountProblem(charged) : undefined;
@@ -210,7 +213,8 @@ export function readPrice(typed: TypedPrice) {
     amount: abroad && !isEmpty ? ownAmount : asked,
     original:
       abroad && asked !== null ? { amount: asked, currency, rate: byRate ? rate : null } : null,
-    ready: !askedLine && !rateLine && !chargedLine,
+    ready: !askedLine && !rateLine && !chargedLine && (!isLooking || isEmpty),
+    isLooking,
     lines: { asked: askedLine, rate: rateLine, charged: chargedLine },
   };
 }
@@ -218,6 +222,44 @@ export function readPrice(typed: TypedPrice) {
 /** Currency codes, so it reads the same for every pair: "EUR for 1 GBP". */
 export const rateLabel = (other: string, group: string) => `${other} for 1 ${group}`;
 export const convertedLine = (money: string) => `That is ${money}.`;
+
+/** Where a rate nobody typed came from. */
+const rateSource = (offered: Extract<OfferedRate, { from: "day" | "last" }>): string =>
+  offered.from === "day"
+    ? `the rate for ${formatDate(offered.day)} from frankfurter.dev`
+    : "the last rate used in this group";
+
+const RATE_LOOKING = "Looking up the rate for that day.";
+const RATE_NOWHERE = "Flump could not find a rate, so enter yours.";
+
+/** Under the rate: what the cost comes to, and at which rate. */
+export function rateHint(offered: OfferedRate, converted: string | null): string | undefined {
+  switch (offered.from) {
+    case "typed":
+      return converted === null ? undefined : convertedLine(converted);
+    case "looking":
+      return RATE_LOOKING;
+    case "nowhere":
+      return RATE_NOWHERE;
+    default:
+      return converted === null
+        ? `This is ${rateSource(offered)}.`
+        : `That is ${converted}, at ${rateSource(offered)}.`;
+  }
+}
+
+/** Read out when a rate fills itself in, or cannot. Empty for one the person typed. */
+export function rateNews(offered: OfferedRate, label: string): string {
+  switch (offered.from) {
+    case "typed":
+    case "looking":
+      return "";
+    case "nowhere":
+      return RATE_NOWHERE;
+    default:
+      return `${label}: ${offered.rate}, ${rateSource(offered)}.`;
+  }
+}
 export const sharesLabel = (name: string) => `Shares for ${name}`;
 export const partLabel = (name: string) => `Amount for ${name}`;
 

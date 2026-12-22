@@ -1,4 +1,5 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
 import { DINNER, LISBON, PRIYA, SAM, TODAY, TOM } from "../../data/splitCostsTestData";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -33,6 +34,19 @@ const figures = () =>
 
 const sent = (props: Pick<SplitCostFormProps, "onSave">) =>
   jest.mocked(props.onSave).mock.calls.at(-1) ?? [];
+
+/** A pound buys 1.25 euros on every day but the 1st, when it buys 1.2. */
+const ratesByDay = async (day: string) => ({
+  day,
+  rates: { EUR: day.endsWith("-01") ? 0.96 : 1, GBP: 0.8 },
+});
+const inEuros = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.press(screen.getByTestId(f("currency")));
+  await user.press(screen.getByTestId(f("currency-option-EUR")));
+};
+const rate = () => String(screen.getByTestId(f("rate")).props.value);
+
+const nothing = () => undefined;
 
 describe("SplitCostForm", () => {
   it("needs an amount and a name: paid by the reader, today, split equally between everyone", async () => {
@@ -112,7 +126,90 @@ describe("SplitCostForm", () => {
     ]);
   });
 
-  it("starts another currency with the rate last typed for it, and shows the converted amount", async () => {
+  it("fills in the rate for the day of the cost, and says where it came from", async () => {
+    const loadRates = jest.fn(ratesByDay);
+    const { props, user } = await show({ loadRates });
+    await user.type(screen.getByTestId(f("amount")), "29");
+    await user.type(screen.getByTestId(f("what")), "Tram");
+    expect(loadRates).not.toHaveBeenCalled();
+    await inEuros(user);
+    await waitFor(() => expect(rate()).toBe("1.25"));
+    // 29.00 / 1.25
+    expect(
+      screen.getByText("That is £23.20, at the rate for 22 Dec 2026 from frankfurter.dev."),
+    ).toBeOnTheScreen();
+    // Another day has its own rate.
+    await user.clear(screen.getByTestId(f("date-day")));
+    await user.type(screen.getByTestId(f("date-day")), "01");
+    await waitFor(() => expect(rate()).toBe("1.2"));
+    await user.press(screen.getByTestId(f("submit")));
+    expect(sent(props)[0]).toMatchObject({
+      amount: 24.17,
+      original: { amount: 29, currency: "EUR", rate: 1.2 },
+    });
+  });
+
+  it("keeps a rate that was typed, even while the day's is on its way", async () => {
+    let answer: (rates: Awaited<ReturnType<typeof ratesByDay>>) => void = nothing;
+    const loadRates = () =>
+      new Promise<Awaited<ReturnType<typeof ratesByDay>>>((resolve) => {
+        answer = resolve;
+      });
+    const { user } = await show({ loadRates });
+    await inEuros(user);
+    expect(screen.getByText("Looking up the rate for that day.")).toBeOnTheScreen();
+    await user.type(screen.getByTestId(f("rate")), "1.3");
+    await act(async () => answer(await ratesByDay(TODAY)));
+    expect(rate()).toBe("1.3");
+    expect(screen.queryByText(/frankfurter/)).toBeNull();
+  });
+
+  it("holds a save until the rate is in, reads the rate out, and sends it once", async () => {
+    const said = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockClear();
+    let answer: (rates: Awaited<ReturnType<typeof ratesByDay>>) => void = nothing;
+    const loadRates = () =>
+      new Promise<Awaited<ReturnType<typeof ratesByDay>>>((resolve) => {
+        answer = resolve;
+      });
+    const { props, user } = await show({ loadRates });
+    await user.type(screen.getByTestId(f("amount")), "29");
+    await user.type(screen.getByTestId(f("what")), "Tram");
+    await inEuros(user);
+    await user.press(screen.getByTestId(f("submit")));
+    expect(props.onSave).not.toHaveBeenCalled();
+    expect(props.onInvalid).not.toHaveBeenCalled();
+    await act(async () => answer(await ratesByDay(TODAY)));
+    expect(props.onSave).toHaveBeenCalledTimes(1);
+    expect(sent(props)[0]).toMatchObject({ amount: 23.2, original: { rate: 1.25 } });
+    expect(said.mock.calls).toEqual([
+      ["EUR for 1 GBP: 1.25, the rate for 22 Dec 2026 from frankfurter.dev."],
+    ]);
+    said.mockRestore();
+  });
+
+  it("keeps the rate a saved cost has, and looks nothing up", async () => {
+    const dinner = LISBON.costs[0];
+    if (!dinner?.original) {
+      throw new Error("no dinner");
+    }
+    const loadRates = jest.fn(ratesByDay);
+    await show({
+      cost: { ...dinner, original: { ...dinner.original, rate: 1.1 } },
+      loadRates,
+    });
+    expect(rate()).toBe("1.1");
+    expect(loadRates).not.toHaveBeenCalled();
+  });
+
+  it("says when no rate can be found", async () => {
+    const { user } = await show({ group: { ...LISBON, costs: [] }, loadRates: async () => null });
+    await inEuros(user);
+    expect(
+      await screen.findByText("Flump could not find a rate, so enter yours."),
+    ).toBeOnTheScreen();
+  });
+
+  it("with no connection, starts another currency with the rate last typed for it, and shows the converted amount", async () => {
     const { props, user } = await show();
     await user.press(screen.getByTestId(f("currency")));
     await user.press(screen.getByTestId(f("currency-option-EUR")));
@@ -120,7 +217,9 @@ describe("SplitCostForm", () => {
     await user.type(screen.getByTestId(f("amount")), "29");
     await user.type(screen.getByTestId(f("what")), "Lunch");
     // 29.00 euros at 1.16 euros a pound is 25.00 pounds.
-    expect(screen.getByText("That is £25.00.")).toBeOnTheScreen();
+    expect(
+      screen.getByText("That is £25.00, at the last rate used in this group."),
+    ).toBeOnTheScreen();
     await user.press(screen.getByTestId(f("submit")));
     expect(sent(props)[0]).toMatchObject({
       amount: 25,

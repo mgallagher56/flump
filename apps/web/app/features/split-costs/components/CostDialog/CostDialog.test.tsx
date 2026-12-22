@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { DINNER, IDLE, LISBON, PRIYA, SAM, TODAY, TOM } from "../../splitCosts.fixtures";
 import { CostDialog } from "./CostDialog";
 import type { CostDialogProps } from "./CostDialog";
@@ -23,6 +23,47 @@ const show = (props: Partial<CostDialogProps> = {}) => {
   return { onSave, user: userEvent.setup() };
 };
 const save = () => screen.getByRole("button", { name: "Save" });
+
+const RATE_BOX = { name: "EUR for 1 GBP" };
+const rateBox = () => screen.getByRole("textbox", RATE_BOX);
+const described = () =>
+  (rateBox().getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent ?? "")
+    .join(" ")
+    .trim();
+const readOut = () =>
+  [...document.querySelectorAll("[aria-live=polite]")].map((el) => el.textContent).join("");
+const inEuros = (user: ReturnType<typeof userEvent.setup>) =>
+  user.selectOptions(screen.getByRole("combobox", { name: "Currency" }), "EUR");
+const fetchMock = vi.fn<typeof fetch>();
+/** A pound buys 1.25 euros on every day but the 1st, when it buys 1.2. */
+const ratesByDay = async (input: RequestInfo | URL) => {
+  const day = String(input).split("/").at(-1);
+  return Response.json({ day, rates: { EUR: day?.endsWith("-01") ? 0.96 : 1, GBP: 0.8 } });
+};
+const daysAsked = () => fetchMock.mock.calls.map(([input]) => String(input));
+
+beforeEach(() => {
+  fetchMock.mockReset().mockResolvedValue(new Response("{}", { status: 503 }));
+  vi.stubGlobal("fetch", fetchMock);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const nothing = () => undefined;
+
+/** Holds each day's answer until the test gives it. */
+const answersLater = () => {
+  const answers = new Map<string, (rates: Record<string, number> | null) => void>();
+  fetchMock.mockImplementation(async (input) => {
+    const day = String(input).split("/").at(-1) ?? "";
+    return new Promise((resolve) => {
+      answers.set(day, (rates) => resolve(Response.json({ day: rates ? day : null, rates })));
+    });
+  });
+  return (day: string, rates: Record<string, number> | null) =>
+    act(async () => answers.get(day)?.(rates));
+};
 
 describe("CostDialog", () => {
   it("needs only an amount and a name: paid by the reader, today, split equally", async () => {
@@ -110,19 +151,162 @@ describe("CostDialog", () => {
     ]);
   });
 
-  it("converts another currency at the rate last used in the group", async () => {
+  it("fills in the rate for the day of the cost, and says where it came from", async () => {
+    fetchMock.mockImplementation(ratesByDay);
     const { onSave, user } = show();
     await user.type(screen.getByRole("textbox", { name: "Amount" }), "29");
     await user.type(screen.getByRole("textbox", { name: "What was it for?" }), "Tram");
-    await user.selectOptions(screen.getByRole("combobox", { name: "Currency" }), "EUR");
-    expect(screen.getByRole("textbox", { name: "EUR for 1 GBP" })).toHaveProperty("value", "1.16");
+    expect(fetchMock).not.toHaveBeenCalled();
+    await inEuros(user);
+    await waitFor(() => expect(rateBox()).toHaveProperty("value", "1.25"));
+    // 29.00 / 1.25
+    expect(described()).toBe("That is £23.20, at the rate for 22 Dec 2026 from frankfurter.dev.");
+    // Another day has its own rate, and only the day is ever sent.
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: "2026-12-01" } });
+    await waitFor(() => expect(rateBox()).toHaveProperty("value", "1.2"));
+    expect(daysAsked()).toEqual([
+      "/api/exchange-rates/2026-12-22",
+      "/api/exchange-rates/2026-12-01",
+    ]);
+    await user.click(save());
+    expect(onSave.mock.calls[0]?.[0]).toMatchObject({
+      amount: 24.17,
+      original: { amount: 29, currency: "EUR", rate: 1.2 },
+    });
+  });
+
+  it("keeps a rate that was typed, whatever the date, until the currency changes", async () => {
+    fetchMock.mockImplementation(ratesByDay);
+    const { user } = show();
+    await inEuros(user);
+    await waitFor(() => expect(rateBox()).toHaveProperty("value", "1.25"));
+    await user.clear(rateBox());
+    expect(rateBox()).toHaveProperty("value", "");
+    await user.type(rateBox(), "1.3");
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: "2026-12-01" } });
+    expect(rateBox()).toHaveProperty("value", "1.3");
+    expect(described()).toBe("");
+    expect(daysAsked()).toHaveLength(1);
+    await user.selectOptions(screen.getByRole("combobox", { name: "Currency" }), "GBP");
+    await inEuros(user);
+    await waitFor(() => expect(rateBox()).toHaveProperty("value", "1.2"));
+  });
+
+  it("uses the rate last used in the group when there is none to look up", async () => {
+    const { onSave, user } = show();
+    await user.type(screen.getByRole("textbox", { name: "Amount" }), "29");
+    await user.type(screen.getByRole("textbox", { name: "What was it for?" }), "Tram");
+    await inEuros(user);
+    await waitFor(() => expect(rateBox()).toHaveProperty("value", "1.16"));
     // 29.00 / 1.16
-    expect(screen.getByText("That is £25.00.")).toBeDefined();
+    expect(described()).toBe("That is £25.00, at the last rate used in this group.");
     await user.click(save());
     expect(onSave.mock.calls[0]?.[0]).toMatchObject({
       amount: 25,
       original: { amount: 29, currency: "EUR", rate: 1.16 },
     });
+  });
+
+  it("asks for a rate when there is none at all, and reads out how it went", async () => {
+    const answer = answersLater();
+    const { user } = show({ group: { ...LISBON, costs: [] } });
+    await inEuros(user);
+    expect(described()).toBe("Looking up the rate for that day.");
+    expect(readOut()).toBe("");
+    await answer(TODAY, null);
+    expect(described()).toBe("Flump could not find a rate, so enter yours.");
+    expect(readOut()).toBe(described());
+  });
+
+  it("holds a save until the rate is in, and sends it once with that rate", async () => {
+    const answer = answersLater();
+    const { onSave, user } = show();
+    await user.type(screen.getByRole("textbox", { name: "Amount" }), "29");
+    await user.type(screen.getByRole("textbox", { name: "What was it for?" }), "Tram");
+    await inEuros(user);
+    await user.click(save());
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
+    await answer(TODAY, { EUR: 1, GBP: 0.8 });
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave.mock.calls[0]?.[0]).toMatchObject({
+      amount: 23.2,
+      original: { amount: 29, currency: "EUR", rate: 1.25 },
+    });
+  });
+
+  it("asks for the rate, and sends nothing, when a held save turns out to have none", async () => {
+    const answer = answersLater();
+    const { onSave, user } = show({ group: { ...LISBON, costs: [] } });
+    await user.type(screen.getByRole("textbox", { name: "Amount" }), "29");
+    await user.type(screen.getByRole("textbox", { name: "What was it for?" }), "Tram");
+    await inEuros(user);
+    await user.click(save());
+    await answer(TODAY, null);
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Enter a rate above zero, with up to 6 decimal places.",
+    );
+  });
+
+  it("does not send a held save once something else is typed", async () => {
+    const answer = answersLater();
+    const { onSave, user } = show();
+    await user.type(screen.getByRole("textbox", { name: "Amount" }), "29");
+    await user.type(screen.getByRole("textbox", { name: "What was it for?" }), "Tram");
+    await inEuros(user);
+    await user.click(save());
+    await user.type(screen.getByRole("textbox", { name: "What was it for?" }), " home");
+    await answer(TODAY, { EUR: 1, GBP: 0.8 });
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("never fills the box somebody is in: it waits until they leave it empty", async () => {
+    const answer = answersLater();
+    const { user } = show();
+    await inEuros(user);
+    await user.click(rateBox());
+    await answer(TODAY, { EUR: 1, GBP: 0.8 });
+    expect(rateBox()).toHaveProperty("value", "");
+    await user.type(rateBox(), "1.3");
+    expect(rateBox()).toHaveProperty("value", "1.3");
+    await inEuros(user);
+    expect(rateBox()).toHaveProperty("value", "1.25");
+  });
+
+  it("shows only the rate for the day in the form, whichever answer comes first", async () => {
+    const answer = answersLater();
+    const { user } = show();
+    await inEuros(user);
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: "2026-12-01" } });
+    await answer(TODAY, { EUR: 1, GBP: 0.8 });
+    expect(rateBox()).toHaveProperty("value", "");
+    await answer("2026-12-01", { EUR: 0.96, GBP: 0.8 });
+    expect(rateBox()).toHaveProperty("value", "1.2");
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: "2026-12-02" } });
+    expect(rateBox()).toHaveProperty("value", "");
+  });
+
+  it("keeps the rate a saved cost has, and looks nothing up", async () => {
+    fetchMock.mockImplementation(ratesByDay);
+    const dinner = LISBON.costs.find((c) => c.id === DINNER);
+    if (!dinner?.original) {
+      throw new Error("no dinner");
+    }
+    show({ cost: { ...dinner, original: { ...dinner.original, rate: 1.1 } } });
+    expect(rateBox()).toHaveProperty("value", "1.1");
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: "2026-12-01" } });
+    expect(rateBox()).toHaveProperty("value", "1.1");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("asks for no day from years ago, such as one with its year half typed", async () => {
+    fetchMock.mockImplementation(ratesByDay);
+    const { user } = show();
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: "0202-12-01" } });
+    await inEuros(user);
+    expect(rateBox()).toHaveProperty("value", "1.16");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("takes what the bank charged in place of a rate", async () => {

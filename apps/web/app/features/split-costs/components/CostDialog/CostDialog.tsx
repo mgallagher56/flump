@@ -13,7 +13,7 @@ import {
   splitPersonName as nameOf,
   splitProblemLine,
 } from "@flump/copy/splitCosts";
-import { lastRate, MAX_SHARES, splitCost } from "@flump/finance-engine/split-costs";
+import { MAX_SHARES, splitCost } from "@flump/finance-engine/split-costs";
 import type { SplitMethod } from "@flump/finance-engine/split-costs";
 import { currencySymbol } from "@flump/format";
 import {
@@ -30,7 +30,7 @@ import {
   TextInput,
   WholeNumberInput,
 } from "@repo/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { FC, FormEvent, RefObject } from "react";
 import { PriceFields } from "~/components/dialogs/PriceFields/PriceFields";
 import { fieldPair } from "~/components/dialogs/PriceFields/PriceFields.styles";
@@ -113,15 +113,16 @@ const CostForm: FC<
 > = ({ cost, group, today, state, amountRef, onCancel, onSave, onDelete }) => {
   const saved = cost === "new" ? null : cost;
   const [id] = useState(() => saved?.id ?? crypto.randomUUID());
-  const price = usePrice({
-    ownCurrency: group.currency,
-    saved,
-    rateFor: (currency) => lastRate(group.costs, currency),
-  });
-  const { amount } = price;
   const [what, setWhat] = useState(saved?.what ?? "");
   const [paidBy, setPaidBy] = useState(saved?.paidBy ?? group.you);
   const [date, setDate] = useState(saved?.date ?? today);
+  const dateLine = dateProblem(date);
+  const price = usePrice({
+    ownCurrency: group.currency,
+    saved,
+    rates: { day: dateLine ? null : date, today, costs: group.costs },
+  });
+  const { amount } = price;
   const [method, setMethod] = useState<SplitMethod>(saved?.method ?? "equal");
   const [drafts, setDrafts] = useState(
     () => new Map(group.people.map((p) => [p.id, draftOf(saved, p)])),
@@ -131,6 +132,12 @@ const CostForm: FC<
   useEffect(() => amountRef.current?.focus(), [amountRef]);
 
   const money = moneyIn(group.currency);
+  // Saving while the rate is on its way waits for it, unless something changes in between.
+  const fields = JSON.stringify([price.typed, what, paidBy, date, method, [...drafts]]);
+  const [queued, setQueued] = useState<{ fields: string; another: boolean } | null>(null);
+  if (queued && queued.fields !== fields) {
+    setQueued(null);
+  }
 
   // Someone who has left stays on a cost they were in, and is not offered on any other.
   const people = group.people.filter(
@@ -147,7 +154,6 @@ const CostForm: FC<
   const partOf = new Map(split.ok ? split.parts.map((p) => [p.personId, p.amount]) : []);
 
   const whatLine = what.trim() ? undefined : COPY.whatMissing;
-  const dateLine = dateProblem(date);
   const splitLine =
     price.ready && split.ok === false && split.problem.code !== "amount"
       ? splitProblemLine(split.problem, money)
@@ -161,32 +167,53 @@ const CostForm: FC<
       }),
     );
 
-  const send = (another: boolean) => {
-    check();
-    if (state.saving || amount === null || !split.ok) {
-      return;
+  /** The cost as typed, or null while something is missing. */
+  const typedCost = (): AddSplitCostRequest | null => {
+    if (amount === null || !split.ok || !price.ready || whatLine || dateLine) {
+      return null;
     }
-    if (!price.ready || whatLine || dateLine) {
-      return;
-    }
-    onSave(
-      {
-        id,
-        what: what.trim(),
-        amount,
-        paidBy,
-        date,
-        method,
-        people: included.map((p) => ({
-          personId: p.personId,
-          shares: method === "shares" ? (p.shares ?? undefined) : undefined,
-          amount: method === "exact" ? (p.amount ?? undefined) : undefined,
-        })),
-        original: price.original,
-      },
-      another,
-    );
+    return {
+      id,
+      what: what.trim(),
+      amount,
+      paidBy,
+      date,
+      method,
+      people: included.map((p) => ({
+        personId: p.personId,
+        shares: method === "shares" ? (p.shares ?? undefined) : undefined,
+        amount: method === "exact" ? (p.amount ?? undefined) : undefined,
+      })),
+      original: price.original,
+    };
   };
+
+  const send = (another: boolean) => {
+    if (price.isLooking && !price.lines.asked && !whatLine) {
+      price.leaveRateBox();
+      setQueued({ fields, another });
+      return;
+    }
+    check();
+    const ready = typedCost();
+    if (ready && !state.saving) {
+      onSave(ready, another);
+    }
+  };
+
+  // The rate a held save was waiting for has come, or cannot be had.
+  const rateIsIn = queued !== null && !price.isLooking;
+  const sendQueued = useEffectEvent(() => {
+    const ready = typedCost();
+    if (queued && ready) {
+      onSave(ready, queued.another);
+    }
+  });
+  useEffect(() => {
+    if (rateIsIn) {
+      sendQueued();
+    }
+  }, [rateIsIn]);
 
   const personControl = (person: SplitPersonDto, draft: PersonDraft) => {
     if (!draft.included) {
@@ -242,7 +269,7 @@ const CostForm: FC<
         chargedHint={COPY.chargedHint}
         idPrefix="split-cost"
         price={price}
-        shown={shown}
+        shown={rateIsIn ? (line) => line : shown}
       />
       <FormField
         required
@@ -335,7 +362,7 @@ const CostForm: FC<
         <Button
           data-testid="split-cost-save"
           id="split-cost-save"
-          pending={state.saving}
+          pending={state.saving || (queued !== null && !rateIsIn)}
           type="submit"
         >
           {COPY.save}

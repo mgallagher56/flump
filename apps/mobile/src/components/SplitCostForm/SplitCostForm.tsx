@@ -14,15 +14,16 @@ import {
   splitPersonName,
   splitProblemLine,
 } from "@flump/copy/splitCosts";
-import { lastRate, splitCost } from "@flump/finance-engine/split-costs";
+import { splitCost } from "@flump/finance-engine/split-costs";
 import type { SplitMethod } from "@flump/finance-engine/split-costs";
-import { useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { View } from "react-native";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
 import { CurrencyFields } from "../CurrencyFields/CurrencyFields";
+import type { LoadDayRates } from "../CurrencyFields/useDayRates";
 import { usePrice } from "../CurrencyFields/usePrice";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
 import { DateField } from "../DateField/DateField";
@@ -41,9 +42,13 @@ export interface SplitCostFormProps {
   cost: SplitCostDto | null;
   /** A new cost's id, made once by the parent: it decides who takes the odd penny. */
   newId: string;
+  /** The id a new cost goes under, given one with `newId`. */
+  idFor?: (cost: AddSplitCostRequest) => string;
   group: SplitGroupResponse;
   /** Today in London, "YYYY-MM-DD": a new cost's date. */
   todayIso: string;
+  /** Looks up a day's exchange rates. Left out with no connection: the last rate is used. */
+  loadRates?: LoadDayRates;
   /** No connection. The form stays, and saves once Flump answers, unless the cost is `kept`. */
   offline?: boolean;
   /** Offline, Save keeps this cost on the phone, to send later. */
@@ -91,8 +96,10 @@ const METHODS = [
 export function SplitCostForm({
   cost,
   newId,
+  idFor = (typed) => typed.id,
   group,
   todayIso,
+  loadRates,
   offline = false,
   kept = false,
   saving = false,
@@ -106,17 +113,17 @@ export function SplitCostForm({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const stacked = useLargeText();
-  const id = cost?.id ?? newId;
-  const price = usePrice({
-    ownCurrency: group.currency,
-    saved: cost,
-    rateFor: (currency) => lastRate(group.costs, currency),
-  });
   const [what, setWhat] = useState(cost?.what ?? "");
   const [paidBy, setPaidBy] = useState(cost?.paidBy ?? group.you);
   const [firstDate] = useState(cost?.date ?? todayIso);
   // "" while the three boxes do not make a real date.
   const [date, setDate] = useState(firstDate);
+  const price = usePrice({
+    ownCurrency: group.currency,
+    saved: cost,
+    rates: { day: date || null, today: todayIso, costs: group.costs, load: loadRates },
+  });
+  const { amount } = price;
   const [method, setMethod] = useState<SplitMethod>(cost?.method ?? "equal");
   const [drafts, setDrafts] = useState(
     () => new Map(group.people.map((p) => [p.id, draftOf(cost, p)])),
@@ -124,7 +131,14 @@ export function SplitCostForm({
   const [tried, setTried] = useState(false);
 
   const money = moneyIn(group.currency);
-  const { amount } = price;
+  // Saving while the rate is on its way waits for it, unless something changes in between.
+  const fields = JSON.stringify([price.typed, what, paidBy, date, method, [...drafts]]);
+  const [queued, setQueued] = useState<{ fields: string; another: boolean; isDue: boolean } | null>(
+    null,
+  );
+  if (queued && queued.fields !== fields) {
+    setQueued(null);
+  }
 
   // Someone who has left stays on a cost they were in, and is not offered on any other.
   const people = group.people.filter(
@@ -137,6 +151,22 @@ export function SplitCostForm({
     const { included: isIn, shares, amount: exact } = draftFor(p);
     return isIn ? [{ personId: p.id, shares, amount: exact }] : [];
   });
+  /** The cost as it stands, whether or not it can be saved yet. */
+  const typed: AddSplitCostRequest = {
+    id: newId,
+    what: what.trim(),
+    amount: amount ?? 0,
+    paidBy,
+    date,
+    method,
+    people: included.map((p) => ({
+      personId: p.personId,
+      shares: method === "shares" ? (p.shares ?? undefined) : undefined,
+      amount: method === "exact" ? (p.amount ?? undefined) : undefined,
+    })),
+    original: price.original,
+  };
+  const id = cost?.id ?? idFor(typed);
   const split = splitCost({ costId: id, amount: amount ?? Number.NaN, method, people: included });
   const partOf = new Map(split.ok ? split.parts.map((p) => [p.personId, p.amount]) : []);
 
@@ -159,29 +189,40 @@ export function SplitCostForm({
     if (saving || blocked) {
       return;
     }
-    setTried(true);
-    if (!ready || amount === null) {
-      onInvalid?.();
+    if (price.isLooking && !price.lines.asked && !whatLine && !dateLine) {
+      setQueued({ fields, another, isDue: false });
       return;
     }
-    onSave(
-      {
-        id,
-        what: what.trim(),
-        amount,
-        paidBy,
-        date,
-        method,
-        people: included.map((p) => ({
-          personId: p.personId,
-          shares: method === "shares" ? (p.shares ?? undefined) : undefined,
-          amount: method === "exact" ? (p.amount ?? undefined) : undefined,
-        })),
-        original: price.original,
-      },
-      another,
-    );
+    setTried(true);
+    if (ready) {
+      onSave({ ...typed, id }, another);
+    } else {
+      onInvalid?.();
+    }
   };
+
+  // The rate a held save was waiting for has come, or cannot be had, and no other save is on its way.
+  if (queued && !queued.isDue && !price.isLooking && !saving) {
+    setQueued({ ...queued, isDue: true });
+    // Whatever turns out to be missing is said.
+    setTried(true);
+  }
+  const due = queued?.isDue ? queued : null;
+  const sendDue = useEffectEvent((another: boolean) => {
+    if (blocked) {
+      return;
+    }
+    if (ready) {
+      onSave({ ...typed, id }, another);
+    } else {
+      onInvalid?.();
+    }
+  });
+  useEffect(() => {
+    if (due) {
+      sendDue(due.another);
+    }
+  }, [due]);
 
   const personControl = (person: SplitPersonDto, draft: PersonDraft) => {
     if (!draft.included) {
@@ -317,7 +358,7 @@ export function SplitCostForm({
       <View style={styles.actions}>
         <Button
           label={COPY.save}
-          pending={saving}
+          pending={saving || (queued !== null && !queued.isDue)}
           disabled={blocked}
           testID={`${testID}-submit`}
           onPress={() => submit(false)}
