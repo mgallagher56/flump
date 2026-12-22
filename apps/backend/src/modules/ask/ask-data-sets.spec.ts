@@ -43,6 +43,12 @@ describe("askDataSetsNeeded", () => {
     expect(needed(housing, { source: "profile" })).toEqual(["budget", "profile"]);
     expect(needed(housing, { source: "accounts" })).toEqual(["accounts", "budget"]);
     expect(needed(housing, {})).toEqual(["accounts", "budget", "profile"]);
+    // Estimated from the mortgage's rate, which is a debt detail.
+    expect(needed(housing, { source: "accounts", paymentEstimated: true })).toEqual([
+      "accounts",
+      "budget",
+      "debt",
+    ]);
     expect(needed(housing, null)).toEqual(["accounts", "budget", "profile"]);
     // A saved rent that is not a line in the budget needs nothing more.
     expect(needed([{}], { source: "profile" })).toEqual(["budget"]);

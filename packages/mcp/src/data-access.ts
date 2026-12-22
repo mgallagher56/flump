@@ -153,8 +153,11 @@ export function notSharedMissing(set: AiDataSet, field: string) {
   };
 }
 
-/** Where the budget's housing payment was read (`HousingPayment.source`), null when none is known. */
-export type HousingSource = Pick<HousingPayment, "source"> | null;
+/**
+ * Where the budget's housing payment was read, and whether it was estimated from a mortgage's
+ * rate. Null when no payment is known.
+ */
+export type HousingSource = Partial<Pick<HousingPayment, "source" | "paymentEstimated">> | null;
 
 /**
  * The sets a budget line's figure is read from, beyond the budget itself. `link` is what the line
@@ -162,7 +165,9 @@ export type HousingSource = Pick<HousingPayment, "source"> | null;
  * user typed into the budget, so it needs nothing more.
  * - take-home pay reads the saved salary or take-home pay ("Income and profile details");
  * - housing reads the mortgage accounts, or the rent or household contribution saved in the
- *   profile. With no source known, both are needed (fail closed);
+ *   profile. With no source known, both are needed (fail closed). A mortgage payment nobody saved
+ *   is estimated from the mortgage's rate, which could be worked back from it with the balance and
+ *   term, so it needs "Debt details" too;
  * - a savings line reads its account's monthly saving;
  * - a debt line reads its debt's monthly payment.
  */
@@ -177,7 +182,10 @@ export function budgetLinkDataSets(
     case "take_home":
       return ["profile"];
     case "housing":
-      return housing?.source ? [housing.source] : ["accounts", "profile"];
+      return [
+        ...(housing?.source ? [housing.source] : (["accounts", "profile"] as const)),
+        ...(housing?.paymentEstimated ? (["debt"] as const) : []),
+      ];
     case "savings":
       return ["accounts"];
     case "debt":

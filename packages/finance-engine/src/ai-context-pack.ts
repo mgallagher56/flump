@@ -1150,7 +1150,7 @@ ${
     : d.studentLoanEvaluation
       ? `\n### Student loan:\n- Balance saved: ${currencySymbol()}${studentLoans.toLocaleString("en-GB")}\n- Plan: ${d.studentLoanEvaluation.plan.toUpperCase()} | Projected outcome: ${d.studentLoanEvaluation.projectedOutcome}\n- Detail: ${d.studentLoanEvaluation.reasoning}`
       : b.studentLoanPlan && b.studentLoanPlan !== "NONE"
-        ? `\n### Student loan:\n- Plan: ${String(b.studentLoanPlan).toUpperCase()} | No student loan balance is saved, so no repayment estimate is shown.`
+        ? `\n### Student loan:\n- Plan: ${String(b.studentLoanPlan).toUpperCase()} | ${left.has("netWorth") ? "Balance: Not shared." : "No student loan balance is saved, so no repayment estimate is shown."}`
         : ""
 }
 
