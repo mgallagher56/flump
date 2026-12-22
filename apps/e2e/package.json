@@ -15,6 +15,7 @@
     "e2e:brand-book": "playwright test -c playwright.brand-book.config.ts",
     "generate:app-icons": "bun scripts/generate-app-icons.ts",
     "generate:site-images": "bun scripts/generate-site-images.ts",
+    "draw:receipts": "bun scripts/draw-receipts.ts",
     "capture:marketing": "bun scripts/capture-marketing-pages.ts",
     "lint": "bun ../../scripts/lint.ts .",
     "format": "vp fmt .",

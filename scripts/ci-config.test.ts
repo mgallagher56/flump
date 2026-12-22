@@ -482,10 +482,10 @@ describe("CI test databases do not wait on the runner's disk", () => {
   });
 });
 
-describe("the ask eval stays off CI (docs/runbooks/ask-eval.md)", () => {
-  // `bun run eval:ask` calls the real model and costs money. It also refuses when CI or
+describe("the AI evals stay off CI (docs/runbooks/ask-eval.md, receipt-eval.md)", () => {
+  // `eval:ask` and `eval:receipts` call real models and cost money. They also refuse when CI or
   // GITHUB_ACTIONS is set, but no workflow, composite action or CI helper script may call it.
-  test("no workflow, action or CI script calls eval:ask", () => {
+  test("no workflow, action or CI script calls eval:ask or eval:receipts", () => {
     const files = [
       ...workflowFiles.map((f) => `.github/workflows/${f}`),
       ...actionFiles,
@@ -493,7 +493,9 @@ describe("the ask eval stays off CI (docs/runbooks/ask-eval.md)", () => {
     ];
     expect(workflowFiles.length).toBeGreaterThan(0);
     const callers = files.filter((rel) =>
-      /eval:ask|ask-eval/.test(readFileSync(resolve(repoRoot, rel), "utf8")),
+      /eval:ask|ask-eval|eval:receipts|receipt-eval/.test(
+        readFileSync(resolve(repoRoot, rel), "utf8"),
+      ),
     );
     expect(callers).toEqual([]);
   });
