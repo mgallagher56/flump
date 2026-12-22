@@ -11694,7 +11694,15 @@
                           "driveReceipts",
                           "receiptReading",
                           "parentalLeave",
-                          "splitCosts"
+                          "splitCosts",
+                          "dateReminders",
+                          "helpSignposts",
+                          "breathingRoomTarget",
+                          "taxPot",
+                          "yourYear",
+                          "homeWidget",
+                          "mailingList",
+                          "overpayBesidePension"
                         ],
                         "type": "string"
                       },
@@ -11812,7 +11820,15 @@
                               "driveReceipts",
                               "receiptReading",
                               "parentalLeave",
-                              "splitCosts"
+                              "splitCosts",
+                              "dateReminders",
+                              "helpSignposts",
+                              "breathingRoomTarget",
+                              "taxPot",
+                              "yourYear",
+                              "homeWidget",
+                              "mailingList",
+                              "overpayBesidePension"
                             ],
                             "type": "string"
                           },
@@ -12407,7 +12423,15 @@
                         "driveReceipts",
                         "receiptReading",
                         "parentalLeave",
-                        "splitCosts"
+                        "splitCosts",
+                        "dateReminders",
+                        "helpSignposts",
+                        "breathingRoomTarget",
+                        "taxPot",
+                        "yourYear",
+                        "homeWidget",
+                        "mailingList",
+                        "overpayBesidePension"
                       ],
                       "type": "string"
                     },
@@ -12634,7 +12658,15 @@
                           "driveReceipts",
                           "receiptReading",
                           "parentalLeave",
-                          "splitCosts"
+                          "splitCosts",
+                          "dateReminders",
+                          "helpSignposts",
+                          "breathingRoomTarget",
+                          "taxPot",
+                          "yourYear",
+                          "homeWidget",
+                          "mailingList",
+                          "overpayBesidePension"
                         ],
                         "type": "string"
                       },

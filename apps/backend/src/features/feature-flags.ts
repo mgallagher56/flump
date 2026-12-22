@@ -33,6 +33,14 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   receiptReading: "off",
   parentalLeave: "off",
   splitCosts: "off",
+  dateReminders: "off",
+  helpSignposts: "off",
+  breathingRoomTarget: "off",
+  taxPot: "off",
+  yourYear: "off",
+  homeWidget: "off",
+  mailingList: "off",
+  overpayBesidePension: "off",
 };
 
 /** The state the owner set, else the default. */

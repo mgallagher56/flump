@@ -24,6 +24,12 @@ describe("countries", () => {
     }
   });
 
+  it("closes the new areas built on UK rules outside the UK", () => {
+    expect(featureAllowedInCountry("taxPot", "IE")).toBe(false);
+    expect(featureAllowedInCountry("helpSignposts", "IE")).toBe(false);
+    expect(featureAllowedInCountry("overpayBesidePension", "IE")).toBe(false);
+  });
+
   it("treats an unknown stored country as the UK", () => {
     expect(featureAllowedInCountry("selfAssessment", "ZZ")).toBe(true);
   });

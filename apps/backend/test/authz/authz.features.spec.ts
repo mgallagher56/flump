@@ -60,6 +60,26 @@ async function moveB(h: AuthzHarness, country: string, currency: string): Promis
   h.app.get(FeatureStatesService).forget();
 }
 
+/** Closed with nothing set: household by its older switch, and the areas that start off. */
+const CLOSED_HERE: ReadonlyArray<string> = [
+  "household",
+  "plus",
+  "ask",
+  "budgetDates",
+  "driveReceipts",
+  "receiptReading",
+  "parentalLeave",
+  "splitCosts",
+  "dateReminders",
+  "helpSignposts",
+  "breathingRoomTarget",
+  "taxPot",
+  "yourYear",
+  "homeWidget",
+  "mailingList",
+  "overpayBesidePension",
+];
+
 describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () => {
   let h: AuthzHarness;
   const exercised = new Set<string>();
@@ -121,22 +141,8 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
   });
 
   it("GET /features: with nothing set every area is on for everyone, up to its older switch", async () => {
-    // HOUSEHOLD_ENABLED is unset here, so household stays off under its ceiling (env-ceilings.ts);
-    // plus, ask, budgetDates, driveReceipts, receiptReading, parentalLeave and splitCosts ship dark (default "off") until
-    // enabled by the owner, and ASK_ENABLED is unset.
-    const open = FEATURE_KEYS.filter(
-      (key) =>
-        ![
-          "household",
-          "plus",
-          "ask",
-          "budgetDates",
-          "driveReceipts",
-          "receiptReading",
-          "parentalLeave",
-          "splitCosts",
-        ].includes(key),
-    );
+    // HOUSEHOLD_ENABLED is unset here, so household stays off under its ceiling (env-ceilings.ts).
+    const open = FEATURE_KEYS.filter((key) => !CLOSED_HERE.includes(key));
     expect(await featuresOf(h.tokens.a)).toEqual(open);
     expect(await featuresOf(h.tokens.b)).toEqual(open);
     ran("GET /features");
@@ -497,25 +503,9 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
     expect(res.headers["cache-control"]).toBe("public, max-age=60");
     const { features } = parseBody(PublicFeatureListResponse, res.body);
     // Tests run outside production, so the bank and MCP switches are open to all; HOUSEHOLD_ENABLED
-    // is unset, so household stays out. Plus has no row and starts off (FEATURE_DEFAULTS), so it
-    // stays out too, and so do ask (default "off", ASK_ENABLED unset), budgetDates,
-    // driveReceipts, receiptReading and parentalLeave (default "off").
+    // is unset, so household stays out, as do the areas that start off (FEATURE_DEFAULTS).
     expect(features).toEqual(
-      FEATURE_KEYS.filter(
-        (key) =>
-          ![
-            "savings",
-            "debt",
-            "household",
-            "plus",
-            "ask",
-            "budgetDates",
-            "driveReceipts",
-            "receiptReading",
-            "parentalLeave",
-            "splitCosts",
-          ].includes(key),
-      ),
+      FEATURE_KEYS.filter((key) => ![...CLOSED_HERE, "savings", "debt"].includes(key)),
     );
   });
 });

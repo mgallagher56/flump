@@ -5,30 +5,34 @@ import { FEATURE_DEFAULTS, featuresOnFor, isOnFor, stateOf } from "./feature-fla
 
 const saved = (entries: Array<[FeatureKey, FeatureState]>) => new Map(entries);
 
+/** The areas nobody has until the owner opens them. A new area joins this list and starts off. */
+const OFF_BY_DEFAULT: ReadonlySet<FeatureKey> = new Set<FeatureKey>([
+  "plus",
+  "ask",
+  "budgetDates",
+  "driveReceipts",
+  "receiptReading",
+  "parentalLeave",
+  "splitCosts",
+  "dateReminders",
+  "helpSignposts",
+  "breathingRoomTarget",
+  "taxPot",
+  "yourYear",
+  "homeWidget",
+  "mailingList",
+  "overpayBesidePension",
+]);
+
+/** Every area on by default, less those named. */
+const onExcept = (...closed: Array<FeatureKey>) =>
+  FEATURE_KEYS.filter((key) => !OFF_BY_DEFAULT.has(key) && !closed.includes(key));
+
 describe("rollout flag rules", () => {
-  it("every area that existed on 12 Dec 2026 defaults to on, and plus, ask, budgetDates, driveReceipts, receiptReading, parentalLeave and splitCosts default to off", () => {
+  it("every area is on by default except those listed as off", () => {
     expect(Object.keys(FEATURE_DEFAULTS).sort()).toEqual([...FEATURE_KEYS].sort());
-    expect(FEATURE_DEFAULTS.plus).toBe("off");
-    expect(FEATURE_DEFAULTS.ask).toBe("off");
-    expect(FEATURE_DEFAULTS.budgetDates).toBe("off");
-    expect(FEATURE_DEFAULTS.driveReceipts).toBe("off");
-    expect(FEATURE_DEFAULTS.receiptReading).toBe("off");
-    expect(FEATURE_DEFAULTS.parentalLeave).toBe("off");
-    expect(FEATURE_DEFAULTS.splitCosts).toBe("off");
-    const dark = new Set<FeatureKey>([
-      "plus",
-      "ask",
-      "budgetDates",
-      "driveReceipts",
-      "receiptReading",
-      "parentalLeave",
-      "splitCosts",
-    ]);
     for (const key of FEATURE_KEYS) {
-      if (dark.has(key)) {
-        continue;
-      }
-      expect(FEATURE_DEFAULTS[key], key).toBe("on");
+      expect(FEATURE_DEFAULTS[key], key).toBe(OFF_BY_DEFAULT.has(key) ? "off" : "on");
     }
   });
 
@@ -56,29 +60,8 @@ describe("rollout flag rules", () => {
       ["pay", "on"],
     ]);
     const everyone = featuresOnFor(states, false);
-    expect(everyone).not.toContain("savings");
-    expect(everyone).not.toContain("debt");
-    expect(everyone).not.toContain("plus");
-    expect(everyone).not.toContain("ask");
-    expect(everyone).not.toContain("budgetDates");
-    expect(everyone).not.toContain("driveReceipts");
-    expect(everyone).not.toContain("splitCosts");
-    expect(everyone).not.toContain("receiptReading");
     expect(everyone.slice(0, 3)).toEqual(["pay", "budget", "checkIn"]);
-    expect(everyone).not.toContain("parentalLeave");
-    // savings, debt, plus, ask, budgetDates, driveReceipts, receiptReading, parentalLeave and splitCosts are off for everyone.
-    expect(everyone).toHaveLength(FEATURE_KEYS.length - 9);
-
-    const tester = featuresOnFor(states, true);
-    expect(tester).toContain("savings");
-    expect(tester).not.toContain("debt");
-    expect(tester).not.toContain("plus");
-    expect(tester).not.toContain("budgetDates");
-    expect(tester).not.toContain("driveReceipts");
-    expect(tester).not.toContain("receiptReading");
-    expect(tester).not.toContain("parentalLeave");
-    expect(tester).not.toContain("splitCosts");
-    // debt, plus, ask, budgetDates, driveReceipts, receiptReading, parentalLeave and splitCosts are off for a tester too.
-    expect(tester).toHaveLength(FEATURE_KEYS.length - 8);
+    expect(everyone).toEqual(onExcept("savings", "debt"));
+    expect(featuresOnFor(states, true)).toEqual(onExcept("debt"));
   });
 });
