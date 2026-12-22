@@ -156,7 +156,14 @@ const openZone = () =>
 /** A field in the edit dialog. */
 const field = (label: RegExp) =>
   within(screen.getByRole("dialog")).getByLabelText(label) as HTMLInputElement;
-const openEdit = () => fireEvent.click(screen.getByRole("button", { name: /^Edit$/ }));
+/** Presses Edit and lets the form, which loads apart from the page, arrive. */
+const openEdit = async () => {
+  fireEvent.click(screen.getByRole("button", { name: /^Edit$/ }));
+  await act(
+    async () =>
+      await import("~/features/mortgage/components/MortgageEditDialog/MortgageEditDialog"),
+  );
+};
 const save = () => fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
 const savedText = (container: HTMLElement) =>
   `${container.querySelector("#mortgage-saved")?.textContent ?? ""}|${
@@ -975,7 +982,7 @@ describe("<MortgageContainer />", () => {
       const setSpy = vi.spyOn(globalThis, "setTimeout");
       const clearSpy = vi.spyOn(globalThis, "clearTimeout");
       const { findByText, unmount } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.1" } });
       save();
       await findByText(/Saved interest rate/);
@@ -999,13 +1006,13 @@ describe("<MortgageContainer />", () => {
       };
       const fetchSpy = okFetch();
       const { container, findByText, getByLabelText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.1" } });
       save();
       await findByText(/Saved interest rate/);
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       // Choose the other account, then this one again: the loader still holds 4.5%.
-      openEdit();
+      await openEdit();
       const select = getByLabelText("Mortgage account") as HTMLSelectElement;
       fireEvent.change(select, { target: { value: "m2" } });
       fireEvent.change(select, { target: { value: "m1" } });
@@ -1023,7 +1030,7 @@ describe("<MortgageContainer />", () => {
   });
 
   describe("editing saved details", () => {
-    test("the edit dialog holds the linked account choice, and switching reads that account", () => {
+    test("the edit dialog holds the linked account choice, and switching reads that account", async () => {
       loaderData = {
         ...loaded(),
         accounts: [
@@ -1032,7 +1039,7 @@ describe("<MortgageContainer />", () => {
         ],
       };
       const { getByLabelText, container } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       const select = getByLabelText("Mortgage account") as HTMLSelectElement;
       expect(select.value).toBe("m1");
       fireEvent.change(select, { target: { value: "m2" } });
@@ -1053,7 +1060,7 @@ describe("<MortgageContainer />", () => {
       };
       const fetchSpy = okFetch();
       const { getByLabelText, findAllByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       const select = getByLabelText("Mortgage account") as HTMLSelectElement;
       // There is no "none" option to unlink the account and blank the form.
       expect(Array.from(select.options).map((o) => o.value)).toEqual(["m1", "m2"]);
@@ -1120,7 +1127,7 @@ describe("<MortgageContainer />", () => {
       loaderData = loaded();
       const fetchSpy = okFetch();
       const { container, findAllByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       const input = field(/^Monthly payment/);
       expect(input.value).toBe("");
       fireEvent.change(input, { target: { value: "1300" } });
@@ -1147,7 +1154,7 @@ describe("<MortgageContainer />", () => {
       expect(container.querySelector("[data-tone='hero']")?.textContent).toContain(
         "Monthly payment",
       );
-      openEdit();
+      await openEdit();
       const input = field(/^Monthly payment/);
       fireEvent.change(input, { target: { value: "" } });
       fireEvent.blur(input);
@@ -1170,7 +1177,7 @@ describe("<MortgageContainer />", () => {
       loaderData = loaded({ monthlyContribution: 1250 });
       const fetchSpy = okFetch();
       const { findAllByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       expect(field(/^Monthly payment/).value).toContain("1,250");
       save();
       await findAllByText(/^Saved /);
@@ -1197,7 +1204,7 @@ describe("<MortgageContainer />", () => {
       expect(JSON.parse(String(accountPatch[1]?.body))).toEqual({
         termMonths: 600,
       });
-      openEdit();
+      await openEdit();
       expect(field(/^Years left/).value).toBe("50");
       expect(field(/^Months/).value).toBe("0");
     });
@@ -1216,7 +1223,7 @@ describe("<MortgageContainer />", () => {
       loaderData = loaded({ fixedRateEndDate: "2099-10-01" });
       const fetchSpy = okFetch();
       const { getByLabelText, findAllByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       const date = getByLabelText(/Fixed rate end date \(optional\)/);
       expect(date.textContent).toContain("1 Oct 2099");
       fireEvent.click(date);
@@ -1235,7 +1242,7 @@ describe("<MortgageContainer />", () => {
       expect(JSON.parse(bodyOf())).toEqual({ fixedRateEndDate: "2099-12-31" });
 
       fetchSpy.mockClear();
-      openEdit();
+      await openEdit();
       const again = getByLabelText(/Fixed rate end date/);
       expect(again.textContent).toContain("31 Dec 2099");
       fireEvent.click(again);
@@ -1328,7 +1335,7 @@ describe("<MortgageContainer />", () => {
       loaderData = loaded();
       const fetchSpy = okFetch();
       const { findAllByText, container } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^Remaining balance/), { target: { value: "130000" } });
       save();
       await findAllByText(/Saved balance/);
@@ -1369,7 +1376,7 @@ describe("<MortgageContainer />", () => {
       loaderData = loaded({ repaymentType: "repayment" });
       const fetchSpy = okFetch();
       const { findByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
       save();
       await findByText("Saved interest rate");
@@ -1391,7 +1398,7 @@ describe("<MortgageContainer />", () => {
           : contractFetch()(url, init),
       );
       const { getByRole, findByRole, container } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^Remaining balance/), { target: { value: "90000" } });
       save();
       await findByRole("alert");
@@ -1423,10 +1430,10 @@ describe("<MortgageContainer />", () => {
       );
     });
 
-    test("money and rate inputs never use type=number", () => {
+    test("money and rate inputs never use type=number", async () => {
       loaderData = loaded();
       customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       expect(document.querySelectorAll('input[type="number"]')).toHaveLength(0);
     });
   });
@@ -1653,7 +1660,7 @@ describe("<MortgageContainer />", () => {
       };
       const fetchSpy = okFetch();
       const { findByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       const input = field(/^What your home is worth/);
       expect(input.value).toContain("350,000");
       expect(screen.getByText("Your own estimate. Saved as your home on Accounts.")).toBeDefined();
@@ -1684,7 +1691,7 @@ describe("<MortgageContainer />", () => {
         return ok(input, init);
       });
       const { findByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
       fireEvent.change(field(/^What your home is worth/), { target: { value: "360000" } });
       save();
@@ -1704,7 +1711,7 @@ describe("<MortgageContainer />", () => {
       });
       const { container, findByText } = customRender(<MortgageContainer />);
       expect(savedText(container)).toContain("£135,400");
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^Remaining balance/), { target: { value: "140000" } });
       fireEvent.change(field(/^What your home is worth/), { target: { value: "360000" } });
       save();
@@ -1735,7 +1742,7 @@ describe("<MortgageContainer />", () => {
         return ok(input, init);
       });
       const { findByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^What your home is worth/), { target: { value: "300000" } });
       save();
       save();
@@ -1765,7 +1772,7 @@ describe("<MortgageContainer />", () => {
         return ok(input, init);
       });
       const { findByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
       fireEvent.change(field(/^What your home is worth/), { target: { value: "360000" } });
       save();
@@ -1779,7 +1786,7 @@ describe("<MortgageContainer />", () => {
       loaderData = loaded();
       const fetchSpy = okFetch();
       const { findByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^What your home is worth/), { target: { value: "360000.456" } });
       save();
       await findByText(/home value/);
@@ -1815,7 +1822,7 @@ describe("<MortgageContainer />", () => {
         return ok(input, init);
       });
       const { findByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^What your home is worth/), { target: { value: "300000" } });
       save();
       await findByText(/home value/);
@@ -1847,7 +1854,7 @@ describe("<MortgageContainer />", () => {
         return ok(input, init);
       });
       const { findAllByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^What your home is worth/), { target: { value: "300000" } });
       save();
       await findAllByText(/^Saved /);
@@ -1864,7 +1871,7 @@ describe("<MortgageContainer />", () => {
       loaderData = loaded();
       const fetchSpy = okFetch();
       const { findAllByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
       save();
       const messages = await findAllByText(/^Saved /);
@@ -1877,7 +1884,7 @@ describe("<MortgageContainer />", () => {
       loaderData = noHome({ ownership: "joint", sharePercent: 40 });
       const fetchSpy = okFetch();
       const { findByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       expect(within(screen.getByRole("dialog")).queryByTestId("home-equity-line")).toBeNull();
       fireEvent.change(field(/^What your home is worth/), { target: { value: "300000" } });
       // (300,000 - 135,400) x 40 / 100 = 164,600 x 0.4 = 65,840.
@@ -1919,7 +1926,7 @@ describe("<MortgageContainer />", () => {
       loaderData = noHome();
       const fetchSpy = okFetch();
       const { findAllByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
       save();
       await findAllByText(/^Saved /);
@@ -1939,7 +1946,7 @@ describe("<MortgageContainer />", () => {
       const { container, findAllByText } = customRender(<MortgageContainer />);
       // One mortgage against several homes would misstate the equity: no row, no line.
       expect(container.querySelector("[data-testid='mortgage-equity']")).toBeNull();
-      openEdit();
+      await openEdit();
       const dialog = within(screen.getByRole("dialog"));
       expect(dialog.queryByTestId("home-equity-line")).toBeNull();
       expect(dialog.queryByLabelText(/^What your home is worth/)).toBeNull();
@@ -1957,7 +1964,7 @@ describe("<MortgageContainer />", () => {
       expect(posts(fetchSpy).some(([url]) => String(url) === "/api/accounts")).toBe(false);
     });
 
-    test("the home is the property the mortgage is linked to, even with two possible homes", () => {
+    test("the home is the property the mortgage is linked to, even with two possible homes", async () => {
       loaderData = {
         ...loaded({ linkedAccountId: "home2" }),
         accounts: [
@@ -1971,11 +1978,11 @@ describe("<MortgageContainer />", () => {
       expect(row.textContent).toContain("£264,600");
       // Loan to value against it: 135,400 / 400,000 = 33.85%, shown as 33.9%.
       expect(savedText(container)).toContain("33.9%");
-      openEdit();
+      await openEdit();
       expect(field(/^What your home is worth/).value).toContain("400,000");
     });
 
-    test("a rental property is never offered as the home value (HM-3)", () => {
+    test("a rental property is never offered as the home value (HM-3)", async () => {
       loaderData = noHome();
       loaderData.accounts = [
         ...loaderData.accounts,
@@ -1983,7 +1990,7 @@ describe("<MortgageContainer />", () => {
       ];
       const { container } = customRender(<MortgageContainer />);
       expect(container.querySelector("[data-testid='mortgage-equity']")).toBeNull();
-      openEdit();
+      await openEdit();
       expect(field(/^What your home is worth/).value).toBe("");
     });
   });
@@ -2044,7 +2051,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       loaderData = loaded();
       const fetchSpy = okFetch();
       const { findByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^Remaining balance/), { target: { value: "" } });
       fireEvent.change(field(/^Interest rate/), { target: { value: "" } });
       fireEvent.change(field(/^Years left/), { target: { value: "" } });
@@ -2061,7 +2068,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       loaderData = loaded();
       const fetchSpy = okFetch();
       const { container, findByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
       save();
       await findByText("Saved interest rate");
@@ -2089,7 +2096,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       loaderData = loaded();
       const fetchSpy = okFetch();
       const { findByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       const input = field(/^Monthly payment/);
       fireEvent.change(input, { target: { value: "0" } });
       fireEvent.blur(input);
@@ -2103,7 +2110,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       loaderData = loaded();
       const fetchSpy = okFetch();
       const { findByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       const input = field(/^What your home is worth/);
       fireEvent.change(input, { target: { value: "0" } });
       fireEvent.blur(input);
@@ -2121,7 +2128,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
         loaderData = loaded();
         okFetch();
         const { findByText, queryByText } = customRender(<MortgageContainer />);
-        openEdit();
+        await openEdit();
         fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
         save();
         await findByText("Saved interest rate");
@@ -2143,7 +2150,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       loaderData = loaded();
       okFetch();
       const { container, findByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^What your home is worth/), { target: { value: "360000" } });
       save();
       await findByText(/Saved home value/);
@@ -2157,7 +2164,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       loaderData = loaded();
       okFetch();
       const { container, findByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^Years left/), { target: { value: "18" } });
       fireEvent.change(field(/^Months/), { target: { value: "0" } });
       fireEvent.change(field(/^What your home is worth/), { target: { value: "360000" } });
@@ -2176,20 +2183,20 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
           : contractFetch()(url, init),
       );
       const { findByRole, getByRole, queryByRole } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
       fireEvent.click(getByRole("radio", { name: /Interest-only/ }));
       save();
       await findByRole("alert");
       fireEvent.click(getByRole("button", { name: "Cancel" }));
-      openEdit();
+      await openEdit();
       expect(queryByRole("alert")).toBeNull();
       expect((getByRole("radio", { name: /Repayment/ }) as HTMLInputElement).checked).toBe(true);
     });
   });
 
   describe("the edit form", () => {
-    test("choosing another account fills the form with that account's figures", () => {
+    test("choosing another account fills the form with that account's figures", async () => {
       loaderData = {
         ...loaded(),
         accounts: [
@@ -2205,7 +2212,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
         ],
       };
       const { getByLabelText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       const select = getByLabelText("Mortgage account") as HTMLSelectElement;
       fireEvent.change(select, { target: { value: "m2" } });
       expect(field(/^Remaining balance/).value).toContain("20,000");
@@ -2227,10 +2234,10 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       expect(field(/^Months/).value).toBe("");
     });
 
-    test("the payment estimate needs a balance, a rate and a term", () => {
+    test("the payment estimate needs a balance, a rate and a term", async () => {
       loaderData = loaded();
       customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       // 135,400 at 4.5% over 240 months: r = 0.00375, (1 + r)^240 = 2.4555,
       // 135,400 x 0.00375 x 2.4555 / 1.4555 = 856.6, shown as £857.
       expect(estimate()).toContain("£857");
@@ -2585,7 +2592,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       loaderData = withSecond();
       const fetchSpy = okFetch();
       const { getByLabelText, findByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(getByLabelText("Mortgage account"), { target: { value: "m2" } });
       fireEvent.change(field(/^Interest rate/), { target: { value: "3.2" } });
       save();
@@ -2594,7 +2601,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       expect(accountPatches(fetchSpy, "m1")).toHaveLength(0);
     });
 
-    test("choosing an account missing one figure asks for it, never keeping the first account's", () => {
+    test("choosing an account missing one figure asks for it, never keeping the first account's", async () => {
       const cases: Array<[RawAccount, string]> = [
         [{ balance: 0, interestRate: 3, termMonths: 300 }, "balance"],
         [{ balance: -20_000, termMonths: 300 }, "interest rate"],
@@ -2609,7 +2616,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
           ],
         };
         const { getByLabelText, getByRole, unmount } = customRender(<MortgageContainer />);
-        openEdit();
+        await openEdit();
         fireEvent.change(getByLabelText("Mortgage account"), { target: { value: "m2" } });
         fireEvent.click(getByRole("button", { name: "Cancel" }));
         expect(
@@ -2621,14 +2628,14 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       }
     });
 
-    test("choosing another account drops what-if changes", () => {
+    test("choosing another account drops what-if changes", async () => {
       loaderData = withSecond();
       const { getByRole, getByLabelText, queryByRole } = customRender(<MortgageContainer />);
       openZone();
       fireEvent.click(getByRole("button", { name: "Starting figures" }));
       fireEvent.change(getByLabelText("Rate to try"), { target: { value: "6" } });
       expect(getByRole("button", { name: "Reset to saved figures" })).toBeDefined();
-      openEdit();
+      await openEdit();
       fireEvent.change(getByLabelText("Mortgage account"), { target: { value: "m2" } });
       fireEvent.click(getByRole("button", { name: "Cancel" }));
       expect(queryByRole("button", { name: "Reset to saved figures" })).toBeNull();
@@ -2641,7 +2648,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       const { container, getByRole, getByLabelText, findByText, queryByRole } = customRender(
         <MortgageContainer />,
       );
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
       save();
       await findByText("Saved interest rate");
@@ -2706,7 +2713,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       loaderData = loaded();
       okFetch();
       const { container, findByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^What your home is worth/), { target: { value: "360000" } });
       save();
       await findByText(/Saved home value/);
@@ -2724,7 +2731,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
           : ok(input, init),
       );
       const { findByText } = customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
       fireEvent.change(field(/^What your home is worth/), { target: { value: "360000" } });
       save();
@@ -2743,7 +2750,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
           : ok(input, init),
       );
       customRender(<MortgageContainer />);
-      openEdit();
+      await openEdit();
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
       save();
       await waitFor(() => expect(mockRevalidate).toHaveBeenCalled());
