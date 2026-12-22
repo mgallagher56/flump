@@ -36,10 +36,10 @@ export const introTourRecipe = sva({
       flexDirection: "column",
       gap: { base: "4", md: "10" },
       minHeight: {
-        base: "calc(100dvh - token(spacing.4) - env(safe-area-inset-bottom, 0px))",
-        md: "calc(100dvh - token(spacing.6))",
+        // The screen less the shell's own space over and under the page (root.tsx).
+        base: "calc(100dvh - token(spacing.4) - token(spacing.page.section) - env(safe-area-inset-bottom, 0px))",
+        md: "calc(100dvh - token(spacing.6) - token(spacing.page.section))",
       },
-      paddingBottom: { base: "4", md: "10" },
       color: "text.primary",
     },
     bar: {
@@ -65,16 +65,24 @@ export const introTourRecipe = sva({
       display: "grid",
       gap: { base: "6", md: "16" },
       gridTemplateColumns: { base: "minmax(0, 1fr)", md: "minmax(0, 30rem) minmax(0, 34rem)" },
+      // The words take the row's whole height, so the buttons at their foot stay where they are
+      // from one screen to the next (owner, 22 December 2026): at the foot of a phone's screen,
+      // and level with the picture's foot from md.
+      gridTemplateRows: { base: "auto minmax(0, 1fr)", md: "auto" },
       justifyContent: "center",
-      alignItems: "start",
+      alignContent: { md: "start" },
     },
     art: {
+      alignSelf: "start",
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
       width: "100%",
       maxWidth: "md",
       marginInline: "auto",
+      // One height for every picture on a phone, the tallest one's, so the words under it start at
+      // one place.
+      minHeight: { base: "20.5rem", md: "0" },
       aspectRatio: { md: "8 / 9" },
       padding: { base: "4", md: "8" },
     },
@@ -89,6 +97,8 @@ export const introTourRecipe = sva({
       flexDirection: "column",
       gap: "5",
       minWidth: 0,
+      // The longest area's words and the buttons, on a screen too short to spare the room.
+      minHeight: { base: "24.5rem", md: "30rem" },
       paddingTop: { md: "10" },
     },
     counter: {
@@ -138,11 +148,10 @@ export const introTourRecipe = sva({
     switches: { padding: "5" },
     note: { margin: 0, textStyle: "body.sm", color: "text.secondary" },
     error: { margin: 0 },
-    // The buttons sit at the foot of a phone's screen, and under the words from md.
     actions: {
       display: "flex",
       gap: "3",
-      marginTop: { base: "auto", md: "2" },
+      marginTop: "auto",
       paddingTop: { base: "4", md: "0" },
     },
     next: { flex: { base: "1 1 auto", md: "none" } },

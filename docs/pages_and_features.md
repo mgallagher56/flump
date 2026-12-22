@@ -393,6 +393,7 @@ Component: `AccountDetailContainer`. Status: Usable.
 Component: `SnapshotHistoryPage`. Status: Usable.
 
 Historical net worth and per-account monthly balances computed under the user's `NetWorthBasis`, plus the monthly check-in sheet (`?checkIn=1`) with **"Month in brief"** (`CheckInSummary`) and next check-in date from `checkInDay`.
+Under the chart, one "Show details" holds the changes by account, what you own and owe over time, and recorded net worth against the estimate.
 For household members when the household switch is on, `HouseholdViewSwitch` toggles to `HouseholdHistoryView`, showing the monthly balance series built from `GET /household/view` shared accounts only.
 
 #### `/app/budget`
@@ -728,7 +729,7 @@ A savings or investment account's goals, with add, change and remove; goals save
 
 Screen: `NetWorthHistory`.
 
-Net worth history: the latest change, the chart, every month, each account's change, the next check-in date, **Download spreadsheet** (web's CSV, made on the phone and handed to the share sheet) and, from three recorded months, **Show what you own and owe over time** (where your money is held and debts over time as stacked bars, each with its latest total, working and months) and **Show recorded against estimate** (a start month, the difference with its working, both lines and every month).
+Net worth history: the latest change, the chart, every month, each account's change, the next check-in date, **Download spreadsheet** (web's CSV, made on the phone and handed to the share sheet) and, from three recorded months, **Show details**, one drawer with each account's change, where your money is held and debts over time as stacked bars (each with its latest total, working and months), and recorded against estimate (a start month, the difference with its working, both lines and every month).
 
 #### `/page/tax`, `/self-assessment/:source`
 

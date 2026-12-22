@@ -1,15 +1,11 @@
 /**
- * Net worth history's "Show recorded against estimate" words (E30 v2 V4), read by web's
+ * Net worth history's recorded against estimate words, behind "Show details" (E30 v2 V4), read by web's
  * `ForecastComparison` and `SnapshotHistoryPage` and the phone's net worth history, so one edit
  * here changes both. Words only one app shows say "Web." or "Phone." on their line. Neutral
  * whichever figure is higher (advice policy R1).
  */
 
 export const FORECAST_COPY = {
-  /** The quiet drawer. */
-  show: "Show recorded against estimate",
-  /** Phone. */
-  hide: "Hide recorded against estimate",
   chartTitle: "Recorded net worth against the estimate",
   method:
     "The estimate starts from your recorded net worth in the month you pick. Each account then grows or pays down at its saved rate and monthly payment.",

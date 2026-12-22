@@ -36,7 +36,7 @@ const Change: FC<{ value: number }> = ({ value }) => (
  * Each account between the last two recorded months, and its effect on net worth: what you own
  * that grows and a debt that falls both read as a positive effect, worded the same either way
  * (advice policy R1). Balances show as they are saved, so debts carry "(owed)" after the name.
- * The table has no heading or drawer of its own: the page shows it inside one quiet drawer
+ * The table has no heading or drawer of its own: the page shows it in its one "Show details" drawer
  * (AGENTS.md section 3). It never stacks into labelled cards on phones: the earlier month's
  * column hides under `md`, leaving three columns.
  */

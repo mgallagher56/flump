@@ -33,6 +33,24 @@ export const Welcome: Story = {
 
 export const WelcomeDark: Story = { globals: { theme: "dark" } };
 
+/** The way on stays where it is from one screen to the next, whatever the words' length. */
+export const SteadyButtons: Story = {
+  tags: ["!visual"],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const next = () => canvas.getAllByTestId("intro-tour-next")[0];
+    const middle = () => {
+      const box = next().getBoundingClientRect();
+      return box.top + box.height / 2;
+    };
+    const first = middle();
+    for (let step = 1; step <= TOUR_AREA_KEYS.length; step += 1) {
+      await userEvent.click(next());
+      await expect(Math.abs(middle() - first)).toBeLessThanOrEqual(2);
+    }
+  },
+};
+
 export const PayArrow: Story = { args: { initialScreen: 1 } };
 
 export const DebtToast: Story = { args: { initialScreen: 3 }, globals: { theme: "dark" } };

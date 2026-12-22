@@ -195,16 +195,14 @@ describe("NetWorthHistory", () => {
     await user.press(screen.getByRole("link", { name: "November check-in not done yet" }));
     expect(props.onOpenCheckIn).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Change by account, September 2026 to October 2026")).toBeNull();
-    await user.press(screen.getByRole("button", { name: "Show changes by account" }));
+    await user.press(screen.getByRole("button", { name: "Show details" }));
     expect(screen.getByText("Change by account, September 2026 to October 2026")).toBeOnTheScreen();
   });
 
   it("each account's change reads up or down in words, a debt marked owed", async () => {
     const h = personaHousehold(RENTER);
     await history(fakeApi(routes(h)));
-    await userEvent
-      .setup()
-      .press(await screen.findByRole("button", { name: "Show changes by account" }));
+    await userEvent.setup().press(await screen.findByRole("button", { name: "Show details" }));
     const row = (name: string) =>
       stringProp(
         screen.getByTestId(`history-change-rows-row-${h.idOf(name)}`),
@@ -238,9 +236,7 @@ describe("NetWorthHistory", () => {
       },
     ]);
     await history(fakeApi(routes(h)));
-    await userEvent
-      .setup()
-      .press(await screen.findByRole("button", { name: "Show changes by account" }));
+    await userEvent.setup().press(await screen.findByRole("button", { name: "Show details" }));
     const row = (name: string) =>
       stringProp(
         screen.getByTestId(`history-change-rows-row-${h.idOf(name)}`),
@@ -467,13 +463,13 @@ describe("NetWorthHistory: E30 v2 on the phone", () => {
     );
   });
 
-  it("puts what you own and owe over time behind one closed drawer, after the changes by account", async () => {
+  it("puts what you own and owe over time in the closed drawer, after the changes by account", async () => {
     await history(fakeApi(routes(personaHousehold(HOMEOWNER))));
     await screen.findByTestId("history-hero");
-    const ids = idsInOrder();
-    expect(ids.indexOf("history-over-time")).toBeGreaterThan(ids.indexOf("history-changes"));
     expect(screen.queryByTestId("history-holdings")).toBeNull();
-    await userEvent.setup().press(screen.getByTestId("history-over-time-toggle"));
+    await userEvent.setup().press(screen.getByTestId("history-details-toggle"));
+    const ids = idsInOrder();
+    expect(ids.indexOf("history-holdings")).toBeGreaterThan(ids.indexOf("history-change-rows"));
     // November's saved balances: home 310,000 of 3,400 + 7,600 + 10,000 + 310,000 + 96,000 =
     // 427,000 owned, 72.6%, so 73%.
     expect(screen.getByTestId("history-holdings-chart-figure").props.accessibilityLabel).toBe(
@@ -493,7 +489,7 @@ describe("NetWorthHistory: E30 v2 on the phone", () => {
     );
   });
 
-  it("offers neither the drawer nor its sections below three recorded months", async () => {
+  it("leaves the over-time sections out of the drawer below three recorded months", async () => {
     const h = personaHousehold(RENTER);
     await history(
       fakeApi(
@@ -504,19 +500,22 @@ describe("NetWorthHistory: E30 v2 on the phone", () => {
       ),
     );
     await screen.findByTestId("history-few-months");
-    expect(screen.queryByTestId("history-over-time")).toBeNull();
-    expect(screen.queryByTestId("history-forecast")).toBeNull();
+    await userEvent.setup().press(screen.getByTestId("history-details-toggle"));
+    expect(screen.getByTestId("history-change-rows")).toBeOnTheScreen();
+    expect(screen.queryByTestId("history-holdings")).toBeNull();
+    expect(screen.queryByTestId("history-debts")).toBeNull();
+    expect(screen.queryByTestId("history-forecast-body")).toBeNull();
     // The spreadsheet is offered from the first recorded month, as on web.
     expect(screen.getByTestId("history-download-csv")).toBeOnTheScreen();
   });
 
-  it("sets recorded net worth against the estimate behind the last closed drawer", async () => {
+  it("sets recorded net worth against the estimate last in the closed drawer", async () => {
     await history(fakeApi(routes(personaHousehold(HOMEOWNER))));
     await screen.findByTestId("history-hero");
-    const ids = idsInOrder();
-    expect(ids.indexOf("history-forecast")).toBeGreaterThan(ids.indexOf("history-over-time"));
     expect(screen.queryByTestId("history-forecast-body")).toBeNull();
-    await userEvent.setup().press(screen.getByTestId("history-forecast-toggle"));
+    await userEvent.setup().press(screen.getByTestId("history-details-toggle"));
+    const ids = idsInOrder();
+    expect(ids.indexOf("history-forecast-body")).toBeGreaterThan(ids.indexOf("history-debts"));
     // No account has a saved rate or payment, so all 8 stay flat at May (the default start, the
     // earliest within 12 months). May owned 3,160 + 6,280 + 9,190 + 307,000 + 90,600 = 416,230 and
     // owed 189,300 + 9,660 + 1,320 = 200,280: 215,950. October recorded 228,825: 12,875 apart.
