@@ -47,8 +47,8 @@ function WidgetFiguresBridge() {
  * the answer was always no, and a sidebar row's own page kept its Back.
  */
 function SignedInStack() {
-  const { features } = usePhoneTabs();
-  const screenOptions = useSignedInStackOptions(features);
+  const { features, profile } = usePhoneTabs();
+  const screenOptions = useSignedInStackOptions(features, profile.data);
   return (
     <Stack screenOptions={screenOptions}>
       {/* The title is what iOS's back button on the next screen reads. */}

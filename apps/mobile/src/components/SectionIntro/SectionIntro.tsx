@@ -1,9 +1,9 @@
+import { isPageEnabled } from "@flump/api-contract";
 import type { SectionSwitchKey } from "@flump/api-contract";
 import { SECTION_INTRO_CLOSE, SECTION_INTRO_COPY } from "@flump/copy/intro";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform, View } from "react-native";
 import { SECTION_SWITCH_TILE } from "../../illustrations/introVisuals";
-import { isPageEnabled } from "../../navigation/pageSwitches";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";

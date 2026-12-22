@@ -24,7 +24,7 @@ import type { CheckInInputs } from "../features/check-in/useCheckInData";
 import { useHomeData } from "../features/home/useHomeData";
 import type { HomeDataState } from "../features/home/useHomeData";
 import { useSavingsGoals } from "../features/savings/useSavingsGoals";
-import { isPageShown, isSelfEmployedWorkVisible, isAreaOpen } from "../navigation/pageSwitches";
+import { isPageShown, isAreaOpen } from "../navigation/pageSwitches";
 import { isQuickActionAvailable, resolveMobileQuickActions } from "../navigation/quickActions";
 import { DEFAULT_WIDGET_CHOICES, WIDGET_FIGURE_LABELS } from "./figureContent";
 import type {
@@ -211,7 +211,7 @@ function openTo(
       debt: isPageShown(profile.enabledPages, "debt", facts),
       goals:
         isPageShown(profile.enabledPages, "savings", facts) && isAreaOpen(facts, "savingsGoals"),
-      timer: isSelfEmployedWorkVisible(profile.enabledPages, facts),
+      timer: isPageShown(profile.enabledPages, "invoicing", facts),
     },
   };
 }

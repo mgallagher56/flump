@@ -1,6 +1,7 @@
 export * from "./domains/accounts.js";
 export * from "./domains/ai-data-access.js";
 export * from "./domains/app.js";
+export * from "./domains/areas.js";
 export * from "./domains/ask.js";
 export * from "./domains/ask-copy.js";
 export * from "./domains/bank-connections.js";

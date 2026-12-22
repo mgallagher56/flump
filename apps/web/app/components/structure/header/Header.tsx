@@ -1,3 +1,4 @@
+import { isPageEnabled } from "@flump/api-contract";
 import { HomeLogo, ThemeToggle, TopBar, useSlidingMarker } from "@repo/ui";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { FC, ReactElement } from "react";
@@ -16,7 +17,6 @@ import { useRootUser } from "~/hooks/useRootUser";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { useThemeContext } from "~/ThemeContext";
 import { areaFor, hasOrbs } from "~/utils/areaFor";
-import { isPageEnabled } from "~/utils/pageConfig";
 import { isFeatureOn } from "~/utils/rollout";
 
 import { compactOnly, wideOnly } from "./Header.styles";
@@ -50,7 +50,6 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
       buildNavManifest({
         signedIn: !!user,
         enabledPages: profile.enabledPages || [],
-        isPageEnabled,
         features,
         country: profile.country,
         t,

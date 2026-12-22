@@ -201,15 +201,13 @@ export interface MorePage {
   readonly label: string;
   readonly icon: IconName;
   readonly webRoute: string;
-  /** Shown whatever the person has switched off (web's `alwaysOn`): Take-home pay, Group expenses. */
+  /** Shown whatever the person has switched off (web's `alwaysOn`): Take-home pay. */
   readonly alwaysOn?: boolean;
   /**
    * Left out of More until its area is open to the person, never marked "Coming soon" (web's
    * `onlyOnceOpen`): an area nobody chose. Unknown flags leave it out.
    */
   readonly onlyOnceOpen?: boolean;
-  /** Shown to people who work for themselves (`isSelfEmployedWorkVisible`), as on web. */
-  readonly showWhen?: "selfEmployedWork";
   /**
    * Set by `moreEntries` and `moreFooterEntries`: the person chose this page but its area is not
    * open to them yet (rollout flags), so More lists it marked "Coming soon", as web's menus do.
@@ -246,7 +244,6 @@ export const MORE_GROUPS = [
         label: "Group expenses",
         icon: "users",
         webRoute: "/app/split-costs",
-        alwaysOn: true,
         onlyOnceOpen: true,
       },
     ],
@@ -275,7 +272,6 @@ export const MORE_GROUPS = [
         label: "Work log and invoicing",
         icon: "clipboard-list",
         webRoute: "/app/invoicing",
-        showWhen: "selfEmployedWork",
       },
     ],
   },

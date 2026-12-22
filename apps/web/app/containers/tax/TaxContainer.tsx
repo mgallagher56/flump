@@ -1,3 +1,4 @@
+import { isPageEnabled } from "@flump/api-contract";
 import {
   deleteAllRecordsFor,
   EMPTY,
@@ -71,7 +72,6 @@ import {
 import { DEFAULT_PROFILE, useUserProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.self-assessment";
 import { PROFILE_VERSION_FIELD, versionField } from "~/services/conflict";
-import { isPageEnabled } from "~/utils/pageConfig";
 import { salaryProfileFirst, salarySacrificeProfileFirst } from "~/utils/profileFirst";
 import {
   drawers,

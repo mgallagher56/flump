@@ -5,25 +5,17 @@
  * functions; the words are in `@flump/copy/intro`, the keys in `@flump/api-contract`.
  */
 import {
+  chosenSwitches,
   isIntroKey,
-  SECTION_SWITCH_AREA,
   SECTION_SWITCH_KEYS,
-  SETTINGS_SWITCH_KEYS,
   sectionSwitchAllowedInCountry,
-  TOUR_AREA_FEATURE,
-  TOUR_AREA_KEYS,
+  withSectionSwitches,
 } from "@flump/api-contract";
-import type {
-  IntroKey,
-  SectionSwitchKey,
-  SettingsSwitchKey,
-  TourAreaKey,
-} from "@flump/api-contract";
+import type { EnabledKey, IntroKey, SectionSwitchKey } from "@flump/api-contract";
 import { inferModules } from "@flump/finance-engine/onboarding";
-import type { OnboardingPageKey, OnboardingValues } from "@flump/finance-engine/onboarding";
+import type { OnboardingValues } from "@flump/finance-engine/onboarding";
 import { isFeatureOn } from "../../data/features";
 import type { RolloutFeatures } from "../../data/features";
-import { withSectionSwitches } from "../../navigation/pageSwitches";
 
 /** The profile fields the intro reads. */
 export interface IntroProfile {
@@ -62,38 +54,6 @@ export function introsSeenWith(
 ): Array<IntroKey> {
   const seen = introsSeenOf(profile);
   return [...seen, ...keys.filter((key, i) => !seen.includes(key) && keys.indexOf(key) === i)];
-}
-
-/** The tour's area screens open to this person, in journey order (web's `openTourAreas`). */
-export function openTourAreas(features: RolloutFeatures): Array<TourAreaKey> {
-  return TOUR_AREA_KEYS.filter((key) => isFeatureOn(features, TOUR_AREA_FEATURE[key]));
-}
-
-/** Whether a switch's area is open to this person and their country has it. */
-const isSwitchOpen = (
-  key: SettingsSwitchKey,
-  features: RolloutFeatures,
-  country: string | null | undefined,
-): boolean =>
-  isFeatureOn(features, SECTION_SWITCH_AREA[key]) && sectionSwitchAllowedInCountry(key, country);
-
-/**
- * The section switches whose area is open to this person and that their country has, in order (web's
- * `openSectionSwitches`).
- */
-export function openSectionSwitches(
-  features: RolloutFeatures,
-  country?: string | null,
-): Array<SectionSwitchKey> {
-  return SECTION_SWITCH_KEYS.filter((key) => isSwitchOpen(key, features, country));
-}
-
-/** Settings' switches: as `openSectionSwitches`, with the two pages the tour does not ask about. */
-export function openSettingsSwitches(
-  features: RolloutFeatures,
-  country?: string | null,
-): Array<SettingsSwitchKey> {
-  return SETTINGS_SWITCH_KEYS.filter((key) => isSwitchOpen(key, features, country));
 }
 
 /** Each switch the tour offers, on or off; a switch not offered is off. */
@@ -139,12 +99,12 @@ export function pagesToSaveOnFinish(
       })
     | null
     | undefined,
-): Array<OnboardingPageKey> {
-  const inferred = inferModules(values, {
+): Array<EnabledKey> {
+  const inferred: Array<EnabledKey> = inferModules(values, {
     hasRentalIncome: saved?.hasRentalIncome ?? false,
     country: saved?.country,
   });
-  const chosen = hasSeenIntro(saved, "tour") ? (saved?.enabledPages ?? []) : [];
-  const kept = SECTION_SWITCH_KEYS.filter((key) => chosen.includes(key) && !inferred.includes(key));
+  const chosen = saved && hasSeenIntro(saved, "tour") ? chosenSwitches(saved) : [];
+  const kept = chosen.filter((key) => !inferred.includes(key));
   return [...inferred, ...kept];
 }

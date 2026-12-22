@@ -1,3 +1,4 @@
+import { isPageEnabled } from "@flump/api-contract";
 import { LogOut } from "@flump/icons/web";
 import { HomeLogo, IconTile, NavDrawer } from "@repo/ui";
 import type { FC } from "react";
@@ -24,7 +25,6 @@ import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import UserLogin from "~/components/navigation/UserLogin/UserLogin";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUserProfile } from "~/hooks/useUserProfile";
-import { isPageEnabled } from "~/utils/pageConfig";
 import { isFeatureOn } from "~/utils/rollout";
 import type { RolloutFeatures } from "~/utils/rollout";
 import {
@@ -165,11 +165,10 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user }) =>
   const features = useRolloutFeatures();
   const enabled = profile.enabledPages || [];
   const barRoutes = barRoutesOf(bottomBarTabs(profile, features));
-  // Signed in, the bar shows the person's phone tabs. Signed out the drawer lists Home only, so
-  // no `showWhen` item (Work log and invoicing) ever shows there.
+  // Signed in, the bar shows the person's phone tabs. Signed out the drawer lists Home only.
   const signedInDrawer = user
     ? drawerLayout(
-        filterNavRoutes(AUTH_NAV_ROUTES, enabled, isPageEnabled, {
+        filterNavRoutes(AUTH_NAV_ROUTES, enabled, {
           features,
           country: profile.country,
         }),

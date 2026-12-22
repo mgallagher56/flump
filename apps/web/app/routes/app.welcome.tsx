@@ -1,4 +1,4 @@
-import { UserProfileResponse } from "@flump/api-contract";
+import { openSectionSwitches, openTourAreas, UserProfileResponse } from "@flump/api-contract";
 import { data, redirect } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { IntroTour } from "~/features/intro/components/IntroTour/IntroTour";
@@ -12,7 +12,6 @@ import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
-import { openSectionSwitches, openTourAreas } from "~/utils/rollout";
 
 /** The tour is a focused flow like set-up: no app navigation (UX N9). */
 export const handle = FOCUSED_SHELL_HANDLE;

@@ -1,3 +1,4 @@
+import { isPageEnabled } from "@flump/api-contract";
 import type { ReactElement } from "react";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data, Navigate, useLoaderData } from "react-router";
@@ -10,7 +11,6 @@ import { loadWorkspaceSnapshot } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { revalidateOnConflict } from "~/services/conflict";
 import { throwRouteError } from "~/services/route-error.server";
-import { isPageEnabled } from "~/utils/pageConfig";
 
 /*
  * One income source's page (`/app/self-assessment/:source`). The trailing underscore keeps it

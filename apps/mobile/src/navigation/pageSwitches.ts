@@ -1,95 +1,21 @@
 /**
- * Which pages a person has switched on, and what More lists for them (E12 S9, plan 9.10): a mirror
- * of web's `apps/web/app/utils/pageConfig.ts` (`isPageEnabled`, the opt-in list and the
- * following-page rule) and of its phone drawer (`filterNavRoutes`, then `withoutBarPages`). Plain
- * data and functions, so web's `mobileNavParity.test.tsx` runs both over every combination of
- * switchable pages and fails when they drift.
+ * What More lists for a person (E12 S9, plan 9.10): a mirror of web's phone drawer
+ * (`filterNavRoutes`, then `withoutBarPages`). Which pages and switches are on is the contract's one
+ * list, read by web too. Plain data and functions, so web's `mobileNavParity.test.tsx` runs both
+ * over every combination of switches and fails when they drift.
  */
 import {
+  areaOfKey,
   DEFAULT_PHONE_TABS,
   featureAllowedInCountry,
-  SETTINGS_SWITCH_KEYS,
+  isEnabledKey,
+  isPageEnabled,
+  PAGE_KEYS,
   usesUkRules,
 } from "@flump/api-contract";
-import type { FeatureKey, SettingsSwitchKey } from "@flump/api-contract";
-import { findMorePage, MORE_APP_ONLY_FOOTER, MORE_FOOTER, MORE_GROUPS } from "./navItems";
+import type { EnabledKey, FeatureKey } from "@flump/api-contract";
+import { MORE_APP_ONLY_FOOTER, MORE_FOOTER, MORE_GROUPS } from "./navItems";
 import type { MorePage } from "./navItems";
-
-/** Web's `AppPageKey`: the pages a person can switch on and off. */
-export type PageKey =
-  | "accounts"
-  | "budget"
-  | "debt"
-  | "savings"
-  | "pension"
-  | "retirement"
-  | "mortgage"
-  | "tax";
-
-/**
- * Pages that are never switched on their own and follow another page (web's
- * `FOLLOWING_PAGE_KEYS`): Retirement shows wherever Pension does.
- */
-const FOLLOWING_PAGE_KEYS: Readonly<Partial<Record<PageKey, PageKey>>> = {
-  retirement: "pension",
-};
-
-const PAGE_KEYS: ReadonlyArray<PageKey> = [
-  "accounts",
-  "budget",
-  "debt",
-  "savings",
-  "pension",
-  "retirement",
-  "mortgage",
-  "tax",
-];
-
-/**
- * The section switches that are not pages (web's `SectionOnlyKey`, owner 16 Dec 2026): `landlord`
- * shows the buy to let parts of Mortgage and Accounts, `invoicing` shows Work log and invoicing.
- * Kept in `enabledPages` beside the page keys.
- */
-type SectionOnlyKey = "landlord" | "invoicing";
-
-/** Every key `enabledPages` can hold (web's `EnabledKey`). */
-export type EnabledKey = PageKey | SectionOnlyKey;
-
-/**
- * Off until switched on (web's `OPT_IN_PAGE_KEYS`): Self Assessment, and the landlord and
- * invoicing switches.
- */
-const OPT_IN_PAGE_KEYS: ReadonlySet<EnabledKey> = new Set<EnabledKey>([
-  "tax",
-  "landlord",
-  "invoicing",
-]);
-
-/** What a person with nothing stored has on (web's `DEFAULT_ENABLED_PAGES`). */
-const DEFAULT_ENABLED_PAGES: ReadonlyArray<PageKey> = PAGE_KEYS.filter(
-  (key) => !(key in FOLLOWING_PAGE_KEYS) && !OPT_IN_PAGE_KEYS.has(key),
-);
-
-const isPageKey = (key: string): key is PageKey =>
-  (PAGE_KEYS as ReadonlyArray<string>).includes(key);
-
-/**
- * Web's `isPageEnabled`: whether a page or section switch is on. Nothing stored (missing, not a
- * list, or empty) is the default set, without the opt-in keys.
- */
-export function isPageEnabled(
-  enabledPages: ReadonlyArray<string> | null | undefined,
-  key: EnabledKey,
-): boolean {
-  const followed = isPageKey(key) ? FOLLOWING_PAGE_KEYS[key] : undefined;
-  if (followed) {
-    return isPageEnabled(enabledPages, followed);
-  }
-  if (!enabledPages || !Array.isArray(enabledPages) || enabledPages.length === 0) {
-    return (DEFAULT_ENABLED_PAGES as ReadonlyArray<string>).includes(key);
-  }
-  return enabledPages.includes(key);
-}
 
 /** One entry of More above its footer: a group with its heading, or a group left with one page. */
 export type MoreEntry =
@@ -127,18 +53,6 @@ export interface MoreNavFacts {
   readonly country?: string | null;
 }
 
-/** The rollout area each switchable page belongs to (web's `PAGE_FEATURE`). */
-const PAGE_AREA: Readonly<Record<PageKey, FeatureKey>> = {
-  accounts: "accountsList",
-  budget: "budget",
-  debt: "debt",
-  savings: "savings",
-  pension: "pension",
-  retirement: "retirement",
-  mortgage: "mortgage",
-  tax: "selfAssessment",
-};
-
 /** Whether an area is open to this person. With the flags unknown, every area counts as open. */
 export function isAreaOpen(facts: MoreNavFacts, area: FeatureKey): boolean {
   return (
@@ -148,28 +62,27 @@ export function isAreaOpen(facts: MoreNavFacts, area: FeatureKey): boolean {
 }
 
 /**
- * Whether a page shows: the person switched it on and its area is open (rollout flags). The
+ * Whether a page or switch shows: the person has it on and its area is open (rollout flags). The
  * person's choice is kept while the area is closed, so it comes back as it was when the area opens.
  */
 export function isPageShown(
   enabledPages: ReadonlyArray<string> | null | undefined,
-  key: PageKey,
+  key: EnabledKey,
   facts: MoreNavFacts = {},
 ): boolean {
-  return isPageEnabled(enabledPages, key) && isAreaOpen(facts, PAGE_AREA[key]);
+  const area = areaOfKey(key);
+  return isPageEnabled(enabledPages, key) && (area === undefined || isAreaOpen(facts, area));
 }
 
-/** The rollout area of each `flump://page/<key>` page that is not a switchable page. */
+/** The rollout area of each `flump://page/<key>` page that is neither a page nor a switch. */
 const OTHER_PAGE_AREA = new Map<string, FeatureKey>([
   ["takeHome", "pay"],
   ["pay", "pay"],
-  ["invoicing", "workLog"],
   ["mortgage-estimates", "mortgageEstimates"],
   ["tools", "calculators"],
   ["connectAi", "connectAi"],
   // The imports an AI connection staged belong to Connect AI's area.
   ["imports", "connectAi"],
-  ["splitCosts", "splitCosts"],
   ["business", "business"],
 ]);
 
@@ -184,7 +97,7 @@ export function isPageInClosedArea(key: string, facts: MoreNavFacts): boolean {
 
 /** The rollout area a `flump://page/<key>` page belongs to, if it has one (Settings has none). */
 export function pageArea(key: string): FeatureKey | undefined {
-  return isPageKey(key) ? PAGE_AREA[key] : OTHER_PAGE_AREA.get(key);
+  return areaOfKey(key) ?? OTHER_PAGE_AREA.get(key);
 }
 
 /**
@@ -199,45 +112,39 @@ export function pagesInOpenAreas(
   if (!facts.features && usesUkRules(facts.country)) {
     return enabledPages ?? undefined;
   }
-  return (enabledPages ?? PAGE_KEYS).filter(
-    (key) => !isPageKey(key) || isAreaOpen(facts, PAGE_AREA[key]),
-  );
+  return (enabledPages ?? PAGE_KEYS).filter((key) => {
+    const area = areaOfKey(key);
+    return area === undefined || isAreaOpen(facts, area);
+  });
 }
 
 /**
- * Web's `isSelfEmployedWorkVisible`: Work log and invoicing shows when the invoicing section switch
- * is on (owner, 16 Dec 2026, replacing "self-employed, or Self Assessment on") and its area is open.
+ * Whether the menus list a page: the person's country has it, they have it on, and one listed only
+ * once its area is known to be open (`onlyOnceOpen`) is. A page outside the groups (Settings,
+ * Calculators) needs only the country. The tablet's header asks too: a page with no row to mark
+ * keeps its Back.
  */
-export function isSelfEmployedWorkVisible(
+export function isMoreRowListed(
+  key: string,
   enabledPages: ReadonlyArray<string> | null | undefined,
   facts: MoreNavFacts,
 ): boolean {
-  return isAreaOpen(facts, "workLog") && isSelfEmployedWorkChosen(enabledPages);
-}
-
-/** Whether Work log and invoicing is the person's, open or not: the invoicing switch is on. */
-function isSelfEmployedWorkChosen(enabledPages: ReadonlyArray<string> | null | undefined): boolean {
-  return isPageEnabled(enabledPages, "invoicing");
-}
-
-/** A More page's area: its own page's, or Work log's. */
-function morePageArea(page: MorePage): FeatureKey | undefined {
-  if (page.showWhen === "selfEmployedWork") {
-    return "workLog";
-  }
-  return pageArea(page.key);
-}
-
-/**
- * Whether the menus may list a page: always, but for one listed only once its area is known to be
- * open (`onlyOnceOpen`). The tablet's header asks too: a page with no row to mark keeps its Back.
- */
-export function isMoreRowListed(key: string, facts: MoreNavFacts): boolean {
-  if (findMorePage(key)?.onlyOnceOpen !== true) {
-    return true;
+  const page = MORE_GROUPS.flatMap((group): ReadonlyArray<MorePage> => group.pages).find(
+    (item) => item.key === key,
+  );
+  if (page === undefined) {
+    return isFooterPageInCountry(key, FOOTER_AREA.get(key), facts.country);
   }
   const area = pageArea(key);
-  return area !== undefined && facts.features?.includes(area) === true;
+  if (area !== undefined && !featureAllowedInCountry(area, facts.country)) {
+    return false;
+  }
+  if (page.alwaysOn !== true && !(isEnabledKey(key) && isPageEnabled(enabledPages, key))) {
+    return false;
+  }
+  return (
+    page.onlyOnceOpen !== true || (area !== undefined && facts.features?.includes(area) === true)
+  );
 }
 
 /**
@@ -250,20 +157,10 @@ function chosenMorePages(
   facts: MoreNavFacts,
 ): Array<MorePage> {
   return pages.flatMap((page) => {
-    const chosen =
-      page.showWhen === "selfEmployedWork"
-        ? isSelfEmployedWorkChosen(enabledPages)
-        : page.alwaysOn === true || (isPageKey(page.key) && isPageEnabled(enabledPages, page.key));
-    if (!chosen) {
+    if (!isMoreRowListed(page.key, enabledPages, facts)) {
       return [];
     }
-    const area = morePageArea(page);
-    if (area !== undefined && !featureAllowedInCountry(area, facts.country)) {
-      return [];
-    }
-    if (!isMoreRowListed(page.key, facts)) {
-      return [];
-    }
+    const area = pageArea(page.key);
     return area === undefined || isAreaOpen(facts, area) ? [page] : [{ ...page, comingSoon: true }];
   });
 }
@@ -379,66 +276,4 @@ export function moreFooterEntries(
     const comingSoon = area !== undefined && !isAreaOpen(facts, area);
     return !comingSoon && barPageKeys.has(page.key) ? [] : [{ ...page, comingSoon }];
   });
-}
-
-/** A list with the given section switches set on or off and every other key kept as it was. */
-const setSwitches = (
-  list: ReadonlyArray<string>,
-  choices: Readonly<Partial<Record<SettingsSwitchKey, boolean>>>,
-): Array<string> => {
-  const base = list.filter(
-    (key) => !(SETTINGS_SWITCH_KEYS as ReadonlyArray<string>).includes(key) || !(key in choices),
-  );
-  const added = SETTINGS_SWITCH_KEYS.filter((key) => choices[key] === true && !base.includes(key));
-  return [...base, ...added];
-};
-
-/**
- * Web's `withSectionSwitches`: a stored page list with the given section switches set on or off and
- * every other key kept as it was. Nothing stored (missing or empty) first stands for the default
- * set, so switching one never turns the default pages off (an empty list means "the defaults", not
- * "none"). Switches left out of `choices` keep their stored value; those set on go at the end, in
- * the switches' order.
- */
-export function withSectionSwitches(
-  list: ReadonlyArray<string> | null | undefined,
-  choices: Readonly<Partial<Record<SettingsSwitchKey, boolean>>>,
-): Array<string> {
-  return setSwitches(list && list.length > 0 ? list : DEFAULT_ENABLED_PAGES, choices);
-}
-
-/** The section switches that are pages with a Home section of their own (web's dashboard keys). */
-const DASHBOARD_SWITCHES: ReadonlySet<SettingsSwitchKey> = new Set<SettingsSwitchKey>([
-  "debt",
-  "pension",
-  "tax",
-  "mortgage",
-]);
-
-/**
- * The profile change for section switches, as web's Sections you use writes it: the page list, and
- * the Home section list for the switches that are pages, written only when the profile carries
- * that list, so an older backend's is not invented. An empty Home
- * list means every section is hidden, as on web, so it never becomes the default set. Landlord and invoicing have no Home section.
- */
-export function sectionSwitchUpdate(
-  profile: {
-    readonly enabledPages?: ReadonlyArray<string> | null;
-    readonly dashboardWidgets?: ReadonlyArray<string> | null;
-  },
-  choices: Readonly<Partial<Record<SettingsSwitchKey, boolean>>>,
-) {
-  const sections = Object.fromEntries(
-    SETTINGS_SWITCH_KEYS.filter((key) => DASHBOARD_SWITCHES.has(key) && key in choices).map(
-      (key) => [key, choices[key]],
-    ),
-  );
-  const widgets = profile.dashboardWidgets;
-  return {
-    enabledPages: withSectionSwitches(profile.enabledPages, choices),
-    ...(Array.isArray(widgets) &&
-      Object.keys(sections).length > 0 && {
-        dashboardWidgets: setSwitches(widgets, sections),
-      }),
-  };
 }

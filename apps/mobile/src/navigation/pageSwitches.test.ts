@@ -1,27 +1,16 @@
+import { FEATURE_KEYS, withSectionSwitches } from "@flump/api-contract";
+import type { FeatureKey } from "@flump/api-contract";
 import { findMorePage } from "./navItems";
-import {
-  groupHolding,
-  isPageEnabled,
-  moreEntries,
-  moreFooterEntries,
-  sectionSwitchUpdate,
-  withSectionSwitches,
-} from "./pageSwitches";
+import { groupHolding, isMoreRowListed, moreEntries, moreFooterEntries } from "./pageSwitches";
 
 // Web's own drawer is compared over every combination by apps/web's mobileNavParity.test.tsx; these
-// pin what only the app adds: the page a collapsed row opens, and the list Profile writes.
+// pin what only the app adds: the page a collapsed row opens, and its footer.
 describe("pageSwitches", () => {
   it("with nothing stored lists the default groups, Self Assessment absent", () => {
     expect(moreEntries(undefined).map((e) => [e.kind, e.key])).toEqual([
       ["group", "savingsAndPension"],
       ["group", "borrowing"],
     ]);
-    expect(isPageEnabled(undefined, "tax")).toBe(false);
-    expect(isPageEnabled([], "tax")).toBe(false);
-    // The landlord and invoicing switches are opt-in too (owner, 16 Dec 2026).
-    expect(isPageEnabled([], "landlord")).toBe(false);
-    expect(isPageEnabled(undefined, "invoicing")).toBe(false);
-    expect(isPageEnabled(["accounts", "invoicing"], "invoicing")).toBe(true);
   });
 
   it("with Self Assessment and the invoicing switch on, Income's group holds both", () => {
@@ -43,7 +32,6 @@ describe("pageSwitches", () => {
           label: "Work log and invoicing",
           icon: "clipboard-list",
           webRoute: "/app/invoicing",
-          showWhen: "selfEmployedWork",
         },
       ],
     });
@@ -72,80 +60,6 @@ describe("pageSwitches", () => {
       }
       expect(findMorePage(entry.pageKey)?.webRoute).toBe(entry.webRoute);
     }
-  });
-
-  it("switching Self Assessment on keeps the stored pages, and an empty list keeps the defaults", () => {
-    expect(withSectionSwitches(["budget", "savings"], { tax: true })).toEqual([
-      "budget",
-      "savings",
-      "tax",
-    ]);
-    expect(withSectionSwitches(["budget", "tax", "savings"], { tax: false })).toEqual([
-      "budget",
-      "savings",
-    ]);
-    // Empty means the default set; switching on must not switch Savings and the rest off.
-    expect(withSectionSwitches([], { tax: true })).toEqual([
-      "accounts",
-      "budget",
-      "debt",
-      "savings",
-      "pension",
-      "mortgage",
-      "tax",
-    ]);
-    expect(withSectionSwitches(undefined, { tax: false })).toEqual([
-      "accounts",
-      "budget",
-      "debt",
-      "savings",
-      "pension",
-      "mortgage",
-    ]);
-  });
-
-  it("sets several switches at once, keeps those left out, and adds new ones in switch order", () => {
-    // The tour's save: every switch given, the default mortgage turned off, two turned on.
-    expect(
-      withSectionSwitches([], { tax: false, mortgage: false, landlord: true, invoicing: true }),
-    ).toEqual(["accounts", "budget", "debt", "savings", "pension", "landlord", "invoicing"]);
-    // Left out of the choices: the stored landlord stays on.
-    expect(withSectionSwitches(["budget", "landlord"], { invoicing: true })).toEqual([
-      "budget",
-      "landlord",
-      "invoicing",
-    ]);
-    // Already on and chosen on again: listed once.
-    expect(withSectionSwitches(["tax", "budget"], { tax: true })).toEqual(["budget", "tax"]);
-  });
-
-  it("writes Home's sections only for the switches that are pages, and only when the profile has them", () => {
-    const profile = { enabledPages: ["budget"], dashboardWidgets: ["budget"] };
-    expect(sectionSwitchUpdate(profile, { mortgage: true })).toEqual({
-      enabledPages: ["budget", "mortgage"],
-      dashboardWidgets: ["budget", "mortgage"],
-    });
-    // The two set-up leaves off when its figures are skipped come back on both lists.
-    expect(sectionSwitchUpdate(profile, { debt: true })).toEqual({
-      enabledPages: ["budget", "debt"],
-      dashboardWidgets: ["budget", "debt"],
-    });
-    expect(sectionSwitchUpdate(profile, { pension: true })).toEqual({
-      enabledPages: ["budget", "pension"],
-      dashboardWidgets: ["budget", "pension"],
-    });
-    // Landlord and invoicing have no Home section: the section list is left alone.
-    expect(sectionSwitchUpdate(profile, { landlord: true, invoicing: true })).toEqual({
-      enabledPages: ["budget", "landlord", "invoicing"],
-    });
-    // Every Home section hidden: switching one on shows that one, not the default set (as web).
-    expect(
-      sectionSwitchUpdate({ enabledPages: ["budget"], dashboardWidgets: [] }, { debt: true }),
-    ).toEqual({ enabledPages: ["budget", "debt"], dashboardWidgets: ["debt"] });
-    // An older backend with no section list: none is invented.
-    expect(sectionSwitchUpdate({ enabledPages: ["budget"] }, { tax: true })).toEqual({
-      enabledPages: ["budget", "tax"],
-    });
   });
 
   it("drops the pages currently on the tab bar and shows replaced defaults in More", () => {
@@ -194,7 +108,6 @@ describe("pageSwitches", () => {
             label: "Work log and invoicing",
             icon: "clipboard-list",
             webRoute: "/app/invoicing",
-            showWhen: "selfEmployedWork",
           },
         ],
       },
@@ -214,7 +127,6 @@ describe("pageSwitches", () => {
           label: "Work log and invoicing",
           icon: "clipboard-list",
           webRoute: "/app/invoicing",
-          showWhen: "selfEmployedWork",
         },
       ],
     });
@@ -225,6 +137,18 @@ describe("pageSwitches", () => {
     const withTax = moreEntries(["accounts", "budget", "tax"], undefined, { selfEmployed: true });
     const pay = withTax.find((e) => e.key === "taxAndPay");
     expect(pay?.kind === "group" ? pay.pages.map((p) => p.key) : []).toEqual(["tax"]);
+  });
+});
+
+const listsGroupExpenses = (pages: Array<string>, features: ReadonlyArray<FeatureKey> | null) =>
+  moreEntries(pages, new Set(), { features }).some((e) => e.kind === "group" && e.key === "budget");
+
+describe("Group expenses in More", () => {
+  it("is there only once it is open and the person has picked it", () => {
+    expect(listsGroupExpenses(["budget", "splitCosts"], FEATURE_KEYS)).toBe(true);
+    expect(listsGroupExpenses(["budget"], FEATURE_KEYS)).toBe(false);
+    expect(listsGroupExpenses(["budget", "splitCosts"], ["budget"])).toBe(false);
+    expect(listsGroupExpenses(["budget", "splitCosts"], null)).toBe(false);
   });
 });
 
@@ -294,5 +218,16 @@ describe("moreFooterEntries", () => {
     const footer = moreFooterEntries(new Set(), { country: "IE" });
     expect(footer.map((page) => page.key)).not.toContain("calculators");
     expect(footer.every((page) => !page.comingSoon)).toBe(true);
+  });
+});
+
+describe("isMoreRowListed by country", () => {
+  it("a page the country does not have has no row, in the groups or the footer", () => {
+    const pages = ["pension", "tax"];
+    for (const key of ["pension", "retirement", "tax", "tools", "learn"]) {
+      expect(isMoreRowListed(key, pages, { country: "GB" })).toBe(true);
+      expect(isMoreRowListed(key, pages, { country: "IE" })).toBe(false);
+    }
+    expect(isMoreRowListed("settings", pages, { country: "IE" })).toBe(true);
   });
 });

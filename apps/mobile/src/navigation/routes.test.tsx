@@ -1093,7 +1093,8 @@ describe("the signed-in routes", () => {
     expect(router.getPathname()).toBe("/imports");
   });
 
-  it("More lists Group expenses under Budget once it is open, and its row opens the groups", async () => {
+  it("More lists Group expenses under Budget once it is open and picked, and its row opens the groups", async () => {
+    data.profile.enabledPages = ["budget", "splitCosts"];
     const { router } = await openApp("/more", { status: "signedIn" }, data, undefined, {
       "GET /features": () => ({ features: [...FEATURE_KEYS] }),
       "GET /split-groups": () => ({ groups: [] }),
@@ -1929,24 +1930,29 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     await screen.findByTestId("home");
     await act(async () => appRouter.push("/accounts/history"));
     expect(appStack(router)).toEqual(["(tabs)", "accounts/history"]);
-    await userEvent.setup().press(screen.getByTestId("sidebar-group-budget"));
     await userEvent.setup().press(screen.getByTestId("sidebar-row-budget"));
     expect(router.getPathname()).toBe("/budget");
     expect(appStack(router)).toEqual(["(tabs)"]);
   });
 
   it.each([
-    ["a sidebar row of its own once it is open: no Back", true],
-    ["no row while it is not open yet: Back stays", false],
-  ])("Group expenses has %s", async (_name, open) => {
-    await openApp("/split-costs", { status: "signedIn" }, household(), undefined, {
+    [
+      "a sidebar row of its own once it is open and picked: no Back",
+      true,
+      ["budget", "splitCosts"],
+    ],
+    ["no row until it is picked: Back stays", true, ["budget"]],
+    ["no row while it is not open yet: Back stays", false, ["budget", "splitCosts"]],
+  ])("Group expenses has %s", async (_name, open, enabledPages) => {
+    data.profile.enabledPages = enabledPages;
+    await openApp("/split-costs", { status: "signedIn" }, data, undefined, {
       "GET /split-groups": () => ({ groups: [] }),
       "GET /features": () => ({
         features: FEATURE_KEYS.filter((key) => open || key !== "splitCosts"),
       }),
     });
     await screen.findByText(open ? "Start your first group" : /coming soon/i);
-    expect(backButton() === null).toBe(open);
+    expect(backButton() === null).toBe(open && enabledPages.includes("splitCosts"));
   });
 
   it("from a page pushed over the tabs, Settings replaces it, with Back to the tabs", async () => {

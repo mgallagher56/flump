@@ -1,5 +1,4 @@
-import { sectionSwitchAllowedInCountry } from "@flump/api-contract";
-import { isPageEnabled } from "~/utils/pageConfig";
+import { isPageEnabled, sectionSwitchAllowedInCountry } from "@flump/api-contract";
 
 /** The kinds that make a row buy to let: a buy to let mortgage, and a property let out. */
 const BUY_TO_LET_KINDS: ReadonlySet<string> = new Set(["btl_mortgage", "rental"]);

@@ -1,5 +1,6 @@
 import {
   CHECK_IN_REMINDER_CONSENT,
+  FEATURE_KEYS,
   SETTINGS_SWITCH_KEYS,
   UpdateCheckInRemindersRequest,
 } from "@flump/api-contract";
@@ -573,8 +574,12 @@ describe("SettingsPreferences", () => {
   });
 
   it("Sections you use shows every switch with the shared words, the default pages on", async () => {
-    await preferencesPage(fakeApi(routes(household(OWNER))));
-    await settle();
+    await preferencesPage(
+      fakeApi(
+        routes(household(OWNER), { "GET /features": () => ({ features: [...FEATURE_KEYS] }) }),
+      ),
+    );
+    await arrive();
     const group = within(screen.getByTestId("settings-sections"));
     const switches = group.getAllByRole("switch");
     expect(switches.map((node) => stringProp(node, "accessibilityLabel"))).toEqual(

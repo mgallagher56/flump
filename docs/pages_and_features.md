@@ -498,7 +498,7 @@ Component: `PensionContainer`. Status: Usable.
 
 Component: `RetirementPlanner`. Status: Usable.
 
-Follows Pension (`FOLLOWING_PAGE_KEYS.retirement = "pension"`).
+Follows Pension's switch (`AREA_PLACE` in `packages/api-contract/src/domains/areas.ts`).
 Shows your retirement target, estimated yearly retirement income in today's prices, counted accounts, budget lines (`From budget lines`), housing assumptions, pot projection chart (`RetirementPotChart`) and year-by-year table, `MoneyHelperGuidance`.
 Pension money is counted from the usual minimum age for taking it (55, or 57 for people born in 1972 or later). When the retirement age is earlier, the first figure leaves pensions out, a line under it says so and gives the estimate from that age, and the what-if adds a row for it.
 **Your plan details** (the one place that saves) sit above the what-if, closed to a summary once a plan makes an estimate; the **Estimate a change** what-if stays collapsible and its "Update your details" opens the plan details.
@@ -926,7 +926,8 @@ Sign-out, deleting the account and a financial data reset cancel them all.
 
 ## 5. App-wide behaviour
 
-- **Navigation (`navConfig.ts`, `pageConfig.ts`)**: Single navigation source for desktop header and mobile drawer (`Budget`, a group with `Group expenses` once that area is open to the person, never marked "Coming soon" (`onlyOnceOpen`), `Income` -> `Income` + opt-in `Self Assessment` + `Work log and invoicing` (invoicing switch on), `Savings and retirement` -> `Savings` + `Pension` + `Retirement`, `Debt and borrowing` -> `Cards and loans` + `Mortgage` + `Mortgage estimates`), plus the drawer footer (`Accounts`, `Settings`, `Connect AI`, `Calculators`) and the phone bottom bar tabs (`Home`, three tabs chosen in Settings, `Work log` among them for people who work for themselves, `More`; by default `Budget`, `Income`, `Savings`, which the mobile app shows until it reads `phoneTabs`).
+- **What is on (`packages/api-contract/src/domains/areas.ts`)**: one list for web and phone of the pages, the switches, what is on by default and where every rollout area belongs (always there, its own switch, part of another area, or a setting of its own). A new rollout area does not compile until it has its line there.
+- **Navigation (`navConfig.ts`)**: Single navigation source for desktop header and mobile drawer (`Budget`, a group with `Group expenses` once that area is open to the person and they have switched it on in Settings, never marked "Coming soon" (`onlyOnceOpen`), `Income` -> `Income` + opt-in `Self Assessment` + `Work log and invoicing` (invoicing switch on), `Savings and retirement` -> `Savings` + `Pension` + `Retirement`, `Debt and borrowing` -> `Cards and loans` + `Mortgage` + `Mortgage estimates`), plus the drawer footer (`Accounts`, `Settings`, `Connect AI`, `Calculators`) and the phone bottom bar tabs (`Home`, three tabs chosen in Settings, `Work log` among them for people who work for themselves, `More`; by default `Budget`, `Income`, `Savings`, which the mobile app shows until it reads `phoneTabs`).
   Accounts is not a menu area (owner, 12 December 2026): it is the data every area reads and writes, reached from the top bar's `Accounts` link (from the nav breakpoint, `AccountsLink`), the drawer footer and the mobile app's More footer; anyone can still pick it as a phone tab.
   Below 1024px the top bar shows no page links, only the menu button, so the drawer is the one menu there (owner, 18 December 2026): on a tablet it lists Home and every page; on a phone it leaves out what the bar shows.
   From 1024px every page is in the top bar and the menu button goes.

@@ -9,6 +9,7 @@
  *
  * Offline it reads nothing: tax records are not sealed (decision 5), so the screen shows `Offline`.
  */
+import { isPageEnabled } from "@flump/api-contract";
 import {
   getUkCalendarDate,
   getUkTaxYearContext,
@@ -34,7 +35,6 @@ import type { AppProfile } from "../../data/profile";
 import { queryKeys } from "../../data/queryKeys";
 import { useTaxRecordsQuery } from "../../data/taxRecords";
 import type { AppTaxRecord } from "../../data/taxRecords";
-import { isPageEnabled } from "../../navigation/pageSwitches";
 import { useMtdNoticePositionFromRows } from "./useMtdNoticePosition";
 
 type Accounts = NonNullable<ReturnType<typeof useAccounts>["data"]>;

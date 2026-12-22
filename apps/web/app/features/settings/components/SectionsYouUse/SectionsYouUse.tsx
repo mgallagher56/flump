@@ -1,3 +1,4 @@
+import { isPageEnabled, sectionSwitchUpdate } from "@flump/api-contract";
 import type { SettingsSwitchKey } from "@flump/api-contract";
 import { PROFILE, SAVE } from "@flump/copy/settings";
 import { LayoutGrid } from "@flump/icons/web";
@@ -7,26 +8,11 @@ import type { FC } from "react";
 import { SectionSwitchList } from "~/features/intro/components/SectionSwitchList/SectionSwitchList";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import type { UserProfile, UserProfileUpdate } from "~/hooks/useUserProfile";
-import { ALL_DASHBOARD_WIDGET_KEYS, isPageEnabled, withSectionSwitches } from "~/utils/pageConfig";
 import { sectionsSwitches } from "./SectionsYouUse.styles";
 
 const SECTIONS_SAVED_MESSAGE = SAVE.saved;
 /** What a failed save says on the card, by switch (each names the switch's label). */
 const SWITCH_FAILED = SAVE.sectionFailed;
-
-/** A switch that is also a home section (Self Assessment, Pension) shows or hides its section. */
-const isDashboardSection = (key: string): boolean =>
-  (ALL_DASHBOARD_WIDGET_KEYS as ReadonlyArray<string>).includes(key);
-
-/** The dashboard list with one section shown or hidden; any other key stays as it was. */
-const withDashboardSection = (
-  list: ReadonlyArray<string> | undefined,
-  key: SettingsSwitchKey,
-  on: boolean,
-): Array<string> => {
-  const base = (list ?? []).filter((k) => k !== key);
-  return on ? [...base, key] : base;
-};
 
 export interface SectionsYouUseProps {
   /** The saved profile: its page and dashboard lists decide which switches are on. */
@@ -53,15 +39,7 @@ export const SectionsYouUse: FC<SectionsYouUseProps> = ({ profile, switches, onS
     setSaving(true);
     setError(null);
     try {
-      const update: UserProfileUpdate = {
-        enabledPages: withSectionSwitches(profile.enabledPages, { [key]: on }),
-      };
-      // Only the pages have a dashboard section. No dashboardWidgetOrder: the dashboard puts a
-      // newly shown section at the end.
-      if (isDashboardSection(key)) {
-        update.dashboardWidgets = withDashboardSection(profile.dashboardWidgets, key, on);
-      }
-      await onSave(update);
+      await onSave(sectionSwitchUpdate(profile, { [key]: on }));
       toast?.({ title: SECTIONS_SAVED_MESSAGE, tone: "positive" });
     } catch {
       setError(SWITCH_FAILED[key]);

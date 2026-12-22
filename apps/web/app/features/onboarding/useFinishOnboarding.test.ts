@@ -404,6 +404,11 @@ describe("onboarding take-home equals the Dashboard's after finishing", () => {
 });
 
 describe("pagesToSaveOnFinish", () => {
+  it("keeps Group expenses once the tour is seen, since only the person switches it on", () => {
+    const saved = { introsSeen: ["tour" as const], enabledPages: ["budget", "splitCosts"] };
+    expect(pagesToSaveOnFinish(INITIAL_VALUES, saved)).toContain("splitCosts");
+  });
+
   const selfEmployed: OnboardingValues = { ...INITIAL_VALUES, employmentType: "self-employed" };
 
   it("adds invoicing and tax for someone self-employed", () => {

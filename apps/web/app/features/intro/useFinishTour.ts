@@ -1,9 +1,12 @@
-import { SECTION_SWITCH_KEYS, sectionSwitchAllowedInCountry } from "@flump/api-contract";
+import {
+  SECTION_SWITCH_KEYS,
+  sectionSwitchAllowedInCountry,
+  withSectionSwitches,
+} from "@flump/api-contract";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfileUpdate } from "~/hooks/useUserProfile";
-import { withSectionSwitches } from "~/utils/pageConfig";
 import type { SwitchChoices } from "./components/IntroTour/IntroTour";
 import { introsSeenWith, ONBOARDING_ROUTE } from "./introRoutes";
 import type { IntroProfile } from "./introRoutes";

@@ -1,3 +1,4 @@
+import type { EnabledKey } from "@flump/api-contract";
 import {
   EMPLOYMENT_OPTIONS,
   HOUSING_OPTIONS,
@@ -12,7 +13,6 @@ import { Button, Heading, Icon, ProjectionNotice, StatusBadge } from "@repo/ui";
 import { ArrowLeft } from "lucide-react";
 import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
-import type { EnabledKey } from "~/utils/pageConfig";
 import { birthYearFromAge } from "../../age";
 import type { OnboardingSummary } from "../../deriveOnboardingSummary";
 import { MODULE_LABELS } from "../../inferModules";

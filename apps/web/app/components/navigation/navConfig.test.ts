@@ -1,8 +1,7 @@
 // @vitest-environment node
-import { FEATURE_KEYS } from "@flump/api-contract";
+import { FEATURE_KEYS, isPageEnabled } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
-import { isPageEnabled } from "~/utils/pageConfig";
 import {
   AUTH_NAV_ROUTES,
   DRAWER_FOOTER_ROUTES,
@@ -18,10 +17,8 @@ const keys = (routes: ReturnType<typeof filterNavRoutes>) =>
   routes.flatMap((r) => (r.children ? r.children.map((c) => c.key) : [r.key]));
 const topLevel = (routes: ReturnType<typeof filterNavRoutes>) => routes.map((r) => r.key);
 
-const enabledAll = () => true;
-
 const routesFor = (pages: Array<string>) =>
-  filterNavRoutes(AUTH_NAV_ROUTES, pages, isPageEnabled).flatMap((r) =>
+  filterNavRoutes(AUTH_NAV_ROUTES, pages).flatMap((r) =>
     r.children ? r.children.map((c) => c.route) : [r.route],
   );
 
@@ -29,8 +26,8 @@ const group = (key: string) =>
   AUTH_NAV_ROUTES.find((r) => r.key === key)?.children?.map((c) => c.key);
 
 /** The first entry of the menus: Budget, alone or as a group. */
-const budgetWith = (features: ReadonlyArray<FeatureKey> | null, pages = ["budget"]) =>
-  filterNavRoutes(AUTH_NAV_ROUTES, pages, isPageEnabled, { features }).at(0);
+const budgetWith = (features: ReadonlyArray<FeatureKey> | null, pages = ["budget", "splitCosts"]) =>
+  filterNavRoutes(AUTH_NAV_ROUTES, pages, { features }).at(0);
 
 describe("navConfig", () => {
   it("never lists Forecast (it redirects to Savings)", () => {
@@ -60,18 +57,19 @@ describe("navConfig", () => {
     expect(routeFiles).toEqual(["../../routes/app.retirement.tsx"]);
   });
 
-  it("keeps Budget one direct link until Group expenses opens, never listing it as coming soon", () => {
+  it("keeps Budget one direct link until Group expenses is open and picked, never listing it as coming soon", () => {
     const closed = FEATURE_KEYS.filter((key) => key !== "splitCosts");
     for (const features of [closed, null]) {
       expect(budgetWith(features)).toMatchObject({ key: "budget", route: "/app/budget" });
       expect(budgetWith(features)?.children).toBeUndefined();
     }
+    expect(budgetWith(FEATURE_KEYS, ["budget"])).toMatchObject({ route: "/app/budget" });
     expect(budgetWith(FEATURE_KEYS)?.children?.map((c) => [c.key, c.route, c.comingSoon])).toEqual([
       ["budget", "/app/budget", undefined],
       ["splitCosts", "/app/split-costs", undefined],
     ]);
     // Budget switched off: Group expenses is a link of its own, under its own name.
-    expect(budgetWith(FEATURE_KEYS, ["savings"])).toMatchObject({
+    expect(budgetWith(FEATURE_KEYS, ["savings", "splitCosts"])).toMatchObject({
       key: "splitCosts",
       route: "/app/split-costs",
     });
@@ -82,7 +80,7 @@ describe("navConfig", () => {
   });
 
   it("collapses Tax and pay to a direct Take-home link while Self Assessment is off", () => {
-    const routes = filterNavRoutes(AUTH_NAV_ROUTES, [], isPageEnabled);
+    const routes = filterNavRoutes(AUTH_NAV_ROUTES, []);
     const taxAndPay = routes.find((r) => r.key === "taxAndPay");
     expect(taxAndPay?.children).toBeUndefined();
     expect(taxAndPay?.route).toBe("/app/take-home");
@@ -90,16 +88,12 @@ describe("navConfig", () => {
   });
 
   it("shows Self Assessment under Pay once the module is enabled, and Work log only with the invoicing switch", () => {
-    const routes = filterNavRoutes(AUTH_NAV_ROUTES, ["budget", "tax"], isPageEnabled);
+    const routes = filterNavRoutes(AUTH_NAV_ROUTES, ["budget", "tax"]);
     expect(routes.find((r) => r.key === "taxAndPay")?.children?.map((c) => c.key)).toEqual([
       "takeHome",
       "tax",
     ]);
-    const withInvoicing = filterNavRoutes(
-      AUTH_NAV_ROUTES,
-      ["budget", "tax", "invoicing"],
-      isPageEnabled,
-    );
+    const withInvoicing = filterNavRoutes(AUTH_NAV_ROUTES, ["budget", "tax", "invoicing"]);
     expect(withInvoicing.find((r) => r.key === "taxAndPay")?.children?.map((c) => c.key)).toEqual([
       "takeHome",
       "tax",
@@ -108,17 +102,17 @@ describe("navConfig", () => {
   });
 
   it("shows Work log and invoicing under Pay by the invoicing switch alone (owner, 16 Dec 2026), keeping Pay as a group when Self Assessment is off", () => {
-    const nothingStored = filterNavRoutes(AUTH_NAV_ROUTES, [], isPageEnabled);
+    const nothingStored = filterNavRoutes(AUTH_NAV_ROUTES, []);
     expect(nothingStored.find((r) => r.key === "taxAndPay")?.children).toBeUndefined();
     expect(keys(nothingStored)).not.toContain("invoicing");
 
-    const invoicingNoTax = filterNavRoutes(AUTH_NAV_ROUTES, ["budget", "invoicing"], isPageEnabled);
+    const invoicingNoTax = filterNavRoutes(AUTH_NAV_ROUTES, ["budget", "invoicing"]);
     const payGroup = invoicingNoTax.find((r) => r.key === "taxAndPay");
     expect(payGroup?.children?.map((c) => c.key)).toEqual(["takeHome", "invoicing"]);
     expect(payGroup?.children?.find((c) => c.key === "invoicing")?.route).toBe("/app/invoicing");
 
     // Self Assessment on without the switch no longer brings Work log with it.
-    const taxOnly = filterNavRoutes(AUTH_NAV_ROUTES, ["tax"], isPageEnabled);
+    const taxOnly = filterNavRoutes(AUTH_NAV_ROUTES, ["tax"]);
     expect(taxOnly.find((r) => r.key === "taxAndPay")?.children?.map((c) => c.key)).toEqual([
       "takeHome",
       "tax",
@@ -135,7 +129,7 @@ describe("navConfig", () => {
       alwaysOn: true,
     });
     // Debt only: the group keeps Cards and loans and Mortgage estimates, under its own label.
-    const onlyDebt = filterNavRoutes(AUTH_NAV_ROUTES, ["debt"], isPageEnabled);
+    const onlyDebt = filterNavRoutes(AUTH_NAV_ROUTES, ["debt"]);
     const borrowing = onlyDebt.find((r) => r.key === "borrowing");
     expect(borrowing?.children?.map((c) => c.route)).toEqual([
       "/app/debt",
@@ -144,11 +138,11 @@ describe("navConfig", () => {
     expect(topLevel(onlyDebt)).not.toContain("debt");
     expect(topLevel(onlyDebt)).not.toContain("savingsAndPension");
     // Debt and Mortgage both off: the group stays, with Mortgage estimates alone.
-    const none = filterNavRoutes(AUTH_NAV_ROUTES, ["budget"], isPageEnabled);
+    const none = filterNavRoutes(AUTH_NAV_ROUTES, ["budget"]);
     expect(topLevel(none)).toEqual(["budget", "taxAndPay", "borrowing"]);
     expect(none.find((r) => r.key === "borrowing")?.route).toBe("/app/mortgage-estimates");
     // Every page on: three pages in the group.
-    const all = filterNavRoutes(AUTH_NAV_ROUTES, ["debt", "mortgage"], isPageEnabled);
+    const all = filterNavRoutes(AUTH_NAV_ROUTES, ["debt", "mortgage"]);
     expect(all.find((r) => r.key === "borrowing")?.children?.map((c) => c.key)).toEqual([
       "debt",
       "mortgage",
@@ -157,14 +151,10 @@ describe("navConfig", () => {
   });
 
   it("collapses to the page's own label by default and to the group's when collapseTo is group", () => {
-    const child = { key: "a", route: "/a" };
-    const [byChild] = filterNavRoutes([{ key: "g", children: [child] }], [], enabledAll);
+    const child = { key: "a", route: "/a", alwaysOn: true };
+    const [byChild] = filterNavRoutes([{ key: "g", children: [child] }], []);
     expect(byChild.key).toBe("a");
-    const [byGroup] = filterNavRoutes(
-      [{ key: "g", collapseTo: "group", children: [child] }],
-      [],
-      enabledAll,
-    );
+    const [byGroup] = filterNavRoutes([{ key: "g", collapseTo: "group", children: [child] }], []);
     expect(byGroup.key).toBe("g");
     expect(byGroup.route).toBe("/a");
   });
@@ -247,7 +237,7 @@ const openAllBut = (...closed: Array<FeatureKey>) =>
 describe("rollout flags in the navigation", () => {
   const allPages = ["accounts", "budget", "debt", "savings", "pension", "mortgage", "tax"];
   const shown = (features: ReadonlyArray<FeatureKey> | null, pages = allPages) =>
-    keys(filterNavRoutes(AUTH_NAV_ROUTES, pages, isPageEnabled, { features }));
+    keys(filterNavRoutes(AUTH_NAV_ROUTES, pages, { features }));
 
   it("leaves the menus as they are while every area is open or the flags are unknown", () => {
     // Group expenses alone shows only once it is known to be open (above).
@@ -256,7 +246,7 @@ describe("rollout flags in the navigation", () => {
 
   // Owner choice, 16 December 2026: a page still to come shows, marked "Coming soon".
   const soon = (features: ReadonlyArray<FeatureKey>, pages = allPages) =>
-    filterNavRoutes(AUTH_NAV_ROUTES, pages, isPageEnabled, { features })
+    filterNavRoutes(AUTH_NAV_ROUTES, pages, { features })
       .flatMap((route) => route.children ?? [route])
       .flatMap((route) => (route.comingSoon ? [route.key] : []));
 
@@ -268,7 +258,7 @@ describe("rollout flags in the navigation", () => {
   });
 
   it("never lists a page the person did not choose, open or not", () => {
-    const routes = filterNavRoutes(AUTH_NAV_ROUTES, ["budget"], isPageEnabled, {
+    const routes = filterNavRoutes(AUTH_NAV_ROUTES, ["budget"], {
       features: openAllBut("debt", "savings"),
     });
     const listed = routes.flatMap((route) => route.children ?? [route]).map((r) => r.key);
@@ -314,7 +304,7 @@ describe("the navigation by country", () => {
     "invoicing",
   ];
   const listed = (country: string, features: ReadonlyArray<FeatureKey> | null = null) =>
-    filterNavRoutes(AUTH_NAV_ROUTES, allPages, isPageEnabled, { features, country })
+    filterNavRoutes(AUTH_NAV_ROUTES, allPages, { features, country })
       .flatMap((route) => route.children ?? [route])
       .map((route) => route.key);
 

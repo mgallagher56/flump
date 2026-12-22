@@ -51,9 +51,18 @@ function isRightOverTabs({ navigation, route }: StackHeaderProps): boolean {
 /**
  * The signed-in pages stacked over the tabs draw the tabs' own header, with Back, not the
  * platform's (device check, 26 November 2026). A page opened cold by a link still has the tabs
- * beneath (`anchor`), so Back is always there. `features` are the areas open to the person.
+ * beneath (`anchor`), so Back is always there. `features` are the areas open to the person and
+ * `profile` holds the pages they have on and their country: a page with no sidebar row keeps its Back.
  */
-export function useSignedInStackOptions(features: RolloutFeatures = null) {
+export function useSignedInStackOptions(
+  features: RolloutFeatures = null,
+  profile?: {
+    readonly enabledPages?: ReadonlyArray<string> | null;
+    readonly country?: string | null;
+  } | null,
+) {
+  const enabledPages = profile?.enabledPages;
+  const country = profile?.country;
   const base = useStackScreenOptions();
   // Beside the tablet sidebar a row is a place, not a page you came from: its own page (Settings,
   // Calculators, Profile) has no Back, since the sidebar is how you move between places. A page under
@@ -72,7 +81,7 @@ export function useSignedInStackOptions(features: RolloutFeatures = null) {
         const place = sidebar ? sidebarPlace(path) : null;
         const isSidebarPlace =
           place?.atRoot === true &&
-          isMoreRowListed(place.key, { features }) &&
+          isMoreRowListed(place.key, enabledPages, { features, country }) &&
           isRightOverTabs(props);
         return (
           <AppHeader
@@ -88,6 +97,6 @@ export function useSignedInStackOptions(features: RolloutFeatures = null) {
         );
       },
     }),
-    [base, sidebar, landscape, features],
+    [base, sidebar, landscape, features, enabledPages, country],
   );
 }
