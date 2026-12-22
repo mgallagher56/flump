@@ -94,7 +94,7 @@ export const childcareSectionTitle = cva({
 
 /** Under a support's name in the working, once it stops at its limit. */
 export const childcareStepNote = cva({
-  base: { display: "block", textStyle: "body.sm", color: "text.secondary" },
+  base: { display: "block", textStyle: "body.sm", fontSize: "xs", color: "text.secondary" },
 });
 
 export const childcareLink = cva({
