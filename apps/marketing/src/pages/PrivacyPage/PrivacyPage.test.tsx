@@ -284,7 +284,7 @@ describe("PrivacyPage", () => {
     });
     const [newest11, newest, previous, older] = within(changes).getAllByRole("listitem");
     expect(newest11?.textContent).toBe(
-      "Version 0.11, 21 December 2026: adds counting visits to our website, the Flump app and our phone app with our own tool, which sets no cookie and keeps no internet address, and how to turn it off. Says our phone app gives RevenueCat your account reference when you sign in. Says we ask RevenueCat to delete its record when you delete your account.",
+      "Version 0.11, 21 December 2026: adds counting visits to our website, the Flump app and our phone app with our own tool, which sets no cookie and keeps no internet address, and how to turn it off. Says our phone app gives RevenueCat your account reference when it asks for the prices of Flump Plus to show you. Says we ask RevenueCat to delete its record when you delete your account.",
     );
     // 0.10 applies with terms 0.4 on 5 January 2027 (owner, 21 December 2026); its version line is
     // the signed wording, which names the written date only. 0.9 applied the day it was written.
@@ -366,9 +366,9 @@ describe("PrivacyPage", () => {
     expect(sharing).toContain(
       "We give Stripe a reference to your Flump account, never your figures.",
     );
-    // usePlusIdentity: the phone app logs in to RevenueCat with the Flump user id at sign-in.
+    // plusPurchases: the phone app gives RevenueCat the Flump user id when it asks for the prices.
     expect(sharing).toContain(
-      "It receives a reference to your Flump account when you sign in to our phone app, whether or not you buy anything.",
+      "It receives a reference to your Flump account when our phone app asks for the prices of Flump Plus to show you, whether or not you buy.",
     );
     expect(sharing).toContain("Stripe processes payments for us.");
     expect(sharing).toContain("it is a controller in its own right, under its own privacy notice");
@@ -389,7 +389,7 @@ describe("PrivacyPage", () => {
     // AccountDeletionService queues the user id in revenuecat_customer_deletions, and
     // RevenueCatCleanup asks RevenueCat until it answers that the customer is gone.
     expect(kept).toContain(
-      "We ask RevenueCat to delete it, and keep trying until that is done. Until then we keep your account reference so that we can ask.",
+      "We do not record whether it does. So we ask RevenueCat to delete any record under your account reference, and keep trying until that is done. Until then we keep your account reference so that we can ask.",
     );
     expect(kept).not.toContain("We do not yet delete");
     expect(kept).toContain("We have not yet set a period for removing it.");

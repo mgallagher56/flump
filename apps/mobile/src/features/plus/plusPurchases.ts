@@ -8,21 +8,24 @@ import { Platform } from "react-native";
  * - The RevenueCat public SDK keys are `EXPO_PUBLIC_REVENUECAT_IOS_KEY` and
  *   `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` (public, inlined into the bundle like every
  *   `EXPO_PUBLIC_*`). With no key for the platform everything here is a quiet no-op.
- * - RevenueCat's app user id is the Flump user id (`Purchases.logIn` after sign-in): the backend
- *   grants Plus only to a known Flump user and ignores anonymous ids, so nothing is bought before
- *   `logIn`.
+ * - RevenueCat's app user id is the Flump user id (`Purchases.logIn`): the backend grants Plus only
+ *   to a known Flump user and ignores anonymous ids, so nothing is bought before `logIn`.
+ * - RevenueCat gets that id only once "Your plan" asks for the plans for sale to show the person
+ *   (`getPackages`), never at sign-in (22 December 2026): most people never buy.
  * - Never link out to the web checkout from the phone (App Store rules): Plus is bought here only
  *   through the store.
  */
 import Purchases from "react-native-purchases";
 import type { PurchasesPackage } from "react-native-purchases";
+import { devicePlusCustomerMark } from "../../device/plusCustomerMark";
+import type { PlusCustomerMark } from "../../device/plusCustomerMark";
 
 /**
  * The calls Flump makes on react-native-purchases, so tests can pass a fake. `Pkg` is the store
  * package type: `PurchasesPackage` in the app, a small stand-in in tests.
  */
 export interface PurchasesSdk<Pkg> {
-  configure(options: { apiKey: string }): void;
+  configure(options: { apiKey: string; appUserID: string }): void;
   logIn(appUserID: string): Promise<object>;
   logOut(): Promise<object>;
   getOfferings(): Promise<{
@@ -79,18 +82,22 @@ const isPending = (error: unknown): boolean =>
   String(error.code) === PAYMENT_PENDING_CODE;
 
 export interface PlusPurchases<Pkg = PurchasesPackage> {
-  /** Configures the SDK once. False (and nothing happens) without a key. */
-  configure(): boolean;
   isAvailable(): boolean;
-  /** The Flump user RevenueCat knows this phone as, or null. */
-  currentUserId(): string | null;
-  logIn(flumpUserId: string): Promise<void>;
   /**
-   * Makes RevenueCat forget the signed-in user. `forgetSaved`: also forget an id the SDK saved in an
-   * earlier run of the app, which could make the customer of an erased account again.
+   * The Flump user signed in on this phone. RevenueCat hears of them now only if it knows them
+   * already; otherwise not until "Your plan" asks for the plans for sale. Never rejects.
    */
-  logOut(options?: { forgetSaved?: boolean }): Promise<void>;
-  /** The current offering's packages, or null when unavailable. */
+  signIn(flumpUserId: string): Promise<void>;
+  /**
+   * Nobody is signed in: the SDK forgets the user. Never starts the SDK for it, which would contact
+   * RevenueCat as an account that may be erased; an id saved in an earlier run stays unused on the
+   * phone until the next person's replaces it. Never rejects.
+   */
+  signOut(): Promise<void>;
+  /**
+   * The current offering's packages, or null when unavailable. For "Your plan" only: this is what
+   * gives RevenueCat the signed-in person's id.
+   */
   getPackages(): Promise<ReadonlyArray<Pkg> | null>;
   purchase(pkg: Pkg): Promise<PurchaseOutcome>;
   /** True when the store answered (whether or not anything was found). */
@@ -101,24 +108,16 @@ export function createPlusPurchases<Pkg>(deps: {
   sdk: PurchasesSdk<Pkg>;
   os: string;
   source: RevenueCatKeySource;
+  mark: PlusCustomerMark;
 }): PlusPurchases<Pkg> {
   const apiKey = revenueCatApiKey(deps.os, deps.source);
   let configured = false;
+  /** The SDK was given a Flump user id, confirmed or not, and has not been told to forget it. */
+  let holdsUser = false;
   /** The Flump user RevenueCat has confirmed. */
   let userId: string | null = null;
   /** The Flump user signed in now, kept so a failed `logIn` can be tried again before buying. */
   let wantedUserId: string | null = null;
-
-  const configure = (): boolean => {
-    if (!apiKey) {
-      return false;
-    }
-    if (!configured) {
-      deps.sdk.configure({ apiKey });
-      configured = true;
-    }
-    return true;
-  };
 
   /** The last identity call: the SDK gets them one at a time, in the order they were asked for. */
   let last: Promise<void> = Promise.resolve();
@@ -128,64 +127,76 @@ export function createPlusPurchases<Pkg>(deps: {
     return next;
   };
 
-  const logIn = async (flumpUserId: string): Promise<void> => {
-    if (!configure()) {
-      return;
-    }
-    wantedUserId = flumpUserId;
-    await inOrder(async () => {
-      // Signed out, or in as someone else, while waiting: that call has the say now.
-      if (wantedUserId !== flumpUserId || userId === flumpUserId) {
-        return;
-      }
-      await deps.sdk.logIn(flumpUserId);
-      userId = flumpUserId;
-    });
-  };
-
   /**
    * True once RevenueCat knows this phone as the signed-in Flump user, never an earlier one. A
-   * `logIn` that failed at sign-in (no network, a store hiccup) is tried again here, so buying
-   * recovers without a restart.
+   * `logIn` that failed (no network, a store hiccup) is tried again at the next call, so buying
+   * recovers without a restart. `onlyIfKnown`: not unless RevenueCat already knows them.
    */
-  const ensureIdentity = async (): Promise<boolean> => {
-    if (!configure()) {
+  const ensureIdentity = async ({ onlyIfKnown = false } = {}): Promise<boolean> => {
+    const wanted = wantedUserId;
+    if (wanted === null || apiKey === null) {
       return false;
     }
-    if (wantedUserId !== null && userId !== wantedUserId) {
-      try {
-        await logIn(wantedUserId);
-      } catch {
-        return false;
-      }
+    try {
+      await inOrder(async () => {
+        if (userId === wanted || (onlyIfKnown && !(await deps.mark.isFor(wanted)))) {
+          return;
+        }
+        // Before the check below, so nothing is awaited between it and the SDK.
+        await deps.mark.set(wanted);
+        // Signed out, or in as someone else, while waiting: that call has the say now.
+        if (wantedUserId !== wanted) {
+          return;
+        }
+        holdsUser = true;
+        if (!configured) {
+          // Always started as this person: the SDK then replaces an id saved in an earlier run (or
+          // restored from a backup) and never contacts RevenueCat as an earlier, maybe erased, user.
+          deps.sdk.configure({ apiKey, appUserID: wanted });
+          configured = true;
+        }
+        // Also right after configure: it says whether the SDK holds this person's customer.
+        await deps.sdk.logIn(wanted);
+        userId = wanted;
+      });
+    } catch {
+      return false;
     }
-    return userId !== null && userId === wantedUserId;
+    return userId === wanted && wantedUserId === wanted;
   };
 
   return {
-    configure,
     isAvailable: () => apiKey !== null,
-    currentUserId: () => (userId === wantedUserId ? userId : null),
-    logIn,
-    async logOut({ forgetSaved = false } = {}) {
+    async signIn(flumpUserId) {
+      wantedUserId = flumpUserId;
+      await ensureIdentity({ onlyIfKnown: true });
+    },
+    async signOut() {
       wantedUserId = null;
-      // An ordinary signed-out launch never starts the SDK; an ended or erased account does.
-      const forget = forgetSaved && configure();
+      if (apiKey === null) {
+        return;
+      }
       await inOrder(async () => {
-        if (!forget && userId === null) {
-          return;
-        }
         userId = null;
-        try {
-          await deps.sdk.logOut();
-        } catch {
-          // Already anonymous: RevenueCat refuses logOut then, and there is nothing to undo.
+        if (holdsUser) {
+          holdsUser = false;
+          try {
+            await deps.sdk.logOut();
+          } catch {
+            // Already anonymous: RevenueCat refuses logOut then, and there is nothing to undo.
+          }
         }
+        await deps.mark.clear();
       });
     },
     async getPackages() {
-      if (!configure()) {
+      if (apiKey === null) {
         return null;
+      }
+      // Prices still show when logIn fails: purchase() and restorePurchases() try it again.
+      await ensureIdentity();
+      if (!configured) {
+        throw new Error("RevenueCat has not started: nobody is signed in, or the SDK failed");
       }
       const offerings = await deps.sdk.getOfferings();
       return offerings.current?.availablePackages ?? [];
@@ -225,6 +236,7 @@ export function createPlusPurchases<Pkg>(deps: {
 export const plusPurchases: PlusPurchases = createPlusPurchases<PurchasesPackage>({
   sdk: Purchases,
   os: Platform.OS,
+  mark: devicePlusCustomerMark(),
   source: {
     EXPO_PUBLIC_REVENUECAT_IOS_KEY: process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY,
     EXPO_PUBLIC_REVENUECAT_ANDROID_KEY: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY,

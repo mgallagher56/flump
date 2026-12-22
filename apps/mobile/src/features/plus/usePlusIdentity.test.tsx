@@ -16,8 +16,8 @@ const tokenFor = (sub: unknown) =>
 function fakePlus(available = true) {
   return {
     isAvailable: jest.fn(() => available),
-    logIn: jest.fn(async () => {}),
-    logOut: jest.fn(async () => {}),
+    signIn: jest.fn(async () => {}),
+    signOut: jest.fn(async () => {}),
   };
 }
 
@@ -35,52 +35,42 @@ const token = tokenFor("user_01ABC");
 const getToken = () => token;
 
 describe("usePlusIdentity", () => {
-  it("logs in with the Flump user id once signed in, and out once signed out", async () => {
+  it("passes on the Flump user id once signed in, and nobody once signed out", async () => {
     const plus = fakePlus();
     const { rerender } = await renderHook(
       ({ status }: { status: SessionState["status"] }) => usePlusIdentity(status, getToken, plus),
       { initialProps: { status: "loading" } },
     );
-    expect(plus.logIn).not.toHaveBeenCalled();
-    expect(plus.logOut).not.toHaveBeenCalled();
+    expect(plus.signIn).not.toHaveBeenCalled();
+    expect(plus.signOut).not.toHaveBeenCalled();
 
     await rerender({ status: "signedIn" });
-    expect(plus.logIn).toHaveBeenCalledWith("user_01ABC");
+    expect(plus.signIn).toHaveBeenCalledWith("user_01ABC");
 
     await rerender({ status: "signingOut" });
-    expect(plus.logOut).not.toHaveBeenCalled();
+    expect(plus.signOut).not.toHaveBeenCalled();
     await rerender({ status: "signedOut" });
-    expect(plus.logOut.mock.calls).toEqual([[{ forgetSaved: true }]]);
+    expect(plus.signOut).toHaveBeenCalledTimes(1);
   });
 
-  it("does not start the SDK when the app opens signed out", async () => {
-    const plus = fakePlus();
-    const { rerender } = await renderHook(
-      ({ status }: { status: SessionState["status"] }) => usePlusIdentity(status, getToken, plus),
-      { initialProps: { status: "loading" } },
-    );
-    await rerender({ status: "signedOut" });
-    expect(plus.logOut.mock.calls).toEqual([[{ forgetSaved: false }]]);
-  });
-
-  it.each(["sessionEnded", "accountDeleted", "deletionPending"] as const)(
-    "forgets a saved id too on %s",
+  it.each(["signedOut", "sessionEnded", "accountDeleted", "deletionPending"] as const)(
+    "tells RevenueCat to forget the person when opened %s",
     async (status) => {
       const plus = fakePlus();
       await renderHook(() => usePlusIdentity(status, () => token, plus));
-      expect(plus.logOut.mock.calls).toEqual([[{ forgetSaved: true }]]);
+      expect(plus.signOut).toHaveBeenCalledTimes(1);
     },
   );
 
   it("does nothing in a build without a RevenueCat key", async () => {
     const plus = fakePlus(false);
     await renderHook(() => usePlusIdentity("signedIn", () => token, plus));
-    expect(plus.logIn).not.toHaveBeenCalled();
+    expect(plus.signIn).not.toHaveBeenCalled();
   });
 
-  it("does not log in without a readable user id", async () => {
+  it("does not pass on a sign-in without a readable user id", async () => {
     const plus = fakePlus();
     await renderHook(() => usePlusIdentity("signedIn", () => null, plus));
-    expect(plus.logIn).not.toHaveBeenCalled();
+    expect(plus.signIn).not.toHaveBeenCalled();
   });
 });

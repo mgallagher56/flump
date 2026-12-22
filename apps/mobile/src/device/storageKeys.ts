@@ -69,3 +69,11 @@ export const SECTION_OPEN_KEY = "flump.section-open";
  * objection outlasts a reinstall on iOS; an Android uninstall clears it.
  */
 export const VISIT_COUNTING_OFF_KEY = "flump.visit-counting-off";
+
+/**
+ * A one-way hash of the signed-in person's Flump user id, never the id, once "Your plan" has asked
+ * for the plans for sale to show them, when RevenueCat gets the id
+ * (`device/plusCustomerMark.ts`). Cleared on sign-out, session end and deletion, and by the
+ * reinstall wipe.
+ */
+export const PLUS_CUSTOMER_KEY = "flump.plus-customer";

@@ -94,7 +94,13 @@ describe("SecuritySettingsPage", () => {
     mockPlanShown = { plus: false, until: null, source: null };
     await render(<SecuritySettingsPage />);
     expect(screen.getByTestId("plan-action")).toHaveAccessibleName("true");
-    expect(usePlusPurchase).toHaveBeenCalled();
+    expect(usePlusPurchase).toHaveBeenLastCalledWith(true);
+  });
+
+  it("does not read the store's offering for someone who has Plus", async () => {
+    mockPlanShown = { plus: true, until: null, source: "stripe" };
+    await render(<SecuritySettingsPage />);
+    expect(usePlusPurchase).toHaveBeenLastCalledWith(false);
   });
 });
 

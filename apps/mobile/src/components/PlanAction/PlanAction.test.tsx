@@ -27,11 +27,9 @@ const PLUS: EntitlementsResponse = {
 
 function fakePlus(overrides: Partial<PlusPurchases<PlanPackage>> = {}) {
   return {
-    configure: jest.fn(() => true),
     isAvailable: jest.fn(() => true),
-    currentUserId: jest.fn(() => "user_1"),
-    logIn: jest.fn(async () => {}),
-    logOut: jest.fn(async () => {}),
+    signIn: jest.fn(async () => {}),
+    signOut: jest.fn(async () => {}),
     getPackages: jest.fn(async () => storePackages),
     purchase: jest.fn(async (): Promise<PurchaseOutcome> => ({ kind: "purchased" })),
     restorePurchases: jest.fn(async () => true),

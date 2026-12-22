@@ -1,5 +1,7 @@
+import { memoryPlusCustomerMark } from "../../device/plusCustomerMark";
+import type { PlusCustomerMark } from "../../device/plusCustomerMark";
 import { createPlusPurchases, revenueCatApiKey } from "./plusPurchases";
-import type { PurchasesSdk } from "./plusPurchases";
+import type { PurchasesSdk, RevenueCatKeySource } from "./plusPurchases";
 
 jest.mock("react-native-purchases", () => ({ __esModule: true, default: {} }));
 
@@ -28,9 +30,27 @@ function fakeSdk(overrides: Partial<PurchasesSdk<FakePackage>> = {}) {
   return sdk;
 }
 
+function setUp(
+  overrides: Partial<PurchasesSdk<FakePackage>> = {},
+  mark: PlusCustomerMark = memoryPlusCustomerMark(),
+  source: RevenueCatKeySource = keys,
+) {
+  const sdk = fakeSdk(overrides);
+  return { sdk, mark, plus: createPlusPurchases({ sdk, os: "ios", source, mark }) };
+}
+
+const failingOnce = () =>
+  jest
+    .fn<Promise<object>, [string]>()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue({});
+const offline = async (): Promise<object> => {
+  throw new Error("offline");
+};
+
 async function outcomeOf(purchasePackage: PurchasesSdk<FakePackage>["purchasePackage"]) {
-  const plus = createPlusPurchases({ sdk: fakeSdk({ purchasePackage }), os: "ios", source: keys });
-  await plus.logIn("user_1");
+  const { plus } = setUp({ purchasePackage });
+  await plus.signIn("user_1");
   return plus.purchase(monthly);
 }
 
@@ -46,37 +66,128 @@ describe("revenueCatApiKey", () => {
 
 describe("createPlusPurchases", () => {
   it("does nothing at all without a key", async () => {
-    const sdk = fakeSdk();
-    const plus = createPlusPurchases({ sdk, os: "ios", source: {} });
+    const { sdk, plus } = setUp({}, memoryPlusCustomerMark("user_1"), {});
     expect(plus.isAvailable()).toBe(false);
-    expect(plus.configure()).toBe(false);
-    await plus.logIn("user_1");
+    await plus.signIn("user_1");
     await expect(plus.getPackages()).resolves.toBeNull();
     await expect(plus.purchase(monthly)).resolves.toEqual({ kind: "unavailable" });
     await expect(plus.restorePurchases()).resolves.toBe(false);
-    await plus.logOut();
+    await plus.signOut();
     expect(sdk.configure).not.toHaveBeenCalled();
     expect(sdk.logIn).not.toHaveBeenCalled();
-    expect(sdk.purchasePackage).not.toHaveBeenCalled();
+    expect(sdk.logOut).not.toHaveBeenCalled();
   });
 
-  it("configures once with the platform key and logs in once per user", async () => {
-    const sdk = fakeSdk();
-    const plus = createPlusPurchases({ sdk, os: "android", source: keys });
-    await plus.logIn("user_1");
-    await plus.logIn("user_1");
+  it("never starts the SDK for someone who signs in and out without opening Your plan", async () => {
+    const { sdk, mark, plus } = setUp();
+    await plus.signIn("user_1");
+    await plus.signOut();
+    expect(sdk.configure).not.toHaveBeenCalled();
+    expect(sdk.logIn).not.toHaveBeenCalled();
+    expect(sdk.logOut).not.toHaveBeenCalled();
+    await expect(mark.isFor("user_1")).resolves.toBe(false);
+  });
+
+  it("gives RevenueCat the id when Your plan reads the packages, once", async () => {
+    const { sdk, mark, plus } = setUp();
+    await plus.signIn("user_1");
+    await expect(plus.getPackages()).resolves.toEqual([monthly]);
+    await plus.getPackages();
     expect(sdk.configure).toHaveBeenCalledTimes(1);
-    expect(sdk.configure).toHaveBeenCalledWith({ apiKey: ANDROID_KEY });
+    expect(sdk.configure).toHaveBeenCalledWith({ apiKey: IOS_KEY, appUserID: "user_1" });
     expect(sdk.logIn).toHaveBeenCalledTimes(1);
     expect(sdk.logIn).toHaveBeenCalledWith("user_1");
-    expect(plus.currentUserId()).toBe("user_1");
-    await plus.logIn("user_2");
-    expect(sdk.logIn).toHaveBeenLastCalledWith("user_2");
+    await expect(mark.isFor("user_1")).resolves.toBe(true);
   });
 
-  it("refuses to buy or restore before logIn, so no purchase is anonymous", async () => {
-    const sdk = fakeSdk();
-    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
+  it("logs in at sign-in for someone who opened Your plan in an earlier run", async () => {
+    const { sdk, plus } = setUp({}, memoryPlusCustomerMark("user_1"));
+    await plus.signIn("user_1");
+    expect(sdk.logIn).toHaveBeenCalledWith("user_1");
+  });
+
+  it("never starts the SDK to sign out, which would contact RevenueCat as a maybe erased user", async () => {
+    const { sdk, mark, plus } = setUp({}, memoryPlusCustomerMark("user_1"));
+    await plus.signOut();
+    expect(sdk.configure).not.toHaveBeenCalled();
+    expect(sdk.logOut).not.toHaveBeenCalled();
+    await expect(mark.isFor("user_1")).resolves.toBe(false);
+  });
+
+  it("starts the SDK as the person signed in, so never as one saved in an earlier run", async () => {
+    const { sdk, plus } = setUp({}, memoryPlusCustomerMark("user_1"));
+    await plus.signOut();
+    await plus.signIn("user_2");
+    await plus.getPackages();
+    expect(sdk.configure).toHaveBeenCalledTimes(1);
+    expect(sdk.configure).toHaveBeenCalledWith({ apiKey: IOS_KEY, appUserID: "user_2" });
+  });
+
+  it("gives RevenueCat nobody else's id when the last person's mark could not be cleared", async () => {
+    const mark = { ...memoryPlusCustomerMark("user_1"), clear: async () => {} };
+    const { sdk, plus } = setUp({}, mark);
+    await plus.signIn("user_1");
+    await Promise.all([plus.signOut(), plus.signIn("user_2")]);
+    expect(sdk.logIn).toHaveBeenCalledTimes(1);
+    expect(sdk.logIn).toHaveBeenLastCalledWith("user_1");
+  });
+
+  it("forgets the person at sign-out also when RevenueCat never confirmed them", async () => {
+    const { sdk, plus } = setUp({ logIn: offline });
+    await plus.signIn("user_1");
+    await plus.getPackages();
+    await plus.signOut();
+    expect(sdk.logOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("cannot read the packages with nobody signed in", async () => {
+    const { sdk, plus } = setUp();
+    await expect(plus.getPackages()).rejects.toThrow("nobody is signed in");
+    expect(sdk.configure).not.toHaveBeenCalled();
+  });
+
+  it("does not send the id of a person who signed out while their mark was stored", async () => {
+    const settle: Array<() => void> = [];
+    const mark = {
+      ...memoryPlusCustomerMark(),
+      set: () =>
+        new Promise<void>((resolve) => {
+          settle.push(resolve);
+        }),
+    };
+    const { sdk, plus } = setUp({}, mark);
+    await plus.signIn("user_1");
+    const bought = plus.purchase(monthly);
+    await new Promise(setImmediate);
+    const out = plus.signOut();
+    settle[0]?.();
+    await out;
+    await expect(bought).resolves.toEqual({ kind: "unavailable" });
+    expect(sdk.configure).not.toHaveBeenCalled();
+    expect(sdk.logIn).not.toHaveBeenCalled();
+  });
+
+  it("does not send the id of a person who signed out while their mark was read", async () => {
+    const settle: Array<(known: boolean) => void> = [];
+    const mark = {
+      ...memoryPlusCustomerMark(),
+      isFor: () =>
+        new Promise<boolean>((resolve) => {
+          settle.push(resolve);
+        }),
+    };
+    const { sdk, plus } = setUp({}, mark);
+    const signedIn = plus.signIn("user_1");
+    await new Promise(setImmediate);
+    const out = plus.signOut();
+    settle[0]?.(true);
+    await Promise.all([signedIn, out]);
+    expect(sdk.configure).not.toHaveBeenCalled();
+    expect(sdk.logIn).not.toHaveBeenCalled();
+  });
+
+  it("refuses to buy or restore with nobody signed in, so no purchase is anonymous", async () => {
+    const { sdk, plus } = setUp();
     await expect(plus.purchase(monthly)).resolves.toEqual({ kind: "unavailable" });
     await expect(plus.restorePurchases()).resolves.toBe(false);
     expect(sdk.purchasePackage).not.toHaveBeenCalled();
@@ -84,44 +195,29 @@ describe("createPlusPurchases", () => {
   });
 
   it("tries a failed logIn again before buying, then buys as that user", async () => {
-    const logIn = jest
-      .fn<Promise<object>, [string]>()
-      .mockRejectedValueOnce(new Error("offline"))
-      .mockResolvedValue({});
-    const sdk = fakeSdk({ logIn });
-    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
-    await expect(plus.logIn("user_1")).rejects.toThrow("offline");
-    expect(plus.currentUserId()).toBeNull();
+    const logIn = failingOnce();
+    const { sdk, plus } = setUp({ logIn });
+    await plus.signIn("user_1");
+    await expect(plus.getPackages()).resolves.toEqual([monthly]);
     await expect(plus.purchase(monthly)).resolves.toEqual({ kind: "purchased" });
-    expect(logIn).toHaveBeenCalledTimes(2);
-    expect(logIn).toHaveBeenLastCalledWith("user_1");
+    expect(logIn.mock.calls).toEqual([["user_1"], ["user_1"]]);
     expect(sdk.purchasePackage).toHaveBeenCalledWith(monthly);
-    expect(plus.currentUserId()).toBe("user_1");
   });
 
   it("tries a failed logIn again before restoring", async () => {
-    const logIn = jest
-      .fn<Promise<object>, [string]>()
-      .mockRejectedValueOnce(new Error("offline"))
-      .mockResolvedValue({});
-    const sdk = fakeSdk({ logIn });
-    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
-    await expect(plus.logIn("user_1")).rejects.toThrow("offline");
+    const logIn = failingOnce();
+    const { sdk, plus } = setUp({ logIn });
+    await plus.signIn("user_1");
+    await plus.getPackages();
     await expect(plus.restorePurchases()).resolves.toBe(true);
     expect(logIn).toHaveBeenCalledTimes(2);
     expect(sdk.restorePurchases).toHaveBeenCalledTimes(1);
   });
 
-  it("stays unavailable while the logIn retry still fails", async () => {
-    const sdk = fakeSdk({
-      logIn: jest.fn(async () => {
-        throw new Error("offline");
-      }),
-    });
-    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
-    await expect(plus.logIn("user_1")).rejects.toThrow("offline");
+  it("stays unavailable while logIn still fails", async () => {
+    const { sdk, plus } = setUp({ logIn: offline });
+    await plus.signIn("user_1");
     await expect(plus.purchase(monthly)).resolves.toEqual({ kind: "unavailable" });
-    expect(sdk.logIn).toHaveBeenCalledTimes(2);
     expect(sdk.purchasePackage).not.toHaveBeenCalled();
   });
 
@@ -130,39 +226,19 @@ describe("createPlusPurchases", () => {
       .fn<Promise<object>, [string]>()
       .mockResolvedValueOnce({})
       .mockRejectedValue(new Error("offline"));
-    const sdk = fakeSdk({ logIn });
-    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
-    await plus.logIn("user_1");
-    await expect(plus.logIn("user_2")).rejects.toThrow("offline");
+    const { sdk, plus } = setUp({ logIn });
+    await plus.signIn("user_1");
+    await plus.getPackages();
+    await plus.signIn("user_2");
     await expect(plus.purchase(monthly)).resolves.toEqual({ kind: "unavailable" });
     expect(logIn).toHaveBeenLastCalledWith("user_2");
     expect(sdk.purchasePackage).not.toHaveBeenCalled();
   });
 
-  it("does not retry logIn after sign-out", async () => {
-    const sdk = fakeSdk({
-      logIn: jest.fn(async () => {
-        throw new Error("offline");
-      }),
-    });
-    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
-    await expect(plus.logIn("user_1")).rejects.toThrow("offline");
-    await plus.logOut();
-    await expect(plus.purchase(monthly)).resolves.toEqual({ kind: "unavailable" });
-    expect(sdk.logIn).toHaveBeenCalledTimes(1);
-  });
-
-  it("reads the current offering's packages", async () => {
-    const plus = createPlusPurchases({ sdk: fakeSdk(), os: "ios", source: keys });
-    await expect(plus.getPackages()).resolves.toEqual([monthly]);
-    const none = createPlusPurchases({
-      sdk: fakeSdk({
-        getOfferings: async () => ({ current: null }),
-      }),
-      os: "ios",
-      source: keys,
-    });
-    await expect(none.getPackages()).resolves.toEqual([]);
+  it("reads no packages where there is no offering", async () => {
+    const { plus } = setUp({ getOfferings: async () => ({ current: null }) });
+    await plus.signIn("user_1");
+    await expect(plus.getPackages()).resolves.toEqual([]);
   });
 
   it("tells a purchase, a cancel, a pending payment and a failure apart", async () => {
@@ -184,24 +260,10 @@ describe("createPlusPurchases", () => {
     ).resolves.toEqual({ kind: "failed" });
   });
 
-  it("starts the SDK to forget an id saved in an earlier run only when told to", async () => {
-    const sdk = fakeSdk();
-    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
-    await plus.logOut();
-    expect(sdk.configure).not.toHaveBeenCalled();
-    await plus.logOut({ forgetSaved: true });
-    expect(sdk.configure).toHaveBeenCalledTimes(1);
-    expect(sdk.logOut).toHaveBeenCalledTimes(1);
-
-    const noKey = fakeSdk();
-    await createPlusPurchases({ sdk: noKey, os: "ios", source: {} }).logOut({ forgetSaved: true });
-    expect(noKey.logOut).not.toHaveBeenCalled();
-  });
-
   it("undoes a logIn still in flight at sign-out before the next person's, even if theirs fails", async () => {
     const order: Array<string> = [];
     const settle: Array<() => void> = [];
-    const sdk = fakeSdk({
+    const { mark, plus } = setUp({
       logIn: async (id) => {
         order.push(`in ${id}`);
         if (id === "user_2") {
@@ -217,66 +279,50 @@ describe("createPlusPurchases", () => {
         return {};
       },
     });
-    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
-    const first = plus.logIn("user_1");
-    await Promise.resolve();
-    const out = plus.logOut();
-    const second = plus.logIn("user_2");
+    await plus.signIn("user_1");
+    const first = plus.purchase(monthly);
+    // The mark is stored, then the logIn starts.
+    await new Promise(setImmediate);
+    const out = plus.signOut();
+    const next = plus.signIn("user_2");
+    const second = plus.purchase(monthly);
     expect(order).toEqual(["in user_1"]);
     settle[0]?.();
-    await Promise.all([first, out, expect(second).rejects.toThrow("offline")]);
+    await Promise.all([out, next]);
+    await expect(first).resolves.toEqual({ kind: "unavailable" });
+    await expect(second).resolves.toEqual({ kind: "unavailable" });
     expect(order).toEqual(["in user_1", "out", "in user_2"]);
-    expect(plus.currentUserId()).toBeNull();
+    await expect(mark.isFor("user_2")).resolves.toBe(true);
   });
 
   it("logs the same person in again after a sign-out, before they buy", async () => {
-    const sdk = fakeSdk();
-    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
-    await plus.logIn("user_1");
-    await plus.logOut();
-    await plus.logIn("user_1");
+    const logIn = jest.fn<Promise<object>, [string]>().mockResolvedValue({});
+    const { plus } = setUp({ logIn });
+    await plus.signIn("user_1");
+    await plus.getPackages();
+    await plus.signOut();
+    await plus.signIn("user_1");
+    expect(logIn).toHaveBeenCalledTimes(1);
     await expect(plus.purchase(monthly)).resolves.toEqual({ kind: "purchased" });
-    expect(sdk.logIn).toHaveBeenCalledTimes(2);
-    expect(sdk.logIn).toHaveBeenLastCalledWith("user_1");
+    expect(logIn).toHaveBeenCalledTimes(2);
   });
 
   it("never logs in a person who signed out before their turn", async () => {
-    const sdk = fakeSdk();
-    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
-    await Promise.all([plus.logIn("user_1"), plus.logOut()]);
+    const { sdk, plus } = setUp({}, memoryPlusCustomerMark("user_1"));
+    await Promise.all([plus.signIn("user_1"), plus.signOut()]);
     expect(sdk.logIn).not.toHaveBeenCalled();
-    expect(sdk.logOut).not.toHaveBeenCalled();
   });
 
-  it("logs out only after a logIn, and swallows RevenueCat's anonymous logOut refusal", async () => {
-    const sdk = fakeSdk({
-      logOut: jest.fn(async () => {
-        throw new Error("anonymous");
-      }),
-    });
-    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
-    await plus.logOut();
-    expect(sdk.logOut).not.toHaveBeenCalled();
-    await plus.logIn("user_1");
-    await expect(plus.logOut()).resolves.toBeUndefined();
-    expect(sdk.logOut).toHaveBeenCalledTimes(1);
-    expect(plus.currentUserId()).toBeNull();
+  it("swallows RevenueCat's logOut refusal and clears the mark", async () => {
+    const { mark, plus } = setUp({ logOut: offline }, memoryPlusCustomerMark("user_1"));
+    await plus.signIn("user_1");
+    await expect(plus.signOut()).resolves.toBeUndefined();
+    await expect(mark.isFor("user_1")).resolves.toBe(false);
   });
 
-  it("restore answers true when the store answered and false when it failed", async () => {
-    const ok = createPlusPurchases({ sdk: fakeSdk(), os: "ios", source: keys });
-    await ok.logIn("user_1");
-    await expect(ok.restorePurchases()).resolves.toBe(true);
-    const bad = createPlusPurchases({
-      sdk: fakeSdk({
-        restorePurchases: async () => {
-          throw new Error("store");
-        },
-      }),
-      os: "ios",
-      source: keys,
-    });
-    await bad.logIn("user_1");
-    await expect(bad.restorePurchases()).resolves.toBe(false);
+  it("restore answers false when the store failed", async () => {
+    const { plus } = setUp({ restorePurchases: offline });
+    await plus.signIn("user_1");
+    await expect(plus.restorePurchases()).resolves.toBe(false);
   });
 });

@@ -109,7 +109,7 @@ function DataLayer({
 }) {
   const app = useSession();
   const signedIn = app ? sessionHoldsData(app.state.status) : false;
-  // RevenueCat knows this phone as the signed-in Flump user, so store purchases reach their account.
+  // Store purchases reach the signed-in person's account: RevenueCat gets their id at "Your plan".
   const getAccessToken = useCallback(() => app?.session.getAccessToken() ?? null, [app]);
   usePlusIdentity(app?.state.status, getAccessToken);
   useEffect(() => {
