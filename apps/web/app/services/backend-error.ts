@@ -1,6 +1,7 @@
 import { BackendError } from "@flump/api-client";
 import type { BackendErrorKind } from "@flump/api-client";
 import type { FeatureKey } from "@flump/api-contract";
+import type { ChromeRootData } from "~/hooks/useRootData";
 
 /** The one BackendError class lives in `@flump/api-client` (audit L5); web re-exports it. */
 export {
@@ -11,7 +12,7 @@ export {
   kindFromStatus,
 } from "@flump/api-client";
 
-/** Serialisable payload thrown to route error boundaries. Never carries tokens, base URLs or bodies. */
+/** Serialisable payload thrown to route error boundaries. Never carries tokens, backend URLs or bodies. */
 export interface RouteErrorPayload {
   kind: BackendErrorKind;
   endpoint?: string;
@@ -24,6 +25,11 @@ export interface RouteErrorPayload {
   comingSoon?: FeatureKey;
   /** With `comingSoon`: the area works from UK rules and the person lives in another country. */
   ukOnly?: boolean;
+  /**
+   * With `comingSoon`: the root loader's data for the app chrome, as the refusal came before that
+   * loader ran. The person's own details, so nothing may log or report a payload.
+   */
+  rootData?: ChromeRootData;
 }
 
 /**

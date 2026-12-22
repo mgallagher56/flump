@@ -53,7 +53,7 @@ export const BeforeIssueDate: Story = {
 
 /** Outside the UK: the paid date alone, with no UK tax year and nothing for Self Assessment. */
 export const OutsideUk: Story = {
-  args: { ukRules: false },
+  args: { ukRules: false, selfAssessmentOn: false },
   play: async ({ args, canvasElement }) => {
     const dialog = body(canvasElement).getByRole("dialog", { name: "Mark INV-0001 as paid?" });
     await expect(within(dialog).queryByText(/tax year|Self Assessment/)).toBeNull();

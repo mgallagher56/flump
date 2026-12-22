@@ -24,7 +24,6 @@ import {
   useLocation,
   useRevalidator,
   useRouteError,
-  useRouteLoaderData,
 } from "react-router";
 import { AppBottomBar } from "./components/navigation/AppBottomBar/AppBottomBar";
 import { NavigationProgress } from "./components/navigation/NavigationProgress/NavigationProgress";
@@ -36,6 +35,7 @@ import { useIsFocusedShell } from "./features/onboarding/focusedShell";
 import { useCountPageViews } from "./hooks/useCountPageViews";
 import { useHydrated } from "./hooks/useHydrated";
 import { RolloutFeaturesContext } from "./hooks/useRolloutFeatures";
+import { RefusedRootDataContext, refusedRootDataFrom, useRootData } from "./hooks/useRootData";
 import { forgetRootUserOnAuthError, useRootUser } from "./hooks/useRootUser";
 import { useRouteFocus } from "./hooks/useRouteFocus";
 import { useScrollRestoreAfterGrowth } from "./hooks/useScrollRestoreAfterGrowth";
@@ -81,6 +81,7 @@ import {
 import { appUmamiScript } from "./services/umami.server";
 import { ThemeContext } from "./ThemeContext";
 import { getAuthSession } from "./utils/auth.server";
+import { isMobileRequest } from "./utils/isMobileRequest";
 import type { RolloutFeatures } from "./utils/rollout";
 import { SHARE_IMAGE, shareMetaTags } from "./utils/shareMeta";
 import { watchLogoutForms } from "./utils/userStorage";
@@ -202,17 +203,10 @@ export const loader = async (args: LoaderFunctionArgs) => {
     }
   }
 
-  // Best-effort server guess so SSR output matches a phone's first client render.
-  const clientHint = args.request.headers.get("sec-ch-ua-mobile");
-  const isMobileClient =
-    clientHint !== null
-      ? clientHint === "?1"
-      : /Mobi|Android|iPhone|iPod/i.test(args.request.headers.get("user-agent") ?? "");
-
   return {
     // Whether the beta is invite-only: the chrome then offers "Sign in" and no "Sign up".
     inviteOnly: await inviteOnlyRead,
-    isMobileClient,
+    isMobileClient: isMobileRequest(args.request),
     locale,
     // The image link previews show (invite links are shared by hand). Previews need an absolute URL.
     shareImage: `${new URL(args.request.url).origin}${SHARE_IMAGE.path}`,
@@ -283,6 +277,9 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
   useEffect(() => {
     document.documentElement.dataset.hydrated = "true";
   }, []);
+  // Sign-out wipes this browser's per-user storage (E19 A6); covers every form posting to /logout,
+  // here so that it also covers the error pages, which have the same account menu.
+  useEffect(() => watchLogoutForms(), []);
   // A new page starts with focus on <main>; <ScrollRestoration> below puts it at the top.
   useRouteFocus();
   // Back and Forward keep the saved place while a page that sizes itself late (charts) grows.
@@ -395,9 +392,6 @@ export default function App() {
   const { theme, preference, setPreference, toggleTheme } = useThemePreference();
   const focused = useIsFocusedShell() || notInvited;
 
-  // Sign-out wipes this browser's per-user storage (E19 A6); covers every form posting to /logout.
-  useEffect(() => watchLogoutForms(), []);
-
   // Counting visits: the first view and each move to another page (only when the tracker is on).
   useCountPageViews();
 
@@ -487,12 +481,22 @@ function isNotInvitedError(error: unknown): boolean {
 }
 
 export function ErrorBoundary() {
+  // A page refused before the root loader ran brings that loader's data for the chrome.
+  const refused = refusedRootDataFrom(useRouteError());
+  return (
+    <RefusedRootDataContext.Provider value={refused}>
+      <ErrorDocument />
+    </RefusedRootDataContext.Provider>
+  );
+}
+
+function ErrorDocument() {
   const nonce = useNonce();
   const { theme, preference, setPreference, toggleTheme } = useThemePreference();
   const error = useRouteError();
-  // Present when the root loader ran and a page below it failed; undefined when the root loader
-  // itself failed, and then the header renders signed out.
-  const rootData = useRouteLoaderData<typeof loader>("root");
+  // Present when the root loader ran and a page below it failed, or when the area gate refused the
+  // page; undefined when the root loader itself failed, and then the header renders signed out.
+  const rootData = useRootData();
   forgetRootUserOnAuthError(error);
   const rootUser = useRootUser();
   const notInvited = isNotInvitedError(error);
@@ -531,13 +535,15 @@ export function ErrorBoundary() {
         })}
       >
         <ThemeContext.Provider value={{ theme, preference, setPreference, toggleTheme }}>
-          <ResponsiveProvider serverIsMobile={rootData?.isMobileClient}>
-            {/* useRootUser keeps a signed-in reader's shell when the root data was lost (P17). */}
-            {/* Not invited: no header, nav or bottom bar, just the page and its "Sign out". */}
-            <AppShell focused={notInvited} user={notInvited ? null : rootUser}>
-              <RouteErrorBoundary headingLevel="h1" isRoot />
-            </AppShell>
-          </ResponsiveProvider>
+          <RolloutFeaturesContext.Provider value={rootData?.features ?? null}>
+            <ResponsiveProvider serverIsMobile={rootData?.isMobileClient}>
+              {/* useRootUser keeps a signed-in reader's shell when the root data was lost (P17). */}
+              {/* Not invited: no header, nav or bottom bar, just the page and its "Sign out". */}
+              <AppShell focused={notInvited} user={notInvited ? null : rootUser}>
+                <RouteErrorBoundary headingLevel="h1" isRoot />
+              </AppShell>
+            </ResponsiveProvider>
+          </RolloutFeaturesContext.Provider>
         </ThemeContext.Provider>
         <ScrollRestoration getKey={scrollRestorationKey} nonce={nonce} />
         <Scripts nonce={nonce} />

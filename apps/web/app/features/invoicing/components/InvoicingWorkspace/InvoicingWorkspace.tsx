@@ -217,10 +217,15 @@ export interface InvoicingWorkspaceProps {
   /** One quiet notice under the figures, such as the Making Tax Digital notice (E28). */
   notice?: ReactNode;
   /**
-   * False outside the UK: no UK tax year and no Self Assessment, on the figures, the invoices and
-   * "Mark as paid". Defaults to the UK.
+   * False outside the UK: no UK tax year on the figures, the invoices and "Mark as paid". Defaults
+   * to the UK.
    */
   ukRules?: boolean;
+  /**
+   * False while Self Assessment is closed to the person (its rollout flag, or their country): no
+   * invoice is added to it and nothing links to it.
+   */
+  selfAssessmentOn?: boolean;
   /** The work timer above the work log entries; left out, no timer shows. */
   workTimer?: Pick<WorkTimerCardProps, "timer" | "savedLine" | "onStart" | "onStop" | "onDiscard">;
 }
@@ -366,6 +371,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   plusPrompt = null,
   notice,
   ukRules = true,
+  selfAssessmentOn = true,
   workTimer,
 }) => {
   const savedPage = useMemo(
@@ -1952,7 +1958,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                       </button>
                     ) : null}
 
-                    {ukRules && invoice.status === "paid" ? (
+                    {selfAssessmentOn && invoice.status === "paid" ? (
                       actions.isSyncedToTax ? (
                         <>
                           <span
@@ -2325,6 +2331,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           invoice={markPaidTarget}
           todayIso={markPaidToday}
           ukRules={ukRules}
+          selfAssessmentOn={selfAssessmentOn}
           onCancel={() => setMarkPaidOpen(false)}
           onConfirm={(paidDate, addToSelfAssessment) => {
             if (markPaidTarget) {

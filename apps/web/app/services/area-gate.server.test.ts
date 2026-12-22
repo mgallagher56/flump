@@ -104,8 +104,8 @@ describe("areaGateMiddleware", () => {
   ])("says coming soon for %s", async (_case, country, path, area) => {
     person(country, ["budget"]);
     const { thrown, wentAhead } = await runGate(path);
-    // The whole payload: nothing says "only for the UK".
-    expect(thrown).toHaveProperty("data", { kind: "not-found", comingSoon: area });
+    expect(thrown).toHaveProperty("data.comingSoon", area);
+    expect(thrown).not.toHaveProperty("data.ukOnly");
     expect(wentAhead).toBe(false);
   });
 
@@ -113,8 +113,34 @@ describe("areaGateMiddleware", () => {
     person("IE", ["budget"]);
     vi.mocked(loadRootProfile).mockRejectedValue(new Error("down"));
     const { thrown, wentAhead } = await runGate("/app/pension");
-    expect(thrown).toHaveProperty("data", { kind: "not-found", comingSoon: "pension" });
+    // Still signed in, with neither profile nor flags, as the root loader answers.
+    expect(thrown).toHaveProperty("data", {
+      kind: "not-found",
+      comingSoon: "pension",
+      rootData: {
+        user: { id: "user_1" },
+        userProfile: null,
+        features: null,
+        isMobileClient: false,
+        marketingUrl: expect.any(String),
+      },
+    });
     expect(wentAhead).toBe(false);
+  });
+
+  it("carries the root loader's data for the header, and never the access token", async () => {
+    person("GB", ["budget"]);
+    const { thrown } = await runGate("/app/pension");
+    expect(thrown).toMatchObject({
+      data: {
+        rootData: {
+          user: { id: "user_1" },
+          userProfile: { ...DEFAULT_PROFILE, country: "GB" },
+          features: ["budget"],
+        },
+      },
+    });
+    expect(JSON.stringify(thrown)).not.toContain("tok");
   });
 
   it("lets an open area, a page of no area, a save and unknown flags through", async () => {

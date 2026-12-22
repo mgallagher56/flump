@@ -863,7 +863,7 @@ Profile (name, net worth switches, check-in day, the Self Assessment switch), Th
   Outside the UK the budget wizard does not offer council tax, and "Overpay or save" offers no UK tax rates and shows savings interest before tax.
   The UK parts of shared areas are left out too, on the website, the phone and the AI tools (`usesUkRules(country)`; `useUkRules()` in the apps): take-home pay is typed, never worked out, so setup and Income ask no salary, tax region, student loan or pension; no ISA kinds or ISA allowance card, Student Loan type or buy to let kinds when adding an account (a saved one keeps its kind); no UK calculators or MoneyHelper link on Debt, Budget, Savings or Mortgage; no tax rates banner; no tax year or Self Assessment step on the work log; no Self Assessment or landlord switch in the tour and Settings.
   A menu leaves out a page the country does not have, and its address says the page is only for the UK.
-  The backend refuses to add a paid invoice to Self Assessment.
+  The invoices page offers no way to add a paid invoice to Self Assessment, and the backend refuses it, whenever Self Assessment is closed to the person: here, or anywhere while its area is off.
   What a person saved while in the UK is kept and shows again if they move back.
   Every amount, amount field, chart and sentence on web, phone and the AI connection is written in the person's own currency (`@flump/format`'s display currency), and their accounts are all in it: the backend gives a new account the person's currency, refuses another one, and moves the accounts with the country, amounts unchanged (a connected account keeps the currency its bank reports).
   UK rules keep their figures in pounds.

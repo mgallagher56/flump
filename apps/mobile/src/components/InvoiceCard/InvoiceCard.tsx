@@ -43,8 +43,8 @@ import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
 import { createStyles } from "./InvoiceCard.styles";
 
-/** The invoice actions that go to Self Assessment, which only the UK has. */
-const UK_ONLY_ACTIONS: ReadonlySet<InvoiceActionKind> = new Set([
+/** The invoice actions that go to Self Assessment. */
+const SELF_ASSESSMENT_ACTIONS: ReadonlySet<InvoiceActionKind> = new Set([
   "sync-to-tax",
   "view-self-assessment",
 ]);
@@ -65,8 +65,10 @@ export interface InvoiceCardProps<I extends InvoicingPageInvoice = InvoicingPage
   card: InvoicingPageSavedInvoice<I>;
   /** Saved VAT number, shown beside the VAT rate as web does. */
   vatNumber: string | null;
-  /** False outside the UK: no UK tax year and no Self Assessment. Defaults to the UK. */
+  /** False outside the UK: no UK tax year. Defaults to the UK. */
   ukRules?: boolean;
+  /** False while Self Assessment is closed to the person: no action adds to it or opens it. */
+  selfAssessmentOn?: boolean;
   /** Offline hides every write. */
   offline?: boolean;
   /** Another write is in flight: write buttons wait. */
@@ -122,6 +124,7 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
   card,
   vatNumber,
   ukRules = true,
+  selfAssessmentOn = true,
   offline = false,
   busy = false,
   onEditDraft,
@@ -149,7 +152,9 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
   const id = testID ?? `invoice-card-${invoice.id}`;
   const number = invoice.invoiceNumber;
   const visible = actions.actions.filter(
-    (kind) => !(offline && WRITE_ACTIONS.has(kind)) && (ukRules || !UK_ONLY_ACTIONS.has(kind)),
+    (kind) =>
+      !(offline && WRITE_ACTIONS.has(kind)) &&
+      (selfAssessmentOn || !SELF_ASSESSMENT_ACTIONS.has(kind)),
   );
 
   const renderAction = (kind: InvoiceActionKind) => {

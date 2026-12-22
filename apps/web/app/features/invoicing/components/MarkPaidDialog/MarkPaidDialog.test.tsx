@@ -125,9 +125,19 @@ describe("MarkPaidDialog", () => {
 
 describe("MarkPaidDialog outside the UK", () => {
   it("shows no tax year or Self Assessment, and never asks to add the income there", () => {
-    const { dialog, onConfirm } = renderDialog({ ukRules: false });
+    const { dialog, onConfirm } = renderDialog({ ukRules: false, selfAssessmentOn: false });
     expect(screen.queryByTestId("mark-paid-tax-year")).toBeNull();
     expect(within(dialog).queryByText(/tax year|Self Assessment/)).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
+    expect(onConfirm).toHaveBeenCalledWith("2026-04-10", false);
+  });
+});
+
+describe("MarkPaidDialog while Self Assessment is closed", () => {
+  it("keeps the tax year line, and never asks to add the income to Self Assessment", () => {
+    const { dialog, onConfirm } = renderDialog({ selfAssessmentOn: false });
+    expect(screen.getByTestId("mark-paid-tax-year").textContent).toContain("2026/27");
+    expect(within(dialog).queryByText(/Self Assessment/)).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
     expect(onConfirm).toHaveBeenCalledWith("2026-04-10", false);
   });

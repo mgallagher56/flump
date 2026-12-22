@@ -15,6 +15,7 @@ export const markPaidFormStates = {
     issueDate: "2026-11-06",
     todayIso: "2026-11-21",
     ukRules: false,
+    selfAssessmentOn: false,
     onConfirm: noop,
     onCancel: noop,
   },

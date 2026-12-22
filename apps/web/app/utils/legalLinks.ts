@@ -1,7 +1,7 @@
 import { LEGAL_PAGE_LINKS, SITE_ORIGINS, legalPageLink } from "@flump/business-details";
 import type { LegalPageKey } from "@flump/business-details";
 import type { SiteFooterLink } from "@repo/ui";
-import { useRouteLoaderData } from "react-router";
+import { useRootData } from "~/hooks/useRootData";
 
 /**
  * Where the legal links point when the root loader's data is missing (the root loader itself
@@ -31,7 +31,7 @@ export function useMarketingOrigin(): string {
   let rootData: { marketingUrl?: unknown } | undefined;
   try {
     // oxlint-disable-next-line react-hooks/rules-of-hooks -- fallback when rendered outside a data router (unit tests and stories)
-    rootData = useRouteLoaderData("root");
+    rootData = useRootData();
   } catch {
     rootData = undefined;
   }

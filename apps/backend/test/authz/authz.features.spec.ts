@@ -248,25 +248,46 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
       }
       expect((await h.call("post", "/budget-entries", h.tokens.b, line)).status).toBe(201);
     });
+  });
 
-    it("never adds a paid invoice to Self Assessment, by either route, but still marks it paid", async () => {
-      await moveB(h, "IE", "EUR");
-      const work = await h.call("post", "/work-logs", h.tokens.b, {
-        date: "2026-11-10",
-        description: "Consulting",
-        hoursWorked: 5,
-        hourlyRate: 80,
-      });
-      expect(work.status).toBe(201);
-      const made = await h.call("post", "/invoices", h.tokens.b, {
-        workLogEntryIds: [work.body.entry.id],
-        clientName: "A client",
-        issueDate: "2026-11-15",
-      });
-      expect(made.status).toBe(201);
-      const invoice = `/invoices/${made.body.invoice.id}`;
-      expect((await h.call("post", `${invoice}/issue`, h.tokens.b)).status).toBe(200);
+  /** An issued invoice of B's, as its path. */
+  const issuedInvoiceOfB = async (): Promise<string> => {
+    const work = await h.call("post", "/work-logs", h.tokens.b, {
+      date: "2026-11-10",
+      description: "Consulting",
+      hoursWorked: 5,
+      hourlyRate: 80,
+    });
+    expect(work.status).toBe(201);
+    const made = await h.call("post", "/invoices", h.tokens.b, {
+      workLogEntryIds: [work.body.entry.id],
+      clientName: "A client",
+      issueDate: "2026-11-15",
+    });
+    expect(made.status).toBe(201);
+    const invoice = `/invoices/${made.body.invoice.id}`;
+    expect((await h.call("post", `${invoice}/issue`, h.tokens.b)).status).toBe(200);
+    return invoice;
+  };
 
+  // The invoice routes are tagged workLog, so the route gate alone lets these two through.
+  it.each([
+    {
+      why: "the person lives outside the UK",
+      close: () => moveB(h, "IE", "EUR"),
+      open: () => moveB(h, "GB", "GBP"),
+    },
+    { why: "its flag is off", close: () => setState("selfAssessment", "off"), open: clearStates },
+    {
+      why: "it is open to testers only",
+      close: () => setState("selfAssessment", "testers"),
+      open: clearStates,
+    },
+  ])(
+    "never adds a paid invoice to Self Assessment, by either route, while $why",
+    async ({ close, open }) => {
+      await close();
+      const invoice = await issuedInvoiceOfB();
       const paid = { paidDate: "2026-11-20" };
       const both = await h.call("post", `${invoice}/mark-paid`, h.tokens.b, {
         ...paid,
@@ -279,12 +300,12 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
       expect([sync.status, sync.body.code]).toEqual([404, "feature_disabled"]);
       expect(await h.dataSource.getRepository(TaxRecord).count()).toBe(0);
 
-      // The same call from the UK adds it, so it was the country that refused.
-      await moveB(h, "GB", "GBP");
+      // The same call adds it once the area is open, so it was the closed area that refused.
+      await open();
       expect((await h.call("post", `${invoice}/sync-to-tax`, h.tokens.b)).status).toBe(200);
       expect(await h.dataSource.getRepository(TaxRecord).count()).toBe(1);
-    });
-  });
+    },
+  );
 
   const review = {
     step: "copy",

@@ -82,6 +82,7 @@ import { WorkTimerCard } from "../../components/WorkTimerCard/WorkTimerCard";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OFFLINE_EDITS, SAVED_FIGURES } from "../../copy/offline";
 import { useUkRules } from "../../country/ukRules";
+import { isFeatureOn, useFeatures } from "../../data/features";
 import {
   useInvoiceWrites,
   useInvoicingSettingsWrites,
@@ -772,8 +773,11 @@ function Ready({
     }
   }, [actionError, onScrollTop]);
 
-  // Outside the UK no UK tax year is named and nothing goes to Self Assessment.
+  // Outside the UK no UK tax year is named. Nothing goes to Self Assessment there, or while its
+  // rollout flag is off.
   const ukRules = useUkRules();
+  const selfAssessmentOn =
+    isFeatureOn(useFeatures({ enabled: !offline }), "selfAssessment") && ukRules;
   const kpiItems = useMemo(
     () =>
       savedPage.kpiItems
@@ -1179,6 +1183,7 @@ function Ready({
                 card={card}
                 vatNumber={settings.vatNumber}
                 ukRules={ukRules}
+                selfAssessmentOn={selfAssessmentOn}
                 offline={offline}
                 busy={saving}
                 onEditDraft={(invoice) => {
@@ -1344,6 +1349,7 @@ function Ready({
               issueDate={confirm.invoice.issueDate}
               todayIso={confirm.today}
               ukRules={ukRules}
+              selfAssessmentOn={selfAssessmentOn}
               onConfirm={handleConfirmInvoice}
               onCancel={() => setConfirm(null)}
             />

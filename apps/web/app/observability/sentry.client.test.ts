@@ -2,7 +2,7 @@ import { assertSafeOptions, PRIVATE_DATA_COLLECTION, scrubBreadcrumb } from "@fl
 import { setFigureWorkingHiddenReporter } from "@repo/ui";
 import * as Sentry from "@sentry/react";
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
-import { captureFigureWorkingHidden, DENY_URLS, init } from "./sentry.client";
+import { captureClientError, captureFigureWorkingHidden, DENY_URLS, init } from "./sentry.client";
 import { WITHHELD } from "./withhold";
 
 vi.mock("@sentry/react", async (importOriginal) => {
@@ -114,6 +114,49 @@ describe("sentry.client init", () => {
       exception: { values: [{ type: "TypeError", value: "ada@example.com is not valid" }] },
     });
     expect(out?.exception.values[0]?.value).toBe(WITHHELD);
+  });
+});
+
+/** A thrown `data()` as the browser holds it, with the person's details in its payload. */
+const refusal = (status: number, internal = false) => ({
+  status,
+  statusText: "",
+  internal,
+  data: { kind: "not-found", rootData: { user: { email: "ada@example.com" } } },
+});
+
+describe("captureClientError", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("ignores a refused or missing page, as the server does", () => {
+    captureClientError(refusal(404));
+    captureClientError(refusal(404, true));
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a failed one", refusal(503), "503"],
+    ["React Router's own refusal of a post with no action", refusal(405, true), "405"],
+  ])("reports only the status of %s, never its payload", (_case, error, status) => {
+    captureClientError(error);
+    expect(Sentry.captureException).toHaveBeenCalledExactlyOnceWith(new Error("Thrown Response"), {
+      tags: { response_status: status },
+    });
+  });
+
+  it("keeps the status tag through the scrubber, which withholds the message", () => {
+    init({ SENTRY_DSN: DSN });
+    const event = {
+      exception: { values: [{ type: "Error", value: "Thrown Response" }] },
+      tags: { response_status: "503" },
+    };
+    expect(initArgs().beforeSend(event)).toMatchObject({ tags: { response_status: "503" } });
+  });
+
+  it("reports any other error as it is", () => {
+    const error = new TypeError("boom");
+    captureClientError(error);
+    expect(Sentry.captureException).toHaveBeenCalledExactlyOnceWith(error);
   });
 });
 

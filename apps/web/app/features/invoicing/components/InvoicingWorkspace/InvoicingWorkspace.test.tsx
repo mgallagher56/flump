@@ -1484,6 +1484,7 @@ describe("InvoicingWorkspace outside the UK", () => {
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         todayIso="2026-11-21"
         ukRules={false}
+        selfAssessmentOn={false}
         workLogs={workLogsFixture}
       />,
     );
@@ -1491,4 +1492,34 @@ describe("InvoicingWorkspace outside the UK", () => {
     expect(screen.getByText("Outstanding invoices")).toBeDefined();
     expect(container.textContent).not.toMatch(/2026\/27|Paid in|Self Assessment/);
   });
+});
+
+describe("InvoicingWorkspace while Self Assessment is closed", () => {
+  it.each([
+    { selfAssessmentOn: true, offered: 1 },
+    { selfAssessmentOn: false, offered: 0 },
+  ])(
+    "on: $selfAssessmentOn, offers to add or open a paid invoice there $offered times",
+    ({ selfAssessmentOn, offered }) => {
+      const invoice = invoicesFixture[0];
+      if (!invoice) {
+        throw new Error("The fixture has no invoice");
+      }
+      const paid = { ...invoice, status: "paid" as const, paidDate: "2026-11-20" };
+      const added = { ...paid, id: "added", taxRecordId: "44444444-4444-4444-8444-444444444401" };
+      render(
+        <InvoicingWorkspace
+          initialTab="invoices"
+          invoices={[paid, added]}
+          selfAssessmentOn={selfAssessmentOn}
+          settings={settingsFixture}
+          settingsEtag='"2026-11-15T10:00:00.000Z"'
+          todayIso="2026-11-21"
+          workLogs={workLogsFixture}
+        />,
+      );
+      expect(screen.queryAllByText("Add to Self Assessment")).toHaveLength(offered);
+      expect(screen.queryAllByText("View in Self Assessment")).toHaveLength(offered);
+    },
+  );
 });

@@ -47,17 +47,16 @@ export class InvoicingController {
   constructor(
     private readonly invoicingService: InvoicingService,
     @Inject(FeatureStatesService)
-    private readonly features: Pick<FeatureStatesService, "ukRulesFor">,
+    private readonly features: Pick<FeatureStatesService, "isEnabled">,
   ) {}
 
   /**
-   * Refuses to add an invoice to Self Assessment for a person outside the UK. The invoice routes
-   * belong to the work log, which is open there, so the route gate cannot see that these two also
-   * write a Self Assessment record. The apps never ask for it outside the UK. Only the country is
-   * checked, not the Self Assessment flag, because the apps offer this to every UK user of invoices.
+   * Refuses to add an invoice to Self Assessment while that area is closed to the person: its
+   * rollout flag is off for them, or they live outside the UK. The invoice routes belong to the
+   * work log, so the route gate cannot see that these two also write a Self Assessment record.
    */
-  private async assertSelfAssessmentInCountry(userId: string): Promise<void> {
-    if (!(await this.features.ukRulesFor(userId))) {
+  private async assertSelfAssessmentOn(userId: string): Promise<void> {
+    if (!(await this.features.isEnabled("selfAssessment", userId))) {
       throw featureDisabledException();
     }
   }
@@ -251,7 +250,7 @@ export class InvoicingController {
     @Res({ passthrough: true }) res?: Response,
   ): Promise<InvoiceResponse> {
     if (body.addToSelfAssessment === true) {
-      await this.assertSelfAssessmentInCountry(req.user.id);
+      await this.assertSelfAssessmentOn(req.user.id);
     }
     const view = await this.invoicingService.markInvoicePaid(
       req.user.id,
@@ -301,7 +300,7 @@ export class InvoicingController {
     @Headers("if-match") ifMatch?: string,
     @Res({ passthrough: true }) res?: Response,
   ): Promise<InvoiceResponse> {
-    await this.assertSelfAssessmentInCountry(req.user.id);
+    await this.assertSelfAssessmentOn(req.user.id);
     const view = await this.invoicingService.syncInvoiceToTax(
       req.user.id,
       id,
