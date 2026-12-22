@@ -304,12 +304,17 @@ describe.each(NAMES)("persona %s: one figure, every surface", (name) => {
   const expected = expectedFigures(picture);
 
   it("the shared row mapper gives the same picture as the fixture input", () => {
-    // The mapper fills in ownership on each row, so the listed rows are compared by id and amount.
-    const { budgetRows, ...figures } = picture;
-    const { budgetRows: fixtureRows, ...fixtureFigures } = buildFinancialPicture(fixture);
+    // The mapper fills in ownership on each row, so both lists of rows are compared by id and amount.
+    const { budgetRows, budgetRowsEveryMonth, ...figures } = picture;
+    const {
+      budgetRows: fixtureRows,
+      budgetRowsEveryMonth: fixtureRowsEveryMonth,
+      ...fixtureFigures
+    } = buildFinancialPicture(fixture);
     expect(figures).toEqual(fixtureFigures);
     const key = (rows: typeof budgetRows) => rows.map((r) => [r.id, r.amount, r.linked ?? null]);
     expect(key(budgetRows)).toEqual(key(fixtureRows));
+    expect(key(budgetRowsEveryMonth)).toEqual(key(fixtureRowsEveryMonth));
   });
 
   beforeEach(() => {
