@@ -162,16 +162,12 @@ export const getBudgetSummary = defineFlumpTool({
     const incomeKnown = !incomeHidden && totals?.hasIncome === true && notSetMissing.length === 0;
     const income = incomeKnown ? totals.income : null;
     const surplus = incomeKnown && !anyHidden ? totals.surplus : null;
-    const hiddenFields = [
-      ...SPENDING_GROUP_FIELDS.flatMap(([group, field]) =>
-        hiddenGroups.has(group) ? [field] : [],
-      ),
-      ...(hiddenGroups.size > 0 ? ["categories"] : []),
-    ];
     for (const set of shared.offSets) {
+      const groups = shared.groupsNeeding(set);
       const fields = [
         ...(incomeHidden && set === "profile" ? ["monthlyIncomeGbp"] : []),
-        ...(shared.spendingOffSets.includes(set) ? hiddenFields : []),
+        ...SPENDING_GROUP_FIELDS.flatMap(([group, field]) => (groups.has(group) ? [field] : [])),
+        ...(groups.size > 0 ? ["categories"] : []),
         "monthlySurplusBeforeDebtGbp",
       ];
       missing.push(notSharedMissing(set, fields.join(",")));
@@ -224,7 +220,7 @@ export const getBudgetSummary = defineFlumpTool({
         monthlySurplusBeforeDebtGbp: surplus,
         entryCount: entries.length,
         notes: [
-          "Left over is income minus essential, flexible and savings entries, as on the Budget page. Categories add up to those three totals; savings entries are listed as not essential.",
+          `Left over is income minus essential, flexible and savings entries, as on the Budget page. ${hiddenGroups.size > 0 ? "A total or category that counts a figure not shared is left out" : "Categories add up to those three totals"}; savings entries are listed as not essential.`,
           ...notInBudgetNotes,
         ],
         savedFiguresNotInBudget: notInBudget,

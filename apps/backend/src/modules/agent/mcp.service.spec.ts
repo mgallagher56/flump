@@ -947,6 +947,43 @@ describe("McpService.getContextPack: notes, the salary and the Markdown (securit
     expect(several.pack.budgetSummary.monthlyIncome).toBe(2000);
   });
 
+  it("leaves out a mortgage payment estimated from the rate while debts are off", async () => {
+    // 90,000 at 5.3% over 240 months is 608.98 a month, which gives the 5.3% away.
+    const mortgage: BuildContextPackInput = {
+      ...linked,
+      profileFacts: { ...profileFactsFromProfile(null), housingStatus: "mortgage" },
+      accounts: [
+        ...(linked.accounts ?? []),
+        {
+          id: "home",
+          name: "Mortgage",
+          type: "Mortgage",
+          balance: -90_000,
+          interestRate: 5.3,
+          termMonths: 240,
+        },
+      ],
+    };
+    const on = await packService(mortgage, sharing(AI_DATA_SETS)).getContextPack("u1");
+    expect(on.pack.budgetSummary.entries.map((e) => e.category)).toContain("housing");
+    const sets = AI_DATA_SETS.filter((set) => set !== "debt");
+    const off = await packService(mortgage, sharing(sets)).getContextPack("u1");
+    expect(off.pack.budgetSummary.entries.map((e) => e.category)).not.toContain("housing");
+    expect(JSON.stringify(off)).not.toMatch(/608\.9|5\.3\b/);
+  });
+
+  it("does not say a student loan balance is not saved while the accounts are off", async () => {
+    const loan: BuildContextPackInput = {
+      ...linked,
+      baseline: { ...DEFAULT_FINANCIAL_BASELINE, userId: "u1", studentLoanPlan: "PLAN_2" },
+      accounts: [{ id: "sl", name: "Loan", type: "Student Loan", balance: -20_000 }],
+    };
+    const sets = AI_DATA_SETS.filter((set) => set !== "accounts");
+    const { markdown } = await packService(loan, sharing(sets)).getContextPack("u1");
+    expect(markdown).toContain("Balance: Not shared.");
+    expect(markdown).not.toContain("No student loan balance is saved");
+  });
+
   it('says "Not shared", never "Not set", for a budget figure hidden by a closed set', async () => {
     const { markdown } = await packWithout("debt");
     expect(markdown).toContain("- **Income in your budget, a month:** £2,000");

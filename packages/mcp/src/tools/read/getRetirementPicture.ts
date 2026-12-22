@@ -194,21 +194,30 @@ export async function runRetirementPlan(
   const plan = built.ok ? calculateRetirementPlan(built.input) : null;
   // Two figures are read from outside the plan: housing (unless the plan has its own housing
   // choice), and a target built from the budget, which adds that housing and counts debt lines.
+  const housing = built.ok ? built.input.housing : undefined;
+  const hasMortgage = housing?.housingStatus === "mortgage";
+  const mortgage = hasMortgage ? housing.mortgage : null;
+  // A mortgage with its payment and term both saved is read as saved. Without one of them the
+  // engine works it out from the rate, which could be worked back from the cost.
+  const readsRate =
+    (mortgage?.interestRateApr ?? 0) > 0 &&
+    !((mortgage?.monthlyPaymentGbp ?? 0) > 0 && (mortgage?.remainingTermMonths ?? 0) > 0);
   const housingSets: ReadonlyArray<AiDataSet> =
     plan === null || plan.housing.overridden
       ? []
       : [
           "profile",
-          ...(built.ok && built.input.housing?.housingStatus === "mortgage"
-            ? (["accounts"] as const)
-            : []),
+          ...(hasMortgage ? (["accounts"] as const) : []),
+          ...(readsRate ? (["debt"] as const) : []),
         ];
   const targetSets: ReadonlyArray<AiDataSet> =
     plan !== null && savedPlan?.target?.kind === "budget"
       ? [
           "budget",
           ...housingSets,
-          ...(m.picture.budgetRows.some((row) => row.linked === "debt") ? (["debt"] as const) : []),
+          ...(m.picture.budgetRows.some((row) => row.linked === "debt" && !row.notSet)
+            ? (["debt"] as const)
+            : []),
         ]
       : [];
   const isOff = (set: AiDataSet) => !dataSetOn(ctx, set);

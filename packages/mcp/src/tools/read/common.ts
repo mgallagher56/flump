@@ -1,4 +1,5 @@
 import { AI_DATA_SETS } from "@flump/api-contract";
+import type { AiDataSet } from "@flump/api-contract";
 import {
   anonymiseDescription,
   budgetGroupOf,
@@ -406,6 +407,9 @@ export function budgetWithoutUnshared(
     spendingOffSets: off(spending),
     /** A take-home line is left out: income is not known. */
     incomeHidden: hidden.some((row) => row.isIncome),
+    /** The spending groups with a line that needs this set, for naming what sharing it would show. */
+    groupsNeeding: (set: AiDataSet) =>
+      new Set(spending.filter((row) => offSets(row.linked).includes(set)).map(budgetGroupOf)),
     /** The spending groups with a line left out, whose totals and categories are not known. */
     hiddenGroups: new Set(spending.map(budgetGroupOf)),
     hiddenCategories: new Set(spending.map((row) => `${budgetGroupOf(row)}|${row.category}`)),
