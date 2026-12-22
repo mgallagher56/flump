@@ -380,6 +380,18 @@ export function moreFooterEntries(
   });
 }
 
+/** A list with the given section switches set on or off and every other key kept as it was. */
+const setSwitches = (
+  list: ReadonlyArray<string>,
+  choices: Readonly<Partial<Record<SettingsSwitchKey, boolean>>>,
+): Array<string> => {
+  const base = list.filter(
+    (key) => !(SETTINGS_SWITCH_KEYS as ReadonlyArray<string>).includes(key) || !(key in choices),
+  );
+  const added = SETTINGS_SWITCH_KEYS.filter((key) => choices[key] === true && !base.includes(key));
+  return [...base, ...added];
+};
+
 /**
  * Web's `withSectionSwitches`: a stored page list with the given section switches set on or off and
  * every other key kept as it was. Nothing stored (missing or empty) first stands for the default
@@ -391,11 +403,7 @@ export function withSectionSwitches(
   list: ReadonlyArray<string> | null | undefined,
   choices: Readonly<Partial<Record<SettingsSwitchKey, boolean>>>,
 ): Array<string> {
-  const base = (list && list.length > 0 ? list : DEFAULT_ENABLED_PAGES).filter(
-    (key) => !(SETTINGS_SWITCH_KEYS as ReadonlyArray<string>).includes(key) || !(key in choices),
-  );
-  const added = SETTINGS_SWITCH_KEYS.filter((key) => choices[key] === true && !base.includes(key));
-  return [...base, ...added];
+  return setSwitches(list && list.length > 0 ? list : DEFAULT_ENABLED_PAGES, choices);
 }
 
 /** The section switches that are pages with a Home section of their own (web's dashboard keys). */
@@ -409,7 +417,8 @@ const DASHBOARD_SWITCHES: ReadonlySet<SettingsSwitchKey> = new Set<SettingsSwitc
 /**
  * The profile change for section switches, as web's Sections you use writes it: the page list, and
  * the Home section list for the switches that are pages, written only when the profile carries
- * that list, so an older backend's is not invented. Landlord and invoicing have no Home section.
+ * that list, so an older backend's is not invented. An empty Home
+ * list means every section is hidden, as on web, so it never becomes the default set. Landlord and invoicing have no Home section.
  */
 export function sectionSwitchUpdate(
   profile: {
@@ -428,7 +437,7 @@ export function sectionSwitchUpdate(
     enabledPages: withSectionSwitches(profile.enabledPages, choices),
     ...(Array.isArray(widgets) &&
       Object.keys(sections).length > 0 && {
-        dashboardWidgets: withSectionSwitches(widgets, sections),
+        dashboardWidgets: setSwitches(widgets, sections),
       }),
   };
 }

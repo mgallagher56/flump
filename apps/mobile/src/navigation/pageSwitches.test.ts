@@ -138,6 +138,10 @@ describe("pageSwitches", () => {
     expect(sectionSwitchUpdate(profile, { landlord: true, invoicing: true })).toEqual({
       enabledPages: ["budget", "landlord", "invoicing"],
     });
+    // Every Home section hidden: switching one on shows that one, not the default set (as web).
+    expect(
+      sectionSwitchUpdate({ enabledPages: ["budget"], dashboardWidgets: [] }, { debt: true }),
+    ).toEqual({ enabledPages: ["budget", "debt"], dashboardWidgets: ["debt"] });
     // An older backend with no section list: none is invented.
     expect(sectionSwitchUpdate({ enabledPages: ["budget"] }, { tax: true })).toEqual({
       enabledPages: ["budget", "tax"],
