@@ -13,10 +13,13 @@ import { sweepExports } from "../data/exportData";
 import type { ExportFiles } from "../data/exportData";
 import { testQueryClient } from "../data/fakeApi";
 import type { TokenResult } from "../data/workos";
-import { createCheckInReminder, fakeCheckInNotifications } from "../device/checkInReminder";
+import { createCheckInReminder } from "../device/checkInReminder";
+import { createDateReminders } from "../device/dateReminders";
+import { fakeLocalNotifications } from "../device/localNotifications";
 import {
   CHECK_IN_REMINDER_ID_KEY,
   CHECK_IN_REMINDER_KEY,
+  DATE_REMINDERS_KEY,
   DEVICE_LOCK_KEY,
   THEME_KEY,
 } from "../device/storageKeys";
@@ -96,16 +99,23 @@ it("a deletion leaves no token, cached answer, lock flag or export file; the the
     isExempt: () => false,
     prompts: { unlock: "u", turnOn: "on", turnOff: "off" },
   });
-  const fakeNotifications = fakeCheckInNotifications(true);
+  const fakeNotifications = fakeLocalNotifications(true);
   const checkInReminder = createCheckInReminder({
     store: secure,
     accessible: 0,
     notifications: fakeNotifications.adapter,
   });
+  const dateReminders = createDateReminders({
+    store: secure,
+    accessible: 0,
+    notifications: fakeNotifications.adapter,
+    now: () => new Date(2026, 11, 22, 12),
+  });
   const housekeeping = createDeviceHousekeeping({
     sweepExports: () => sweepExports(files),
     clearLock: () => lock.clear(),
     clearCheckInReminder: () => checkInReminder.clear(),
+    clearDateReminders: () => dateReminders.clear(),
   });
   const tokens = {
     accessToken: `${b64({ alg: "none" })}.${b64({ sub: "user_a", sid: "s1" })}.x`,
@@ -143,6 +153,8 @@ it("a deletion leaves no token, cached answer, lock flag or export file; the the
   expect(await lock.turnOn()).toBe("on");
   await checkInReminder.start();
   expect(await checkInReminder.enable(14)).toBe(true);
+  expect(await dateReminders.turnOn("fixedRate", "1m")).toBe(true);
+  await dateReminders.sync([{ kind: "fixedRate", date: "2027-03-31" }]);
   secure.values.set(THEME_KEY, "dark");
   files.files.add(`${CACHE}exports/flump-export-2026-11-27.json`);
   // An invoice PDF left by a crash, in the exports folder and where expo-print wrote it (ruling 3).
@@ -167,7 +179,10 @@ it("a deletion leaves no token, cached answer, lock flag or export file; the the
   expect(secure.values.has(DEVICE_LOCK_KEY)).toBe(false);
   expect(secure.values.has(CHECK_IN_REMINDER_KEY)).toBe(false);
   expect(secure.values.has(CHECK_IN_REMINDER_ID_KEY)).toBe(false);
-  expect(fakeNotifications.scheduled).toHaveLength(1);
+  expect(secure.values.has(DATE_REMINDERS_KEY)).toBe(false);
+  expect(dateReminders.getState().choices).toEqual({});
+  // The check-in reminder and one date reminder were scheduled; none is left.
+  expect(fakeNotifications.scheduled).toHaveLength(2);
   expect(fakeNotifications.pending.size).toBe(0);
   expect(checkInReminder.getState().enabled).toBe(false);
   expect(lock.getPhase()).toBe("off");

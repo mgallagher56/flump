@@ -17,6 +17,7 @@ import type { OfflineCache } from "../data/offlineCache";
 import type { ResetFinancialDataOutcome } from "../data/resetFinancialData";
 import type { CheckInReminder } from "../device/checkInReminder";
 import type { Connectivity } from "../device/connectivity";
+import type { DateReminders } from "../device/dateReminders";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 
 function fakeSession(initial: SessionState = { status: "signedIn" }) {
@@ -82,6 +83,7 @@ export function fakeApp(
     offlineCache?: OfflineCache;
     connectivity?: Connectivity;
     checkInReminder?: CheckInReminder;
+    dateReminders?: DateReminders;
   } = {},
 ): FakeApp {
   const fake = fakeSession(initial);
@@ -100,6 +102,7 @@ export function fakeApp(
       offlineCache: over.offlineCache,
       connectivity: over.connectivity,
       checkInReminder: over.checkInReminder,
+      dateReminders: over.dateReminders,
     },
   };
 }

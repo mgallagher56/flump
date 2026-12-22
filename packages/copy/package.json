@@ -29,6 +29,12 @@
       "import": "./dist/connectAi.js",
       "default": "./src/connectAi.ts"
     },
+    "./dateReminders": {
+      "types": "./dist/dateReminders.d.ts",
+      "bun": "./src/dateReminders.ts",
+      "import": "./dist/dateReminders.js",
+      "default": "./src/dateReminders.ts"
+    },
     "./splitCosts": {
       "types": "./dist/splitCosts.d.ts",
       "bun": "./src/splitCosts.ts",

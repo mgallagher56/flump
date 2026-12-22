@@ -1,4 +1,5 @@
 import type { SectionSwitchKey } from "@flump/api-contract";
+import { DATE_REMINDERS } from "@flump/copy/dateReminders";
 import {
   CHECK_IN_REMINDER,
   checkInDayLabel,
@@ -7,7 +8,13 @@ import {
   QUICK_ACTIONS,
   SAVE,
 } from "@flump/copy/settings";
-import { CHECK_IN_DAYS } from "@flump/finance-engine/check-in";
+import { CHECK_IN_DAYS, getUkCalendarDate } from "@flump/finance-engine/check-in";
+import { DATE_REMINDER_DEFAULT_LEAD } from "@flump/finance-engine/date-reminders";
+import type {
+  DateReminderKind,
+  DateReminderLead,
+  ReminderAccount,
+} from "@flump/finance-engine/date-reminders";
 import {
   netWorthBasisFromProfile,
   netWorthChoicesAvailable,
@@ -17,10 +24,11 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import type { ReactNode } from "react";
 import { Linking } from "react-native";
 import type { ScrollViewInstance } from "react-native";
-import { useCheckInReminder } from "../../auth/SessionProvider";
+import { useCheckInReminder, useDateReminders } from "../../auth/SessionProvider";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { CheckInEmailReminder } from "../../components/CheckInEmailReminder/CheckInEmailReminder";
+import { DateReminderRow } from "../../components/DateReminderRow/DateReminderRow";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { FormField } from "../../components/FormField/FormField";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
@@ -44,8 +52,12 @@ import { profileEmploymentType, useProfile } from "../../data/profile";
 import type { AppProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import type { CheckInReminder, CheckInReminderState } from "../../device/checkInReminder";
+import type { DateReminders } from "../../device/dateReminders";
+import { useToday } from "../../device/useToday";
 import { openSectionSwitches } from "../../features/intro/introProfile";
 import { useShownOnline } from "../../features/offline/useShownOnline";
+import { reminderKinds } from "../../features/reminders/reminderDates";
+import { useDateRemindersState } from "../../features/reminders/useDateReminderSync";
 import { useProfileSaves } from "../../features/settings/useProfileSaves";
 import type { ProfileSaves } from "../../features/settings/useProfileSaves";
 import { isPageEnabled, sectionSwitchUpdate } from "../../navigation/pageSwitches";
@@ -72,7 +84,12 @@ export interface SettingsPreferencesProps {
   focus?: PreferencesFocus;
   /** Device check-in reminder controller; defaults to the session's reminder. */
   reminder?: CheckInReminder;
+  /** Date reminders controller; defaults to the session's. */
+  dateReminders?: DateReminders;
+  now?: () => Date;
 }
+
+const systemNow = () => new Date();
 
 const noReminderSubscribe = () => () => undefined;
 const INITIAL_REMINDER_STATE: CheckInReminderState = {
@@ -99,6 +116,8 @@ export function SettingsPreferences({
   marketingOrigin,
   focus,
   reminder,
+  dateReminders,
+  now = systemNow,
 }: SettingsPreferencesProps) {
   const profile = useProfile({ enabled: !offline });
   const accounts = useAccounts({ enabled: !offline });
@@ -153,9 +172,12 @@ export function SettingsPreferences({
     <PreferencesForm
       profile={profile.data}
       choices={choices}
+      accounts={accounts.data}
       focus={focus}
       offline={offline}
       reminder={reminder}
+      dateReminders={dateReminders}
+      now={now}
     />
   );
 }
@@ -163,15 +185,21 @@ export function SettingsPreferences({
 function PreferencesForm({
   profile,
   choices,
+  accounts,
   focus,
   offline,
   reminder,
+  dateReminders,
+  now,
 }: {
   profile: AppProfile;
   choices: NetWorthChoicesAvailable | null;
+  accounts: ReadonlyArray<ReminderAccount> | undefined;
   focus?: PreferencesFocus;
   offline: boolean;
   reminder?: CheckInReminder;
+  dateReminders?: DateReminders;
+  now: () => Date;
 }) {
   const online = useProfileSaves();
   // The rollout flags: settings for an area not open yet are left out, as on web.
@@ -229,6 +257,13 @@ function PreferencesForm({
       {isFeatureOn(features, "checkIn") ? (
         <CheckInDay profile={profile} saves={saves} reminder={reminder} />
       ) : null}
+      <DateReminderChoices
+        profile={profile}
+        accounts={accounts}
+        features={features}
+        reminders={dateReminders}
+        now={now}
+      />
       {sectionSwitches.length > 0 ? (
         <Sections profile={profile} saves={saves} switches={sectionSwitches} />
       ) : null}
@@ -494,26 +529,103 @@ function CheckInDay({
             onValueChange={(next) => void toggleReminder(next)}
           />
           {reminderState.permissionDenied ? (
-            <Text
-              textStyle="body.sm"
-              color="secondary"
-              accessibilityLiveRegion="polite"
-              testID="settings-check-in-reminder-denied"
-            >
-              {CHECK_IN_REMINDER.permissionDenied}
-            </Text>
-          ) : null}
-          {reminderState.permissionDenied ? (
-            <Button
-              label={CHECK_IN_REMINDER.openPhoneSettings}
-              variant="outline"
-              testID="settings-check-in-reminder-open-settings"
-              onPress={() => void Linking.openSettings().catch(() => undefined)}
-            />
+            <NotificationsOff testID="settings-check-in-reminder" />
           ) : null}
         </>
       ) : null}
       <EmailReminder offline={saves.offline === true} />
+    </Group>
+  );
+}
+
+/** The phone refused notifications: says so, with the way to its settings. */
+function NotificationsOff({ testID }: { testID: string }) {
+  return (
+    <>
+      <Text
+        textStyle="body.sm"
+        color="secondary"
+        accessibilityLiveRegion="polite"
+        testID={`${testID}-denied`}
+      >
+        {CHECK_IN_REMINDER.permissionDenied}
+      </Text>
+      <Button
+        label={CHECK_IN_REMINDER.openPhoneSettings}
+        variant="outline"
+        testID={`${testID}-open-settings`}
+        onPress={() => void Linking.openSettings().catch(() => undefined)}
+      />
+    </>
+  );
+}
+
+/**
+ * Reminders before dates the person has saved (feature plan F2), kept on this phone only, so they
+ * work offline too. Phone only. Shown only while the area is known to be open, for the kinds this
+ * person has. `useDateReminderSync` does the scheduling.
+ */
+function DateReminderChoices({
+  profile,
+  accounts,
+  features,
+  reminders: givenReminders,
+  now,
+}: {
+  profile: AppProfile;
+  accounts: ReadonlyArray<ReminderAccount> | undefined;
+  features: RolloutFeatures;
+  reminders?: DateReminders;
+  now: () => Date;
+}) {
+  const sessionReminders = useDateReminders();
+  const reminders = givenReminders ?? sessionReminders;
+  const state = useDateRemindersState(reminders);
+  const today = useToday(now);
+  const [busy, setBusy] = useState<DateReminderKind | null>(null);
+  if (!reminders?.available || !accounts || !features) {
+    return null;
+  }
+  const kinds = reminderKinds({
+    accounts,
+    enabledPages: profile.enabledPages,
+    country: profile.country,
+    features,
+    today: getUkCalendarDate(today),
+  });
+  if (kinds.length === 0) {
+    return null;
+  }
+  const change = async (kind: DateReminderKind, lead: DateReminderLead | null) => {
+    if (busy) {
+      return;
+    }
+    setBusy(kind);
+    try {
+      await (lead ? reminders.turnOn(kind, lead) : reminders.turnOff(kind));
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <Group
+      title={DATE_REMINDERS.title}
+      description={DATE_REMINDERS.description}
+      testID="settings-date-reminders"
+    >
+      {kinds.map(({ kind, dates }) => (
+        <DateReminderRow
+          key={kind}
+          kind={kind}
+          lead={state.choices[kind] ?? null}
+          dates={dates}
+          now={now()}
+          busy={busy === kind}
+          onToggle={(on) => void change(kind, on ? DATE_REMINDER_DEFAULT_LEAD : null)}
+          onLead={(lead) => void change(kind, lead)}
+        />
+      ))}
+      {state.permissionDenied ? <NotificationsOff testID="settings-date-reminders" /> : null}
     </Group>
   );
 }

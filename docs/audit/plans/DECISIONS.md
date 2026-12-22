@@ -780,3 +780,15 @@ The owner asked on 22 December 2026 for "a bill splitting/expenses splitting fea
 The owner approved the design review's item on "Estimate a change" on the Debt page (W13): the left column held one slider and was mostly blank.
 
 - **Decision.** `PayExtraTool` sets its slider above its chart instead of beside it. The two-column rule for calculators (`docs/agents/ui-laws.md`, section 3) stands everywhere else, and names this exception.
+
+## Date reminders on the phone (22 December 2026)
+
+The owner said on 22 December 2026 that everything in the feature plan ships before launch, and then "Start all the new feature work in parallel now". This is F2, "Dates that matter". The design below was chosen by the session building it.
+
+- **Decision.** A person can ask the phone for a reminder before a saved date: a mortgage's fixed rate end, a card's 0% end, and in the UK the Self Assessment payment dates. Each kind is off until turned on, and they choose how long before.
+- **On the phone only.** The notifications are local, as the check-in reminder's are: no push token, no server, no new column. The phone keeps which kinds are on and how long before (`flump.date-reminders`). The website has no date reminders, on purpose.
+- **What a notification says.** The kind of date and the date. Never an account, a lender or an amount, because it can show on a locked screen.
+- **Once each.** One reminder a date, at the time chosen, and no number on the app icon. A date whose reminder day has passed says so on Preferences; nothing is sent late.
+- **Left out.** Goal and paid-off-by dates (E35 test N3: a goal's date passing is never pointed out), invoice due dates (invoices are never kept on the phone), and budget lines that end. Yearly bills and renewals join once they exist.
+- **Sign-off.** `fable-decider` (an independent Fable decider, not the owner) approved the words on 22 December 2026 with changes, all applied: the January sentence covers a first payment on account, titles say "end date" and not "ending", and every kind starts at one month so none looks like one to act on sooner. The building session read the two payment dates on GOV.UK the same day ("Pay your Self Assessment tax bill"). When a date falls on a weekend, GOV.UK asks for some kinds of payment by the working day before; every reminder comes at least a week ahead, and the words leave this out.
+- **Rollout.** The `dateReminders` area, off by default. Switching it off cancels what is scheduled the next time the app opens, and keeps the person's choices.

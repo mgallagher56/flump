@@ -23,6 +23,12 @@
       "import": "./dist/budget-dates.js",
       "default": "./src/budget-dates.ts"
     },
+    "./date-reminders": {
+      "types": "./dist/date-reminders.d.ts",
+      "bun": "./src/date-reminders.ts",
+      "import": "./dist/date-reminders.js",
+      "default": "./src/date-reminders.ts"
+    },
     "./rate-periods": {
       "types": "./dist/mortgage-rate-periods.d.ts",
       "bun": "./src/mortgage-rate-periods.ts",

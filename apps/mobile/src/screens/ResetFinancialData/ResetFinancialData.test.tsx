@@ -9,7 +9,12 @@ import { testQueryClient } from "../../data/fakeApi";
 import type { OfflineCache } from "../../data/offlineCache";
 import { queryKeys } from "../../data/queryKeys";
 import { memoryCheckInReminder } from "../../device/checkInReminder";
-import { CHECK_IN_REMINDER_ID_KEY, CHECK_IN_REMINDER_KEY } from "../../device/storageKeys";
+import { memoryDateReminders } from "../../device/dateReminders";
+import {
+  CHECK_IN_REMINDER_ID_KEY,
+  CHECK_IN_REMINDER_KEY,
+  DATE_REMINDERS_KEY,
+} from "../../device/storageKeys";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ResetFinancialData } from "./ResetFinancialData";
@@ -151,6 +156,22 @@ describe("ResetFinancialData", () => {
     ).toBeNull();
     expect(
       await reminder.store.getItemAsync(CHECK_IN_REMINDER_ID_KEY, { keychainAccessible: 1 }),
+    ).toBeNull();
+  });
+
+  it("confirmed reset cancels the date reminders and forgets the choices", async () => {
+    const reminders = memoryDateReminders({ now: () => new Date(2026, 11, 22, 12) });
+    await reminders.turnOn("fixedRate", "1m");
+    await reminders.sync([{ kind: "fixedRate", date: "2027-03-31" }]);
+    expect(reminders.fakeNotifications.pending.size).toBe(1);
+    await open(fakeApp(undefined, { dateReminders: reminders }));
+    await fireEvent.changeText(field(), "RESET");
+    await fireEvent.press(confirmButton());
+    await pressAlert(alert, WEB_RESET.confirm);
+    expect(reminders.fakeNotifications.pending.size).toBe(0);
+    expect(reminders.getState().choices).toEqual({});
+    expect(
+      await reminders.store.getItemAsync(DATE_REMINDERS_KEY, { keychainAccessible: 1 }),
     ).toBeNull();
   });
 

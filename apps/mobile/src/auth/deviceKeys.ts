@@ -13,6 +13,7 @@
 import {
   CHECK_IN_REMINDER_ID_KEY,
   CHECK_IN_REMINDER_KEY,
+  DATE_REMINDERS_KEY,
   DEVICE_LOCK_KEY,
   HIDE_AMOUNTS_KEY,
   MOTION_KEY,
@@ -39,6 +40,7 @@ export function deviceKeys(store: SecureStoreLike, accessible: number): Clearabl
         HIDE_AMOUNTS_KEY,
         CHECK_IN_REMINDER_KEY,
         CHECK_IN_REMINDER_ID_KEY,
+        DATE_REMINDERS_KEY,
         SECTION_OPEN_KEY,
         PLUS_CUSTOMER_KEY,
       ]) {

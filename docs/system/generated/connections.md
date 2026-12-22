@@ -283,6 +283,7 @@ flowchart LR
   s_mobile_savings["Mobile app Savings"]
   s_mobile_pension["Mobile app Pension"]
   s_mobile_retirement["Mobile app Retirement"]
+  s_mobile_settings["Mobile app Settings (Profile)"]
   s_accounts["Accounts"]
   s_account_detail["Account page"]
   s_history["History"]
@@ -427,6 +428,7 @@ flowchart LR
   s_accounts --> f_card_limit_and_zero_percent_end
   s_debt --> f_card_limit_and_zero_percent_end
   s_mobile_account_form --> f_card_limit_and_zero_percent_end
+  f_card_limit_and_zero_percent_end -.-> s_mobile_settings
   f_card_limit_and_zero_percent_end -.-> s_debt
   f_card_limit_and_zero_percent_end -.-> s_context_pack
   f_card_limit_and_zero_percent_end -.-> s_picture
@@ -656,6 +658,7 @@ flowchart LR
   s_mobile_mortgage_estimates["Mobile app Mortgage estimates"]
   s_mobile_retirement["Mobile app Retirement"]
   s_mobile_self_assessment["Mobile app Self Assessment"]
+  s_mobile_settings["Mobile app Settings (Profile)"]
   s_accounts["Accounts"]
   s_check_in["Monthly check-in"]
   s_mortgage["Mortgage"]
@@ -675,6 +678,7 @@ flowchart LR
   f_mortgage_term_and_fix_end -.-> s_mcp_read
   f_mortgage_term_and_fix_end -.-> s_mobile_mortgage
   f_mortgage_term_and_fix_end -.-> s_mobile_retirement
+  f_mortgage_term_and_fix_end -.-> s_mobile_settings
   f_home_value(["Value of a property"])
   s_accounts --> f_home_value
   s_mortgage --> f_home_value

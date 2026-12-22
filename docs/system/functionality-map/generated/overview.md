@@ -1453,6 +1453,7 @@
   - Settings, Preferences.
   - Holds how Flump behaves across your account, moved from Profile.
   - Includes Phone tabs (picking the three middle tabs of the bottom bar, Work log offered only to people who work for themselves, and Use the default tabs), what counts in your net worth (property, the student loan and pensions, pensions left out until turned on; shown only for accounts they change, opened directly from Home's and Accounts' Change what counts via ?focus=net-worth), check-in day (1st to 31st) with a device-only monthly reminder switch (local notifications via expo-notifications, no push tokens) and an "Email me a reminder" switch (GET and PUT /v1/check-in-reminders, shown only while the server can send reminders), and the four section switches under Sections you use (Self Assessment, Property and mortgage, Landlord and buy to let, Self-employed and business invoicing; those in an area not open yet are left out).
+  - Behind the dateReminders switch (off by default), Date reminders holds a switch for each kind of date the person has (a fixed mortgage rate ending, a card's 0% deal ending, and in the UK the Self Assessment payment dates), how long before (one week to six months), and the day each reminder comes; the choices and the notifications stay on this phone and work offline.
   - Each profile change saves at once with PATCH /v1/user-profile and If-Match.
 
 | Section | Component | Facts read | Figures |
@@ -1461,6 +1462,7 @@
 | `net-worth-choices` | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `net-worth-choices`, `account-type` | - |
 | `check-in-day` | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `check-in-day` | - |
 | `check-in-email-reminder` | `apps/mobile/src/components/CheckInEmailReminder/CheckInEmailReminder.tsx` | `check-in-reminder-consent` | - |
+| `date-reminders` | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `mortgage-term-and-fix-end`, `card-limit-and-zero-percent-end`, `account-type`, `enabled-pages-and-widgets` | - |
 | `sections` | `apps/mobile/src/components/SectionSwitchList/SectionSwitchList.tsx` | `enabled-pages-and-widgets` | - |
 
 ### mobile-settings-profile: Profile

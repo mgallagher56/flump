@@ -7,6 +7,7 @@ import { HOME_TITLE } from "../../src/copy/brand";
 import { CHECK_IN } from "../../src/copy/checkIn";
 import { CountryProvider } from "../../src/data/CountryProvider";
 import { useCheckInReminderSync } from "../../src/features/check-in/useCheckInReminderSync";
+import { useDateReminderSync } from "../../src/features/reminders/useDateReminderSync";
 import { PageHelpAskContext } from "../../src/navigation/pageHelpAsk";
 import { SidebarFrame } from "../../src/navigation/sidebarFrame";
 import { useSignedInStackOptions } from "../../src/navigation/signedInStackOptions";
@@ -21,8 +22,9 @@ import { SessionGate } from "../../src/screens/SessionGate/SessionGate";
  */
 export const unstable_settings = { anchor: "(tabs)" };
 
-function CheckInReminderBridge() {
+function RemindersBridge() {
   useCheckInReminderSync();
+  useDateReminderSync();
   return null;
 }
 
@@ -62,7 +64,7 @@ function SignedInStack() {
 export default function SignedInLayout() {
   return (
     <SessionGate>
-      <CheckInReminderBridge />
+      <RemindersBridge />
       <DisplayCurrencyProvider>
         <HideAmountsProvider>
           <CountryProvider>

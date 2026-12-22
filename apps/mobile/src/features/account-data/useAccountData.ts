@@ -260,6 +260,7 @@ export function useResetFinancialDataFlow(onReset: () => void): DeletionFlow & {
       }
       await app.offlineCache?.wipe().catch(() => undefined);
       await app.checkInReminder?.clear().catch(() => undefined);
+      await app.dateReminders?.clear().catch(() => undefined);
       setDone(true);
       setMessage({ text: WEB_RESET.success, tone: "info" });
       // The request is not sent again from this page: it has gone back to setup.

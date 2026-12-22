@@ -34,9 +34,13 @@ import { createServerSignOut } from "../data/serverSignOut";
 import { createWorkosClient } from "../data/workos";
 import { appVersion } from "../device/appVersion";
 import { deviceCheckInReminder } from "../device/checkInReminder";
-import type { CheckInReminder, ExpoNotificationsModule } from "../device/checkInReminder";
+import type { CheckInReminder } from "../device/checkInReminder";
 import { createConnectivity } from "../device/connectivity";
 import type { Connectivity } from "../device/connectivity";
+import { createDateReminders } from "../device/dateReminders";
+import type { DateReminders } from "../device/dateReminders";
+import { createExpoNotificationsAdapter } from "../device/localNotifications";
+import type { ExpoNotificationsModule } from "../device/localNotifications";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
 import { createBrowserActivity, createDeviceHousekeeping } from "./deviceHousekeeping";
 import { deviceKeys } from "./deviceKeys";
@@ -139,6 +143,7 @@ type AppSessionParts = {
   edits: EditsDevice | undefined;
   connectivity: Connectivity | undefined;
   checkInReminder: CheckInReminder;
+  dateReminders: DateReminders;
 };
 
 /** The session, once made: the clients are built before it and read it from here. */
@@ -201,12 +206,19 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
   });
   // A plain require on first use, not import(): Metro turns import() into expo's async-require
   // helper resolved through apps/mobile/node_modules, which bundles expo twice (check-mobile-bundle).
-  const checkInReminder = deviceCheckInReminder(SecureStore, accessible, () => {
-    const notifications: unknown = require("expo-notifications");
-    if (!isNotificationsModule(notifications)) {
+  const notifications = createExpoNotificationsAdapter(() => {
+    const loaded: unknown = require("expo-notifications");
+    if (!isNotificationsModule(loaded)) {
       throw new Error("expo-notifications did not load");
     }
-    return notifications;
+    return loaded;
+  });
+  const checkInReminder = deviceCheckInReminder(SecureStore, accessible, notifications);
+  const dateReminders = createDateReminders({
+    store: SecureStore,
+    accessible,
+    notifications,
+    isAndroid: platform === "android",
   });
   // The offline cache (E12 S7): sealed with AES-256-GCM, its key beside the refresh token.
   const cacheStore = createDeviceCacheStore(SecureStore, accessible);
@@ -250,6 +262,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     },
     clearHideAmounts: () => hideAmounts.clear(),
     clearCheckInReminder: () => checkInReminder.clear(),
+    clearDateReminders: () => dateReminders.clear(),
     // iOS keeps Keychain items after an uninstall; Android removes the app's storage with it.
     reinstallWipe:
       Platform.OS === "ios"
@@ -310,5 +323,6 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     edits,
     connectivity: deviceConnectivity(),
     checkInReminder,
+    dateReminders,
   };
 }

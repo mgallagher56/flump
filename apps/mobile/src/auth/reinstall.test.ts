@@ -1,6 +1,7 @@
 import {
   CHECK_IN_REMINDER_ID_KEY,
   CHECK_IN_REMINDER_KEY,
+  DATE_REMINDERS_KEY,
   DEVICE_LOCK_KEY,
   HIDE_AMOUNTS_KEY,
   MOTION_KEY,
@@ -125,6 +126,7 @@ describe("the device keys after a reinstall (E12 S9)", () => {
       [HIDE_AMOUNTS_KEY, { keychainAccessible: 7 }],
       [CHECK_IN_REMINDER_KEY, { keychainAccessible: 7 }],
       [CHECK_IN_REMINDER_ID_KEY, { keychainAccessible: 7 }],
+      [DATE_REMINDERS_KEY, { keychainAccessible: 7 }],
       [SECTION_OPEN_KEY, { keychainAccessible: 7 }],
       [PLUS_CUSTOMER_KEY, { keychainAccessible: 7 }],
     ]);

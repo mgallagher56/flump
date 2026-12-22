@@ -53,6 +53,13 @@ export const CHECK_IN_REMINDER_KEY = "flump.check-in-reminder";
 export const CHECK_IN_REMINDER_ID_KEY = "flump.check-in-reminder-id";
 
 /**
+ * Which date reminders are on, and how long before each (`device/dateReminders.ts`): a JSON map of
+ * fixed names, `{"fixedRate":"3m"}`, removed once none is on. Never a date, an account or an amount.
+ * On this phone only, and cleared with the check-in reminder's key.
+ */
+export const DATE_REMINDERS_KEY = "flump.date-reminders";
+
+/**
  * Which collapsible sections the person opened or closed on this phone (collapsible sections, owner
  * decision A, 9 December 2026), as web's `flump.section-open`: one JSON map of fixed section names
  * written in the code ("budget.money-lasts") to true or false, holding only a change from a
