@@ -80,6 +80,9 @@ import { DocumentPicture } from "../../components/DocumentPicture/DocumentPictur
 import { documentPictureStates } from "../../components/DocumentPicture/DocumentPicture.states";
 import { DraftInvoiceForm } from "../../components/DraftInvoiceForm/DraftInvoiceForm";
 import { draftInvoiceFormStates } from "../../components/DraftInvoiceForm/DraftInvoiceForm.states";
+import { DrawIn } from "../../components/DrawIn/DrawIn";
+import type { DrawInProps } from "../../components/DrawIn/DrawIn";
+import { drawInStates } from "../../components/DrawIn/DrawIn.states";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { emptyStateStates } from "../../components/EmptyState/EmptyState.states";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
@@ -88,6 +91,8 @@ import { ExportDataSection } from "../../components/ExportDataSection/ExportData
 import { exportDataSectionStates } from "../../components/ExportDataSection/ExportDataSection.states";
 import { FigureWorking } from "../../components/FigureWorking/FigureWorking";
 import { figureWorkingStates } from "../../components/FigureWorking/FigureWorking.states";
+import { FillBar } from "../../components/FillBar/FillBar";
+import { fillBarStates } from "../../components/FillBar/FillBar.states";
 import { FlumpLogo } from "../../components/FlumpLogo/FlumpLogo";
 import { flumpLogoStates } from "../../components/FlumpLogo/FlumpLogo.states";
 import { ForecastChart } from "../../components/ForecastChart/ForecastChart";
@@ -481,6 +486,15 @@ function ConfirmDialogPreview(props: ConfirmDialogProps) {
   );
 }
 
+/** The charts are what draws in; here a line of words stands for the drawing, in a chart's box. */
+function DrawInPreview(props: DrawInProps) {
+  return createElement(
+    View,
+    { style: { height: 48 } },
+    createElement(DrawIn, props, createElement(Text, null, "The finished drawing")),
+  );
+}
+
 /** A sheet covers the whole screen, so the gallery shows a button that opens it and one to close it. */
 function SheetModalPreview(props: SheetModalProps) {
   const [open, setOpen] = useState(false);
@@ -810,6 +824,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("McpConnectedApps", McpConnectedApps, mcpConnectedAppsStates),
   entry("McpTokenList", McpTokenList, mcpTokenListStates),
   entry("McpSetupSteps", McpSetupSteps, mcpSetupStepsStates),
+  entry("DrawIn", DrawInPreview, drawInStates),
+  entry("FillBar", FillBar, fillBarStates),
   entry("ProgressRing", ProgressRing, progressRingStates),
   entry("HomeEquityLine", HomeEquityLine, homeEquityLineStates),
   entry("OnboardingLiveSummary", OnboardingLiveSummary, onboardingLiveSummaryStates),

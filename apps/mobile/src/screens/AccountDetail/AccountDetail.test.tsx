@@ -109,6 +109,13 @@ describe("AccountDetail", () => {
       "November 2026, £186,000, Saved balance",
     );
     // The chart is one image named as web's figure: its title, then its summary.
+    // Laid out, its line draws in once per visit.
+    await act(async () =>
+      fireEvent(screen.getByTestId("account-chart"), "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 120 } },
+      }),
+    );
+    expect(screen.getByTestId("account-chart-draw", { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByTestId("account-chart").props.accessibilityLabel).toBe(
       "Residential mortgage balance history. Down £3,300 since May 2026. The dashed end is this month's saved balance, not yet recorded.",
     );

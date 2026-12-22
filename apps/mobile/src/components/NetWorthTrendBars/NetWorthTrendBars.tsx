@@ -8,6 +8,7 @@ import type { GestureResponderEvent, LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Line, Rect } from "react-native-svg";
 import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { DrawIn } from "../DrawIn/DrawIn";
 import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
 import {
@@ -28,6 +29,8 @@ export interface NetWorthTrendBarsProps {
    * point drawing.
    */
   fill?: boolean;
+  /** The bars' name: they rise the first time they are seen on a visit (STYLE-GUIDE 11.1). */
+  drawOnce?: string;
   /** Defaults to "net-worth-trend". */
   testID?: string;
 }
@@ -105,6 +108,7 @@ function trendSummary(trend: NetWorthTrend): string {
 export function NetWorthTrendBars({
   trend,
   fill = false,
+  drawOnce,
   testID = "net-worth-trend",
 }: NetWorthTrendBarsProps) {
   const theme = useTheme();
@@ -161,60 +165,64 @@ export function NetWorthTrendBars({
           {/* The touch is always the Pressable's, so locationX is measured from its left edge (on
             iOS a touch on an svg shape would otherwise be measured from that shape). */}
           <View pointerEvents="none" style={styles.touch}>
-            <Svg
-              width="100%"
-              height="100%"
-              viewBox={`0 0 ${V.width} ${V.height}`}
-              testID={`${testID}-plot`}
-            >
-              <Line
-                testID={`${testID}-zero`}
-                x1={0}
-                x2={V.width}
-                y1={zeroY}
-                y2={zeroY}
-                stroke={ink.earlier}
-                strokeOpacity={MARK_OPACITY}
-                strokeWidth={V.zeroStroke}
-              />
-              {slots.map((bar, i) => {
-                const cx = xFor(i, slots.length);
-                if (bar === null) {
+            {/* Bars above zero stand on the baseline and rise from it; with a zero line some may
+              hang below it, so those draw from the left. */}
+            <DrawIn once={drawOnce} from={fitted ? "bottom" : "left"} testID={`${testID}-draw`}>
+              <Svg
+                width="100%"
+                height="100%"
+                viewBox={`0 0 ${V.width} ${V.height}`}
+                testID={`${testID}-plot`}
+              >
+                <Line
+                  testID={`${testID}-zero`}
+                  x1={0}
+                  x2={V.width}
+                  y1={zeroY}
+                  y2={zeroY}
+                  stroke={ink.earlier}
+                  strokeOpacity={MARK_OPACITY}
+                  strokeWidth={V.zeroStroke}
+                />
+                {slots.map((bar, i) => {
+                  const cx = xFor(i, slots.length);
+                  if (bar === null) {
+                    return (
+                      <Circle
+                        key={`gap-${i}`}
+                        testID={`${testID}-gap-${i}`}
+                        cx={cx}
+                        cy={dotY}
+                        r={V.gapDotRadius}
+                        fill={ink.earlier}
+                        fillOpacity={MARK_OPACITY}
+                      />
+                    );
+                  }
+                  const percent = hidden ? HIDDEN_LEVEL : fitted ? bar.fittedHeight : bar.height;
+                  const h = round2((percent / 100) * plotHeight);
+                  if (h === 0) {
+                    return null;
+                  }
+                  const y = fitted
+                    ? round2(V.base - h)
+                    : round2(V.top + (bar.top / 100) * plotHeight);
                   return (
-                    <Circle
-                      key={`gap-${i}`}
-                      testID={`${testID}-gap-${i}`}
-                      cx={cx}
-                      cy={dotY}
-                      r={V.gapDotRadius}
-                      fill={ink.earlier}
-                      fillOpacity={MARK_OPACITY}
+                    <Rect
+                      key={bar.month}
+                      testID={`${testID}-bar-${bar.month}`}
+                      x={round2(cx - V.barWidth / 2)}
+                      y={y}
+                      width={V.barWidth}
+                      height={h}
+                      rx={V.barRadius}
+                      fill={bar.latest ? ink.latest : ink.earlier}
+                      fillOpacity={bar.latest || bar.month === active ? 1 : MARK_OPACITY}
                     />
                   );
-                }
-                const percent = hidden ? HIDDEN_LEVEL : fitted ? bar.fittedHeight : bar.height;
-                const h = round2((percent / 100) * plotHeight);
-                if (h === 0) {
-                  return null;
-                }
-                const y = fitted
-                  ? round2(V.base - h)
-                  : round2(V.top + (bar.top / 100) * plotHeight);
-                return (
-                  <Rect
-                    key={bar.month}
-                    testID={`${testID}-bar-${bar.month}`}
-                    x={round2(cx - V.barWidth / 2)}
-                    y={y}
-                    width={V.barWidth}
-                    height={h}
-                    rx={V.barRadius}
-                    fill={bar.latest ? ink.latest : ink.earlier}
-                    fillOpacity={bar.latest || bar.month === active ? 1 : MARK_OPACITY}
-                  />
-                );
-              })}
-            </Svg>
+                })}
+              </Svg>
+            </DrawIn>
           </View>
         </Pressable>
       </View>

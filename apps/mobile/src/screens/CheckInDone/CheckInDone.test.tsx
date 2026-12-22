@@ -2,6 +2,8 @@ import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { hostElements, stringProp } from "../../testing/hostTree";
+import { phoneReducesMotion, renderInMotion, styleNow } from "../../testing/motion";
+import { resetPlayed } from "../../theme/entrance";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { CheckInDone } from "./CheckInDone";
 
@@ -39,6 +41,20 @@ describe("CheckInDone (W4 finished layout)", () => {
       .map((node) => stringProp(node, "testID"))
       .filter((id) => id === "check-in-done-scene" || id === "check-in-brief");
     expect(ids).toEqual(["check-in-done-scene", "check-in-brief"]);
+  });
+
+  it("settles the finished picture as it appears", async () => {
+    resetPlayed();
+    phoneReducesMotion(false);
+    await renderInMotion(
+      <CheckInDone
+        month="2026-11"
+        summary={summary}
+        onDone={jest.fn()}
+        onChangeBalance={jest.fn()}
+      />,
+    );
+    expect(styleNow("check-in-done-scene-settle").opacity).toBe(0);
   });
 
   it("shows net worth on the mint card, read as one item with its change", async () => {

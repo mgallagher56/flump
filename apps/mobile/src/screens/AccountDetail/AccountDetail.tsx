@@ -338,6 +338,7 @@ function Loaded({
                 // Web's figure description, with a joint account's "the whole" sentence first.
                 summary={[jointHistory, chartSummary].filter(Boolean).join(" ")}
                 endLabel={lastPoint ? pounds(lastPoint.value) : undefined}
+                drawOnce={`account-${account.id}`}
                 testID="account-chart"
               />
               {/* The chart's spoken name carries this summary: read it once. */}

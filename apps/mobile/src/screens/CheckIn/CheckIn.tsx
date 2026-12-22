@@ -5,12 +5,15 @@ import {
 } from "@flump/finance-engine/check-in";
 import type { CheckInStep } from "@flump/finance-engine/check-in";
 import { currencyWords } from "@flump/format";
+import { durations, easings } from "@flump/tokens/native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, View } from "react-native";
+import type { ReactNode } from "react";
+import { AccessibilityInfo, Animated, View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { CurrencyInput } from "../../components/CurrencyInput/CurrencyInput";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
+import { FillBar } from "../../components/FillBar/FillBar";
 import { FormField } from "../../components/FormField/FormField";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { Money } from "../../components/Money/Money";
@@ -42,11 +45,12 @@ import type { CheckInFlow } from "../../features/check-in/checkInFlow";
 import { useCheckInData } from "../../features/check-in/useCheckInData";
 import type { CheckInInputs } from "../../features/check-in/useCheckInData";
 import { useSaveCheckIn } from "../../features/check-in/useSaveCheckIn";
+import { useEntrance } from "../../theme/entrance";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { CheckInDone } from "../CheckInDone/CheckInDone";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
-import { createStyles } from "./CheckIn.styles";
+import { createStyles, STEP_TRAVEL } from "./CheckIn.styles";
 
 /** The accounts whose figure for `month` is kept on this phone and not sent yet. */
 function useNotSent(month: string): ReadonlySet<string> {
@@ -233,6 +237,13 @@ function Cards({
   const [notSentAtOpen] = useState(notSentCount);
   const savedHere = waiting && notSentCount > notSentAtOpen;
 
+  // Which side the next card comes from: the right going on, the left going back, and neither for
+  // the card the check-in opens on.
+  const [shown, setShown] = useState<{ index: number; from: StepSide }>({ index, from: null });
+  if (shown.index !== index) {
+    setShown({ index, from: index > shown.index ? "right" : "left" });
+  }
+
   // The new position is said without moving focus (plan 9.6 acceptance 11), never on first open.
   const firstCard = useRef(true);
   useEffect(() => {
@@ -248,6 +259,8 @@ function Cards({
       <Text color="secondary" testID="check-in-progress">
         {progressText(position, total)}
       </Text>
+      {/* The line says what the words above it do, so it is drawn only. */}
+      <FillBar percent={(position / total) * 100} size="sm" testID="check-in-line" />
       {index === 0 ? <Text color="secondary">{CHECK_IN.description}</Text> : null}
       {offline ? <InlineAlert tone="info" message={CHECK_IN.offline} /> : null}
       {savesLater ? (
@@ -271,14 +284,9 @@ function Cards({
         />
       ) : null}
       <Toast message={flow.kept !== null ? keptText(flow.kept) : null} testID="check-in-kept" />
-      <StepCard
-        key={step.accountId}
-        flow={flow}
-        inputs={inputs}
-        offline={offline}
-        position={position}
-        step={step}
-      />
+      <StepArrival key={step.accountId} from={shown.from}>
+        <StepCard flow={flow} inputs={inputs} offline={offline} position={position} step={step} />
+      </StepArrival>
       <View style={styles.nav}>
         {position > 1 ? (
           <Button
@@ -309,6 +317,36 @@ function Cards({
       {/* Web's check-in picture, under the first step on a phone (CheckInSheet, A11). */}
       {index === 0 ? <PictureScene scene="check-in" testID="check-in-scene" /> : null}
     </Screen>
+  );
+}
+
+/** The side a card arrives from, or null for the one already there. */
+type StepSide = "left" | "right" | null;
+
+/**
+ * The next account's card arriving (STYLE-GUIDE 11.1, "The check-in moves to the next account"):
+ * 24 points of travel and a fade over `base`, from the side the person is moving towards. It takes
+ * touches and typing from its first frame. With reduced motion the card is simply there.
+ */
+function StepArrival({ from, children }: { from: StepSide; children: ReactNode }) {
+  const arrival = useEntrance({
+    duration: durations.base,
+    easing: easings.enter,
+    enabled: from !== null,
+  });
+  const travel = from === "left" ? -STEP_TRAVEL : STEP_TRAVEL;
+  return (
+    <Animated.View
+      style={{
+        opacity: arrival,
+        transform: [
+          { translateX: arrival.interpolate({ inputRange: [0, 1], outputRange: [travel, 0] }) },
+        ],
+      }}
+      testID="check-in-arrival"
+    >
+      {children}
+    </Animated.View>
   );
 }
 

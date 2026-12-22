@@ -307,6 +307,7 @@ function Loaded({
           // On a wide page, taller as it widens (up to 200), as web's chart fills its column; under
           // 840 the phone's 120, as before.
           grow={wide}
+          drawOnce="net-worth-history"
           testID="history-chart"
         />
       ) : null}

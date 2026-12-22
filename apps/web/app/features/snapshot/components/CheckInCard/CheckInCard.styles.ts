@@ -4,7 +4,7 @@ export const cardRoot = cva({
   base: { display: "flex", flexDirection: "column", gap: "4", minWidth: 0 },
 });
 
-/** "3 of 8": text alone, no bar. */
+/** "3 of 8", over the line that shows the same. */
 export const progress = cva({
   base: {
     margin: 0,

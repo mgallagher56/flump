@@ -17,8 +17,15 @@ import { queryKeys } from "../../data/queryKeys";
 import { trackAppEvent } from "../../data/visitCounting";
 import { household, MONTH, NOW, routes, SEEDS } from "../../features/check-in/checkInTestData";
 import { useChangesToCheck } from "../../features/offline/useChangesToCheck";
+import {
+  animateOnJsDriver,
+  phoneReducesMotion,
+  styleNow,
+  transformNow,
+} from "../../testing/motion";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { onPlatform } from "../../testing/platformOs";
+import { MotionProvider } from "../../theme/MotionProvider/MotionProvider";
 import { CheckIn } from "./CheckIn";
 
 jest.mock("../../data/visitCounting", () => ({ trackAppEvent: jest.fn() }));
@@ -68,6 +75,55 @@ beforeAll(async () => {
   await open(fakeApi(routes(household())));
   screen.unmount();
 }, 30_000);
+
+const travel = () => transformNow("check-in-arrival", "translateX");
+const line = () => transformNow("check-in-line-fill", "scaleX");
+const pressById = (testID: string) => act(async () => fireEvent.press(screen.getByTestId(testID)));
+const letItMove = () => act(async () => jest.advanceTimersByTime(400));
+
+describe("CheckIn motion", () => {
+  let timing: ReturnType<typeof animateOnJsDriver>;
+  beforeEach(() => {
+    // Jest's own answer is "allowed" too, so only the timing is put back.
+    phoneReducesMotion(false);
+    timing = animateOnJsDriver();
+  });
+  afterEach(() => timing.mockRestore());
+
+  it("brings the next card in from the right, the last from the left, and fills the line", async () => {
+    // The app's motion provider, which knows the phone's setting before any card arrives.
+    const { ui } = withApi(
+      <CheckIn
+        marketingOrigin="https://m.test.invalid"
+        onAddAccount={jest.fn()}
+        onClose={jest.fn()}
+        now={NOW}
+      />,
+      fakeApi(routes(household())).client,
+    );
+    await render(<MotionProvider>{ui}</MotionProvider>);
+    await screen.findByTestId("check-in-cards");
+    // The card it opens on is simply there; the line is at 1 of 6.
+    expect(styleNow("check-in-arrival").opacity).toBe(1);
+    expect(line()).toBeCloseTo(1 / 6);
+
+    await pressById("check-in-no-change");
+    await screen.findByText("Account 2 of 6");
+    await letItMove();
+    expect(travel()).toBe(0);
+    expect(line()).toBeCloseTo(2 / 6);
+
+    await pressById("check-in-back");
+    expect(travel()).toBeLessThan(0);
+    await letItMove();
+    expect(travel()).toBeCloseTo(0);
+    expect(line()).toBeCloseTo(1 / 6);
+
+    await pressById("check-in-next");
+    expect(travel()).toBeGreaterThan(0);
+    await letItMove();
+  });
+});
 
 describe("CheckIn walk-through", () => {
   it("shows one card per account in web's order and ends with a complete save", async () => {

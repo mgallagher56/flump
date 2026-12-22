@@ -3,6 +3,7 @@ import { View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Line } from "react-native-svg";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { DrawIn } from "../DrawIn/DrawIn";
 import { Text } from "../Text/Text";
 import {
   CHART_INSET,
@@ -35,6 +36,11 @@ export interface ChartFigureProps {
    * column (tablet plan, piece 3). Left out, the phone's 120 whatever the width.
    */
   grow?: boolean;
+  /**
+   * The chart's name: its line draws in the first time it is seen on a visit (STYLE-GUIDE 11.1). For
+   * a chart near the top of its page; left out (a what-if, a chart far down), it is drawn complete.
+   */
+  drawOnce?: string;
   testID?: string;
 }
 
@@ -69,6 +75,7 @@ export function ChartFigure({
   summary,
   endLabel,
   grow = false,
+  drawOnce,
   testID = "month-line-chart",
 }: ChartFigureProps) {
   const theme = useTheme();
@@ -96,35 +103,37 @@ export function ChartFigure({
         testID={`${testID}-drawing`}
       >
         {width > 0 && points.length > 1 ? (
-          <Svg width={width} height={height}>
-            {placed.slice(1).map((to, i) => {
-              const from = placed[i] ?? to;
-              const dashed = points[i]?.carried === true || points[i + 1]?.carried === true;
-              return (
-                <Line
-                  key={i}
-                  testID={`${testID}-segment-${i}`}
-                  x1={from.x}
-                  y1={from.y}
-                  x2={to.x}
-                  y2={to.y}
-                  stroke={ink}
-                  strokeWidth={STROKE}
-                  strokeLinecap="round"
-                  strokeDasharray={dashed ? DASH : undefined}
+          <DrawIn once={drawOnce} from="left" testID={`${testID}-draw`}>
+            <Svg width={width} height={height}>
+              {placed.slice(1).map((to, i) => {
+                const from = placed[i] ?? to;
+                const dashed = points[i]?.carried === true || points[i + 1]?.carried === true;
+                return (
+                  <Line
+                    key={i}
+                    testID={`${testID}-segment-${i}`}
+                    x1={from.x}
+                    y1={from.y}
+                    x2={to.x}
+                    y2={to.y}
+                    stroke={ink}
+                    strokeWidth={STROKE}
+                    strokeLinecap="round"
+                    strokeDasharray={dashed ? DASH : undefined}
+                  />
+                );
+              })}
+              {last ? (
+                <Circle
+                  testID={`${testID}-latest`}
+                  cx={last.x}
+                  cy={last.y}
+                  r={POINT_RADIUS}
+                  fill={ink}
                 />
-              );
-            })}
-            {last ? (
-              <Circle
-                testID={`${testID}-latest`}
-                cx={last.x}
-                cy={last.y}
-                r={POINT_RADIUS}
-                fill={ink}
-              />
-            ) : null}
-          </Svg>
+              ) : null}
+            </Svg>
+          </DrawIn>
         ) : null}
         {endLabel && points.length > 1 ? (
           <View style={endsLow ? styles.endLabelTop : styles.endLabelBottom}>
