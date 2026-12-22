@@ -839,7 +839,7 @@ The owner asked for "links to official resources from gov / respected national b
 - **Decision.** One public page, web `/learn/help` and a row in the phone's More, linked from the menu, the foot of every money guide and the public footers. The conditions are in the advice policy (R3, v1.6). The words are `MONEY_HELP` in `@flump/copy/moneyHelp`, so web and phone cannot drift.
 - **Differs from the approved list.** Help with NHS costs is left out, because GOV.UK's page does not say which nations it covers. Citizens Advice has three entries, not four: its site says it does not cover Northern Ireland.
 - **Held until someone reads their pages and the owner approves them by name.** Turn2us, Age UK, Advice NI, Shelter Scotland, Shelter Cymru, mygov.scot, TaxAid, Tax Help for Older People and Scotland's Accountant in Bankruptcy. StepChange waits for the solicitor, because it also arranges debt management plans.
-- **Link check, 22 December 2026.** Every link was opened live and read but for three that refuse automated reading: the two MoneyHelper pages and Report Fraud. Copies saved the same day support their wording. A person opens those three in a browser before the page is released.
+- **Link check, 22 December 2026.** Every link was opened live and read that day. The two MoneyHelper pages and Report Fraud refuse automated reading, so the owner opened those in a browser. "Impartial" was dropped from the MoneyHelper pensions entry, because the owner did not find it on the page.
 - **No rollout area.** It is public reading, like the money guides. Links are opened and read again each quarter.
 
 ## Benefits and Gift Aid above £100,000, and student loan beside a pension (22 December 2026)

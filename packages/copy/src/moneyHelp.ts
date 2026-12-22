@@ -142,7 +142,7 @@ const GROUPS: ReadonlyArray<MoneyHelpGroup> = [
       {
         name: "MoneyHelper: pensions and retirement",
         url: "https://www.moneyhelper.org.uk/en/pensions-and-retirement",
-        line: `Free, impartial pension guidance. ${MAPS}`,
+        line: `Free pension guidance. ${MAPS}`,
         nations: "UK",
       },
     ],
