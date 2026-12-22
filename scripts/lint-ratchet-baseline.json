@@ -1370,7 +1370,7 @@
     "apps/marketing/src/components/StillHeroOrbs/StillHeroOrbs.test.tsx": 1,
     "apps/marketing/src/lazyPages.test.tsx": 3,
     "apps/marketing/src/motion/heroOrbs/heroOrbLayout.ts": 1,
-    "apps/marketing/src/motion/heroOrbs/heroOrbScene.test.ts": 3,
+    "apps/marketing/src/motion/heroOrbs/heroOrbScene.test.ts": 1,
     "apps/marketing/src/motion/journey/journeyScene.ts": 2,
     "apps/marketing/src/motion/journey/sampleMoments.test.ts": 6,
     "apps/marketing/src/motion/journey/sampleMoments.ts": 1,

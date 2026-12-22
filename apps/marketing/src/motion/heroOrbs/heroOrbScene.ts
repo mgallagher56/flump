@@ -19,10 +19,13 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { ORB_TONES } from "../../components/GlassOrb/GlassOrb";
 import type { OrbTone } from "../../components/GlassOrb/GlassOrb";
 import type { SceneHandle, SceneVerdict } from "../../components/SceneStage/SceneStage";
+import { gpuFinished } from "../journey/gpuFinished";
 import {
   frameAction,
   frameDelta,
+  HOPELESS_FPS,
   isDarkCanvas,
+  MAX_PIXEL_RATIO,
   sceneLook,
   shouldLoop,
 } from "../journey/journeyFrame";
@@ -43,7 +46,7 @@ import type { OrbPlace } from "./heroOrbLayout";
  *
  * Rendering pauses in a hidden tab, while the band is off screen and while ambient motion is
  * paused (MK14). The frame rate check drops to a pixel ratio of 1, then gives up (the still comes
- * back).
+ * back); it gives up at once where that drop could not be enough.
  */
 
 export interface HeroOrbSceneOptions {
@@ -115,7 +118,7 @@ export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
     alpha: true,
     powerPreference: "high-performance",
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.outputColorSpace = SRGBColorSpace;
   const canvas = renderer.domElement;
@@ -258,6 +261,8 @@ export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
 
   let clock = 0;
   let firstFrame = true;
+  // True from the first draw until the graphics side has finished it: no frame is asked for.
+  let waiting = false;
   const draw = (dt: number) => {
     clock += dt * PACE;
     const u = worldPerPixel(size.height, DIST, TAN);
@@ -272,8 +277,31 @@ export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
     renderer.render(scene, camera);
     if (firstFrame) {
       firstFrame = false;
-      options.onFirstFrame();
+      void showWhenDrawn();
     }
+  };
+
+  /**
+   * The still stays, and no frame follows, until the graphics side has finished the first picture:
+   * on a slow device that is seconds of building the glass, and a frame asked for meanwhile freezes
+   * the page (as the journey's scene does, `journeyScene.ts`).
+   */
+  const showWhenDrawn = async () => {
+    waiting = true;
+    const finished = await gpuFinished(renderer.getContext(), () => disposed);
+    waiting = false;
+    if (!finished || disposed) {
+      return;
+    }
+    // Paused, off screen or hidden, no loop catches up with a resize or theme change since.
+    if (!shouldLoop({ onScreen, running, hidden: document.hidden })) {
+      draw(0);
+    }
+    options.onFirstFrame();
+    // The wait is no measure of the device.
+    last = 0;
+    frameCheck.reset();
+    schedule();
   };
 
   let onScreen = false;
@@ -284,7 +312,7 @@ export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
     const dt = frameDelta(now, last);
     last = now;
     const verdict = frameCheck.tick(now);
-    const action = frameAction(verdict);
+    const action = frameAction(verdict, HOPELESS_FPS);
     if (action === "downgrade") {
       renderer.setPixelRatio(1);
       layout();
@@ -295,7 +323,7 @@ export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
     schedule();
   };
   function schedule() {
-    if (raf || disposed) {
+    if (raf || disposed || waiting) {
       return;
     }
     if (!shouldLoop({ onScreen, running, hidden: document.hidden })) {
@@ -316,7 +344,7 @@ export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
 
   const resizeObserver = new ResizeObserver(() => {
     layout();
-    if (!running) {
+    if (!running && !waiting) {
       draw(0);
     }
     schedule();
@@ -351,12 +379,14 @@ export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
         schedule();
       } else {
         stop();
-        draw(0);
+        if (!waiting) {
+          draw(0);
+        }
       }
     },
     refreshColours() {
       refreshColours();
-      if (!running) {
+      if (!running && !waiting) {
         draw(0);
       }
     },
