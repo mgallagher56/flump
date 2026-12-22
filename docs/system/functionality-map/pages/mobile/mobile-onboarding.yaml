@@ -3,7 +3,15 @@ app: mobile
 route: /onboarding
 title: Set up Flump
 auth: required
-purpose: Web's onboarding on a phone (E12 S15), opened from the not-set-up screen, Home's "Finish setting up" and after Delete your financial data. Someone who has not seen the intro gets web's welcome tour here first (welcome, one screen per open area, then the four section switches, all off at first); Skip the intro saves the tour as seen, Start setting up also saves the switches, and both go on to set-up, whose Finish keeps those switches. The line, Save and exit, the stepper and the rates banner, then the four steps (income; housing and spending; savings and debt; review) with the running take-home estimate under each step. Finish saves the profile, adds the starting accounts (savings, pension pot, debt, mortgage and home) and budget lines once each, then marks setup finished; it opens Home, or the Budget tab's setup wizard. Save and exit returns to Home. Opened offline it says setup needs a connection; a connection lost part way keeps the answers and waits. A finished setup goes to Home. Answers for an area not open yet (rollout flags) are not asked or saved, a step with none left is skipped, and setup waits for the flags before it draws.
+purpose: |-
+  Web's onboarding on a phone (E12 S15), opened from the not-set-up screen, Home's "Finish setting up" and after Delete your financial data.
+  Someone who has not seen the intro gets web's welcome tour here first (welcome, one screen per open area, then the four section switches, all off at first); Skip the intro saves the tour as seen, Start setting up also saves the switches, and both go on to set-up, whose Finish keeps those switches.
+  The line, Save and exit, the stepper and the rates banner, then the four steps (income; housing and spending; savings and debt; review) with the running take-home estimate under each step.
+  Finish saves the profile, adds the starting accounts (savings, pension pot, debt, mortgage and home) and budget lines once each, then marks setup finished; it opens Home, or the Budget tab's setup wizard.
+  Save and exit returns to Home.
+  Opened offline it says setup needs a connection; a connection lost part way keeps the answers and waits.
+  A finished setup goes to Home.
+  Answers for an area not open yet (rollout flags) are not asked or saved, a step with none left is skipped, and setup waits for the flags before it draws.
 route_file: apps/mobile/app/(app)/onboarding.tsx
 
 sections:

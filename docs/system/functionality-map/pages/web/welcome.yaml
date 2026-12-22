@@ -3,7 +3,11 @@ app: web
 route: /app/welcome
 title: Welcome to Flump
 auth: required
-purpose: A short tour shown once before set-up to someone who has not seen it. A welcome, one screen for each area open to the person with an example and two points, then switches for the sections not everyone needs (all off at first). Skip the intro saves the tour as seen; Start setting up also saves the switches. Both go on to set-up.
+purpose: |-
+  A short tour shown once before set-up to someone who has not seen it.
+  A welcome, one screen for each area open to the person with an example and two points, then switches for the sections not everyone needs (all off at first).
+  Skip the intro saves the tour as seen; Start setting up also saves the switches.
+  Both go on to set-up.
 route_file: apps/web/app/routes/app.welcome.tsx
 
 sections:

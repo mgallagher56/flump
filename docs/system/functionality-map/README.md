@@ -24,7 +24,7 @@ Pages are sharded into one YAML file per page under `pages/{web|marketing|mobile
 
 ### Page files (`pages/{web|marketing|mobile}/<page-id>.yaml`)
 
-- **Page:** `id` (kebab-case matching the filename), `app` (`web`, `marketing` or `mobile`, matching the folder), `route`, `title`, `auth` (`required | public | anonymous-only | admin`), `purpose`, `route_file`, `sections`.
+- **Page:** `id` (kebab-case matching the filename), `app` (`web`, `marketing` or `mobile`, matching the folder), `route`, `title`, `auth` (`required | public | anonymous-only | admin`), `purpose`, `route_file`, `sections`. Write a `purpose` of over 300 characters as a block (`purpose: |-`) with one sentence per line: two PRs then clash only when they change the same sentence or its neighbour.
 - **Mobile pages:** `route` is the Expo Router path without its groups (`app/(app)/(tabs)/pay.tsx` is `/pay`, `app/(app)/page/[key].tsx` is `/page/:key`), the same path a `flump://` link opens. `title` is the heading the app's header shows. One route file can host several screens (`/page/:key` holds every More page, and `/` holds the session gate's screens and Home), so its sections cover each screen (on `/page/:key`, each section id starts with the page it belongs to). `auth: required` means inside `SessionGate` (`app/(app)`); `public` is the signed-out group (`app/(signed-out)`) and the first route, which shows sign-in when nobody is signed in.
 - **Section:** `id` (kebab-case, unique within the page), `component` (repo-relative path), optional `facts_read` and `figures_shown` (validated against `docs/system/value-map.yaml`).
 

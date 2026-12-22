@@ -3,7 +3,9 @@ app: web
 route: /app/mortgage-estimates
 title: Mortgage estimates
 auth: required
-purpose: See how much is left each month before housing from saved salary and budget, and model estimated loan sizes from a monthly payment or income multiples, with an estimate of stamp duty (SDLT, LBTT or LTT) and other buying costs. Owners with a saved mortgage get a link to the rate change tool on Mortgage.
+purpose: |-
+  See how much is left each month before housing from saved salary and budget, and model estimated loan sizes from a monthly payment or income multiples, with an estimate of stamp duty (SDLT, LBTT or LTT) and other buying costs.
+  Owners with a saved mortgage get a link to the rate change tool on Mortgage.
 route_file: apps/web/app/routes/app.mortgage-estimates.tsx
 
 sections:
