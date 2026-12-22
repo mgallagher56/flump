@@ -46,7 +46,7 @@ export const AI_DATA_ACCESS = {
   dialogTitle: "Show names and details to AI?",
   dialogShares:
     "AI will see account and provider names, budget and record names, work descriptions, client names and what each savings goal is for.",
-  dialogNever: "AI never sees client email or postal addresses, your notes or your receipts.",
+  dialogNever: "This never shares client email or postal addresses, your notes or your receipts.",
   dialogConfirm: "Show names and details",
   dialogCancel: "Keep them hidden",
 } as const;
