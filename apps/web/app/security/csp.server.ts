@@ -143,7 +143,9 @@ export function buildCsp({
   const google = googleDrivePicker ? GOOGLE_DRIVE_PICKER_SOURCES : null;
   const directives = [
     "default-src 'self'",
-    ["script-src 'self'", ...scriptOrigins, ...(google?.script ?? []), `'nonce-${nonce}'`].join(" "),
+    ["script-src 'self'", ...scriptOrigins, ...(google?.script ?? []), `'nonce-${nonce}'`].join(
+      " ",
+    ),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self'",

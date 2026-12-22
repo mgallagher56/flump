@@ -113,7 +113,7 @@ describe("buildCsp", () => {
     });
     // The nonce stays, and still no unsafe-inline or unsafe-eval for scripts.
     expect(directive(withDrive, "script-src")).toBe(
-      "script-src 'self' 'nonce-abc123' https://accounts.google.com/gsi/client https://apis.google.com",
+      "script-src 'self' https://accounts.google.com/gsi/client https://apis.google.com 'nonce-abc123'",
     );
     expect(withDrive).not.toMatch(/script-src[^;]*unsafe-/);
     expect(directive(withDrive, "frame-src")).toBe(
