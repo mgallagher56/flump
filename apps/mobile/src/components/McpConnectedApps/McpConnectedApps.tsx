@@ -1,12 +1,12 @@
-import { useMemo, useState } from "react";
-import { View } from "react-native";
 import {
   CONNECTED_APPS,
   connectedAppApproveTitle,
   connectedAppDisconnectTitle,
   formatConnectedAppTime,
   GO_TO_DATA_ACCESS,
-} from "../../copy/connectAi";
+} from "@flump/copy/connectAi";
+import { useMemo, useState } from "react";
+import { View } from "react-native";
 import type { McpConnection } from "../../data/mcpConnections";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";

@@ -23,6 +23,12 @@
       "import": "./dist/invoicing.js",
       "default": "./src/invoicing.ts"
     },
+    "./connectAi": {
+      "types": "./dist/connectAi.d.ts",
+      "bun": "./src/connectAi.ts",
+      "import": "./dist/connectAi.js",
+      "default": "./src/connectAi.ts"
+    },
     "./debt": {
       "types": "./dist/debt.d.ts",
       "bun": "./src/debt.ts",

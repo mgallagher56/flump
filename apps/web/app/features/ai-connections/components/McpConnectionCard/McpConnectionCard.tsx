@@ -1,3 +1,22 @@
+import {
+  AI_CONNECTIONS,
+  CONTEXT_PACK,
+  CREATE_FAILED,
+  DATA_ACCESS_REQUIRED,
+  EXPORT_FAILED,
+  EXPORT_NEEDS_DATA,
+  GO_TO_DATA_ACCESS,
+  HOW_TO_CONNECT,
+  RATE_LIMITED,
+  REVOKE_DIALOG,
+  REVOKE_FAILED,
+  TOKEN_BANNER,
+  TOKEN_EXPIRY_DAYS,
+  TOKEN_EXPIRY_OPTIONS,
+  TOKEN_FORM,
+  TOKEN_ROW,
+  TOKENS_UNAVAILABLE,
+} from "@flump/copy/connectAi";
 import { Bot, ClipboardCopy, Copy, Download, KeyRound } from "@flump/icons/web";
 import {
   Button,
@@ -43,29 +62,14 @@ import {
   tokenValue,
 } from "./McpConnectionCard.styles";
 
-const TOKEN_EXPIRY_DAYS = [7, 30, 90, 365] as const;
-
-export const TOKENS_UNAVAILABLE = "Connection tokens are not available for your account yet.";
-export const CREATE_FAILED = "The token could not be created. Try again in a moment.";
-export const REVOKE_FAILED = "The token could not be disconnected. Try again in a moment.";
-export const RATE_LIMITED = "Too many tokens created recently. Try again later.";
-export const EXPORT_FAILED = "The summary could not be loaded. Try again in a moment.";
-/**
- * Nothing is shared with AI yet (owner, 20 Dec 2026): no token can be made until at least one
- * data set is on. Shown in place of Create token, and for the server's 409
- * `ai_data_access_required`.
- */
-export const DATA_ACCESS_REQUIRED =
-  "Turn on at least one item in What AI can use before you create a token.";
-/** The same for the summary export, which also needs a shared data set. */
-export const EXPORT_NEEDS_DATA =
-  "Turn on at least one item in What AI can use before you export a summary.";
-/** The link from either line to the What AI can use section. */
-export const GO_TO_DATA_ACCESS = "Go to What AI can use";
-/** One fact about every connection: names follow the person's own setting. */
-const NAMES_FACT = "Names and details stay hidden unless you turn on Show names and details.";
-/** The summary switch, offered only while names and details are on; it can only hide more. */
-const SUMMARY_HIDE_LABEL = "Hide names and details in the summary";
+export {
+  CREATE_FAILED,
+  DATA_ACCESS_REQUIRED,
+  EXPORT_NEEDS_DATA,
+  RATE_LIMITED,
+  REVOKE_FAILED,
+  TOKENS_UNAVAILABLE,
+};
 /** The only messages the card shows; anything else falls back to a fixed line. */
 const SAFE_MESSAGES = new Set([
   TOKENS_UNAVAILABLE,
@@ -77,21 +81,6 @@ const SAFE_MESSAGES = new Set([
 
 /** The opt-in write scope: proposes changes for the user to review and save, never saves. */
 export const STAGE_SCOPE = "write:stage";
-export const STAGING_TOGGLE_LABEL = "Let this connection propose changes for you to review";
-export const STAGING_TOGGLE_HINT =
-  "The assistant can propose adding, changing and deleting your records. Nothing is saved until you review the changes and save them in Flump. You confirm any delete yourself. Off by default.";
-const EXPIRY_OPTIONS = TOKEN_EXPIRY_DAYS.map((d) => ({
-  value: String(d),
-  label: { 7: "7 days", 30: "30 days", 90: "90 days (default)", 365: "1 year" }[d],
-}));
-
-/** Facts about every connection, said once (RESCORE Settings 3). */
-const REQUESTS_PER_MINUTE = 60;
-const countFormat = new Intl.NumberFormat("en-GB");
-const pluralRules = new Intl.PluralRules("en-GB");
-const requestCount = (n: number) =>
-  `${countFormat.format(n)} ${pluralRules.select(n) === "one" ? "request" : "requests"}`;
-
 export interface McpTokenItem {
   id: string;
   name: string;
@@ -151,14 +140,8 @@ export interface McpConnectionCardProps {
 }
 
 /** The in-place setup steps (owner ruling: the preview never ships without guidance). */
-export const HOW_TO_CONNECT_TITLE = "How to connect";
-export const HOW_TO_CONNECT_STEPS = [
-  "Claude or ChatGPT: add Flump as a connector at the address below and sign in.",
-  "Then approve the app under Connected apps. It reads nothing until you do.",
-  "Other AI apps: create a token above and copy it. It is shown only once.",
-  "Add Flump as a custom connector (an MCP server) at the address below, and paste the token when asked.",
-  "Ask about the figures you have saved. You can disconnect it here at any time.",
-] as const;
+export const HOW_TO_CONNECT_TITLE = HOW_TO_CONNECT.title;
+export const HOW_TO_CONNECT_STEPS = HOW_TO_CONNECT.steps;
 
 /** A positive toast through the app's ToastProvider; a no-op without one (isolated tests). */
 const useNotify = () => {
@@ -197,7 +180,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
   const anonymizeInstitutions = !showPersonalDetails || hideInSummary;
   const needsData = sharesData === false;
   const [showGenerateForm, setShowGenerateForm] = useState<boolean>(false);
-  const [tokenName, setTokenName] = useState<string>("Claude Desktop");
+  const [tokenName, setTokenName] = useState<string>(TOKEN_FORM.defaultName);
   const [expirySelection, setExpirySelection] = useState<string>("90");
   const [allowStaging, setAllowStaging] = useState<boolean>(false);
   const [generating, setGenerating] = useState<boolean>(false);
@@ -222,7 +205,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
     }
     await navigator.clipboard.writeText(text);
     setCopiedToken(true);
-    notify("Token copied");
+    notify(TOKEN_BANNER.copiedToast);
     setTimeout(() => setCopiedToken(false), 2000);
   };
 
@@ -297,7 +280,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
     }
     setTokens((prev) => prev.map((t) => (t.id === id ? { ...t, isRevoked: true } : t)));
     setRevokeTarget(null);
-    notify("Token disconnected");
+    notify(REVOKE_DIALOG.disconnectedToast);
   };
 
   const handleExportContextPack = async (format: "clipboard" | "json" | "markdown") => {
@@ -320,7 +303,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
         if (navigator.clipboard) {
           await navigator.clipboard.writeText(data.markdown);
           setExportedSuccess(true);
-          notify("Summary copied");
+          notify(CONTEXT_PACK.copiedToast);
           setTimeout(() => setExportedSuccess(false), 2500);
         }
       } else if (format === "json") {
@@ -342,7 +325,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
   const tokenRows =
     tokens.length > 0 ? (
       <ul
-        aria-label="Connection tokens"
+        aria-label={AI_CONNECTIONS.tokenListLabel}
         className={tokenList()}
         data-testid="active-tokens-table"
         id="active-tokens-table"
@@ -357,7 +340,11 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
             <div className={tokenCell({ part: "name" })}>
               <span className={tokenLabel()}>{tok.name}</span>
               <StatusBadge size="sm" variant="neutral">
-                {tok.isRevoked ? "Disconnected" : tok.isExpired ? "Expired" : "Active"}
+                {tok.isRevoked
+                  ? TOKEN_ROW.disconnected
+                  : tok.isExpired
+                    ? TOKEN_ROW.expired
+                    : TOKEN_ROW.active}
               </StatusBadge>
             </div>
             <div className={tokenCell()}>
@@ -366,22 +353,22 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
             {tok.scopes.includes(STAGE_SCOPE) ? (
               <div className={tokenCell()}>
                 <StatusBadge size="sm" variant="neutral">
-                  Can propose changes
+                  {TOKEN_ROW.canPrepareImports}
                 </StatusBadge>
               </div>
             ) : null}
             <div className={tokenCell({ part: "usage" })}>
               <span>
                 {tok.lastUsedAt
-                  ? `Last used ${new Date(tok.lastUsedAt).toLocaleDateString("en-GB")}`
-                  : "Not used yet"}
+                  ? TOKEN_ROW.lastUsedOn(new Date(tok.lastUsedAt).toLocaleDateString("en-GB"))
+                  : TOKEN_ROW.notUsedYet}
               </span>
-              <span>{requestCount(tok.totalToolCalls)}</span>
+              <span>{TOKEN_ROW.requestCount(tok.totalToolCalls)}</span>
             </div>
             {!tok.isRevoked && !tok.isExpired ? (
               <div className={tokenCell({ part: "action" })}>
                 <Button
-                  aria-label={`Disconnect ${tok.name}`}
+                  aria-label={TOKEN_ROW.disconnectLabel(tok.name)}
                   data-testid={`revoke-token-${tok.id}`}
                   id={`revoke-token-${tok.id}`}
                   size="sm"
@@ -392,7 +379,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
                     setRevokeTarget(tok);
                   }}
                 >
-                  Disconnect
+                  {TOKEN_ROW.disconnect}
                 </Button>
               </div>
             ) : null}
@@ -404,19 +391,18 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
   return (
     <div className={cx(tabStack(), className)}>
       <PageSection
-        description="Create a token to let an AI assistant read the figures you have saved in Flump."
+        description={AI_CONNECTIONS.description}
         headingId="ai-connections-heading"
         icon={Bot}
         id="ai-connections-card"
-        title="Connect AI"
+        title={AI_CONNECTIONS.title}
         tone="neutral"
       >
         <Card grain="standard" className={sectionCard()}>
           <ul className={factList()} data-testid="ai-connection-facts" id="ai-connection-facts">
-            <li>Flump calculates the figures it sends to the assistant.</li>
-            <li>{NAMES_FACT}</li>
-            <li>Flump has no feature to make payments.</li>
-            <li>Each connection can make up to {REQUESTS_PER_MINUTE} requests a minute.</li>
+            {AI_CONNECTIONS.facts.map((fact) => (
+              <li key={fact}>{fact}</li>
+            ))}
           </ul>
 
           {actionError ? (
@@ -442,15 +428,15 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
                   onClick={() => void handleCopyToken(newlyCreatedToken)}
                 >
                   <Icon icon={copiedToken ? Check : Copy} size="sm" stamp="small" />
-                  {copiedToken ? "Copied" : "Copy"}
+                  {copiedToken ? TOKEN_BANNER.copied : TOKEN_BANNER.copy}
                 </Button>
               }
               data-testid="new-token-banner"
               id="new-token-banner"
-              title="Token created"
+              title={TOKEN_BANNER.title}
               tone="positive"
             >
-              Copy it now. It will not be shown again.
+              {TOKEN_BANNER.body}
               <code className={tokenValue()}>{newlyCreatedToken}</code>
             </InlineAlert>
           ) : null}
@@ -476,17 +462,17 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
                 onClick={() => setShowGenerateForm(true)}
               >
                 <Icon icon={KeyRound} size="sm" />
-                Create token
+                {AI_CONNECTIONS.createTrigger}
               </Button>
             </div>
           ) : (
             <div className={formStack()} data-testid="token-generate-form" id="token-generate-form">
               <div className={formGrid()}>
-                <FormField id="mcp-token-name" label="Connection name">
+                <FormField id="mcp-token-name" label={TOKEN_FORM.nameLabel}>
                   {(field) => (
                     <TextInput
                       {...controlProps(field)}
-                      placeholder="For example, Claude Desktop"
+                      placeholder={TOKEN_FORM.nameHint}
                       size="sm"
                       type="text"
                       value={tokenName}
@@ -494,11 +480,11 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
                     />
                   )}
                 </FormField>
-                <FormField id="mcp-token-expiry" label="Token expires after">
+                <FormField id="mcp-token-expiry" label={TOKEN_FORM.expiryLabel}>
                   {(field) => (
                     <Select
                       {...controlProps(field)}
-                      options={EXPIRY_OPTIONS}
+                      options={[...TOKEN_EXPIRY_OPTIONS]}
                       size="sm"
                       value={expirySelection}
                       onChange={(e) => setExpirySelection(e.target.value)}
@@ -510,15 +496,15 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
               <Switch
                 checked={allowStaging}
                 data-testid="mcp-token-allow-staging"
-                hint={STAGING_TOGGLE_HINT}
+                hint={TOKEN_FORM.stagingHint}
                 id="mcp-token-allow-staging"
-                label={STAGING_TOGGLE_LABEL}
+                label={TOKEN_FORM.stagingLabel}
                 onChange={(e) => setAllowStaging(e.target.checked)}
               />
 
               <FormActions>
                 <Button size="sm" variant="ghost" onClick={() => setShowGenerateForm(false)}>
-                  Cancel
+                  {TOKEN_FORM.cancel}
                 </Button>
                 <Button
                   data-testid="confirm-generate-token"
@@ -529,7 +515,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
                   variant="primary"
                   onClick={() => void handleCreateToken()}
                 >
-                  Create token
+                  {TOKEN_FORM.submit}
                 </Button>
               </FormActions>
             </div>
@@ -550,7 +536,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
                     {serverUrl}
                   </code>
                   <Button
-                    aria-label="Copy the server address"
+                    aria-label={HOW_TO_CONNECT.copyAddressLabel}
                     size="sm"
                     type="button"
                     variant="outline"
@@ -560,18 +546,18 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
                       }
                       void navigator.clipboard
                         .writeText(serverUrl)
-                        .then(() => notify("Address copied"));
+                        .then(() => notify(HOW_TO_CONNECT.addressCopiedToast));
                     }}
                   >
                     <Icon icon={Copy} size="sm" stamp="small" />
-                    Copy
+                    {HOW_TO_CONNECT.copyAddress}
                   </Button>
                 </div>
               ) : null}
               {guideUrl ? (
                 // oxlint-disable-next-line react/jsx-no-target-blank -- a link to our own marketing site: noopener blocks window.opener, and the origin referrer stays for its analytics.
                 <a className={setupLink()} href={guideUrl} rel="noopener" target="_blank">
-                  Connect AI on the Flump website
+                  {HOW_TO_CONNECT.guideLink}
                   <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
                 </a>
               ) : null}
@@ -581,11 +567,11 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
       </PageSection>
 
       <PageSection
-        description="Copy a summary of your figures to paste into any AI assistant, without connecting one."
+        description={CONTEXT_PACK.description}
         headingId="context-pack-heading"
         icon={ClipboardCopy}
         id="offline-context-pack-card"
-        title="Export a summary for an AI assistant"
+        title={CONTEXT_PACK.title}
         tone="neutral"
       >
         <Card grain="standard" className={sectionCard()}>
@@ -603,7 +589,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
               checked={hideInSummary}
               data-testid="mcp-anonymize-toggle"
               id="mcp-anonymize-toggle"
-              label={SUMMARY_HIDE_LABEL}
+              label={CONTEXT_PACK.anonymizeLabel}
               onChange={(e) => setHideInSummary(e.target.checked)}
             />
           ) : null}
@@ -618,7 +604,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
               onClick={() => void handleExportContextPack("clipboard")}
             >
               <Icon icon={exportedSuccess ? Check : Copy} size="sm" stamp="small" />
-              {exportedSuccess ? "Copied" : "Copy summary"}
+              {exportedSuccess ? CONTEXT_PACK.copied : CONTEXT_PACK.copySummary}
             </Button>
             <Button
               data-testid="download-md-btn"
@@ -648,14 +634,14 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
 
       <ConfirmDialog
         scope="bulk"
-        confirmLabel="Disconnect"
-        description="The assistant using this token loses access straight away. This cannot be undone."
+        confirmLabel={REVOKE_DIALOG.confirm}
+        description={REVOKE_DIALOG.message}
         error={revokeError}
         id="revoke-token-dialog"
         open={revokeTarget !== null}
         pending={revoking}
         pendingLabel="Disconnecting"
-        title={revokeTarget ? `Disconnect ${revokeTarget.name}?` : "Disconnect this token?"}
+        title={revokeTarget ? REVOKE_DIALOG.title(revokeTarget.name) : REVOKE_DIALOG.fallbackTitle}
         tone="danger"
         onConfirm={handleConfirmRevoke}
         onOpenChange={(open) => {
