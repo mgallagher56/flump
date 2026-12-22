@@ -1,3 +1,4 @@
+import { aMonth, DETAILS, housingFactValue } from "@flump/copy/mortgageEstimates";
 import { currentHousingFact, isFigureKnown } from "@flump/finance-engine/mortgage-estimates";
 import type {
   CurrentHousingLabel,
@@ -6,7 +7,6 @@ import type {
 } from "@flump/finance-engine/mortgage-estimates";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { aMonth, DETAILS, housingFactValue } from "../../copy/mortgageEstimates";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";

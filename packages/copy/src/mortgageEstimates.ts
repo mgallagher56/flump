@@ -1,14 +1,12 @@
 /**
- * The Mortgage estimates screen's words (E12 S22, plan 9.10h), copied from web's
- * `/app/mortgage-estimates` so both apps say the same: `MortgageEstimatesContainer`,
- * `HousingRoomSummary`, `LoanFromPaymentTool`, `IncomeMultipleTool`, `RateChangeTool` (its new-loan
- * mode's two fields; the rest of its words are S11's, in `mortgage.ts`) and `StampDutyEstimate`. Web's
- * `mortgageEstimatesCopyParity.test.tsx` pins each one to web's own.
+ * The Mortgage estimates page's words, read by web's `/app/mortgage-estimates`
+ * (`MortgageEstimatesContainer`, `HousingRoomSummary`, `LoanFromPaymentTool`, `IncomeMultipleTool`,
+ * `RateChangeTool`'s new-loan fields and `StampDutyEstimate`) and the phone's screen, so one edit here
+ * changes both. The rest of the rate change tool's words are in `mortgage.ts`. Words only one app
+ * shows say "Web." or "Phone." on their line.
  *
- * The one mobile-only wording (ruling 3): salary is saved on Pay in the app, so where web says
- * "Add your salary in Settings" and "Open Settings", the app says Pay and the button opens Pay
- * (parity log). The loading and error words are mobile only, as every screen's.
- *
+ * Web sends people to Profile for their salary, where the phone names Income (ruling 3), so those
+ * lines are kept apart.
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks or em dashes. Facts only: the
  * figures say what is left and what a loan could be, never what a person can afford or should
  * borrow, and renting is a plain fact beside the figure. The figures come from the engine; these
@@ -19,50 +17,55 @@ import type { EstimateDepositRow, EstimateSpan } from "@flump/finance-engine/mor
 import { estimateSpanText } from "@flump/finance-engine/mortgage-estimates";
 import { formatCurrency } from "@flump/format";
 
-/** Whole pounds, as web's `formatCurrency`: "£2,000". */
+/** Whole pounds: "£2,000". */
 const pounds = (value: number) => formatCurrency(value);
 
-/** Web's rate and multiple formats: up to 2 decimals, en-GB ("4.25", "4.5"). */
+/** Rates and multiples: up to 2 decimals, en-GB ("4.25", "4.5"). */
 const UP_TO_TWO = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 const upToTwo = (value: number) => UP_TO_TWO.format(value);
 
-/** Web's `PageHeader`. */
+/** The page header. */
 export const ESTIMATES = {
   title: "Mortgage estimates",
   description:
     "Estimates of a loan size and monthly payment, from your figures and the assumptions you set.",
-  /** Read out while the figures load. Mobile only. */
+  /** Read out while the figures load. Phone. */
   loading: "Loading your mortgage estimates",
-  /** When the page's reads fail. Mobile only. */
+  /** When the page's reads fail. Phone. */
   loadErrorHeading: "We could not show your mortgage estimates",
-  /**
-   * Web's link line in place of the former "If rates change" tab (collapsible sections spec,
-   * choice F): shown with a saved mortgage balance and rate, it opens Mortgage's rate change.
-   */
+  /** Shown with a saved mortgage balance and rate: it opens Mortgage's rate change. */
   rateChangeLink: "See what a rate change would do to your mortgage",
 } as const;
 
-/** Web's hero and strip of three. */
+/** The hero and strip of three. */
 export const SAVED = {
   hero: "Left each month before housing",
   heroExplain:
     "Your take-home pay, less your essentials and debt payments. Housing is not counted.",
-  /** Web's prompt, with Pay in place of Settings (ruling 3). */
+  /** Phone, where salary is saved on Income. */
   heroEmptyPrompt:
     "Add your salary in Income and your essentials in Budget to see what your figures leave.",
+  /** Web, where salary is saved in Profile. */
+  heroEmptyPromptProfile:
+    "Add your salary in Profile and your essentials in Budget to see what your figures leave.",
   takeHome: "Take-home pay",
   essentials: "Essentials without housing",
   debts: "Debt payments",
 } as const;
 
-/** Web's `HousingRoomSummary`. */
+/** "Your details". */
 export const DETAILS = {
   title: "Your details",
-  /** Web's sentence, with Pay in place of Settings (ruling 3). */
+  /** Phone. */
   missing:
     "Add your salary in Income and your essentials in Budget to see what your figures leave each month before housing.",
-  /** Web's "Open Settings": on the phone, salary is saved on Pay (ruling 3). */
+  /** Web. */
+  missingProfile:
+    "Add your salary in Profile and your essentials in Budget to see what your figures leave each month before housing.",
+  /** Phone. */
   openPay: "Open Income",
+  /** Web. */
+  openProfile: "Open Profile",
   openBudget: "Open Budget",
   subtitle:
     "Choose whether to subtract your planned savings or other spending from the figure above.",
@@ -80,23 +83,21 @@ export const aMonth = (amount: number) => `${pounds(amount)} a month`;
 export const housingFactValue = (monthly: number, estimated: boolean) =>
   `${aMonth(monthly)}${estimated ? " (estimate)" : ""}`;
 
-/** Web's `ScenarioZone` and its tools. */
+/** The what-if zone and its tools. */
 export const ZONE = {
   title: "Estimate a mortgage",
-  /** Web's zone `intro`: the invitation under the heading, open or closed. */
+  /** The invitation under the heading, open or closed. */
   intro: "See an estimate of the loan size from a monthly payment or from your income.",
   tools: "Mortgage estimate tools",
   fromPayment: "From a monthly payment",
   fromIncome: "From income",
+  /** Phone. */
   rateChange: "If rates change",
-  /**
-   * The zone's notice leads with web's `DELTA_PANEL_COPY.unverifiedBadge` and a full stop while a
-   * tax figure shows (R6, copy guide 7.3).
-   */
+  /** Phone. Web builds the same lead from `DELTA_PANEL_COPY.unverifiedBadge` in `@repo/ui`. */
   unverifiedLead: "Unverified estimate.",
 } as const;
 
-/** Web's `LoanFromPaymentTool`. */
+/** "From a monthly payment". */
 export const PAYMENT = {
   result: "Estimated loan for this payment",
   promptPayment: "Enter a monthly payment to see an estimated loan.",
@@ -105,7 +106,7 @@ export const PAYMENT = {
   payment: "Monthly payment",
   rate: "Interest rate",
   term: "Term in years",
-  /** The term field's unit, as web's slider suffix. */
+  /** The term field's unit. */
   termUnit: "years",
   above90: "No default rate above 90% loan to value. Enter an interest rate.",
   oneRate: "Assumption: one rate for the whole term.",
@@ -123,7 +124,7 @@ export const staleNotice = (month: string) =>
 export const paymentNote = (termYears: number) =>
   `Repayment mortgage over ${upToTwo(termYears)} years, one rate for the whole term, no fees.`;
 
-/** Web's deposit drawer, the same in both tools. */
+/** The deposit drawer, the same in both tools. */
 export const DEPOSIT = {
   drawer: "Deposit and buying costs",
   deposit: "Deposit",
@@ -144,7 +145,7 @@ export const depositValue = (row: EstimateDepositRow) =>
     ? `Property price ${spanText(row.propertyPrice)}, loan to value ${row.loanToValuePct.value}%`
     : `Property price ${spanText(row.propertyPrice)}, loan to value ${row.loanToValuePct.low}% to ${row.loanToValuePct.high}%`;
 
-/** Web's `IncomeMultipleTool`. */
+/** "From income". */
 export const INCOME = {
   result: "Estimated borrowing range",
   prompt: "Enter yearly income to see an estimated borrowing range.",
@@ -160,22 +161,19 @@ export const INCOME = {
 export const incomeNote = (incomeGbp: number, low: number, high: number) =>
   `Based on ${pounds(incomeGbp)} yearly income at ${upToTwo(low)} to ${upToTwo(high)} times income.`;
 
-/**
- * Mobile only: the result read out once the inputs settle, in web's words (the result's label and
- * its figure).
- */
+/** Phone. The result read out once the inputs settle: its label and its figure. */
 export const resultAnnouncement = (label: string, figure: string) => `${label}, ${figure}`;
 
 /**
- * Web's `RateChangeTool` in its new-loan mode: the loan and rate fields. The rest of the tool's
- * words are the Mortgage screen's (`RATE_CHANGE` and the comparison lines in `mortgage.ts`).
+ * The rate change tool's new-loan fields. The rest of the tool's words are the Mortgage page's
+ * (`RATE_CHANGE` and the comparison lines in `mortgage.ts`).
  */
 export const RATE_NEW_LOAN = {
   loan: "Loan amount",
   rate: "Interest rate",
 } as const;
 
-/** Web's `StampDutyEstimate`. */
+/** The stamp duty estimate. */
 export const STAMP_DUTY = {
   drawer: "Stamp duty estimate",
   basis:
@@ -209,6 +207,6 @@ export const stampDutyLabel = (taxLabel: string) => `Estimated ${taxLabel}`;
 export const stampDutyDates = (ratesEffectiveFrom: string, sourcesCheckedOn: string) =>
   `Rates in effect from ${ratesEffectiveFrom}. Sources checked on ${sourcesCheckedOn}.`;
 
-/** Read out once the figure settles, in web's words. */
+/** Read out once the figure settles. */
 export const stampDutyAnnouncement = (label: string, figure: string) =>
   `Illustration: ${label} ${figure}`;

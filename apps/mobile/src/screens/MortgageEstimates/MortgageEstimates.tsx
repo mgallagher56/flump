@@ -1,3 +1,4 @@
+import { ESTIMATES, SAVED, ZONE } from "@flump/copy/mortgageEstimates";
 import {
   calculateBudgetLoanEstimate,
   estimatesBudgetLoanInput,
@@ -29,7 +30,6 @@ import { Screen } from "../../components/Screen/Screen";
 import { StampDutyEstimate } from "../../components/StampDutyEstimate/StampDutyEstimate";
 import { Text } from "../../components/Text/Text";
 import { CHECK_IN } from "../../copy/checkIn";
-import { ESTIMATES, SAVED, ZONE } from "../../copy/mortgageEstimates";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useMortgageEstimatesData } from "../../features/mortgage/useMortgageEstimatesData";
