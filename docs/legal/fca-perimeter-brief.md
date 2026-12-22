@@ -63,7 +63,7 @@ How to read the references: `path:line` was checked on 2026-11-12. **[V-code]** 
 
 ### Fact 7. The owner
 
-- An individual with no company. Flump is free and no price is set (E7). A closed beta with invited friends is planned (DECISIONS round 3 item 9). Incorporation is planned before opening beyond friends or charging (round 3 item 15).
+- Updated 22 December 2026: Flump Tech Ltd was registered at Companies House on 22 December 2026 (`legal-pages-review.md`, round 24), and a paid plan, Flump Plus, has prices set and is built but not yet sold. Before that date: an individual with no company; Flump was free and no price was set (E7). A closed beta with invited friends is planned (DECISIONS round 3 item 9). Incorporation is planned before opening beyond friends or charging (round 3 item 15).
 
 ## 2. Primary texts relied on (agent's reading; all [U] until the solicitor confirms)
 
@@ -145,8 +145,8 @@ From E19 section 5.2 (read from primary sources by an earlier agent; PERG 15 cou
 
 **Planning and benefits (added 22 December 2026)**
 
-17. "Things you could try" (advice-boundary policy line approved by the owner on 22 December 2026, to open with the paid plan at launch): the year plan shows one fixed, unranked list of what-if options about day-to-day spending and the amount set aside each month, the same for every person. The person picks the line and types the amount, and Flump shows the year-end estimate with and without the change. Is that guidance? Does charging for it, or working it through with the person's own figures, move it towards advice or targeted support?
-18. Estimates of benefits and statutory pay (allowed by the owner on 22 December 2026): Flump estimates Child Benefit and the High Income Child Benefit Charge, childcare support and statutory parental leave pay from figures the person types. Before that date the policy said Flump signposts only. Does giving an amount raise any advice issue, and what liability arises if an estimate is wrong?
+17. "Things you could try" (advice-boundary policy line approved by the owner on 22 December 2026, to open with the paid plan at launch): the year plan would show one fixed, unranked list of what-if options about day-to-day spending and the amount set aside each month, the same for every person. The person would pick the line and type the amount, and Flump would show the year-end estimate with and without the change. It is not built, and the approved line is not yet in the policy file. Is that guidance? Does charging for it, or working it through with the person's own figures, move it towards advice or targeted support?
+18. Estimates of benefits and statutory pay (allowed by the owner on 22 December 2026): Flump estimates Child Benefit and the High Income Child Benefit Charge, childcare support and statutory parental leave pay. Child Benefit starts from the pay the person has saved and can save the number of children it is paid for; the rest use figures the person types. Before that date the policy said Flump signposts only. Does giving an amount raise any advice issue, and what liability arises if an estimate is wrong?
 
 ## 6. Open items for the owner before this goes to the solicitor
 
