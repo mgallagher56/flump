@@ -42,7 +42,8 @@ import { ASK_ANSWER_MODEL, ASK_QUESTION_MAX_COST_MICRO_USD, ASK_REVIEW_MODEL } f
 import { ASK_QUESTION_DATA_SETS, askDataSetsNeeded } from "./ask-data-sets";
 import {
   ASK_ACCESS_CLOSED,
-  AskAccessClosedError,
+  ASK_ACCESS_UNREAD,
+  AskCallStoppedError,
   askErrorName,
   askModelAndReview,
   askUsageReason,
@@ -286,6 +287,17 @@ export class AskService {
         forModel,
         calls,
       );
+      if (ended.outcome === "shown" && !(await this.isShared(userId, needed))) {
+        // Switched off during the last call: the answer is neither saved nor shown.
+        await this.store.finish(
+          reservation.id,
+          { ...totals(calls), outcome: "fallback", reason: ASK_ACCESS_CLOSED },
+          null,
+        );
+        settled = true;
+        this.logger.log(`ask ${questionId} fallback ${ASK_ACCESS_CLOSED}`);
+        throw aiDataAccessRequiredException();
+      }
       const result: AskUsageResult = {
         ...totals(calls),
         outcome: ended.outcome,
@@ -372,8 +384,11 @@ export class AskService {
     needed: ReadonlyArray<AiDataSet>,
   ): AskModelClient {
     const check = async () => {
-      if (!(await this.isShared(userId, needed))) {
-        throw new AskAccessClosedError();
+      const shared = await this.isShared(userId, needed).catch(() => {
+        throw new AskCallStoppedError(ASK_ACCESS_UNREAD);
+      });
+      if (!shared) {
+        throw new AskCallStoppedError(ASK_ACCESS_CLOSED);
       }
     };
     return {

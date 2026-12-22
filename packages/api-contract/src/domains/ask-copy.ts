@@ -35,7 +35,7 @@ export const ASK_COPY = {
    * shared in Connect AI's "What AI can use" (AI data access, owner 20 Dec 2026).
    */
   dataAccessRequired:
-    'This question needs figures you have not shared with AI. Your pay, housing, accounts and debts count when your budget uses them. You can share them in Connect AI, under "What AI can use". Nothing was used.',
+    'This question needs figures you have not shared with AI, which can include the pay, housing, accounts and debts in your budget. You can share them in Connect AI, under "What AI can use".',
   plusLink: "See Flump Plus",
   consent: {
     heading: "Turn on AI answers",
