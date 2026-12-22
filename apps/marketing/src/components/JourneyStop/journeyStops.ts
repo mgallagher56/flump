@@ -1,3 +1,4 @@
+import { GROUP_TONES } from "../../utils/areaOrbTones";
 import { MONEY_AREAS } from "../../utils/featureAreas";
 import type { MoneyAreaKey } from "../../utils/featureAreas";
 import type { OrbTone } from "../GlassOrb/GlassOrb";
@@ -16,11 +17,12 @@ export interface JourneyStopCopy {
   /** The area page; the last stop has the page's call to action (Join the waitlist) instead. */
   readonly link?: { readonly to: string; readonly label: string };
   /**
-   * The orb's two colours at this stop (prototype 11's `STOP_ORB_TONES`): its own on arrival, and
-   * an accent from the other set it turns to during the rest. Orb only: never a card.
+   * The orb's two colours at this stop (prototype 11's `STOP_ORB_TONES`): the area's own on
+   * arrival, and the next stop's, which it turns to during the rest (pay and the last stop keep one
+   * colour). Orb only: never a card.
    */
   readonly orbTones: readonly [OrbTone, OrbTone];
-  /** The small dot beside "N of 6" (prototype 11's quiet accent, orb-like). */
+  /** The small dot beside "N of 6" (orb-like), in the area's colour. */
   readonly dot: OrbTone;
 }
 
@@ -56,32 +58,18 @@ const JOURNEY_ORDER: ReadonlyArray<MoneyAreaKey> = [
 ];
 
 /**
- * Each stop's orb colours, a chain where each stop arrives in the colour the one before turned to,
- * mixing both sets along the way (prototype 11). The journey opens with sky, the neutral colour.
- * Debt keeps sky and teal, never violet or rose (STYLE-GUIDE MC2: no orb colour is paired with a
- * debt; MK6).
+ * Each stop's orb colours, a chain where each stop arrives in the colour the one before turned to.
+ * A stop's first colour is its area's own (`GROUP_TONES`), as in the app, so the travelling orb and
+ * the kicker dot both name the area. Debt is apricot, never rose (STYLE-GUIDE MC2; MK6). The last
+ * stop is the whole picture, in net worth's teal.
  */
 const ORB_TONES: Record<JourneyStopKey, readonly [OrbTone, OrbTone]> = {
-  pay: ["sky", "violet"],
-  budget: ["violet", "sky"],
-  "debt-and-borrowing": ["sky", "teal"],
-  "savings-and-pension": ["teal", "rose"],
-  accounts: ["rose", "violet"],
-  picture: ["violet", "teal"],
-};
-
-/**
- * The kicker dot: violet and rose alternating along the journey, as prototype 11's accent. Debt,
- * third, is violet: never rose on debt. Only the travelling orb at debt stays sky and teal
- * (owner-side ruling B, `ORB_TONES` above).
- */
-const DOT: Record<JourneyStopKey, OrbTone> = {
-  pay: "violet",
-  budget: "rose",
-  "debt-and-borrowing": "violet",
-  "savings-and-pension": "rose",
-  accounts: "violet",
-  picture: "rose",
+  pay: [GROUP_TONES.pay, GROUP_TONES.budget],
+  budget: [GROUP_TONES.budget, GROUP_TONES["debt-and-borrowing"]],
+  "debt-and-borrowing": [GROUP_TONES["debt-and-borrowing"], GROUP_TONES["savings-and-pension"]],
+  "savings-and-pension": [GROUP_TONES["savings-and-pension"], GROUP_TONES.accounts],
+  accounts: [GROUP_TONES.accounts, GROUP_TONES.home],
+  picture: [GROUP_TONES.home, GROUP_TONES.home],
 };
 
 const areaFor = (key: MoneyAreaKey) => {
@@ -105,7 +93,7 @@ export const JOURNEY_STOPS: ReadonlyArray<JourneyStopCopy> = [
     fact: area.facts[FACT_INDEX[area.key]].text,
     link: { to: area.path, label: `About ${area.name.toLowerCase()} in Flump` },
     orbTones: ORB_TONES[area.key],
-    dot: DOT[area.key],
+    dot: ORB_TONES[area.key][0],
   })),
   {
     key: "picture",
@@ -115,7 +103,7 @@ export const JOURNEY_STOPS: ReadonlyArray<JourneyStopCopy> = [
     // line here (owner feedback, 16 Dec 2026).
     lead: "Your Home page brings it all together: net worth, left over each month, breathing room and what you owe.",
     orbTones: ORB_TONES.picture,
-    dot: DOT.picture,
+    dot: ORB_TONES.picture[0],
   },
 ];
 

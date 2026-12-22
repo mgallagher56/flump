@@ -48,12 +48,15 @@ export const glassOrb = cva({
     },
   },
   variants: {
-    /** The four orb colours: set A sky and teal, set B violet and rose. */
+    /** Set A sky and teal, set B violet and rose, then three areas' own colours. */
     tone: {
       sky: { color: "orb.skyTeal.core" },
       teal: { color: "orb.skyTeal.shade" },
       violet: { color: "orb.violetRose.core" },
       rose: { color: "orb.violetRose.shade" },
+      sage: { color: "orb.area.savings" },
+      apricot: { color: "orb.area.debt" },
+      petrol: { color: "orb.area.accounts" },
     },
     /** Optional fixed sizes; leave it out when the placing class sets `--orb-size`. */
     size: {
@@ -87,6 +90,9 @@ export const orbDot = cva({
       teal: { color: "orb.skyTeal.shade" },
       violet: { color: "orb.violetRose.core" },
       rose: { color: "orb.violetRose.shade" },
+      sage: { color: "orb.area.savings" },
+      apricot: { color: "orb.area.debt" },
+      petrol: { color: "orb.area.accounts" },
     },
   },
   defaultVariants: { tone: "sky" },

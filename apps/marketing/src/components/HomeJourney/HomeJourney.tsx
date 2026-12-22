@@ -26,7 +26,8 @@ const JOURNEY_PATH = [
   "Overall financial picture",
 ] as const;
 
-const SWATCHES = ["canvas", "floor", "ink", "primary"] as const;
+/** The colours the scene needs that no still orb shows: its own four, then three areas' tones. */
+const SWATCHES = ["canvas", "floor", "ink", "primary", "sage", "apricot", "petrol"] as const;
 const STILL_ORBS: ReadonlyArray<{ place: 1 | 2 | 3 | 4; tone: OrbTone }> = [
   { place: 1, tone: "sky" },
   { place: 2, tone: "violet" },
@@ -46,6 +47,9 @@ const readPalette = (stage: HTMLElement): JourneyPalette => {
     violet: toneColour("violet"),
     teal: toneColour("teal"),
     rose: toneColour("rose"),
+    sage: colour('[data-scene-swatch="sage"]'),
+    apricot: colour('[data-scene-swatch="apricot"]'),
+    petrol: colour('[data-scene-swatch="petrol"]'),
   };
   return {
     tones,

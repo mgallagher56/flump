@@ -35,7 +35,7 @@ const meta: Meta<typeof DrawnLineChart> = {
       { label: "Jul", index: 4 },
       { label: "Nov", index: 8 },
     ],
-    tone: "sky",
+    tone: "savings",
   },
 };
 

@@ -42,7 +42,7 @@ describe("IconTile", () => {
     ["violet", "var(--colors-chart-series4)"],
     ["rose", "var(--colors-chart-series5)"],
     ["sky", "var(--colors-chart-series6)"],
-    ["accent", "var(--colors-accent)"],
+    ["accent", "var(--colors-chart-accounts)"],
   ] as const)("inks the %s stamp with %s", (tone, expected) => {
     const { container } = render(<IconTile icon={Landmark} tone={tone} />);
     expect(tileOf(container).getAttribute("data-tile-tone")).toBe(tone);
@@ -192,7 +192,7 @@ describe("IconTile", () => {
 describe("area inks", () => {
   it("gives each page area its ink, as spec 3.1 lists (debt apricot, never rose)", () => {
     expect(AREA_INK).toEqual({
-      accounts: "accent",
+      accounts: "chart.accounts",
       budget: "chart.series5",
       pay: "chart.series5",
       debt: "chart.series3",
@@ -210,7 +210,7 @@ describe("area inks", () => {
       "--area-ink": "token(colors.chart.series3)",
     });
     expect(areaInkGlobalCss['[data-area="accounts"]']).toEqual({
-      "--area-ink": "token(colors.accent)",
+      "--area-ink": "token(colors.chart.accounts)",
     });
     expect(Object.keys(areaInkGlobalCss)).toHaveLength(10);
   });

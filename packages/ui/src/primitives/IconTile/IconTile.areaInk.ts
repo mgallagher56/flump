@@ -20,7 +20,7 @@ export type PageArea =
   | "other";
 
 export const AREA_INK: Record<PageArea, string> = {
-  accounts: "accent",
+  accounts: "chart.accounts",
   budget: "chart.series5",
   pay: "chart.series5",
   debt: "chart.series3",

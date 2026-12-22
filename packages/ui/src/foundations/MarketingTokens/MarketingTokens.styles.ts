@@ -91,6 +91,9 @@ export const orbFills = {
   "orb.violetRose.bubble": css({ backgroundColor: "orb.violetRose.bubble" }),
   "orb.violetRose.bubbleShade": css({ backgroundColor: "orb.violetRose.bubbleShade" }),
   "orb.violetRose.rim": css({ backgroundColor: "orb.violetRose.rim" }),
+  "orb.area.savings": css({ backgroundColor: "orb.area.savings" }),
+  "orb.area.debt": css({ backgroundColor: "orb.area.debt" }),
+  "orb.area.accounts": css({ backgroundColor: "orb.area.accounts" }),
 } as const;
 
 export const materialFills = {

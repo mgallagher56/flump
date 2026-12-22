@@ -21,6 +21,9 @@ const ORB_NOTES: Record<string, string> = {
   bubble: "A bubble's lit fill",
   bubbleShade: "A bubble's far fill",
   rim: "A bubble's soft edge",
+  savings: "Savings, as its section in the app",
+  debt: "Debt, as its section in the app",
+  accounts: "Accounts, as its section in the app",
 };
 
 const MATERIAL_NOTES: Record<keyof typeof materialFills, string> = {

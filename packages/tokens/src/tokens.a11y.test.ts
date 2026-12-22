@@ -779,15 +779,15 @@ describe("Round 5 hue and series separation", () => {
     }
   });
 
-  it("status.info stays indigo (hue 235-260 degrees)", () => {
+  it("status.info is a muted blue, not indigo (hue 205-225 degrees; owner, 22 Dec 2026)", () => {
     for (const theme of BOTH) {
       const [r, g, b] = toRgb(resolveColor("status.info.solid", theme));
       const max = Math.max(r, g, b);
       const min = Math.min(r, g, b);
       const h = (60 * ((r - g) / (max - min) + 4) + 360) % 360;
       expect(max).toBe(b);
-      expect(h).toBeGreaterThan(235);
-      expect(h).toBeLessThan(260);
+      expect(h).toBeGreaterThan(205);
+      expect(h).toBeLessThan(225);
     }
   });
 
@@ -795,6 +795,19 @@ describe("Round 5 hue and series separation", () => {
     for (const theme of BOTH) {
       for (const other of ["chart.primary", "chart.wealth"]) {
         expect(deltaE("chart.debt", other, theme), `${other} ${theme}`).toBeGreaterThanOrEqual(30);
+      }
+    }
+  });
+
+  it("every area's ink is distinguishable from every other's (STYLE-GUIDE 2.4)", () => {
+    const inks = [...CHART_SERIES.slice(0, 6), "chart.accounts"];
+    for (const theme of BOTH) {
+      for (const [i, ink] of inks.entries()) {
+        for (const other of inks.slice(i + 1)) {
+          expect(deltaE(ink, other, theme), `${ink} vs ${other} ${theme}`).toBeGreaterThanOrEqual(
+            MIN_HUE_DELTA_E,
+          );
+        }
       }
     }
   });
@@ -845,7 +858,9 @@ describe("Round 5 hue and series separation", () => {
 // E16 PR 1: domain tints (P9, D16 option a) and light card separation (plan 4.1)
 // ---------------------------------------------------------------------------
 
-const TINTS = ["teal", "apricot", "sage", "sky", "rose", "violet"].map((t) => `surface.tint.${t}`);
+const TINTS = ["teal", "apricot", "sage", "sky", "rose", "violet", "petrol"].map(
+  (t) => `surface.tint.${t}`,
+);
 
 describe("E16 surface tints", () => {
   it.each(TINTS)(
@@ -911,6 +926,7 @@ describe("E16 surface tints", () => {
       ["chart.series4", "surface.tint.violet"],
       ["chart.series5", "surface.tint.rose"],
       ["chart.series6", "surface.tint.sky"],
+      ["chart.accounts", "surface.tint.petrol"],
     ];
     for (const [fg, bg] of PAIRS) {
       assertPair({ fg, bg, themes: BOTH, min: 3, role: "ui" });

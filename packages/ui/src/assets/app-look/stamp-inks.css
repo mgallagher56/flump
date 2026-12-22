@@ -25,7 +25,7 @@
     --stamp-ink: var(--colors-chart-series6);
   }
   [data-tile-tone="accent"] {
-    --stamp-ink: var(--colors-accent);
+    --stamp-ink: var(--colors-chart-accounts);
   }
   [data-tile-tone="neutral"] {
     --stamp-ink: var(--area-ink, var(--colors-primary));

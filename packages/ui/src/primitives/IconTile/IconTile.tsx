@@ -34,7 +34,7 @@ export type IconTileDomain =
 /**
  * The one home for each area's colour (law 16). The home section cards read it too
  * (`sectionColours.ts`). Teal: net worth, mortgage. Sky: pension. Sage: savings. Apricot: debt.
- * Violet: tax. Rose: budget and pay. Damson (accent): accounts.
+ * Violet: tax. Rose: budget and pay. Blue-teal (the accent tone): accounts.
  */
 export const ICON_TILE_DOMAIN_TONE: Record<IconTileDomain, IconTileTone> = {
   "net-worth": "teal",

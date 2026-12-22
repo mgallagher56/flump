@@ -130,7 +130,7 @@ const NewKeyPanel: FC<{ theme: "light" | "dark" }> = ({ theme }) => (
 
 export const ColorPalette: FC = () => {
   const primitivePalettes = [
-    { name: "Indigo (Info)", scale: colors.indigo },
+    { name: "Indigo", scale: colors.indigo },
     { name: "Mint (light neutrals and the mint fill)", scale: colors.mint },
     { name: "Teal (light links and outline buttons)", scale: colors.teal },
     { name: "Midnight (dark mode)", scale: colors.dark },

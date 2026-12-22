@@ -15,6 +15,7 @@ import {
   marketingEasings,
   semanticTokens,
 } from "./index.js";
+import { dark, light } from "./native.generated.js";
 
 const ms = (v: string) => {
   const m = /^(\d+)ms$/.exec(v);
@@ -102,14 +103,25 @@ const orb = leaves(semanticTokens.colors.orb as Tree, ["orb"]);
 const material = leaves(semanticTokens.colors.material as Tree, ["material"]);
 
 describe("orb colour sets (STYLE-GUIDE 2.7, MC1)", () => {
-  it("has core, shade, bubble, bubbleShade and rim in both sets", () => {
+  it("has core, shade, bubble, bubbleShade and rim in both sets, and three areas' own colours", () => {
     expect(orb.map(([k]) => k).sort()).toEqual(
-      ["skyTeal", "violetRose"]
-        .flatMap((set) =>
+      [
+        ...["skyTeal", "violetRose"].flatMap((set) =>
           ["core", "shade", "bubble", "bubbleShade", "rim"].map((t) => `orb.${set}.${t}`),
-        )
-        .sort(),
+        ),
+        "orb.area.accounts",
+        "orb.area.debt",
+        "orb.area.savings",
+      ].sort(),
     );
+  });
+
+  it("holds the three areas' own colours at the values the app draws them in", () => {
+    for (const theme of [light, dark]) {
+      expect(theme.colors["orb.area.savings"]).toBe(theme.colors["chart.series2"]);
+      expect(theme.colors["orb.area.debt"]).toBe(theme.colors["chart.series3"]);
+      expect(theme.colors["orb.area.accounts"]).toBe(theme.colors["chart.accounts"]);
+    }
   });
 
   it("has distinct light and dark values, all concrete colours", () => {

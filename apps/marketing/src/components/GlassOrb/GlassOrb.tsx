@@ -2,10 +2,23 @@ import { cx } from "@repo/ui/styled-system/css";
 import type { FC } from "react";
 import { glassOrb, orbDot } from "./GlassOrb.styles";
 
-/** The four orb colours (STYLE-GUIDE 2.7): set A sky and teal, set B violet and rose. */
-export type OrbTone = "sky" | "teal" | "violet" | "rose";
+/**
+ * The orb colours (STYLE-GUIDE 2.7): set A sky and teal, set B violet and rose, then the area
+ * colours the two sets do not have, so an area's orb matches its section in the app: sage
+ * (savings), apricot (debt) and petrol (accounts).
+ */
+export type OrbTone = "sky" | "teal" | "violet" | "rose" | "sage" | "apricot" | "petrol";
 
-export const ORB_TONES: ReadonlyArray<OrbTone> = ["sky", "violet", "teal", "rose"];
+/** The two sets come first: the journey's bead track is drawn from those four. */
+export const ORB_TONES: ReadonlyArray<OrbTone> = [
+  "sky",
+  "violet",
+  "teal",
+  "rose",
+  "sage",
+  "apricot",
+  "petrol",
+];
 
 export interface GlassOrbProps {
   tone: OrbTone;

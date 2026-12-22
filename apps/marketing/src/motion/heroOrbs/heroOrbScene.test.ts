@@ -367,7 +367,7 @@ describe("createHeroOrbScene", () => {
     expect(sky?.position.x).toBeCloseTo(-400 * u, 10);
     expect(sky?.position.y).toBeCloseTo(-100 * u + Math.sin(1.7) * 0.1 * 25 * u, 10);
     expect(sky?.scale.x).toBeCloseTo(25 * u, 10);
-    // One glass per orb colour, in ORB_TONES order (sky, violet, teal, rose).
+    // One glass per orb colour, in ORB_TONES order (sky, violet, then the rest).
     expect(violet?.material).toBe(three.glass[1]);
     expect(sky?.material).toBe(three.glass[0]);
   });
@@ -452,7 +452,7 @@ describe("createHeroOrbScene", () => {
         "renderer",
       ]),
     );
-    // Four glass materials, one per orb colour.
-    expect(three.disposed.filter((name) => name === "glass")).toHaveLength(4);
+    // Seven glass materials, one per orb colour.
+    expect(three.disposed.filter((name) => name === "glass")).toHaveLength(7);
   });
 });

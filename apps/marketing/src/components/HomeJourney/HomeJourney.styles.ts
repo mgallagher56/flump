@@ -66,6 +66,9 @@ export const swatch = cva({
       floor: { color: { base: "text.secondary", _dark: "border.strong" } },
       ink: { color: "text.primary" },
       primary: { color: "primary" },
+      sage: { color: "orb.area.savings" },
+      apricot: { color: "orb.area.debt" },
+      petrol: { color: "orb.area.accounts" },
     },
   },
 });

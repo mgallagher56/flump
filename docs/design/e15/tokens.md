@@ -115,7 +115,7 @@ Chart series, accents, projection and baseline are at least 3:1 on card, canvas,
 ## Visible changes for users (round 5)
 
 - **Palette:** warm sand (light) and warm charcoal (dark) neutrals replace the cool ink-blue; the accent and focus ring are teal; links, selected states and primary buttons are teal.
-- **Status colours:** positive is a leaf green clearly apart from the teal accent; info stays indigo; liabilities and debt are apricot.
+- **Status colours:** positive is a leaf green clearly apart from the teal accent; info is a muted blue (owner, 22 Dec 2026; it was indigo); liabilities and debt are apricot.
 - **Charts:** eight series tuned for colour-blind readers (see below); forecasts use a dashed brown (light) or pale apricot (dark) projection line and a teal band.
 - **Hero:** the dashboard net-worth card and the mortgage overpayment "Time shaved off" card (or "Bullet balance reduced" for interest-only, which saves no time) are now the page's single deep-teal headline block (`KpiCard tone="hero"`, figures use `Money tone="onContrast"`). A hero card falls back to the plain card while loading or when the value is unknown, so "Not set" keeps its muted contrast. The dashboard widgets are a follow-up.
 - **Unchanged here:** radii, shadows, fonts and every component.
@@ -169,7 +169,7 @@ Contrast figures above are WCAG ratios worked from the hex values; `tokens.a11y.
 
 ## Round 5 palette (Direction C, superseded on 24 Nov 2026)
 
-Source: the `--*` variables of `docs/design/e15/directions/c/index.html` (light `:root`, dark `[data-theme="dark"]`). Primitives: `sand` (replaces `ink`), `teal`, the warm `dark.*` set; `indigo` stays for `status.info` only. Component code is unchanged: semantic names are the same, plus the new `surface.hero`.
+Source: the `--*` variables of `docs/design/e15/directions/c/index.html` (light `:root`, dark `[data-theme="dark"]`). Primitives: `sand` (replaces `ink`), `teal`, the warm `dark.*` set; `indigo` stayed for `status.info` only (a muted blue since 22 Dec 2026). Component code is unchanged: semantic names are the same, plus the new `surface.hero`.
 
 **Supersedes** the "Colour changes" and "Measured contrast" tables above for the colour values (they describe direction A). Contrast figures that matter are re-asserted by `tokens.a11y.test.ts`.
 
@@ -196,7 +196,7 @@ Source: the `--*` variables of `docs/design/e15/directions/c/index.html` (light 
 | `status.positive` text / bg / border / solid | `#3e6b12` / `#eaf3da` / `#bcd68f` / `#3a5c08` | `#a8d86a` / `#1d3a22` / `#34603a` / `#c5de4c` |
 | `status.warning`                             | `#8a4a08` / `#fcebd2` / `#ebc38a` / `#b06a10` | `#f2b873` / `#3b2c16` / `#6b4b1e` / `#e0a04a` |
 | `status.danger`                              | `#a13a2b` / `#fbe5e0` / `#e8b0a4` / `#b64030` | `#f4a593` / `#3d221d` / `#74403a` / `#be5337` |
-| `status.info` (indigo, unchanged)            | `#3730a3` / `#eef0ff` / `#c7c9f7` / `#4f46e5` | `#a5a8ff` / `#1b1e4a` / `#3b3f8f` / `#8f92ff` |
+| `status.info` (then indigo)                  | `#3730a3` / `#eef0ff` / `#c7c9f7` / `#4f46e5` | `#a5a8ff` / `#1b1e4a` / `#3b3f8f` / `#8f92ff` |
 | `status.neutral`                             | `#564f46` / `#ece6dc` / `#c9c0b2` / `#766c5f` | `#cbc3b7` / `#2e2a26` / `#4a443b` / `#a59d90` |
 | `chart.primary`, `series1`                   | `#0f6b5e`                                     | `#5cc4ae`                                     |
 | `chart.wealth`, `series2`                    | `#64885c`                                     | `#9ad0a0`                                     |
@@ -241,7 +241,7 @@ Every pair of canvas, card, sunken, subtle and overlay is at least 2.0 deltaE (a
 
 ## E16 foundations (PR 1)
 
-From `docs/design/e16-polish/PLAN.md` sections 4.1 to 4.3 and 4.7. The `status.info` retune (owner decision D12) is not part of this change: indigo stays until the owner decides.
+From `docs/design/e16-polish/PLAN.md` sections 4.1 to 4.3 and 4.7. The `status.info` retune (owner decision D12) is not part of this change: indigo stayed until the owner decided. Decided 22 Dec 2026: a muted blue, `#2a4a86` / `#e2ebfe` / `#b7c5df` / `#4567a6` (text, bg, border, solid) in light and `#a9c4ea` / `#1c2b44` / `#3d5478` / `#82a6da` in dark.
 
 ### Domain tints (`surface.tint.*`, D16 option a)
 

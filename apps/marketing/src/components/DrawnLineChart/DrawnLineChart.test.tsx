@@ -24,7 +24,7 @@ const PROPS: DrawnLineChartProps = {
     { label: "Jan", index: 0 },
     { label: "Mar", index: 2 },
   ],
-  tone: "sky",
+  tone: "savings",
 };
 
 const chartOf = () => {
