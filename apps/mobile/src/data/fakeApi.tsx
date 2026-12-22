@@ -31,6 +31,7 @@ import {
   UpdateInvoiceRequest,
   UpdateTaxRecordRequest,
   UpdateCheckInRemindersRequest,
+  UpdateHouseholdIncomeComparisonSharingRequest,
   UpdateHouseholdRetirementSharingRequest,
   UpdateHouseholdRetirementTargetRequest,
   UpdateProfileRequest,
@@ -123,6 +124,7 @@ const REQUEST_SCHEMAS: Readonly<Record<string, { safeParse(u: unknown): { succes
   "POST /imports/:id/preview": PreviewImportRequest,
   "POST /imports/:id/commit": CommitImportRequest,
   "POST /imports/:id/revert": RevertImportRequest,
+  "POST /household/income-comparison-sharing": UpdateHouseholdIncomeComparisonSharingRequest,
   "POST /household/retirement-sharing": UpdateHouseholdRetirementSharingRequest,
   "POST /household/retirement-target": UpdateHouseholdRetirementTargetRequest,
 };

@@ -4678,7 +4678,7 @@ figures:
       - {
           surface: mobile-calculator,
           path: "apps/mobile/app/(app)/calculators/[slug].tsx",
-          note: "The phone's pay rise calculator, signed in and online only (useHouseholdHigherIncome); never kept offline",
+          note: "The phone's pay rise calculator, signed in and online only (useHouseholdChildBenefit); never kept offline",
         }
       - {
           surface: export,

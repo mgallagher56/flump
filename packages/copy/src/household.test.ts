@@ -4,6 +4,7 @@ import {
   HOUSEHOLD_CURRENCY,
   currentTargetLine,
   HOUSEHOLD_CASES,
+  HOUSEHOLD_INCOME_COMPARISON,
   HOUSEHOLD_RETIREMENT,
   HOUSEHOLD_SHARING,
   HOUSEHOLD_SWITCH,
@@ -54,6 +55,14 @@ describe("household words", () => {
     expect(HOUSEHOLD_SHARING.hint).toBe(
       "Shows your retirement age while it is ahead, your estimated yearly income after tax and your State Pension. The other person may be able to work out roughly how old you are from your retirement age. Never your accounts or budget. Figures only, never the details you entered. You can stop sharing at any time.",
     );
+  });
+
+  it("pins the income comparison switch, with what the other member can learn", () => {
+    expect(HOUSEHOLD_INCOME_COMPARISON).toEqual({
+      label: "Compare my income for the Child Benefit charge",
+      hint: "Flump tells each of you only who has the higher income, checked at most once every 30 days. The other member can tell whether your income is higher or lower than theirs. Over many months, they could narrow yours down by changing their own saved salary. No amounts are shown.",
+      noAnswer: "The answer shows here once you have both switched this on and saved a salary.",
+    });
   });
 
   it("pins the view's headings, notes and buttons", () => {

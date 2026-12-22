@@ -128,6 +128,17 @@ export const HOUSEHOLD_SHARING = {
   failed: "We could not change this. Nothing has changed. Try again.",
 } as const;
 
+/**
+ * The person's own "compare my income" switch (E34 C6): web's Settings, and the phone's pay rise
+ * calculator. The hint says what the other member can learn, before it is switched on.
+ */
+export const HOUSEHOLD_INCOME_COMPARISON = {
+  label: "Compare my income for the Child Benefit charge",
+  hint: "Flump tells each of you only who has the higher income, checked at most once every 30 days. The other member can tell whether your income is higher or lower than theirs. Over many months, they could narrow yours down by changing their own saved salary. No amounts are shown.",
+  /** Phone. Switched on with no answer: never why, or whose side it is on. */
+  noAnswer: "The answer shows here once you have both switched this on and saved a salary.",
+} as const;
+
 const pounds = (value: number) => formatCurrency(value, undefined, { fractionDigits: 0 });
 
 /** "£18,500 a year". */

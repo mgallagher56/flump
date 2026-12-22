@@ -1,12 +1,13 @@
-import { renderHook, waitFor } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { ApiProvider } from "./ApiProvider";
 import { fail, fakeApi, testQueryClient } from "./fakeApi";
 import {
   fetchHouseholdHigherIncome,
   fetchHouseholdMembership,
-  useHouseholdHigherIncome,
+  useHouseholdChildBenefit,
 } from "./household";
+import { queryKeys } from "./queryKeys";
 
 const member = {
   sharesJointSummary: false,
@@ -75,24 +76,110 @@ describe("fetchHouseholdHigherIncome (E34 C6): one of three words, fails closed"
   });
 });
 
-describe("useHouseholdHigherIncome (E34 C6)", () => {
-  it("drops an answer already read once the connection is lost (enabled turns false)", async () => {
+const CHARGE = "/household/child-benefit-charge";
+const SHARING = "/household/income-comparison-sharing";
+
+/** The hook against a backend that keeps the person's own switch and answers "other" while on. */
+async function childBenefit(startsOn: boolean, over: Parameters<typeof fakeApi>[0] = {}) {
+  let shares = startsOn;
+  const api = fakeApi({
+    "GET /household": () => ({
+      household: { ...member, sharesIncomeComparison: shares },
+      invitation: null,
+    }),
+    [`GET ${CHARGE}`]: () => ({ higherIncome: shares ? "other" : null, taxYear: "2026/27" }),
+    [`POST ${SHARING}`]: (body) => {
+      shares = JSON.stringify(body) === JSON.stringify({ shares: true });
+      return { sharesIncomeComparison: shares };
+    },
+    ...over,
+  });
+  const queryClient = testQueryClient();
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <ApiProvider client={api.client} queryClient={queryClient}>
+      {children}
+    </ApiProvider>
+  );
+  const hook = await renderHook(
+    ({ enabled }: { enabled: boolean }) => useHouseholdChildBenefit({ enabled }),
+    { wrapper, initialProps: { enabled: true } },
+  );
+  await waitFor(() => expect(hook.result.current.sharing).not.toBeNull());
+  const asked = (path: string) => api.calls.filter((c) => c.path === path);
+  const change = (next: boolean) =>
+    act(async () => hook.result.current.sharing?.onShareChange(next));
+  return { ...hook, asked, change };
+}
+
+describe("useHouseholdChildBenefit (E34 C6)", () => {
+  it("drops the answer and the switch once the connection is lost (enabled turns false)", async () => {
+    const { result, rerender } = await childBenefit(true);
+    await waitFor(() => expect(result.current.higherIncome).toBe("other"));
+    await rerender({ enabled: false });
+    expect(result.current).toEqual({ higherIncome: null, sharing: null });
+  });
+
+  it("switched off: the charge is not asked; switching on saves the choice, then asks", async () => {
+    const { result, asked, change } = await childBenefit(false);
+    expect(result.current.sharing).toMatchObject({ shares: false, noAnswer: false });
+    expect(asked(CHARGE)).toHaveLength(0);
+    await change(true);
+    await waitFor(() => expect(result.current.higherIncome).toBe("other"));
+    expect(asked(SHARING).map((c) => [c.method, c.body])).toEqual([["POST", { shares: true }]]);
+    expect(result.current.sharing).toMatchObject({ shares: true, failed: false, noAnswer: false });
+  });
+
+  it("switching off drops the answer, and back on asks again", async () => {
+    const { result, asked, change } = await childBenefit(true);
+    await waitFor(() => expect(result.current.higherIncome).toBe("other"));
+    await change(false);
+    await waitFor(() => expect(result.current.sharing?.shares).toBe(false));
+    expect(result.current.higherIncome).toBeNull();
+    expect(asked(CHARGE)).toHaveLength(1);
+    await change(true);
+    await waitFor(() => expect(result.current.higherIncome).toBe("other"));
+    expect(asked(CHARGE)).toHaveLength(2);
+  });
+
+  it("two currencies in the household: no switch, and the charge is not asked", async () => {
     const api = fakeApi({
-      "GET /household": () => ({ household: member, invitation: null }),
-      "GET /household/child-benefit-charge": () => ({ higherIncome: "other", taxYear: "2026/27" }),
+      "GET /household": () => ({
+        household: { ...member, sharesIncomeComparison: true, currenciesDiffer: true },
+        invitation: null,
+      }),
     });
-    const queryClient = testQueryClient();
     const wrapper = ({ children }: { children: ReactNode }) => (
       <ApiProvider client={api.client} queryClient={queryClient}>
         {children}
       </ApiProvider>
     );
-    const { result, rerender } = await renderHook(
-      ({ enabled }: { enabled: boolean }) => useHouseholdHigherIncome({ enabled }),
-      { wrapper, initialProps: { enabled: true } },
+    const queryClient = testQueryClient();
+    const { result } = await renderHook(() => useHouseholdChildBenefit({ enabled: true }), {
+      wrapper,
+    });
+    await waitFor(() =>
+      expect(queryClient.getQueryData(queryKeys.household())).toMatchObject({
+        currenciesDiffer: true,
+      }),
     );
-    await waitFor(() => expect(result.current).toBe("other"));
-    await rerender({ enabled: false });
-    expect(result.current).toBeNull();
+    expect(result.current).toEqual({ higherIncome: null, sharing: null });
+    expect(api.calls.map((c) => c.path)).not.toContain(CHARGE);
+  });
+
+  it("on with no answer says so", async () => {
+    const { result } = await childBenefit(true, {
+      [`GET ${CHARGE}`]: () => ({ higherIncome: null, taxYear: "2026/27" }),
+    });
+    await waitFor(() => expect(result.current.sharing?.noAnswer).toBe(true));
+  });
+
+  it("a failed save keeps the saved choice and says it failed", async () => {
+    const { result, asked, change } = await childBenefit(false, {
+      [`POST ${SHARING}`]: () => fail("unavailable", 503),
+    });
+    await change(true);
+    await waitFor(() => expect(result.current.sharing?.failed).toBe(true));
+    expect(result.current.sharing?.shares).toBe(false);
+    expect(asked(CHARGE)).toHaveLength(0);
   });
 });

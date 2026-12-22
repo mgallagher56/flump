@@ -1,11 +1,7 @@
-import { HOUSEHOLD_SHARING } from "@flump/copy/household";
+import { HOUSEHOLD_INCOME_COMPARISON, HOUSEHOLD_SHARING } from "@flump/copy/household";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
-import {
-  SHARE_INCOME_COMPARISON_LABEL,
-  SHARE_SWITCH_LABEL,
-  WhatIShareSection,
-} from "./WhatIShareSection";
+import { SHARE_SWITCH_LABEL, WhatIShareSection } from "./WhatIShareSection";
 
 const meta: Meta<typeof WhatIShareSection> = {
   title: "3. Patterns/Household/WhatIShareSection",
@@ -33,7 +29,7 @@ export const Off: Story = {
     await expect(args.onChange).toHaveBeenCalledWith(true);
     await userEvent.click(canvas.getByRole("switch", { name: HOUSEHOLD_SHARING.label }));
     await expect(args.onRetirementShareChange).toHaveBeenCalledWith(true);
-    await userEvent.click(canvas.getByRole("switch", { name: SHARE_INCOME_COMPARISON_LABEL }));
+    await userEvent.click(canvas.getByRole("switch", { name: HOUSEHOLD_INCOME_COMPARISON.label }));
     await expect(args.onIncomeComparisonChange).toHaveBeenCalledWith(true);
   },
 };

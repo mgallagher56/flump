@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { useHouseholdHigherIncome } from "../../../src/data/household";
+import { useUkRules } from "../../../src/country/ukRules";
+import { useHouseholdChildBenefit } from "../../../src/data/household";
 import { useOpenTab } from "../../../src/navigation/openTab";
 import {
   clearPayRiseHandOver,
@@ -16,7 +17,8 @@ import { PageNotFound } from "../../../src/screens/PageNotFound/PageNotFound";
  * One calculator (E12 S14), also opened by `flump://calculators/<slug>`, as web's `/tools/<slug>`.
  * The header carries the tool's one name. Nothing it needs is read, so it is not wrapped in
  * `OfflineReading`: offline, it works (ruling 7). Online, the pay rise tool alone also asks whose
- * saved income is higher in the person's household (E34 C6), as web's page does signed in; with no
+ * saved income is higher in the person's household (E34 C6), as web's page does signed in, and
+ * holds their own comparison switch, which web has in Settings (UK rules only, as there); with no
  * answer it is as it is for one person. An unknown slug gets the not-found page
  * with one way back, to More, where the Calculators list is. Opened from Pay, the pay rise tool
  * takes the saved pay details Pay left in memory, once (ruling 6); a link's params never seed it.
@@ -29,7 +31,8 @@ export default function CalculatorRoute() {
   const isPayRise = tool?.slug === PAY_RISE_SLUG;
   // Read as it first renders, taken once it has opened: the next visit finds nothing.
   const [fromPay] = useState(() => (isPayRise ? peekPayRiseHandOver() : undefined));
-  const householdHigherIncome = useHouseholdHigherIncome({
+  const ukRules = useUkRules();
+  const household = useHouseholdChildBenefit({
     enabled: isPayRise && !shell.offline,
   });
   useEffect(() => {
@@ -53,7 +56,8 @@ export default function CalculatorRoute() {
         slug={tool.slug}
         guide={webLink(shell, toolWebRoute(tool.slug))}
         fromPay={fromPay}
-        householdHigherIncome={householdHigherIncome}
+        householdHigherIncome={household.higherIncome}
+        incomeComparison={ukRules ? household.sharing : null}
       />
     </>
   );

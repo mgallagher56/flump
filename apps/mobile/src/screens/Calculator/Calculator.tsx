@@ -104,6 +104,8 @@ import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/Collapsibl
 import { DataList } from "../../components/DataList/DataList";
 import { DebtRowsEditor } from "../../components/DebtRowsEditor/DebtRowsEditor";
 import { FormField } from "../../components/FormField/FormField";
+import { IncomeComparisonSharing } from "../../components/IncomeComparisonSharing/IncomeComparisonSharing";
+import type { IncomeComparisonSharingProps } from "../../components/IncomeComparisonSharing/IncomeComparisonSharing";
 import { formatPounds, formatWholePounds } from "../../components/Money/Money";
 import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNotice";
 import { Screen } from "../../components/Screen/Screen";
@@ -144,6 +146,11 @@ export interface CalculatorProps {
    * person's, and one line says so. Null or left out, nothing changes. Never pass it signed out.
    */
   householdHigherIncome?: HouseholdHigherIncome | null;
+  /**
+   * The pay rise tool, signed in only (E34 C6): the person's own "Compare my income" switch, shown
+   * while Child Benefit is on. Null or left out (no household, offline), no switch shows.
+   */
+  incomeComparison?: IncomeComparisonSharingProps | null;
   /** Shown at the foot of the screen (used by signed-out routes for the sign-in prompt). */
   footer?: ReactNode;
 }
@@ -181,6 +188,7 @@ export function Calculator({
   guide,
   fromPay,
   householdHigherIncome = null,
+  incomeComparison = null,
   footer,
 }: CalculatorProps) {
   const page: Page = { slug, guide, footer };
@@ -201,7 +209,12 @@ export function Calculator({
       return <TaxTrap page={page} />;
     case "uk-pay-rise-take-home-calculator":
       return (
-        <PayRise page={page} fromPay={fromPay} householdHigherIncome={householdHigherIncome} />
+        <PayRise
+          page={page}
+          fromPay={fromPay}
+          householdHigherIncome={householdHigherIncome}
+          incomeComparison={incomeComparison}
+        />
       );
     default:
       return <ToolPage page={page} />;
@@ -1378,10 +1391,12 @@ function PayRise({
   page,
   fromPay,
   householdHigherIncome,
+  incomeComparison,
 }: {
   page: Page;
   fromPay?: PayRiseSaved;
   householdHigherIncome: HouseholdHigherIncome | null;
+  incomeComparison: IncomeComparisonSharingProps | null;
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -1545,6 +1560,9 @@ function PayRise({
               </Text>
             </View>
           )}
+          {childBenefit && incomeComparison ? (
+            <IncomeComparisonSharing {...incomeComparison} />
+          ) : null}
           <FormField label={PAY_RISE.taxYear}>
             <SelectField
               label={PAY_RISE.taxYear}

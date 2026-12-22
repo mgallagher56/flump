@@ -8,6 +8,7 @@
  *   404, and the screen then shows no switch at all. Not asked when the rollout flags are known and
  *   leave out "household".
  * - `GET /household/retirement`: each sharing member's figures, the combined figure and the target.
+ * - `POST /household/income-comparison-sharing`: the person's own comparison switch, sent whole.
  * - `POST /household/retirement-sharing` and `POST /household/retirement-target`: single values sent
  *   whole, so no `If-Match` (as the contract says). Each write reads the household retirement again.
  * - `GET /household/child-benefit-charge`: whose saved income is higher, one of three words or null.
@@ -22,6 +23,8 @@ import {
   HouseholdChildBenefitChargeResponse,
   HouseholdResponse,
   HouseholdRetirementResponse,
+  UpdateHouseholdIncomeComparisonSharingRequest,
+  UpdateHouseholdIncomeComparisonSharingResponse,
   UpdateHouseholdRetirementSharingRequest,
   UpdateHouseholdRetirementSharingResponse,
   UpdateHouseholdRetirementTargetRequest,
@@ -104,29 +107,80 @@ export async function fetchHouseholdHigherIncome(
   }
 }
 
+/** What the pay rise calculator shows of the household (E34 C6). */
+export interface HouseholdChildBenefit {
+  /** Whose saved income is higher, or null with no answer. */
+  higherIncome: HouseholdChildBenefitChargeResponse["higherIncome"];
+  /** The person's own comparison switch, or null when it is not theirs to set here. */
+  sharing: {
+    shares: boolean;
+    onShareChange: (shares: boolean) => void;
+    pending: boolean;
+    failed: boolean;
+    /** Asked and answered, with nothing to show. */
+    noAnswer: boolean;
+  } | null;
+}
+
 /**
- * The pay rise calculator's household answer, or null. It asks as Retirement does: online only, once
- * the rollout flags' first read is in, and the charge only for a household member. `enabled: false`
- * (another calculator, or offline) sends nothing and gives null whatever was read before.
+ * The pay rise calculator's household answer and the person's own comparison switch. It asks as
+ * Retirement does: online only, once the rollout flags' first read is in. The switch is there for a
+ * household member, and the charge is asked only while their own switch is on (off, the answer is
+ * always null). `enabled: false` (another calculator, or offline) sends nothing and gives neither,
+ * whatever was read before.
  */
-export function useHouseholdHigherIncome({
-  enabled,
-}: {
-  enabled: boolean;
-}): HouseholdChildBenefitChargeResponse["higherIncome"] {
+export function useHouseholdChildBenefit({ enabled }: { enabled: boolean }): HouseholdChildBenefit {
   const api = useApi();
   const flags = useFeaturesRead({ enabled });
   const { membership } = useHouseholdMembership({
     enabled: enabled && !flags.waiting,
     features: flags.features,
   });
-  const on = membership !== null;
+  // Two currencies: household figures are not compared, and web's Settings shows no sharing switches.
+  const member = membership?.currenciesDiffer ? null : membership;
+  const shares = member?.sharesIncomeComparison ?? false;
   const query = useQuery({
     queryKey: queryKeys.householdHigherIncome(),
     queryFn: ({ signal }) => fetchHouseholdHigherIncome(api, signal),
-    enabled: on,
+    enabled: shares,
   });
-  return on ? (query.data ?? null) : null;
+  const sharing = useHouseholdIncomeComparisonSharing();
+  return {
+    higherIncome: shares ? (query.data ?? null) : null,
+    sharing: member
+      ? {
+          shares,
+          onShareChange: (next) => sharing.mutate(next),
+          pending: sharing.isPending,
+          failed: sharing.isError,
+          noAnswer: shares && query.data === null && !query.isFetching,
+        }
+      : null,
+  };
+}
+
+/**
+ * The person's own "Compare my income for the Child Benefit charge" (POST, `{ shares }`). The answer
+ * goes into the probe's membership. The answer held from before is dropped, so switching off and on
+ * asks again and never shows an old one.
+ */
+function useHouseholdIncomeComparisonSharing() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (shares: boolean) =>
+      need(api).request("/household/income-comparison-sharing", {
+        method: "POST",
+        body: UpdateHouseholdIncomeComparisonSharingRequest.parse({ shares }),
+        schema: UpdateHouseholdIncomeComparisonSharingResponse,
+      }),
+    onSuccess: (answer) => {
+      queryClient.removeQueries({ queryKey: queryKeys.householdHigherIncome() });
+      queryClient.setQueryData<HouseholdMembershipDto | null>(queryKeys.household(), (was) =>
+        was ? { ...was, sharesIncomeComparison: answer.sharesIncomeComparison } : was,
+      );
+    },
+  });
 }
 
 /** `GET /household/retirement`. */
