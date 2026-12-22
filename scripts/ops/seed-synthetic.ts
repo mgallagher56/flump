@@ -164,6 +164,8 @@ export const USER_DATA_TABLES = [
  * receipt queue: clearing the queue would leave the deleted customers behind in Stripe. The RevenueCat
  * customer deletion queue is kept for that reason too; it holds only the ids of erased accounts, until
  * RevenueCat has deleted them.
+ * The exchange rates kept for each day (a date and public rates, no user id) are
+ * kept because a reseed changes nothing about them.
  */
 const OPERATIONAL_TABLES: ReadonlySet<string> = new Set([
   "migrations",
@@ -174,6 +176,7 @@ const OPERATIONAL_TABLES: ReadonlySet<string> = new Set([
   "billing_events",
   "stripe_customer_deletions",
   "revenuecat_customer_deletions",
+  "exchange_rate_days",
 ]);
 
 export type PersonaAssignment = Partial<Record<PersonaKey, string>>;
