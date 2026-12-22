@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { compareBaselines, parseRenames } from "./lib/baseline-vs-main";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { compareBaselines, parseRenames, renamesSince } from "./lib/baseline-vs-main";
 
 describe("compareBaselines (a ratchet baseline may only shrink)", () => {
   test("a higher allowance and a new file are raises", () => {
@@ -51,5 +55,40 @@ describe("parseRenames", () => {
         "M\tscripts/x.ts\nR065\tapps/mobile/src/copy/selfAssessment.ts\tpackages/copy/src/selfAssessment.ts\nA\tnew.ts\nD\told.ts\n",
       ),
     ).toEqual({ "packages/copy/src/selfAssessment.ts": "apps/mobile/src/copy/selfAssessment.ts" });
+  });
+});
+
+describe("compareBaselines does not add a stale entry to a moved file's allowance", () => {
+  test("a stale main entry at the new path is not added to the moved allowance", () => {
+    expect(
+      compareBaselines(
+        { "old/a.ts": 7, "new/a.ts": 3 },
+        { "new/a.ts": 10 },
+        { "new/a.ts": "old/a.ts" },
+      ),
+    ).toEqual(["new/a.ts: 7 on main (moved from old/a.ts), 10 here"]);
+  });
+});
+
+describe("renamesSince reads a real git move", () => {
+  test("a file moved in the working tree maps from its new path to its old one", () => {
+    const dir = mkdtempSync(join(tmpdir(), "baseline-renames-"));
+    try {
+      const git = (...args: Array<string>) =>
+        execFileSync("git", args, { cwd: dir, stdio: ["ignore", "pipe", "ignore"] });
+      git("init", "-q");
+      git("config", "user.email", "test@example.invalid");
+      git("config", "user.name", "Test");
+      mkdirSync(join(dir, "old"));
+      writeFileSync(join(dir, "old", "a.ts"), "export const words = 'a sentence that moves';\n");
+      writeFileSync(join(dir, "stays.ts"), "export const stays = 1;\n");
+      git("add", "-A");
+      git("commit", "-q", "-m", "start");
+      mkdirSync(join(dir, "new"));
+      git("mv", "old/a.ts", "new/a.ts");
+      expect(renamesSince(dir, "HEAD")).toEqual({ "new/a.ts": "old/a.ts" });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
