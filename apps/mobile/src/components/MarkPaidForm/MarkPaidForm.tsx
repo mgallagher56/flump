@@ -1,8 +1,8 @@
+import { MARK_PAID_FORM, markPaidTitle } from "@flump/copy/invoicing";
 import { paidDateTaxYearLine, validatePaidDate } from "@flump/finance-engine/invoicing";
 import { formatDate } from "@flump/format";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
-import { MARK_PAID_FORM, markPaidTitle } from "../../copy/invoicing";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { DateField } from "../DateField/DateField";

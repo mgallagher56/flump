@@ -1,4 +1,5 @@
 import { etagFor } from "@flump/api-contract";
+import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
 import type { ShouldRevalidateFunction } from "react-router";
 import { BackendError } from "./backend-error";
 
@@ -18,8 +19,7 @@ export const VERSION_FIELD = "version";
 export const PROFILE_VERSION_FIELD = "profileVersion";
 
 /** Shown wherever a save was refused because the record changed somewhere else. */
-export const CONFLICT_MESSAGE =
-  "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.";
+export { CONFLICT_MESSAGE };
 
 /** The same message as a toast. */
 export const CONFLICT_TOAST = {

@@ -1,19 +1,4 @@
 import {
-  formatWorkLogHours,
-  invoiceHasExtraDetail,
-  invoicingMoneyFractionDigits,
-} from "@flump/finance-engine/invoicing";
-import type {
-  InvoiceActionKind,
-  InvoiceMetaPart,
-  InvoicingPageInvoice,
-  InvoicingPageSavedInvoice,
-} from "@flump/finance-engine/invoicing";
-import { formatDate } from "@flump/format";
-import { useMemo } from "react";
-import type { StyleProp, ViewStyle } from "react-native";
-import { View } from "react-native";
-import {
   dueOn,
   hoursText,
   INVOICE_CARD,
@@ -28,7 +13,22 @@ import {
   paidOn,
   restoreToDraftLabel,
   taxYearOf,
-} from "../../copy/invoicing";
+} from "@flump/copy/invoicing";
+import {
+  formatWorkLogHours,
+  invoiceHasExtraDetail,
+  invoicingMoneyFractionDigits,
+} from "@flump/finance-engine/invoicing";
+import type {
+  InvoiceActionKind,
+  InvoiceMetaPart,
+  InvoicingPageInvoice,
+  InvoicingPageSavedInvoice,
+} from "@flump/finance-engine/invoicing";
+import { formatDate } from "@flump/format";
+import { useMemo } from "react";
+import type { StyleProp, ViewStyle } from "react-native";
+import { View } from "react-native";
 import { factGridStyles } from "../../theme/factGrid";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";

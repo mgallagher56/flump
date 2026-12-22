@@ -1,3 +1,4 @@
+import { INVOICE_PDF } from "@flump/copy/invoicing";
 import { buildInvoicePrintModel } from "@flump/finance-engine/invoicing";
 import type { InvoicingPageInvoice, InvoicingPageSettings } from "@flump/finance-engine/invoicing";
 import { Button, Checkbox, Dialog } from "@repo/ui";
@@ -24,7 +25,6 @@ const printWindow = () => {
   }
 };
 
-const EXTRA_DETAIL_HINT = "Prints each entry's extra detail in small text under its description.";
 const NO_EXTRA_DETAIL_HINT = "None of the entries on this invoice has extra detail.";
 
 /**
@@ -92,8 +92,8 @@ export const InvoicePrintDialog: FC<InvoicePrintDialogProps> = ({
             data-testid="print-show-extra-detail"
             checked={showing}
             disabled={!model.hasExtraDetail}
-            label="Show extra detail"
-            hint={model.hasExtraDetail ? EXTRA_DETAIL_HINT : NO_EXTRA_DETAIL_HINT}
+            label={INVOICE_PDF.showExtraDetail}
+            hint={model.hasExtraDetail ? INVOICE_PDF.extraDetailHint : NO_EXTRA_DETAIL_HINT}
             onChange={(e) => setShowExtraDetail(e.target.checked)}
           />
           <InvoicePrintSheet model={model} />

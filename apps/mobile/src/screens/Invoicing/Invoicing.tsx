@@ -1,4 +1,26 @@
 import {
+  createDraftInvoiceTitle,
+  deleteDraftTitle,
+  deleteWorkLogTitle,
+  DRAFT_INVOICE_FORM,
+  hoursText,
+  INVOICE_ACTIONS,
+  INVOICING_EXPORT,
+  INVOICING_PAGE,
+  INVOICING_SECTIONS,
+  INVOICING_SETTINGS_FORM,
+  INVOICING_STRIP,
+  invoicesSectionLabel,
+  issuedCountCaption,
+  paidInTaxYearCaption,
+  paidInTaxYearLabel,
+  selectedEntriesLabel,
+  selectionFullLine,
+  unbilledEntriesCaption,
+  voidInvoiceTitle,
+  WORK_LOG_FORM,
+} from "@flump/copy/invoicing";
+import {
   buildInvoicesCsvExport,
   buildWorkLogsCsvExport,
   defaultWorkLogFormValues,
@@ -57,28 +79,6 @@ import { WorkLogEntryForm } from "../../components/WorkLogEntryForm/WorkLogEntry
 import { WorkLogList } from "../../components/WorkLogList/WorkLogList";
 import { WorkTimerCard } from "../../components/WorkTimerCard/WorkTimerCard";
 import { CHECK_IN } from "../../copy/checkIn";
-import {
-  createDraftInvoiceTitle,
-  deleteDraftTitle,
-  deleteWorkLogTitle,
-  DRAFT_INVOICE_FORM,
-  hoursText,
-  INVOICE_ACTIONS,
-  INVOICING_EXPORT,
-  INVOICING_PAGE,
-  INVOICING_SECTIONS,
-  INVOICING_SETTINGS_FORM,
-  INVOICING_STRIP,
-  invoicesSectionLabel,
-  issuedCountCaption,
-  paidInTaxYearCaption,
-  paidInTaxYearLabel,
-  selectedEntriesLabel,
-  selectionFullLine,
-  unbilledEntriesCaption,
-  voidInvoiceTitle,
-  WORK_LOG_FORM,
-} from "../../copy/invoicing";
 import { OFFLINE_EDITS, SAVED_FIGURES } from "../../copy/offline";
 import { mtdNoticeCopy } from "../../copy/selfAssessment";
 import { useUkRules } from "../../country/ukRules";
