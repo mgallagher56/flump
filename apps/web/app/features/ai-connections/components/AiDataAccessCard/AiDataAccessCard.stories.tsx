@@ -51,7 +51,7 @@ export const ConfirmNamesAndDetails: Story = {
     await userEvent.click(canvas.getByRole("switch", { name: /^Show names and details/ }));
     await expect(
       await page.findByText(
-        "AI never sees client email or postal addresses, your notes or your receipts.",
+        "This never shares client email or postal addresses, your notes or your receipts.",
       ),
     ).toBeInTheDocument();
     await userEvent.click(page.getByRole("button", { name: "Keep them hidden" }));

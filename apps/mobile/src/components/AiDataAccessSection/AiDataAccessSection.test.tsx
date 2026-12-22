@@ -92,7 +92,7 @@ describe("AiDataAccessSection", () => {
     await user.press(switchNamed("Show names and details"));
     expect(Alert.alert).toHaveBeenCalledWith(
       "Show names and details to AI?",
-      "AI will see account and provider names, budget and record names, work descriptions, client names and what each savings goal is for.\n\nAI never sees client email or postal addresses, your notes or your receipts.",
+      "AI will see account and provider names, budget and record names, work descriptions, client names and what each savings goal is for.\n\nThis never shares client email or postal addresses, your notes or your receipts.",
       expect.any(Array),
       expect.objectContaining({ cancelable: true }),
     );

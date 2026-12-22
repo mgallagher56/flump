@@ -135,7 +135,7 @@ describe("<AiDataAccessCard />", () => {
       "AI will see account and provider names, budget and record names, work descriptions, client names and what each savings goal is for.",
     );
     expect(dialog.textContent).toContain(
-      "AI never sees client email or postal addresses, your notes or your receipts.",
+      "This never shares client email or postal addresses, your notes or your receipts.",
     );
     // Not turned on until confirmed.
     expect(detailsSwitch().checked).toBe(false);

@@ -96,7 +96,7 @@ describe("Marketing AI connection page (E42 S2b)", () => {
     ).toEqual([
       "You choose what AI can use. Each area stays off until you share it.",
       "Names and details stay hidden unless you turn them on.",
-      "Notes, receipts and client contact details are never sent.",
+      "Connected AI apps never get your notes, receipts or client contact details.",
       "Nothing is saved until you check it and save it in Flump.",
       "Tax and debt figures are worked out by Flump, not by the AI model.",
       "You can disconnect an AI app at any time.",
