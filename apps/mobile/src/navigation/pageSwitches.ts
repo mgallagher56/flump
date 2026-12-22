@@ -8,10 +8,10 @@
 import {
   DEFAULT_PHONE_TABS,
   featureAllowedInCountry,
-  SECTION_SWITCH_KEYS,
+  SETTINGS_SWITCH_KEYS,
   usesUkRules,
 } from "@flump/api-contract";
-import type { FeatureKey, SectionSwitchKey } from "@flump/api-contract";
+import type { FeatureKey, SettingsSwitchKey } from "@flump/api-contract";
 import { findMorePage, MORE_APP_ONLY_FOOTER, MORE_FOOTER, MORE_GROUPS } from "./navItems";
 import type { MorePage } from "./navItems";
 
@@ -389,17 +389,19 @@ export function moreFooterEntries(
  */
 export function withSectionSwitches(
   list: ReadonlyArray<string> | null | undefined,
-  choices: Readonly<Partial<Record<SectionSwitchKey, boolean>>>,
+  choices: Readonly<Partial<Record<SettingsSwitchKey, boolean>>>,
 ): Array<string> {
   const base = (list && list.length > 0 ? list : DEFAULT_ENABLED_PAGES).filter(
-    (key) => !(SECTION_SWITCH_KEYS as ReadonlyArray<string>).includes(key) || !(key in choices),
+    (key) => !(SETTINGS_SWITCH_KEYS as ReadonlyArray<string>).includes(key) || !(key in choices),
   );
-  const added = SECTION_SWITCH_KEYS.filter((key) => choices[key] === true && !base.includes(key));
+  const added = SETTINGS_SWITCH_KEYS.filter((key) => choices[key] === true && !base.includes(key));
   return [...base, ...added];
 }
 
 /** The section switches that are pages with a Home section of their own (web's dashboard keys). */
-const DASHBOARD_SWITCHES: ReadonlySet<SectionSwitchKey> = new Set<SectionSwitchKey>([
+const DASHBOARD_SWITCHES: ReadonlySet<SettingsSwitchKey> = new Set<SettingsSwitchKey>([
+  "debt",
+  "pension",
   "tax",
   "mortgage",
 ]);
@@ -414,10 +416,10 @@ export function sectionSwitchUpdate(
     readonly enabledPages?: ReadonlyArray<string> | null;
     readonly dashboardWidgets?: ReadonlyArray<string> | null;
   },
-  choices: Readonly<Partial<Record<SectionSwitchKey, boolean>>>,
+  choices: Readonly<Partial<Record<SettingsSwitchKey, boolean>>>,
 ) {
   const sections = Object.fromEntries(
-    SECTION_SWITCH_KEYS.filter((key) => DASHBOARD_SWITCHES.has(key) && key in choices).map(
+    SETTINGS_SWITCH_KEYS.filter((key) => DASHBOARD_SWITCHES.has(key) && key in choices).map(
       (key) => [key, choices[key]],
     ),
   );

@@ -1,4 +1,4 @@
-import type { SectionSwitchKey } from "@flump/api-contract";
+import type { SettingsSwitchKey } from "@flump/api-contract";
 import { SECTION_SWITCH_COPY } from "@flump/copy/intro";
 import { useMemo } from "react";
 import { View } from "react-native";
@@ -8,16 +8,16 @@ import { IconTile } from "../IconTile/IconTile";
 import { Switch } from "../Switch/Switch";
 import { createStyles } from "./SectionSwitchList.styles";
 
-export interface SectionSwitchListProps {
-  /** The switches to show, in order: those whose area is open (`openSectionSwitches`). */
-  switches: ReadonlyArray<SectionSwitchKey>;
+export interface SectionSwitchListProps<K extends SettingsSwitchKey = SettingsSwitchKey> {
+  /** The switches to show, in order: those whose area is open (`openSectionSwitches`, `openSettingsSwitches`). */
+  switches: ReadonlyArray<K>;
   /** Whether each switch is on. */
-  isOn: (key: SectionSwitchKey) => boolean;
-  onChange: (key: SectionSwitchKey, on: boolean) => void;
+  isOn: (key: K) => boolean;
+  onChange: (key: K, on: boolean) => void;
   /** Every switch waits (the tour's save). */
   disabled?: boolean;
   /** The switch whose save is on its way: announced as busy, presses ignored. */
-  busyKey?: SectionSwitchKey | null;
+  busyKey?: K | null;
   /** Each switch's testID is `<testID>-<key>`, so the tour and Settings never clash. */
   testID: string;
 }
@@ -25,16 +25,16 @@ export interface SectionSwitchListProps {
 /**
  * The sections not everyone needs (web's `SectionSwitchList`), each with its stamp, name and one
  * line from the shared copy (SECTION_SWITCH_COPY): the tour's last screen and Settings' Sections you
- * use show the same list. The stamp is decorative; the switch is named by its label.
+ * use show their switches through it. The stamp is decorative; the switch is named by its label.
  */
-export function SectionSwitchList({
+export function SectionSwitchList<K extends SettingsSwitchKey>({
   switches,
   isOn,
   onChange,
   disabled = false,
   busyKey = null,
   testID,
-}: SectionSwitchListProps) {
+}: SectionSwitchListProps<K>) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (

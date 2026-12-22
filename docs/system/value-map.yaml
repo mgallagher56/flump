@@ -3139,7 +3139,7 @@ facts:
       - {
           surface: mobile-settings,
           path: apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx,
-          note: "the four section switches under Sections you use",
+          note: "the section switches under Sections you use",
         }
       - {
           surface: mobile-self-assessment,

@@ -1,4 +1,4 @@
-import type { SectionSwitchKey } from "@flump/api-contract";
+import type { SettingsSwitchKey } from "@flump/api-contract";
 import { DATE_REMINDERS } from "@flump/copy/dateReminders";
 import {
   CHECK_IN_REMINDER,
@@ -54,7 +54,7 @@ import { useDelayedLoading } from "../../data/useDelayedLoading";
 import type { CheckInReminder, CheckInReminderState } from "../../device/checkInReminder";
 import type { DateReminders } from "../../device/dateReminders";
 import { useToday } from "../../device/useToday";
-import { openSectionSwitches } from "../../features/intro/introProfile";
+import { openSettingsSwitches } from "../../features/intro/introProfile";
 import { useShownOnline } from "../../features/offline/useShownOnline";
 import { reminderKinds } from "../../features/reminders/reminderDates";
 import { useDateRemindersState } from "../../features/reminders/useDateReminderSync";
@@ -204,7 +204,7 @@ function PreferencesForm({
   const online = useProfileSaves();
   // The rollout flags: settings for an area not open yet are left out, as on web.
   const features = useFeatures({ enabled: !offline });
-  const sectionSwitches = openSectionSwitches(features, profile.country);
+  const sectionSwitches = openSettingsSwitches(features, profile.country);
   const saves: ProfileSaves = offline
     ? { ...online, offline: true, save: async () => false }
     : online;
@@ -668,9 +668,9 @@ function EmailReminder({ offline }: { offline: boolean }) {
 }
 
 /**
- * Web's "Sections you use" (owner, 16 Dec 2026): the sections not everyone needs, the same switches
- * as the tour's last screen, each whose area is open: Self Assessment, Property and mortgage,
- * Landlord and buy to let, and Self-employed and business invoicing. Each saves straight away;
+ * Web's "Sections you use" (owner, 16 Dec 2026): the sections not everyone needs, each whose area is
+ * open: the tour's last screen's four, and Cards and loans and Pension and retirement, which set-up
+ * leaves off when its figures are skipped (owner, 22 Dec 2026). Each saves straight away;
  * switching one never turns the default pages off (`sectionSwitchUpdate`). The Self Assessment and
  * invoicing switches also decide More's Pay group.
  */
@@ -681,12 +681,12 @@ function Sections({
 }: {
   profile: AppProfile;
   saves: ProfileSaves;
-  switches: ReadonlyArray<SectionSwitchKey>;
+  switches: ReadonlyArray<SettingsSwitchKey>;
 }) {
-  const [saving, setSaving] = useState<SectionSwitchKey | null>(null);
+  const [saving, setSaving] = useState<SettingsSwitchKey | null>(null);
   const busy = saves.busy.has("sections");
   const pages = saves.pending.enabledPages ?? profile.enabledPages;
-  const toggle = (key: SectionSwitchKey, next: boolean) => {
+  const toggle = (key: SettingsSwitchKey, next: boolean) => {
     // One switch at a time, as web's list waits while a change saves.
     if (busy) {
       return;

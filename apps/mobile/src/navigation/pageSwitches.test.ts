@@ -125,6 +125,15 @@ describe("pageSwitches", () => {
       enabledPages: ["budget", "mortgage"],
       dashboardWidgets: ["budget", "mortgage"],
     });
+    // The two set-up leaves off when its figures are skipped come back on both lists.
+    expect(sectionSwitchUpdate(profile, { debt: true })).toEqual({
+      enabledPages: ["budget", "debt"],
+      dashboardWidgets: ["budget", "debt"],
+    });
+    expect(sectionSwitchUpdate(profile, { pension: true })).toEqual({
+      enabledPages: ["budget", "pension"],
+      dashboardWidgets: ["budget", "pension"],
+    });
     // Landlord and invoicing have no Home section: the section list is left alone.
     expect(sectionSwitchUpdate(profile, { landlord: true, invoicing: true })).toEqual({
       enabledPages: ["budget", "landlord", "invoicing"],

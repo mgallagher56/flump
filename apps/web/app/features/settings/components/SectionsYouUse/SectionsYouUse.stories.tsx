@@ -1,4 +1,4 @@
-import { SECTION_SWITCH_KEYS } from "@flump/api-contract";
+import { SETTINGS_SWITCH_KEYS } from "@flump/api-contract";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { SectionsYouUse } from "./SectionsYouUse";
@@ -9,7 +9,7 @@ const meta: Meta<typeof SectionsYouUse> = {
   parameters: { layout: "padded" },
   args: {
     profile: { enabledPages: ["accounts", "budget"], dashboardWidgets: ["accounts"] },
-    switches: SECTION_SWITCH_KEYS,
+    switches: SETTINGS_SWITCH_KEYS,
     onSave: fn(async () => undefined),
   },
 };

@@ -1,4 +1,9 @@
-import type { PageHelpKey, SectionSwitchKey, TourAreaKey } from "@flump/api-contract";
+import type {
+  PageHelpKey,
+  SectionSwitchKey,
+  SettingsSwitchKey,
+  TourAreaKey,
+} from "@flump/api-contract";
 import { APP_NAME, TAGLINE } from "./brand.js";
 
 /**
@@ -9,13 +14,22 @@ import { APP_NAME, TAGLINE } from "./brand.js";
  * `@flump/api-contract`.
  */
 
-/** One switch on the last tour screen and in Settings. */
+/** One switch in Settings; the tour's last screen shows those in SECTION_SWITCH_KEYS. */
 export interface SectionSwitchCopy {
   readonly label: string;
   readonly description: string;
 }
 
-export const SECTION_SWITCH_COPY: Readonly<Record<SectionSwitchKey, SectionSwitchCopy>> = {
+export const SECTION_SWITCH_COPY: Readonly<Record<SettingsSwitchKey, SectionSwitchCopy>> = {
+  debt: {
+    label: "Cards and loans",
+    description:
+      "Your credit cards, loans and overdrafts, with an estimated date each is paid off.",
+  },
+  pension: {
+    label: "Pension and retirement",
+    description: "Your pension pots and an estimate of your yearly income in retirement.",
+  },
   tax: {
     label: "Self Assessment",
     description:
