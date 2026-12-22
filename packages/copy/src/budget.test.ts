@@ -3,9 +3,12 @@ import {
   addToLabel,
   basisSubtitle,
   breathingRoomSource,
+  budgetChangeText,
+  budgetDatesText,
   categoryLabel,
   deleteMessage,
   deleteTitle,
+  entryCount,
   housingTenureLabel,
   linkedSourceText,
   moneyLastsSummary,
@@ -110,5 +113,68 @@ describe("the Budget page's words", () => {
     expect(deleteMessage("Insurance", 360, "annual")).toBe(
       "Insurance, £360 a year, will be deleted from your budget. This cannot be undone.",
     );
+  });
+});
+
+describe("the dates of a budget line", () => {
+  const monthly = { frequency: "monthly" };
+
+  it("says when a line starts, ends and changes, in the right tense for the month", () => {
+    expect(budgetDatesText(monthly, "2027-06")).toBeUndefined();
+    expect(budgetDatesText({ ...monthly, startMonth: null, amountChanges: [] }, "2027-06")).toBe(
+      undefined,
+    );
+    const nursery = { ...monthly, startMonth: "2027-06", endMonth: "2027-08" };
+    expect(budgetDatesText(nursery, "2027-05")).toBe("Starts June 2027. Ends August 2027.");
+    expect(budgetDatesText(nursery, "2027-06")).toBe("Started June 2027. Ends August 2027.");
+    expect(budgetDatesText(nursery, "2027-08")).toBe("Started June 2027. Ends August 2027.");
+    expect(budgetDatesText(nursery, "2027-09")).toBe("Started June 2027. Ended August 2027.");
+  });
+
+  it("says each new amount in the line's own frequency, earliest first, with pence when typed", () => {
+    expect(
+      budgetDatesText(
+        {
+          frequency: "weekly",
+          amountChanges: [
+            { month: "2028-01", amount: 14 },
+            { month: "2027-04", amount: 12.5 },
+          ],
+        },
+        "2027-01",
+      ),
+    ).toBe("£12.50 a week from April 2027. £14 a week from January 2028.");
+  });
+
+  it("says a line Flump adds from a saved figure gives way to the person's own", () => {
+    expect(
+      budgetDatesText({ ...monthly, endMonth: "2027-05", madeFromSavedFigure: true }, "2027-01"),
+    ).toBe("Counts until May 2027, then your own entry takes over.");
+  });
+
+  it("says what happens to a line in a month, without a figure when none is set", () => {
+    const line = { id: "a", name: "Rent", isIncome: false, notSet: false };
+    expect(budgetChangeText({ ...line, kind: "starts", monthlyBefore: 0, monthlyAfter: 850 })).toBe(
+      "Starts, £850 a month",
+    );
+    expect(budgetChangeText({ ...line, kind: "ends", monthlyBefore: 850, monthlyAfter: 0 })).toBe(
+      "No longer counted, £850 a month",
+    );
+    expect(
+      budgetChangeText({ ...line, kind: "changes", monthlyBefore: 900, monthlyAfter: 950 }),
+    ).toBe("£900 to £950 a month");
+    expect(
+      budgetChangeText({
+        ...line,
+        kind: "starts",
+        monthlyBefore: 0,
+        monthlyAfter: 0,
+        notSet: true,
+      }),
+    ).toBe("Starts");
+  });
+
+  it("counts entries", () => {
+    expect([entryCount(1), entryCount(3)]).toEqual(["1 entry", "3 entries"]);
   });
 });

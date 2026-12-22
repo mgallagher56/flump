@@ -128,6 +128,8 @@ export const PLAN_DETAILS = {
   noBudgetLines: "No spending lines other than housing saved yet.",
   continues: "Continues",
   stops: "Stops",
+  /** A line whose last month is in the year retirement starts or earlier always stops. */
+  endsByRetirement: "Stops: it ends by the year you retire",
   targetNote:
     "Your target is compared with your estimated income after income tax. If you typed it as a figure before tax, you can change it here.",
   statePensionAge: "State Pension age",

@@ -7,7 +7,8 @@ import {
   isBudgetAccountLink,
   isIncomeEntry,
 } from "@flump/finance-engine";
-import type { BudgetAccountLinkOffer, BudgetLinkOffer } from "@flump/finance-engine";
+import type { BudgetAccountLinkOffer, BudgetLinkOffer, BudgetMonth } from "@flump/finance-engine";
+import { getUkMonth } from "@flump/finance-engine/budget";
 import { Plus, Trash2 } from "@flump/icons/web";
 import {
   Button,
@@ -34,7 +35,10 @@ import { ESSENTIAL_SPENDING_HINT } from "../../essentialSpending";
 import { isNotSetEntry, linkedAccountFor, notSetActionFor } from "../../linkedEntries";
 import type { LinkableAccount } from "../../linkedEntries";
 import { rankCategories } from "../BudgetCategoryList/BudgetCategoryList";
+import { NO_BUDGET_DATES } from "../BudgetDatesDialog/BudgetDatesDialog";
+import type { BudgetDatesValues } from "../BudgetDatesDialog/BudgetDatesDialog";
 import { ChildCosts } from "../ChildCosts/ChildCosts";
+import { EntryDates } from "../EntryDates/EntryDates";
 import { EntryOwnershipField } from "../EntryOwnershipField/EntryOwnershipField";
 import {
   addActions,
@@ -117,6 +121,10 @@ export interface BudgetEditorProps {
    * opening the editor or while it is open. 0 asks for nothing.
    */
   addRequest?: number;
+  /** This month, for what an entry's dates say. */
+  month?: BudgetMonth;
+  /** Whether entries offer dates (the `budgetDates` area). Dates already saved always show. */
+  canSetDates?: boolean;
 }
 
 /** Everyday expenses: where "Add an expense" starts, as on the app. */
@@ -196,6 +204,8 @@ interface EntryRowProps {
   /** Set on a row the saved take-home or housing figure can replace (the person chooses). */
   linkOffer?: RowLinkOffer | null;
   partnerMode?: boolean;
+  month: BudgetMonth;
+  canSetDates: boolean;
 }
 
 /** One saved entry, editable where it sits. Text fields save on blur, choices save on change. */
@@ -205,6 +215,8 @@ const EntryRow: FC<EntryRowProps> = ({
   onRemove,
   linkOffer = null,
   partnerMode = false,
+  month,
+  canSetDates,
 }) => {
   const [name, setName] = useState(entry.name);
   const [amount, setAmount] = useState<number | null>(toAmount(entry.amount));
@@ -351,6 +363,13 @@ const EntryRow: FC<EntryRowProps> = ({
           />
         </div>
       ) : null}
+      <EntryDates
+        canSetDates={canSetDates}
+        entry={entry}
+        idPrefix={`budget-editor-${entry.id}`}
+        month={month}
+        onSave={(dates) => onSave(entry.id, dates)}
+      />
     </li>
   );
 };
@@ -380,6 +399,10 @@ interface LinkedEntryRowProps {
    */
   onUnlink?: (entry: BudgetEntry) => Promise<boolean>;
   partnerMode?: boolean;
+  month: BudgetMonth;
+  canSetDates: boolean;
+  /** Saves the first and last month on the stored row (`entry.linkedRowId`). */
+  onSaveDates: (rowId: string, dates: BudgetDatesValues) => Promise<boolean>;
 }
 
 /**
@@ -405,6 +428,9 @@ const LinkedEntryRow: FC<LinkedEntryRowProps> = ({
   onSaveHousing,
   onUnlink,
   partnerMode = false,
+  month,
+  canSetDates,
+  onSaveDates,
 }) => {
   const ukRules = useUkRules();
   const notSet = isNotSetEntry(entry);
@@ -417,6 +443,7 @@ const LinkedEntryRow: FC<LinkedEntryRowProps> = ({
     setAmount(saved);
   }, [saved]);
 
+  const storedRowId = entry.linkedRowId;
   const isTakeHome = entry.linked === "take_home";
   const isAccountLine = isBudgetAccountLink(entry.linked);
   const isMortgage = !isTakeHome && !isAccountLine && housingStatus === "mortgage";
@@ -607,6 +634,14 @@ const LinkedEntryRow: FC<LinkedEntryRowProps> = ({
           />
         </div>
       ) : null}
+      <EntryDates
+        canSetDates={canSetDates}
+        entry={entry}
+        idPrefix={`budget-editor-${idPart}`}
+        linked
+        month={month}
+        onSave={storedRowId ? (dates) => onSaveDates(storedRowId, dates) : undefined}
+      />
       {entry.linkedRowId && onUnlink ? (
         <div className={sourceLine()}>
           <Button
@@ -631,6 +666,8 @@ interface AddEntryRowProps {
   slug: string;
   label: string;
   onAdd: (entry: NewEntryFields) => Promise<boolean>;
+  month: BudgetMonth;
+  canSetDates: boolean;
 }
 
 /** What the add row collects: the same fields a saved row shows (owner item 26). */
@@ -641,6 +678,8 @@ interface NewEntryFields {
   isEssential: boolean;
   ownership: "sole" | "joint";
   sharePercent: number | null;
+  /** Only what the person set: an entry with none sends no dates. */
+  dates?: BudgetDatesValues;
 }
 
 /**
@@ -655,6 +694,8 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
   onAdd,
   partnerMode = false,
   openRequest = 0,
+  month,
+  canSetDates,
 }) => {
   const [open, setOpen] = useState(openRequest > 0);
   // A new request (a number above 0 not seen before) opens the row, even one already mounted.
@@ -675,6 +716,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
   const [isEssential, setIsEssential] = useState(() => defaultEssential(category));
   const [ownership, setOwnership] = useState<"sole" | "joint">("sole");
   const [sharePercent, setSharePercent] = useState<number | null>(null);
+  const [dates, setDates] = useState(NO_BUDGET_DATES);
   const [adding, setAdding] = useState(false);
   const showEssential = category !== INCOME;
   const newLabel = name.trim() || `new entry in ${label}`;
@@ -693,6 +735,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
       isEssential: showEssential ? isEssential : true,
       ownership,
       sharePercent: ownership === "joint" ? sharePercent : null,
+      dates: dates === NO_BUDGET_DATES ? undefined : dates,
     });
     setAdding(false);
     // Keep what was typed when the save failed, so it can be tried again.
@@ -709,6 +752,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
     setIsEssential(defaultEssential(category));
     setOwnership("sole");
     setSharePercent(null);
+    setDates(NO_BUDGET_DATES);
     setOpen(false);
   };
 
@@ -823,6 +867,18 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
           />
         </div>
       ) : null}
+      {canSetDates && !adding ? (
+        <EntryDates
+          canSetDates
+          entry={{ name: name.trim(), frequency, ...dates }}
+          idPrefix={`budget-editor-new-${slug}`}
+          month={month}
+          onSave={async (next) => {
+            setDates(next);
+            return true;
+          }}
+        />
+      ) : null}
       <div className={addActions()}>
         <Button
           aria-label={`Add to ${label}`}
@@ -883,7 +939,11 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
   onFinishEditing,
   partnerMode = false,
   addRequest = 0,
+  month: monthProp,
+  canSetDates = false,
 }) => {
+  const [thisMonth] = useState(() => getUkMonth(new Date()));
+  const month = monthProp ?? thisMonth;
   const toastApi = useOptionalToast();
   const { formatCurrency } = useFormatCurrency();
   // One save message at a time: each new one replaces the last, so toasts never pile up.
@@ -1025,6 +1085,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
           sharePercent: fields.sharePercent,
           notes: null,
           isDefault: false,
+          ...fields.dates,
         };
         await (options ? onAdd(entry, options) : onAdd(entry));
         // The new row on the page is the confirmation, so no message.
@@ -1214,6 +1275,9 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
                       onOverrideTakeHome={overrideTakeHome}
                       onSaveHousing={saveHousing}
                       onUnlink={unlink}
+                      canSetDates={canSetDates}
+                      month={month}
+                      onSaveDates={save}
                     />
                   ))}
                   {rows.map((entry) => (
@@ -1224,6 +1288,8 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
                       linkOffer={linkOfferFor(entry)}
                       onRemove={setToRemove}
                       onSave={save}
+                      canSetDates={canSetDates}
+                      month={month}
                     />
                   ))}
                 </ul>
@@ -1237,6 +1303,8 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
                 label={label}
                 slug={slug}
                 onAdd={add(category)}
+                canSetDates={canSetDates}
+                month={month}
               />
             </section>
           );

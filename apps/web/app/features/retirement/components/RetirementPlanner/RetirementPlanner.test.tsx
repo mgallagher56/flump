@@ -971,4 +971,16 @@ describe("RetirementPlanner", () => {
       expect(screen.getByRole("button", { name: DETAILS })).toBeTruthy();
     });
   });
+
+  it("fixes a budget line that ends by the year you retire as stopping", async () => {
+    const user = userEvent.setup();
+    const [first] = planArgs.budgetEntries ?? [];
+    renderPlanner({
+      planArgs: { ...planArgs, budgetEntries: [{ ...first, endMonth: "2026-12" }] },
+    });
+    await user.click(screen.getByRole("radio", { name: "From budget lines" }));
+    expect(screen.getByText("Stops: it ends by the year you retire")).toBeDefined();
+    expect(screen.queryByRole("group", { name: "Groceries in retirement" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Continues" })).toBeNull();
+  });
 });

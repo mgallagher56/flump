@@ -925,6 +925,7 @@ flowchart LR
   f_budget_entry_dates(["The months a budget line counts, and its later amounts"])
   s_budget --> f_budget_entry_dates
   f_budget_entry_dates -.-> s_picture
+  f_budget_entry_dates -.-> s_budget
   f_budget_entry_dates -.-> s_retirement
   f_budget_entry_dates -.-> s_mcp_read
   f_budget_entry_dates -.-> s_export

@@ -55,6 +55,10 @@ export const BudgetLinkNotice: FC<BudgetLinkNoticeProps> = ({ offers, onAdd, onC
     return null;
   }
 
+  // Nothing can take the saved figure's place when every entry of the kind has ended, or holds
+  // later amounts of its own.
+  const replaceable = offers.some((offer) => offer.rowIds.length > 0);
+
   const add = async (offer: BudgetLinkOffer) => {
     if (adding) {
       return;
@@ -113,7 +117,7 @@ export const BudgetLinkNotice: FC<BudgetLinkNoticeProps> = ({ offers, onAdd, onC
           </div>
         );
       })}
-      {onChooseEntry ? (
+      {!replaceable ? null : onChooseEntry ? (
         <div className={slots.actions}>
           {/* A link, not a ghost button: a ghost draws no edge, so its label sat 16px in from the
               outlined Add buttons above and the column looked out of line. */}

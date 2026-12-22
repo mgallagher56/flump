@@ -4,12 +4,14 @@ import {
   BudgetEntryResponse,
   DeleteBudgetEntryResponse,
 } from "@flump/api-contract";
-import { BUDGET, CATEGORIES, EDITOR, EMPTY } from "@flump/copy/budget";
+import { BUDGET, budgetDatesText, CATEGORIES, EDITOR, EMPTY } from "@flump/copy/budget";
 import {
   BUDGET_ACCOUNT_LINK_CATEGORY,
   BUDGET_HOUSING_CATEGORY,
   budgetCategoryEntries,
   budgetGoingOutTotal,
+  budgetLinesOutsideMonth,
+  budgetLineTiming,
   isSavingsCategory,
   budgetPageCategories,
   getUkTaxYearContext,
@@ -17,10 +19,12 @@ import {
   INCOME_CATEGORY,
   isBudgetEmpty as isBudgetEmptyRows,
   PortfolioSnapshot,
+  selectBudgetChangesAhead,
   STANDARD_BUDGET_CATEGORIES,
   takeHomeLeavesOut,
 } from "@flump/finance-engine";
 import type { BudgetAccountLinkOffer, BudgetLinkOffer } from "@flump/finance-engine";
+import { getUkMonth } from "@flump/finance-engine/budget";
 import { ListPlus } from "@flump/icons/web";
 import {
   Button,
@@ -47,6 +51,7 @@ import { BudgetEditor } from "~/features/budget/components/BudgetEditor/BudgetEd
 import { BudgetLinkNotice } from "~/features/budget/components/BudgetLinkNotice/BudgetLinkNotice";
 import { BudgetOverview } from "~/features/budget/components/BudgetOverview/BudgetOverview";
 import { BudgetSetupWizard } from "~/features/budget/components/BudgetSetupWizard/BudgetSetupWizard";
+import { DatedBudgetLines } from "~/features/budget/components/DatedBudgetLines/DatedBudgetLines";
 import { GoingOutShareLabel } from "~/features/budget/components/GoingOutShareLabel/GoingOutShareLabel";
 import { goingOutShareWithAmount } from "~/features/budget/components/GoingOutShareLabel/GoingOutShareLabel.styles";
 import { RunwayCalculator } from "~/features/budget/components/RunwayCalculator/RunwayCalculator";
@@ -60,6 +65,7 @@ import {
 import type { HousingTenure } from "~/features/housing/components/HousingDetails/HousingDetails";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { useAddParam } from "~/hooks/useAddParam";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.budget";
@@ -68,6 +74,7 @@ import { CONFLICT_MESSAGE, isConflict, versionEtag } from "~/services/conflict";
 import { getCategoryLabel } from "~/types/budget";
 import type { BudgetEntry } from "~/types/budget";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
+import { isFeatureOn } from "~/utils/rollout";
 import { clearRunwaySettings } from "~/utils/runwayStorage";
 import type { RunwayScenario } from "~/utils/runwayStorage";
 
@@ -114,6 +121,9 @@ const BudgetContainer: FC = () => {
 
   const { updateProfile, markChecklistStep } = useUserProfile();
   const ukRules = useUkRules();
+  // Setting dates is behind its own area; dates already saved count and show whether it is on.
+  const canSetDates = isFeatureOn(useRolloutFeatures(), "budgetDates");
+  const [month] = useState(() => getUkMonth(new Date()));
 
   const [view, setView] = useState<BudgetView>("budget");
   /**
@@ -237,9 +247,26 @@ const BudgetContainer: FC = () => {
   // The rows the page lists: saved rows with the linked take-home and housing rows in place, so a
   // row and the figures it adds to agree (owner items 7 and 33b).
   const pageEntries = useMemo(() => pageBudgetEntries(entries, picture), [entries, picture]);
+  // Every line whatever its dates: the editor lists them all, and an item that has ended or not
+  // started is still in the budget.
+  const everyMonthEntries = useMemo(
+    () => pageBudgetEntries(entries, { budgetRows: picture.budgetRowsEveryMonth }),
+    [entries, picture],
+  );
+  const outsideMonth = useMemo(
+    () => budgetLinesOutsideMonth(entries, picture.budgetRowsEveryMonth, month),
+    [entries, picture, month],
+  );
+  const changesAhead = useMemo(
+    () => selectBudgetChangesAhead(picture.budgetRowsEveryMonth, month),
+    [picture, month],
+  );
   // What each share of going out is a share of: the figure the "Going out" card shows.
   const goingOut = budgetGoingOutTotal(picture.budget);
-  const linkedEntries = useMemo(() => pageEntries.filter((e) => e.linked), [pageEntries]);
+  const linkedEntries = useMemo(
+    () => everyMonthEntries.filter((e) => e.linked),
+    [everyMonthEntries],
+  );
   // What Breathing room counts, as saved on the profile (B14): the engine hands back the choices
   // it worked the figure out with. With no figure yet (no essential spending) there is nothing
   // to change, so the edit button is not offered.
@@ -263,7 +290,10 @@ const BudgetContainer: FC = () => {
 
   // "Add your take-home pay of £X" (or rent): a new entry linked to the saved figure, beside the
   // person's own entries. Its stored amount is £0 and never read.
-  const addLinkedEntry = (offer: Pick<BudgetLinkOffer, "link" | "kind">) =>
+  const addLinkedEntry = (
+    offer: Pick<BudgetLinkOffer, "link" | "kind">,
+    dates: Pick<BudgetEntry, "endMonth"> = {},
+  ) =>
     addEntry({
       category: offer.link === "take_home" ? INCOME_CATEGORY : BUDGET_HOUSING_CATEGORY,
       name: offer.link === "take_home" ? "Take-home pay" : HOUSING_ROW_NAME[offer.kind ?? "rent"],
@@ -277,6 +307,7 @@ const BudgetContainer: FC = () => {
       notes: null,
       isDefault: false,
       linkKind: offer.link,
+      ...dates,
     });
 
   // A linked row stores £0 and reads its figure from a saved fact, so it is a budget line whatever
@@ -291,8 +322,8 @@ const BudgetContainer: FC = () => {
 
   // Common items the wizard can still add: none, and the "add" entry point is not offered.
   const hasMissingCommonItems = useMemo(
-    () => missingWizardCommonItems(pageEntries, ukRules).length > 0,
-    [pageEntries, ukRules],
+    () => missingWizardCommonItems(everyMonthEntries, ukRules).length > 0,
+    [everyMonthEntries, ukRules],
   );
 
   // ?setup=common opens the wizard once per visit, like the mortgage page's ?tool=, then is taken
@@ -360,10 +391,10 @@ const BudgetContainer: FC = () => {
   };
 
   // An entry the person adds themselves (editor add row, wizard). A take-home or housing line the
-  // engine added on its own counts only while the budget has no row of that kind, so adding one
-  // ("Child benefit") would drop the figure they were looking at. Before that first row of the
-  // kind is added, the line is saved as a stored row linked to the saved figure (amount £0, the
-  // link checks apply), so it stays in the budget and the link rule holds from then on. A figure
+  // engine added on its own counts only until the first of their own rows of that kind starts, so
+  // adding one ("Child benefit") would drop the figure they were looking at. While the line is
+  // there, it is first saved as a stored row linked to the saved figure (amount £0, the link
+  // checks apply), so it stays in the budget and the link rule holds from then on. A figure
   // typed over that line replaces it, so it is saved alone and the line is not kept.
   const addOwnEntry = async (
     entry: Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt">,
@@ -372,18 +403,32 @@ const BudgetContainer: FC = () => {
     const current = savedEntriesRef.current;
     if (!entry.linkKind && !options?.replacesLinkedLine && current.length > 0) {
       const isHousing = !entry.isIncome && entry.category === BUDGET_HOUSING_CATEGORY;
+      // The engine's own rule for adding the line (`withLinkedBudgetRows`), on the rows as of the
+      // last write: every saved row of the kind has yet to start.
+      const engineLineShows = (ofKind: (row: BudgetEntry) => boolean) =>
+        current.every(
+          (row) => !ofKind(row) || (!row.linkKind && budgetLineTiming(row, month) === "upcoming"),
+        );
+      // Where a row of theirs already starts later, the line ends the month before it: kept.
+      const lastMonth = (link: BudgetLinkOffer["link"]): Pick<BudgetEntry, "endMonth"> => {
+        const endMonth = linkedEntries.find((e) => e.linked === link && !e.linkedRowId)?.endMonth;
+        return canSetDates && endMonth ? { endMonth } : {};
+      };
       if (
         entry.isIncome &&
         picture.takeHome.status === "known" &&
-        !current.some((e) => e.isIncome)
+        engineLineShows((row) => row.isIncome)
       ) {
-        await addLinkedEntry(LINKED_TAKE_HOME_ENTRY);
+        await addLinkedEntry(LINKED_TAKE_HOME_ENTRY, lastMonth("take_home"));
       } else if (
         isHousing &&
         picture.housingPayment &&
-        !current.some((e) => !e.isIncome && e.category === BUDGET_HOUSING_CATEGORY)
+        engineLineShows((row) => !row.isIncome && row.category === BUDGET_HOUSING_CATEGORY)
       ) {
-        await addLinkedEntry({ link: "housing", kind: picture.housingPayment.kind });
+        await addLinkedEntry(
+          { link: "housing", kind: picture.housingPayment.kind },
+          lastMonth("housing"),
+        );
       }
     }
     await addEntry(entry);
@@ -567,6 +612,18 @@ const BudgetContainer: FC = () => {
     }
   };
 
+  // Under an entry's name: where a linked figure comes from, then its dates. The saved row holds
+  // the later amounts; the page's row holds only this month's.
+  const entryNote = (entry: BudgetEntry): string | undefined => {
+    const saved = entries.find((e) => e.id === entry.id) ?? entry;
+    const dates = budgetDatesText(
+      { ...saved, madeFromSavedFigure: Boolean(entry.linked) && !entry.linkedRowId },
+      month,
+    );
+    const source = linkedSourceText(entry, linkableAccounts);
+    return source && dates ? `${source}. ${dates}` : (source ?? dates);
+  };
+
   const renderEntries = (category: string) => (
     <>
       {category === "housing" && (
@@ -586,7 +643,7 @@ const BudgetContainer: FC = () => {
             ? {
                 id: e.id,
                 label: e.name,
-                secondary: linkedSourceText(e, linkableAccounts),
+                secondary: entryNote(e),
                 value: null,
                 valueProps: { size: "sm" as const },
               }
@@ -594,7 +651,7 @@ const BudgetContainer: FC = () => {
               {
                 id: e.id,
                 label: e.name,
-                secondary: linkedSourceText(e, linkableAccounts),
+                secondary: entryNote(e),
                 valueDisplay: (
                   <span className={goingOutShareWithAmount()}>
                     <GoingOutShareLabel
@@ -711,6 +768,8 @@ const BudgetContainer: FC = () => {
                 onSaveHousing={handleSaveHousing}
                 onFinishEditing={() => setView("budget")}
                 addRequest={addRequest}
+                canSetDates={canSetDates}
+                month={month}
               />
             </>
           ) : isBudgetEmpty ? (
@@ -760,6 +819,10 @@ const BudgetContainer: FC = () => {
               pageActions={addCommonItemsAction}
               onToggleCategory={(cat) => setOpenCategory((prev) => (prev === cat ? null : cat))}
             />
+          )}
+
+          {view === "budget" && !isBudgetEmpty && (
+            <DatedBudgetLines changes={changesAhead} month={month} {...outsideMonth} />
           )}
 
           {/* Breathing room and its what-if, one section closed to a summary by default

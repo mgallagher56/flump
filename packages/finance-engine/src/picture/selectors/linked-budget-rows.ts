@@ -188,9 +188,12 @@ export function withLinkedBudgetRows(
   }
 
   const offers: Array<BudgetLinkOffer> = [];
-  // A line that has ended is not offered to be replaced: nobody pays it any more.
+  // A line that has ended is not offered to be replaced: nobody pays it any more. Nor is one with
+  // later amounts of its own, which a linked line cannot hold: replacing it would drop them.
   const replaceable = (rows: ReadonlyArray<BudgetEntryItem>): Array<string> =>
-    rows.flatMap((row) => (budgetLineTiming(row, sources.month) === "ended" ? [] : [row.id]));
+    rows.flatMap((row) =>
+      budgetLineTiming(row, sources.month) === "ended" || row.amountChanges?.length ? [] : [row.id],
+    );
   // Where the person's own lines of a kind have all yet to start, the saved figure counts up to the
   // month before the first of them: from then on their own line is the budget's.
   const isUpcoming = (row: BudgetEntryItem): boolean =>

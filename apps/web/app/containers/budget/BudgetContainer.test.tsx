@@ -82,7 +82,11 @@ vi.mock("recharts", async () => {
   };
 });
 
+import { budgetMonthLabel } from "@flump/copy/budget";
+import { addBudgetMonths } from "@flump/finance-engine";
+import { getUkMonth } from "@flump/finance-engine/budget";
 import { ToastProvider } from "@repo/ui";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { BackendError, kindFromStatus } from "~/services/backend-error";
 import { OutsideUk } from "~/testUtils/outsideUk";
@@ -1332,6 +1336,9 @@ const editAmount = (id: string, value: string) => {
   fireEvent.blur(amount);
 };
 
+const editorRow = (id: string) =>
+  screen.getByTestId(`budget-editor-name-${id}`).closest("li")?.textContent;
+
 describe("BudgetContainer behaviour around saved data", () => {
   beforeEach(() => {
     // Each test starts from the sections' defaults, not one an earlier test opened.
@@ -2099,6 +2106,150 @@ describe("BudgetContainer behaviour around saved data", () => {
       } finally {
         await restoreApiFetch();
       }
+    });
+  });
+
+  describe("entries with dates", () => {
+    afterEach(restoreApiFetch);
+    const month = getUkMonth(new Date());
+    const later = (count: number) => addBudgetMonths(month, count);
+    const pay = row({ id: "pay", name: "Pay", category: "income", amount: 2000, isIncome: true });
+
+    it("counts this month's entries, and lists the others apart with what changes next", () => {
+      mockLoaderData = {
+        ...baseLoaderData,
+        accounts: [],
+        budgetEntries: [
+          pay,
+          row({
+            id: "g",
+            name: "Groceries",
+            category: "expenses",
+            amount: 300,
+            amountChanges: [{ month: later(2), amount: 350 }],
+          }),
+          row({
+            id: "n",
+            name: "Nursery",
+            category: "expenses",
+            amount: 800,
+            startMonth: later(3),
+          }),
+          row({ id: "o", name: "Old gym", category: "expenses", amount: 40, endMonth: later(-1) }),
+        ],
+        userProfile: { customBudgetCategories: [] },
+      };
+      render(<BudgetContainer />);
+      // 2,000 - 300 this month; 2,000 - 350 from the change; less 800 once nursery starts.
+      expect(document.getElementById("budget-going-out")?.textContent).toContain("£300");
+      expect(screen.getByRole("list", { name: budgetMonthLabel(later(2)) }).textContent).toContain(
+        "Groceries£300 to £350 a monthLeft over that month£1,650",
+      );
+      expect(screen.getByRole("list", { name: budgetMonthLabel(later(3)) }).textContent).toContain(
+        "NurseryStarts, £800 a monthLeft over that month£850",
+      );
+      expect(screen.getByTestId("budget-upcoming").textContent).toContain("Coming up");
+      expect(screen.getByTestId("budget-ended").textContent).toContain("Ended");
+      // The open category says what is ahead for an entry, and leaves out the ones not counted.
+      fireEvent.click(screen.getByTestId("budget-category-expenses"));
+      const list = screen.getByRole("list", { name: "Expenses entries" });
+      expect(list.textContent).toContain(`£350 a month from ${budgetMonthLabel(later(2))}.`);
+      expect(list.textContent).not.toContain("Nursery");
+      // The editor lists every entry, with its own saved amount.
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+      expect(screen.getByLabelText("Amount for Groceries")).toHaveProperty("value", "300");
+      expect(editorRow("n")).toContain(`Starts ${budgetMonthLabel(later(3))}.`);
+      expect(editorRow("o")).toContain(`Ended ${budgetMonthLabel(later(-1))}.`);
+    });
+
+    it("saves an entry's dates, and a new entry with the dates it was given", async () => {
+      echoCreates();
+      mockLoaderData = { ...baseLoaderData, budgetEntries: [pay, groceries] };
+      render(<BudgetContainer />);
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+      fireEvent.click(screen.getByRole("button", { name: "Add dates, Groceries" }));
+      fireEvent.change(screen.getByLabelText("Ends, month"), { target: { value: "08" } });
+      fireEvent.change(screen.getByLabelText("Ends, year"), { target: { value: "2040" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save dates" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      const patch = vi.mocked(apiFetch).mock.calls.find(([, init]) => init?.method === "PATCH");
+      expect(patch?.[1]?.body).toEqual({
+        startMonth: null,
+        endMonth: "2040-08",
+        amountChanges: [],
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Add to expenses" }));
+      fireEvent.change(screen.getByLabelText("New entry name in Expenses"), {
+        target: { value: "Nursery" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Add dates, Nursery" }));
+      fireEvent.change(screen.getByLabelText("Starts, month"), { target: { value: "09" } });
+      fireEvent.change(screen.getByLabelText("Starts, year"), { target: { value: "2030" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save dates" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      // Saving the dates of a new entry adds nothing yet.
+      expect(posted()).toHaveLength(0);
+      fireEvent.click(screen.getByRole("button", { name: "Add to Expenses" }));
+      await waitFor(() => expect(posted()).toHaveLength(1));
+      expect(posted()[0]).toMatchObject({ name: "Nursery", startMonth: "2030-09", endMonth: null });
+    });
+
+    it("offers no dates while the area is off, and still says the saved ones", () => {
+      mockLoaderData = {
+        ...baseLoaderData,
+        budgetEntries: [pay, { ...groceries, endMonth: later(4) }],
+      };
+      render(
+        <RolloutFeaturesContext.Provider value={["budget"]}>
+          <BudgetContainer />
+        </RolloutFeaturesContext.Provider>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+      expect(screen.queryByRole("button", { name: /^(Add|Change) dates/ })).toBeNull();
+      expect(screen.getByRole("button", { name: "Remove dates, Groceries" })).toBeDefined();
+      expect(screen.getByText(`Ends ${budgetMonthLabel(later(4))}.`)).toBeDefined();
+    });
+
+    it("keeps the take-home line up to its last month when another income is added", async () => {
+      // A new job from three months' time, so the saved take-home counts up to the month before.
+      // Adding Child benefit now would end that at once: it is saved first, with its last month.
+      echoCreates();
+      mockLoaderData = {
+        ...baseLoaderData,
+        budgetEntries: [
+          groceries,
+          row({
+            id: "new-job",
+            name: "New job",
+            category: "income",
+            amount: 2600,
+            isIncome: true,
+            startMonth: later(3),
+          }),
+        ],
+        userProfile: salaryProfile,
+      };
+      render(<BudgetContainer />);
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+      expect(editorRow("linked-take-home")).toContain(
+        `Counts until ${budgetMonthLabel(later(2))}, then your own entry takes over.`,
+      );
+      addInEditor("income", "Child benefit", "100");
+      await waitFor(() => expect(posted()).toHaveLength(2));
+      expect(posted()[0]).toMatchObject({ linkKind: "take_home", endMonth: later(2) });
+      expect(posted()[1]).toMatchObject({ name: "Child benefit" });
+    });
+
+    it("offers no entry to replace when every one of the kind has ended", () => {
+      mockLoaderData = {
+        ...baseLoaderData,
+        budgetEntries: [groceries, { ...pay, endMonth: later(-1) }],
+        userProfile: salaryProfile,
+      };
+      render(<BudgetContainer />);
+      expect(screen.getByTestId("budget-link-notice-add-take_home")).toBeDefined();
+      expect(screen.queryByTestId("budget-link-notice-choose")).toBeNull();
     });
   });
 });
