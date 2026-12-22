@@ -65,6 +65,12 @@
       "import": "./dist/savings.js",
       "default": "./src/savings.ts"
     },
+    "./childBenefit": {
+      "types": "./dist/childBenefit.d.ts",
+      "bun": "./src/childBenefit.ts",
+      "import": "./dist/childBenefit.js",
+      "default": "./src/childBenefit.ts"
+    },
     "./pay": {
       "types": "./dist/pay.d.ts",
       "bun": "./src/pay.ts",

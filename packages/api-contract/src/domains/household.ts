@@ -406,8 +406,9 @@ export type UpdateHouseholdIncomeComparisonSharingResponse = z.infer<
  * (compareHouseholdAdjustedNetIncome). One of three words and nothing else: never an amount, a
  * percentage or an income (minimal reveal). `higherIncome` is null when either member has not
  * switched the comparison on, or either has no usable saved salary; the body is then the same
- * whichever it is, so it does not say which. Children and who claims are never sent: they stay in
- * the caller's own session. 404 `household_not_found` when the caller is in no household.
+ * whichever it is, so it does not say which. Children and who claims are never sent:
+ * who claims stays in the caller's own session, and a saved number of children is on the caller's
+ * own profile only. 404 `household_not_found` when the caller is in no household.
  */
 export const HouseholdChildBenefitChargeResponse = z.strictObject({
   higherIncome: z.enum(["you", "other", "equal"]).nullable(),

@@ -91,6 +91,8 @@ describe("allow-list", () => {
         "POST /ask",
         "GET /ask/status",
         "PUT /me/ask-consent",
+        "GET /household",
+        "GET /household/child-benefit-charge",
       ]
     `);
   });

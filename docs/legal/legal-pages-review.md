@@ -10,12 +10,12 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 
 ## The pages
 
-| Page                        | Route            | Source                                                             | Verdict                                                                                                                                                           |
-| --------------------------- | ---------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19); 0.12 approved with changes (rounds 21, 22) |
-| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14); 0.5 approved with changes (round 22)                                                            |
-| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look; 0.5 approved with changes (rounds 17, 18)                                                                                             |
-| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                                                                                                                       |
+| Page                        | Route            | Source                                                             | Verdict                                                                                                                                                                                     |
+| --------------------------- | ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19); 0.12 approved with changes (rounds 21, 22); 0.13 approved (round 23) |
+| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14); 0.5 approved with changes (round 22)                                                                                      |
+| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look; 0.5 approved with changes (rounds 17, 18)                                                                                                                       |
+| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                                                                                                                                                 |
 
 Names, paths and version lines live in `packages/business-details/src/index.ts` (`LEGAL_PAGES`). Change a page's wording and its version together, and add a row to "Review rounds".
 
@@ -204,6 +204,18 @@ Privacy notice 0.12 released after 5 January 2027 applies from its release day, 
 
 Fable decider sign-off: `fable-decider`, 22 December 2026, approved with changes (applied verbatim). Not legal advice; Fable is not a solicitor.
 
+### Round 23: the number of children for Child Benefit (privacy notice 0.13)
+
+The Income page's Child Benefit section can save how many children a person gets Child Benefit for (owner, 22 December 2026: "Yes, and save number of children"). It is one number on their profile (`user_profiles.child_benefit_children`, 1 to 12 or empty), saved only on Save, with no names or ages. It is in the export, goes with account deletion, and is cleared by a financial data reset. The household and AI connections never read it.
+
+A marketing release (2.1.0, 22 December 2026) has 0.11 in it, so this is a new version. 0.13 applies from 5 January 2027 with 0.10, 0.11 and 0.12, so people are asked to agree once. Changed: "The figures and details you enter" (one list item), "Age" (no longer "We do not knowingly hold data about children"), the version line and `legalChangeSummaries.ts`.
+
+Conditions: the notice must be live on the marketing site no later than the app release that has Save. Until 5 January the notice in force says "Everything you type into Flump", and the field itself says what is saved. Open for the owner: the date 0.13 applies from. Not checked: `app-store-privacy-labels.md`, as the phone also keeps the number in its offline store.
+
+0.12's change line is reworded too, on the page and in `legalChangeSummaries.ts` (0.12 is on main and in no release yet). The legal change email now carries the lines of every version applying on the same day (`changeSummary` in `legal-notices.service.ts`), so 0.12's "Also carries version 0.11's changes" repeated 0.11. It now says "This replaces version 0.11's line about prices." there, beside round 22's sentence on the lifetime plan. A summary never restates another version's changes. Text by `fable-decider`, approved by the owner on 22 December 2026.
+
+Fable decider sign-off: `fable-decider`, 22 December 2026, wording supplied by the decider and applied verbatim. It signed this as 0.12; the "See plans" change reached main first as 0.12, so this took the next number, with the same words. Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.
@@ -297,7 +309,7 @@ Questions from the draft household DPIA ([`dpia-household.md`](./dpia-household.
 11. **Duties around abuse.** Does naming a support service on the sharing screen, or knowing the feature can be misused, create any duty for a sole trader who is not FCA-regulated and has signed no code? Does anything in the Domestic Abuse Act 2021 bear on the design?
 12. **Is the DPIA mandatory, and is ICO prior consultation (Article 36) needed** if the owner judges the risk to a coerced member remains high?
 13. **A partner who never joins.** Is a person whose joint liability a user records, without their knowledge, owed a privacy notice of their own (Article 14)?
-14. **Tax wording.** The Marriage Allowance line in "Assumptions and UK rules" (plan section 2) and the Child Benefit charge for two incomes: is one neutral line each, the same for every user, within the advice boundary?
+14. **Tax wording.** The Marriage Allowance line in "Assumptions and UK rules" (plan section 2) and the Child Benefit charge for two incomes: is one neutral line each, the same for every user, within the advice boundary? Also the Income page's Child Benefit estimate (December 2026): the amount, the charge at the income given, and the line that a person can claim and choose not to be paid.
 
 ## Follow-ups for engineering
 

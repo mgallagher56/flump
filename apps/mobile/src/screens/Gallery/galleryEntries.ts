@@ -46,6 +46,8 @@ import { ChartFigure } from "../../components/ChartFigure/ChartFigure";
 import { chartFigureStates } from "../../components/ChartFigure/ChartFigure.states";
 import { CheckInEmailReminder } from "../../components/CheckInEmailReminder/CheckInEmailReminder";
 import { checkInEmailReminderStates } from "../../components/CheckInEmailReminder/CheckInEmailReminder.states";
+import { ChildBenefit } from "../../components/ChildBenefit/ChildBenefit";
+import { childBenefitStates } from "../../components/ChildBenefit/ChildBenefit.states";
 import { ChildCosts } from "../../components/ChildCosts/ChildCosts";
 import { childCostsStates } from "../../components/ChildCosts/ChildCosts.states";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
@@ -782,6 +784,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("StampDutyEstimate", StampDutyEstimate, stampDutyEstimateStates),
   entry("PayChangeTool", PayChangeTool, payChangeToolStates),
   entry("PayDetailsForm", PayDetailsForm, payDetailsFormStates),
+  entry("ChildBenefit", ChildBenefit, childBenefitStates),
   entry("HoursLog", HoursLog, hoursLogStates),
   entry("WorkTimerCard", WorkTimerCard, workTimerCardStates),
   entry("SavingsList", SavingsList, savingsListStates),

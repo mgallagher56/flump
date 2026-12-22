@@ -28886,6 +28886,19 @@
                         }
                       ]
                     },
+                    "childBenefitChildren": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "country": {
                       "type": "string"
                     },
@@ -29200,6 +29213,7 @@
                     "taxRegion",
                     "birthYear",
                     "checkInDay",
+                    "childBenefitChildren",
                     "studentLoanPlans",
                     "housingStatus",
                     "monthlyHousingCost",
@@ -29377,6 +29391,18 @@
                     "anyOf": [
                       {
                         "maximum": 31,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "childBenefitChildren": {
+                    "anyOf": [
+                      {
+                        "maximum": 12,
                         "minimum": 1,
                         "type": "integer"
                       },
@@ -29771,6 +29797,19 @@
                         }
                       ]
                     },
+                    "childBenefitChildren": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "country": {
                       "type": "string"
                     },
@@ -30085,6 +30124,7 @@
                     "taxRegion",
                     "birthYear",
                     "checkInDay",
+                    "childBenefitChildren",
                     "studentLoanPlans",
                     "housingStatus",
                     "monthlyHousingCost",
@@ -30300,6 +30340,19 @@
                         }
                       ]
                     },
+                    "childBenefitChildren": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "country": {
                       "type": "string"
                     },
@@ -30614,6 +30667,7 @@
                     "taxRegion",
                     "birthYear",
                     "checkInDay",
+                    "childBenefitChildren",
                     "studentLoanPlans",
                     "housingStatus",
                     "monthlyHousingCost",
@@ -31572,6 +31626,19 @@
                             }
                           ]
                         },
+                        "childBenefitChildren": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "country": {
                           "type": "string"
                         },
@@ -31886,6 +31953,7 @@
                         "taxRegion",
                         "birthYear",
                         "checkInDay",
+                        "childBenefitChildren",
                         "studentLoanPlans",
                         "housingStatus",
                         "monthlyHousingCost",
@@ -34713,6 +34781,19 @@
                             }
                           ]
                         },
+                        "childBenefitChildren": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "country": {
                           "type": "string"
                         },
@@ -35027,6 +35108,7 @@
                         "taxRegion",
                         "birthYear",
                         "checkInDay",
+                        "childBenefitChildren",
                         "studentLoanPlans",
                         "housingStatus",
                         "monthlyHousingCost",

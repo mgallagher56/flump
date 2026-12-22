@@ -1,15 +1,25 @@
 import { usesUkRules } from "@flump/api-contract";
 import { PAY } from "@flump/copy/pay";
-import { getUkCalendarDate } from "@flump/finance-engine";
+import {
+  childBenefitStartingIncome,
+  getUkCalendarDate,
+  getUkTaxYearContext,
+  savedChildBenefitChildren,
+  selectPayPage,
+} from "@flump/finance-engine";
 import { PageBody, PageHeader } from "@repo/ui";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { FC } from "react";
 import { useLoaderData } from "react-router";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
+import { ChildBenefit } from "~/features/take-home/components/ChildBenefit/ChildBenefit";
+import type { ChildBenefitProps } from "~/features/take-home/components/ChildBenefit/ChildBenefit";
 import { HoursLog } from "~/features/take-home/components/HoursLog/HoursLog";
 import { TakeHomeCalculator } from "~/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator";
+import { useHouseholdHigherIncome } from "~/features/take-home/useHouseholdHigherIncome";
 import { usePayHours } from "~/features/take-home/usePayHours";
 import { normalizeProfile, useUserProfile } from "~/hooks/useUserProfile";
+import type { UserProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.take-home";
 import { salaryProfileFirst } from "~/utils/profileFirst";
 import { pageRoot } from "./TakeHomeContainer.styles";
@@ -17,7 +27,7 @@ import { pageRoot } from "./TakeHomeContainer.styles";
 /** Take-home pay from saved figures, and what a change in pay would do to it. */
 const TakeHomeContainer: FC = () => {
   const loaderData = useLoaderData<typeof loader>();
-  const { profile: rootProfile } = useUserProfile();
+  const { profile: rootProfile, updateProfile } = useUserProfile();
   const userProfile = loaderData?.userProfile;
   // Loader data only (audit slice 8): this page's saved profile, else the root loader's.
   const profile = useMemo(
@@ -42,7 +52,49 @@ const TakeHomeContainer: FC = () => {
       {ukRules && profile?.payBasis === "hourly" ? (
         <HoursLogSection usualHoursAWeek={profile.usualHoursAWeek ?? null} />
       ) : null}
+      {ukRules && profile ? (
+        <ChildBenefitSection
+          profile={profile}
+          salary={effectiveSalary}
+          onSave={(childBenefitChildren) => updateProfile({ childBenefitChildren })}
+        />
+      ) : null}
     </PageBody>
+  );
+};
+
+/** Child Benefit and its charge, from the saved number of children and the saved pay (UK). */
+const ChildBenefitSection: FC<
+  Pick<ChildBenefitProps, "onSave"> & {
+    profile: UserProfile;
+    salary: number | null;
+  }
+> = ({ profile, salary, onSave }) => {
+  // Whose income is higher in the household is asked only once the section is opened.
+  const [opened, setOpened] = useState(false);
+  const onOpened = useCallback(() => setOpened(true), []);
+  const householdHigherIncome = useHouseholdHigherIncome(opened);
+  const taxYear = getUkTaxYearContext().ratesYear;
+  // The page above, for its saved facts and for whether it ends with the page's one notice: only
+  // worked-out pay does.
+  const page = useMemo(
+    () => selectPayPage({ profile, annualSalary: salary, taxYear }),
+    [profile, salary, taxYear],
+  );
+  const startingIncome = useMemo(
+    () => childBenefitStartingIncome(page.facts, taxYear),
+    [page, taxYear],
+  );
+  return (
+    <ChildBenefit
+      householdHigherIncome={householdHigherIncome}
+      onOpened={onOpened}
+      savedChildren={savedChildBenefitChildren(profile.childBenefitChildren)}
+      showNotice={page.state.kind !== "workedOut"}
+      startingIncome={startingIncome}
+      taxYear={taxYear}
+      onSave={onSave}
+    />
   );
 };
 

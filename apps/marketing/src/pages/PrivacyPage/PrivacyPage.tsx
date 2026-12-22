@@ -59,6 +59,10 @@ export const PrivacyPage: FC = () => (
       <p>Everything you type into Flump or import from a spreadsheet. That can include:</p>
       <ul>
         <li>your name, country, tax region, birth year and employment type</li>
+        <li>
+          the number of children you get Child Benefit for, if you choose to save it. We never ask
+          for their names or ages
+        </li>
         <li>your pay, housing costs, mortgage, pension and savings details</li>
         <li>your accounts and debts, their balances and their monthly history</li>
         <li>the months in which you started or finished a monthly check-in</li>
@@ -583,8 +587,9 @@ export const PrivacyPage: FC = () => (
           you enter.
         </li>
         <li>
-          <strong>Age.</strong> Flump is for people aged 18 or over. We do not knowingly hold data
-          about children.
+          <strong>Age.</strong> Flump is for people aged 18 or over. We do not knowingly hold a
+          child&apos;s personal data. The number of children you get Child Benefit for, if you save
+          it, does not name or describe any child.
         </li>
         <li>
           <strong>Security.</strong> See <LegalLink to="/security">Security and privacy</LegalLink>{" "}
@@ -606,11 +611,14 @@ export const PrivacyPage: FC = () => (
       </p>
       <ul className={versionHistory()}>
         <li>
+          Version 0.13, 22 December 2026: adds the number of children you get Child Benefit for,
+          which you can choose to save. We never ask for names or ages.
+        </li>
+        <li>
           Version 0.12, 22 December 2026: our phone app gives RevenueCat your account reference only
           when you choose to see the plans or restore purchases, no longer when you open Security in
-          Settings. No longer mentions a lifetime plan, because Flump Plus is now monthly or annual
-          only. Also carries version 0.11&apos;s changes: counting visits, which you can turn off,
-          and asking RevenueCat to delete its record when you delete your account.
+          Settings. This replaces version 0.11&apos;s line about prices. No longer mentions a
+          lifetime plan, because Flump Plus is now monthly or annual only.
         </li>
         <li>
           Version 0.11, 21 December 2026: adds counting visits to our website, the Flump app and our

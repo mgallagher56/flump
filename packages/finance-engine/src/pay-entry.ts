@@ -20,6 +20,16 @@ export {
   sumWorkingParts,
 } from "./figure-working.js";
 export {
+  type ChildBenefitCharge,
+  type ChildBenefitEstimate,
+  type ChildBenefitRules,
+  childBenefitRules,
+  childBenefitStartingIncome,
+  MAX_CHILD_BENEFIT_CHILDREN,
+  savedChildBenefitChildren,
+  selectChildBenefit,
+} from "./child-benefit.js";
+export {
   DEFAULT_PAY_CHANGE,
   listWords,
   MISSING_LABELS,
@@ -68,3 +78,5 @@ export {
   salaryFromHourlyAnswers,
   selectPayDayFigures,
 } from "./pay-frequency.js";
+export type { UkTaxYear } from "./types.js";
+export { formatTaxYearLabel } from "./uk-tax-year.js";

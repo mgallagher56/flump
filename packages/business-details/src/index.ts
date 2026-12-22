@@ -214,9 +214,15 @@ export const LEGAL_PAGE_LINKS: ReadonlyArray<LegalPageLink> = [
 /** Every version of each legal page, newest first. */
 const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageVersion>>> = {
   privacy: [
+    // 0.13 (the number of children Child Benefit is paid for, saved by choice) applies with 0.10 to
+    // 0.12, so people are still asked to agree to the notice once, on 5 January 2027.
+    {
+      version: "0.13",
+      updated: "22 December 2026",
+      effectiveFrom: AI_ANSWERS_EFFECTIVE_FROM,
+    },
     // 0.12 (RevenueCat hears of a person only on "See plans" or "Restore purchases"; no lifetime
-    // plan: rounds 21 and 22 of docs/legal/legal-pages-review.md) applies with 0.10 and 0.11, so
-    // people are still asked to agree to the notice once, on 5 January 2027.
+    // plan: rounds 21 and 22 of docs/legal/legal-pages-review.md) applies with 0.10 and 0.11 too.
     {
       version: "0.12",
       updated: "22 December 2026",

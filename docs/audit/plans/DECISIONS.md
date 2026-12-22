@@ -208,7 +208,7 @@ The owner delegated these to agents. Straightforward decisions (low stakes, reve
 | E25 D1 verification scope | **(b) by feature within a year.** The features are `core`, `hicbc`, `whatIf` and `scheduled`. `core` is the existing `uk-tax.vectors.ts` catalogue. | Adding E25 vectors never un-signs a year the owner has already signed. |
 | E25 D2 April 2029 salary-sacrifice NI cap | **(a) opt-in toggle, off by default**, always labelled "Illustration ... Not yet law; may change." | E25-T7 adds a test that the cap is never applied implicitly. In E25-T10 the toggle sits under "More details". |
 | E25 D3 live TaxTrapCalculator | **(b) engine figures now, labelled "Unverified estimate".** New E25 surfaces stay gated. | E25-T11. |
-| E25 D4 HICBC and pension-method inputs | **(a) held in the session or scenario only.** No profile columns. | Revisit when E26 needs these inputs. |
+| E25 D4 HICBC and pension-method inputs | **(a) held in the session or scenario only.** No profile columns. Changed in part on 22 December 2026: the number of children may be saved (see "Child Benefit on Income" at the end). | Revisit when E26 needs these inputs. |
 | E25 D5 childcare £100k cliff | **(a) non-monetary marker** (Tax-Free Childcare and extended hours, per parent; sourced from gov.uk). | E25-T4 `kind: "nonMonetary"`, excluded from take-home and properties. E25-T11 deletes the false "All funded hours revoked". |
 | E29 OD1 pension button | **A: "Model this contribution" pre-fills the form and never saves.** | E29-T4 test: `handleSyncContributions` is not called. |
 | E29 OD2 lifecycle stages | **A: keep the enums for layout defaults only; drop all stage action text.** | E29-T5; E15 handoff for the dashboard hero. |
@@ -731,3 +731,18 @@ The owner said "start" to dated budget lines on 22 December 2026, the first piec
 - **AI tools.** They read the dates. A change set cannot set them, nor the amount, frequency or link of a line whose amount changes later.
 - **Rollout.** The `budgetDates` area, off by default, gates setting a date only. Saved dates always count and can always be cleared, so switching the area off never moves a figure.
 - **Before it opens to everyone.** A phone app or local AI server from before this change ignores the dates and counts every line in every month, so the lowest supported phone version (`CLIENT_POLICY_*_MIN_VERSION`) must be raised to one that reads them first.
+
+## Child Benefit on Income (22 December 2026)
+
+Asked "Allow Flump to estimate Child Benefit, childcare help and leave pay?", the owner chose "Yes, and save number of children": estimates are allowed, Income can show the Child Benefit charge from one saved number, and no names or ages are kept. The options not taken were saving nothing about children, and keeping the rule against benefit estimates.
+
+The owner decided the above. The design below was chosen by the session building it.
+
+- **Where.** A closed Child Benefit section on the Income page, web and phone, UK only: what it pays a year for a number of children, and the High Income Child Benefit Charge on the higher income of the household. The sums are the pay rise calculator's (`uk-hicbc.ts`), through `selectChildBenefit`.
+- **What is saved.** The number of children alone (`user_profiles.child_benefit_children`, 1 to 12, empty for none), only on Save. It is in the export, and goes with erasure and a financial data reset. The income typed is never saved. AI connections and the household never read the number.
+- **Starting income.** The person's adjusted net income from their saved pay, the figure the household comparison uses. Where that comparison says the other member's income is higher, the field starts empty. The household is asked only once the section is open, and no charge shows from the person's own saved income until it answers.
+- **What leaves it out.** Take-home pay and the Self Assessment estimate do not include the charge, and the section says so.
+- **One section, not a what-if zone.** The income field is a figure to try, beside saved details, in a section of its own: a deliberate exception to the "what ifs sit in a scenario zone" rule, because the income is the one input the estimate needs and nothing else on the page moves with it.
+- **Sign-off.** `fable-decider` (an independent Fable decider, not the owner) ruled twice on 22 December 2026: first on the estimate, with conditions on the wording, the policy and the privacy notice; then on the branch, finding those conditions met and approving the final words with one label change, applied here. GOV.UK was not reachable in either session, so it relied on the repo's record of 13 and 25 November. The building session then read the rates, the thresholds and the payment rules again on GOV.UK the same day, and they agree (`packages/finance-engine/docs/tax-sources/hicbc-child-benefit.md`).
+- **Open for the owner.** The owner approved the policy conditions (v1.3) and the new sentence in the money guide `help-with-living-costs` on 22 December 2026. Privacy notice 0.13 must be live on the marketing site no later than the app release with this section.
+- **Supersedes:** E25 D4 for the number of children only. Who claims, and how a pension is paid, stay in the session.

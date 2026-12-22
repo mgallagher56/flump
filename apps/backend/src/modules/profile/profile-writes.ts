@@ -25,6 +25,7 @@ import {
   birthYearOrNull,
   breathingRoomIdsOrNull,
   checkInDayOrNull,
+  childBenefitChildrenOrNull,
   moneyOrNull,
   oneOfOrNull,
   phoneTabsOrNull,
@@ -169,6 +170,9 @@ export function applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequ
   }
   if (body.checkInDay !== undefined) {
     profile.checkInDay = checkInDayOrNull(body.checkInDay);
+  }
+  if (body.childBenefitChildren !== undefined) {
+    profile.childBenefitChildren = childBenefitChildrenOrNull(body.childBenefitChildren);
   }
   if (body.phoneTabs !== undefined) {
     profile.phoneTabs = phoneTabsOrNull(body.phoneTabs);

@@ -20,6 +20,7 @@ describe("response shapes", () => {
         "breathingRoomExcludedAccountIds",
         "breathingRoomKeptIncomeIds",
         "checkInDay",
+        "childBenefitChildren",
         "country",
         "createdAt",
         "currency",

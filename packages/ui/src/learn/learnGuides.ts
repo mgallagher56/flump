@@ -662,7 +662,7 @@ const ENTRIES: Readonly<Record<LearnSlug, Omit<LearnGuideEntry, "slug">>> = {
         heading: "Checking what applies to you",
         body: [
           "GOV.UK lists free, independent benefits calculators. They ask about income, savings, housing and family, then estimate which benefits could apply.",
-          "Flump does not estimate benefits. Whether a benefit is paid, and how much, is decided when it is claimed.",
+          "Flump can estimate Child Benefit from the number of children you enter. It does not check who can get any benefit. Whether a benefit is paid, and how much, is decided when it is claimed.",
         ],
       },
     ],

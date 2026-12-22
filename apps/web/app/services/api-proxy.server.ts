@@ -89,6 +89,10 @@ export const API_ALLOW_LIST: ReadonlyArray<ProxyRule> = [
   { methods: ["POST"], pattern: "/ask", timeoutMs: 40_000 },
   { methods: ["GET"], pattern: "/ask/status" },
   { methods: ["PUT"], pattern: "/me/ask-consent" },
+  // The Child Benefit charge for two (Income page): whether the person is in a household, then
+  // whose income is higher. Read once the section is opened; both answer about the person's own.
+  { methods: ["GET"], pattern: "/household" },
+  { methods: ["GET"], pattern: "/household/child-benefit-charge" },
 ];
 
 const COMPILED = API_ALLOW_LIST.map((rule) => ({

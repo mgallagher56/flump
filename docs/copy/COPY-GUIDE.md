@@ -540,7 +540,7 @@ These strings are fixed. A copy change to any of them needs the owner, and for t
 
 ### 7.5 Benefits and debt help
 
-Flump does not model benefits. If a surface mentions them, it signposts only, with no eligibility or amount estimate. Debt help is the one MoneyHelper line, unchanged for every user, never triggered or moved by balances or arrears (R3, R4).
+Flump may estimate Child Benefit, childcare help and statutory leave pay, and never says who qualifies (owner decision, 22 December 2026; conditions in the advice policy, R3). Any other benefit is a signpost only, with no eligibility or amount estimate. Debt help is the one MoneyHelper line, unchanged for every user, never triggered or moved by balances or arrears (R3, R4).
 
 ## 8. The guard
 

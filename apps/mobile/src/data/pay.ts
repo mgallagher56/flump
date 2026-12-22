@@ -22,6 +22,8 @@ const PayProfile = UserProfileResponse.pick({
   isSalarySacrifice: true,
   isSalarySacrificeEmployerNi: true,
   monthlyTakeHome: true,
+  // The Child Benefit section's saved number: no pay figure reads it.
+  childBenefitChildren: true,
   // Outside the UK take-home pay is typed, never worked out.
   country: true,
   onboardingCompleted: true,
@@ -31,8 +33,13 @@ const PayProfile = UserProfileResponse.pick({
   .loose();
 export type PayProfile = ReturnType<typeof PayProfile.parse>;
 
+/** What the Child Benefit section saves: a change to it marks that section, not the pay figures. */
+export const CHILD_BENEFIT_FIELDS: ReadonlyArray<string> = ["childBenefitChildren"];
+
 /** The profile fields the Pay tab is worked out from: a change to one marks it "Not sent yet". */
-export const PAY_PROFILE_FIELDS: ReadonlyArray<string> = Object.keys(PayProfile.shape);
+export const PAY_PROFILE_FIELDS: ReadonlyArray<string> = Object.keys(PayProfile.shape).filter(
+  (field) => !CHILD_BENEFIT_FIELDS.includes(field),
+);
 
 /** The Pay tab's facts from the cached profile answer, or null when they do not parse. */
 export function parsePayProfile(profile: unknown): PayProfile | null {

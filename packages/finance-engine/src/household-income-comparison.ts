@@ -1,8 +1,7 @@
 import type { ProfileFacts } from "./picture/input.js";
-import { incomeScenarioFromFacts } from "./picture/selectors/income-scenario.js";
+import { savedAdjustedNetIncome } from "./saved-adjusted-net-income.js";
 import type { UkTaxYear } from "./types.js";
 import type { HouseholdHigherIncome } from "./uk-hicbc.js";
-import { computeUkTakeHomeCore, scenarioWithPublishedRates } from "./uk-take-home-core.js";
 import { getUkTaxYearContext } from "./uk-tax-year-calendar.js";
 
 /**
@@ -13,8 +12,9 @@ import { getUkTaxYearContext } from "./uk-tax-year-calendar.js";
  * answer is one of three words, never an amount, a percentage or an income (minimal reveal).
  *
  * Each income is the member's adjusted net income from their own saved profile alone
- * (`incomeScenarioFromFacts`, then the take-home core), never from Budget and never from a what-if.
- * Children and who claims are not inputs: they stay in the person's own session (DECISIONS E25 D4).
+ * (`savedAdjustedNetIncome`), never from Budget and never from a what-if.
+ * Children and who claims are not inputs. The number of children may be saved on the person's own
+ * profile, and is never read for or shown to the household.
  */
 
 export interface HouseholdIncomeComparison {
@@ -30,28 +30,6 @@ export interface HouseholdIncomeComparison {
  */
 export function householdIncomeComparisonTaxYear(at?: Date): UkTaxYear {
   return getUkTaxYearContext(at).ratesYear;
-}
-
-/**
- * One member's adjusted net income from their saved profile facts, in pounds to the penny, or null
- * when the facts cannot give one: a missing salary, employment type or pension answer
- * (`incomeScenarioFromFacts` reports it missing), or rates not published for their region
- * (`scenarioWithPublishedRates` refuses it). Nothing is assumed in place of a missing fact.
- */
-function savedAdjustedNetIncome(
-  facts: ProfileFacts,
-  taxYear: UkTaxYear,
-  now: Date | undefined,
-): number | null {
-  const { scenario, missing } = incomeScenarioFromFacts(facts, { taxYear });
-  if (missing.length > 0) {
-    return null;
-  }
-  const checked = scenarioWithPublishedRates(scenario, now ? { now } : {});
-  if (checked.status === "refused") {
-    return null;
-  }
-  return computeUkTakeHomeCore(checked.scenario, now ? { now } : {}).adjustedNetIncome;
 }
 
 /**

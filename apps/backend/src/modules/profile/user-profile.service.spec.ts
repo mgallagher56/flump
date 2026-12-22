@@ -614,6 +614,32 @@ describe("UserProfileService (Deep Module)", () => {
     });
   });
 
+  describe("children for Child Benefit", () => {
+    it("saves the number alone, formats it, and null clears it", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+
+      const saved = await service.updateProfile("user-123", { childBenefitChildren: 2 });
+      expect(at(mockUserProfileRepo.save.mock.calls, -1)[0]).toMatchObject({
+        childBenefitChildren: 2,
+      });
+      expect(saved.childBenefitChildren).toBe(2);
+
+      const cleared = await service.updateProfile("user-123", { childBenefitChildren: null });
+      expect(cleared.childBenefitChildren).toBeNull();
+    });
+
+    it("reads a profile with none saved as null, and refuses 0, 13 and fractions", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+
+      expect((await service.getProfile("user-123")).childBenefitChildren).toBeNull();
+      for (const childBenefitChildren of [0, 13, 1.5]) {
+        await expect(service.updateProfile("user-123", { childBenefitChildren })).rejects.toThrow(
+          "childBenefitChildren must be a whole number from 1 to 12 or null",
+        );
+      }
+    });
+  });
+
   describe("check-in day", () => {
     it("saves a chosen day and formats it, and null clears it", async () => {
       mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
