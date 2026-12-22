@@ -181,7 +181,7 @@ export const getBudgetSummary = defineFlumpTool({
       missing.push(notSharedMissing(set, fields.join(",")));
     }
     if (!incomeHidden && !totals?.hasIncome && notSetMissing.length === 0) {
-      missing.push(missingIncome(m.picture.takeHome));
+      missing.push(missingIncome(m.picture));
     }
 
     // M-PRIV4 and ruling 7: anonymised, neither an entry name ("Rent to J Smith") nor a custom

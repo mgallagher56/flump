@@ -428,9 +428,23 @@ const MISSING_TYPED_INCOME: Missing = {
   why: "No income entry in the budget, and no take-home pay saved.",
 };
 
-/** Why there is no monthly income, by what the take-home figure itself is missing. */
-export const missingIncome = (takeHome: FinancialPicture["takeHome"]): Missing =>
-  onlyTypedTakeHome(takeHome) ? MISSING_TYPED_INCOME : MISSING_INCOME;
+const NO_INCOME_THIS_MONTH: Missing = {
+  ...MISSING_INCOME,
+  why: "No income entry counts this month: each has ended or has yet to start.",
+};
+
+/**
+ * Why there is no monthly income: the budget's income entries all count in other months, else by
+ * what the take-home figure itself is missing.
+ */
+export function missingIncome(
+  picture: Pick<FinancialPicture, "takeHome" | "budgetRowsEveryMonth">,
+): Missing {
+  if (picture.budgetRowsEveryMonth.some((row) => row.isIncome)) {
+    return NO_INCOME_THIS_MONTH;
+  }
+  return onlyTypedTakeHome(picture.takeHome) ? MISSING_TYPED_INCOME : MISSING_INCOME;
+}
 
 /** Category and entry names are free text: scrub them when anonymised. */
 function safeText(text: string, anonymise: boolean): string {
