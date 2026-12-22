@@ -59,7 +59,7 @@ describe("the childcare cost calculator", () => {
     );
     // Beside the figures, in view before any drawer is opened (advice policy v1.3).
     expect(screen.getByTestId("childcare-not-checked")).toHaveTextContent(
-      "Flump does not check whether a family can get this support.",
+      "The starting figures are an example. Flump does not check whether a family can get this support.",
     );
   });
 
@@ -108,6 +108,13 @@ describe("the childcare cost calculator", () => {
     expect(openURL).toHaveBeenLastCalledWith(CHILDCARE_NI_SUBSIDY_LINK.url);
     await fireEvent.press(screen.getByTestId("childcare-ni-subsidy"));
     expect(screen.queryByTestId("childcare-steps-row-niSubsidy")).toBeNull();
+  });
+
+  it("keeps funded hours the person typed when the nation changes", async () => {
+    await show();
+    await retype("fundedHoursPerYear", "0");
+    await pickNation("wales");
+    expect(screen.getByTestId("tool-inputs-fundedHoursPerYear")).toHaveDisplayValue("0");
   });
 
   it("Tax-Free Childcare off takes its row, its higher limit and the subsidy away", async () => {

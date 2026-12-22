@@ -816,6 +816,8 @@ function ChildcareCost({ page }: { page: Page }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [values, setValues] = useState<ChildcareToolInput>(CHILDCARE_EXAMPLE);
+  // Hours the person set themselves stay when the nation changes (advice policy v1.3).
+  const [hoursSet, setHoursSet] = useState(false);
   const set = (change: Partial<ChildcareToolInput>) => setValues((was) => ({ ...was, ...change }));
   const tool = useMemo(() => childcareTool(values), [values]);
   const { rules, rulesYear, calendarYear, isFallback } = tool.context;
@@ -837,7 +839,12 @@ function ChildcareCost({ page }: { page: Page }) {
     tool.outcome === "nothingEntered"
       ? ({ kind: "text", text: CHILDCARE.noEstimate } as const)
       : ({ kind: "money", amount } as const);
-  const change = (key: ChildcareKey, value: number | null) => set({ [key]: value });
+  const change = (key: ChildcareKey, value: number | null) => {
+    if (key === "fundedHoursPerYear") {
+      setHoursSet(true);
+    }
+    set({ [key]: value });
+  };
   return (
     <ToolLayout
       page={page}
@@ -893,9 +900,13 @@ function ChildcareCost({ page }: { page: Page }) {
                   label={CHILDCARE.nation}
                   options={CHILDCARE_NATION_OPTIONS}
                   value={values.nation}
-                  // Funded hours belong to a nation, so another nation starts from its own.
+                  // Until then they are the example's, so another nation brings its own.
                   onChange={(nation) =>
-                    set({ nation, fundedHoursPerYear: childcareFundedStart(nation) })
+                    set(
+                      hoursSet
+                        ? { nation }
+                        : { nation, fundedHoursPerYear: childcareFundedStart(nation) },
+                    )
                   }
                   testID="childcare-nation"
                 />

@@ -129,6 +129,9 @@ export const ChildcareCostCalculator: FC<ChildcareCostCalculatorProps> = ({
   }));
   const set = (change: Partial<ChildcareToolInput>) => setValues((was) => ({ ...was, ...change }));
 
+  // Hours the person set themselves stay when the nation changes (advice policy v1.3).
+  const [hoursSet, setHoursSet] = useState(false);
+
   const nowTime = now?.getTime();
   const tool = useMemo(
     () => childcareTool(values, nowTime === undefined ? undefined : new Date(nowTime)),
@@ -191,8 +194,12 @@ export const ChildcareCostCalculator: FC<ChildcareCostCalculatorProps> = ({
                 onChange={(e) => {
                   const nation = CHILDCARE_NATIONS.find((n) => n === e.target.value);
                   if (nation) {
-                    // Funded hours belong to a nation, so another nation starts from its own.
-                    set({ nation, fundedHoursPerYear: childcareFundedStart(nation, now) });
+                    // Until then they are the example's, so another nation brings its own.
+                    set(
+                      hoursSet
+                        ? { nation }
+                        : { nation, fundedHoursPerYear: childcareFundedStart(nation, now) },
+                    );
                   }
                 }}
               />
@@ -203,7 +210,10 @@ export const ChildcareCostCalculator: FC<ChildcareCostCalculatorProps> = ({
             label={CHILDCARE.fundedHours}
             {...CHILDCARE_LIMITS.fundedHoursPerYear}
             value={values.fundedHoursPerYear}
-            onChange={(fundedHoursPerYear) => set({ fundedHoursPerYear })}
+            onChange={(fundedHoursPerYear) => {
+              setHoursSet(true);
+              set({ fundedHoursPerYear });
+            }}
           />
           <Switch
             checked={values.includeTaxFree}

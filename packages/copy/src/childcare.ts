@@ -42,7 +42,8 @@ export const CHILDCARE = {
   fullyFunded: "Funded hours cover all the hours entered.",
   monthCaption: "For one child, spread evenly over the year.",
   /** Beside the figures, always in view (advice policy v1.3). */
-  notChecked: "Flump does not check whether a family can get this support.",
+  notChecked:
+    "The starting figures are an example. Flump does not check whether a family can get this support.",
   /** The one notice's first sentence (advice policy v1.3, R6). */
   noticeLead: "Unverified estimate.",
   workingTitle: "How this is worked out",

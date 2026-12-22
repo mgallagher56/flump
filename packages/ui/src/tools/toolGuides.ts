@@ -112,7 +112,7 @@ export const TOOL_GUIDES: Readonly<Record<ToolSlug, ToolGuideContent>> = {
       },
       {
         q: "Does the calculator include Universal Credit?",
-        a: "No. Universal Credit has its own help with childcare costs, and it cannot be used at the same time as Tax-Free Childcare. GOV.UK has the rules.",
+        a: "No. Universal Credit has its own help with childcare costs. GOV.UK has the rules.",
       },
     ],
   },
