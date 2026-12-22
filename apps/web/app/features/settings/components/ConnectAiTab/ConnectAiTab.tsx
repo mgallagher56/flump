@@ -1,4 +1,5 @@
 import { FEATURE_NAME, offeredAiDataSets } from "@flump/api-contract";
+import { IMPORTS_SECTION } from "@flump/copy/connectAi";
 import { Inbox } from "@flump/icons/web";
 import { Button, Card, PageSection } from "@repo/ui";
 import type { FC } from "react";
@@ -108,11 +109,11 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
 
       {canStage ? (
         <PageSection
-          description="Balances and changes proposed through a connection wait in Imports until you review and save them."
+          description={IMPORTS_SECTION.description}
           headingId="settings-imports-heading"
           icon={Inbox}
           id="settings-imports"
-          title="Imports"
+          title={IMPORTS_SECTION.title}
           tone="neutral"
         >
           <Card grain="standard" className={sectionCard()}>
@@ -123,7 +124,7 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
                   href="/app/imports"
                   id="settings-imports-link"
                 >
-                  Review imports
+                  {IMPORTS_SECTION.action}
                 </a>
               </Button>
             </div>

@@ -1,3 +1,12 @@
+import {
+  CREATE_FAILED,
+  DATA_ACCESS_REQUIRED,
+  EXPORT_FAILED,
+  EXPORT_NEEDS_DATA,
+  RATE_LIMITED,
+  REVOKE_FAILED,
+  TOKENS_UNAVAILABLE,
+} from "@flump/copy/connectAi";
 /**
  * State and actions for the Connect AI screen (E12 S16, plan 9.10j).
  *
@@ -8,15 +17,6 @@
  */
 import { NavigationContext } from "expo-router/react-navigation";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import {
-  CREATE_FAILED,
-  DATA_ACCESS_REQUIRED,
-  EXPORT_FAILED,
-  EXPORT_NEEDS_DATA,
-  RATE_LIMITED,
-  REVOKE_FAILED,
-  TOKENS_UNAVAILABLE,
-} from "../../copy/connectAi";
 import { useApi } from "../../data/ApiProvider";
 import {
   createMcpToken,

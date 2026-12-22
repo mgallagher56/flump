@@ -1,6 +1,6 @@
+import { HOW_TO_CONNECT } from "@flump/copy/connectAi";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { HOW_TO_CONNECT } from "../../copy/connectAi";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";

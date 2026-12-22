@@ -1,6 +1,6 @@
+import { TOKEN_BANNER } from "@flump/copy/connectAi";
 import { useEffect, useMemo } from "react";
 import { AccessibilityInfo, View } from "react-native";
-import { TOKEN_BANNER } from "../../copy/connectAi";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Text } from "../Text/Text";

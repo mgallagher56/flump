@@ -1,14 +1,14 @@
 /**
- * Connect AI copy (E12 S16, plan 9.10j), copied from web's `McpConnectionCard.tsx` and
- * `SecurityTab.tsx` so both platforms say the same. Web's `connectAiCopyParity.test.tsx` pins
- * every shared line to web's own.
+ * The Connect AI words (E12 S16), read by web's Connect AI settings tab (`McpConnectionCard`,
+ * `McpConnectedAppsCard`, `AiDataAccessCard`, `ConnectAiTab`) and the phone's Connect AI screen,
+ * so one edit here changes both. Words only one app shows say "Web." or "Phone." on their line.
  */
 import { formatImportDate } from "@flump/finance-engine/imports";
 import { formatDate } from "@flump/format";
 
 const countFormat = new Intl.NumberFormat("en-GB");
 
-/** Safe error strings matching web's `McpConnectionCard.tsx` (never raw server messages). */
+/** Safe error strings (never raw server messages). */
 export const TOKENS_UNAVAILABLE = "Connection tokens are not available for your account yet.";
 export const CREATE_FAILED = "The token could not be created. Try again in a moment.";
 export const REVOKE_FAILED = "The token could not be disconnected. Try again in a moment.";
@@ -24,9 +24,9 @@ export const EXPORT_NEEDS_DATA =
 export const GO_TO_DATA_ACCESS = "Go to What AI can use";
 
 /**
- * What AI can use (owner, 20 Dec 2026), web's `AI_DATA_ACCESS_COPY` in `AiDataAccessCard.tsx`.
- * Each data set's name and line come from `@flump/api-contract` (AI_DATA_SET_NAME and
- * AI_DATA_SET_DESCRIPTION), so they are the same on both by construction.
+ * What AI can use (owner, 20 Dec 2026). Each data set's name and line come from
+ * `@flump/api-contract` (AI_DATA_SET_NAME and AI_DATA_SET_DESCRIPTION), so they are the same on
+ * both by construction.
  */
 export const AI_DATA_ACCESS = {
   title: "What AI can use",
@@ -61,9 +61,9 @@ export const TOKEN_EXPIRY_OPTIONS = [
 ] as const;
 
 export const AI_CONNECTIONS = {
-  /** The token section's heading, web's `McpConnectionCard` title (pinned by `connectAiCopyParity`). */
+  /** The token section's heading. */
   title: "Connect AI",
-  /** The screen's heading: the same name as the Settings entry. */
+  /** Phone. The screen's heading: the same name as the Settings entry. */
   heading: "Connect AI",
   description: "Create a token to let an AI assistant read the figures you have saved in Flump.",
   facts: [
@@ -74,8 +74,11 @@ export const AI_CONNECTIONS = {
   ] as const,
   createTrigger: "Create token",
   tokenListLabel: "Connection tokens",
+  /** Phone. */
   loading: "Loading Connect AI",
+  /** Phone. */
   loadErrorHeading: "We could not load Connect AI",
+  /** Phone. */
   clipboardFailed: "Could not copy to the clipboard on this device.",
 } as const;
 
@@ -99,6 +102,9 @@ export const TOKEN_BANNER = {
   copiedToast: "Token copied",
 } as const;
 
+/** With the date already written: web writes it in its own format. */
+const lastUsedOn = (date: string) => `Last used ${date}`;
+
 export const TOKEN_ROW = {
   active: "Active",
   disconnected: "Disconnected",
@@ -107,7 +113,9 @@ export const TOKEN_ROW = {
   notUsedYet: "Not used yet",
   disconnect: "Disconnect",
   disconnectLabel: (name: string) => `Disconnect ${name}`,
-  lastUsed: (isoDate: string) => `Last used ${formatDate(isoDate)}`,
+  lastUsedOn,
+  /** Phone. */
+  lastUsed: (isoDate: string) => lastUsedOn(formatDate(isoDate)),
   requestCount: (n: number) => `${countFormat.format(n)} ${n === 1 ? "request" : "requests"}`,
 } as const;
 
@@ -121,6 +129,7 @@ export const REVOKE_DIALOG = {
 
 export const HOW_TO_CONNECT = {
   title: "How to connect",
+  /** Phone. */
   openLabel: "Hide how to connect",
   steps: [
     "Claude or ChatGPT: add Flump as a connector at the address below and sign in.",
@@ -137,7 +146,7 @@ export const HOW_TO_CONNECT = {
 
 /**
  * Connected apps (21 Dec 2026): AI apps connected by signing in with Flump, each approved here
- * first. Web's `CONNECTED_APPS_COPY` in `McpConnectedAppsCard.tsx`, word for word.
+ * first. Never mentions what an app may read beyond the data sets the person shares.
  */
 export const CONNECTED_APPS = {
   title: "Connected apps",
@@ -169,11 +178,11 @@ export const CONNECTED_APPS = {
   changedElsewhere: "This app was changed somewhere else. The list has been refreshed.",
 } as const;
 
-/** The confirm titles, as web's `approveTitle` and `disconnectTitle`. */
+/** The confirm titles: the action and the app's name. */
 export const connectedAppApproveTitle = (name: string) => `Approve ${name}?`;
 export const connectedAppDisconnectTitle = (name: string) => `Disconnect ${name}?`;
 
-/** The London calendar day of a moment, "21 Dec 2026", as web's Connected apps shows it. */
+/** The London calendar day of a moment, "21 Dec 2026", as Connected apps shows it. */
 export const formatConnectedAppTime = (iso: string) => formatImportDate(iso);
 
 export const IMPORTS_SECTION = {
@@ -192,5 +201,6 @@ export const CONTEXT_PACK = {
   copySummary: "Copy summary",
   copied: "Copied",
   copiedToast: "Summary copied",
+  /** Phone. */
   downloadsOnWebsite: "Downloadable Markdown and JSON files are on the Flump website.",
 } as const;

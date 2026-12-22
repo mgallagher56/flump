@@ -1,14 +1,15 @@
 import { AiDataAccessResponse } from "@flump/api-contract";
 import type { AiDataSet } from "@flump/api-contract";
+import { AI_DATA_ACCESS } from "@flump/copy/connectAi";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetchVersioned } from "~/services/api-client";
 import { BackendError } from "~/services/backend-error";
 import { CONFLICT_STATUS, versionEtag } from "~/services/conflict";
 
 /** Shown when a save was refused because the choices changed somewhere else since they were read. */
-export const DATA_ACCESS_CONFLICT = "These settings changed somewhere else. Reload to see them.";
+export const DATA_ACCESS_CONFLICT = AI_DATA_ACCESS.conflict;
 /** Shown for any other failed save; the backend's own text is never shown. */
-export const DATA_ACCESS_SAVE_FAILED = "Your choices could not be saved. Try again in a moment.";
+export const DATA_ACCESS_SAVE_FAILED = AI_DATA_ACCESS.saveFailed;
 
 /**
  * A stale save: 412 when the `If-Match` sent no longer matches, or 409 `conflict` when the version

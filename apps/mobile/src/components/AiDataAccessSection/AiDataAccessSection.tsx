@@ -1,9 +1,9 @@
 import { AI_DATA_SET_DESCRIPTION, AI_DATA_SET_NAME, AI_DATA_SETS } from "@flump/api-contract";
 import type { AiDataAccessResponse, AiDataSet } from "@flump/api-contract";
+import { AI_DATA_ACCESS } from "@flump/copy/connectAi";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
-import { AI_DATA_ACCESS } from "../../copy/connectAi";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";

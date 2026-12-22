@@ -1,5 +1,6 @@
 import { AI_DATA_SET_DESCRIPTION, AI_DATA_SET_NAME, AI_DATA_SETS } from "@flump/api-contract";
 import type { AiDataAccessResponse, AiDataSet } from "@flump/api-contract";
+import { AI_DATA_ACCESS } from "@flump/copy/connectAi";
 import { ShieldCheck } from "@flump/icons/web";
 import {
   Button,
@@ -16,33 +17,6 @@ import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import type { AiDataAccessChoice } from "../../useAiDataAccess";
 import { DATA_ACCESS_CONFLICT, DATA_ACCESS_SAVE_FAILED } from "../../useAiDataAccess";
 import { dataSetLegend, dataSetList, detailsBlock, dialogBody } from "./AiDataAccessCard.styles";
-
-/**
- * The words of "What AI can use", shared with the phone's Connect AI screen
- * (`apps/mobile/src/copy/connectAi.ts`, pinned by `connectAiCopyParity.test.tsx`).
- */
-export const AI_DATA_ACCESS_COPY = {
-  title: "What AI can use",
-  description: "Choose what an AI assistant can read. Nothing is shared until you turn it on.",
-  dataSetsLabel: "Data AI can read",
-  detailsLabel: "Show names and details",
-  detailsHint:
-    "Off by default. While it is off, AI sees generic labels in place of names and your own descriptions.",
-  save: "Save",
-  saved: "Saved",
-  saveFailed: DATA_ACCESS_SAVE_FAILED,
-  conflict: DATA_ACCESS_CONFLICT,
-  reload: "Reload",
-  loading: "Loading what AI can use",
-  loadFailed: "We could not load what AI can use. Try again in a moment.",
-  tryAgain: "Try again",
-  dialogTitle: "Show names and details to AI?",
-  dialogShares:
-    "AI will see account and provider names, budget and record names, work descriptions, client names and what each savings goal is for.",
-  dialogNever: "AI never sees client email or postal addresses, your notes or your receipts.",
-  dialogConfirm: "Show names and details",
-  dialogCancel: "Keep them hidden",
-} as const;
 
 /** The anchor "What AI can use" is reached by, from the Connect AI section's notice. */
 export const AI_DATA_ACCESS_ANCHOR = "ai-data-access";
@@ -104,7 +78,7 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
     setError(null);
     try {
       await onSave({ dataSets: next, showPersonalDetails: showDetails });
-      toast?.({ title: AI_DATA_ACCESS_COPY.saved, tone: "positive" });
+      toast?.({ title: AI_DATA_ACCESS.saved, tone: "positive" });
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       setError(message === DATA_ACCESS_CONFLICT ? DATA_ACCESS_CONFLICT : DATA_ACCESS_SAVE_FAILED);
@@ -124,11 +98,11 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
             id="ai-data-access-load-error"
             role="alert"
           >
-            {AI_DATA_ACCESS_COPY.loadFailed}
+            {AI_DATA_ACCESS.loadFailed}
           </p>
           <FormActions>
             <Button size="sm" type="button" variant="outline" onClick={onReload}>
-              {AI_DATA_ACCESS_COPY.tryAgain}
+              {AI_DATA_ACCESS.tryAgain}
             </Button>
           </FormActions>
         </>
@@ -139,14 +113,14 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
           data-testid="ai-data-access-loading"
           id="ai-data-access-loading"
         >
-          {AI_DATA_ACCESS_COPY.loading}
+          {AI_DATA_ACCESS.loading}
         </p>
       );
   } else {
     body = (
       <>
         <fieldset className={dataSetList()} data-testid="ai-data-sets" id="ai-data-sets">
-          <legend className={dataSetLegend()}>{AI_DATA_ACCESS_COPY.dataSetsLabel}</legend>
+          <legend className={dataSetLegend()}>{AI_DATA_ACCESS.dataSetsLabel}</legend>
           {offeredSets.map((set) => (
             <Switch
               checked={chosen.includes(set)}
@@ -166,9 +140,9 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
             checked={showDetails}
             data-testid="ai-show-personal-details"
             disabled={saving}
-            hint={AI_DATA_ACCESS_COPY.detailsHint}
+            hint={AI_DATA_ACCESS.detailsHint}
             id="ai-show-personal-details"
-            label={AI_DATA_ACCESS_COPY.detailsLabel}
+            label={AI_DATA_ACCESS.detailsLabel}
             onChange={(e) => {
               setError(null);
               // Showing names asks first; hiding them is always safe and needs no confirm.
@@ -202,7 +176,7 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
               variant="outline"
               onClick={onReload}
             >
-              {AI_DATA_ACCESS_COPY.reload}
+              {AI_DATA_ACCESS.reload}
             </Button>
           ) : null}
           <Button
@@ -215,7 +189,7 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
             variant="primary"
             onClick={() => void handleSave()}
           >
-            {AI_DATA_ACCESS_COPY.save}
+            {AI_DATA_ACCESS.save}
           </Button>
         </FormActions>
       </>
@@ -224,11 +198,11 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
 
   return (
     <PageSection
-      description={AI_DATA_ACCESS_COPY.description}
+      description={AI_DATA_ACCESS.description}
       headingId="ai-data-access-heading"
       icon={ShieldCheck}
       id={AI_DATA_ACCESS_ANCHOR}
-      title={AI_DATA_ACCESS_COPY.title}
+      title={AI_DATA_ACCESS.title}
       tone="neutral"
     >
       <Card grain="standard" className={sectionCard()}>
@@ -237,17 +211,17 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
 
       <ConfirmDialog
         scope="bulk"
-        cancelLabel={AI_DATA_ACCESS_COPY.dialogCancel}
-        confirmLabel={AI_DATA_ACCESS_COPY.dialogConfirm}
+        cancelLabel={AI_DATA_ACCESS.dialogCancel}
+        confirmLabel={AI_DATA_ACCESS.dialogConfirm}
         description={
           <div className={dialogBody()}>
-            <p>{AI_DATA_ACCESS_COPY.dialogShares}</p>
-            <p>{AI_DATA_ACCESS_COPY.dialogNever}</p>
+            <p>{AI_DATA_ACCESS.dialogShares}</p>
+            <p>{AI_DATA_ACCESS.dialogNever}</p>
           </div>
         }
         id="ai-show-details-dialog"
         open={confirmingDetails}
-        title={AI_DATA_ACCESS_COPY.dialogTitle}
+        title={AI_DATA_ACCESS.dialogTitle}
         onConfirm={() => {
           setShowDetails(true);
           setConfirmingDetails(false);
