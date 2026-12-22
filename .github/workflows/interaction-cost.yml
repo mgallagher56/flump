@@ -54,6 +54,7 @@ jobs:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: flump_e2e
         options: >-
+          --tmpfs /var/lib/postgresql
           --health-cmd "pg_isready -U postgres -d flump_e2e"
           --health-interval 5s
           --health-timeout 5s

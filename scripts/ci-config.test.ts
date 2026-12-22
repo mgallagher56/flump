@@ -451,6 +451,38 @@ describe("test database clean-up stays off CI (AGENTS.md section 18)", () => {
   });
 });
 
+describe("CI test databases do not wait on the runner's disk", () => {
+  // 22 Dec 2026: the runner's disk stalled for seconds, so COMMIT took over the web proxy's 10 s
+  // limit and two e2e specs got a 503. A throwaway database keeps its files in memory instead.
+  // These run on the disk on purpose or do not test through the app.
+  const ON_DISK: Record<string, string> = {
+    "load-smoke.yml flump_load_test": "measures response times, so it keeps a real disk",
+    "backup.yml": "dumps and restores a database as it is run for real",
+    "ci-pipeline.yml flump_ci": "boot smoke of the images only",
+  };
+
+  test("every other Postgres service has its data directory in memory", () => {
+    const onDisk: Array<string> = [];
+    let inMemory = 0;
+    for (const file of workflowFiles) {
+      const source = readFileSync(resolve(repoRoot, ".github/workflows", file), "utf8");
+      // A service block: from its image to the last of its health options.
+      const blocks = source.match(/image: \S*postgres:18[^]*?--health-retries \d+/g) ?? [];
+      expect(blocks.length).toBe(source.match(/image: \S*postgres:/g)?.length ?? 0);
+      for (const block of blocks) {
+        if (/^\s+--tmpfs \/var\/lib\/postgresql$/m.test(block)) {
+          inMemory += 1;
+        } else {
+          const name = block.match(/POSTGRES_DB: (\S+)/)?.[1];
+          onDisk.push(file === "backup.yml" ? file : `${file} ${name}`);
+        }
+      }
+    }
+    expect(onDisk.sort()).toEqual(Object.keys(ON_DISK).sort());
+    expect(inMemory).toBe(5);
+  });
+});
+
 describe("the ask eval stays off CI (docs/runbooks/ask-eval.md)", () => {
   // `bun run eval:ask` calls the real model and costs money. It also refuses when CI or
   // GITHUB_ACTIONS is set, but no workflow, composite action or CI helper script may call it.
