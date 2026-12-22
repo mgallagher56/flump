@@ -269,8 +269,11 @@ describe("<AskSection />", () => {
     renderSection(client);
     fireEvent.click(await screen.findByRole("button", { name: "How can I improve my budget?" }));
     expect(await screen.findByTestId("ask-consent")).toBeDefined();
-    expect(document.activeElement).toBe(
-      screen.getByRole("heading", { name: "Turn on AI answers" }),
+    // The refusal lands outside act, so the effect that moves focus runs just after the step shows.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("heading", { name: "Turn on AI answers" }),
+      ),
     );
   });
 
