@@ -1487,7 +1487,6 @@
     "apps/web/app/features/accounts/accountsCopyParity.test.tsx": 2,
     "apps/web/app/features/accounts/components/AccountsGroupList/AccountsGroupList.test.tsx": 1,
     "apps/web/app/features/accounts/components/QuickBalanceUpdate/QuickBalanceUpdate.test.tsx": 4,
-    "apps/web/app/features/budget/budgetCopyParity.test.tsx": 2,
     "apps/web/app/features/budget/components/BreathingRoom/BreathingRoom.test.tsx": 1,
     "apps/web/app/features/budget/components/BudgetCategoryList/BudgetCategoryList.test.tsx": 2,
     "apps/web/app/features/budget/components/BudgetEditor/BudgetEditor.test.tsx": 1,

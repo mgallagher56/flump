@@ -1,3 +1,4 @@
+import { BASE_CATEGORY_LABELS, categoryLabel } from "@flump/copy/budgetShared";
 import { seriesColor } from "@repo/ui";
 
 type BudgetCategory = "housing" | "bills" | "expenses" | "savings" | "income" | string;
@@ -79,14 +80,6 @@ export function getDaysUntilContractEnd(contractEndDate?: string | null): number
   return Math.ceil((target - now) / (1000 * 60 * 60 * 24));
 }
 
-const BASE_CATEGORY_LABELS: Record<string, string> = {
-  housing: "Housing",
-  bills: "Bills",
-  expenses: "Expenses",
-  savings: "Savings",
-  income: "Income",
-};
-
 export const BASE_CATEGORY_COLOURS: Record<string, string> = {
   housing: seriesColor(0),
   bills: seriesColor(2),
@@ -107,12 +100,7 @@ const BASE_CATEGORY_ICONS: Record<string, string> = {
 // share series6-8 (hash-picked), so labels must always accompany the colour.
 export const CUSTOM_PALETTE = [seriesColor(5), seriesColor(6), seriesColor(7)];
 
-export function getCategoryLabel(category: string): string {
-  if (BASE_CATEGORY_LABELS[category]) {
-    return BASE_CATEGORY_LABELS[category];
-  }
-  return category.charAt(0).toUpperCase() + category.slice(1);
-}
+export const getCategoryLabel = categoryLabel;
 
 export function getCategoryColour(category: string): string {
   if (BASE_CATEGORY_COLOURS[category]) {

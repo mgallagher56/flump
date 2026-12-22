@@ -1,3 +1,4 @@
+import { addToLabel, deleteTitle, EDITOR, perFrequency } from "@flump/copy/budget";
 import {
   applyBudgetEntryShare,
   BUDGET_ACCOUNT_LINK_CATEGORY,
@@ -121,9 +122,9 @@ export interface BudgetEditorProps {
 const EVERYDAY_EXPENSES = "expenses";
 
 const FREQUENCY_OPTIONS = [
-  { value: "monthly", label: "a month" },
-  { value: "annual", label: "a year" },
-  { value: "weekly", label: "a week" },
+  { value: "monthly", label: perFrequency("monthly") },
+  { value: "annual", label: perFrequency("annual") },
+  { value: "weekly", label: perFrequency("weekly") },
 ] as const;
 
 /** A safe id fragment from a category name (custom names may hold spaces or symbols). */
@@ -143,7 +144,7 @@ const NAME_EXAMPLES: Record<string, string> = {
 };
 
 const sectionLabel = (category: string) =>
-  category === INCOME ? "Money in" : getCategoryLabel(category);
+  category === INCOME ? EDITOR.moneyIn : getCategoryLabel(category);
 
 const toAmount = (value: unknown): number => {
   const n = Number(value);
@@ -739,7 +740,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
           onClick={() => setOpen(true)}
         >
           <Icon icon={Plus} size="sm" stamp="small" />
-          {category === INCOME ? "Add income" : `Add to ${label.toLowerCase()}`}
+          {addToLabel(category)}
         </Button>
       </div>
     );
@@ -998,7 +999,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
   const save = async (id: string, update: Partial<BudgetEntry>) => {
     try {
       await onUpdate(id, update);
-      toast?.toast({ title: "Saved" });
+      toast?.toast({ title: EDITOR.saved });
       return true;
     } catch {
       // The page shows what went wrong; the field keeps what was typed.
@@ -1096,7 +1097,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
       return;
     }
     await onSaveHousing(monthly);
-    toast?.toast({ title: "Saved" });
+    toast?.toast({ title: EDITOR.saved });
   };
 
   /** The next row's name field in the deleted entry's section, else that section's heading. */
@@ -1143,7 +1144,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
     setRemoving(false);
     setToRemove(null);
     if (removed) {
-      toast?.toast({ title: "Entry deleted" });
+      toast?.toast({ title: EDITOR.deleted });
     }
   };
 
@@ -1159,7 +1160,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
     >
       <div className={editor.header}>
         <h2 className={editor.title} id="budget-editor-heading" tabIndex={-1}>
-          Edit your budget
+          {EDITOR.heading}
         </h2>
         <p className={editor.hint}>Changes save as you go.</p>
         {/* What the rows' Essential switches mean, said once where they are. */}
@@ -1226,7 +1227,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
                   ))}
                 </ul>
               ) : (
-                <p className={section.empty}>No entries added</p>
+                <p className={section.empty}>{EDITOR.noEntries}</p>
               )}
               <AddEntryRow
                 category={category}
@@ -1262,7 +1263,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
               id="budget-editor-finish-editing-btn"
               onClick={onFinishEditing}
             >
-              Finish editing
+              {EDITOR.finish}
             </Button>
           ) : null}
         </div>
@@ -1270,18 +1271,19 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
 
       <ConfirmDialog
         scope="single"
-        confirmLabel="Delete entry"
+        confirmLabel={EDITOR.deleteEntry}
         description={
           toRemove?.notSet ? (
-            <p>{toRemove.name} will be deleted from your budget. This cannot be undone.</p>
+            <p>
+              {toRemove.name} {EDITOR.deleteTail}
+            </p>
           ) : toRemove ? (
             <p>
               {toRemove.name},{" "}
               <span className={figure()}>
                 {formatCurrency(toAmount(toRemove.amount), { maximumFractionDigits: 0 })}
               </span>{" "}
-              {FREQUENCY_OPTIONS.find((o) => o.value === toRemove.frequency)?.label ?? "a month"},
-              will be deleted from your budget. This cannot be undone.
+              {perFrequency(toRemove.frequency)}, {EDITOR.deleteTail}
             </p>
           ) : (
             ""
@@ -1290,7 +1292,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
         id="budget-editor-confirm-remove"
         open={toRemove !== null}
         pending={removing}
-        title={`Delete ${toRemove?.name ?? "entry"}?`}
+        title={deleteTitle(toRemove?.name ?? "entry")}
         tone="danger"
         onConfirm={confirmRemove}
         onOpenChange={(open) => {

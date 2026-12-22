@@ -1,3 +1,4 @@
+import { BREATHING_ROOM, MONEY_LASTS, moneyLastsSummary } from "@flump/copy/budget";
 import { isFigureKnown } from "@flump/finance-engine";
 import type { Figure, MonthsOfCover } from "@flump/finance-engine";
 import { LifeBuoy } from "@flump/icons/web";
@@ -30,9 +31,6 @@ export interface BreathingRoomProps {
   action?: ReactNode;
 }
 
-/** The section's title: breathing room and the runway what-if under one heading. */
-const MONEY_LASTS_TITLE = "How long your money lasts";
-
 /** The info button's last line: where the accounts it draws on are kept (owner, 20 Dec 2026). */
 const SAVINGS_LINK = (
   <Link
@@ -41,7 +39,7 @@ const SAVINGS_LINK = (
     id="breathing-room-savings-link"
     to="/app/savings"
   >
-    View your savings accounts
+    {BREATHING_ROOM.viewSavings}
   </Link>
 );
 
@@ -72,15 +70,15 @@ export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, whatIf, action }
           id="breathing-room-summary"
         >
           {saved
-            ? `${BREATHING_ROOM_LABEL}: ${breathingRoomPhrase(saved.months)}.`
-            : `Add your essential spending to see your ${BREATHING_ROOM_LABEL}.`}
+            ? moneyLastsSummary(breathingRoomPhrase(saved.months))
+            : MONEY_LASTS.summaryUnsaved}
         </span>
       }
       // The budget tile: the figure is about the budget, and the accent stays off money figures (C8).
       domain="budget"
       icon={LifeBuoy}
       id="breathing-room"
-      title={MONEY_LASTS_TITLE}
+      title={MONEY_LASTS.title}
       titleAddon={
         saved?.workings?.months ? (
           <FigureWorking
@@ -97,7 +95,7 @@ export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, whatIf, action }
     >
       <ResultBlock
         className={breathingRoomResult()}
-        emptyPrompt="Add your essential spending to see this."
+        emptyPrompt={BREATHING_ROOM.emptyPrompt}
         figure={
           saved && wording ? (
             <span className={breathingRoomFigure()} data-figure="monthsOfCover">

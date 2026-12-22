@@ -1,6 +1,6 @@
+import { DEBT_HELP } from "@flump/copy/budget";
 import { useMemo } from "react";
 import { Linking, View } from "react-native";
-import { DEBT_HELP } from "../../copy/budget";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Text } from "../Text/Text";

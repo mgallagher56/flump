@@ -1,6 +1,6 @@
+import { addToLabel, CATEGORIES, categoryLabel, EDITOR, perFrequency } from "@flump/copy/budget";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { addToLabel, CATEGORIES, categoryLabel, EDITOR, perFrequency } from "../../copy/budget";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";

@@ -1,4 +1,10 @@
 import {
+  RUNWAY,
+  runwayAnnouncement,
+  runwaySummaryModified,
+  runwaySummarySaved,
+} from "@flump/copy/budget";
+import {
   clampRunwayCut,
   clampRunwayLump,
   runwayIllustration,
@@ -137,17 +143,17 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
   // Nothing to pay each month: with a saved figure the money has no end date in this illustration;
   // with none there is nothing to show yet. Never infinity.
   const wording = months === null ? null : describeBreathingRoom(months);
-  const emptyLabel = saved ? "No end date" : "Not set";
+  const emptyLabel = saved ? RUNWAY.noEndDate : RUNWAY.notSet;
   const coverLabel = months === null ? emptyLabel : breathingRoomPhrase(months);
 
   const controls = (
     <div className={controlsStack()}>
       {/* The note sits behind the tip and stays in the field's description (owner item 23). */}
       <FormField
-        label="Redundancy pay or lump sum"
+        label={RUNWAY.lump}
         labelAddon={
-          <InfoTip descriptionId="runway-severance-detail" term="Redundancy pay or lump sum">
-            Added to what you can draw on.
+          <InfoTip descriptionId="runway-severance-detail" term={RUNWAY.lump}>
+            {RUNWAY.lumpHint}
           </InfoTip>
         }
       >
@@ -163,7 +169,7 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
           />
         )}
       </FormField>
-      <FormField label="Spending reduction">
+      <FormField label={RUNWAY.cutWeb}>
         {(field) => (
           <CurrencyInput
             id={field.id}
@@ -190,7 +196,7 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
         ) : null
       }
       id="runway-result"
-      label="Breathing room in this illustration"
+      label={RUNWAY.result}
       leadIn={wording?.leadIn}
       row={[
         { label: MONEY_TO_DRAW_ON_LABEL, value: <Money size="sm" value={pool} /> },
@@ -206,13 +212,13 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
 
   const zone = (
     <ScenarioZone
-      announcement={isScenarioModified ? `Breathing room, ${coverLabel}` : ""}
+      announcement={isScenarioModified ? runwayAnnouncement(coverLabel) : ""}
       // UX-GUIDELINES S5: a basis line only where it states figures or a condition. Saved, it
       // would only restate the zone, so it is left out.
       basis={
         saved ? undefined : (
           <span data-testid="runway-basis" id="runway-basis">
-            Starting from your budget. Breathing room shows once it has essential spending.
+            {RUNWAY.basisUnsaved}
           </span>
         )
       }
@@ -221,20 +227,20 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
       isModified={isScenarioModified}
       notice={<ProjectionNotice />}
       result={result}
-      intro="See how long your money would last with a lump sum or less spending."
-      showLabel="Show estimate: redundancy pay, a spending cut"
+      intro={RUNWAY.intro}
+      showLabel={RUNWAY.show}
       summary={
         <span className={zoneSummary()}>
           {isScenarioModified
-            ? `Your illustration: Breathing room, ${coverLabel}.`
+            ? runwaySummaryModified(coverLabel)
             : saved
               ? saved.keptIncome > 0
                 ? `Starting from your savings of ${formatGbp(saved.liquidCash)} and ${formatGbp(saved.monthlyFromSavings)} a month drawn from them.`
-                : `Starting from your savings of ${formatGbp(saved.liquidCash)} and essentials of ${formatGbp(saved.monthlyEssentials)} a month.`
-              : "Starting from your budget. Breathing room shows once it has essential spending."}
+                : runwaySummarySaved(saved.liquidCash, saved.monthlyEssentials)
+              : RUNWAY.summaryUnsaved}
         </span>
       }
-      title="Estimate a change"
+      title={RUNWAY.title}
       onReset={handleResetScenario}
     >
       {controls}

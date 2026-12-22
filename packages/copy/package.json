@@ -88,6 +88,18 @@
       "bun": "./src/accountForms.ts",
       "import": "./dist/accountForms.js",
       "default": "./src/accountForms.ts"
+    },
+    "./budget": {
+      "types": "./dist/budget.d.ts",
+      "bun": "./src/budget.ts",
+      "import": "./dist/budget.js",
+      "default": "./src/budget.ts"
+    },
+    "./budgetShared": {
+      "types": "./dist/budgetShared.d.ts",
+      "bun": "./src/budgetShared.ts",
+      "import": "./dist/budgetShared.js",
+      "default": "./src/budgetShared.ts"
     }
   },
   "scripts": {

@@ -4,6 +4,7 @@
  * works a figure out.
  */
 
+import { BREATHING_ROOM_WORDS } from "@flump/copy/budgetShared";
 import {
   describeBreathingRoom as describeWording,
   formatBreathingRoomFigure,
@@ -11,12 +12,11 @@ import {
 } from "@flump/finance-engine";
 import type { BreathingRoomWording } from "@flump/finance-engine";
 
-export const BREATHING_ROOM_LABEL = "Breathing room";
-export const BREATHING_ROOM_DESCRIPTION = "How long your savings would cover the essentials.";
+export const BREATHING_ROOM_LABEL = BREATHING_ROOM_WORDS.label;
+export const BREATHING_ROOM_DESCRIPTION = BREATHING_ROOM_WORDS.description;
 /** Behind the info tip, never in the description. */
-export const BREATHING_ROOM_DETAIL =
-  "Savings means the accounts you can draw on: your current, savings and investment accounts. The essentials are your essential spending and minimum debt payments.";
-export const MONEY_TO_DRAW_ON_LABEL = "Money to draw on";
+export const BREATHING_ROOM_DETAIL = BREATHING_ROOM_WORDS.detail;
+export const MONEY_TO_DRAW_ON_LABEL = BREATHING_ROOM_WORDS.moneyToDrawOn;
 /** The estimate's second line: essential spending a month, less any spending reduction. */
 export const SPENDING_A_MONTH_LABEL = "Essential spending a month";
 /**

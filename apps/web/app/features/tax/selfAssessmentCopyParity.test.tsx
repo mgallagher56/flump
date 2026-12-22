@@ -15,7 +15,7 @@ import { categoryShortLabel, RENTAL_SHARE_NOTICE, SCOTTISH_BANDS_NOTE } from "./
  * The mobile Self Assessment pages say what web's say (E12 S13, plan 9.10d). The app keeps its
  * words in `apps/mobile/src/copy/selfAssessment.ts`; this test, run by web's suite so a web-only
  * change fails at once, pins every sentence and label there to web's own sources, word for word.
- * The mobile file sits outside this project, so it is loaded by path (as `budgetCopyParity.test.tsx`).
+ * The mobile file sits outside this project, so it is loaded by path.
  * The words only the app needs are listed in `MOBILE_ONLY` with why: the website links (web's words
  * with "on the website"), the saved salary line (decision 4) and what a failed write or a save says.
  */

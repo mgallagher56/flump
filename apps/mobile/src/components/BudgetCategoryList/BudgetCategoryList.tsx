@@ -1,6 +1,6 @@
+import { CATEGORIES, categoryLabel, MORTGAGE_PAGE, openPage } from "@flump/copy/budget";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
-import { CATEGORIES, categoryLabel, MORTGAGE_PAGE, openPage } from "../../copy/budget";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";

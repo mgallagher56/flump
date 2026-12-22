@@ -1,6 +1,7 @@
+import { FIX_FIELDS } from "@flump/copy/accountForms";
+import { addToLabel, categoryLabel, EDITOR, FREQUENCY_OPTIONS } from "@flump/copy/budget";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
-import { addToLabel, categoryLabel, EDITOR, FREQUENCY_OPTIONS } from "../../copy/budget";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -137,7 +138,7 @@ export function BudgetEntryForm({
         <InlineAlert tone="info" message={OFFLINE_EDITS.formNote} testID={`${testID}-later`} />
       ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
-      {invalid ? <InlineAlert message={EDITOR.fixFields} testID={`${testID}-fix`} /> : null}
+      {invalid ? <InlineAlert message={FIX_FIELDS} testID={`${testID}-fix`} /> : null}
       {/* While it saves the fields are locked: the save sends what was there when Save was pressed
           and the sheet then closes, so a change made after that was lost (10 Dec 2026). */}
       <FormField label={EDITOR.name} error={nameError}>

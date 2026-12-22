@@ -4,13 +4,13 @@ import { EMPLOYMENT_TYPE_OPTIONS, formatPlans, TAX_REGION_OPTIONS } from "@flump
  * "Changes to check" box shows: what each is to, what happened, and the choices. A clash lists
  * only the fields changed to something else in both places, each with both values.
  */
+import { categoryLabel, FREQUENCY_OPTIONS } from "@flump/copy/budget";
 import { categorizeAccountType, isLiabilityCategory } from "@flump/finance-engine/check-in";
 import { formatCurrency, formatDate, formatMonthYear, formatPercent } from "@flump/format";
 import { QueryClientContext } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { useContext, useMemo } from "react";
 import type { ChangeToCheck, ClashField } from "../../components/ChangesToCheck/ChangesToCheck";
-import { categoryLabel, FREQUENCY_OPTIONS } from "../../copy/budget";
 import { EDIT_FIELD_LABELS, OFFLINE_EDITS } from "../../copy/offline";
 import { HIDE_AMOUNTS } from "../../copy/settings";
 import { checkInMonthOf } from "../../data/checkInEdit";
