@@ -52,6 +52,7 @@
 - Route: `/app/budget` (auth: `required`, file: `apps/web/app/routes/app.budget.tsx`)
 - Purpose:
   - See what is left over each month, money in, going out (spending only) and what is saved, each spending category's and entry's share of going out with savings in their own Saved line, add common budget items with a setup wizard, add costs for children one at a time (in the wizard and at the foot of Edit budget), check and save the filled-in entry the childcare calculator hands over (it fills a childcare line that has no amount yet, else adds one and says what is there already), edit income and spending lines and categories, link lines to saved take-home, housing or account amounts, mark essential items in Edit budget or in Breathing room's edit dialog, choose which accounts Breathing room draws on and which income it keeps, give an entry a first month, a last month and new amounts from later months (only while the budgetDates rollout flag, Off by default, is on; dates already saved always count, show and can be removed), see what changes over the next 12 months with what is left over then, the entries coming up and those that have ended, and see breathing room with its estimate of a lump sum or a spending reduction in one collapsible section.
+  - The note "Help with living costs" (GOV.UK's benefits calculators, its Council Tax Reduction page and the money guide) sits above the debt help line while the helpSignposts rollout flag, Off by default, is on; it is the same for everyone in the UK and reads no figure.
   - Its page help ends with "Ask about this page" (two preset AI ideas questions about the budget's own figures, "How can I improve my budget?" and "How could I make my budget easier to keep to?") only while the ask rollout flag, Off by default, and the budget area are on.
   - A question is answered only while every data set its figures come from is on in "What AI can use" (the budget, and the pay, housing, accounts or debts its linked lines read); the server checks before every AI call and before an answer is shown.
 
@@ -73,6 +74,7 @@
 | `breathing-room` | `apps/web/app/features/budget/components/BreathingRoom/BreathingRoom.tsx` | `account-balance`, `budget-entries`, `breathing-room-choices` | `months-of-cover`, `budget-page` |
 | `breathing-room-choices` | `apps/web/app/features/budget/components/BreathingRoomChoicesDialog/BreathingRoomChoicesDialog.tsx` | `account-balance`, `account-name`, `budget-entries`, `breathing-room-choices` | - |
 | `runway-calculator` | `apps/web/app/features/budget/components/RunwayCalculator/RunwayCalculator.tsx` | `account-balance`, `budget-entries`, `breathing-room-choices` | `months-of-cover` |
+| `living-costs-help` | `apps/web/app/features/budget/components/LivingCostsHelp/LivingCostsHelp.tsx` | - | - |
 | `debt-help-line` | `packages/ui/src/patterns/DebtHelpLink/DebtHelpLink.tsx` | - | - |
 | `add-category-modal` | `apps/web/app/features/budget/components/AddCategoryModal/AddCategoryModal.tsx` | - | - |
 
@@ -995,6 +997,7 @@
   - Edit budget opens the editor in place, where the person's own sole, unlinked entries are added, changed and deleted in a sheet; an entry can be given a first month, a last month and later amounts in its sheet (setting new dates only while the budgetDates rollout flag, Off by default, is on; saved dates always count, show and can be removed), so the page counts this month's entries at this month's amounts and lists what changes over the next 12 months, the entries yet to start and those that have ended; adding income or housing keeps the line read from a saved figure beside it; a mortgage holder's housing row opens the app's Mortgage page; Add common budget items (and ?setup=common from setup's Finish) opens the setup wizard, which adds the common entries the budget lacks with empty amounts and then opens the editor.
   - The wizard and the editor's foot both hold Costs for children, a closed group that adds childcare, uniform and the like one at a time under Children.
   - The childcare calculator's "Add to budget" opens the same sheet filled in with its cost a month, as web's.
+  - The note "Help with living costs" (GOV.UK's benefits calculators, its Council Tax Reduction page and the money guide) sits above the debt help line while the helpSignposts rollout flag, Off by default, is on; it is the same for everyone in the UK and reads no figure.
   - Linked and joint entries, categories and housing, and Add your salary, still open the website.
   - Restored offline it shows the saved figures with their age; the editor still adds and changes the person's own entries, kept sealed on the phone, marked "Not sent yet" and sent in order once Flump answers (11 December 2026); an entry added offline can be deleted, other deletes and the wizard need a connection.
   - A change also made on another device is merged field by field, and only the same field changed both ways shows in "Changes to check" above the page, online too, with both values.
@@ -1015,6 +1018,7 @@
 | `entry-dates` | `apps/mobile/src/components/BudgetDatesForm/BudgetDatesForm.tsx` | `budget-entry-dates` | - |
 | `breathing-room` | `apps/mobile/src/components/BreathingRoom/BreathingRoom.tsx` | `account-balance`, `budget-entries` | `months-of-cover` |
 | `runway-scenario` | `apps/mobile/src/components/ScenarioZone/ScenarioZone.tsx` | `account-balance`, `budget-entries` | `months-of-cover` |
+| `living-costs-help` | `apps/mobile/src/components/LivingCostsHelp/LivingCostsHelp.tsx` | - | - |
 | `debt-help` | `apps/mobile/src/components/DebtHelpLink/DebtHelpLink.tsx` | - | - |
 
 ### mobile-calculator: A calculator

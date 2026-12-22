@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { useCallback, useEffect } from "react";
 import { AreaGate, useAreaClosed } from "../../../src/navigation/areaGate";
+import { learnGuidePath } from "../../../src/navigation/learnItems";
 import { BUDGET_WEB_ROUTE, useShell, webLink } from "../../../src/navigation/shell";
 import { Budget } from "../../../src/screens/Budget/Budget";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
@@ -48,6 +49,7 @@ export default function BudgetTab() {
             router.push({ pathname: "/page/[key]", params: { key: "mortgage" } })
           }
           onAddSalary={() => router.navigate({ pathname: "/pay", params: { edit: "1" } })}
+          onOpenGuide={(slug) => router.push(learnGuidePath(slug))}
           openWizard={setup === "common"}
           onWizardOpened={forgetSetup}
           addRequest={add}

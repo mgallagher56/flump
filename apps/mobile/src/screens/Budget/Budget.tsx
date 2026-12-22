@@ -38,6 +38,7 @@ import type {
   RunwayScenarioInputs,
 } from "@flump/finance-engine/budget";
 import { missingWizardCommonItems } from "@flump/finance-engine/budget";
+import type { LearnSlug } from "@repo/ui/learn";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Linking, View } from "react-native";
@@ -67,6 +68,7 @@ import { FormField } from "../../components/FormField/FormField";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
+import { LivingCostsHelp } from "../../components/LivingCostsHelp/LivingCostsHelp";
 import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
 import type { ScreenHandle } from "../../components/Screen/Screen";
@@ -134,6 +136,8 @@ export interface BudgetProps {
   onOpenMortgage: () => void;
   /** Opens the Pay tab's Edit pay details sheet so a person can add their salary. */
   onAddSalary: () => void;
+  /** Opens a money guide in the app, from the "Help with living costs" note. */
+  onOpenGuide: (slug: LearnSlug) => void;
   /**
    * Opened from setup's "Finish and add common budget items" (web's `?setup=common`) or Home's
    * budget strip: the wizard opens once, for setup on an empty budget, otherwise to add the
@@ -173,6 +177,7 @@ export function Budget({
   onOpenAccounts,
   onOpenMortgage,
   onAddSalary,
+  onOpenGuide,
   openWizard = false,
   onWizardOpened,
   addRequest,
@@ -226,6 +231,7 @@ export function Budget({
         onOpenAccounts={onOpenAccounts}
         onOpenMortgage={onOpenMortgage}
         onAddSalary={onAddSalary}
+        onOpenGuide={onOpenGuide}
         onMessage={showMessages}
         openWizard={openWizard}
         onWizardOpened={onWizardOpened}
@@ -243,6 +249,7 @@ function Body({
   onOpenAccounts,
   onOpenMortgage,
   onAddSalary,
+  onOpenGuide,
   onMessage,
   openWizard,
   onWizardOpened,
@@ -255,6 +262,7 @@ function Body({
   onOpenAccounts: () => void;
   onOpenMortgage: () => void;
   onAddSalary: () => void;
+  onOpenGuide: (slug: LearnSlug) => void;
   onMessage: () => void;
   openWizard: boolean;
   onWizardOpened?: () => void;
@@ -294,6 +302,7 @@ function Body({
       onOpenAccounts={onOpenAccounts}
       onOpenMortgage={onOpenMortgage}
       onAddSalary={onAddSalary}
+      onOpenGuide={onOpenGuide}
       onMessage={onMessage}
       openWizard={openWizard}
       onWizardOpened={onWizardOpened}
@@ -346,6 +355,7 @@ function Ready({
   onOpenAccounts,
   onOpenMortgage,
   onAddSalary,
+  onOpenGuide,
   onMessage,
   openWizard,
   onWizardOpened,
@@ -357,6 +367,7 @@ function Ready({
   onOpenAccounts: () => void;
   onOpenMortgage: () => void;
   onAddSalary: () => void;
+  onOpenGuide: (slug: LearnSlug) => void;
   /** A new toast or error sits at the top of the page: bring it into view (as the account form). */
   onMessage: () => void;
   openWizard: boolean;
@@ -379,7 +390,8 @@ function Ready({
   const waiting = useWaitingRows();
   // Setting dates is behind its own area; dates already saved count and show whether it is on.
   // Never read (null) is off here: the server refuses new dates while the area is closed.
-  const canSetDates = useFeatures({ enabled: !shellOffline })?.includes("budgetDates") === true;
+  const features = useFeatures({ enabled: !shellOffline });
+  const canSetDates = features?.includes("budgetDates") === true;
   const [chosenView, setView] = useState<PageView>("budget");
   const view =
     offline || (shellOffline && (chosenView === "wizardSetup" || chosenView === "wizardAdd"))
@@ -593,6 +605,14 @@ function Ready({
           />
         </>
       )}
+      {/* The same note for everyone in the UK, never triggered by their figures (advice policy R3,
+          R4); not in the wizard, as on web. */}
+      {ukRules &&
+      features?.includes("helpSignposts") &&
+      view !== "wizardSetup" &&
+      view !== "wizardAdd" ? (
+        <LivingCostsHelp onOpenGuide={onOpenGuide} />
+      ) : null}
       {/* The same line for everyone, never triggered by their figures (ruling 1, R3, R4).
           MoneyHelper is the UK's service, so it is left out elsewhere. */}
       {ukRules ? <DebtHelpLink /> : null}

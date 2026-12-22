@@ -233,6 +233,12 @@
       "import": "./dist/receiptReading.js",
       "default": "./src/receiptReading.ts"
     },
+    "./livingCosts": {
+      "types": "./dist/livingCosts.d.ts",
+      "bun": "./src/livingCosts.ts",
+      "import": "./dist/livingCosts.js",
+      "default": "./src/livingCosts.ts"
+    },
     "./savingsGoals": {
       "types": "./dist/savingsGoals.d.ts",
       "bun": "./src/savingsGoals.ts",

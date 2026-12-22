@@ -52,6 +52,7 @@ async function budget(
   const onOpenAccounts = jest.fn();
   const onOpenMortgage = jest.fn();
   const onAddSalary = jest.fn();
+  const onOpenGuide = jest.fn();
   const probe = pageActionsProbe();
   const { ui, queryClient } = withApi(
     <Budget
@@ -59,6 +60,7 @@ async function budget(
       onOpenAccounts={onOpenAccounts}
       onOpenMortgage={onOpenMortgage}
       onAddSalary={onAddSalary}
+      onOpenGuide={onOpenGuide}
       marketingOrigin="https://m.test.invalid"
       links={LINKS}
       now={now}
@@ -73,6 +75,7 @@ async function budget(
     probe,
     onSignOut,
     onOpenAccounts,
+    onOpenGuide,
     onOpenMortgage,
     onAddSalary,
     queryClient,
@@ -1653,6 +1656,7 @@ describe("Budget setup wizard (S15)", () => {
         onOpenAccounts={jest.fn()}
         onOpenMortgage={jest.fn()}
         onAddSalary={jest.fn()}
+        onOpenGuide={jest.fn()}
         marketingOrigin="https://m.test.invalid"
         links={LINKS}
         now={NOW}
@@ -1676,6 +1680,7 @@ describe("Budget setup wizard (S15)", () => {
           onOpenAccounts={jest.fn()}
           onOpenMortgage={jest.fn()}
           onAddSalary={jest.fn()}
+          onOpenGuide={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           links={LINKS}
           now={NOW}
@@ -1702,6 +1707,7 @@ describe("Budget setup wizard (S15)", () => {
           onOpenAccounts={jest.fn()}
           onOpenMortgage={jest.fn()}
           onAddSalary={jest.fn()}
+          onOpenGuide={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           links={LINKS}
           now={NOW}
@@ -1742,6 +1748,7 @@ describe("Budget setup wizard (S15)", () => {
         onOpenAccounts={jest.fn()}
         onOpenMortgage={jest.fn()}
         onAddSalary={jest.fn()}
+        onOpenGuide={jest.fn()}
         marketingOrigin="https://m.test.invalid"
         links={LINKS}
         now={NOW}
@@ -1763,6 +1770,7 @@ describe("Budget setup wizard (S15)", () => {
           onOpenAccounts={jest.fn()}
           onOpenMortgage={jest.fn()}
           onAddSalary={jest.fn()}
+          onOpenGuide={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           links={LINKS}
           now={NOW}
@@ -1779,6 +1787,7 @@ describe("Budget setup wizard (S15)", () => {
           onOpenAccounts={jest.fn()}
           onOpenMortgage={jest.fn()}
           onAddSalary={jest.fn()}
+          onOpenGuide={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           links={LINKS}
           now={NOW}
@@ -1916,6 +1925,7 @@ describe("the Add an expense quick action (?add=)", () => {
           onOpenAccounts={jest.fn()}
           onOpenMortgage={jest.fn()}
           onAddSalary={jest.fn()}
+          onOpenGuide={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           links={LINKS}
           now={NOW}
@@ -1941,6 +1951,7 @@ describe("the Add an expense quick action (?add=)", () => {
           onOpenAccounts={jest.fn()}
           onOpenMortgage={jest.fn()}
           onAddSalary={jest.fn()}
+          onOpenGuide={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           links={LINKS}
           now={NOW}
@@ -1969,6 +1980,7 @@ async function offlineBudget(api: Api, saved: ReadonlyArray<QueuedEdit> = []) {
           onOpenAccounts={jest.fn()}
           onOpenMortgage={jest.fn()}
           onAddSalary={jest.fn()}
+          onOpenGuide={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           links={LINKS}
           now={NOW}
@@ -2072,6 +2084,7 @@ describe("budget edits kept on this phone while offline (11 December 2026)", () 
           onOpenAccounts={jest.fn()}
           onOpenMortgage={jest.fn()}
           onAddSalary={jest.fn()}
+          onOpenGuide={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           links={LINKS}
           now={NOW}
@@ -2117,6 +2130,73 @@ describe("budget edits kept on this phone while offline (11 December 2026)", () 
     expect(phone.saved()).toEqual([]);
     expect(api.calls.filter((c) => c.method !== "GET")).toEqual([]);
     expect(screen.getByLabelText(HERO)).toBeOnTheScreen();
+  });
+});
+
+const wagesAndRent = (rent: number) => [
+  { name: "Wages", category: "income", amount: 2000, isIncome: true },
+  { name: "Rent", category: "housing", amount: rent, isEssential: true },
+];
+
+const budgetWithAreas = (
+  h: ReturnType<typeof renterHousehold>,
+  features: ReadonlyArray<string>,
+  profile: { country?: string } = {},
+) =>
+  budget(
+    fakeApi(
+      routes(h, {
+        "GET /features": () => ({ features }),
+        "GET /user-profile": () => ({ ...h.profile, ...profile }),
+      }),
+    ),
+  );
+
+describe("the Help with living costs note", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("is the same for a budget with money left, a short one and none, above the debt line", async () => {
+    const notes: Array<string> = [];
+    for (const rows of [wagesAndRent(950), wagesAndRent(2900), []]) {
+      const { onOpenGuide } = await budgetWithAreas(renterHousehold(rows), [
+        "budget",
+        "helpSignposts",
+      ]);
+      const note = await screen.findByTestId("living-costs-help");
+      const words = within(note).getAllByText(/./);
+      notes.push(words.map((line) => String(line.props.children)).join(" | "));
+      const order = screen
+        .getAllByTestId(/^(living-costs-help|debt-help-link)$/)
+        .map((node) => node.props.testID);
+      expect(order).toEqual(["living-costs-help", "debt-help-link"]);
+      await user().press(screen.getByRole("link", { name: /^Read the guide/ }));
+      expect(onOpenGuide.mock.calls).toEqual([["help-with-living-costs"]]);
+      await screen.unmount();
+    }
+    expect(notes[0]).toContain("Find a benefits calculator on GOV.UK");
+    expect(new Set(notes).size).toBe(1);
+  });
+
+  it("is hidden while its area is off, outside the UK and in the setup wizard", async () => {
+    await budgetWithAreas(renterHousehold(), ["budget"]);
+    await screen.findByTestId("debt-help-link");
+    expect(screen.queryByTestId("living-costs-help")).toBeNull();
+    await screen.unmount();
+
+    await budgetWithAreas(renterHousehold(), ["budget", "helpSignposts"], { country: "IE" });
+    await screen.findByText("Where your money goes");
+    expect(screen.queryByTestId("living-costs-help")).toBeNull();
+    await screen.unmount();
+
+    await budgetWithAreas(renterHousehold([]), ["budget", "helpSignposts"]);
+    await screen.findByTestId("living-costs-help");
+    await user().press(screen.getByTestId("budget-empty-action"));
+    expect(screen.queryByTestId("living-costs-help")).toBeNull();
+    expect(screen.getByTestId("debt-help-link")).toBeOnTheScreen();
   });
 });
 

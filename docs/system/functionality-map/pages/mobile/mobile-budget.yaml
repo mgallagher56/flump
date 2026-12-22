@@ -9,6 +9,7 @@ purpose: |-
   Edit budget opens the editor in place, where the person's own sole, unlinked entries are added, changed and deleted in a sheet; an entry can be given a first month, a last month and later amounts in its sheet (setting new dates only while the budgetDates rollout flag, Off by default, is on; saved dates always count, show and can be removed), so the page counts this month's entries at this month's amounts and lists what changes over the next 12 months, the entries yet to start and those that have ended; adding income or housing keeps the line read from a saved figure beside it; a mortgage holder's housing row opens the app's Mortgage page; Add common budget items (and ?setup=common from setup's Finish) opens the setup wizard, which adds the common entries the budget lacks with empty amounts and then opens the editor.
   The wizard and the editor's foot both hold Costs for children, a closed group that adds childcare, uniform and the like one at a time under Children.
   The childcare calculator's "Add to budget" opens the same sheet filled in with its cost a month, as web's.
+  The note "Help with living costs" (GOV.UK's benefits calculators, its Council Tax Reduction page and the money guide) sits above the debt help line while the helpSignposts rollout flag, Off by default, is on; it is the same for everyone in the UK and reads no figure.
   Linked and joint entries, categories and housing, and Add your salary, still open the website.
   Restored offline it shows the saved figures with their age; the editor still adds and changes the person's own entries, kept sealed on the phone, marked "Not sent yet" and sent in order once Flump answers (11 December 2026); an entry added offline can be deleted, other deletes and the wizard need a connection.
   A change also made on another device is merged field by field, and only the same field changed both ways shows in "Changes to check" above the page, online too, with both values.
@@ -99,6 +100,9 @@ sections:
       - budget-entries
     figures_shown:
       - months-of-cover
+
+  - id: living-costs-help
+    component: apps/mobile/src/components/LivingCostsHelp/LivingCostsHelp.tsx
 
   - id: debt-help
     component: apps/mobile/src/components/DebtHelpLink/DebtHelpLink.tsx

@@ -102,6 +102,14 @@ These two MoneyHelper lines are the only named-service exceptions to R3.
 - The saved number is read only by the Child Benefit section. Take-home pay, Home, cards, prompts, emails, the household, AI connections and AI answers never read it.
 - UK only (see "Countries outside the UK").
 
+**Help with living costs on Budget (owner decision, PENDING: not approved yet).** The Budget page shows one quiet note, "Help with living costs", above the MoneyHelper debt line: a fixed sentence, a fixed list of GOV.UK links and a link to the money guide of the same name (`LivingCostsHelp`, words in `packages/copy/src/livingCosts.ts`). Conditions, drafted by an agent and ruled by `fable-decider` on 22 December 2026:
+
+- Every UK user sees the same note in the same place, with any budget or none. It is never triggered, moved, reworded, emphasised or hidden by a short budget, income, benefits typed in, or any other signal (R4). It takes no figures.
+- It names GOV.UK only. No charity, calculator provider or firm is named. The MoneyHelper line below it is unchanged and stays last.
+- It never says or implies that the person qualifies or is missing out, and it says Flump does not check. No amounts, thresholds or figures.
+- The note counts nothing: no view, no press. The guide counts a visit as it does from anywhere, without saying where it came from. No other surface repeats or reads the note.
+- The list of links is the owner's. UK only.
+
 ## R4. No segment-based nudges
 
 **Rule.** A computed segment (lifecycle stage, persona, income band, debt status) may only choose **which modules or widgets show by default**. It never selects:
