@@ -95,10 +95,6 @@ for scale in "${animation_scales[@]}"; do
   fi
 done
 
-# The debug build loads its JavaScript from 10.0.2.2 (the computer, from the emulator) on the port
-# it was built with: run-local.sh builds it with the run's Metro port.
-adb install -r "$apk"
-
 mkdir -p "$out"
 app_id=app.flump.mobile
 failed=0
@@ -123,6 +119,14 @@ stop_app_and_settle() {
   echo "The app's screens were still alive 10 s after a force-stop" >&2
   exit 1
 }
+
+# The app is stopped before the install too. Android starts an app again when its APK is replaced
+# while it is in front, as an earlier run leaves it, and that start lands after the first
+# force-stop: the screens it brings back then failed the run (22 December 2026).
+stop_app_and_settle
+# The debug build loads its JavaScript from 10.0.2.2 (the computer, from the emulator) on the port
+# it was built with: run-local.sh builds it with the run's Metro port.
+adb install -r "$apk"
 
 for theme in $themes; do
   stop_app_and_settle

@@ -47,6 +47,7 @@ import type { ClipboardWriter } from "../../device/clipboard";
 import { useAiDataAccess } from "../../features/ai-connections/useAiDataAccess";
 import { useConnectAi } from "../../features/ai-connections/useConnectAi";
 import { useMcpConnections } from "../../features/ai-connections/useMcpConnections";
+import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Offline } from "../Offline/Offline";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
@@ -104,6 +105,8 @@ export function ConnectAi({
   const scroll = useRef<ScrollViewInstance>(null);
   const dataAccessY = useRef(0);
   const tokenBanner = useRef<ViewInstance>(null);
+  const motion = useMotionPreference();
+  const glide = !motion.system && !motion.chosen;
   const skeleton = useDelayedLoading(data.loading && data.tokens === null);
 
   // Held whenever the raw token is in memory, whatever the screen shows around it. A layout effect,
@@ -122,8 +125,13 @@ export function ConnectAi({
   }, [screenCaptureGuard, tokenOnScreen]);
 
   // The banner lands above the form, and the form then closes, so on a phone its title and "Copy it
-  // now" were left under the page header. Each new token brings its banner to the top, once.
+  // now" were left under the page header. Each new token brings its banner to the top, once:
+  // `glides` is read as it is then, so a change of the motion setting scrolls nothing.
   const newToken = data.newlyCreatedToken;
+  const glides = useRef(glide);
+  useEffect(() => {
+    glides.current = glide;
+  }, [glide]);
   const roomAbove = theme.spacing["4"];
   useEffect(() => {
     const content = scroll.current?.getInnerViewRef?.();
@@ -132,7 +140,8 @@ export function ConnectAi({
     }
     tokenBanner.current?.measureLayout(
       content,
-      (_x, y) => scroll.current?.scrollTo({ y: Math.max(0, y - roomAbove), animated: true }),
+      (_x, y) =>
+        scroll.current?.scrollTo({ y: Math.max(0, y - roomAbove), animated: glides.current }),
       () => {},
     );
   }, [newToken, roomAbove]);
@@ -230,7 +239,7 @@ export function ConnectAi({
   const needsData = access?.dataSets.length === 0;
   const showPersonalDetails = access?.showPersonalDetails ?? false;
   const scrollToDataAccess = () =>
-    scroll.current?.scrollTo({ y: dataAccessY.current, animated: true });
+    scroll.current?.scrollTo({ y: dataAccessY.current, animated: glide });
   // An approved app allowed to propose changes stages imports as a token with staging does.
   const canStage =
     tokens.some((tok) => tok.scopes.includes(WRITE_STAGE_SCOPE)) ||

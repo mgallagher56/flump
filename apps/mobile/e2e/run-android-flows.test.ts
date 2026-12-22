@@ -23,6 +23,16 @@ describe("run-android-flows.sh", () => {
     }
   });
 
+  it("stops the app and waits for its screens to go before the install replaces it", () => {
+    const { result, calls } = run({ themes: "light", flowSet: "budget" });
+    expect(result.status).toBe(0);
+    const install = calls.findIndex((c) => c.startsWith("install "));
+    const before = calls.slice(0, install);
+    const stop = before.indexOf("shell am force-stop app.flump.mobile");
+    expect(stop).toBeGreaterThan(-1);
+    expect(before.slice(stop)).toContain("shell dumpsys activity activities");
+  });
+
   it("runs one flow at a time, each after a stop and settle, in both themes", () => {
     const { result, calls } = run();
     expect(result.status).toBe(0);
