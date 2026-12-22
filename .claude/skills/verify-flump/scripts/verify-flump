@@ -196,7 +196,7 @@ cmd_up() {
     (cd "$REPO" && bun "$SKILL_DIR/scripts/seed.ts" "$persona") >"$EVIDENCE_DIR/logs/seed.log" 2>&1 \
       || die "seeding failed; see $EVIDENCE_DIR/logs/seed.log"
   else
-    sed -i '' "s/^PERSONA=.*/PERSONA=none/" "$STATE_DIR/run.env"
+    echo "PERSONA=none" >>"$STATE_DIR/run.env" # sourced, so the last line wins
     log "not seeded (--no-seed): journeys must sign in themselves"
   fi
 
@@ -259,7 +259,7 @@ cmd_seed() {
   load_run "${2:-}"
   journey_env
   (cd "$REPO" && bun "$SKILL_DIR/scripts/seed.ts" "$persona") 2>&1 | tee -a "$EVIDENCE_DIR/logs/seed.log"
-  sed -i '' "s/^PERSONA=.*/PERSONA=$persona/" "$STATE_DIR/run.env"
+  echo "PERSONA=$persona" >>"$STATE_DIR/run.env" # sourced, so the last line wins
 }
 
 cmd_down() {

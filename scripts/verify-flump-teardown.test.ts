@@ -70,9 +70,9 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-function start(env: Record<string, string> = {}) {
+function run(args: Array<string>, env: Record<string, string> = {}) {
   return Bun.spawn(
-    ["bash", join(repo, ".claude/skills/verify-flump/scripts/verify-flump"), "up", "--skip-build"],
+    ["bash", join(repo, ".claude/skills/verify-flump/scripts/verify-flump"), ...args],
     {
       env: {
         ...process.env,
@@ -87,6 +87,8 @@ function start(env: Record<string, string> = {}) {
     },
   );
 }
+
+const start = (env?: Record<string, string>) => run(["up", "--skip-build"], env);
 
 const calls = () =>
   existsSync(join(dir, "log")) ? readFileSync(join(dir, "log"), "utf8").trim().split("\n") : [];
@@ -126,5 +128,27 @@ describe("verify-flump up", () => {
       ?.match(/--name (flump-verify-\S+-pg)/)?.[1];
     expect(calls()).toContain(`rm -fv ${name}`);
     expect(liveRuns()).toEqual([]);
+  });
+});
+
+describe("verify-flump seed", () => {
+  test("records the persona with no tool that differs between macOS and Linux", async () => {
+    const state = join(dir, "verify/state/run-1");
+    mkdirSync(state, { recursive: true });
+    const servers = ["BACKEND", "WEB", "MARKETING"].flatMap((name) => [
+      `${name}_URL=http://127.0.0.1:1`,
+      `${name}_PORT=1`,
+    ]);
+    writeFileSync(
+      join(state, "run.env"),
+      [`EVIDENCE_DIR=${dir}/evidence/run-1`, "PERSONA=none", ...servers, ""].join("\n"),
+    );
+    mkdirSync(join(dir, "evidence/run-1/logs"), { recursive: true });
+    writeFileSync(join(repo, ".claude/skills/verify-flump/scripts/seed.ts"), "");
+    const proc = run(["seed", "renter", "run-1"]);
+    const stderr = await new Response(proc.stderr).text();
+    expect(await proc.exited, stderr).toBe(0);
+    const sourced = Bun.spawnSync(["bash", "-c", `source "${state}/run.env"; echo "$PERSONA"`]);
+    expect(sourced.stdout.toString().trim()).toBe("renter");
   });
 });
