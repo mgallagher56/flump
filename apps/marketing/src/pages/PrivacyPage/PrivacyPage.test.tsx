@@ -277,14 +277,17 @@ describe("PrivacyPage", () => {
     ).toBe("https://ico.org.uk/make-a-complaint/");
   });
 
-  it("lists version 0.11 and 0.10 (21 December 2026, from 5 January 2027) above 0.9 (20 December 2026)", () => {
+  it("lists version 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, all from 5 January 2027) above 0.9 (20 December 2026)", () => {
     renderPage();
     const changes = screen.getByRole("region", {
       name: "Changes to this notice",
     });
-    const [newest11, newest, previous, older] = within(changes).getAllByRole("listitem");
+    const [newest12, newest11, newest, previous, older] = within(changes).getAllByRole("listitem");
+    expect(newest12?.textContent).toBe(
+      "Version 0.12, 22 December 2026: our phone app gives RevenueCat your account reference only when you choose to see the plans or restore purchases, no longer when you open Security in Settings. Also carries version 0.11's changes: counting visits, which you can turn off, and asking RevenueCat to delete its record when you delete your account.",
+    );
     expect(newest11?.textContent).toBe(
-      "Version 0.11, 21 December 2026: adds counting visits to our website, the Flump app and our phone app with our own tool, which sets no cookie and keeps no internet address, and how to turn it off. Says our phone app gives RevenueCat your account reference when you choose to see the plans or restore purchases. Says we ask RevenueCat to delete its record when you delete your account.",
+      "Version 0.11, 21 December 2026: adds counting visits to our website, the Flump app and our phone app with our own tool, which sets no cookie and keeps no internet address, and how to turn it off. Says our phone app gives RevenueCat your account reference when it asks for the prices of Flump Plus to show you. Says we ask RevenueCat to delete its record when you delete your account.",
     );
     // 0.10 applies with terms 0.4 on 5 January 2027 (owner, 21 December 2026); its version line is
     // the signed wording, which names the written date only. 0.9 applied the day it was written.
@@ -296,12 +299,13 @@ describe("PrivacyPage", () => {
     );
     expect(previous?.textContent).not.toContain("applying from");
     expect(older?.textContent).toMatch(/^Version 0\.8, 11 December 2026: adds the notes you send/);
-    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 3)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 4)).toEqual([
+      { version: "0.12", updated: "22 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.11", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.10", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
     ]);
-    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.11, 21 December 2026");
+    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.12, 22 December 2026");
   });
 
   it("says what AI answers send Anthropic, what Flump keeps and how to turn them off", () => {
