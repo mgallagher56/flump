@@ -7,6 +7,4 @@ export const createStyles = (theme: Theme) =>
     readOnly: { gap: theme.spacing["1"] },
     link: { alignSelf: "flex-start" },
     actions: { gap: theme.spacing["2"] },
-    receipt: { gap: theme.spacing["2"] },
-    receiptActions: { gap: theme.spacing["2"] },
   });

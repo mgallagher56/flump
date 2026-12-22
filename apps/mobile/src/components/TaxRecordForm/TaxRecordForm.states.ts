@@ -1,5 +1,6 @@
+import type { ReceiptPick } from "../ReceiptField/useReceiptDraft";
 import { receiptReaderClient } from "../ReceiptReader/ReceiptReader.states";
-import type { ReceiptPick, TaxRecordFormProps } from "./TaxRecordForm";
+import type { TaxRecordFormProps } from "./TaxRecordForm";
 
 const noop = () => undefined;
 /** The gallery's pick: nothing chosen (the pickers are the phone's own screens). */

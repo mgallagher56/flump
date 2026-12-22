@@ -12,7 +12,6 @@ import {
   OFF,
   otherDatesHeading,
   PAGE,
-  RECEIPT,
   RECORD_FORM,
   RECORDS,
   recordCount,
@@ -53,20 +52,16 @@ import { OptionList } from "../../components/OptionList/OptionList";
 import { PaymentDates } from "../../components/PaymentDates/PaymentDates";
 import { Pressable } from "../../components/Pressable/Pressable";
 import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNotice";
+import { ReceiptViewerSheet } from "../../components/ReceiptViewerSheet/ReceiptViewerSheet";
+import { receiptName } from "../../components/ReceiptViewerSheet/useReceiptViewer";
 import { Screen } from "../../components/Screen/Screen";
 import type { ScreenHandle } from "../../components/Screen/Screen";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { SectionIntro } from "../../components/SectionIntro/SectionIntro";
 import { SheetModal } from "../../components/SheetModal/SheetModal";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
-import { TaxReceiptViewer } from "../../components/TaxReceiptViewer/TaxReceiptViewer";
-import type { TaxReceiptViewerState } from "../../components/TaxReceiptViewer/TaxReceiptViewer";
 import { TaxRecordForm } from "../../components/TaxRecordForm/TaxRecordForm";
-import type {
-  ReceiptChange,
-  ReceiptPick,
-  TaxRecordDraft,
-} from "../../components/TaxRecordForm/TaxRecordForm";
+import type { TaxRecordDraft } from "../../components/TaxRecordForm/TaxRecordForm";
 import { TaxRecordList } from "../../components/TaxRecordList/TaxRecordList";
 import { TaxWorkings } from "../../components/TaxWorkings/TaxWorkings";
 import { Text } from "../../components/Text/Text";
@@ -74,11 +69,11 @@ import { Toast } from "../../components/Toast/Toast";
 import type { ToastTone } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
-import { useReceiptDevice } from "../../data/ApiProvider";
 import { useFeatures } from "../../data/features";
 import { useSaveProfile } from "../../data/profile";
 import type { AppProfile } from "../../data/profile";
-import type { ReceiptSource } from "../../data/receiptFiles";
+import { taxReceiptPath } from "../../data/receiptFiles";
+import type { ReceiptChange } from "../../data/receiptFiles";
 import { receiptReadingFlagOn, useReceiptReadingClient } from "../../data/receiptReading";
 import { useTaxRecordWrites } from "../../data/taxRecords";
 import type {
@@ -89,6 +84,9 @@ import type {
 } from "../../data/taxRecords";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useSectionIntroProfile } from "../../features/intro/useSectionIntroProfile";
+import { useReceiptNoticeShown } from "../../features/receipts/useReceiptNotice";
+import type { ReceiptNotice } from "../../features/receipts/useReceiptNotice";
+import { useReceiptPick } from "../../features/receipts/useReceiptPick";
 import { useSelfAssessmentData } from "../../features/tax/useSelfAssessmentData";
 import type { SelfAssessmentDataState } from "../../features/tax/useSelfAssessmentData";
 import { ShellContext } from "../../navigation/shell";
@@ -331,29 +329,6 @@ export type RecordSheetState =
   | { mode: "add"; source: TaxSource; type: "income" | "expense"; requestKey: string }
   | { mode: "edit"; id: string }
   | null;
-
-/**
- * Why a saved record's receipt did not save, in web's words: an error, or Flump Plus's note. It
- * stays on the page (a toast would go before it is read) until the next save.
- */
-export interface ReceiptNotice {
-  tone: "danger" | "info";
-  message: string;
-}
-
-/**
- * The notice shows after the sheet closes, at the top of a page that may be scrolled away: a screen
- * reader is told what it says, and the page scrolls up to it. Each save sets a new notice object,
- * so the same words are read again.
- */
-export function useReceiptNoticeShown(notice: ReceiptNotice | null, show: () => void) {
-  useEffect(() => {
-    if (notice) {
-      AccessibilityInfo.announceForAccessibility(notice.message);
-      show();
-    }
-  }, [notice, show]);
-}
 
 /** "Saved", with a count so the same words are read again. */
 interface ToastState {
@@ -946,12 +921,9 @@ export function RecordSheet({
   onDone: (message: string, receiptNotice?: ReceiptNotice | null, tone?: ToastTone) => void;
 }) {
   const writes = useTaxRecordWrites();
-  const receipts = useReceiptDevice();
+  const receiptPick = useReceiptPick();
   const readingOn = receiptReadingFlagOn(useFeatures({ enabled: !offline }));
   const readingClient = useReceiptReadingClient();
-  const [viewer, setViewer] = useState<TaxReceiptViewerState | null>(null);
-  const [opening, setOpening] = useState(false);
-  const [openError, setOpenError] = useState<string | null>(null);
   const reduceMotion = useReduceMotion();
   const [saving, setSaving] = useState(false);
   // The error and the delete confirmation belong to one sheet: a new sheet starts with neither,
@@ -960,11 +932,18 @@ export function RecordSheet({
   const [confirmingFor, setConfirmingFor] = useState<string | null>(null);
   const sheetScroll = useRef<ScreenHandle>(null);
   const record = sheet?.mode === "edit" ? records.find((r) => r.id === sheet.id) : undefined;
-  const sheetKey = !sheet
+  const latestKey = !sheet
     ? ""
     : sheet.mode === "add"
       ? `add-${sheet.requestKey}`
       : `${sheet.id}-${record?.updatedAt ?? ""}`;
+  // A new key starts the form again from the latest record. Not during a save: the form holds the
+  // receipt file being sent, and lets go of it when it closes.
+  const [heldKey, setHeldKey] = useState(latestKey);
+  if (!saving && heldKey !== latestKey) {
+    setHeldKey(latestKey);
+  }
+  const sheetKey = saving ? heldKey : latestKey;
   const sheetId = !sheet ? "" : sheet.mode === "add" ? sheet.requestKey : sheet.id;
   const error = errorFor?.sheet === sheetId ? errorFor.message : null;
   const setError = (message: string | null) =>
@@ -1045,67 +1024,6 @@ export function RecordSheet({
     await finishWithReceipt(saved, receipt, RECORD_FORM.saveFailed);
   };
 
-  /** The camera, the photos or the files, then the file made ready (web's `prepareReceiptFile`). */
-  const pickReceipt = receipts
-    ? async (source: ReceiptSource): Promise<ReceiptPick> => {
-        const picked = await receipts.pick(source);
-        if (picked.kind !== "picked") {
-          return picked;
-        }
-        return receipts.prepare(picked.file);
-      }
-    : undefined;
-
-  // The viewed receipt's file, deleted when the viewer closes or the sheet goes.
-  const viewedUri = viewer?.status === "ready" ? viewer.uri : null;
-  useEffect(() => {
-    if (!viewedUri) {
-      return;
-    }
-    return () => {
-      void receipts?.discard(viewedUri);
-    };
-  }, [viewedUri, receipts]);
-
-  // Whether the viewer is still open, read after the download ends.
-  const viewing = useRef(false);
-  const viewReceipt = async () => {
-    if (!receipts || !record || viewer) {
-      return;
-    }
-    viewing.current = true;
-    setOpenError(null);
-    setViewer({ status: "loading" });
-    const fetched = await receipts.download(record.id, record.receiptMimeType ?? null);
-    if (!viewing.current) {
-      // Closed while it downloaded: nothing shows it, so it goes now.
-      if (fetched.kind === "ready") {
-        void receipts.discard(fetched.uri);
-      }
-      return;
-    }
-    setViewer(
-      fetched.kind === "ready" ? { status: "ready", uri: fetched.uri } : { status: "failed" },
-    );
-  };
-  const closeViewer = () => {
-    viewing.current = false;
-    setViewer(null);
-  };
-
-  const openReceipt = async () => {
-    if (!receipts || !record || viewer?.status !== "ready" || opening) {
-      return;
-    }
-    setOpening(true);
-    setOpenError(null);
-    const outcome = await receipts.open(viewer.uri, record.receiptMimeType ?? null);
-    setOpening(false);
-    if (outcome === "failed") {
-      setOpenError(RECEIPT.openFailed);
-    }
-  };
-
   const remove = async () => {
     setConfirming(false);
     if (sheet?.mode !== "edit" || offline) {
@@ -1153,35 +1071,45 @@ export function RecordSheet({
     >
       {sheet && initial ? (
         <Screen testID="tax-record-sheet" keyboardAware sheet ref={sheetScroll}>
-          <TaxRecordForm
-            key={sheetKey}
-            mode={sheet.mode}
-            initial={withCategory(initial)}
-            linkedAccount={linked}
-            elsewhere={elsewhere}
-            savedReceipt={
-              record?.hasReceipt
-                ? {
-                    name:
-                      record.receiptFilename ||
-                      (record.receiptMimeType?.includes("pdf") ? "receipt.pdf" : "receipt"),
-                    mimeType: record.receiptMimeType ?? null,
-                  }
-                : null
-            }
-            pickReceipt={pickReceipt}
-            discardReceipt={receipts ? (file) => void receipts.discardChosen(file) : undefined}
-            receiptReading={readingOn ? readingClient : null}
-            onViewReceipt={receipts ? () => void viewReceipt() : undefined}
-            saving={saving}
-            error={error}
-            offline={offline}
-            onSave={(values, receipt) => void save(values, receipt)}
-            onTry={() => setError(null)}
-            onInvalid={() => sheetScroll.current?.scrollToTop()}
-            onCancel={onClose}
-            onDelete={() => setConfirming(true)}
-          />
+          <ReceiptViewerSheet key={sheetKey}>
+            {(view) => (
+              <TaxRecordForm
+                mode={sheet.mode}
+                initial={withCategory(initial)}
+                linkedAccount={linked}
+                elsewhere={elsewhere}
+                savedReceipt={
+                  record?.hasReceipt
+                    ? {
+                        name: receiptName(record.receiptFilename, record.receiptMimeType),
+                        mimeType: record.receiptMimeType ?? null,
+                      }
+                    : null
+                }
+                {...receiptPick}
+                receiptReading={readingOn ? readingClient : null}
+                onViewReceipt={
+                  view && record
+                    ? () =>
+                        view({
+                          path: taxReceiptPath(record.id),
+                          recordName: record.name,
+                          filename: receiptName(record.receiptFilename, record.receiptMimeType),
+                          mimeType: record.receiptMimeType ?? null,
+                        })
+                    : undefined
+                }
+                saving={saving}
+                error={error}
+                offline={offline}
+                onSave={(values, receipt) => void save(values, receipt)}
+                onTry={() => setError(null)}
+                onInvalid={() => sheetScroll.current?.scrollToTop()}
+                onCancel={onClose}
+                onDelete={() => setConfirming(true)}
+              />
+            )}
+          </ReceiptViewerSheet>
           {record ? (
             <ConfirmDialog
               visible={confirming}
@@ -1191,33 +1119,6 @@ export function RecordSheet({
               onConfirm={() => void remove()}
               onCancel={() => setConfirming(false)}
             />
-          ) : null}
-          {record ? (
-            <SheetModal
-              visible={viewer !== null}
-              animationType={reduceMotion ? "none" : "slide"}
-              presentationStyle="pageSheet"
-              // The phone's own share sheet stands on this one while a receipt opens.
-              onRequestClose={opening ? undefined : closeViewer}
-            >
-              {viewer ? (
-                <Screen testID="tax-receipt-sheet" sheet>
-                  <TaxReceiptViewer
-                    recordName={record.name}
-                    filename={
-                      record.receiptFilename ||
-                      (record.receiptMimeType?.includes("pdf") ? "receipt.pdf" : "receipt")
-                    }
-                    mimeType={record.receiptMimeType ?? null}
-                    state={viewer}
-                    opening={opening}
-                    openError={openError}
-                    onOpen={() => void openReceipt()}
-                    onClose={closeViewer}
-                  />
-                </Screen>
-              ) : null}
-            </SheetModal>
           ) : null}
         </Screen>
       ) : null}

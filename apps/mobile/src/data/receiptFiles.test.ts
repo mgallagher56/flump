@@ -1,11 +1,13 @@
 import { RECEIPT_MIME_TYPES } from "@flump/api-contract";
 import {
+  businessReceiptPath,
   createCacheDiscard,
   createReceiptDownload,
   discardReceiptFiles,
   prepareReceipt,
   RECEIPT_PICKER_TYPES,
   shareReceipt,
+  taxReceiptPath,
 } from "./receiptFiles";
 import type { OpenedReceiptImage, PickedReceipt, ReceiptNative } from "./receiptFiles";
 
@@ -393,7 +395,7 @@ describe("createReceiptDownload", () => {
       files: fs.api,
       clientHeader: "mobile/1.0.0 (ios)",
     });
-    const result = await download("rec 1", "image/png");
+    const result = await download(taxReceiptPath("rec 1"), "image/png");
     expect(fs.downloads[0]?.url).toBe("https://api.example.test/v1/tax-records/rec%201/receipt");
     expect(fs.downloads[0]?.headers).toEqual({
       Authorization: "Bearer token-a",
@@ -421,8 +423,19 @@ describe("createReceiptDownload", () => {
       session: session(["token-a"], "refreshed"),
       files: fs.api,
     });
-    await download("rec-1", type);
+    await download(taxReceiptPath("rec-1"), type);
     expect(fs.downloads[0]?.to.split(".").at(-1)).toBe(extension);
+  });
+
+  it("asks for a business payment's receipt at its own address", async () => {
+    const fs = memoryFiles([200]);
+    const { download } = createReceiptDownload({
+      apiBaseUrl: "https://a.test",
+      session: session(["t"], "refreshed"),
+      files: fs.api,
+    });
+    await download(businessReceiptPath("pay 1"), "image/png");
+    expect(fs.downloads[0]?.url).toBe("https://a.test/v1/business/payments/pay%201/receipt");
   });
 
   it("on a 401 refreshes once and tries again with the fresh token", async () => {
@@ -433,7 +446,9 @@ describe("createReceiptDownload", () => {
       session: s,
       files: fs.api,
     });
-    await expect(download("r1", "application/pdf")).resolves.toMatchObject({ kind: "ready" });
+    await expect(download(taxReceiptPath("r1"), "application/pdf")).resolves.toMatchObject({
+      kind: "ready",
+    });
     expect(s.refresh).toHaveBeenCalledTimes(1);
     expect(fs.downloads.map((d) => d.headers.Authorization)).toEqual([
       "Bearer old",
@@ -450,7 +465,7 @@ describe("createReceiptDownload", () => {
       session: session(["old"], "ended"),
       files: fs.api,
     });
-    await expect(download("r1", "image/jpeg")).resolves.toEqual({ kind: "ended" });
+    await expect(download(taxReceiptPath("r1"), "image/jpeg")).resolves.toEqual({ kind: "ended" });
     expect(fs.files.size).toBe(0);
   });
 
@@ -462,7 +477,9 @@ describe("createReceiptDownload", () => {
         session: session(["t"], "refreshed"),
         files: fs.api,
       });
-      await expect(download("r1", "image/jpeg")).resolves.toEqual({ kind: "failed" });
+      await expect(download(taxReceiptPath("r1"), "image/jpeg")).resolves.toEqual({
+        kind: "failed",
+      });
       expect(fs.files.size).toBe(0);
     }
   });

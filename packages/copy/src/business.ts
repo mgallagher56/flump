@@ -229,6 +229,10 @@ export const BUSINESS_PHONE = {
   /** The figures are held from an earlier read, as the last one failed. */
   outOfDate: "We could not get the latest figures, so these may be out of date.",
   openCost: "Opens the cost to change or delete",
+  paymentGone: "That payment was deleted somewhere else, so nothing was changed.",
+  openPayment: "Opens the payment to change or delete",
+  allPayments: "Show all payments",
+  fewerPayments: "Show fewer",
 } as const;
 
 /** Said once a save lands, so it is seen and read out. */
