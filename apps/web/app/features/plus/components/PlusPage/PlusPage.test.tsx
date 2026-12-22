@@ -19,7 +19,7 @@ vi.mock("react-router", async (importOriginal) => ({
 /** Renders with the rollout flags given, as the app shell provides them. */
 const withFeatures = (features: RolloutFeatures, ui: ReactElement) =>
   render(<RolloutFeaturesContext.Provider value={features}>{ui}</RolloutFeaturesContext.Provider>);
-const FREE = { plus: false, until: null, source: null } as const;
+const FREE = { plus: false, until: null, source: null, shared: false } as const;
 
 const TICK = "I have read the key terms. I want Flump Plus to start today and to pay now.";
 const checkout = () => {
@@ -163,9 +163,9 @@ describe("<PlusPage />", () => {
   });
 
   it.each([
-    [{ plus: true, until: null, source: "manual" } as const, "No end date"],
+    [{ plus: true, until: null, source: "manual", shared: false } as const, "No end date"],
     [
-      { plus: true, until: "2027-01-16T12:00:00.000Z", source: "stripe" } as const,
+      { plus: true, until: "2027-01-16T12:00:00.000Z", source: "stripe", shared: false } as const,
       "Paid until 16 January 2027",
     ],
   ])("with Plus already, says so (%#) instead of offering Checkout", (entitlements, status) => {

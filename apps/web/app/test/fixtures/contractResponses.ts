@@ -423,7 +423,7 @@ export function contractBody(method: string, path: string) {
     return SHARED_LISBON;
   }
   if (p === "/me/entitlements") {
-    return { plus: false, until: null, source: null };
+    return { plus: false, until: null, source: null, shared: false };
   }
   if (p === "/billing/checkout" || p === "/billing/portal") {
     return { url: "https://checkout.stripe.test/session" };

@@ -453,7 +453,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await connect();
       const noPlus = allowAllPlanService({
         isPlusEnforcedFor: async () => true,
-        getEntitlement: async () => ({ plus: false, until: null, source: null }),
+        getEntitlement: async () => ({ plus: false, until: null, source: null, shared: false }),
       });
       gate = fakeAuthGate({ agreed: [] });
       await caught(service({ plan: noPlus }).resolve(claims()), ConnectionNotApprovedError);
@@ -476,7 +476,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       ).toBe("connect_ai_unavailable");
       const noPlus = allowAllPlanService({
         isPlusEnforcedFor: async () => true,
-        getEntitlement: async () => ({ plus: false, until: null, source: null }),
+        getEntitlement: async () => ({ plus: false, until: null, source: null, shared: false }),
       });
       expect(
         (await caught(service({ plan: noPlus }).resolve(claims()), AuthorizationError)).code,

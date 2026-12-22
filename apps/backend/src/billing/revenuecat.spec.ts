@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vite-plus/test";
 import {
   flumpUserIdFrom,
-  planForProduct,
+  productFor,
   planRevenueCatEvent,
   revenueCatAllowsSandbox,
   revenueCatAuthMatches,
@@ -31,16 +31,18 @@ const event = (overrides: Partial<RevenueCatEvent> = {}): RevenueCatEvent => ({
 
 const plan = (e: RevenueCatEvent) => planRevenueCatEvent(e, { allowSandbox: false });
 
-describe("planForProduct", () => {
+describe("productFor", () => {
   it("maps the two product ids, strips a Play base plan, and refuses anything else", () => {
-    expect(planForProduct("flump_plus_monthly")).toBe("monthly");
-    expect(planForProduct("flump_plus_annual")).toBe("annual");
+    expect(productFor("flump_plus_monthly")).toEqual({ plan: "monthly", people: 1 });
+    expect(productFor("flump_plus_annual")).toEqual({ plan: "annual", people: 1 });
     // Dropped before it was ever sold (owner, 22 December 2026).
-    expect(planForProduct("flump_plus_lifetime")).toBeNull();
-    expect(planForProduct("flump_plus_annual:annual-base")).toBe("annual");
-    expect(planForProduct("flump_plus_weekly")).toBeNull();
-    expect(planForProduct("toString")).toBeNull();
-    expect(planForProduct(null)).toBeNull();
+    expect(productFor("flump_plus_two_monthly")).toEqual({ plan: "monthly", people: 2 });
+    expect(productFor("flump_plus_two_annual:base")).toEqual({ plan: "annual", people: 2 });
+    expect(productFor("flump_plus_lifetime")).toBeNull();
+    expect(productFor("flump_plus_annual:annual-base")).toEqual({ plan: "annual", people: 1 });
+    expect(productFor("flump_plus_weekly")).toBeNull();
+    expect(productFor("toString")).toBeNull();
+    expect(productFor(null)).toBeNull();
   });
 });
 
@@ -99,6 +101,7 @@ describe("planRevenueCatEvent", () => {
       userIds: [USER],
       source: "app_store",
       plan: "monthly",
+      people: 1,
       providerRef: "1000000001",
       periodEnd: new Date("2027-01-20T00:00:00.000Z"),
       purchasedAt: null,
@@ -143,9 +146,11 @@ describe("planRevenueCatEvent", () => {
       userIds: [USER],
       source: "app_store",
       plan: "monthly",
+      people: 1,
       providerRef: "1000000001",
       periodEnd: new Date("2026-12-21T09:30:00.000Z"),
       endedReason: "refunded",
+      purchasedAt: null,
     });
     // No timestamp: null, and the service writes now.
     expect(plan(event({ type: "CANCELLATION", cancel_reason: "CUSTOMER_SUPPORT" }))).toMatchObject({
@@ -167,9 +172,11 @@ describe("planRevenueCatEvent", () => {
   it("REFUND_REVERSED restores a subscription to expiration_at_ms and needs one", () => {
     expect(plan(event({ type: "REFUND_REVERSED" }))).toEqual({
       kind: "restore",
+      purchasedAt: null,
       userIds: [USER],
       source: "app_store",
       plan: "monthly",
+      people: 1,
       providerRef: "1000000001",
       periodEnd: new Date("2027-01-20T00:00:00.000Z"),
     });

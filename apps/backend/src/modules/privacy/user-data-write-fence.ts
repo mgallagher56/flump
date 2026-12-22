@@ -131,7 +131,7 @@ function assigns(set: string, column: string): boolean {
 @Injectable()
 export class UserDataWriteFence implements EntitySubscriberInterface {
   private userTables: Set<string> | null = null;
-  private userColumns: Map<string, string> | null = null;
+  private userColumns: Map<string, Array<string>> | null = null;
 
   constructor(
     private readonly dataSource: DataSource,
@@ -199,8 +199,12 @@ export class UserDataWriteFence implements EntitySubscriberInterface {
       throw new Error(`Insert into ${table} outside a transaction in a signed-in request`);
     }
     const update = updateTarget(event.query);
-    const column = update ? this.columns().get(update.table) : undefined;
-    if (update && column && assigns(update.set, column)) {
+    const column = update
+      ? this.columns()
+          .get(update.table)
+          ?.find((c) => assigns(update.set, c))
+      : undefined;
+    if (update && column) {
       throw new Error(
         `Update of ${update.table}.${column} outside a transaction in a signed-in request`,
       );
@@ -212,19 +216,25 @@ export class UserDataWriteFence implements EntitySubscriberInterface {
     return this.userTables;
   }
 
-  /** Each user table and the column that holds the user's id. */
-  private columns(): Map<string, string> {
+  /** Each user table and the columns that hold a user's id. */
+  private columns(): Map<string, Array<string>> {
     this.userColumns ??= new Map(
       [
-        ...USER_DATA_REGISTRY.map((t) => ({ entity: t.entity, property: "userId" })),
-        ...USER_LINKED_TABLES.map((t) => ({ entity: t.entity, property: t.userColumn })),
-      ].map(({ entity, property }) => {
+        ...USER_DATA_REGISTRY.map((t) => ({ entity: t.entity, properties: ["userId"] })),
+        ...USER_LINKED_TABLES.map((t) => ({
+          entity: t.entity,
+          properties: [t.userColumn, ...(t.secondUserColumn ? [t.secondUserColumn] : [])],
+        })),
+      ].map(({ entity, properties }) => {
         const metadata = this.dataSource.getMetadata(entity);
-        const column = metadata.findColumnWithPropertyName(property);
-        if (!column) {
-          throw new Error(`${metadata.tableName} has no ${property} column`);
-        }
-        return [metadata.tableName, column.databaseName];
+        const columns = properties.map((property) => {
+          const column = metadata.findColumnWithPropertyName(property);
+          if (!column) {
+            throw new Error(`${metadata.tableName} has no ${property} column`);
+          }
+          return column.databaseName;
+        });
+        return [metadata.tableName, columns];
       }),
     );
     return this.userColumns;

@@ -18,8 +18,13 @@ const withFeatures = (features: RolloutFeatures, ui: ReactElement) =>
   render(<RolloutFeaturesContext.Provider value={features}>{ui}</RolloutFeaturesContext.Provider>);
 
 // 23:30 UTC on 31 July is 00:30 on 1 August in London (BST, UTC+1): the London date shows.
-const STRIPE_PLUS = { plus: true, until: "2026-07-31T23:30:00.000Z", source: "stripe" } as const;
-const FREE = { plus: false, until: null, source: null } as const;
+const STRIPE_PLUS = {
+  plus: true,
+  until: "2026-07-31T23:30:00.000Z",
+  source: "stripe",
+  shared: false,
+} as const;
+const FREE = { plus: false, until: null, source: null, shared: false } as const;
 
 describe("<PlanSection />", () => {
   it("on Flump, names the free plan with no date and links to the Plus page", () => {
@@ -46,7 +51,7 @@ describe("<PlanSection />", () => {
     withFeatures(
       ["plus"],
       <PlanSection
-        entitlements={{ plus: true, until: null, source: "manual" }}
+        entitlements={{ plus: true, until: null, source: "manual", shared: false }}
         onManage={vi.fn()}
       />,
     );
@@ -60,7 +65,7 @@ describe("<PlanSection />", () => {
       withFeatures(
         ["plus"],
         <PlanSection
-          entitlements={{ plus: true, until: "2027-01-16T12:00:00.000Z", source }}
+          entitlements={{ plus: true, until: "2027-01-16T12:00:00.000Z", source, shared: false }}
           onManage={vi.fn()}
         />,
       );
@@ -133,7 +138,7 @@ describe("<PlanSection />", () => {
       <RolloutFeaturesContext.Provider value={["plus"]}>
         <PlanSection
           adminPlus={{ checked: true, pending: false, failed: false, onToggle }}
-          entitlements={{ plus: true, until: null, source: "manual" }}
+          entitlements={{ plus: true, until: null, source: "manual", shared: false }}
           onManage={vi.fn()}
         />
       </RolloutFeaturesContext.Provider>,

@@ -64,6 +64,7 @@ async function moveB(h: AuthzHarness, country: string, currency: string): Promis
 const CLOSED_HERE: ReadonlyArray<string> = [
   "household",
   "plus",
+  "plusForTwo",
   "ask",
   "budgetDates",
   "driveReceipts",

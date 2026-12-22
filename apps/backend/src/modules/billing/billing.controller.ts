@@ -1,5 +1,6 @@
 import type {
   BillingSessionUrlResponse,
+  ChangeToTwoRequest,
   CreateCheckoutRequest,
   EntitlementsResponse,
 } from "@flump/api-contract";
@@ -27,7 +28,17 @@ export class BillingController {
     @Req() req: AuthenticatedRequest,
     @Body() body: CreateCheckoutRequest,
   ): Promise<BillingSessionUrlResponse> {
-    return this.billingService.createCheckoutSession(req.user.id, body.plan);
+    return this.billingService.createCheckoutSession(req.user.id, body.plan, body.people);
+  }
+
+  @Post("billing/change-to-two")
+  @HttpCode(200)
+  @RateLimit("billing")
+  async createChangeToTwo(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: ChangeToTwoRequest,
+  ): Promise<BillingSessionUrlResponse> {
+    return this.billingService.createChangeToTwoSession(req.user.id, body.plan);
   }
 
   @Post("billing/portal")

@@ -717,6 +717,8 @@ describe("AccountExportService bank connections (E36 D2)", () => {
             status: "active",
             currentPeriodEnd: null,
             endedReason: null,
+            people: 1,
+            purchasedAt: null,
             createdAt: writtenAt,
             updatedAt: writtenAt,
           },
@@ -738,6 +740,8 @@ describe("AccountExportService bank connections (E36 D2)", () => {
       status: "active",
       currentPeriodEnd: null,
       endedReason: null,
+      people: 1,
+      purchasedAt: null,
       createdAt: "2026-12-17T10:00:00.000Z",
       updatedAt: "2026-12-17T10:00:00.000Z",
     });

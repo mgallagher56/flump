@@ -13,14 +13,16 @@ import {
 
 describe("billing contract schemas", () => {
   it("validates GET /me/entitlements responses strictly", () => {
-    expect(checkAgainst(EntitlementsResponse, { plus: false, until: null, source: null }).ok).toBe(
-      true,
-    );
+    expect(
+      checkAgainst(EntitlementsResponse, { plus: false, until: null, source: null, shared: false })
+        .ok,
+    ).toBe(true);
     expect(
       checkAgainst(EntitlementsResponse, {
         plus: true,
         until: "2027-01-16T00:00:00.000Z",
         source: "stripe",
+        shared: false,
       }).ok,
     ).toBe(true);
     expect(
@@ -28,6 +30,7 @@ describe("billing contract schemas", () => {
         plus: true,
         until: null,
         source: "manual",
+        shared: false,
       }).ok,
     ).toBe(true);
     expect(
@@ -35,6 +38,7 @@ describe("billing contract schemas", () => {
         plus: true,
         until: null,
         source: "other",
+        shared: false,
       }).ok,
     ).toBe(false);
     expect(
@@ -91,7 +95,7 @@ describe("billing contract schemas", () => {
   });
 
   it("reads the admin Plus switch on GET /beta/admin/plus with enabled apart from the source", () => {
-    const openEnded = { plus: true, until: null, source: "manual" };
+    const openEnded = { plus: true, until: null, source: "manual", shared: false };
     expect(checkAgainst(AdminPlusResponse, { enabled: true, entitlements: openEnded }).ok).toBe(
       true,
     );

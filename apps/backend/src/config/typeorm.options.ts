@@ -39,6 +39,8 @@ import { McpOAuthConnection } from "../entities/mcp-oauth-connection.entity";
 import { McpToken } from "../entities/mcp-token.entity";
 import { NewsSubscription } from "../entities/news-subscription.entity";
 import { PayHoursEntry } from "../entities/pay-hours-entry.entity";
+import { PlusInvitation } from "../entities/plus-invitation.entity";
+import { PlusMember } from "../entities/plus-member.entity";
 import { ReceiptObjectDeletion } from "../entities/receipt-object-deletion.entity";
 import { ReceiptRead } from "../entities/receipt-read.entity";
 import { ResendContactDeletion } from "../entities/resend-contact-deletion.entity";
@@ -121,6 +123,8 @@ export const ENTITIES: Array<abstract new (...args: never) => object> = [
   FeedbackReport,
   BillingCustomer,
   EntitlementGrant,
+  PlusInvitation,
+  PlusMember,
   BillingEvent,
   StripeCustomerDeletion,
   RevenueCatCustomerDeletion,

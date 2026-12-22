@@ -29,7 +29,7 @@ const idleStore: UsePlusPurchaseResult<PlanPackage> = {
   reload: () => {},
 };
 
-const FREE = { plus: false, until: null, source: null } as const;
+const FREE = { plus: false, until: null, source: null, shared: false } as const;
 const UNTIL = "2027-12-20T10:00:00.000Z";
 
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
@@ -43,21 +43,27 @@ export const planActionStates = {
   },
   purchaseFailed: { entitlements: FREE, store: { ...idleStore, problem: "purchaseFailed" } },
   appStore: {
-    entitlements: { plus: true, until: UNTIL, source: "app_store" },
+    entitlements: { plus: true, until: UNTIL, source: "app_store", shared: false },
     store: idleStore,
     os: "ios",
   },
   googlePlay: {
-    entitlements: { plus: true, until: UNTIL, source: "play" },
+    entitlements: { plus: true, until: UNTIL, source: "play", shared: false },
     store: idleStore,
     os: "android",
   },
   appStoreOnAndroid: {
-    entitlements: { plus: true, until: UNTIL, source: "app_store" },
+    entitlements: { plus: true, until: UNTIL, source: "app_store", shared: false },
     store: idleStore,
     os: "android",
   },
-  stripe: { entitlements: { plus: true, until: UNTIL, source: "stripe" }, store: idleStore },
-  manual: { entitlements: { plus: true, until: null, source: "manual" }, store: idleStore },
+  stripe: {
+    entitlements: { plus: true, until: UNTIL, source: "stripe", shared: false },
+    store: idleStore,
+  },
+  manual: {
+    entitlements: { plus: true, until: null, source: "manual", shared: false },
+    store: idleStore,
+  },
   noStore: { entitlements: FREE, store: { ...idleStore, available: false, packages: null } },
 } satisfies Record<string, PlanActionProps>;

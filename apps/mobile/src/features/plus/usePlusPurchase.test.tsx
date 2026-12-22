@@ -13,8 +13,13 @@ interface FakePackage {
   identifier: string;
 }
 const annual: FakePackage = { identifier: "$rc_annual" };
-const PLUS = { plus: true, until: "2027-12-20T10:00:00.000Z", source: "app_store" } as const;
-const FREE = { plus: false, until: null, source: null } as const;
+const PLUS = {
+  plus: true,
+  until: "2027-12-20T10:00:00.000Z",
+  source: "app_store",
+  shared: false,
+} as const;
+const FREE = { plus: false, until: null, source: null, shared: false } as const;
 
 function fakePlus(overrides: Partial<PlusPurchases<FakePackage>> = {}) {
   return {

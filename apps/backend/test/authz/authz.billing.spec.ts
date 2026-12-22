@@ -58,6 +58,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
   let nextPiId = "";
   let nextChargeId = "";
   let subStatus = "active";
+  let subLookupKey = "flump_plus_monthly";
   let subPeriodEndSec = Math.floor(Date.now() / 1000) + 30 * 86_400;
   let disputeStatus = "needs_response";
   let verifyShouldFail = false;
@@ -80,6 +81,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       url: `https://checkout.stripe.test/pay/${input.plan}`,
     }),
     createPortalSession: async () => ({ url: "https://billing.stripe.test/portal" }),
+    createPlanChangeSession: async () => ({ url: "https://billing.stripe.test/change" }),
     verifyWebhookEvent: (rawBody, signature) => {
       if (verifyShouldFail || !signature.startsWith("t=1,v1=")) {
         throw new Error("Invalid signature");
@@ -101,7 +103,11 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       metadata: { user_id: USER_A, plan: "monthly" },
       items: {
         data: [
-          { current_period_end: subPeriodEndSec, price: { lookup_key: "flump_plus_monthly" } },
+          {
+            id: "si_1",
+            current_period_end: subPeriodEndSec,
+            price: { lookup_key: subLookupKey },
+          },
         ],
       },
     }),
@@ -187,6 +193,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
         STRIPE_SECRET_KEY: testSecretKey,
         STRIPE_WEBHOOK_SECRET: testWebhookSecret,
         STRIPE_PORTAL_CONFIG_ID: testPortalConfig,
+        STRIPE_PORTAL_FOR_TWO_CONFIG_ID: testPortalConfig,
         WEB_ORIGIN: "https://app.flump.uk",
       },
       overrides: (builder) =>
@@ -222,6 +229,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
     nextPiId = "";
     nextChargeId = tok("ch");
     subStatus = "active";
+    subLookupKey = "flump_plus_monthly";
     subPeriodEndSec = Math.floor(Date.now() / 1000) + 30 * 86_400;
     disputeStatus = "needs_response";
     verifyShouldFail = false;
@@ -234,7 +242,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       expect((await h.call("get", "/me/entitlements")).status).toBe(401);
       expect(
         parseBody(EntitlementsResponse, (await h.call("get", "/me/entitlements", h.tokens.a)).body),
-      ).toEqual({ plus: false, until: null, source: null });
+      ).toEqual({ plus: false, until: null, source: null, shared: false });
 
       const futureEnd = new Date("2028-06-01T00:00:00.000Z");
       await grantPlusRow(USER_A, {
@@ -249,11 +257,12 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
         plus: true,
         until: futureEnd.toISOString(),
         source: "stripe",
+        shared: false,
       });
       exercised.add("GET /me/entitlements");
     });
 
-    it("POST /billing/checkout & POST /billing/portal respect plus gate, unconfigured 503, 409, 404 and happy paths", async () => {
+    it("checkout, portal and change to two respect plus gate, unconfigured 503, 409, 404 and happy paths", async () => {
       expect(
         (await h.call("post", "/billing/checkout", undefined, { plan: "monthly" })).status,
       ).toBe(401);
@@ -318,8 +327,33 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       expect(dupCheckout.status).toBe(409);
       expect(dupCheckout.body).toMatchObject({ code: "already_plus" });
 
+      // The plan for two is closed until its own switch opens: buying it and moving to it are not
+      // found, and the plan for one still sells.
+      const changeToTwo = (token?: string) =>
+        h.call("post", "/billing/change-to-two", token, { plan: "monthly" });
+      expect((await changeToTwo()).status).toBe(401);
+      const buyTwo = () =>
+        h.call("post", "/billing/checkout", h.tokens.b, { plan: "monthly", people: 2 });
+      for (const res of [await buyTwo(), await changeToTwo(h.tokens.a)]) {
+        expect(res.status).toBe(404);
+        expect(res.body).toMatchObject({ code: "feature_disabled" });
+      }
+      await setFeature("plusForTwo", "on");
+      nextCusId = tok("cus");
+      expect((await buyTwo()).status).toBe(200);
+      // A pays by Stripe; the page names A's own subscription. B has nothing to change.
+      const change = await changeToTwo(h.tokens.a);
+      expect(change.status).toBe(200);
+      expect(parseBody(BillingSessionUrlResponse, change.body)).toEqual({
+        url: "https://billing.stripe.test/change",
+      });
+      const nothing = await changeToTwo(h.tokens.b);
+      expect(nothing.status).toBe(409);
+      expect(nothing.body).toMatchObject({ code: "plan_change_unavailable" });
+
       exercised.add("POST /billing/checkout");
       exercised.add("POST /billing/portal");
+      exercised.add("POST /billing/change-to-two");
     });
   });
 
@@ -536,6 +570,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
         plus: true,
         until: new Date(firstEnd).toISOString(),
         source: "app_store",
+        shared: false,
       });
 
       // Renewal moves the end forward; a stale renewal with an earlier end does not move it back
@@ -593,6 +628,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
         plus: true,
         until: new Date(resubEnd).toISOString(),
         source: "app_store",
+        shared: false,
       });
 
       // A reversed refund restores the grant; it ends again on a second refund
@@ -663,6 +699,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
         plus: true,
         until: new Date(appStoreEnd).toISOString(),
         source: "app_store",
+        shared: false,
       };
       expect(await entitlementsOf(h.tokens.a)).toEqual(appStorePlus);
 
@@ -715,6 +752,171 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       expect(Number(afterDelete[0]?.count)).toBe(0);
 
       exercised.add("POST /webhooks/revenuecat");
+      delete process.env.REVENUECAT_ALLOW_SANDBOX;
+    });
+  });
+
+  it("counts a move up to two people once it is paid for, not while the payment is late", async () => {
+    await h.dataSource.query(
+      `INSERT INTO "billing_customers" ("user_id", "stripe_customer_id") VALUES ($1, $2)`,
+      [USER_A, nextCusId],
+    );
+    const people = async (status: string, lookupKey: string) => {
+      subStatus = status;
+      subLookupKey = lookupKey;
+      await sendWebhook({
+        id: tok("evt"),
+        type: "customer.subscription.updated",
+        data: { object: { id: nextSubId } },
+      });
+      const [row] = await h.dataSource.query<Array<{ people: number; status: string }>>(
+        `SELECT "people", "status" FROM "entitlement_grants" WHERE "provider_ref" = $1`,
+        [nextSubId],
+      );
+      return row;
+    };
+    expect(await people("active", "flump_plus_monthly")).toEqual({ people: 1, status: "active" });
+    expect(await people("past_due", "flump_plus_two_monthly")).toEqual({
+      people: 1,
+      status: "active",
+    });
+    expect(await people("active", "flump_plus_two_monthly")).toEqual({
+      people: 2,
+      status: "active",
+    });
+    // A renewal that is late keeps both on while Stripe tries again, as it does for one.
+    expect(await people("past_due", "flump_plus_two_monthly")).toEqual({
+      people: 2,
+      status: "active",
+    });
+  });
+
+  describe("moving a store plan to another product", () => {
+    it("takes a switch that ends sooner than the plan it replaces, but never a stale event", async () => {
+      const auth = ["Bearer", randHex()].join(" ");
+      process.env.REVENUECAT_WEBHOOK_AUTH = auth;
+      process.env.REVENUECAT_ALLOW_SANDBOX = "true";
+      const day = 86_400_000;
+      const otx = tok("otx");
+      const send = (event: Partial<RevenueCatEvent>) =>
+        request(h.app.getHttpServer())
+          .post("/webhooks/revenuecat")
+          .set("Authorization", auth)
+          .send({
+            api_version: "1.0",
+            event: {
+              id: tok("rcevt"),
+              type: "RENEWAL",
+              app_user_id: USER_A,
+              store: "APP_STORE",
+              environment: "SANDBOX",
+              original_transaction_id: otx,
+              ...event,
+            },
+          })
+          .expect(200);
+      const stored = () =>
+        h.dataSource.query(
+          `SELECT "plan", "people", "status", "current_period_end" FROM "entitlement_grants" WHERE "provider_ref" = $1`,
+          [otx],
+        );
+      const start = Date.now();
+      const annualEnd = new Date(start + 365 * day);
+      const monthEnd = new Date(start + 30 * day);
+      await send({
+        type: "INITIAL_PURCHASE",
+        product_id: "flump_plus_annual",
+        purchased_at_ms: start,
+        expiration_at_ms: annualEnd.getTime(),
+      });
+      const annual = [
+        { plan: "annual", people: 1, status: "active", current_period_end: annualEnd },
+      ];
+      expect(await stored()).toEqual(annual);
+
+      // Bought before the annual plan was written, or with no purchase time: stale, so ignored.
+      const two = { product_id: "flump_plus_two_monthly", expiration_at_ms: monthEnd.getTime() };
+      await send({ ...two, purchased_at_ms: start - day });
+      await send(two);
+      expect(await stored()).toEqual(annual);
+
+      // Bought after it: the plan for two replaces it, though its month ends sooner and Flump wrote
+      // the row (an event about the old plan) after the purchase was made.
+      const switchedAt = start + 1;
+      await send({ ...two, purchased_at_ms: switchedAt });
+      const forTwo = [
+        { plan: "monthly", people: 2, status: "active", current_period_end: monthEnd },
+      ];
+      expect(await stored()).toEqual(forTwo);
+
+      // Late events of the annual plan it replaced change nothing, though that year ends later.
+      const old = {
+        product_id: "flump_plus_annual",
+        purchased_at_ms: start,
+        expiration_at_ms: annualEnd.getTime(),
+      };
+      for (const event of [
+        { type: "RENEWAL" },
+        { type: "BILLING_ISSUE" },
+        { type: "CANCELLATION", cancel_reason: "UNSUBSCRIBE" },
+        { type: "CANCELLATION", cancel_reason: "CUSTOMER_SUPPORT" },
+        { type: "EXPIRATION" },
+      ]) {
+        await send({ ...old, ...event });
+        expect(await stored(), JSON.stringify(event)).toEqual(forTwo);
+      }
+
+      // And back: a later purchase of the plan for one, then a late event of the plan for two.
+      const oneEnd = new Date(start + 20 * day);
+      await send({
+        product_id: "flump_plus_monthly",
+        purchased_at_ms: switchedAt + 1,
+        expiration_at_ms: oneEnd.getTime(),
+      });
+      await send({ ...two, purchased_at_ms: switchedAt });
+      const forOne = { plan: "monthly", people: 1, current_period_end: oneEnd };
+      expect(await stored()).toEqual([{ ...forOne, status: "active" }]);
+      await send({
+        type: "EXPIRATION",
+        product_id: "flump_plus_monthly",
+        purchased_at_ms: switchedAt + 1,
+        expiration_at_ms: oneEnd.getTime(),
+      });
+      expect(await stored()).toEqual([{ ...forOne, status: "ended" }]);
+
+      // The end of a plan whose purchase never arrived also closes the one it replaced: a late
+      // event of that one brings nothing back.
+      const year = { product_id: "flump_plus_two_annual", purchased_at_ms: switchedAt + 2 };
+      const yearEnd = annualEnd.getTime();
+      await send({ ...year, expiration_at_ms: yearEnd });
+      await send({
+        type: "EXPIRATION",
+        product_id: "flump_plus_monthly",
+        purchased_at_ms: switchedAt + 3,
+        expiration_at_ms: monthEnd.getTime(),
+      });
+      await send({ ...year, type: "CANCELLATION", expiration_at_ms: yearEnd });
+      expect(await stored()).toMatchObject([{ plan: "monthly", people: 1, status: "ended" }]);
+
+      // A refund of an earlier payment leaves what was paid since. A refund of the plan held ends
+      // it, and a plan bought before that refund but heard of after it still counts.
+      const refund = { type: "CANCELLATION", cancel_reason: "CUSTOMER_SUPPORT" };
+      const month = {
+        product_id: "flump_plus_monthly",
+        expiration_at_ms: monthEnd.getTime() + day,
+      };
+      await send({ ...month, purchased_at_ms: switchedAt + 4 });
+      await send({ ...month, ...refund, purchased_at_ms: switchedAt + 3 });
+      expect(await stored()).toMatchObject([{ status: "active" }]);
+      await send({
+        ...month,
+        ...refund,
+        purchased_at_ms: switchedAt + 4,
+        event_timestamp_ms: start + day,
+      });
+      expect(await stored()).toMatchObject([{ status: "ended" }]);
+      await send({ ...year, purchased_at_ms: switchedAt + 5, expiration_at_ms: yearEnd });
+      expect(await stored()).toMatchObject([{ plan: "annual", people: 2, status: "active" }]);
       delete process.env.REVENUECAT_ALLOW_SANDBOX;
     });
   });

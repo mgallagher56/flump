@@ -156,6 +156,7 @@ describe("SettingsSecurity", () => {
           plus: true,
           until: "2027-01-16T10:00:00.000Z",
           source: "stripe",
+          shared: false,
         }),
       });
       const { ui } = withApi(
@@ -176,7 +177,7 @@ describe("SettingsSecurity", () => {
       const api = fakeApi({
         ...NO_EMAIL,
         "GET /features": () => ({ features: ["plus"] }),
-        "GET /me/entitlements": () => ({ plus: false, until: null, source: null }),
+        "GET /me/entitlements": () => ({ plus: false, until: null, source: null, shared: false }),
       });
       const { ui } = withApi(
         <SettingsSecurity
@@ -214,7 +215,7 @@ describe("SettingsSecurity", () => {
       const api = fakeApi({
         ...NO_EMAIL,
         "GET /features": () => ({ features: [] }),
-        "GET /me/entitlements": () => ({ plus: false, until: null, source: null }),
+        "GET /me/entitlements": () => ({ plus: false, until: null, source: null, shared: false }),
       });
       const { ui } = withApi(
         <SettingsSecurity offline={false} changePassword={LINK} />,

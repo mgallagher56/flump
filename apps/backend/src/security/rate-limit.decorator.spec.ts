@@ -70,6 +70,22 @@ describe("household invitation classes (E34 C3)", () => {
   });
 });
 
+describe("Flump Plus for two link classes", () => {
+  it("opening and accepting is as strict as redeeming a beta invite, making one 10 an hour", () => {
+    expect(RATE_LIMIT_POLICIES.plusInviteAccept).toEqual([{ limit: 5, windowMs: 3_600_000 }]);
+    expect(RATE_LIMIT_POLICIES.plusInviteCreate).toEqual([{ limit: 10, windowMs: 3_600_000 }]);
+  });
+
+  it("both are shared across replicas and fail closed; accepting is counted per address too", () => {
+    for (const cls of ["plusInviteAccept", "plusInviteCreate"] as const) {
+      expect(SHARED_RATE_LIMIT_CLASSES.has(cls)).toBe(true);
+      expect(FAIL_CLOSED_RATE_LIMIT_CLASSES.has(cls)).toBe(true);
+    }
+    expect(ADDRESS_KEYED_RATE_LIMIT_CLASSES.has("plusInviteAccept")).toBe(true);
+    expect(ADDRESS_KEYED_RATE_LIMIT_CLASSES.has("plusInviteCreate")).toBe(false);
+  });
+});
+
 describe("accountEmail class", () => {
   it("allows 30 requests per minute in process memory only", () => {
     expect(RATE_LIMIT_POLICIES.accountEmail).toEqual([{ limit: 30, windowMs: 60_000 }]);

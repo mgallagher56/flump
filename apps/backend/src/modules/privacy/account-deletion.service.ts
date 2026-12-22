@@ -197,7 +197,10 @@ export class AccountDeletionService {
         t.erasure === "delete-rows"
           ? await repo.delete(where)
           : await repo.update(where, { [t.userColumn]: null });
-      counts.push(result.affected ?? 0);
+      const asSecond = t.secondUserColumn
+        ? await repo.delete({ [t.secondUserColumn]: userId })
+        : null;
+      counts.push((result.affected ?? 0) + (asSecond?.affected ?? 0));
     }
     return counts;
   }

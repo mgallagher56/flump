@@ -173,6 +173,7 @@ describe("RevenueCatWebhookService", () => {
       "GPA.1234-5678",
       new Date("2027-01-20T00:00:00.000Z"),
       null,
+      1,
     ]);
     expect(writes[0]?.sql).toContain("$6::timestamptz >");
   });
@@ -252,6 +253,8 @@ describe("RevenueCatWebhookService", () => {
     expect(refundWrite?.params.slice(4)).toEqual([
       new Date("2026-12-21T09:30:00.000Z"),
       "refunded",
+      null,
+      1,
     ]);
     expect(refundWrite?.sql).not.toContain('EXCLUDED."current_period_end" >');
 
@@ -261,7 +264,7 @@ describe("RevenueCatWebhookService", () => {
       secret,
     );
     const expiryWrite = expiry.grantWrites()[0];
-    expect(expiryWrite?.params.slice(4)).toEqual([new Date(EXPIRES_MS), "expired"]);
+    expect(expiryWrite?.params.slice(4)).toEqual([new Date(EXPIRES_MS), "expired", null, 1]);
     expect(expiryWrite?.sql).toContain('EXCLUDED."current_period_end" >');
   });
 
@@ -337,7 +340,22 @@ describe("RevenueCatWebhookService", () => {
       "annual",
       "GPA.1234-5678",
       new Date(EXPIRES_MS),
+      null,
+      1,
     ]);
+  });
+
+  it("writes two people for the products for two, whatever happened to them", async () => {
+    for (const type of ["INITIAL_PURCHASE", "REFUND_REVERSED", "EXPIRATION"]) {
+      const db = makeDb();
+      await new RevenueCatWebhookService(db.ds).handleWebhook(
+        body(purchase({ type, store: "APP_STORE", product_id: "flump_plus_two_annual" })),
+        secret,
+      );
+      const write = db.grantWrites()[0];
+      expect(write?.params[2], type).toBe("annual");
+      expect(write?.params.at(-1), type).toBe(2);
+    }
   });
 
   it("never logs the store transaction id", async () => {

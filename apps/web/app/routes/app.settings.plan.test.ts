@@ -22,6 +22,7 @@ const STRIPE_PLUS: EntitlementsResponse = {
   plus: true,
   until: "2027-01-16T12:00:00.000Z",
   source: "stripe",
+  shared: false,
 };
 
 /**
@@ -150,7 +151,10 @@ describe("settings action: admin manual Plus switch", () => {
   });
 
   it("forwards intent=admin-plus to POST /beta/admin/plus", async () => {
-    const expected = { enabled: true, entitlements: { plus: true, until: null, source: "manual" } };
+    const expected = {
+      enabled: true,
+      entitlements: { plus: true, until: null, source: "manual", shared: false },
+    };
     backendFetch.mockResolvedValueOnce(expected);
     const body = new URLSearchParams({ intent: "admin-plus", enabled: "true" });
     const request = new Request("https://app.example/app/settings", { method: "POST", body });

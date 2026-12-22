@@ -33,7 +33,8 @@ export type MatrixRow =
         | "exchange-rates"
         | "split-costs"
         | "business"
-        | "news-emails";
+        | "news-emails"
+        | "plus-sharing";
     }
   | {
       status: "public";
@@ -67,6 +68,7 @@ const ask = { status: "covered", spec: "ask" } as const;
 const checkInReminders = { status: "covered", spec: "check-in-reminders" } as const;
 const exchangeRates = { status: "covered", spec: "exchange-rates" } as const;
 const newsEmails = { status: "covered", spec: "news-emails" } as const;
+const plusSharing = { status: "covered", spec: "plus-sharing" } as const;
 const splitCosts = { status: "covered", spec: "split-costs" } as const;
 const business = { status: "covered", spec: "business" } as const;
 const mcpTransport = {
@@ -337,6 +339,14 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "GET /me/entitlements": billing,
   "POST /billing/checkout": billing,
   "POST /billing/portal": billing,
+  "POST /billing/change-to-two": billing,
+  "GET /plus-sharing": plusSharing,
+  "POST /plus-sharing/invitations": plusSharing,
+  "DELETE /plus-sharing/invitations": plusSharing,
+  "POST /plus-sharing/invitations/preview": plusSharing,
+  "POST /plus-sharing/invitations/accept": plusSharing,
+  "POST /plus-sharing/remove": plusSharing,
+  "POST /plus-sharing/leave": plusSharing,
   "POST /webhooks/stripe": {
     status: "public",
     reason: "Stripe webhook authenticated via Stripe-Signature HMAC verification",

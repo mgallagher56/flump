@@ -844,6 +844,7 @@ What each page, tool and service writes, reads and shows.
   - [Phone quick actions](by-fact.md#quick-actions)
   - [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets)
   - [Flump Plus entitlement grants](by-fact.md#plus-entitlement)
+  - [The second place on a Flump Plus plan for two](by-fact.md#plus-second-place)
   - [Legal change emails sent](by-fact.md#legal-notice-sent)
   - [Check-in reminder email consent](by-fact.md#check-in-reminder-consent)
   - [News and offers by email consent](by-fact.md#news-email-consent)
@@ -1205,6 +1206,7 @@ W = writes, R = reads. Facts down, pages and tools across.
 | Sign-in email address |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Billing Stripe customer id |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Flump Plus entitlement grants |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| The second place on a Flump Plus plan for two |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Legal change emails sent |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Check-in reminder email consent |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | News and offers by email consent |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |

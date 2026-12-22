@@ -124,6 +124,7 @@ export const AREA_PLACE: Readonly<Record<FeatureKey, AreaPlace>> = {
   connectAi: ownSetting,
   household: ownSetting,
   plus: always,
+  plusForTwo: always,
   ask: ownSetting,
   driveReceipts: within("tax"),
   receiptReading: within("tax"),

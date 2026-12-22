@@ -36,6 +36,7 @@ export interface BillingSubscription {
   metadata?: Partial<Record<string, string>> | null;
   items?: {
     data?: Array<{
+      id?: string;
       current_period_end?: number;
       price?: {
         lookup_key?: string | null;
@@ -91,6 +92,13 @@ export interface BillingPortalSessionInput {
   returnUrl: string;
 }
 
+/** Stripe's own page to confirm one subscription item moving to another price. */
+export interface BillingPlanChangeSessionInput extends BillingPortalSessionInput {
+  subscriptionId: string;
+  itemId: string;
+  priceId: string;
+}
+
 export interface BillingStripeClient {
   createCustomer(userId: string): Promise<{ id: string }>;
   findPriceByLookupKey(lookupKey: string): Promise<{ id: string } | null>;
@@ -98,6 +106,7 @@ export interface BillingStripeClient {
     input: BillingCheckoutSessionInput,
   ): Promise<{ id: string; url: string | null }>;
   createPortalSession(input: BillingPortalSessionInput): Promise<{ url: string }>;
+  createPlanChangeSession(input: BillingPlanChangeSessionInput): Promise<{ url: string }>;
   verifyWebhookEvent(rawBody: Buffer, signature: string, webhookSecret: string): BillingStripeEvent;
   retrieveCheckoutSession(sessionId: string): Promise<BillingCheckoutSession>;
   retrieveSubscription(subscriptionId: string): Promise<BillingSubscription>;
@@ -185,6 +194,23 @@ export class StripeSdkClient implements BillingStripeClient {
       customer: input.customerId,
       configuration: input.configurationId,
       return_url: input.returnUrl,
+    });
+    return { url: session.url };
+  }
+
+  async createPlanChangeSession(input: BillingPlanChangeSessionInput): Promise<{ url: string }> {
+    const session = await this.sdk.billingPortal.sessions.create({
+      customer: input.customerId,
+      configuration: input.configurationId,
+      return_url: input.returnUrl,
+      flow_data: {
+        type: "subscription_update_confirm",
+        subscription_update_confirm: {
+          subscription: input.subscriptionId,
+          items: [{ id: input.itemId, price: input.priceId, quantity: 1 }],
+        },
+        after_completion: { type: "redirect", redirect: { return_url: input.returnUrl } },
+      },
     });
     return { url: session.url };
   }

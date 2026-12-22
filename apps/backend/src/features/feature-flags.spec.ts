@@ -1,13 +1,20 @@
 import { FEATURE_KEYS } from "@flump/api-contract";
 import type { FeatureKey, FeatureState } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
-import { FEATURE_DEFAULTS, featuresOnFor, isOnFor, stateOf } from "./feature-flags";
+import {
+  effectiveStateOf,
+  FEATURE_DEFAULTS,
+  featuresOnFor,
+  isOnFor,
+  stateOf,
+} from "./feature-flags";
 
 const saved = (entries: Array<[FeatureKey, FeatureState]>) => new Map(entries);
 
 /** The areas nobody has until the owner opens them. A new area joins this list and starts off. */
 const OFF_BY_DEFAULT: ReadonlySet<FeatureKey> = new Set<FeatureKey>([
   "plus",
+  "plusForTwo",
   "ask",
   "budgetDates",
   "driveReceipts",
@@ -55,6 +62,23 @@ describe("rollout flag rules", () => {
     expect(isOnFor("testers", false)).toBe(false);
     expect(isOnFor("off", true)).toBe(false);
     expect(isOnFor("off", false)).toBe(false);
+  });
+
+  it("holds the plan for two to the state of Flump Plus itself", () => {
+    const of = (plus: FeatureState, two: FeatureState) =>
+      effectiveStateOf(
+        "plusForTwo",
+        saved([
+          ["plus", plus],
+          ["plusForTwo", two],
+        ]),
+      );
+    expect(of("off", "on")).toBe("off");
+    expect(of("testers", "on")).toBe("testers");
+    expect(of("on", "testers")).toBe("testers");
+    expect(of("on", "on")).toBe("on");
+    expect(of("on", "off")).toBe("off");
+    expect(featuresOnFor(saved([["plusForTwo", "on"]]), true)).not.toContain("plusForTwo");
   });
 
   it("lists the areas on for a caller in FEATURE_KEYS order", () => {

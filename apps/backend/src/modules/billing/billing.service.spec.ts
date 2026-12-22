@@ -34,6 +34,9 @@ function makeStripeStub(overrides: Partial<BillingStripeClient> = {}): BillingSt
     createPortalSession: vi.fn(async () => ({
       url: "https://billing.stripe.com/session/test",
     })),
+    createPlanChangeSession: vi.fn(async () => ({
+      url: "https://billing.stripe.com/session/change",
+    })),
     verifyWebhookEvent: vi.fn(),
     retrieveCheckoutSession: vi.fn(),
     retrieveSubscription: vi.fn(),
@@ -64,7 +67,7 @@ describe("BillingService", () => {
 
   it("answers 503 billing_unavailable when Stripe client is null or env is not configured", async () => {
     const ds: BillingTxDb = { query: vi.fn(), transaction: vi.fn() };
-    const plan = { getEntitlement: vi.fn() };
+    const plan = { isForTwoOpenFor: vi.fn(async () => false), getEntitlement: vi.fn() };
 
     // 1. Env configured, Stripe client null
     const nullClientService = new BillingService(ds, plan, null);
@@ -97,10 +100,12 @@ describe("BillingService", () => {
   it("answers 409 already_plus when the caller already has active Plus", async () => {
     const ds: BillingTxDb = { query: vi.fn(), transaction: vi.fn() };
     const plan = {
+      isForTwoOpenFor: vi.fn(async () => false),
       getEntitlement: vi.fn(async (): Promise<EntitlementsResponse> => ({
         plus: true,
         until: null,
         source: "stripe",
+        shared: false,
       })),
     };
     const stripe = makeStripeStub();
@@ -141,7 +146,13 @@ describe("BillingService", () => {
       transaction: async (cb) => cb({ query }),
     };
     const plan = {
-      getEntitlement: vi.fn(async () => ({ plus: false, until: null, source: null })),
+      isForTwoOpenFor: vi.fn(async () => false),
+      getEntitlement: vi.fn(async () => ({
+        plus: false,
+        until: null,
+        source: null,
+        shared: false,
+      })),
     };
     const stripe = makeStripeStub({
       createCustomer: vi.fn(async () => ({ id: customerId })),
@@ -190,7 +201,7 @@ describe("BillingService", () => {
       }),
       transaction: vi.fn(),
     };
-    const plan = { getEntitlement: vi.fn() };
+    const plan = { isForTwoOpenFor: vi.fn(async () => false), getEntitlement: vi.fn() };
     const stripe = makeStripeStub();
     const service = new BillingService(ds, plan, stripe);
 
@@ -221,7 +232,13 @@ describe("BillingService", () => {
       }),
     };
     const plan = {
-      getEntitlement: vi.fn(async () => ({ plus: false, until: null, source: null })),
+      isForTwoOpenFor: vi.fn(async () => false),
+      getEntitlement: vi.fn(async () => ({
+        plus: false,
+        until: null,
+        source: null,
+        shared: false,
+      })),
     };
     const stripe = makeStripeStub({
       createCustomer: vi.fn(async () => ({ id: orphanId })),
@@ -254,7 +271,13 @@ describe("BillingService", () => {
       }),
     };
     const plan = {
-      getEntitlement: vi.fn(async () => ({ plus: false, until: null, source: null })),
+      isForTwoOpenFor: vi.fn(async () => false),
+      getEntitlement: vi.fn(async () => ({
+        plus: false,
+        until: null,
+        source: null,
+        shared: false,
+      })),
     };
     const stripe = makeStripeStub({
       createCustomer: vi.fn(async () => ({ id: orphanId })),
@@ -286,7 +309,13 @@ describe("BillingService", () => {
         }),
     };
     const plan = {
-      getEntitlement: vi.fn(async () => ({ plus: false, until: null, source: null })),
+      isForTwoOpenFor: vi.fn(async () => false),
+      getEntitlement: vi.fn(async () => ({
+        plus: false,
+        until: null,
+        source: null,
+        shared: false,
+      })),
     };
     const stripe = makeStripeStub({
       createCustomer: vi.fn(async () => ({ id: loserId })),
@@ -338,15 +367,21 @@ describe("BillingService", () => {
     try {
       vi.setSystemTime(new Date("2026-12-16T10:00:00.000Z"));
       const ds: BillingTxDb = {
-        query: vi.fn(async () => [{ stripe_customer_id: "cus_1" }]),
+        query: vi.fn(async (sql: string) =>
+          sql.includes("SELECT EXISTS") ? [{ found: false }] : [{ stripe_customer_id: "cus_1" }],
+        ),
         transaction: vi.fn(),
       };
       const expectedEntitlement: EntitlementsResponse = {
         plus: true,
         until: "2027-01-01T00:00:00.000Z",
         source: "stripe",
+        shared: false,
       };
-      const plan = { getEntitlement: vi.fn(async () => expectedEntitlement) };
+      const plan = {
+        isForTwoOpenFor: vi.fn(async () => false),
+        getEntitlement: vi.fn(async () => expectedEntitlement),
+      };
       const stripe = makeStripeStub();
       const service = new BillingService(ds, plan, stripe);
 
@@ -359,6 +394,7 @@ describe("BillingService", () => {
         plus: false,
         until: null,
         source: null,
+        shared: false,
       });
       await caught(service.createCheckoutSession("user_1", "monthly"), ServiceUnavailableException);
       await caught(service.createPortalSession("user_1"), ServiceUnavailableException);
@@ -377,6 +413,7 @@ describe("BillingService", () => {
         plus: false,
         until: null,
         source: null,
+        shared: false,
       });
       vi.mocked(stripe.createCheckoutSession).mockResolvedValueOnce({ id: "cs_1", url: null });
       await caught(service.createCheckoutSession("user_1", "monthly"), ServiceUnavailableException);
@@ -390,7 +427,13 @@ describe("BillingService", () => {
 
       // Price cache hit within 5 min, then miss after 5 min (300_000 ms)
       const freshPlan = {
-        getEntitlement: vi.fn(async () => ({ plus: false, until: null, source: null })),
+        isForTwoOpenFor: vi.fn(async () => false),
+        getEntitlement: vi.fn(async () => ({
+          plus: false,
+          until: null,
+          source: null,
+          shared: false,
+        })),
       };
       const freshService = new BillingService(ds, freshPlan, stripe);
       await freshService.createCheckoutSession("user_1", "monthly");
@@ -413,5 +456,161 @@ describe("BillingService", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  describe("the plan for two", () => {
+    const configForTwo = ["bpc", "two", randHex()].join("_");
+    const itemId = ["si", randHex()].join("_");
+    const subId = ["sub", randHex()].join("_");
+
+    /** `grant`: the caller's live Stripe grant, and `priced` what its subscription is sold as. */
+    function setUp(opts: {
+      open?: boolean;
+      grant?: 1 | 2;
+      customer?: boolean;
+      priced?: string;
+      entitlement?: EntitlementsResponse;
+    }) {
+      const query = vi.fn(async (sql: string) => {
+        if (sql.includes("SELECT EXISTS")) {
+          return [{ found: opts.grant === 2 }];
+        }
+        if (sql.includes('FROM "entitlement_grants"')) {
+          return opts.grant === 1 ? [{ provider_ref: subId }] : [];
+        }
+        return opts.customer === false ? [] : [{ stripe_customer_id: "cus_1" }];
+      });
+      const plan = {
+        isForTwoOpenFor: vi.fn(async () => opts.open ?? true),
+        getEntitlement: vi.fn(
+          async (): Promise<EntitlementsResponse> =>
+            opts.entitlement ?? { plus: false, until: null, source: null, shared: false },
+        ),
+      };
+      const stripe = makeStripeStub({
+        retrieveSubscription: vi.fn(async (id: string) => ({
+          id,
+          customer: "cus_1",
+          status: "active",
+          items: {
+            data: [{ id: itemId, price: { lookup_key: opts.priced ?? "flump_plus_monthly" } }],
+          },
+        })),
+      });
+      const ds: BillingTxDb = { query, transaction: vi.fn() };
+      return { service: new BillingService(ds, plan, stripe), stripe };
+    }
+
+    beforeEach(() => {
+      vi.stubEnv("STRIPE_PORTAL_CONFIG_ID", "bpc_one");
+      vi.stubEnv("STRIPE_PORTAL_FOR_TWO_CONFIG_ID", configForTwo);
+    });
+
+    it("sells it at its own prices, and only to somebody it is open to", async () => {
+      const { service, stripe } = setUp({});
+      await service.createCheckoutSession("user_1", "monthly", 2);
+      await service.createCheckoutSession("user_1", "annual", 2);
+      expect(vi.mocked(stripe.findPriceByLookupKey).mock.calls).toEqual([
+        ["flump_plus_two_monthly"],
+        ["flump_plus_two_annual"],
+      ]);
+
+      const closed = setUp({ open: false });
+      const err = await caught(
+        closed.service.createCheckoutSession("user_1", "monthly", 2),
+        NotFoundException,
+      );
+      expect(err.getResponse()).toMatchObject({ code: "feature_disabled" });
+      expect(closed.stripe.createCheckoutSession).not.toHaveBeenCalled();
+      await expect(
+        closed.service.createCheckoutSession("user_1", "monthly"),
+      ).resolves.toMatchObject({ url: expect.any(String) });
+    });
+
+    it("lets the second person on somebody else's plan buy their own", async () => {
+      const { service } = setUp({
+        entitlement: {
+          plus: true,
+          until: "2027-01-20T00:00:00.000Z",
+          source: null,
+          shared: true,
+        },
+      });
+      await expect(service.createCheckoutSession("user_1", "monthly")).resolves.toMatchObject({
+        url: expect.any(String),
+      });
+    });
+
+    it("shows Stripe's page with the plan for two only to somebody offered it or paying for it", async () => {
+      for (const [opts, configurationId] of [
+        [{ open: true }, configForTwo],
+        [{ open: false, grant: 2 }, configForTwo],
+        [{ open: false, grant: 1 }, "bpc_one"],
+      ] as const) {
+        const { service, stripe } = setUp(opts);
+        await service.createPortalSession("user_1");
+        expect(stripe.createPortalSession).toHaveBeenCalledWith(
+          expect.objectContaining({ configurationId }),
+        );
+      }
+      // Until the second configuration is made, everyone gets the first.
+      vi.stubEnv("STRIPE_PORTAL_FOR_TWO_CONFIG_ID", " ");
+      const { service, stripe } = setUp({ open: true });
+      await service.createPortalSession("user_1");
+      expect(stripe.createPortalSession).toHaveBeenCalledWith(
+        expect.objectContaining({ configurationId: "bpc_one" }),
+      );
+    });
+
+    it("changes a single plan on Stripe's own page, naming the caller's subscription", async () => {
+      const { service, stripe } = setUp({ grant: 1 });
+      vi.mocked(stripe.findPriceByLookupKey).mockResolvedValue({ id: "price_two" });
+      expect(await service.createChangeToTwoSession("user_1", "annual")).toEqual({
+        url: "https://billing.stripe.com/session/change",
+      });
+      expect(stripe.findPriceByLookupKey).toHaveBeenCalledWith("flump_plus_two_annual");
+      expect(stripe.createPlanChangeSession).toHaveBeenCalledWith({
+        customerId: "cus_1",
+        configurationId: configForTwo,
+        returnUrl: "https://app.flump.uk/app/settings?tab=plan",
+        subscriptionId: subId,
+        itemId,
+        priceId: "price_two",
+      });
+    });
+
+    it("moves a year's plan to the year for two, and needs the second portal configuration", async () => {
+      const { service, stripe } = setUp({ grant: 1, priced: "flump_plus_annual" });
+      await expect(service.createChangeToTwoSession("user_1", "annual")).resolves.toMatchObject({
+        url: expect.any(String),
+      });
+      vi.mocked(stripe.createPlanChangeSession).mockClear();
+      vi.stubEnv("STRIPE_PORTAL_FOR_TWO_CONFIG_ID", "");
+      await caught(
+        service.createChangeToTwoSession("user_1", "annual"),
+        ServiceUnavailableException,
+      );
+      expect(stripe.createPlanChangeSession).not.toHaveBeenCalled();
+    });
+
+    it("answers 409 plan_change_unavailable with no single plan paid through Stripe", async () => {
+      for (const opts of [
+        {},
+        { grant: 2 },
+        { grant: 1, customer: false },
+        { grant: 1, priced: "flump_plus_two_monthly" },
+        { grant: 1, priced: "something_else" },
+        // Asked for monthly below: from a year it would not start until the year ends.
+        { grant: 1, priced: "flump_plus_annual" },
+      ] as const) {
+        const { service, stripe } = setUp(opts);
+        const err = await caught(
+          service.createChangeToTwoSession("user_1", "monthly"),
+          ConflictException,
+        );
+        expect(err.getResponse()).toMatchObject({ code: "plan_change_unavailable" });
+        expect(stripe.createPlanChangeSession).not.toHaveBeenCalled();
+      }
+    });
   });
 });

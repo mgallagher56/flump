@@ -1,5 +1,10 @@
 import { ENTITLEMENT_PLANS, ENTITLEMENT_SOURCES, ENTITLEMENT_STATUSES } from "@flump/api-contract";
-import type { EntitlementPlan, EntitlementSource, EntitlementStatus } from "@flump/api-contract";
+import type {
+  EntitlementPlan,
+  EntitlementSource,
+  EntitlementStatus,
+  PlanPeople,
+} from "@flump/api-contract";
 import {
   Check,
   Column,
@@ -21,6 +26,10 @@ import {
   "CHK_entitlement_grants_enums",
   `"source" IN (${ENTITLEMENT_SOURCES.map((s) => `'${s}'`).join(", ")}) AND "plan" IN (${ENTITLEMENT_PLANS.map((p) => `'${p}'`).join(", ")}) AND "status" IN (${ENTITLEMENT_STATUSES.map((s) => `'${s}'`).join(", ")})`,
 )
+@Check(
+  "CHK_entitlement_grants_people",
+  `"people" = 1 OR ("people" = 2 AND "plan" IN ('monthly', 'annual'))`,
+)
 @Check("CHK_entitlement_grants_period_end", `"current_period_end" IS NOT NULL OR "plan" = 'manual'`)
 export class EntitlementGrant {
   @PrimaryGeneratedColumn("uuid")
@@ -35,6 +44,13 @@ export class EntitlementGrant {
   @Column({ type: "varchar", length: 16 })
   plan: EntitlementPlan;
 
+  /**
+   * How many people the plan covers. For 2, the person in `plus_members` whose payer is `user_id`
+   * has Plus from this grant too.
+   */
+  @Column({ type: "smallint", default: 1 })
+  people: PlanPeople;
+
   @Column({ name: "provider_ref", type: "varchar", length: 255 })
   providerRef: string;
 
@@ -44,6 +60,13 @@ export class EntitlementGrant {
   /** End of current billing period in UTC; null for manual grants with no end. */
   @Column({ name: "current_period_end", type: "timestamptz", nullable: true })
   currentPeriodEnd: Date | null;
+
+  /**
+   * App Store and Google Play: when the purchase last applied here was made, so a late event of a
+   * plan the person has since changed is told apart. Null for Stripe, whose state is re-read.
+   */
+  @Column({ name: "purchased_at", type: "timestamptz", nullable: true })
+  purchasedAt: Date | null;
 
   @Column({ name: "ended_reason", type: "varchar", length: 64, nullable: true })
   endedReason: string | null;

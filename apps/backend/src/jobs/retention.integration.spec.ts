@@ -98,6 +98,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         "beta_members",
         "beta_invites",
         "household_invitations",
+        "plus_invitations",
+        "plus_members",
+        "entitlement_grants",
         "feedback_reports",
         "rate_limit_buckets",
         "retention_runs",
@@ -338,6 +341,41 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           [`household-hash-${n}`, `${OWNER_ID}_${n}`],
         );
       }
+      // Links to a Flump Plus plan for two: an expired one goes at once, one still open stays.
+      for (const [n, expires] of [
+        ["1", ago("1 second")],
+        ["2", ago("-1 second")],
+      ] as const) {
+        await ds.query(
+          `INSERT INTO plus_invitations (payer_user_id, token_hash, expires_at)
+           VALUES ($1, $2, ${expires})`,
+          [`${OWNER_ID}_${n}`, `plus-hash-${n}`],
+        );
+      }
+      // Second places. The payer's plan for two ended 31 days ago (goes) or 29 (stays, in case the
+      // payment comes late); removed with the notice run out (goes) or running (stays); a payer
+      // who now has the plan for one only (goes); and a plan a refund or lost dispute ended 31 days
+      // ago (goes) or 29 (stays), though its paid period had longer to run.
+      for (const [name, planEnds, people, placeEnds, stopped] of [
+        ["lapsed_old", "31 days", 2, null],
+        ["lapsed_recent", "29 days", 2, null],
+        ["removed_done", "-20 days", 2, "1 second"],
+        ["removed_soon", "-20 days", 2, "-1 second"],
+        ["plan_for_one", "-20 days", 1, null],
+        ["stopped_old", "-300 days", 2, null, "31 days"],
+        ["stopped_recent", "-300 days", 2, null, "29 days"],
+      ] as const) {
+        await ds.query(
+          `INSERT INTO entitlement_grants (user_id, source, plan, provider_ref, status, current_period_end, people, updated_at)
+           VALUES ($1::varchar, 'stripe', 'monthly', $1::varchar, $3, ${ago(planEnds)}, $2, ${ago(stopped ?? "1 day")})`,
+          [`payer_${name}`, people, stopped ? "ended" : "active"],
+        );
+        await ds.query(
+          `INSERT INTO plus_members (member_user_id, payer_user_id, ends_at)
+           VALUES ($1, $2, ${placeEnds ? ago(placeEnds) : "NULL"})`,
+          [`second_${name}`, `payer_${name}`],
+        );
+      }
       // Feedback notes are kept 12 months after created_at. The run is at 2026-11-14T03:15:00Z, so
       // the cutoff is 2025-11-14T03:15:00Z: a note sent one second before it goes; one sent exactly
       // at it (not strictly older) and one sent on 1 Jan 2026 stay.
@@ -410,6 +448,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           // Its freed invite, the old cancelled and expired links, and the old erased user's link.
           beta_invites_closed: 4,
           household_invitations_expired: 1,
+          plus_invitations_expired: 1,
+          plus_members_ended: 4,
           feedback_reports: 1,
           account_deletion_tombstones: 1,
           liability_sign_backfill: 1,
@@ -429,6 +469,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         },
         inactiveAccountsDue: 1,
       });
+      expect(
+        await ds.query(`SELECT member_user_id FROM plus_members ORDER BY member_user_id`),
+      ).toEqual([
+        { member_user_id: "second_lapsed_recent" },
+        { member_user_id: "second_removed_soon" },
+        { member_user_id: "second_stopped_recent" },
+      ]);
+      expect(await count("plus_invitations")).toBe(1);
       expect(await count("audit_events")).toBe(1);
       expect(await count("agent_audit_events")).toBe(1);
       // The 12-month row and both questions: the stale one settled, keeping its hold as its cost.

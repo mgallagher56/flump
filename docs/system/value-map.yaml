@@ -3412,7 +3412,7 @@ facts:
     area: preferences
     source_of_truth:
       {
-        ref: "entitlement_grants (source, plan, provider_ref, status, current_period_end, ended_reason)",
+        ref: "entitlement_grants (source, plan, people, provider_ref, status, current_period_end, ended_reason, purchased_at)",
         path: apps/backend/src/entities/entitlement-grant.entity.ts,
       }
     other_stores: []
@@ -3423,7 +3423,24 @@ facts:
           note: "POST /v1/beta/admin/plus toggles a manual grant (source 'manual', plan 'manual', provider_ref 'admin:<userId>') for the beta-admin caller's own account, called from Settings route action (apps/web/app/routes/app.settings.tsx).",
         }
     verdict: holds
-    note: "Added by Flump Plus PR A. One grant row per provider subscription, payment, or admin manual toggle (source 'manual', plan 'manual', provider_ref 'admin:<userId>'); computeEntitlement computes active Plus status, end time, and source from these rows. PlanService.getEntitlement ignores an admin manual grant once its user is no longer in BETA_ADMIN_USER_IDS."
+    note: "Added by Flump Plus PR A. One grant row per provider subscription, payment, or admin manual toggle (source 'manual', plan 'manual', provider_ref 'admin:<userId>'); computeEntitlement computes active Plus status, end time, and source from these rows. PlanService.getEntitlement ignores an admin manual grant once its user is no longer in BETA_ADMIN_USER_IDS. A grant with people 2 (Flump Plus for two) also gives Plus to the second person in plus_members: getEntitlement reads the payer's row each time and no copy is kept."
+  - id: plus-second-place
+    name: The second place on a Flump Plus plan for two
+    area: preferences
+    source_of_truth:
+      {
+        ref: "plus_members (payer_user_id, ends_at)",
+        path: apps/backend/src/entities/plus-member.entity.ts,
+      }
+    other_stores: []
+    writers:
+      - {
+          surface: settings,
+          path: apps/backend/src/modules/billing/plus-sharing.controller.ts,
+          note: "POST /v1/plus-sharing/invitations/accept (the second person joins by the payer's link), /remove (the payer, sets ends_at) and /leave (the second person, deletes the row). No screen yet: the web and phone screens come in the next change.",
+        }
+    verdict: holds
+    note: "One second person a payer and one payer a second person. Holds who pays and until when only; whether the second person has Plus is worked out from the payer's entitlement_grants row (plus-entitlement). Neither person is told who the other is. Behind the plusForTwo rollout flag, off."
 
   - id: legal-notice-sent
     name: Legal change emails sent

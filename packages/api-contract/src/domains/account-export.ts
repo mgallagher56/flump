@@ -2,7 +2,7 @@ import { z } from "zod";
 import { IsoDateTime, ResponseMoney, Uuid } from "../primitives.js";
 import { RatePeriod } from "./accounts.js";
 import { AskQuestionId, AskSavedAnswer } from "./ask.js";
-import { EntitlementPlan, EntitlementSource, EntitlementStatus } from "./billing.js";
+import { EntitlementPlan, EntitlementSource, EntitlementStatus, PlanPeople } from "./billing.js";
 import {
   RetirementGrowthRatesSchema,
   RetirementHousingOverrideSchema,
@@ -633,6 +633,10 @@ export const AccountExportEntitlementGrant = z.strictObject({
   status: EntitlementStatus,
   currentPeriodEnd: NullableExportTimestamp,
   endedReason: NullableText,
+  /** Added 22 Dec 2026 with Flump Plus for two; one against an older backend, which sold no other. */
+  people: PlanPeople.default(1),
+  /** Added 22 Dec 2026: when an App Store or Google Play purchase was made, else null. */
+  purchasedAt: NullableExportTimestamp.default(null),
   createdAt: ExportTimestamp,
   updatedAt: ExportTimestamp,
 });

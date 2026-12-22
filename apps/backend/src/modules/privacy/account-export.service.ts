@@ -504,6 +504,7 @@ async function exportNotes(manager: EntityManager, userId: string): Promise<Arra
       () => householdNotes(manager, userId),
     )),
     ...(await splitCostsNotes(manager, userId)),
+    ...(await plusSharingNotes(manager, userId)),
   ];
 }
 
@@ -635,6 +636,41 @@ function exportRow(table: UserDataTable, row: ExportRow): ExportRow {
       return [c, val ?? null];
     }),
   );
+}
+
+/**
+ * Flump Plus for two (`plus_members`, `plus_invitations`) as notes, from the person's own side only:
+ * never who the other person is.
+ */
+async function plusSharingNotes(manager: EntityManager, userId: string): Promise<Array<string>> {
+  const places = parseRows(
+    "export.plus-members",
+    z.object({ pays: z.boolean(), joined_at: z.date(), ends_at: z.date().nullable() }),
+    await manager.query(
+      `SELECT "payer_user_id" = $1 AS "pays", "joined_at", "ends_at" FROM "plus_members"
+       WHERE "payer_user_id" = $1 OR "member_user_id" = $1 ORDER BY 1`,
+      [userId],
+    ),
+  );
+  const links = parseRows(
+    "export.plus-invitations",
+    z.object({ expires_at: z.date() }),
+    await manager.query(`SELECT "expires_at" FROM "plus_invitations" WHERE "payer_user_id" = $1`, [
+      userId,
+    ]),
+  );
+  return [
+    ...places.map((p) => {
+      const ends = p.ends_at ? ` That ends on ${day(p.ends_at)}.` : "";
+      return p.pays
+        ? `Flump Plus for two: a second person joined your plan on ${day(p.joined_at)}.${ends}`
+        : `Flump Plus for two: you joined a plan somebody else pays for on ${day(p.joined_at)}.${ends}`;
+    }),
+    ...links.map(
+      (l) =>
+        `Flump Plus for two: your open link for a second person stops working on ${day(l.expires_at)}.`,
+    ),
+  ];
 }
 
 /**

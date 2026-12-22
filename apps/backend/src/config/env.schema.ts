@@ -288,6 +288,14 @@ const backendEnvSchema = z.looseObject({
       .trim()
       .refine((v) => STRIPE_PORTAL_CONFIG_ID_PATTERN.test(v), "must start with bpc_"),
   ),
+  // The portal configuration that also offers the plan for two (docs/runbooks/staging.md). Apart
+  // from the one above so that Stripe's page never offers that plan while Flump does not.
+  STRIPE_PORTAL_FOR_TWO_CONFIG_ID: optional(
+    z
+      .string()
+      .trim()
+      .refine((v) => STRIPE_PORTAL_CONFIG_ID_PATTERN.test(v), "must start with bpc_"),
+  ),
 
   // RevenueCat's API (billing/revenuecat.client.ts), used only to delete the customer of a deleted
   // account. Both or neither; REVENUECAT_WEBHOOK_AUTH is separate (docs/runbooks/revenuecat.md).

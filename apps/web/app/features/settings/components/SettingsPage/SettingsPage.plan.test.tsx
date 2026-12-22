@@ -21,7 +21,7 @@ describe("<SettingsPage /> plan tab", () => {
                 adminPlusEnabled
                 initialProfile={DEFAULT_PROFILE}
                 isBetaAdmin={isBetaAdmin}
-                plan={{ plus: true, until: null, source: "manual" }}
+                plan={{ plus: true, until: null, source: "manual", shared: false }}
               />
             ),
           },

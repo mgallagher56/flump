@@ -1,4 +1,4 @@
-import type { BillingPlan, StripeWebhookResponse } from "@flump/api-contract";
+import type { StripeWebhookResponse } from "@flump/api-contract";
 import { BadRequestException, Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { EntityManager } from "typeorm";
@@ -6,6 +6,8 @@ import { z } from "zod";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { billingUnavailableException, isBillingConfigured } from "../../billing/billing.config";
 import { mapStripeSubscriptionStatus } from "../../billing/entitlements";
+import { plusProduct } from "../../billing/plus-products";
+import type { PlusProduct } from "../../billing/plus-products";
 import {
   BILLING_STRIPE_CLIENT,
   invoiceSubscriptionId,
@@ -22,11 +24,6 @@ import { isErasedIn } from "../privacy/erased-in";
 import { lockUserDataShared } from "../privacy/user-data-lock";
 
 const UserRow = z.object({ user_id: z.string() });
-
-const SUBSCRIPTION_LOOKUP_PLAN = {
-  flump_plus_monthly: "monthly",
-  flump_plus_annual: "annual",
-} as const satisfies Record<string, BillingPlan>;
 
 /**
  * Upsert guard: a grant ended by a lost chargeback is never reactivated by a later checkout or
@@ -87,14 +84,11 @@ const metadataUserId = (
   return typeof raw === "string" && raw.trim().length > 0 ? raw.trim() : null;
 };
 
-function planFromSubscription(sub: BillingSubscription): BillingPlan | null {
+function productFromSubscription(sub: BillingSubscription): PlusProduct | null {
   for (const item of sub.items?.data ?? []) {
-    const key = item.price?.lookup_key;
-    if (key === "flump_plus_monthly") {
-      return SUBSCRIPTION_LOOKUP_PLAN.flump_plus_monthly;
-    }
-    if (key === "flump_plus_annual") {
-      return SUBSCRIPTION_LOOKUP_PLAN.flump_plus_annual;
+    const product = plusProduct(item.price?.lookup_key);
+    if (product) {
+      return product;
     }
   }
   return null;
@@ -390,8 +384,8 @@ export class StripeWebhookService {
     if (target.kind === "sync_subscription") {
       await this.lockProviderRef(manager, target.subscriptionId);
       const sub = await stripe.retrieveSubscription(target.subscriptionId);
-      const plan = planFromSubscription(sub);
-      if (!plan) {
+      const product = productFromSubscription(sub);
+      if (!product) {
         this.logger.warn(
           JSON.stringify({
             event: "stripe_webhook_ignored_unrecognized_price",
@@ -402,6 +396,7 @@ export class StripeWebhookService {
         );
         return;
       }
+      const { plan, people } = product;
       const periodEnd = subscriptionPeriodEnd(sub);
       if (!periodEnd) {
         this.logger.error(
@@ -429,17 +424,20 @@ export class StripeWebhookService {
       const { status, endedReason } = mapStripeSubscriptionStatus(sub.status);
       await manager.query(
         `INSERT INTO "entitlement_grants"
-           ("user_id", "source", "plan", "provider_ref", "status", "current_period_end", "ended_reason")
-         VALUES ($1, 'stripe', $2, $3, $4, $5, $6)
+           ("user_id", "source", "plan", "provider_ref", "status", "current_period_end", "ended_reason", "people")
+         VALUES ($1, 'stripe', $2, $3, $4, $5, $6, $7)
          ON CONFLICT ("source", "provider_ref") DO UPDATE SET
            "plan" = EXCLUDED."plan",
+           -- A move up to two people counts once it is paid for, not while the payment is late.
+           "people" = CASE WHEN $8 THEN LEAST("entitlement_grants"."people", EXCLUDED."people")
+                           ELSE EXCLUDED."people" END,
            "status" = EXCLUDED."status",
            "current_period_end" = EXCLUDED."current_period_end",
            "ended_reason" = EXCLUDED."ended_reason",
            "updated_at" = now()
          WHERE "entitlement_grants"."user_id" = EXCLUDED."user_id"
            AND ${NEVER_REACTIVATE_GUARD}`,
-        [userId, plan, sub.id, status, periodEnd, endedReason],
+        [userId, plan, sub.id, status, periodEnd, endedReason, people, sub.status === "past_due"],
       );
       this.logger.log(
         JSON.stringify({
@@ -448,6 +446,7 @@ export class StripeWebhookService {
           type: event.type,
           providerRef: sub.id,
           plan,
+          people,
           status,
         }),
       );

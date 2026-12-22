@@ -25,7 +25,7 @@ describe("BillingAdminController", () => {
     const callerId = `user_${randomBytes(6).toString("hex")}`;
     const expected = {
       enabled: true,
-      entitlements: { plus: true, until: null, source: "manual" as const },
+      entitlements: { plus: true, until: null, source: "manual" as const, shared: false },
     };
     const setManualPlus = vi.fn(async () => expected);
     const getManualPlus = vi.fn(async () => expected);
@@ -43,7 +43,7 @@ describe("BillingAdminController", () => {
     const callerId = `user_${randomBytes(6).toString("hex")}`;
     const expected = {
       enabled: true,
-      entitlements: { plus: true, until: null, source: "stripe" as const },
+      entitlements: { plus: true, until: null, source: "stripe" as const, shared: false },
     };
     const getManualPlus = vi.fn(async () => expected);
     const setManualPlus = vi.fn(async () => expected);

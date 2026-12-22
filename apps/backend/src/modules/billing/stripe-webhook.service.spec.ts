@@ -21,6 +21,7 @@ interface FakeGrant {
   userId: string;
   source: string;
   plan: string;
+  people?: unknown;
   providerRef: string;
   status: string;
   currentPeriodEnd: Date | null;
@@ -144,6 +145,7 @@ function makeFakeDb(
           userId,
           source: "stripe",
           plan,
+          people: params[6],
           providerRef,
           status,
           currentPeriodEnd,
@@ -255,6 +257,7 @@ function makeStripeStub(overrides: Partial<BillingStripeClient> = {}): BillingSt
     findPriceByLookupKey: vi.fn(),
     createCheckoutSession: vi.fn(),
     createPortalSession: vi.fn(),
+    createPlanChangeSession: vi.fn(),
     verifyWebhookEvent: vi.fn(),
     retrieveCheckoutSession: vi.fn(),
     retrieveSubscription: vi.fn(),
@@ -808,6 +811,7 @@ describe("StripeWebhookService", () => {
         type: "invoice.payment_failed",
         providerRef: subId,
         plan: "monthly",
+        people: 1,
         status: "active",
       }),
     );
@@ -888,6 +892,40 @@ describe("StripeWebhookService", () => {
     expect(allLogs).not.toContain("4242");
     expect(allLogs).not.toContain("@");
     expect(allLogs).not.toContain("user_1");
+  });
+
+  it("follows a subscription from the plan for one to the plan for two and back", async () => {
+    const custId = idOf("cus");
+    const subId = idOf("sub");
+    let lookupKey = "flump_plus_monthly";
+    const db = makeFakeDb({ customerUser: new Map([[custId, "user_1"]]) });
+    const stripe = makeStripeStub({
+      verifyWebhookEvent: vi.fn(() => ({
+        id: idOf("evt"),
+        type: "customer.subscription.updated",
+        data: { object: { id: subId } },
+      })),
+      retrieveSubscription: vi.fn(async (id: string) => ({
+        id,
+        customer: custId,
+        status: "active",
+        metadata: {},
+        items: {
+          data: [{ current_period_end: 1_900_000_000, price: { lookup_key: lookupKey } }],
+        },
+      })),
+    });
+    const service = new StripeWebhookService(db.dataSource, stripe);
+    for (const [key, plan, people] of [
+      ["flump_plus_monthly", "monthly", 1],
+      ["flump_plus_two_annual", "annual", 2],
+      ["flump_plus_two_monthly", "monthly", 2],
+      ["flump_plus_annual", "annual", 1],
+    ] as const) {
+      lookupKey = key;
+      await service.handleWebhook(Buffer.from("{}"), "sig");
+      expect(db.grants.get(`stripe:${subId}`), key).toMatchObject({ plan, people });
+    }
   });
 
   it("enforces erasure fence under user lock across subscription, checkout, and dispute", async () => {

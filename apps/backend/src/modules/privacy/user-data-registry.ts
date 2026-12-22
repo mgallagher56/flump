@@ -33,6 +33,8 @@ import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
 import { NewsSubscription } from "../../entities/news-subscription.entity";
 import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
+import { PlusInvitation } from "../../entities/plus-invitation.entity";
+import { PlusMember } from "../../entities/plus-member.entity";
 import { ReceiptRead } from "../../entities/receipt-read.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import { SnapshotCheckin } from "../../entities/snapshot-checkin.entity";
@@ -131,6 +133,11 @@ export interface UserLinkedTable<E extends ObjectLiteral = ObjectLiteral> {
   entity: new () => E;
   /** The one column that holds the user's id. */
   userColumn: keyof E & string;
+  /**
+   * For a row that names two people (who pays for whose Flump Plus): the column with the other
+   * one's id. Erasing either person deletes the row, so only with `delete-rows`.
+   */
+  secondUserColumn?: keyof E & string;
   /**
    * `delete-rows`: the rows are the user's; erasure deletes them. `blank-column`: the rows are not
    * the user's (an admin's invite); erasure sets `userColumn` to null and keeps the row.
@@ -1536,6 +1543,8 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "status",
         "currentPeriodEnd",
         "endedReason",
+        "people",
+        "purchasedAt",
         "createdAt",
         "updatedAt",
       ],
@@ -1555,6 +1564,8 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         status: "plus-entitlement",
         currentPeriodEnd: "plus-entitlement",
         endedReason: "plus-entitlement",
+        people: "plus-entitlement",
+        purchasedAt: "plus-entitlement",
       },
       notFacts: {
         id: ROW_ID,
@@ -1877,6 +1888,46 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
       noUserFacts:
         "which of the person's own accounts they share with their household, not a fact about the person's money",
       columns: ["householdId", "accountId", "userId"],
+    },
+  }),
+  // Erasing the payer takes the row, so the second person's Plus ends with it. Their account and
+  // figures are untouched.
+  table({
+    entity: PlusMember,
+    userColumn: "memberUserId",
+    secondUserColumn: "payerUserId",
+    erasure: "delete-rows",
+    export: {
+      via: "the export's notes: that somebody else pays for the person's Flump Plus, or that they pay for a second person, since when and until when",
+      columns: ["joinedAt", "endsAt"],
+      excluded: {
+        memberUserId: USER_ID_IN_ENVELOPE,
+        payerUserId: "the other person's id: neither person is ever told who the other is",
+      },
+    },
+    reset: { kind: "keep", reason: "who pays for Flump Plus is not financial data" },
+    valueMap: {
+      facts: { payerUserId: "plus-second-place", endsAt: "plus-second-place" },
+      notFacts: { memberUserId: OWNER, joinedAt: WRITTEN_AT },
+    },
+  }),
+  table({
+    entity: PlusInvitation,
+    userColumn: "payerUserId",
+    erasure: "delete-rows",
+    export: {
+      via: "the export's notes: when the person's open link to their Flump Plus plan for two stops working",
+      columns: ["expiresAt"],
+      excluded: {
+        tokenHash: "secret: the hash that identifies the link, never exported",
+        payerUserId: USER_ID_IN_ENVELOPE,
+        createdAt: "when the link was made, given by its expiry less 7 days",
+      },
+    },
+    reset: { kind: "keep", reason: "an open invitation link is not financial data" },
+    valueMap: {
+      noUserFacts: "an open link to a plan for two, not a fact about the person's money",
+      columns: ["payerUserId", "tokenHash", "createdAt", "expiresAt"],
     },
   }),
   // The groups themselves belong to everyone in them, so this link is the only user column. Erasure

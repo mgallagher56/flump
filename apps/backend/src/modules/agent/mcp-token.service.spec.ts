@@ -492,7 +492,9 @@ describe("McpTokenService.findTokenByHash Flump Plus check", () => {
   it("throws AuthorizationError(plus_required) for a live token when Plus is enforced and user lacks Plus", async () => {
     const planService = allowAllPlanService({
       isPlusEnforcedFor: vi.fn().mockResolvedValue(true),
-      getEntitlement: vi.fn().mockResolvedValue({ plus: false, until: null, source: null }),
+      getEntitlement: vi
+        .fn()
+        .mockResolvedValue({ plus: false, until: null, source: null, shared: false }),
     });
     const service = withRepo({}, { planService });
     const warnings = await warningsDuring(async () => {
@@ -507,7 +509,9 @@ describe("McpTokenService.findTokenByHash Flump Plus check", () => {
   it("allows a live token when Plus is enforced and user has active Plus", async () => {
     const planService = allowAllPlanService({
       isPlusEnforcedFor: vi.fn().mockResolvedValue(true),
-      getEntitlement: vi.fn().mockResolvedValue({ plus: true, until: null, source: "stripe" }),
+      getEntitlement: vi
+        .fn()
+        .mockResolvedValue({ plus: true, until: null, source: "stripe", shared: false }),
     });
     const service = withRepo({}, { planService });
     expect((await service.findTokenByHash("h"))?.id).toBe("tok_1");

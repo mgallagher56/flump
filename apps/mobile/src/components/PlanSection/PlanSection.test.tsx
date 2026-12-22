@@ -47,7 +47,7 @@ describe("PlanSection", () => {
     const action = jest.fn(() => <View testID="slot" />);
     await show({ ...states.free, action });
     expect(screen.getByTestId("slot")).toBeOnTheScreen();
-    expect(action).toHaveBeenCalledWith({ plus: false, until: null, source: null });
+    expect(action).toHaveBeenCalledWith({ plus: false, until: null, source: null, shared: false });
   });
 
   it("leaves the action slot out while the plan is not known", async () => {
