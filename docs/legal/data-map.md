@@ -108,7 +108,7 @@ test checks the catalogue's `user_id` tables against the registry.
 - RevenueCat: the same transaction queues the user id in `revenuecat_customer_deletions`, for every
   erased user, because the phone app gives RevenueCat that id at sign-in. `RevenueCatCleanup` then asks
   RevenueCat to delete the customer, and asks again until RevenueCat says there is no such customer.
-  A webhook event that still names an erased user queues them again. Nothing is queued where
+  A purchase event or transfer that still names an erased user queues them again. Nothing is queued where
   RevenueCat is not configured. A store subscription is not cancelled: only the person can do that.
 - One database transaction deletes every row with the user's id from every registry table (children
   first, profile last; history and transactions keyed to the user's account ids go too, whatever

@@ -14,7 +14,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
-import { RevenueCatCleanup } from "../../billing/revenuecat-cleanup";
+import { queueRevenueCatDeletion, RevenueCatCleanup } from "../../billing/revenuecat-cleanup";
 import type { RevenueCatDeletion } from "../../billing/revenuecat.client";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { AccountDeletionTombstone } from "../../entities/account-deletion-tombstone.entity";
@@ -1146,6 +1146,25 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       });
       expect(asked).toEqual([USER_A, USER_A]);
       expect(await queuedAtRevenueCat()).toEqual([]);
+    });
+
+    it("stays queued when it is queued again while a deletion is in hand", async () => {
+      const past = new Date(Date.now() - 1000);
+      await queueRevenueCatDeletion(ds, USER_A);
+      const cleanup = new RevenueCatCleanup(ds, {
+        deleteCustomer: async (id) => {
+          await queueRevenueCatDeletion(ds, id);
+          return "gone";
+        },
+      });
+      expect(await cleanup.drain(past)).toEqual({ requested: 0, gone: 0, failed: 0 });
+      const start = new Date(Date.now() + 1000);
+      expect(await cleanup.drain(start)).toEqual({ requested: 0, gone: 1, failed: 0 });
+      // The second request moved the due time back from the lease, so it is due now, not removed.
+      const rows: Array<unknown> = await ds.query(
+        `SELECT app_user_id, due_at <= now() AS due FROM revenuecat_customer_deletions`,
+      );
+      expect(rows).toEqual([{ app_user_id: USER_A, due: true }]);
     });
 
     it("is not queued by an erasure that rolls back, nor where RevenueCat is not in use", async () => {

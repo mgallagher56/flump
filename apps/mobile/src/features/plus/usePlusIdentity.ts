@@ -14,6 +14,8 @@ const SIGNED_OUT_STATES: ReadonlySet<SessionState["status"]> = new Set([
   "signedOut",
   "sessionEnded",
   "accountDeleted",
+  // The account is erased and only the sign-in is left to remove.
+  "deletionPending",
 ]);
 
 /**

@@ -70,7 +70,7 @@ const invalidPayload = () =>
  * account, so it keeps renewing in the store after deletion until they cancel it there.
  *
  * Account deletion also queues the RevenueCat customer (the Flump user id and the purchase history)
- * for deletion, and `RevenueCatCleanup` deletes it. An event that still names an erased user shows
+ * for deletion, and `RevenueCatCleanup` deletes it. A purchase event or transfer that still names an erased user shows
  * RevenueCat holds them again (a store renewal, a phone that was still signed in), so it queues
  * that customer once more.
  */
@@ -287,6 +287,11 @@ export class RevenueCatWebhookService {
     const everyone = [...new Set([action.toUserId, ...action.fromUserIds])].sort();
     for (const userId of everyone) {
       await lockUserDataShared(manager, userId);
+    }
+    for (const userId of action.fromUserIds) {
+      if (await isErasedIn(manager, userId)) {
+        await queueRevenueCatDeletion(manager, userId);
+      }
     }
     if (!(await this.fenceUser(manager, action.toUserId))) {
       this.log("warn", "revenuecat_webhook_unmatched", event);

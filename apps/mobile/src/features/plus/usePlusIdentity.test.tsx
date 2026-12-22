@@ -53,11 +53,14 @@ describe("usePlusIdentity", () => {
     expect(plus.logOut).toHaveBeenCalledTimes(1);
   });
 
-  it.each(["sessionEnded", "accountDeleted"] as const)("logs out on %s", async (status) => {
-    const plus = fakePlus();
-    await renderHook(() => usePlusIdentity(status, () => token, plus));
-    expect(plus.logOut).toHaveBeenCalledTimes(1);
-  });
+  it.each(["sessionEnded", "accountDeleted", "deletionPending"] as const)(
+    "logs out on %s",
+    async (status) => {
+      const plus = fakePlus();
+      await renderHook(() => usePlusIdentity(status, () => token, plus));
+      expect(plus.logOut).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("does nothing in a build without a RevenueCat key", async () => {
     const plus = fakePlus(false);

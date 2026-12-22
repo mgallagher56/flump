@@ -42,10 +42,11 @@ const answering = (outcome: RevenueCatDeletion) => ({
 describe("queueRevenueCatDeletion", () => {
   const secretKey = ["sk", randomBytes(6).toString("hex")].join("_");
 
-  it("queues the user id when the webhook or the API is configured", async () => {
+  it("queues the user id when any RevenueCat variable is set, even half of the API's pair", async () => {
     for (const env of [
       { REVENUECAT_WEBHOOK_AUTH: "Bearer x" },
-      { REVENUECAT_SECRET_KEY: secretKey, REVENUECAT_PROJECT_ID: "proj1a2b" },
+      { REVENUECAT_SECRET_KEY: secretKey },
+      { REVENUECAT_PROJECT_ID: "proj1a2b" },
     ]) {
       const query = vi.fn(async (_sql: string, _params?: Array<unknown>): Promise<Rows> => []);
       await queueRevenueCatDeletion({ query }, USER, env);
@@ -60,6 +61,10 @@ describe("queueRevenueCatDeletion", () => {
   it("keeps no id of an erased user where RevenueCat is not in use", async () => {
     const query = vi.fn(async (): Promise<Rows> => []);
     await queueRevenueCatDeletion({ query }, USER, {});
+    await queueRevenueCatDeletion({ query }, USER, {
+      REVENUECAT_SECRET_KEY: " ",
+      REVENUECAT_PROJECT_ID: " ",
+    });
     expect(query).not.toHaveBeenCalled();
   });
 });
@@ -98,6 +103,7 @@ describe("RevenueCatCleanup", () => {
     expect(report).toEqual({ requested: 0, gone: 1, failed: 0 });
     // Only the row as leased: one queued again meanwhile has another due time and stays.
     expect(queue.removed()).toEqual([[USER, LEASE_UNTIL]]);
+    expect(log).toHaveBeenCalledWith("revenuecat_customers_requested=0 gone=1 failed=0");
   });
 
   it("keeps the row, counts the try and carries on to the next when a deletion fails", async () => {
@@ -113,6 +119,7 @@ describe("RevenueCatCleanup", () => {
     const report = await new RevenueCatCleanup(queue, client).drain(NOW);
     expect(report).toEqual({ requested: 0, gone: 1, failed: 1 });
     expect(queue.attempts()).toEqual([[USER]]);
+    expect(log).toHaveBeenCalledWith("revenuecat_customers_requested=0 gone=1 failed=1");
     expect(queue.removed()).toEqual([["user_next", LEASE_UNTIL]]);
     expect(warn).toHaveBeenCalledWith(
       "revenuecat customer deletion failed: RevenueCatApiError (customer deletion refused) status=429",
@@ -132,6 +139,8 @@ describe("RevenueCatCleanup", () => {
     vi.useFakeTimers();
     const queue = fakeQueue([USER]);
     vi.stubEnv("REVENUECAT_WEBHOOK_AUTH", "");
+    vi.stubEnv("REVENUECAT_SECRET_KEY", "");
+    vi.stubEnv("REVENUECAT_PROJECT_ID", "");
     const unused = new RevenueCatCleanup(queue, null);
     unused.onApplicationBootstrap();
     expect(warn).not.toHaveBeenCalled();
@@ -163,16 +172,44 @@ describe("RevenueCatCleanup", () => {
     expect(queue.leases()).toHaveLength(2);
 
     cleanup.kick();
+    expect(queue.leases()).toHaveLength(3);
     const shared = cleanup.run();
     expect(cleanup.run()).toBe(shared);
     await shared;
     expect(queue.leases()).toHaveLength(3);
 
+    expect(vi.getTimerCount()).toBe(1);
     await cleanup.onModuleDestroy();
+    expect(vi.getTimerCount()).toBe(0);
     await vi.advanceTimersByTimeAsync(600_000);
     expect(await cleanup.run()).toEqual({ requested: 0, gone: 0, failed: 0 });
     expect(queue.leases()).toHaveLength(3);
     expect(log).not.toHaveBeenCalled();
+  });
+
+  it("stops after the customer in hand on shutdown, and schedules nothing more", async () => {
+    vi.useFakeTimers();
+    const queue = fakeQueue([USER, "user_next"]);
+    const settle: Array<(outcome: RevenueCatDeletion) => void> = [];
+    const client = {
+      deleteCustomer: vi.fn(
+        (_id: string) =>
+          new Promise<RevenueCatDeletion>((resolve) => {
+            settle.push(resolve);
+          }),
+      ),
+    };
+    const cleanup = new RevenueCatCleanup(queue, client);
+    cleanup.onApplicationBootstrap();
+    await vi.advanceTimersByTimeAsync(180_000);
+    expect(client.deleteCustomer.mock.calls).toEqual([[USER]]);
+    const closed = cleanup.onModuleDestroy();
+    settle[0]?.("gone");
+    await closed;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(client.deleteCustomer).toHaveBeenCalledTimes(1);
+    expect(queue.removed()).toEqual([[USER, LEASE_UNTIL]]);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("reports nothing done when the queue cannot be read", async () => {

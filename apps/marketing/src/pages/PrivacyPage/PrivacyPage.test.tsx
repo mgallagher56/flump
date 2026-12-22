@@ -284,7 +284,7 @@ describe("PrivacyPage", () => {
     });
     const [newest11, newest, previous, older] = within(changes).getAllByRole("listitem");
     expect(newest11?.textContent).toBe(
-      "Version 0.11, 21 December 2026: adds counting visits to our website, the Flump app and our phone app with our own tool, which sets no cookie and keeps no internet address, and how to turn it off.",
+      "Version 0.11, 21 December 2026: adds counting visits to our website, the Flump app and our phone app with our own tool, which sets no cookie and keeps no internet address, and how to turn it off. Says our phone app gives RevenueCat your account reference when you sign in. Says we ask RevenueCat to delete its record when you delete your account.",
     );
     // 0.10 applies with terms 0.4 on 5 January 2027 (owner, 21 December 2026); its version line is
     // the signed wording, which names the written date only. 0.9 applied the day it was written.
@@ -365,6 +365,10 @@ describe("PrivacyPage", () => {
     const sharing = sectionText("Who we share data with");
     expect(sharing).toContain(
       "We give Stripe a reference to your Flump account, never your figures.",
+    );
+    // usePlusIdentity: the phone app logs in to RevenueCat with the Flump user id at sign-in.
+    expect(sharing).toContain(
+      "It receives a reference to your Flump account when you sign in to our phone app, whether or not you buy anything.",
     );
     expect(sharing).toContain("Stripe processes payments for us.");
     expect(sharing).toContain("it is a controller in its own right, under its own privacy notice");

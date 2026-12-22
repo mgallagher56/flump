@@ -208,9 +208,11 @@ export const PrivacyPage: FC = () => (
       </p>
       <p>
         If you buy Flump Plus in our phone app, you pay through the App Store or Google Play. We
-        hear about the purchase from RevenueCat, a service that checks store purchases for us. For
-        each one we keep the same details as for a Stripe plan, with the store&apos;s reference in
-        place of Stripe&apos;s. Lawful basis: our contract with you.
+        hear about the purchase from RevenueCat, a service that checks store purchases for us. Our
+        phone app gives RevenueCat a reference to your Flump account when you sign in, whether or
+        not you buy anything. That lets a purchase be matched to your account. For each one we keep
+        the same details as for a Stripe plan, with the store&apos;s reference in place of
+        Stripe&apos;s. Lawful basis: our contract with you.
       </p>
       <p>
         If a payment is disputed, or Stripe warns us of possible fraud, we add a note of it to the
@@ -348,8 +350,9 @@ export const PrivacyPage: FC = () => (
         </li>
         <li>
           <strong>RevenueCat</strong> (RevenueCat, Inc., a US company) checks Flump Plus purchases
-          made in our phone app. It receives a reference to your Flump account and the store&apos;s
-          record of what you bought, never your figures.
+          made in our phone app. It receives a reference to your Flump account when you sign in to
+          our phone app, whether or not you buy anything. If you buy, it also receives the
+          store&apos;s record of what you bought. It never receives your figures.
         </li>
         <li>
           <strong>Anthropic</strong> (Anthropic, PBC, a US company) writes AI answers, if you turn
@@ -600,7 +603,8 @@ export const PrivacyPage: FC = () => (
         <li>
           Version 0.11, 21 December 2026: adds counting visits to our website, the Flump app and our
           phone app with our own tool, which sets no cookie and keeps no internet address, and how
-          to turn it off.
+          to turn it off. Says our phone app gives RevenueCat your account reference when you sign
+          in. Says we ask RevenueCat to delete its record when you delete your account.
         </li>
         <li>
           Version 0.10, 21 December 2026: adds AI answers, what we send Anthropic to write them, and

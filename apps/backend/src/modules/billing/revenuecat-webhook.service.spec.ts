@@ -204,6 +204,19 @@ describe("RevenueCatWebhookService", () => {
     await new RevenueCatWebhookService(erased.ds).handleWebhook(body(purchase()), secret);
     expect(queued(erased)).toEqual([[USER]]);
 
+    const moved = makeDb({ erased: ["user_old"] });
+    await new RevenueCatWebhookService(moved.ds).handleWebhook(
+      body(
+        purchase({
+          type: "TRANSFER",
+          transferred_from: ["user_old", "user_live"],
+          transferred_to: [USER],
+        }),
+      ),
+      secret,
+    );
+    expect(queued(moved)).toEqual([["user_old"]]);
+
     // A live account and an id Flump never knew are never queued.
     for (const db of [makeDb(), makeDb({ knownUsers: [] })]) {
       await new RevenueCatWebhookService(db.ds).handleWebhook(body(purchase()), secret);

@@ -10,12 +10,12 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 
 ## The pages
 
-| Page                        | Route            | Source                                                             | Verdict                                                                                                           |
-| --------------------------- | ---------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18) |
-| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14)                                                  |
-| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look; 0.5 approved with changes (rounds 17, 18)                                             |
-| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                                                                       |
+| Page                        | Route            | Source                                                             | Verdict                                                                                                               |
+| --------------------------- | ---------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19) |
+| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14)                                                      |
+| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look; 0.5 approved with changes (rounds 17, 18)                                                 |
+| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                                                                           |
 
 Names, paths and version lines live in `packages/business-details/src/index.ts` (`LEGAL_PAGES`). Change a page's wording and its version together, and add a row to "Review rounds".
 
@@ -161,6 +161,16 @@ Neither cookies 0.5 nor privacy notice 0.11 had been released, so both are edite
 - Cookies statement: the short version bullet and the "Counting visits" first sentence name the phone app; a new paragraph after "codes in page addresses are removed before anything is sent." says what the phone app sends, "and nothing until you sign in"; the Do Not Track bullet "covers this site and the Flump app"; a fourth bullet gives the phone app's switch and the reinstall line; the 0.5 version line names the phone app.
 
 Fable decider sign-off: `fable-decider`, 21 December 2026, approved with changes (the wording above, applied verbatim). Engineering condition: the phone app sends nothing while signed out, neither screen views nor events; it counts only once signed in, and the signed-out routes (sign-in, `(signed-out)/tools`, `auth/callback`) never send. Met in `apps/mobile/src/navigation/useCountScreenViews.ts` and `apps/mobile/src/data/visitCounting.ts`, with tests. Store labels follow in `docs/legal/app-store-privacy-labels.md`. Not legal advice; Fable is not a solicitor.
+
+### Round 19: the RevenueCat record on account deletion (privacy notice 0.11, edited in place)
+
+Deleting an account now also deletes the person's RevenueCat customer (`apps/backend/src/billing/revenuecat-cleanup.ts`), so the notice no longer says "We do not yet delete the record RevenueCat holds". It also now says that the phone app gives RevenueCat the account reference at sign-in, bought or not (`apps/mobile/src/features/plus/usePlusIdentity.ts`): the earlier wording read as if that happened only on a purchase.
+
+Privacy notice 0.11 had not been released (the last marketing release, 2.0.0, is of 21 December 2026, 10:56 UTC, without it), so it is edited in place, as in round 18: no 0.12, same dates. Changed: "Flump Plus and payments", "Who we share data with", "When you delete your account", the 0.11 version line and `legalChangeSummaries.ts`.
+
+Conditions: the owner sets `REVENUECAT_SECRET_KEY` and `REVENUECAT_PROJECT_ID` on the backend before any phone build gets RevenueCat's app keys (`docs/runbooks/revenuecat.md`, steps 5 and 6). Open for the owner: the lawful basis for giving RevenueCat the user id of people who never buy (`ropa.md` item 9). Not checked: what else RevenueCat's SDK sends.
+
+Fable decider sign-off: `fable-decider`, 22 December 2026, approved with changes (applied verbatim). Not legal advice; Fable is not a solicitor.
 
 ## Judgement calls the reviewer made
 
