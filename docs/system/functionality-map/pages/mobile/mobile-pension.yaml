@@ -3,7 +3,10 @@ app: mobile
 route: /pension
 title: Your pension
 auth: required
-purpose: Your pension when shown as a tab in the phone bottom bar, rendering the Pension screen with pot totals, monthly contributions, details, rules and contribution what-if. Offline, the details form still saves on a phone that keeps changes, keeping the change until Flump answers. While a change to a pot, or to a profile field the page reads (salary, rates, method, employment, tax region, student loan), waits on the phone, the hero says "Not sent yet"; a change only to other profile fields leaves it unmarked and reads it with the figure.
+purpose: |-
+  Your pension when shown as a tab in the phone bottom bar, rendering the Pension screen with pot totals, monthly contributions, details, rules and contribution what-if.
+  Offline, the details form still saves on a phone that keeps changes, keeping the change until Flump answers.
+  While a change to a pot, or to a profile field the page reads (salary, rates, method, employment, tax region, student loan), waits on the phone, the hero says "Not sent yet"; a change only to other profile fields leaves it unmarked and reads it with the figure.
 route_file: apps/mobile/app/(app)/(tabs)/pension.tsx
 
 sections:

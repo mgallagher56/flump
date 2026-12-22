@@ -71,6 +71,18 @@ function makePageEntry(yaml: string, overrides: Partial<FmPageEntry> = {}): FmPa
 
 const identity = (_name: string, text: string) => text;
 
+const pageWithPurpose = (purpose: string) =>
+  VALID_PAGE_YAML.replace("See an estimate of yearly retirement income.", purpose);
+
+const purposeProblems = (purpose: string) =>
+  validateFunctionalityMap({
+    index: parseFmIndex(VALID_INDEX_YAML),
+    pages: [makePageEntry(pageWithPurpose(purpose))],
+    repo: makeRepo(),
+    valueMap: parseValueMapRefs(VALID_VALUE_MAP_YAML),
+    discoveredRoutes: ["apps/web/app/routes/app.retirement.tsx"],
+  }).map((p) => p.message);
+
 describe("functionality-map", () => {
   const valueMap: ValueMapRefs = parseValueMapRefs(VALID_VALUE_MAP_YAML);
   const retirementRoute = ["apps/web/app/routes/app.retirement.tsx"];
@@ -158,6 +170,26 @@ sections:
       "auth must be one of required, public, anonymous-only, admin",
       "purpose is required",
     ]);
+  });
+
+  test("rejects a long purpose written on one line, and shows a block one sentence to a line", () => {
+    const sentence = `${"It shows what is saved ".repeat(8).trim()}.`;
+    const block = `|-\n  ${sentence}\n  ${sentence}`;
+
+    expect(purposeProblems(`${sentence} ${sentence}`)).toEqual([
+      expect.stringContaining("one sentence per line"),
+    ]);
+    expect(purposeProblems(block)).toEqual([]);
+    expect(
+      renderFunctionalityViews([parseFmPage(pageWithPurpose(block))])["overview.md"],
+    ).toContain(`- Purpose:\n  - ${sentence}\n  - ${sentence}\n\n`);
+  });
+
+  test("rejects a plain purpose that YAML cuts at a #", () => {
+    expect(purposeProblems("Opens at #forecast.")).toEqual([
+      expect.stringContaining("YAML drops the purpose"),
+    ]);
+    expect(purposeProblems("|-\n  Opens at #forecast.")).toEqual([]);
   });
 
   test("rejects retired per-control keys on pages and sections as malformed", () => {

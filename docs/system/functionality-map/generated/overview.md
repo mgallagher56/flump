@@ -50,7 +50,10 @@
 ### budget: Your budget
 
 - Route: `/app/budget` (auth: `required`, file: `apps/web/app/routes/app.budget.tsx`)
-- Purpose: See what is left over each month, money in, going out (spending only) and what is saved, each spending category's and entry's share of going out with savings in their own Saved line, add common budget items with a setup wizard, add costs for children one at a time (in the wizard and at the foot of Edit budget), check and save the filled-in entry the childcare calculator hands over (it fills a childcare line that has no amount yet, else adds one and says what is there already), edit income and spending lines and categories, link lines to saved take-home, housing or account amounts, mark essential items in Edit budget or in Breathing room's edit dialog, choose which accounts Breathing room draws on and which income it keeps, give an entry a first month, a last month and new amounts from later months (only while the budgetDates rollout flag, Off by default, is on; dates already saved always count, show and can be removed), see what changes over the next 12 months with what is left over then, the entries coming up and those that have ended, and see breathing room with its estimate of a lump sum or a spending reduction in one collapsible section. Its page help ends with "Ask about this page" (two preset AI ideas questions about the budget's own figures, "How can I improve my budget?" and "How could I make my budget easier to keep to?") only while the ask rollout flag, Off by default, and the budget area are on. A question is answered only while every data set its figures come from is on in "What AI can use" (the budget, and the pay, housing, accounts or debts its linked lines read); the server checks before every AI call and before an answer is shown.
+- Purpose:
+  - See what is left over each month, money in, going out (spending only) and what is saved, each spending category's and entry's share of going out with savings in their own Saved line, add common budget items with a setup wizard, add costs for children one at a time (in the wizard and at the foot of Edit budget), check and save the filled-in entry the childcare calculator hands over (it fills a childcare line that has no amount yet, else adds one and says what is there already), edit income and spending lines and categories, link lines to saved take-home, housing or account amounts, mark essential items in Edit budget or in Breathing room's edit dialog, choose which accounts Breathing room draws on and which income it keeps, give an entry a first month, a last month and new amounts from later months (only while the budgetDates rollout flag, Off by default, is on; dates already saved always count, show and can be removed), see what changes over the next 12 months with what is left over then, the entries coming up and those that have ended, and see breathing room with its estimate of a lump sum or a spending reduction in one collapsible section.
+  - Its page help ends with "Ask about this page" (two preset AI ideas questions about the budget's own figures, "How can I improve my budget?" and "How could I make my budget easier to keep to?") only while the ask rollout flag, Off by default, and the budget area are on.
+  - A question is answered only while every data set its figures come from is on in "What AI can use" (the budget, and the pay, housing, accounts or debts its linked lines read); the server checks before every AI call and before an answer is shown.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -76,7 +79,11 @@
 ### dashboard: Your money
 
 - Route: `/` (auth: `required`, file: `apps/web/app/routes/_index.tsx`)
-- Purpose: The monthly check-in prompt first when it is due, then setup prompts, then your net worth card heading the section cards, full width, with its change since last month and recent trend; the whole card opens your net worth history (chart and table) while that area is open, and a pencil in its corner changes what counts in net worth in place, with the same choices as Settings (the info pop-up says what the figure leaves out). Summary cards for each enabled money area follow in two columns at every width and can be shown, hidden and reordered ("Choose what shows here" sits at the end of the cards); a card's add link opens that area's own add form (Cards and loans, Savings, Pension), and the Self Assessment card's "Unverified estimate" badge opens the full estimate sentence. Home has no left over and what you owe strip (owner, 21 Dec 2026), as Budget shows the left over and the Cards and loans card what is owed. Accounts has no card, as it is the data the areas share.
+- Purpose:
+  - The monthly check-in prompt first when it is due, then setup prompts, then your net worth card heading the section cards, full width, with its change since last month and recent trend; the whole card opens your net worth history (chart and table) while that area is open, and a pencil in its corner changes what counts in net worth in place, with the same choices as Settings (the info pop-up says what the figure leaves out).
+  - Summary cards for each enabled money area follow in two columns at every width and can be shown, hidden and reordered ("Choose what shows here" sits at the end of the cards); a card's add link opens that area's own add form (Cards and loans, Savings, Pension), and the Self Assessment card's "Unverified estimate" badge opens the full estimate sentence.
+  - Home has no left over and what you owe strip (owner, 21 Dec 2026), as Budget shows the left over and the Cards and loans card what is owed.
+  - Accounts has no card, as it is the data the areas share.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -110,7 +117,10 @@
 ### email-unsubscribe: Stop check-in reminder emails
 
 - Route: `/email/unsubscribe` (auth: `public`, file: `apps/web/app/routes/email.unsubscribe.tsx`)
-- Purpose: The page a check-in reminder email's "Stop these emails" link opens. Signed out, no account data and no figures, noindex. Opening it only shows a "Stop reminder emails" button; the button (or a mail provider's RFC 8058 one-click POST) posts the link's token to the public POST /v1/check-in-reminders/unsubscribe, which turns reminder emails off, and the page then says they are off.
+- Purpose:
+  - The page a check-in reminder email's "Stop these emails" link opens.
+  - Signed out, no account data and no figures, noindex.
+  - Opening it only shows a "Stop reminder emails" button; the button (or a mail provider's RFC 8058 one-click POST) posts the link's token to the public POST /v1/check-in-reminders/unsubscribe, which turns reminder emails off, and the page then says they are off.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -119,7 +129,9 @@
 ### feedback-inbox: Feedback
 
 - Route: `/app/feedback` (auth: `admin`, file: `apps/web/app/routes/app.feedback.tsx`)
-- Purpose: Read notes sent with Send feedback, newest first with a status filter, set each one's status, link a GitHub issue and a Trello card, write a public summary beside the note as sent (not stored), open a prefilled GitHub issue from the kind and that summary only (off until a summary is written; never the sender or their words) and delete a note. Notes are also deleted 12 months after they are sent.
+- Purpose:
+  - Read notes sent with Send feedback, newest first with a status filter, set each one's status, link a GitHub issue and a Trello card, write a public summary beside the note as sent (not stored), open a prefilled GitHub issue from the kind and that summary only (off until a summary is written; never the sender or their words) and delete a note.
+  - Notes are also deleted 12 months after they are sent.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -150,7 +162,10 @@
 ### household-join: Join a household
 
 - Route: `/household/join` (auth: `required`, file: `apps/web/app/routes/household.join._index.tsx`)
-- Purpose: Show that joining a household shares nothing, then accept a household invitation link held in the household invitation cookie (E34 C3). When the two people use different currencies it says a household works in one, and nobody joins. The ordinary 404 when the backend's household switch is off.
+- Purpose:
+  - Show that joining a household shares nothing, then accept a household invitation link held in the household invitation cookie (E34 C3).
+  - When the two people use different currencies it says a household works in one, and nobody joins.
+  - The ordinary 404 when the backend's household switch is off.
 
 | Section          | Component                                       | Facts read | Figures |
 | ---------------- | ----------------------------------------------- | ---------- | ------- |
@@ -159,7 +174,12 @@
 ### import-review: Review import
 
 - Route: `/app/imports/:id` (auth: `required`, file: `apps/web/app/routes/app.imports.$id.tsx`)
-- Purpose: Map imported accounts to Flump accounts, review balance diffs, save staged balances, or undo a saved import (the heading becomes "Import saved" or "Import undone"). For a change set an AI connection proposed with stage_changes (work log entries, Self Assessment records, budget entries, draft invoices, invoicing settings, accounts, month-end balances, savings goals, the retirement plan and the profile's financial details), review the proposed adds, edits and deletes, tick and save rows (any delete needs the delete warning confirmed; a change to the business name, email, address or VAT number starts unticked and needs the business details warning confirmed), or undo the saved set within 30 days, which puts back only the records not changed since and keeps later changes. A change set holds up to 5,000 changes of any kind, at most 100 of them account edits and deletes. Its account type changes and deletes may cover 12,000 months of balance history at most. Anything not saved within 7 days shows as expired.
+- Purpose:
+  - Map imported accounts to Flump accounts, review balance diffs, save staged balances, or undo a saved import (the heading becomes "Import saved" or "Import undone").
+  - For a change set an AI connection proposed with stage_changes (work log entries, Self Assessment records, budget entries, draft invoices, invoicing settings, accounts, month-end balances, savings goals, the retirement plan and the profile's financial details), review the proposed adds, edits and deletes, tick and save rows (any delete needs the delete warning confirmed; a change to the business name, email, address or VAT number starts unticked and needs the business details warning confirmed), or undo the saved set within 30 days, which puts back only the records not changed since and keeps later changes.
+  - A change set holds up to 5,000 changes of any kind, at most 100 of them account edits and deletes.
+  - Its account type changes and deletes may cover 12,000 months of balance history at most.
+  - Anything not saved within 7 days shows as expired.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -178,7 +198,9 @@
 ### imports: Imports
 
 - Route: `/app/imports` (auth: `required`, file: `apps/web/app/routes/app.imports._index.tsx`)
-- Purpose: View balance imports and change sets prepared for review (by an AI connection allowed to propose changes, with stage_import or stage_changes) as staged, saved, undone, or expired, and open any one to review or revisit it. Reached from Settings, Security tab, Imports.
+- Purpose:
+  - View balance imports and change sets prepared for review (by an AI connection allowed to propose changes, with stage_import or stage_changes) as staged, saved, undone, or expired, and open any one to review or revisit it.
+  - Reached from Settings, Security tab, Imports.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -189,7 +211,9 @@
 ### invite: The outcome (You already have access, This invite link cannot be used, or We could not use this invite link right now)
 
 - Route: `/invite` (auth: `public`, file: `apps/web/app/routes/invite._index.tsx`)
-- Purpose: Redeem a private-beta invite token from the invite cookie. A signed-out person goes to sign-up first, a successful redemption opens the app, and otherwise one plain page says the person already has access or the link cannot be used.
+- Purpose:
+  - Redeem a private-beta invite token from the invite cookie.
+  - A signed-out person goes to sign-up first, a successful redemption opens the app, and otherwise one plain page says the person already has access or the link cannot be used.
 
 | Section          | Component                               | Facts read | Figures |
 | ---------------- | --------------------------------------- | ---------- | ------- |
@@ -210,7 +234,9 @@
 ### invoicing: Work log and invoicing
 
 - Route: `/app/invoicing` (auth: `required`, file: `apps/web/app/routes/app.invoicing.tsx`)
-- Purpose: Log billable self-employed hours (Log work dialog), narrow the work log by client and dates, build drafts from the Create invoice dialog (pick the work to bill, Select all shown), issue numbered invoices, put an issued or void invoice back to draft, record payments (adding them to Self Assessment in the same save unless unticked), export CSVs, preview and print invoices (Print / Save as PDF opens a preview dialog; only the invoice prints, with pence on every figure, and each entry's extra detail when Show extra detail is ticked), and sync paid totals to Self Assessment. Reached from the Income menu (and the phone drawer's Income group) for anyone whose main work is self-employed or who has Self Assessment on, from the Self Assessment self-employed page, and from Home's Log work, which lands at
+- Purpose:
+  - Log billable self-employed hours (Log work dialog), narrow the work log by client and dates, build drafts from the Create invoice dialog (pick the work to bill, Select all shown), issue numbered invoices, put an issued or void invoice back to draft, record payments (adding them to Self Assessment in the same save unless unticked), export CSVs, preview and print invoices (Print / Save as PDF opens a preview dialog; only the invoice prints, with pence on every figure, and each entry's extra detail when Show extra detail is ticked), and sync paid totals to Self Assessment.
+  - Reached from the Income menu (and the phone drawer's Income group) for anyone whose main work is self-employed or who has Self Assessment on, from the Self Assessment self-employed page, and from Home's Log work, which lands at #log-work with the Log work dialog open and its description focused.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -226,7 +252,11 @@
 ### learn: Money guides
 
 - Route: `/learn` (auth: `public`, file: `apps/web/app/routes/learn._index.tsx`)
-- Purpose: Browse the twelve money guides (everyday habits, reading your payslip, help with living costs, costs that build up, spotting scams, debt, renting, mortgages, savings, investing, pensions, working for yourself) as equal tiles and open any guide. General guidance, not advice, the same for every reader. Linked from the account menu, the phone drawer's footer rows, the signed-out footer and the marketing footer. The phone app lists the same guides under More.
+- Purpose:
+  - Browse the twelve money guides (everyday habits, reading your payslip, help with living costs, costs that build up, spotting scams, debt, renting, mortgages, savings, investing, pensions, working for yourself) as equal tiles and open any guide.
+  - General guidance, not advice, the same for every reader.
+  - Linked from the account menu, the phone drawer's footer rows, the signed-out footer and the marketing footer.
+  - The phone app lists the same guides under More.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -237,7 +267,10 @@
 ### learn-detail: The guide's name (from the money guides in @repo/ui/learn)
 
 - Route: `/learn/:slug` (auth: `public`, file: `apps/web/app/routes/learn.$slug.tsx`)
-- Purpose: Read one money guide without signing in. Sections explain how things work in the UK in general, then link the topic's calculators, GOV.UK pages and the topic's fixed MoneyHelper line, and end with the guidance notice and the month the rules were checked. A mixed-case slug redirects permanently; an unknown slug is a 404.
+- Purpose:
+  - Read one money guide without signing in.
+  - Sections explain how things work in the UK in general, then link the topic's calculators, GOV.UK pages and the topic's fixed MoneyHelper line, and end with the guidance notice and the month the rules were checked.
+  - A mixed-case slug redirects permanently; an unknown slug is a 404.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -249,7 +282,10 @@
 ### mortgage: Your mortgage
 
 - Route: `/app/mortgage` (auth: `required`, file: `apps/web/app/routes/app.mortgage.tsx`)
-- Purpose: View saved residential or buy-to-let mortgage details, loan-to-value, home equity, fix-end alerts, and model overpayments, rate changes, or overpaying versus saving, with a link to mortgage estimates. A mortgage, and a home value, are added here in place (?add=1 opens the add form), not on Accounts. With no rental property saved, the buy to let overview adds it on the mortgage's own form ("Add the property you let"); once one is saved it offers Edit on Accounts.
+- Purpose:
+  - View saved residential or buy-to-let mortgage details, loan-to-value, home equity, fix-end alerts, and model overpayments, rate changes, or overpaying versus saving, with a link to mortgage estimates.
+  - A mortgage, and a home value, are added here in place (?add=1 opens the add form), not on Accounts.
+  - With no rental property saved, the buy to let overview adds it on the mortgage's own form ("Add the property you let"); once one is saved it offers Edit on Accounts.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -268,7 +304,9 @@
 ### mortgage-estimates: Mortgage estimates
 
 - Route: `/app/mortgage-estimates` (auth: `required`, file: `apps/web/app/routes/app.mortgage-estimates.tsx`)
-- Purpose: See how much is left each month before housing from saved salary and budget, and model estimated loan sizes from a monthly payment or income multiples, with an estimate of stamp duty (SDLT, LBTT or LTT) and other buying costs. Owners with a saved mortgage get a link to the rate change tool on Mortgage.
+- Purpose:
+  - See how much is left each month before housing from saved salary and budget, and model estimated loan sizes from a monthly payment or income multiples, with an estimate of stamp duty (SDLT, LBTT or LTT) and other buying costs.
+  - Owners with a saved mortgage get a link to the rate change tool on Mortgage.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -290,7 +328,9 @@
 ### onboarding: Set up Flump
 
 - Route: `/app/onboarding` (auth: `required`, file: `apps/web/app/routes/app.onboarding.tsx`)
-- Purpose: Enter initial income, housing, savings, pension, and debt details in a four-step guided setup (income, housing, savings and debts, review), starting from a salary carried over from a public calculator when there is one, see which sections will be switched on, or save and exit to continue later. Answers for an area not open yet (rollout flags) are not asked or saved, and a step with none left is skipped.
+- Purpose:
+  - Enter initial income, housing, savings, pension, and debt details in a four-step guided setup (income, housing, savings and debts, review), starting from a salary carried over from a public calculator when there is one, see which sections will be switched on, or save and exit to continue later.
+  - Answers for an area not open yet (rollout flags) are not asked or saved, and a step with none left is skipped.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -324,7 +364,12 @@
 ### plus: Flump Plus
 
 - Route: `/app/plus` (auth: `required`, file: `apps/web/app/routes/app.plus._index.tsx`)
-- Purpose: What Flump Plus adds (Connect AI, no monthly invoice limit, no yearly receipt limit, the last only in the UK) and the two ways to pay (monthly, annual). Choosing one shows its signed key terms above the payment button, which stays off until the required tick box is ticked; the button opens Stripe Checkout. Someone who already has Plus is told so. Its action also opens the Stripe customer portal for the plan section in Settings. Belongs to the rollout flag plus.
+- Purpose:
+  - What Flump Plus adds (Connect AI, no monthly invoice limit, no yearly receipt limit, the last only in the UK) and the two ways to pay (monthly, annual).
+  - Choosing one shows its signed key terms above the payment button, which stays off until the required tick box is ticked; the button opens Stripe Checkout.
+  - Someone who already has Plus is told so.
+  - Its action also opens the Stripe customer portal for the plan section in Settings.
+  - Belongs to the rollout flag plus.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -333,7 +378,10 @@
 ### plus-return: Confirming your payment
 
 - Route: `/app/plus/return` (auth: `required`, file: `apps/web/app/routes/app.plus.return.tsx`)
-- Purpose: Where Stripe Checkout sends people back. Reads the Flump Plus entitlement every 2 seconds for up to 30 seconds, then says they have Flump Plus, or calmly that the payment can take a few minutes and they can check Settings later. Belongs to the rollout flag plus.
+- Purpose:
+  - Where Stripe Checkout sends people back.
+  - Reads the Flump Plus entitlement every 2 seconds for up to 30 seconds, then says they have Flump Plus, or calmly that the payment can take a few minutes and they can check Settings later.
+  - Belongs to the rollout flag plus.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -342,7 +390,9 @@
 ### profile: Profile
 
 - Route: `/app/profile` (auth: `required`, file: `apps/web/app/routes/app.profile.tsx`)
-- Purpose: Facts about you that the figures use, saved as they change (your name and picture, your age and pay, how we work out your tax, and Partner mode), with a link to Settings. Old settings links (/app/profile?tab=security, data, household, ai_connections, profile_security) answer 301 to the matching Settings tab.
+- Purpose:
+  - Facts about you that the figures use, saved as they change (your name and picture, your age and pay, how we work out your tax, and Partner mode), with a link to Settings.
+  - Old settings links (/app/profile?tab=security, data, household, ai_connections, profile_security) answer 301 to the matching Settings tab.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -355,7 +405,9 @@
 ### retirement: Your retirement
 
 - Route: `/app/retirement` (auth: `required`, file: `apps/web/app/routes/app.retirement.tsx`)
-- Purpose: See an estimate of yearly retirement income from saved pots and State Pension, test what-if changes with a pot chart and a year-by-year schedule, read UK rules on unused pension allowance (and pensions for the self-employed), and save retirement plan details, which sit above the what-if. The household view leaves out a member outside the UK.
+- Purpose:
+  - See an estimate of yearly retirement income from saved pots and State Pension, test what-if changes with a pot chart and a year-by-year schedule, read UK rules on unused pension allowance (and pensions for the self-employed), and save retirement plan details, which sit above the what-if.
+  - The household view leaves out a member outside the UK.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -376,7 +428,10 @@
 ### rollout: Rollout
 
 - Route: `/app/features` (auth: `admin`, file: `apps/web/app/routes/app.features.tsx`)
-- Purpose: Switch each area of Flump off, on for testers or on for everyone (each change sends If-Match and is refused when the area changed elsewhere), and keep the review gate's records per area (step, who checked it, date, link and note). The gate is advisory; the page names the steps not recorded before an area moves up. Belongs to no rollout flag.
+- Purpose:
+  - Switch each area of Flump off, on for testers or on for everyone (each change sends If-Match and is refused when the area changed elsewhere), and keep the review gate's records per area (step, who checked it, date, link and note).
+  - The gate is advisory; the page names the steps not recorded before an area moves up.
+  - Belongs to no rollout flag.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -388,7 +443,7 @@
 ### savings: Your savings
 
 - Route: `/app/savings` (auth: `required`, file: `apps/web/app/routes/app.savings.tsx`)
-- Purpose: View saved savings and investment balances, estimated interest earned over the next year, ISA allowance used, breathing room as Budget shows it with a link to Budget's "How long your money lasts" (only while Budget is on and its area is open; the link opens that section), set goals for things being saved for (progress, estimated time to reach each and savings with it spent), and test what-if growth (at the
+- Purpose: View saved savings and investment balances, estimated interest earned over the next year, ISA allowance used, breathing room as Budget shows it with a link to Budget's "How long your money lasts" (only while Budget is on and its area is open; the link opens that section), set goals for things being saved for (progress, estimated time to reach each and savings with it spent), and test what-if growth (at the #forecast anchor) or the time to a target, with interest added monthly at the accounts' rate weighted by balance, with a link to mortgage estimates.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -444,7 +499,10 @@
 ### settings: Settings
 
 - Route: `/app/settings` (auth: `required`, file: `apps/web/app/routes/app.settings.tsx`)
-- Purpose: How the app behaves for you, with a link back to Profile. Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves) and up to four quick actions for the phone plus button, manage the optional sections (Self Assessment), net worth choices (property less its mortgage, the student loan, and pensions, which are left out until turned on), monthly check-in day with an "Email me a reminder" switch (GET and PUT /v1/check-in-reminders, shown only while the server can send reminders), reduce motion, sign-in, the plan (Flump or Flump Plus, with Manage subscription for a Stripe plan and an admin-only "Give this account Plus" switch whose state comes from GET /v1/beta/admin/plus and which calls POST /v1/beta/admin/plus, only while the plus rollout flag is on), beta invites and the feedback inbox (admins only), legal change emails (admins only, POST /v1/beta/admin/legal-notices counts on a dry run, then emails one batch about the newest terms or privacy version after a confirm step showing the count), Connect AI tokens (each read only unless the person turns on "Let this connection propose changes for you to review", the write:stage scope) and the summary export, imports, data export, privacy and browser storage choices (with the "Count my visits" switch, which stops Flump's own Umami counting in this browser, and the AI answers switch, which turns in-app AI questions on or off and deletes saved answers when turned off, only while the ask rollout flag, Off by default, is on), financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person (in one currency; a change of country that would split it is refused until the person leaves, and a household in two currencies shows a notice and Leave in place of sharing and the summary). Outside the UK the Data tab names no tax records and Connect AI names no tax code.
+- Purpose:
+  - How the app behaves for you, with a link back to Profile.
+  - Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves) and up to four quick actions for the phone plus button, manage the optional sections (Self Assessment), net worth choices (property less its mortgage, the student loan, and pensions, which are left out until turned on), monthly check-in day with an "Email me a reminder" switch (GET and PUT /v1/check-in-reminders, shown only while the server can send reminders), reduce motion, sign-in, the plan (Flump or Flump Plus, with Manage subscription for a Stripe plan and an admin-only "Give this account Plus" switch whose state comes from GET /v1/beta/admin/plus and which calls POST /v1/beta/admin/plus, only while the plus rollout flag is on), beta invites and the feedback inbox (admins only), legal change emails (admins only, POST /v1/beta/admin/legal-notices counts on a dry run, then emails one batch about the newest terms or privacy version after a confirm step showing the count), Connect AI tokens (each read only unless the person turns on "Let this connection propose changes for you to review", the write:stage scope) and the summary export, imports, data export, privacy and browser storage choices (with the "Count my visits" switch, which stops Flump's own Umami counting in this browser, and the AI answers switch, which turns in-app AI questions on or off and deletes saved answers when turned off, only while the ask rollout flag, Off by default, is on), financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person (in one currency; a change of country that would split it is refused until the person leaves, and a household in two currencies shows a notice and Leave in place of sharing and the summary).
+  - Outside the UK the Data tab names no tax records and Connect AI names no tax code.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -476,7 +534,10 @@
 ### split-costs: Split costs
 
 - Route: `/app/split-costs` (auth: `required`, file: `apps/web/app/routes/app.split-costs._index.tsx`)
-- Purpose: See the groups you share costs with and where you stand in each, and start a new group from people's names. Free for everyone. Closed until the splitCosts rollout flag is on.
+- Purpose:
+  - See the groups you share costs with and where you stand in each, and start a new group from people's names.
+  - Free for everyone.
+  - Closed until the splitCosts rollout flag is on.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -486,7 +547,11 @@
 ### split-costs-group: Split costs group
 
 - Route: `/app/split-costs/:group` (auth: `required`, file: `apps/web/app/routes/app.split-costs.$group.tsx`)
-- Purpose: See your balance and your own cost in one group, one way to settle up, every cost, the people, the payments and what changed. Add and edit costs (equally, by shares or exact amounts, in any currency), record payments, and leave or delete the group. The figures come from the group alone and count towards nothing else in Flump. Closed until the splitCosts rollout flag is on.
+- Purpose:
+  - See your balance and your own cost in one group, one way to settle up, every cost, the people, the payments and what changed.
+  - Add and edit costs (equally, by shares or exact amounts, in any currency), record payments, and leave or delete the group.
+  - The figures come from the group alone and count towards nothing else in Flump.
+  - Closed until the splitCosts rollout flag is on.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -499,7 +564,11 @@
 ### take-home: Income
 
 - Route: `/app/take-home` (auth: `required`, file: `apps/web/app/routes/app.take-home.tsx`)
-- Purpose: The Income page (headed Income, the area's name, since 20 December 2026; it was Take-home pay). View estimated monthly take-home pay from saved salary, tax region, pension, and student loan settings, inspect deductions, and estimate a change in pay up to £50,000 either way with the changes in each part a month; prompts for missing details when the estimate cannot be made. In the UK a closed Child Benefit section estimates what it pays a year for a number of children (saved on Save, the number only) and the High Income Child Benefit Charge on the higher income of the household. Behind the parentalLeave switch (off by default, UK only), a closed "Parental leave pay" what-if gives estimated take-home pay month by month during leave beside usual pay; nothing in it is saved or sent.
+- Purpose:
+  - The Income page (headed Income, the area's name, since 20 December 2026; it was Take-home pay).
+  - View estimated monthly take-home pay from saved salary, tax region, pension, and student loan settings, inspect deductions, and estimate a change in pay up to £50,000 either way with the changes in each part a month; prompts for missing details when the estimate cannot be made.
+  - In the UK a closed Child Benefit section estimates what it pays a year for a number of children (saved on Save, the number only) and the High Income Child Benefit Charge on the higher income of the household.
+  - Behind the parentalLeave switch (off by default, UK only), a closed "Parental leave pay" what-if gives estimated take-home pay month by month during leave beside usual pay; nothing in it is saved or sent.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -514,7 +583,11 @@
 ### terms-acceptance: Please read and agree to our terms (or Our terms have changed, Our privacy notice has changed, or both)
 
 - Route: `/terms-acceptance` (auth: `required`, file: `apps/web/app/routes/terms-acceptance.tsx`)
-- Purpose: Ask a signed-in person to agree to the terms of use and show them the privacy notice before they use Flump, and again when either changes. When only the privacy notice changed, the person is asked to read it and select Continue, carrying on under the terms they already agreed to; nothing new is agreed. A terms change not yet in force shows its date and can be agreed early. It lets someone who does not agree download their data (only when the account has something to export), delete their account or sign out.
+- Purpose:
+  - Ask a signed-in person to agree to the terms of use and show them the privacy notice before they use Flump, and again when either changes.
+  - When only the privacy notice changed, the person is asked to read it and select Continue, carrying on under the terms they already agreed to; nothing new is agreed.
+  - A terms change not yet in force shows its date and can be agreed early.
+  - It lets someone who does not agree download their data (only when the account has something to export), delete their account or sign out.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -525,7 +598,12 @@
 ### tool-detail: The calculator's name (from the tool catalogue in @repo/ui/tools)
 
 - Route: `/tools/:slug` (auth: `public`, file: `apps/web/app/routes/tools.$slug.tsx`)
-- Purpose: Run one of nine public UK money calculators in the browser without signing in, read its guide and FAQ, or join the waitlist (the button goes to sign-in, where the waitlist is). Older slugs redirect permanently to the canonical one; an unknown slug is a 404. Signed in, the pay rise calculator also says whose saved income the Child Benefit charge falls on, when the household has shared it and both members are in the UK (E34 C6). The childcare cost calculator estimates one child's childcare for a year and a month after funded hours (which differ by nation), Tax-Free Childcare and, in Northern Ireland, its subsidy; it lists the main conditions in the same words for everyone, links to the official pages, and saves nothing typed. With Budget on, a signed-in person in the UK sees "Add to budget" in place of the waitlist; it hands the cost a month to Budget in memory, never in the address, where a filled-in entry opens for the person to save.
+- Purpose:
+  - Run one of nine public UK money calculators in the browser without signing in, read its guide and FAQ, or join the waitlist (the button goes to sign-in, where the waitlist is).
+  - Older slugs redirect permanently to the canonical one; an unknown slug is a 404.
+  - Signed in, the pay rise calculator also says whose saved income the Child Benefit charge falls on, when the household has shared it and both members are in the UK (E34 C6).
+  - The childcare cost calculator estimates one child's childcare for a year and a month after funded hours (which differ by nation), Tax-Free Childcare and, in Northern Ireland, its subsidy; it lists the main conditions in the same words for everyone, links to the official pages, and saves nothing typed.
+  - With Budget on, a signed-in person in the UK sees "Add to budget" in place of the waitlist; it hands the cost a month to Budget in memory, never in the address, where a filled-in entry opens for the person to save.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -538,7 +616,9 @@
 ### tools: Calculators
 
 - Route: `/tools` (auth: `public`, file: `apps/web/app/routes/tools._index.tsx`)
-- Purpose: Browse all nine public calculators, free during the beta, and open any calculator. Old marketing /tools addresses answer 301 here.
+- Purpose:
+  - Browse all nine public calculators, free during the beta, and open any calculator.
+  - Old marketing /tools addresses answer 301 here.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -549,7 +629,11 @@
 ### welcome: Welcome to Flump
 
 - Route: `/app/welcome` (auth: `required`, file: `apps/web/app/routes/app.welcome.tsx`)
-- Purpose: A short tour shown once before set-up to someone who has not seen it. A welcome, one screen for each area open to the person with an example and two points, then switches for the sections not everyone needs (all off at first). Skip the intro saves the tour as seen; Start setting up also saves the switches. Both go on to set-up.
+- Purpose:
+  - A short tour shown once before set-up to someone who has not seen it.
+  - A welcome, one screen for each area open to the person with an example and two points, then switches for the sections not everyone needs (all off at first).
+  - Skip the intro saves the tour as seen; Start setting up also saves the switches.
+  - Both go on to set-up.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -578,7 +662,9 @@
 ### ai-connection: Connect AI | Flump
 
 - Route: `/features/ai-connection` (auth: `public`, file: `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx`)
-- Purpose: Explain Connect AI to people, not developers (owner, 21 December 2026). Leads with three uses, each with an example (ask about saved figures in your own words, set Flump up from the spreadsheet you already keep, keep work log entries and draft invoices up to date by describing your work), then what the person controls (each data set off until shared, names and details hidden unless turned on, notes, receipts and client contact details never sent, nothing saved until checked in Flump, disconnect any time), then how to get it (testers request access; once the plus rollout area is on for everyone, it is part of Flump Plus with a link to pricing) in two lines (Claude and ChatGPT sign in and are approved in Flump; other apps use a token) and the copy-a-summary option, then a collapsed Technical details drawer with no tool list.
+- Purpose:
+  - Explain Connect AI to people, not developers (owner, 21 December 2026).
+  - Leads with three uses, each with an example (ask about saved figures in your own words, set Flump up from the spreadsheet you already keep, keep work log entries and draft invoices up to date by describing your work), then what the person controls (each data set off until shared, names and details hidden unless turned on, notes, receipts and client contact details never sent, nothing saved until checked in Flump, disconnect any time), then how to get it (testers request access; once the plus rollout area is on for everyone, it is part of Flump Plus with a link to pricing) in two lines (Claude and ChatGPT sign in and are approved in Flump; other apps use a token) and the copy-a-summary option, then a collapsed Technical details drawer with no tool list.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -625,7 +711,10 @@
 ### feature-detail: The area's own title, such as Accounts and net worth | Flump
 
 - Route: `/features/:area` (auth: `public`, file: `apps/marketing/src/pages/AreaPage/AreaPage.tsx`)
-- Purpose: One template for the five money area pages, each a fixed route from MONEY_AREAS in apps/marketing/src/utils/featureAreas.ts (/features/accounts, /features/budget, /features/pay, /features/savings-and-pension and /features/debt-and-borrowing). The hero with Join the waitlist (to the web app's sign-in page, which has the waitlist; the interactive preview page was dropped on 20 Dec 2026), What you see (three short facts, each a title and one line, beside the area's journey sample, plus the debt help line on Debt and borrowing; on Income the sample sits above the facts with a PAYE, Self-employed or Both switch over the payslip and a self-employed example from the engine's Self Assessment estimate, and on Savings and retirement it adds the pension pot and an estimate of the pot in 30 years), a sample-figures frame on every area but Income (the renting or mortgage switch only on Accounts, where the first card is the rent or the mortgage, and on Debt and borrowing; no caption under the frame), the Retirement plan section with the MoneyHelper line on Savings and retirement, More detail (one row of three from 1024px, one column below), the five area pills (each other area's pill a link with an arrow, the current one with a firmer border and no arrow), short-form calculators on Pay (pay rise) and Debt and borrowing (one toggle shows one at a time, debt payoff first with four example debts and a bullet per way, then Stocks and Shares ISA or overpay mortgage with its sliders in Mortgage details and ISA details groups) where nothing is saved and no "In the app" line shows, and the close. An area not open to everyone yet (rollout flags, read at build from GET /features/public by apps/marketing/server/openAreas.ts) carries a "Coming soon" tag in its hero and its pill.
+- Purpose:
+  - One template for the five money area pages, each a fixed route from MONEY_AREAS in apps/marketing/src/utils/featureAreas.ts (/features/accounts, /features/budget, /features/pay, /features/savings-and-pension and /features/debt-and-borrowing).
+  - The hero with Join the waitlist (to the web app's sign-in page, which has the waitlist; the interactive preview page was dropped on 20 Dec 2026), What you see (three short facts, each a title and one line, beside the area's journey sample, plus the debt help line on Debt and borrowing; on Income the sample sits above the facts with a PAYE, Self-employed or Both switch over the payslip and a self-employed example from the engine's Self Assessment estimate, and on Savings and retirement it adds the pension pot and an estimate of the pot in 30 years), a sample-figures frame on every area but Income (the renting or mortgage switch only on Accounts, where the first card is the rent or the mortgage, and on Debt and borrowing; no caption under the frame), the Retirement plan section with the MoneyHelper line on Savings and retirement, More detail (one row of three from 1024px, one column below), the five area pills (each other area's pill a link with an arrow, the current one with a firmer border and no arrow), short-form calculators on Pay (pay rise) and Debt and borrowing (one toggle shows one at a time, debt payoff first with four example debts and a bullet per way, then Stocks and Shares ISA or overpay mortgage with its sliders in Mortgage details and ISA details groups) where nothing is saved and no "In the app" line shows, and the close.
+  - An area not open to everyone yet (rollout flags, read at build from GET /features/public by apps/marketing/server/openAreas.ts) carries a "Coming soon" tag in its hero and its pill.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -701,7 +790,12 @@
 ### pricing: Pricing | Flump
 
 - Route: `/pricing` (auth: `public`, file: `apps/marketing/src/pages/PricingPage/PricingPage.tsx`)
-- Purpose: Show the plans. Until the plus rollout area is on for everyone (read from the public open-areas list at build), one plan, free during the beta, with no price named. Once it is, the free plan Flump (its areas plus the limit of 3 invoices a month and 20 receipts a tax year) and Flump Plus (everything in Flump, Connect AI while its area is open, no invoice or receipt limits) with its two prices, the key terms in brief and where to upgrade. Prices and limits come from packages/business-details. The free plan card offers Join the waitlist and the invite sign-in line.
+- Purpose:
+  - Show the plans.
+  - Until the plus rollout area is on for everyone (read from the public open-areas list at build), one plan, free during the beta, with no price named.
+  - Once it is, the free plan Flump (its areas plus the limit of 3 invoices a month and 20 receipts a tax year) and Flump Plus (everything in Flump, Connect AI while its area is open, no invoice or receipt limits) with its two prices, the key terms in brief and where to upgrade.
+  - Prices and limits come from packages/business-details.
+  - The free plan card offers Join the waitlist and the invite sign-in line.
 
 | Section       | Component                                              | Facts read | Figures |
 | ------------- | ------------------------------------------------------ | ---------- | ------- |
@@ -775,7 +869,17 @@
 ### check-in: Monthly check-in
 
 - Route: `/check-in` (auth: `required`, file: `apps/mobile/app/(app)/check-in.tsx`)
-- Purpose: The monthly check-in on a phone (E12 S3), opened from Home's check-in row, the Accounts list and net worth history, matching the web walk-through. One card per account in the engine's order, its place in the list in words over a line that fills as the check-in moves on, Update or No change (Keep this figure on a calculated loan), the one-press keep for the rest, then the summary. Each answer is saved with PUT /v1/snapshots/:month and checkIn true; saved data is read again when it closes. Restored offline (11 December 2026) each answer is kept sealed on the phone, the saves of one month as one change, shown at once in the cards, Home and Accounts, marked "Not sent yet" and sent once Flump answers with the If-Match list of the month's rows it was based on. An account also changed on another device is merged account by account, and only one changed both ways to different figures shows in "Changes to check" with both balances (a debt as what is owed, as the check-in asks). An account deleted on another device is dropped from the change and the rest are sent. A check-in finished offline says its answers are saved on this phone and sent when it reconnects. Online, a save for a month with a change still waiting goes in turn behind it. With no accounts it says so, and its "Add an account on the website" opens the marketing site's home page (the marketing origin), not the app's add form. Signed in only; any other state goes back to the first route.
+- Purpose:
+  - The monthly check-in on a phone (E12 S3), opened from Home's check-in row, the Accounts list and net worth history, matching the web walk-through.
+  - One card per account in the engine's order, its place in the list in words over a line that fills as the check-in moves on, Update or No change (Keep this figure on a calculated loan), the one-press keep for the rest, then the summary.
+  - Each answer is saved with PUT /v1/snapshots/:month and checkIn true; saved data is read again when it closes.
+  - Restored offline (11 December 2026) each answer is kept sealed on the phone, the saves of one month as one change, shown at once in the cards, Home and Accounts, marked "Not sent yet" and sent once Flump answers with the If-Match list of the month's rows it was based on.
+  - An account also changed on another device is merged account by account, and only one changed both ways to different figures shows in "Changes to check" with both balances (a debt as what is owed, as the check-in asks).
+  - An account deleted on another device is dropped from the change and the rest are sent.
+  - A check-in finished offline says its answers are saved on this phone and sent when it reconnects.
+  - Online, a save for a month with a change still waiting goes in turn behind it.
+  - With no accounts it says so, and its "Add an account on the website" opens the marketing site's home page (the marketing origin), not the app's add form.
+  - Signed in only; any other state goes back to the first route.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -786,7 +890,11 @@
 ### mobile-account-add: Add account
 
 - Route: `/accounts/new` (auth: `required`, file: `apps/mobile/app/(app)/accounts/new.tsx`)
-- Purpose: Add an account (E12 S8), also opened by flump://accounts/new, with web's fields for each type, web's words and web's rules from the engine's shared form logic; joint ownership shows with partner mode on or for an account already joint. Opened with ?estimate=1 it starts as web's "Add an estimate" does, and ?type=<type> starts on that type (the Debt, Mortgage, Savings and Pension pages' add buttons); &subtype=rental starts a home or property as a rental (Mortgage's Buy to let tab). A mortgage with no property to link can add the property's value (as the home, or as a rental for a buy to let mortgage), and both are added together; if the link fails the Accounts list says so. Opened offline it says so; already open when the connection drops, Save waits.
+- Purpose:
+  - Add an account (E12 S8), also opened by flump://accounts/new, with web's fields for each type, web's words and web's rules from the engine's shared form logic; joint ownership shows with partner mode on or for an account already joint.
+  - Opened with ?estimate=1 it starts as web's "Add an estimate" does, and ?type=<type> starts on that type (the Debt, Mortgage, Savings and Pension pages' add buttons); &subtype=rental starts a home or property as a rental (Mortgage's Buy to let tab).
+  - A mortgage with no property to link can add the property's value (as the home, or as a rental for a buy to let mortgage), and both are added together; if the link fails the Accounts list says so.
+  - Opened offline it says so; already open when the connection drops, Save waits.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -795,7 +903,12 @@
 ### mobile-account-detail: Account
 
 - Route: `/accounts/:id` (auth: `required`, file: `apps/mobile/app/(app)/accounts/[id].tsx`)
-- Purpose: One account's page (E12 S6, S8, S11), also opened by flump://accounts/<id>, as web's; the header carries the account's name. The balance or amount owed with the line that dates it, a joint account's whole beside the share, Edit (which opens the edit form, where delete sits), the quick update that saves a new balance in place (already open when a swipe on the Accounts list brought the person here), its balance history with the chart, its summary and every month, then a savings or investment account's goals (progress, an estimated time to reach each, savings with it spent; add, change and remove), or on a card, loan or mortgage its paid-off-by month (set, change, remove; the monthly payment that clears it by then against the saved payment, from the engine, with the lender note on a mortgage; 18 December 2026), and goals saved earlier on another type (change and remove only), then a mortgage's or debt's link to the app's Mortgage or Cards and loans page. The estimated return stays on the website and the page says so. An unknown id says so with Back to accounts. Restored offline it shows the saved figures with their age; the quick update and Edit keep a change sealed on the phone, marked "Not sent yet" until Flump has it (11 December 2026); a kept new balance shows as this London month's figure, as Flump records it, so the date line and the check-in read it as this month's; goals need a connection.
+- Purpose:
+  - One account's page (E12 S6, S8, S11), also opened by flump://accounts/<id>, as web's; the header carries the account's name.
+  - The balance or amount owed with the line that dates it, a joint account's whole beside the share, Edit (which opens the edit form, where delete sits), the quick update that saves a new balance in place (already open when a swipe on the Accounts list brought the person here), its balance history with the chart, its summary and every month, then a savings or investment account's goals (progress, an estimated time to reach each, savings with it spent; add, change and remove), or on a card, loan or mortgage its paid-off-by month (set, change, remove; the monthly payment that clears it by then against the saved payment, from the engine, with the lender note on a mortgage; 18 December 2026), and goals saved earlier on another type (change and remove only), then a mortgage's or debt's link to the app's Mortgage or Cards and loans page.
+  - The estimated return stays on the website and the page says so.
+  - An unknown id says so with Back to accounts.
+  - Restored offline it shows the saved figures with their age; the quick update and Edit keep a change sealed on the phone, marked "Not sent yet" until Flump has it (11 December 2026); a kept new balance shows as this London month's figure, as Flump records it, so the date line and the check-in read it as this month's; goals need a connection.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -809,7 +922,11 @@
 ### mobile-account-edit: Edit account
 
 - Route: `/accounts/:id/edit` (auth: `required`, file: `apps/mobile/app/(app)/accounts/[id]/edit.tsx`)
-- Purpose: Edit or delete an account (E12 S8), also opened by flump://accounts/<id>/edit and by the Debt, Mortgage, Savings and Pension pages' edit buttons, with the same fields as adding. An edit sends only what changed, with If-Match for the version read. Delete sits inside edit, as on web, asks first with the platform alert and goes back to the Accounts list. Opened offline (or left open when the connection drops) Save keeps the change sealed on the phone, says so, and sends it with If-Match once Flump answers, merged field by field if the account changed elsewhere (11 December 2026); Delete still needs a connection.
+- Purpose:
+  - Edit or delete an account (E12 S8), also opened by flump://accounts/<id>/edit and by the Debt, Mortgage, Savings and Pension pages' edit buttons, with the same fields as adding.
+  - An edit sends only what changed, with If-Match for the version read.
+  - Delete sits inside edit, as on web, asks first with the platform alert and goes back to the Accounts list.
+  - Opened offline (or left open when the connection drops) Save keeps the change sealed on the phone, says so, and sends it with If-Match once Flump answers, merged field by field if the account changed elsewhere (11 December 2026); Delete still needs a connection.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -818,7 +935,13 @@
 ### mobile-accounts: Your accounts
 
 - Route: `/accounts` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/accounts.tsx`)
-- Purpose: The Accounts tab (E12 S6, S8, S18), as web's accounts list. The line under the title and Add account, the total of the accounts listed with Home's trend bars from the first check-in (a tap names a month's figure) and what it leaves out (Change what counts opens Settings, Profile; Add an estimate opens the add form as an estimate), the ways to net worth history and the monthly check-in, then what you own, what you owe and what is not counted, each row one account opening its page. A swipe to the left on a row (or a screen reader's Actions menu) offers Update balance, which opens the account's page with its quick update open, and Edit, which opens the edit form. With Hide amounts on, every amount here is the mask. A mortgage saved without its property link comes back here with web's notice. Restored offline it shows the saved figures with their age and no way to add; a row with a change kept on the phone says "Not sent yet" (11 December 2026).
+- Purpose:
+  - The Accounts tab (E12 S6, S8, S18), as web's accounts list.
+  - The line under the title and Add account, the total of the accounts listed with Home's trend bars from the first check-in (a tap names a month's figure) and what it leaves out (Change what counts opens Settings, Profile; Add an estimate opens the add form as an estimate), the ways to net worth history and the monthly check-in, then what you own, what you owe and what is not counted, each row one account opening its page.
+  - A swipe to the left on a row (or a screen reader's Actions menu) offers Update balance, which opens the account's page with its quick update open, and Edit, which opens the edit form.
+  - With Hide amounts on, every amount here is the mask.
+  - A mortgage saved without its property link comes back here with web's notice.
+  - Restored offline it shows the saved figures with their age and no way to add; a row with a change kept on the phone says "Not sent yet" (11 December 2026).
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -831,7 +954,17 @@
 ### mobile-budget: Your budget
 
 - Route: `/budget` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/budget.tsx`)
-- Purpose: The Budget tab (E12 S10, S15), as web's Budget page for the same rows. The line under the title, the rates banner, what is left over each month with safe to spend, money in, going out (spending only) and saved each month when the budget has savings (each with its working), where the money goes, Breathing room with the switches that set which entries are essential, the what-if zone (nothing in it is saved or sent) and the debt help line. Edit budget opens the editor in place, where the person's own sole, unlinked entries are added, changed and deleted in a sheet; an entry can be given a first month, a last month and later amounts in its sheet (setting new dates only while the budgetDates rollout flag, Off by default, is on; saved dates always count, show and can be removed), so the page counts this month's entries at this month's amounts and lists what changes over the next 12 months, the entries yet to start and those that have ended; adding income or housing keeps the line read from a saved figure beside it; a mortgage holder's housing row opens the app's Mortgage page; Add common budget items (and ?setup=common from setup's Finish) opens the setup wizard, which adds the common entries the budget lacks with empty amounts and then opens the editor. The wizard and the editor's foot both hold Costs for children, a closed group that adds childcare, uniform and the like one at a time under Children. The childcare calculator's "Add to budget" opens the same sheet filled in with its cost a month, as web's. Linked and joint entries, categories and housing, and Add your salary, still open the website. Restored offline it shows the saved figures with their age; the editor still adds and changes the person's own entries, kept sealed on the phone, marked "Not sent yet" and sent in order once Flump answers (11 December 2026); an entry added offline can be deleted, other deletes and the wizard need a connection. A change also made on another device is merged field by field, and only the same field changed both ways shows in "Changes to check" above the page, online too, with both values. Signed in, its page help sheet ends with "Ask about this page" (web's two preset AI ideas questions about the budget's own figures, the consent step, the answer with its fixed footer, the limit and the offline line) only while the ask rollout flag, Off by default, and the budget area are on. A question is answered only while every data set its figures come from is on in "What AI can use" (the budget, and the pay, housing, accounts or debts its linked lines read); the server checks before every AI call and before an answer is shown.
+- Purpose:
+  - The Budget tab (E12 S10, S15), as web's Budget page for the same rows.
+  - The line under the title, the rates banner, what is left over each month with safe to spend, money in, going out (spending only) and saved each month when the budget has savings (each with its working), where the money goes, Breathing room with the switches that set which entries are essential, the what-if zone (nothing in it is saved or sent) and the debt help line.
+  - Edit budget opens the editor in place, where the person's own sole, unlinked entries are added, changed and deleted in a sheet; an entry can be given a first month, a last month and later amounts in its sheet (setting new dates only while the budgetDates rollout flag, Off by default, is on; saved dates always count, show and can be removed), so the page counts this month's entries at this month's amounts and lists what changes over the next 12 months, the entries yet to start and those that have ended; adding income or housing keeps the line read from a saved figure beside it; a mortgage holder's housing row opens the app's Mortgage page; Add common budget items (and ?setup=common from setup's Finish) opens the setup wizard, which adds the common entries the budget lacks with empty amounts and then opens the editor.
+  - The wizard and the editor's foot both hold Costs for children, a closed group that adds childcare, uniform and the like one at a time under Children.
+  - The childcare calculator's "Add to budget" opens the same sheet filled in with its cost a month, as web's.
+  - Linked and joint entries, categories and housing, and Add your salary, still open the website.
+  - Restored offline it shows the saved figures with their age; the editor still adds and changes the person's own entries, kept sealed on the phone, marked "Not sent yet" and sent in order once Flump answers (11 December 2026); an entry added offline can be deleted, other deletes and the wizard need a connection.
+  - A change also made on another device is merged field by field, and only the same field changed both ways shows in "Changes to check" above the page, online too, with both values.
+  - Signed in, its page help sheet ends with "Ask about this page" (web's two preset AI ideas questions about the budget's own figures, the consent step, the answer with its fixed footer, the limit and the offline line) only while the ask rollout flag, Off by default, and the budget area are on.
+  - A question is answered only while every data set its figures come from is on in "What AI can use" (the budget, and the pay, housing, accounts or debts its linked lines read); the server checks before every AI call and before an answer is shown.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -852,7 +985,15 @@
 ### mobile-calculator: A calculator
 
 - Route: `/calculators/:slug` (auth: `required`, file: `apps/mobile/app/(app)/calculators/[slug].tsx`)
-- Purpose: One of web's nine calculators, also opened by flump://calculators/<slug> (E12 S14), as web's /tools/<slug>; the header carries the tool's name. Opened from the Calculators list, the link under Income's "Change your pay", Mortgage's "Overpay or save" and Cards and loans' "Compare paying off early with saving". The tool's line, the outcome above typed inputs held at the engine's limits, closed drawers, the one projection notice and a website link to the tool's guide and common questions. Starts from web's examples; nothing it needs is read, and nothing typed is saved or sent, so it works offline. The tax tools show the tax year, the rates banner and the Unverified estimate lead where web shows them; the pay rise tool has no chart (nor does web's), and when Income opens it, it starts once from the saved pay details Income hands over in memory (never from the link). Online, the pay rise tool also says whose saved income the Child Benefit charge falls on, when the household has shared it and both members are in the UK (E34 C6), as web's does signed in, and holds the person's own "Compare my income" switch, which web has in Settings. The childcare cost tool has web's nation choice, support switches, working and official links, and names the limit a support reached; online, from the UK and with Budget on, its "Add to budget" hands the cost a month to Budget in memory (never in the link), where a filled-in entry opens for the person to save. An unknown slug shows not found with one way back, to More.
+- Purpose:
+  - One of web's nine calculators, also opened by flump://calculators/<slug> (E12 S14), as web's /tools/<slug>; the header carries the tool's name.
+  - Opened from the Calculators list, the link under Income's "Change your pay", Mortgage's "Overpay or save" and Cards and loans' "Compare paying off early with saving".
+  - The tool's line, the outcome above typed inputs held at the engine's limits, closed drawers, the one projection notice and a website link to the tool's guide and common questions.
+  - Starts from web's examples; nothing it needs is read, and nothing typed is saved or sent, so it works offline.
+  - The tax tools show the tax year, the rates banner and the Unverified estimate lead where web shows them; the pay rise tool has no chart (nor does web's), and when Income opens it, it starts once from the saved pay details Income hands over in memory (never from the link).
+  - Online, the pay rise tool also says whose saved income the Child Benefit charge falls on, when the household has shared it and both members are in the UK (E34 C6), as web's does signed in, and holds the person's own "Compare my income" switch, which web has in Settings.
+  - The childcare cost tool has web's nation choice, support switches, working and official links, and names the limit a support reached; online, from the UK and with Budget on, its "Add to budget" hands the cost a month to Budget in memory (never in the link), where a filled-in entry opens for the person to save.
+  - An unknown slug shows not found with one way back, to More.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -880,7 +1021,14 @@
 ### mobile-import-review: Imports
 
 - Route: `/imports/:id` (auth: `required`, file: `apps/mobile/app/(app)/imports/[id].tsx`)
-- Purpose: One import (E12 Imports PR 2b), also opened by flump://imports/<id>, as web's /app/imports/:id, to review, save and undo on the phone. An accounts and balances import has its account matching (each account to a new or an existing account, chosen from a sheet), the balances by month with what happens to each, flagged rows (a value already saved) skipped unless ticked, the plan sentence and a Save button with the count; a change set an AI connection proposed has its adds, edits and deletes by kind with a tick box each (Now and After for each field), the changed since you opened this page notice after a refused save, the delete warning and the business details warning in sheets before a save (same words as web), and the save. A saved import says what was saved and links to net worth history and can be undone (a change set within 30 days, with the date shown) after a confirm; an undone or expired one says so. Nothing is written until the person saves; the save and the undo run under their own session and read again every kind of record they can touch. Read once and held while open; never kept on the phone, so offline it shows Offline. An id that is not an import says it was not found with one way back to the list. In Connect AI's rollout area.
+- Purpose:
+  - One import (E12 Imports PR 2b), also opened by flump://imports/<id>, as web's /app/imports/:id, to review, save and undo on the phone.
+  - An accounts and balances import has its account matching (each account to a new or an existing account, chosen from a sheet), the balances by month with what happens to each, flagged rows (a value already saved) skipped unless ticked, the plan sentence and a Save button with the count; a change set an AI connection proposed has its adds, edits and deletes by kind with a tick box each (Now and After for each field), the changed since you opened this page notice after a refused save, the delete warning and the business details warning in sheets before a save (same words as web), and the save.
+  - A saved import says what was saved and links to net worth history and can be undone (a change set within 30 days, with the date shown) after a confirm; an undone or expired one says so.
+  - Nothing is written until the person saves; the save and the undo run under their own session and read again every kind of record they can touch.
+  - Read once and held while open; never kept on the phone, so offline it shows Offline.
+  - An id that is not an import says it was not found with one way back to the list.
+  - In Connect AI's rollout area.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -900,7 +1048,12 @@
 ### mobile-imports: Imports
 
 - Route: `/imports` (auth: `required`, file: `apps/mobile/app/(app)/imports/index.tsx`)
-- Purpose: The imports an AI connection prepared (E12 Imports PR 2b), also opened by flump://imports, from Connect AI's Review imports button and the Imports row in More, as web's /app/imports. Every import newest first (every page of the list), each with the day it arrived, its status (Ready to review, Saved, Undone or Expired), what it holds or did, and for one still waiting how long is left. A row opens its review at /imports/:id. Read only, and never kept on the phone, so offline it shows Offline and a failed read says so with Try again, never an empty list. In Connect AI's rollout area; a closed area says it is coming soon.
+- Purpose:
+  - The imports an AI connection prepared (E12 Imports PR 2b), also opened by flump://imports, from Connect AI's Review imports button and the Imports row in More, as web's /app/imports.
+  - Every import newest first (every page of the list), each with the day it arrived, its status (Ready to review, Saved, Undone or Expired), what it holds or did, and for one still waiting how long is left.
+  - A row opens its review at /imports/:id.
+  - Read only, and never kept on the phone, so offline it shows Offline and a failed read says so with Try again, never an empty list.
+  - In Connect AI's rollout area; a closed area says it is coming soon.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -911,7 +1064,10 @@
 ### mobile-invoicing: Work log and invoicing
 
 - Route: `/invoicing` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/invoicing.tsx`)
-- Purpose: Work log and invoicing when picked as a tab in the phone bottom bar (offered to anyone self-employed or with Self Assessment on), rendering the same Invoicing screen as /page/invoicing. Home's Log work lands here with its add sheet open when Work log is a tab. Offline on a phone that keeps changes, the work log is read from the sealed offline cache, and adding or changing an entry is kept on the phone, marked "Not sent yet", until Flump answers; deletes, invoices and settings still need a connection.
+- Purpose:
+  - Work log and invoicing when picked as a tab in the phone bottom bar (offered to anyone self-employed or with Self Assessment on), rendering the same Invoicing screen as /page/invoicing.
+  - Home's Log work lands here with its add sheet open when Work log is a tab.
+  - Offline on a phone that keeps changes, the work log is read from the sealed offline cache, and adding or changing an entry is kept on the phone, marked "Not sent yet", until Flump answers; deletes, invoices and settings still need a connection.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -921,7 +1077,13 @@
 ### mobile-learn-guide: The guide's name (from the money guides in @repo/ui/learn)
 
 - Route: `/learn/:slug` (auth: `required`, file: `apps/mobile/app/(app)/learn/[slug].tsx`)
-- Purpose: One of web's twelve money guides, also opened by flump://learn/<slug>, as web's /learn/<slug>; the header carries the guide's name. Opened from Money guides in More (and the tablet sidebar). The words are web's own data, the same for every reader. The line under the title, each section as a heading with its paragraphs and list, the topic's calculators (each opening in the app; left out while the calculators area is not open to the person), GOV.UK links in the browser, the topic's fixed MoneyHelper line (debt, pensions) and the guidance notice with the month the rules were checked. Reads nothing, so it works the same offline. An unknown slug shows not found with one way back, to More.
+- Purpose:
+  - One of web's twelve money guides, also opened by flump://learn/<slug>, as web's /learn/<slug>; the header carries the guide's name.
+  - Opened from Money guides in More (and the tablet sidebar).
+  - The words are web's own data, the same for every reader.
+  - The line under the title, each section as a heading with its paragraphs and list, the topic's calculators (each opening in the app; left out while the calculators area is not open to the person), GOV.UK links in the browser, the topic's fixed MoneyHelper line (debt, pensions) and the guidance notice with the month the rules were checked.
+  - Reads nothing, so it works the same offline.
+  - An unknown slug shows not found with one way back, to More.
 
 | Section     | Component                                               | Facts read | Figures |
 | ----------- | ------------------------------------------------------- | ---------- | ------- |
@@ -931,7 +1093,16 @@
 ### mobile-more: More
 
 - Route: `/more` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/more.tsx`)
-- Purpose: The More tab (E12 S4, S9), also opened by each tab's header menu button. Starts with a Profile row showing the person's name (falling back to Profile). Below that, lists what web's phone drawer lists below the bottom bar for the pages the person has switched on, dropping whichever pages are currently shown on the bottom tab bar (resolved from phoneTabs). Budget, Income and Savings appear here whenever replaced by other tabs. Income's group adds Work log and invoicing for anyone whose main work is self-employed or who has Self Assessment on. Then come Accounts (the data every area reads, not a page group, owner 12 Dec 2026), Settings, Connect AI, Calculators, Money guides (no rollout flag, so never marked Coming soon) and Imports (the phone's own, where web's drawer has none; in Connect AI's rollout area, so marked Coming soon while it is closed) as tiles, the colour theme switch (System, Light and Dark, as web's segmented switch; the same stored choice as Settings, This phone; moved here from the header on 12 December 2026, so More has no strip over its title), Send feedback, which opens the in-app form at /feedback (it no longer opens an email), and Sign out, which asks first and says how many changes kept on the phone are not sent yet and will be deleted. Development builds add the device check, gallery and sign-in check links. It reads the name, phoneTabs and switched-on pages from the profile; offline or with none read, the cached profile or default set. Mortgage estimates has no row; it is reached from Mortgage and Savings.
+- Purpose:
+  - The More tab (E12 S4, S9), also opened by each tab's header menu button.
+  - Starts with a Profile row showing the person's name (falling back to Profile).
+  - Below that, lists what web's phone drawer lists below the bottom bar for the pages the person has switched on, dropping whichever pages are currently shown on the bottom tab bar (resolved from phoneTabs).
+  - Budget, Income and Savings appear here whenever replaced by other tabs.
+  - Income's group adds Work log and invoicing for anyone whose main work is self-employed or who has Self Assessment on.
+  - Then come Accounts (the data every area reads, not a page group, owner 12 Dec 2026), Settings, Connect AI, Calculators, Money guides (no rollout flag, so never marked Coming soon) and Imports (the phone's own, where web's drawer has none; in Connect AI's rollout area, so marked Coming soon while it is closed) as tiles, the colour theme switch (System, Light and Dark, as web's segmented switch; the same stored choice as Settings, This phone; moved here from the header on 12 December 2026, so More has no strip over its title), Send feedback, which opens the in-app form at /feedback (it no longer opens an email), and Sign out, which asks first and says how many changes kept on the phone are not sent yet and will be deleted.
+  - Development builds add the device check, gallery and sign-in check links.
+  - It reads the name, phoneTabs and switched-on pages from the profile; offline or with none read, the cached profile or default set.
+  - Mortgage estimates has no row; it is reached from Mortgage and Savings.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -940,7 +1111,22 @@
 ### mobile-more-page: A More page
 
 - Route: `/page/:key` (auth: `required`, file: `apps/mobile/app/(app)/page/[key].tsx`)
-- Purpose: A page opened from the More list, also by flump://page/<key> (E12 S4); the header carries the page's own title. Any key currently shown on the bottom tab bar redirects to its tab route so the tab bar remains visible with that tab selected; accounts, budget and takeHome redirect to /accounts, /budget and /pay. Pages not currently on the bar open stacked here with Back. Cards and loans (debt, E12 S11) and Your mortgage (mortgage, S11, S22) show web's Debt and Mortgage pages for the same rows, with their what-ifs (nothing in them is saved or sent), the in-app overpay or save calculator, Mortgage estimates, buy to let properties with their yields, and edits through the account form; Cards and loans still links the UK debt calculators to the website's Debt page. Your savings (savings) and Your pension (pension, S12) show web's pages with add and edit through the account form, Pension's salary and contributions saved through the profile. Retirement plan (retirement, S21) shows web's page with the estimate, the strip, the what-if, the rule drawers, the MoneyHelper line and Your plan details, saved in the app (offline, saved on the phone and sent on reconnect where the phone keeps changes, otherwise read only; without the sealed plan offline it shows Offline; online, a household member gets the Me / Household switch with retirement for two and their own "Share my retirement estimate" switch, or a notice when the two people use different currencies, E34 C7). The work log on Invoicing also keeps adds and changes made offline, read from the sealed cache. Mortgage estimates (mortgage-estimates, S22) has no More row and opens from Mortgage and Savings. Self Assessment (tax, S13) shows web's page for the same records, off until switched on, with the estimated bill, its workings and payment dates (in a sheet), the income sources, the Making Tax Digital notice and the records, added, edited and deleted in a sheet; offline it shows Offline. Connect AI (connectAi, S16) lists, creates (with the same off-by-default choice to let the connection propose changes for review) and revokes AI connection tokens, shows the setup steps, a Review imports button that opens the app's own Imports list (/imports) and copies a summary for any AI assistant; it is never kept offline. flump://page/imports (the Imports row in More, in Connect AI's rollout area) opens that list. Calculators (tools, S14) lists web's nine calculators, each opening in the app, and reads nothing. Money guides (learn) lists web's twelve money guides as equal rows, each opening in the app at /learn/:slug; public reading with no rollout flag, and it reads nothing. flump://page/settings opens the Settings list (S9). An unknown key shows not found with one way back, to More. A key whose area is not open to the person yet (rollout flags) says "<Page> is coming soon" in web's words, with one way back to More (AreaComingSoon); More and the tablet sidebar list such a page marked Coming soon and open it here, never its tab. Pages that read figures show the saved figures with their age when restored offline.
+- Purpose:
+  - A page opened from the More list, also by flump://page/<key> (E12 S4); the header carries the page's own title.
+  - Any key currently shown on the bottom tab bar redirects to its tab route so the tab bar remains visible with that tab selected; accounts, budget and takeHome redirect to /accounts, /budget and /pay.
+  - Pages not currently on the bar open stacked here with Back.
+  - Cards and loans (debt, E12 S11) and Your mortgage (mortgage, S11, S22) show web's Debt and Mortgage pages for the same rows, with their what-ifs (nothing in them is saved or sent), the in-app overpay or save calculator, Mortgage estimates, buy to let properties with their yields, and edits through the account form; Cards and loans still links the UK debt calculators to the website's Debt page.
+  - Your savings (savings) and Your pension (pension, S12) show web's pages with add and edit through the account form, Pension's salary and contributions saved through the profile.
+  - Retirement plan (retirement, S21) shows web's page with the estimate, the strip, the what-if, the rule drawers, the MoneyHelper line and Your plan details, saved in the app (offline, saved on the phone and sent on reconnect where the phone keeps changes, otherwise read only; without the sealed plan offline it shows Offline; online, a household member gets the Me / Household switch with retirement for two and their own "Share my retirement estimate" switch, or a notice when the two people use different currencies, E34 C7).
+  - The work log on Invoicing also keeps adds and changes made offline, read from the sealed cache.
+  - Mortgage estimates (mortgage-estimates, S22) has no More row and opens from Mortgage and Savings.
+  - Self Assessment (tax, S13) shows web's page for the same records, off until switched on, with the estimated bill, its workings and payment dates (in a sheet), the income sources, the Making Tax Digital notice and the records, added, edited and deleted in a sheet; offline it shows Offline.
+  - Connect AI (connectAi, S16) lists, creates (with the same off-by-default choice to let the connection propose changes for review) and revokes AI connection tokens, shows the setup steps, a Review imports button that opens the app's own Imports list (/imports) and copies a summary for any AI assistant; it is never kept offline. flump://page/imports (the Imports row in More, in Connect AI's rollout area) opens that list.
+  - Calculators (tools, S14) lists web's nine calculators, each opening in the app, and reads nothing.
+  - Money guides (learn) lists web's twelve money guides as equal rows, each opening in the app at /learn/:slug; public reading with no rollout flag, and it reads nothing. flump://page/settings opens the Settings list (S9).
+  - An unknown key shows not found with one way back, to More.
+  - A key whose area is not open to the person yet (rollout flags) says "<Page> is coming soon" in web's words, with one way back to More (AreaComingSoon); More and the tablet sidebar list such a page marked Coming soon and open it here, never its tab.
+  - Pages that read figures show the saved figures with their age when restored offline.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -999,7 +1185,10 @@
 ### mobile-mortgage: Your mortgage
 
 - Route: `/mortgage` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/mortgage.tsx`)
-- Purpose: Your mortgage when shown as a tab in the phone bottom bar, rendering the Mortgage screen with saved balances, buy-to-let overview, details, rate-change what-if and links to Mortgage estimates and Accounts (buy to let Edit on Accounts, once a rental property is saved). A home value is added through the mortgage form in place, and so is a buy to let mortgage's first rental property ("Add the property you let"). Adding from the Buy to let tab starts the form on a rental.
+- Purpose:
+  - Your mortgage when shown as a tab in the phone bottom bar, rendering the Mortgage screen with saved balances, buy-to-let overview, details, rate-change what-if and links to Mortgage estimates and Accounts (buy to let Edit on Accounts, once a rental property is saved).
+  - A home value is added through the mortgage form in place, and so is a buy to let mortgage's first rental property ("Add the property you let").
+  - Adding from the Buy to let tab starts the form on a rental.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1016,7 +1205,12 @@
 ### mobile-net-worth-history: Net worth history
 
 - Route: `/accounts/history` (auth: `required`, file: `apps/mobile/app/(app)/accounts/history.tsx`)
-- Purpose: Net worth history (E12 S6), also opened by flump://accounts/history, from the Accounts list and Home's trend bars, as web's. The change between the last two recorded months, the chart from three recorded months with its summary, every month, each account's change behind one control, the next check-in date, the months as a spreadsheet through the share sheet, and from three recorded months where the money is held and what is owed each month behind one drawer, and recorded net worth against an estimate from saved rates behind another (E30 v2 on the phone). Read only. With no recorded months it offers the monthly check-in and Add earlier months, which opens the website, or Add account (in the app) when there are no accounts; the page says adding earlier months is on the website for now. Restored offline it shows the saved figures with their age.
+- Purpose:
+  - Net worth history (E12 S6), also opened by flump://accounts/history, from the Accounts list and Home's trend bars, as web's.
+  - The change between the last two recorded months, the chart from three recorded months with its summary, every month, each account's change behind one control, the next check-in date, the months as a spreadsheet through the share sheet, and from three recorded months where the money is held and what is owed each month behind one drawer, and recorded net worth against an estimate from saved rates behind another (E30 v2 on the phone).
+  - Read only.
+  - With no recorded months it offers the monthly check-in and Add earlier months, which opens the website, or Add account (in the app) when there are no accounts; the page says adding earlier months is on the website for now.
+  - Restored offline it shows the saved figures with their age.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1032,7 +1226,11 @@
 ### mobile-not-found: Link not found
 
 - Route: `/*` (auth: `required`, file: `apps/mobile/app/(app)/+not-found.tsx`)
-- Purpose: Any flump:// link the app does not know, opened cold or warm (E12 S4). It sits inside the session gate, so sign-in or the terms screen comes first, and replaces Expo Router's own unmatched-route page and its Sitemap link. It says the page was not found and offers one way back, to Home. It shows no figures and reads nothing.
+- Purpose:
+  - Any flump:// link the app does not know, opened cold or warm (E12 S4).
+  - It sits inside the session gate, so sign-in or the terms screen comes first, and replaces Expo Router's own unmatched-route page and its Sitemap link.
+  - It says the page was not found and offers one way back, to Home.
+  - It shows no figures and reads nothing.
 
 | Section     | Component                                               | Facts read | Figures |
 | ----------- | ------------------------------------------------------- | ---------- | ------- |
@@ -1041,7 +1239,15 @@
 ### mobile-onboarding: Set up Flump
 
 - Route: `/onboarding` (auth: `required`, file: `apps/mobile/app/(app)/onboarding.tsx`)
-- Purpose: Web's onboarding on a phone (E12 S15), opened from the not-set-up screen, Home's "Finish setting up" and after Delete your financial data. Someone who has not seen the intro gets web's welcome tour here first (welcome, one screen per open area, then the four section switches, all off at first); Skip the intro saves the tour as seen, Start setting up also saves the switches, and both go on to set-up, whose Finish keeps those switches. The line, Save and exit, the stepper and the rates banner, then the four steps (income; housing and spending; savings and debt; review) with the running take-home estimate under each step. Finish saves the profile, adds the starting accounts (savings, pension pot, debt, mortgage and home) and budget lines once each, then marks setup finished; it opens Home, or the Budget tab's setup wizard. Save and exit returns to Home. Opened offline it says setup needs a connection; a connection lost part way keeps the answers and waits. A finished setup goes to Home. Answers for an area not open yet (rollout flags) are not asked or saved, a step with none left is skipped, and setup waits for the flags before it draws.
+- Purpose:
+  - Web's onboarding on a phone (E12 S15), opened from the not-set-up screen, Home's "Finish setting up" and after Delete your financial data.
+  - Someone who has not seen the intro gets web's welcome tour here first (welcome, one screen per open area, then the four section switches, all off at first); Skip the intro saves the tour as seen, Start setting up also saves the switches, and both go on to set-up, whose Finish keeps those switches.
+  - The line, Save and exit, the stepper and the rates banner, then the four steps (income; housing and spending; savings and debt; review) with the running take-home estimate under each step.
+  - Finish saves the profile, adds the starting accounts (savings, pension pot, debt, mortgage and home) and budget lines once each, then marks setup finished; it opens Home, or the Budget tab's setup wizard.
+  - Save and exit returns to Home.
+  - Opened offline it says setup needs a connection; a connection lost part way keeps the answers and waits.
+  - A finished setup goes to Home.
+  - Answers for an area not open yet (rollout flags) are not asked or saved, a step with none left is skipped, and setup waits for the flags before it draws.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1057,7 +1263,15 @@
 ### mobile-pay: Income
 
 - Route: `/pay` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/pay.tsx`)
-- Purpose: The Income tab (E12 S13; Pay until 20 December 2026), web's Income page for the same profile. The line under the title, Edit pay details, then the prompt (no salary, missing facts, a year with no published rates), the typed take-home shown as entered with a prompt to add the salary, or the estimate, which is the rates banner, the hero "Monthly take-home pay" marked Unverified estimate with its working, the strip of three (pay before tax, tax and National Insurance or Income Tax, then deductions or National Insurance) each with its working, Show details with the parts table, and the "Change your pay" what-if closed under them (a rise or a fall up to £50,000, with what changes in each part a month; nothing in it is saved or sent). Behind the parentalLeave switch (off by default, UK only), a closed "Parental leave pay" what-if gives estimated take-home pay month by month during leave beside usual pay; nothing in it is saved or sent. Its link to the pay rise calculator opens the app's pay rise calculator with the saved pay details handed over once in memory. Edit pay details opens a sheet that saves salary, employment type, tax region, student loan plans, pension percentage and salary sacrifice with PATCH /v1/user-profile and If-Match; age and the employer's pension contribution are website links. Restored offline it shows the saved figures with their age; on a phone that keeps changes, Edit pay details still saves, keeping the change on the phone until Flump answers. While a change to the pay details waits on the phone, the hero says "Not sent yet" and reads it with the figure. In the UK, web's closed Child Benefit section sits under them; its number of children is kept offline too, and the household is asked only online.
+- Purpose:
+  - The Income tab (E12 S13; Pay until 20 December 2026), web's Income page for the same profile.
+  - The line under the title, Edit pay details, then the prompt (no salary, missing facts, a year with no published rates), the typed take-home shown as entered with a prompt to add the salary, or the estimate, which is the rates banner, the hero "Monthly take-home pay" marked Unverified estimate with its working, the strip of three (pay before tax, tax and National Insurance or Income Tax, then deductions or National Insurance) each with its working, Show details with the parts table, and the "Change your pay" what-if closed under them (a rise or a fall up to £50,000, with what changes in each part a month; nothing in it is saved or sent).
+  - Behind the parentalLeave switch (off by default, UK only), a closed "Parental leave pay" what-if gives estimated take-home pay month by month during leave beside usual pay; nothing in it is saved or sent.
+  - Its link to the pay rise calculator opens the app's pay rise calculator with the saved pay details handed over once in memory.
+  - Edit pay details opens a sheet that saves salary, employment type, tax region, student loan plans, pension percentage and salary sacrifice with PATCH /v1/user-profile and If-Match; age and the employer's pension contribution are website links.
+  - Restored offline it shows the saved figures with their age; on a phone that keeps changes, Edit pay details still saves, keeping the change on the phone until Flump answers.
+  - While a change to the pay details waits on the phone, the hero says "Not sent yet" and reads it with the figure.
+  - In the UK, web's closed Child Benefit section sits under them; its number of children is kept offline too, and the household is asked only online.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1072,7 +1286,10 @@
 ### mobile-pension: Your pension
 
 - Route: `/pension` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/pension.tsx`)
-- Purpose: Your pension when shown as a tab in the phone bottom bar, rendering the Pension screen with pot totals, monthly contributions, details, rules and contribution what-if. Offline, the details form still saves on a phone that keeps changes, keeping the change until Flump answers. While a change to a pot, or to a profile field the page reads (salary, rates, method, employment, tax region, student loan), waits on the phone, the hero says "Not sent yet"; a change only to other profile fields leaves it unmarked and reads it with the figure.
+- Purpose:
+  - Your pension when shown as a tab in the phone bottom bar, rendering the Pension screen with pot totals, monthly contributions, details, rules and contribution what-if.
+  - Offline, the details form still saves on a phone that keeps changes, keeping the change until Flump answers.
+  - While a change to a pot, or to a profile field the page reads (salary, rates, method, employment, tax region, student loan), waits on the phone, the hero says "Not sent yet"; a change only to other profile fields leaves it unmarked and reads it with the figure.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1086,7 +1303,11 @@
 ### mobile-profile: Profile
 
 - Route: `/profile` (auth: `required`, file: `apps/mobile/app/(app)/profile.tsx`)
-- Purpose: Standalone Profile page reached from the top row of More and flump://settings/profile. Holds who you are (editable first and last name saved on leaving the field) and your money basics (pay, tax region, year of birth and partner mode). Pay and tax region open the Income tab's Edit pay details sheet; picture, year of birth and partner mode link to the website; ends with a link to Settings. Offline, the name and pay details still save on a phone that keeps changes, kept on the phone until Flump answers.
+- Purpose:
+  - Standalone Profile page reached from the top row of More and flump://settings/profile.
+  - Holds who you are (editable first and last name saved on leaving the field) and your money basics (pay, tax region, year of birth and partner mode).
+  - Pay and tax region open the Income tab's Edit pay details sheet; picture, year of birth and partner mode link to the website; ends with a link to Settings.
+  - Offline, the name and pay details still save on a phone that keeps changes, kept on the phone until Flump answers.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1096,7 +1317,14 @@
 ### mobile-retirement: Your retirement
 
 - Route: `/retirement` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/retirement.tsx`)
-- Purpose: Your retirement when shown as a tab in the phone bottom bar, rendering the Retirement screen with estimate, strip, what-if, rule drawers, guidance and editable plan details. Offline, the plan details still save on a phone that keeps changes; only the fields changed are kept until Flump answers. While a change to the plan, or to a profile field the estimate reads (year of birth, housing, employment, salary, pension rates and method, tax region), waits on the phone, the hero says "Not sent yet" and reads it with the estimate. Restored offline, the sealed plan stays in memory for the whole offline spell. Online, a household member (GET /household answers; with the backend's household switch off it is a 404 and nothing shows) gets a Me / Household switch, where Household shows GET /household/retirement (each sharing member's estimate, the combined figure, the household target, set or cleared with POST /household/retirement-target) and the person's own "Share my retirement estimate" switch (POST /household/retirement-sharing), never kept offline. When the two people use different currencies, Household says so in place of all of it. The household view leaves out a member outside the UK.
+- Purpose:
+  - Your retirement when shown as a tab in the phone bottom bar, rendering the Retirement screen with estimate, strip, what-if, rule drawers, guidance and editable plan details.
+  - Offline, the plan details still save on a phone that keeps changes; only the fields changed are kept until Flump answers.
+  - While a change to the plan, or to a profile field the estimate reads (year of birth, housing, employment, salary, pension rates and method, tax region), waits on the phone, the hero says "Not sent yet" and reads it with the estimate.
+  - Restored offline, the sealed plan stays in memory for the whole offline spell.
+  - Online, a household member (GET /household answers; with the backend's household switch off it is a 404 and nothing shows) gets a Me / Household switch, where Household shows GET /household/retirement (each sharing member's estimate, the combined figure, the household target, set or cleared with POST /household/retirement-target) and the person's own "Share my retirement estimate" switch (POST /household/retirement-sharing), never kept offline.
+  - When the two people use different currencies, Household says so in place of all of it.
+  - The household view leaves out a member outside the UK.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1124,7 +1352,12 @@
 ### mobile-self-assessment-source: Income source
 
 - Route: `/self-assessment/:source` (auth: `required`, file: `apps/mobile/app/(app)/self-assessment/[source].tsx`)
-- Purpose: One Self Assessment income source (Self-employed, Rental property, Savings and dividends or Employment (PAYE)) in one tax year, opened from the Self Assessment page's income sources; the header carries the source's name. Also opened by flump://self-assessment/<source>?year=2026-27 (E12 S13), as web's source page for the same records. Income and expenses for the year, the estimate's notice when there is one, and the records, added, edited and deleted in a sheet with their receipts (add from the camera, photos or files, replace, remove and view). The allowance comparison is a website link. Offline it shows Offline; an unknown source shows not found with one way back, to More.
+- Purpose:
+  - One Self Assessment income source (Self-employed, Rental property, Savings and dividends or Employment (PAYE)) in one tax year, opened from the Self Assessment page's income sources; the header carries the source's name.
+  - Also opened by flump://self-assessment/<source>?year=2026-27 (E12 S13), as web's source page for the same records.
+  - Income and expenses for the year, the estimate's notice when there is one, and the records, added, edited and deleted in a sheet with their receipts (add from the camera, photos or files, replace, remove and view).
+  - The allowance comparison is a website link.
+  - Offline it shows Offline; an unknown source shows not found with one way back, to More.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1138,7 +1371,13 @@
 ### mobile-send-feedback: Send feedback
 
 - Route: `/feedback` (auth: `required`, file: `apps/mobile/app/(app)/feedback.tsx`)
-- Purpose: Web's Send feedback form on a phone (spec 11 Dec 2026, Phone), opened from More's Send feedback row. Asks what it is about (something is not working, something is hard to use, or an idea) and the message (1 to 4,000 characters), with the note to leave out account numbers and amounts unless they help. Sends POST /feedback with the source mobile.<screen> (mobile.more from More), the app version and ios or android, one Idempotency-Key per draft. Shows Sending, then the confirmation with Close. A failed send says why and keeps the words. Offline nothing is sent or queued; it says so and keeps the words.
+- Purpose:
+  - Web's Send feedback form on a phone (spec 11 Dec 2026, Phone), opened from More's Send feedback row.
+  - Asks what it is about (something is not working, something is hard to use, or an idea) and the message (1 to 4,000 characters), with the note to leave out account numbers and amounts unless they help.
+  - Sends POST /feedback with the source mobile.<screen> (mobile.more from More), the app version and ios or android, one Idempotency-Key per draft.
+  - Shows Sending, then the confirmation with Close.
+  - A failed send says why and keeps the words.
+  - Offline nothing is sent or queued; it says so and keeps the words.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1147,7 +1386,11 @@
 ### mobile-settings: Settings
 
 - Route: `/settings` (auth: `required`, file: `apps/mobile/app/(app)/settings/index.tsx`)
-- Purpose: Settings on a phone (E12 S9), opened by More's Settings tile, Profile's Settings link and flump://page/settings. Lists Preferences, This phone, Connect AI, Security and Data. Motion lives in This phone. It reads nothing from Flump.
+- Purpose:
+  - Settings on a phone (E12 S9), opened by More's Settings tile, Profile's Settings link and flump://page/settings.
+  - Lists Preferences, This phone, Connect AI, Security and Data.
+  - Motion lives in This phone.
+  - It reads nothing from Flump.
 
 | Section | Component                                       | Facts read | Figures |
 | ------- | ----------------------------------------------- | ---------- | ------- |
@@ -1156,7 +1399,11 @@
 ### mobile-settings-data: Data
 
 - Route: `/settings/data` (auth: `required`, file: `apps/mobile/app/(app)/settings/data.tsx`)
-- Purpose: Web's Data tab on a phone, less its browser storage switch (E12 S9, S15). Download your data hands the JSON export to the system share sheet and deletes the app's copy when the sheet closes; Delete your financial data and Delete your account each open their own page; the "Count my visits" switch, on by default, stops Flump's own Umami counting from this phone (kept on this phone, with a link to the cookies page's section on counting visits); the AI answers switch (in-app AI questions on or off; off deletes saved answers) shows only while the ask rollout flag, Off by default, is on; the four legal pages open in the system browser. Restored offline the actions wait for a connection. The Not invited and Terms screens offer the same two actions.
+- Purpose:
+  - Web's Data tab on a phone, less its browser storage switch (E12 S9, S15).
+  - Download your data hands the JSON export to the system share sheet and deletes the app's copy when the sheet closes; Delete your financial data and Delete your account each open their own page; the "Count my visits" switch, on by default, stops Flump's own Umami counting from this phone (kept on this phone, with a link to the cookies page's section on counting visits); the AI answers switch (in-app AI questions on or off; off deletes saved answers) shows only while the ask rollout flag, Off by default, is on; the four legal pages open in the system browser.
+  - Restored offline the actions wait for a connection.
+  - The Not invited and Terms screens offer the same two actions.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1169,7 +1416,10 @@
 ### mobile-settings-delete-account: Delete your account
 
 - Route: `/settings/delete-account` (auth: `required`, file: `apps/mobile/app/(app)/settings/delete-account.tsx`)
-- Purpose: Web's account deletion on a phone (E12 S9). Lists what goes, takes the typed phrase DELETE, then deletes; on success the device is wiped as at sign-out and the confirmation replaces the app. A deletion that stopped half way shows the last step instead, and a sign-in older than 15 minutes offers Sign in again, which re-authenticates in place and deletes nothing.
+- Purpose:
+  - Web's account deletion on a phone (E12 S9).
+  - Lists what goes, takes the typed phrase DELETE, then deletes; on success the device is wiped as at sign-out and the confirmation replaces the app.
+  - A deletion that stopped half way shows the last step instead, and a sign-in older than 15 minutes offers Sign in again, which re-authenticates in place and deletes nothing.
 
 | Section   | Component                                                 | Facts read | Figures |
 | --------- | --------------------------------------------------------- | ---------- | ------- |
@@ -1178,7 +1428,10 @@
 ### mobile-settings-phone: This phone
 
 - Route: `/settings/phone` (auth: `required`, file: `apps/mobile/app/(app)/settings/phone.tsx`)
-- Purpose: Choices kept on this phone only (E12 S9, S18, CROSS-PLATFORM X9). The colour theme as three radio rows, System, Light and Dark, writing the same stored choice as the colour theme switch in the menu (More on a phone, the sidebar on a tablet); Hide amounts, which masks every amount on Home and the Accounts list (on Android it also blocks screenshots and blanks the app switcher card); Motion with the lasting Reduce motion switch; then app lock, which asks the phone first and covers the app on a cold start, after 60 seconds away and in the app switcher. It works offline and reads nothing from Flump.
+- Purpose:
+  - Choices kept on this phone only (E12 S9, S18, CROSS-PLATFORM X9).
+  - The colour theme as three radio rows, System, Light and Dark, writing the same stored choice as the colour theme switch in the menu (More on a phone, the sidebar on a tablet); Hide amounts, which masks every amount on Home and the Accounts list (on Android it also blocks screenshots and blanks the app switcher card); Motion with the lasting Reduce motion switch; then app lock, which asks the phone first and covers the app on a cold start, after 60 seconds away and in the app switcher.
+  - It works offline and reads nothing from Flump.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1190,7 +1443,11 @@
 ### mobile-settings-preferences: Preferences
 
 - Route: `/settings/preferences` (auth: `required`, file: `apps/mobile/app/(app)/settings/preferences.tsx`)
-- Purpose: Settings, Preferences. Holds how Flump behaves across your account, moved from Profile. Includes Phone tabs (picking the three middle tabs of the bottom bar, Work log offered only to people who work for themselves, and Use the default tabs), what counts in your net worth (property, the student loan and pensions, pensions left out until turned on; shown only for accounts they change, opened directly from Home's and Accounts' Change what counts via ?focus=net-worth), check-in day (1st to 31st) with a device-only monthly reminder switch (local notifications via expo-notifications, no push tokens) and an "Email me a reminder" switch (GET and PUT /v1/check-in-reminders, shown only while the server can send reminders), and the four section switches under Sections you use (Self Assessment, Property and mortgage, Landlord and buy to let, Self-employed and business invoicing; those in an area not open yet are left out). Each profile change saves at once with PATCH /v1/user-profile and If-Match.
+- Purpose:
+  - Settings, Preferences.
+  - Holds how Flump behaves across your account, moved from Profile.
+  - Includes Phone tabs (picking the three middle tabs of the bottom bar, Work log offered only to people who work for themselves, and Use the default tabs), what counts in your net worth (property, the student loan and pensions, pensions left out until turned on; shown only for accounts they change, opened directly from Home's and Accounts' Change what counts via ?focus=net-worth), check-in day (1st to 31st) with a device-only monthly reminder switch (local notifications via expo-notifications, no push tokens) and an "Email me a reminder" switch (GET and PUT /v1/check-in-reminders, shown only while the server can send reminders), and the four section switches under Sections you use (Self Assessment, Property and mortgage, Landlord and buy to let, Self-employed and business invoicing; those in an area not open yet are left out).
+  - Each profile change saves at once with PATCH /v1/user-profile and If-Match.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1212,7 +1469,11 @@
 ### mobile-settings-reset-data: Delete your financial data
 
 - Route: `/settings/reset-data` (auth: `required`, file: `apps/mobile/app/(app)/settings/reset-data.tsx`)
-- Purpose: Web's "Delete your financial data" on a phone (E12 S15). Lists what goes, takes the typed phrase RESET, asks once more in web's words, then deletes every account, budget entry and tax record and the profile's figures, keeping the sign-in. Setup then starts again. A sign-in older than 15 minutes offers Sign in again and deletes nothing.
+- Purpose:
+  - Web's "Delete your financial data" on a phone (E12 S15).
+  - Lists what goes, takes the typed phrase RESET, asks once more in web's words, then deletes every account, budget entry and tax record and the profile's figures, keeping the sign-in.
+  - Setup then starts again.
+  - A sign-in older than 15 minutes offers Sign in again and deletes nothing.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1221,7 +1482,14 @@
 ### mobile-settings-security: Security
 
 - Route: `/settings/security` (auth: `required`, file: `apps/mobile/app/(app)/settings/security.tsx`)
-- Purpose: Web's How you sign in on a phone (E12 S9, S16). The account email, read only, and Change password, which opens web's Security settings in the system browser; the app never shows or takes a password. After it, web's Your plan while the plus rollout area is open (read from GET /me/entitlements once the flags are known), showing Flump or Flump Plus and the line under it (No end date, Paid until a London date, or Until a date), and under it the store control (PlanAction). On Flump See plans, which then shows the store's two plans at the store's prices with a buy button each, and Restore purchases, the plan read again after a purchase or a restore; on Plus from the App Store or Google Play a link to that store's subscription page on its own phone; on Plus from Stripe or a grant a line that it is managed on the website; nothing in a build without a RevenueCat key; pressing See plans or Restore purchases is what gives RevenueCat the person's Flump user id, never signing in or opening the page; offline it says the plan needs a connection. Connect AI is its own Settings page, as on web, not a row here (21 December 2026). Web's invites and Imports sections are not here. Offline it shows the email only when the profile is cached, and the button waits for a connection.
+- Purpose:
+  - Web's How you sign in on a phone (E12 S9, S16).
+  - The account email, read only, and Change password, which opens web's Security settings in the system browser; the app never shows or takes a password.
+  - After it, web's Your plan while the plus rollout area is open (read from GET /me/entitlements once the flags are known), showing Flump or Flump Plus and the line under it (No end date, Paid until a London date, or Until a date), and under it the store control (PlanAction).
+  - On Flump See plans, which then shows the store's two plans at the store's prices with a buy button each, and Restore purchases, the plan read again after a purchase or a restore; on Plus from the App Store or Google Play a link to that store's subscription page on its own phone; on Plus from Stripe or a grant a line that it is managed on the website; nothing in a build without a RevenueCat key; pressing See plans or Restore purchases is what gives RevenueCat the person's Flump user id, never signing in or opening the page; offline it says the plan needs a connection.
+  - Connect AI is its own Settings page, as on web, not a row here (21 December 2026).
+  - Web's invites and Imports sections are not here.
+  - Offline it shows the email only when the profile is cached, and the button waits for a connection.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1232,7 +1500,10 @@
 ### mobile-signed-out-calculator: A signed-out calculator
 
 - Route: `/tools/:slug` (auth: `public`, file: `apps/mobile/app/(signed-out)/tools/[slug].tsx`)
-- Purpose: One of web's nine calculators when signed out (E12 S17), outside SessionGate, reusing S14's Calculator screen with web's example starting values, no saved-pay hand-over, a website link to its guide when configured, and a prompt back to sign-in. Nothing is read, stored or sent. An unknown slug shows not found with one way back, to the calculators list.
+- Purpose:
+  - One of web's nine calculators when signed out (E12 S17), outside SessionGate, reusing S14's Calculator screen with web's example starting values, no saved-pay hand-over, a website link to its guide when configured, and a prompt back to sign-in.
+  - Nothing is read, stored or sent.
+  - An unknown slug shows not found with one way back, to the calculators list.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1246,7 +1517,9 @@
 ### mobile-signed-out-calculators: UK money calculators, free during the beta
 
 - Route: `/tools` (auth: `public`, file: `apps/mobile/app/(signed-out)/tools/index.tsx`)
-- Purpose: Public calculators catalogue opened from Sign in (E12 S17), outside SessionGate, reusing S14's Calculators screen with web's "No account needed." line and a prompt back to sign-in. Nothing is read, stored or sent.
+- Purpose:
+  - Public calculators catalogue opened from Sign in (E12 S17), outside SessionGate, reusing S14's Calculators screen with web's "No account needed." line and a prompt back to sign-in.
+  - Nothing is read, stored or sent.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1256,7 +1529,11 @@
 ### mobile-split-costs: Split costs
 
 - Route: `/split-costs` (auth: `required`, file: `apps/mobile/app/(app)/split-costs/index.tsx`)
-- Purpose: See every group you share costs with and your balance in each, with settled groups apart, and start a new group from a name and the people in it. Free for everyone. With no signal it lists the groups as last read, with any cost not sent yet counted in; a new group needs a connection. Reached by its link until the menu entry lands, and closed until the splitCosts rollout flag is on.
+- Purpose:
+  - See every group you share costs with and your balance in each, with settled groups apart, and start a new group from a name and the people in it.
+  - Free for everyone.
+  - With no signal it lists the groups as last read, with any cost not sent yet counted in; a new group needs a connection.
+  - Reached by its link until the menu entry lands, and closed until the splitCosts rollout flag is on.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1266,7 +1543,12 @@
 ### mobile-split-costs-group: Split costs group
 
 - Route: `/split-costs/:id` (auth: `required`, file: `apps/mobile/app/(app)/split-costs/[id].tsx`)
-- Purpose: See your balance and your own cost in one group, one way to settle up, every cost, the people, the payments and what changed. Add and edit costs (equally, by shares or exact amounts, in any currency), record payments, and leave or delete the group. The figures come from the group alone and count towards nothing else in Flump. With no signal it shows the group as last read, and a cost added there is kept on the phone, counted at once and marked Not sent yet, and sent when Flump answers; every other change needs a connection. Closed until the splitCosts rollout flag is on.
+- Purpose:
+  - See your balance and your own cost in one group, one way to settle up, every cost, the people, the payments and what changed.
+  - Add and edit costs (equally, by shares or exact amounts, in any currency), record payments, and leave or delete the group.
+  - The figures come from the group alone and count towards nothing else in Flump.
+  - With no signal it shows the group as last read, and a cost added there is kept on the phone, counted at once and marked Not sent yet, and sent when Flump answers; every other change needs a connection.
+  - Closed until the splitCosts rollout flag is on.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1297,7 +1579,13 @@
 ### sign-in: Home
 
 - Route: `/` (auth: `public`, file: `apps/mobile/app/(app)/(tabs)/index.tsx`)
-- Purpose: First route of the Expo app. Signed out, the session gate shows the sign-in screen (E12 S2a) with the name, the tagline, Sign in and Create account (WorkOS AuthKit in the system browser sheet, PKCE), a quieter way to the signed-out calculators (/tools, E12 S17) and the privacy and terms links. Signed in, it is the Home tab inside the tab bar (E12 S5, S5b, S15, S18), as web's Home, with the rates banner, the net worth hero with its change, a Your accounts link (Accounts is not a default tab, owner 12 Dec 2026), trend bars with a link to net worth history and the line saying what the figure leaves out (Change what counts opens Settings, Profile), the two-figure strip, the setup checklist, the monthly check-in row when one is due and, for people who work for themselves, a Log work row that opens Work log and invoicing at its add sheet. With Hide amounts on, every amount on Home is the mask. A person not set up sees the way into setup. The gate also shows, in place of the shell, the app lock cover, Not invited, the terms screen (403 terms_not_accepted sends the person to the website to agree to the terms, or to read a changed privacy notice), the session-ended screen, sign-in unavailable or misconfigured, and the last step or confirmation of an account deletion; restored without reaching Flump, Home shows the saved figures with their age or the offline screen while the tabs stay.
+- Purpose:
+  - First route of the Expo app.
+  - Signed out, the session gate shows the sign-in screen (E12 S2a) with the name, the tagline, Sign in and Create account (WorkOS AuthKit in the system browser sheet, PKCE), a quieter way to the signed-out calculators (/tools, E12 S17) and the privacy and terms links.
+  - Signed in, it is the Home tab inside the tab bar (E12 S5, S5b, S15, S18), as web's Home, with the rates banner, the net worth hero with its change, a Your accounts link (Accounts is not a default tab, owner 12 Dec 2026), trend bars with a link to net worth history and the line saying what the figure leaves out (Change what counts opens Settings, Profile), the two-figure strip, the setup checklist, the monthly check-in row when one is due and, for people who work for themselves, a Log work row that opens Work log and invoicing at its add sheet.
+  - With Hide amounts on, every amount on Home is the mask.
+  - A person not set up sees the way into setup.
+  - The gate also shows, in place of the shell, the app lock cover, Not invited, the terms screen (403 terms_not_accepted sends the person to the website to agree to the terms, or to read a changed privacy notice), the session-ended screen, sign-in unavailable or misconfigured, and the last step or confirmation of an account deletion; restored without reaching Flump, Home shows the saved figures with their age or the offline screen while the tabs stay.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |

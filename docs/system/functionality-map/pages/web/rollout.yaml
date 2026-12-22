@@ -3,7 +3,10 @@ app: web
 route: /app/features
 title: Rollout
 auth: admin
-purpose: Switch each area of Flump off, on for testers or on for everyone (each change sends If-Match and is refused when the area changed elsewhere), and keep the review gate's records per area (step, who checked it, date, link and note). The gate is advisory; the page names the steps not recorded before an area moves up. Belongs to no rollout flag.
+purpose: |-
+  Switch each area of Flump off, on for testers or on for everyone (each change sends If-Match and is refused when the area changed elsewhere), and keep the review gate's records per area (step, who checked it, date, link and note).
+  The gate is advisory; the page names the steps not recorded before an area moves up.
+  Belongs to no rollout flag.
 route_file: apps/web/app/routes/app.features.tsx
 
 sections:

@@ -3,7 +3,9 @@ app: web
 route: /app/profile
 title: Profile
 auth: required
-purpose: Facts about you that the figures use, saved as they change (your name and picture, your age and pay, how we work out your tax, and Partner mode), with a link to Settings. Old settings links (/app/profile?tab=security, data, household, ai_connections, profile_security) answer 301 to the matching Settings tab.
+purpose: |-
+  Facts about you that the figures use, saved as they change (your name and picture, your age and pay, how we work out your tax, and Partner mode), with a link to Settings.
+  Old settings links (/app/profile?tab=security, data, household, ai_connections, profile_security) answer 301 to the matching Settings tab.
 route_file: apps/web/app/routes/app.profile.tsx
 
 sections:

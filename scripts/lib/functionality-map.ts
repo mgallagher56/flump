@@ -25,6 +25,8 @@ const FM_PAGE_KEYS = [
   "route_file",
   "sections",
 ] as const;
+/** A line over 300 characters that still holds a sentence end followed by another sentence. */
+const LONG_LINE_WITH_SENTENCES = /^(?=.{301}).*[.!?] [A-Z]/m;
 const FM_SECTION_KEYS = ["id", "component", "facts_read", "figures_shown"] as const;
 
 interface FmSection {
@@ -45,6 +47,8 @@ export interface FmPage {
   sections: Array<FmSection>;
   /** Top-level keys in the YAML that the schema does not allow (for example retired per-control keys). */
   unknown_keys?: Array<string>;
+  /** True when a plain `purpose` holds " #", which YAML reads as a comment and drops with the rest. */
+  purpose_cut?: boolean;
 }
 
 interface FmExcludedRoute {
@@ -138,6 +142,7 @@ export function parseFmPage(text: string): FmPage {
     route_file: parsed.route_file ?? "",
     sections: Array.isArray(parsed.sections) ? parsed.sections : [],
     ...(unknownKeys.length > 0 && { unknown_keys: unknownKeys }),
+    ...(/^purpose: (?!["'|>]).* #/m.test(text) && { purpose_cut: true }),
   };
 }
 
@@ -343,6 +348,19 @@ export function validateFunctionalityMap(opts: {
     }
     if (!isNonEmptyString(page.purpose)) {
       add(FM_RULES.malformed, pOwner, `${pOwner}: purpose is required`);
+    } else if (LONG_LINE_WITH_SENTENCES.test(page.purpose)) {
+      add(
+        FM_RULES.malformed,
+        pOwner,
+        `${pOwner}: write a long purpose as a block (purpose: |-) with one sentence per line, so PRs that change different sentences rarely clash`,
+      );
+    }
+    if (page.purpose_cut) {
+      add(
+        FM_RULES.malformed,
+        pOwner,
+        `${pOwner}: YAML drops the purpose from " #" on; write it as a block (purpose: |-)`,
+      );
     }
     if (checkPath(`${pOwner}.route_file`, page.route_file)) {
       mappedRouteFiles.add(page.route_file);
@@ -444,6 +462,12 @@ export function validateFunctionalityMap(opts: {
 const list = (items: Array<string> | undefined): string =>
   items && items.length > 0 ? items.map((i) => `\`${i}\``).join(", ") : "-";
 
+// One sentence to a line, as in the page file, so PRs that change different sentences rarely clash.
+const purposeLines = (purpose: string): string => {
+  const lines = purpose.split("\n");
+  return lines.length > 1 ? lines.map((line) => `\n  - ${line}`).join("") : ` ${purpose}`;
+};
+
 function renderOverview(pages: Array<FmPage>): string {
   const sorted = [...pages].sort((a, b) => `${a.app}/${a.id}`.localeCompare(`${b.app}/${b.id}`));
 
@@ -459,7 +483,7 @@ function renderOverview(pages: Array<FmPage>): string {
     for (const page of appPages) {
       out += `\n### ${page.id}: ${page.title}\n\n`;
       out += `- Route: \`${page.route}\` (auth: \`${page.auth}\`, file: \`${page.route_file}\`)\n`;
-      out += `- Purpose: ${page.purpose}\n\n`;
+      out += `- Purpose:${purposeLines(page.purpose)}\n\n`;
       out += "| Section | Component | Facts read | Figures |\n";
       out += "|---|---|---|---|\n";
       for (const sec of page.sections) {
