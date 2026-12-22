@@ -15,6 +15,10 @@ export interface CollapsibleDrawerProps {
   children: ReactNode;
   /** Defaults to closed. */
   initiallyOpen?: boolean;
+  /** Open or closed, held by the caller, for a drawer that can go and come back. Pair with `onOpenChange`. */
+  open?: boolean;
+  /** Called with the new state when the control is pressed. */
+  onOpenChange?: (open: boolean) => void;
   testID?: string;
 }
 
@@ -27,18 +31,24 @@ export function CollapsibleDrawer({
   openLabel,
   children,
   initiallyOpen = false,
+  open: openProp,
+  onOpenChange,
   testID,
 }: CollapsibleDrawerProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const [open, setOpen] = useState(initiallyOpen);
+  const [ownOpen, setOwnOpen] = useState(initiallyOpen);
+  const open = openProp ?? ownOpen;
   return (
     <View style={styles.base} testID={testID}>
       <Pressable
         accessibilityState={{ expanded: open }}
         testID={testID ? `${testID}-toggle` : undefined}
         style={styles.toggle}
-        onPress={() => setOpen((was) => !was)}
+        onPress={() => {
+          setOwnOpen(!open);
+          onOpenChange?.(!open);
+        }}
       >
         <Text textStyle="label.md" style={styles.label}>
           {open ? openLabel : label}

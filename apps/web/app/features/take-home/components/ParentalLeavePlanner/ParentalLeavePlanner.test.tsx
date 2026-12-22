@@ -32,7 +32,7 @@ function open(overrides: StoredProfile = {}, goalsOpen = true) {
 }
 
 const outcome = () => screen.getByTestId("parental-leave-outcome");
-const months = () => within(screen.getByRole("list", { name: "Month by month" }));
+const months = () => within(screen.getByRole("list", { name: "Estimated take-home pay by month" }));
 
 const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -114,7 +114,7 @@ describe("<ParentalLeavePlanner />", () => {
     fireEvent.change(screen.getByLabelText("Weeks off"), { target: { value: "" } });
     expect(outcome().textContent).toContain("Enter the weeks off to see an estimate.");
     expect(outcome().textContent).not.toContain("£");
-    expect(screen.queryByRole("list", { name: "Month by month" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Estimated take-home pay by month" })).toBeNull();
   });
 
   test("full pay for every week leaves no shortfall", () => {
@@ -248,6 +248,22 @@ describe("<ParentalLeavePlanner />", () => {
     ).toBeDefined();
   });
 
+  test("says when the employer's pay is not all counted, until a run has weeks and a share", async () => {
+    const words = /^Your employer's extra pay is not all counted yet\./;
+    open();
+    expect(screen.queryByText(words)).toBeNull();
+    fireEvent.click(screen.getByLabelText(/^My employer pays more/));
+    type("Share of usual pay for those weeks", "90");
+    expect(screen.getByText(words)).toBeDefined();
+    expect(
+      await screen.findByText(
+        /^Illustration: .* Your employer's extra pay is not all counted yet\./,
+      ),
+    ).toBeDefined();
+    type("First weeks at a higher rate", "6");
+    expect(screen.queryByText(words)).toBeNull();
+  });
+
   test("reads a field's help out with the field", () => {
     open();
     const id = screen.getByLabelText("Weeks off").getAttribute("aria-describedby") ?? "";
@@ -259,7 +275,7 @@ describe("<ParentalLeavePlanner />", () => {
     const line = screen.getByText("Flump does not check whether you qualify.");
     const follows = Node.DOCUMENT_POSITION_FOLLOWING;
     expect(outcome().compareDocumentPosition(line) & follows).toBe(follows);
-    const list = screen.getByRole("list", { name: "Month by month" });
+    const list = screen.getByRole("list", { name: "Estimated take-home pay by month" });
     expect(line.compareDocumentPosition(list) & follows).toBe(follows);
   });
 

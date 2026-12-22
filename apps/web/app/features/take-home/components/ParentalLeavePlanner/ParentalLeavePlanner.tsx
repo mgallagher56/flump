@@ -9,6 +9,7 @@ import {
   leaveHeadline,
   leaveMonthDetail,
   leaveMonthName,
+  leaveMonthsHeading,
   leaveNote,
   leavePrompt,
   leaveSummary,
@@ -20,6 +21,7 @@ import {
 import { zoneSummarySaved } from "@flump/copy/pay";
 import {
   defaultParentalLeaveChoices,
+  employerPayToFinish,
   keptLeaveChoices,
   leaveStartMonths,
   leaveTypesFor,
@@ -91,7 +93,9 @@ export const ParentalLeavePlanner: FC<ParentalLeavePlannerProps> = ({ page, toda
   );
   return (
     <ScenarioZone
-      announcement={changed ? leaveAnnouncement(plan, choices) : undefined}
+      announcement={
+        changed ? leaveAnnouncement(plan, choices, employerPayToFinish(choices)) : undefined
+      }
       collapsible
       hideLabel={PARENTAL_LEAVE.hide}
       id="parental-leave"
@@ -358,6 +362,9 @@ const LeaveResult: FC<{
       </a>
       {plan ? (
         <>
+          {employerPayToFinish(choices) ? (
+            <p className={plannerNote()}>{PARENTAL_LEAVE.employerPayToFinish}</p>
+          ) : null}
           {plan.notes.map((note) => (
             <p className={plannerNote()} key={leaveNote(note)}>
               {leaveNote(note)}
@@ -365,7 +372,7 @@ const LeaveResult: FC<{
           ))}
           <div>
             <Heading as="h3" className={monthsHeading()} id="parental-leave-months" size="sm">
-              {PARENTAL_LEAVE.monthsHeading}
+              {leaveMonthsHeading(plan)}
             </Heading>
             <DataList
               items={plan.months.map((month) => ({

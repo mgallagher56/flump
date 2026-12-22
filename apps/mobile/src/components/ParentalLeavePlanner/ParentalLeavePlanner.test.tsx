@@ -1,5 +1,5 @@
 import { render, screen, userEvent, within } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import { AccessibilityInfo, Linking } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ParentalLeavePlanner } from "./ParentalLeavePlanner";
@@ -23,6 +23,10 @@ const retype = async (label: string, text: string) => {
   if (text) {
     await user.type(field, text);
   }
+};
+const choose = async (type: string) => {
+  await user.press(screen.getByTestId("parental-leave-type"));
+  await user.press(screen.getByTestId(`parental-leave-type-option-${type}`));
 };
 const outcome = () => screen.getByTestId("parental-leave-outcome");
 
@@ -101,6 +105,64 @@ describe("ParentalLeavePlanner", () => {
     expect(screen.queryByTestId("parental-leave-months")).toBeNull();
   });
 
+  it("shows no estimate while the weeks cannot be read, and says what to type", async () => {
+    await open(parentalLeavePlannerStates.employed);
+    await retype("Weeks off", "1.5");
+    expect(screen.getByText("Enter a whole number, such as 12.")).toBeOnTheScreen();
+    expect(
+      within(outcome()).getByText("Enter the weeks off to see an estimate."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId("parental-leave-months")).toBeNull();
+    expect(screen.getByLabelText(/^Weeks off/)).toHaveDisplayValue("1.5");
+    // Another kind of leave fills the weeks in again, and the error goes with the words.
+    await user.press(screen.getByTestId("parental-leave-type"));
+    await user.press(screen.getByTestId("parental-leave-type-option-paternity"));
+    expect(screen.queryByText("Enter a whole number, such as 12.")).toBeNull();
+    expect(screen.getByLabelText("Weeks off")).toHaveDisplayValue("2");
+  });
+
+  it("an unreadable allowance leaves no error behind when its field comes back", async () => {
+    await open(parentalLeavePlannerStates.employed);
+    await choose("maternityAllowance");
+    await retype("Maternity Allowance a week", "1.234");
+    const error = screen.getByLabelText(/^Maternity Allowance a week\. /).props.accessibilityLabel;
+    await choose("paternity");
+    await choose("maternityAllowance");
+    expect(screen.queryByLabelText(error)).toBeNull();
+    expect(screen.getByLabelText("Maternity Allowance a week")).toHaveDisplayValue("");
+  });
+
+  it("the later months stay open while the weeks are typed again", async () => {
+    await open(parentalLeavePlannerStates.employed);
+    await user.press(screen.getByRole("button", { name: "Show the later months" }));
+    await retype("Weeks off", "52");
+    expect(screen.getByText("December 2027")).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Hide the later months" }));
+    expect(screen.queryByText("December 2027")).toBeNull();
+  });
+
+  it("says when the employer's pay is not all counted, until a run has weeks and a share", async () => {
+    const words = /^Your employer's extra pay is not all counted yet\./;
+    await open(parentalLeavePlannerStates.employed);
+    expect(screen.queryByText(words)).toBeNull();
+    await user.press(
+      screen.getByRole("switch", { name: "My employer pays more than the statutory amount" }),
+    );
+    await retype("Share of usual pay for those weeks", "90");
+    expect(screen.getByText(words)).toBeOnTheScreen();
+    const said = jest.mocked(AccessibilityInfo.announceForAccessibility);
+    expect(said).toHaveBeenLastCalledWith(
+      expect.stringMatching(/during leave\. Your employer's extra pay is not all counted yet\./),
+    );
+    await retype("First weeks at a higher rate", "6");
+    expect(screen.queryByText(words)).toBeNull();
+    expect(said).toHaveBeenLastCalledWith(expect.stringMatching(/during leave$/));
+    // "1" on the way to "1.5" is not kept as the weeks.
+    await retype("First weeks at a higher rate", "1.5");
+    expect(screen.getByText("Enter a whole number, such as 12.")).toBeOnTheScreen();
+    expect(screen.getByText(words)).toBeOnTheScreen();
+  });
+
   it("takes the employer's two runs, and statutory pay on top up to usual pay", async () => {
     await open(parentalLeavePlannerStates.employed);
     await retype("Weeks off", "4");
@@ -165,7 +227,7 @@ describe("ParentalLeavePlanner", () => {
     const at = [
       "Less than usual during leave",
       "Flump does not check whether you qualify.",
-      "Month by month",
+      "Estimated take-home pay by month",
     ].map((words) => drawn.indexOf(words));
     expect(at).not.toContain(-1);
     expect(at).toEqual([...at].sort((a, b) => a - b));

@@ -11,6 +11,7 @@ import {
   leaveHeadline,
   leaveMonthDetail,
   leaveMonthName,
+  leaveMonthsHeading,
   leaveNote,
   leavePrompt,
   leaveSummary,
@@ -47,7 +48,7 @@ const plan: ParentalLeavePlan = {
 const said = (p: ParentalLeavePlan) => [
   leaveHeadline(p),
   leaveSummary(p),
-  leaveAnnouncement(p, { weeksOff: 39 }),
+  leaveAnnouncement(p, { weeksOff: 39 }, false),
 ];
 
 describe("the parental leave words", () => {
@@ -142,10 +143,23 @@ describe("the parental leave words", () => {
     );
   });
 
+  it("names what the monthly amounts are", () => {
+    expect(leaveMonthsHeading(plan)).toBe("Estimated take-home pay by month");
+    expect(leaveMonthsHeading({ ...plan, basis: "before-tax" })).toBe(
+      "Estimated pay before tax by month",
+    );
+  });
+
+  it("adds aloud that the employer's pay is not all counted", () => {
+    expect(leaveAnnouncement(plan, { weeksOff: 39 }, true)).toBe(
+      "an estimated £2,630 less than usual during leave. Your employer's extra pay is not all counted yet. Enter both the weeks and the share of usual pay.",
+    );
+  });
+
   it("asks for the blank field, on screen and aloud", () => {
     expect(leavePrompt({ weeksOff: null })).toBe("Enter the weeks off to see an estimate.");
     expect(leavePrompt({ weeksOff: 39 })).toBe("Enter the weekly allowance to see an estimate.");
-    expect(leaveAnnouncement(null, { weeksOff: null })).toBe(
+    expect(leaveAnnouncement(null, { weeksOff: null }, true)).toBe(
       "Enter the weeks off to see an estimate.",
     );
   });

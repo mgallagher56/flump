@@ -92,6 +92,17 @@ describe("ScenarioZone", () => {
     expect(onReset).toHaveBeenCalledTimes(1);
   });
 
+  it("Reset moves a screen reader to the zone's heading", async () => {
+    const focus = jest.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
+    await draw({ ...scenarioZoneStates.open, onReset: jest.fn(), isModified: true });
+    expect(focus).not.toHaveBeenCalled();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Reset to saved figures" }));
+    expect(focus).toHaveBeenCalledTimes(1);
+    const [target, event] = focus.mock.calls[0] ?? [];
+    expect(event).toBe("focus");
+    expect(target).toHaveProperty("props.testID", "scenario-zone-title");
+  });
+
   it("shows its footer only while open, after Reset and before the notice", async () => {
     const footer = <Text testID="zone-footer">Update your details</Text>;
     await draw({ ...scenarioZoneStates.closed, footer });

@@ -32,6 +32,7 @@ export {
 export {
   defaultParentalLeaveChoices,
   type EmployerLeavePay,
+  employerPayToFinish,
   leaveStartMonths,
   leaveTypesFor,
   type ParentalLeaveChoices,

@@ -105,7 +105,8 @@ interface Unreadable<K extends string> {
   has: (key: K) => boolean;
   /**
    * An input's `onValueChange` that marks the field while its words cannot be read and passes
-   * anything readable (blank as null) to `apply`, so the form keeps its last readable figure.
+   * anything readable (blank as null) to `apply`, so the form keeps its last readable figure
+   * (or, with `blankWhileUnread`, passes null for them too).
    */
   read: (
     key: K,
@@ -119,10 +120,15 @@ interface Unreadable<K extends string> {
  * The fields of a what-if that hold words they cannot read (S18 ruling 7). `values` is each field's
  * figure as the form holds it: a figure that changes from outside (a reset, a button) clears that
  * field's mark, as the words it described are gone.
+ *
+ * A form keeps its last readable figure under the error unless it passes `blankWhileUnread`: then
+ * words it cannot read count as blank. That is for a form where typing passes through a readable
+ * figure nobody meant ("1" on the way to "1.5"), which would stand as its answer.
  */
-export function useUnreadable<K extends string>(values: {
-  readonly [P in K]: number | null;
-}): Unreadable<K> {
+export function useUnreadable<K extends string>(
+  values: { readonly [P in K]: number | null },
+  { blankWhileUnread = false }: { blankWhileUnread?: boolean } = {},
+): Unreadable<K> {
   // Each marked field, with the figure the form held when its words could not be read.
   const [marked, setMarked] = useState<ReadonlyMap<K, number | null>>(() => new Map());
   // A reset of the what-if around the form draws its fields afresh; their marks go with them.
@@ -140,7 +146,7 @@ export function useUnreadable<K extends string>(values: {
     has: (key) => marked.has(key) && !stale.includes(key),
     read: (key, apply) => (value, text) => {
       const unread = cannotRead(value, text);
-      const held = values[key];
+      const held = blankWhileUnread ? null : values[key];
       setMarked((was) => {
         if (unread === was.has(key)) {
           return was;
@@ -153,7 +159,7 @@ export function useUnreadable<K extends string>(values: {
         }
         return next;
       });
-      if (!unread) {
+      if (!unread || blankWhileUnread) {
         apply(value, text);
       }
     },

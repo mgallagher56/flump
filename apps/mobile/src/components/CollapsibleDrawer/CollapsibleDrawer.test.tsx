@@ -23,6 +23,28 @@ describe("CollapsibleDrawer", () => {
     expect(screen.queryByText(/Each account's change/)).toBeNull();
   });
 
+  it("follows a caller that holds its state, and asks it to change", async () => {
+    const onOpenChange = jest.fn();
+    const drawer = (open: boolean) => (
+      <ThemeProvider scheme="light">
+        <CollapsibleDrawer
+          {...collapsibleDrawerStates.closed}
+          open={open}
+          onOpenChange={onOpenChange}
+        />
+      </ThemeProvider>
+    );
+    const view = await render(drawer(false));
+    await userEvent.setup().press(screen.getByRole("button", { name: "Show changes by account" }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    // Still closed: the caller has not opened it.
+    expect(screen.queryByText(/Each account's change/)).toBeNull();
+    await view.rerender(drawer(true));
+    expect(screen.getByText(/Each account's change/)).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Hide changes by account" }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
   it.each(Object.entries(collapsibleDrawerStates))(
     "%s holds at 200%% text",
     async (_name, props) => {
