@@ -8,13 +8,17 @@ import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
 import { SPLIT_GONE as GONE, SPLIT_PHONE } from "@flump/copy/splitCosts";
 import { act, render, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { Alert } from "react-native";
-import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { ApiProvider } from "../../data/ApiProvider";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import type { QueuedEdit } from "../../data/outbox";
+import { OutboxProvider } from "../../data/OutboxProvider";
+import { queryKeys } from "../../data/queryKeys";
 import {
   DINNER,
   FLAT,
   GROUP,
+  keptCostEdit,
   LISBON,
   LISBON_ACTIVITY,
   LISBON_COSTS,
@@ -23,8 +27,10 @@ import {
   TAXI,
   TODAY,
   TOM,
+  TRAM,
   VERSION,
 } from "../../data/splitCostsTestData";
+import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { SplitGroup } from "./SplitGroup";
 
@@ -746,7 +752,7 @@ describe("SplitGroup", () => {
 
   it("says the group is not here when it is gone, even with its figures still held", async () => {
     let gone = false;
-    const { props, queryClient, user } = await show({
+    const { props, queryClient, unmount, user } = await show({
       [`GET ${PATH}`]: () => (gone ? fail("not-found", 404) : LISBON),
     });
     await screen.findByText("Dinner");
@@ -756,6 +762,11 @@ describe("SplitGroup", () => {
     expect(screen.queryByText("Dinner")).toBeNull();
     await user.press(screen.getByTestId("split-group-gone-back"));
     expect(props.onOpenList).toHaveBeenCalledTimes(1);
+    // The list lost it while this page was open: closing the page drops its people's names.
+    queryClient.setQueryData(queryKeys.splitGroups(), []);
+    expect(queryClient.getQueryData(queryKeys.splitGroup(GROUP))).toBeDefined();
+    await unmount();
+    expect(queryClient.getQueryData(queryKeys.splitGroup(GROUP))).toBeUndefined();
   });
 
   it("a failed read is a failure with Try again", async () => {
@@ -792,5 +803,214 @@ describe("SplitGroup", () => {
       </ApiProvider>,
       { ready: async () => void (await screen.findByText("Dinner")) },
     );
+  });
+});
+
+/** The group as last read, with `saved` already kept on the phone. */
+async function away(
+  saved: ReadonlyArray<QueuedEdit> = [],
+  {
+    offline = true,
+    routes = {},
+    group = LISBON,
+  }: {
+    offline?: boolean;
+    routes?: Parameters<typeof fakeApi>[0];
+    group?: SplitGroupResponse;
+  } = {},
+) {
+  const state = { group };
+  const phone = memoryOutboxDevice(saved);
+  const queryClient = testQueryClient();
+  queryClient.setQueryData(queryKeys.splitGroup(GROUP), { group, activity: LISBON_ACTIVITY });
+  const api = fakeApi({
+    [`GET ${PATH}`]: () => state.group,
+    [`GET ${PATH}/activity`]: () => ({ activity: LISBON_ACTIVITY }),
+    ...routes,
+  });
+  const page = (isOffline: boolean) =>
+    withApi(
+      <OutboxProvider
+        device={phone.device}
+        api={api.client}
+        queryClient={queryClient}
+        offline={isOffline}
+      >
+        <SplitGroup
+          id={GROUP}
+          now={now}
+          offline={isOffline}
+          onRetry={noop}
+          onSignOut={noop}
+          onOpenList={noop}
+        />
+      </OutboxProvider>,
+      api.client,
+      queryClient,
+    ).ui;
+  const view = await render(page(offline));
+  await screen.findByText("Dinner");
+  return {
+    api,
+    phone,
+    queryClient,
+    state,
+    user: userEvent.setup(),
+    goOnline: () => view.rerender(page(false)),
+  };
+}
+
+describe("SplitGroup with no signal, on a phone that keeps costs to send later", () => {
+  beforeEach(() => {
+    jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  const tram = /^Tram, 22 Dec 2026, paid by you · Not sent yet, £12\.00, Your part £4\.00$/;
+
+  it("adds a cost, which counts at once and is marked, and sends nothing", async () => {
+    const { api, phone, user } = await away();
+    await user.press(screen.getByTestId("split-add-cost"));
+    expect(screen.getByText(OFFLINE_EDITS.formNote)).toBeOnTheScreen();
+    await user.type(field("amount"), "12");
+    await user.type(field("what"), "Tram");
+    await user.press(field("submit"));
+    expect(await screen.findByText(OFFLINE_EDITS.kept)).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: tram })).toBeOnTheScreen();
+    // Worked by hand beside the fixture: 35.00 and 8.00 more; 55.00 and 4.00 more.
+    expect(screen.getByLabelText("You are owed, £43.00, Your cost is £59.00.")).toBeTruthy();
+    expect(phone.saved().map((e) => [e.kind, e.body.what, e.body.group])).toEqual([
+      ["splitCost.add", "Tram", GROUP],
+    ]);
+    expect(api.calls).toEqual([]);
+  });
+
+  it("offers only what works: no payments, people or group changes, and no saved cost to change", async () => {
+    await away([], {
+      group: {
+        ...LISBON,
+        payments: [{ id: TAXI, from: PRIYA, to: SAM, amount: 5, date: TODAY, createdAt: LATER }],
+      },
+    });
+    const user = userEvent.setup();
+    await user.press(screen.getByText("Activity"));
+    await user.press(screen.getByText("Payments"));
+    const names = new Set(
+      screen.getAllByRole("button").map((b) => String(b.props.accessibilityLabel)),
+    );
+    expect(names).toEqual(new Set(["Add a cost", "Payments", "Activity"]));
+  });
+
+  it("a cost not sent yet can be corrected and deleted here, as nobody else has it", async () => {
+    const { api, phone, user } = await away([keptCostEdit()]);
+    await user.press(await screen.findByRole("button", { name: tram }));
+    await user.clear(field("amount"));
+    await user.type(field("amount"), "15");
+    await user.press(field("submit"));
+    expect(await screen.findByText(OFFLINE_EDITS.kept)).toBeOnTheScreen();
+    expect(phone.saved().map((e) => [e.target, e.body.amount])).toEqual([[TRAM, 15]]);
+    await user.press(screen.getByRole("button", { name: /^Tram, .*£15\.00/ }));
+    await user.press(field("delete"));
+    expect(jest.mocked(Alert.alert).mock.calls.at(-1)?.[1]).toBe(SPLIT_PHONE.deleteKept);
+    await answer("Delete cost");
+    expect(await screen.findByText("Cost deleted")).toBeOnTheScreen();
+    expect(screen.queryByText("Tram")).toBeNull();
+    expect(phone.saved()).toEqual([]);
+    expect(api.calls).toEqual([]);
+  });
+
+  it("turned down while its form is open: the form closes, and nobody is said to have deleted it", async () => {
+    const { api, goOnline, phone, user } = await away([keptCostEdit()], {
+      routes: { [`POST ${PATH}/costs`]: () => fail("client", 409) },
+    });
+    await user.press(await screen.findByRole("button", { name: tram }));
+    await goOnline();
+    await waitFor(() => expect(writes(api)).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByTestId("split-sheet")).toBeNull());
+    expect(phone.saved().map((e) => e.check?.reason)).toEqual(["refused"]);
+    expect(screen.queryByText(GONE)).toBeNull();
+  });
+
+  it("the group's currency changed while its form was open: nothing is relabelled", async () => {
+    const { phone, queryClient, user } = await away([keptCostEdit()]);
+    await user.press(await screen.findByRole("button", { name: tram }));
+    await act(async () => {
+      queryClient.setQueryData(queryKeys.splitGroup(GROUP), {
+        group: { ...LISBON, currency: "EUR", costs: [] },
+        activity: [],
+      });
+    });
+    await waitFor(() => expect(screen.queryByText("Tram")).toBeNull());
+    expect(phone.saved().map((e) => [e.body.currency, e.body.amount])).toEqual([["GBP", 12]]);
+  });
+
+  it("one that may have reached Flump cannot be changed until its answer is known", async () => {
+    await away([keptCostEdit({ sentAt: 1 })]);
+    expect(await screen.findByText("Tram")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: tram })).toBeNull();
+  });
+
+  it("sent while its form is open: what is typed then is a correction to the cost Flump has", async () => {
+    const saved = {
+      ...LISBON_COSTS[1],
+      id: TRAM,
+      what: "Tram",
+      createdAt: LATER,
+      updatedAt: LATER,
+    };
+    const { api, goOnline, state, user } = await away([keptCostEdit()], {
+      routes: {
+        [`POST ${PATH}/costs`]: () => {
+          state.group = { ...LISBON, costs: [saved, ...LISBON.costs] };
+          return { cost: saved };
+        },
+        [`PATCH ${PATH}/costs/${TRAM}`]: () => ({ cost: saved }),
+      },
+    });
+    await user.press(await screen.findByRole("button", { name: tram }));
+    await user.type(field("what"), " home");
+    await goOnline();
+    await waitFor(() => expect(writes(api)).toHaveLength(1));
+    expect(field("what").props.value).toBe("Tram home");
+    await waitFor(() => expect(reads(api)).toBeGreaterThan(0));
+    await user.press(field("submit"));
+    expect(await screen.findByText("Cost saved")).toBeOnTheScreen();
+    expect(writes(api).at(-1)).toMatchObject({
+      method: "PATCH",
+      ifMatch: `"${LATER}"`,
+      body: { what: "Tram home" },
+    });
+  });
+
+  it("online with Flump out of reach, a cost is kept too, as one that may have arrived", async () => {
+    const { phone, user } = await away([], {
+      offline: false,
+      routes: { [`POST ${PATH}/costs`]: () => fail("unavailable") },
+    });
+    await user.press(screen.getByTestId("split-add-cost"));
+    await user.type(field("amount"), "12");
+    await user.type(field("what"), "Tram");
+    await user.press(field("submit"));
+    expect(await screen.findByText(OFFLINE_EDITS.kept)).toBeOnTheScreen();
+    expect(phone.saved()).toEqual([
+      expect.objectContaining({ kind: "splitCost.add", sentAt: expect.any(Number) }),
+    ]);
+  });
+
+  it("one Flump turned down is not counted, and nobody is asked to pay for it", async () => {
+    await away([keptCostEdit({ check: { reason: "refused", kind: "client" } })]);
+    await screen.findByText("Dinner");
+    expect(screen.queryByText("Tram")).toBeNull();
+    expect(screen.getByLabelText("You are owed, £35.00, Your cost is £55.00.")).toBeTruthy();
+  });
+
+  it("online with a cost still waiting, no payment is offered for it until it is there", async () => {
+    await away([keptCostEdit()], {
+      offline: false,
+      routes: { [`POST ${PATH}/costs`]: () => fail("unavailable") },
+    });
+    expect(await screen.findByText("Tram")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Priya pays you, £9.00")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Mark as paid: Priya pays you" })).toBeNull();
   });
 });

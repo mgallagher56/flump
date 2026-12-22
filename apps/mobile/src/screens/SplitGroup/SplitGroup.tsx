@@ -59,8 +59,17 @@ import { SplitRow } from "../../components/SplitRow/SplitRow";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { TRY_AGAIN } from "../../copy/auth";
-import { hasLanded, isGroupGone, useSplitGroup, useSplitGroupChanges } from "../../data/splitCosts";
+import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
+import { useOutboxContext, useOutboxState } from "../../data/OutboxProvider";
+import {
+  hasLanded,
+  isGroupGone,
+  isUntouched,
+  useSplitGroup,
+  useSplitGroupChanges,
+} from "../../data/splitCosts";
 import type { SplitChange, SplitGroupRead } from "../../data/splitCosts";
+import { isStillHere, keptCost } from "../../data/splitCostsKept";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -76,7 +85,10 @@ const NEWEST_COSTS = 20;
 export interface SplitGroupProps {
   /** The group's id, from the route. */
   id: string;
-  /** Nothing here is kept on the phone yet, so offline it says so and sends nothing. */
+  /**
+   * The group as Flump last sent it, with one thing to do: add a cost, kept on the phone to send
+   * later. With no group held, or on a phone that keeps nothing, it says there is no connection.
+   */
   offline: boolean;
   onRetry: () => void;
   onSignOut: () => void;
@@ -99,9 +111,10 @@ export function SplitGroup({
   now = () => new Date(),
 }: SplitGroupProps) {
   const query = useSplitGroup(id, { enabled: !offline });
-  const loading = query.data === undefined && query.error === null;
+  const { read } = query;
+  const loading = read === undefined && query.error === null;
   const skeleton = useDelayedLoading(loading && !offline);
-  if (offline && query.data === undefined) {
+  if (offline && read === undefined) {
     return <Offline onRetry={onRetry} onSignOut={onSignOut} />;
   }
   // Even with the group still held: once it is gone, nothing on its page is true any more.
@@ -119,7 +132,7 @@ export function SplitGroup({
       </Screen>
     );
   }
-  if (query.data === undefined) {
+  if (read === undefined) {
     return (
       <Screen edges={EDGES} testID="split-group">
         {query.error !== null ? (
@@ -138,9 +151,10 @@ export function SplitGroup({
   }
   return (
     <GroupPage
-      read={query.data}
+      read={read}
       now={now}
-      outOfDate={query.error !== null}
+      // Offline, the notice above the page gives their age.
+      outOfDate={query.error !== null && !offline}
       reading={query.isFetching}
       onReadAgain={async () => {
         await query.refetch();
@@ -160,7 +174,8 @@ export function SplitGroup({
  */
 type Open =
   | { kind: "add-cost"; newId: string }
-  | { kind: "edit-cost"; id: string; form: string }
+  /** `kept`: not sent when the form was opened. */
+  | { kind: "edit-cost"; id: string; form: string; kept?: boolean }
   | { kind: "add-person"; newId: string }
   | { kind: "edit-person"; id: string; form: string }
   | { kind: "group"; form: string }
@@ -212,6 +227,9 @@ function GroupPage({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { system, chosen } = useMotionPreference();
   const change = useSplitGroupChanges(group.id);
+  // Whether this phone can keep a cost to send later. Without that, offline there is nothing to do.
+  const keeps = useOutboxContext() !== null;
+  const { edits } = useOutboxState();
   const pageScroll = useRef<ScreenHandle>(null);
   const sheetScroll = useRef<ScreenHandle>(null);
   const [open, setOpen] = useState<Open | null>(null);
@@ -276,7 +294,12 @@ function GroupPage({
       }
     } else if (isGone) {
       closeSheet();
-      setProblem({ from: null, line: SPLIT_GONE });
+      // A cost Flump has turned down is not gone: the box above the page says what happened to it.
+      const stillKept =
+        open !== null &&
+        "id" in open &&
+        edits.some((e) => e.kind === "splitCost.add" && e.target === open.id);
+      setProblem(stillKept ? null : { from: null, line: SPLIT_GONE });
     } else if (
       mine?.tried?.status === "conflict" &&
       open !== null &&
@@ -321,7 +344,7 @@ function GroupPage({
       return;
     }
     setSaving(false);
-    if (outcome.status === "saved") {
+    if (outcome.status === "saved" || outcome.status === "kept") {
       if (request.intent === "leave-group") {
         onLeft();
         return;
@@ -329,7 +352,7 @@ function GroupPage({
       if (request.intent === "add-payment") {
         setPaymentId(Crypto.randomUUID());
       }
-      say(SPLIT_SAVED[request.intent]);
+      say(outcome.status === "kept" ? OFFLINE_EDITS.kept : SPLIT_SAVED[request.intent]);
       if (from !== null) {
         setOpen((now) => (now === from ? next : now));
       }
@@ -381,22 +404,36 @@ function GroupPage({
 
   const costRow = (cost: SplitCostDto, i: number) => {
     const part = cost.parts.find((p) => p.personId === group.you);
+    const kept = keptCost(edits, cost.id);
+    // Offline only a cost never sent can change, and one on its way can change once it is there.
+    const canEdit = kept ? isStillHere(kept) : !offline;
+    const about = [
+      formatDate(cost.date),
+      paidByLine(name(cost.paidBy), cost.paidBy === group.you),
+      ...(cost.original
+        ? [originalLine(moneyIn(cost.original.currency)(cost.original.amount))]
+        : []),
+    ].join(", ");
     return (
       <SplitRow
         key={cost.id}
         label={cost.what}
-        detail={[
-          formatDate(cost.date),
-          paidByLine(name(cost.paidBy), cost.paidBy === group.you),
-          ...(cost.original
-            ? [originalLine(moneyIn(cost.original.currency)(cost.original.amount))]
-            : []),
-        ].join(", ")}
+        detail={rowNotes([about, kept ? OFFLINE_EDITS.notSent : null]) ?? undefined}
         figure={money(cost.amount)}
         figureDetail={part ? yourPartLine(money(part.amount)) : NOT_IN_IT}
         divided={i > 0}
-        onPress={() => start({ kind: "edit-cost", id: cost.id, form: cost.updatedAt })}
-        accessibilityHint={SPLIT_PHONE.editCost}
+        onPress={
+          canEdit
+            ? () =>
+                start({
+                  kind: "edit-cost",
+                  id: cost.id,
+                  form: cost.updatedAt,
+                  kept: kept !== undefined,
+                })
+            : undefined
+        }
+        accessibilityHint={canEdit ? SPLIT_PHONE.editCost : undefined}
         testID={`split-cost-${cost.id}`}
       />
     );
@@ -406,7 +443,7 @@ function GroupPage({
     const you = person.id === group.you;
     const stands = standing.balances.find((b) => b.personId === person.id)?.balance ?? 0;
     const words = you ? { owed: BALANCE_WORDS.youOwed, owes: BALANCE_WORDS.youOwe } : BALANCE_WORDS;
-    const canEdit = you || (!person.hasFlump && person.name !== null);
+    const canEdit = !offline && (you || (!person.hasFlump && person.name !== null));
     return (
       <SplitRow
         key={person.id}
@@ -445,7 +482,7 @@ function GroupPage({
         detail={formatDate(getUkCalendarDate(new Date(line.at)))}
         divided={i > 0}
         action={
-          line.canRestore && costId !== null
+          line.canRestore && costId !== null && !offline
             ? {
                 label: COPY.putBack,
                 accessibilityLabel: putBackLabel(line.what ?? ""),
@@ -481,19 +518,19 @@ function GroupPage({
             todayIso={today}
             saving={saving}
             offline={offline}
+            kept={keeps && (open.kind === "add-cost" || keptCost(edits, open.id) !== undefined)}
             error={error}
             onSave={({ id, ...cost }, another) => {
               const next = another ? newCost() : null;
               const saved = group.costs.find((c) => c.id === id);
               if (open.kind === "edit-cost") {
-                void send(
-                  open,
-                  { intent: "update-cost", id, body: cost, version: open.form },
-                  next,
-                );
+                // Sent since the form opened, and nobody has touched it: still this form's to change.
+                const justSent = open.kept && saved && isUntouched(saved);
+                const from = justSent ? saved.updatedAt : open.form;
+                void send(open, { intent: "update-cost", id, body: cost, version: from }, next);
               } else if (!saved) {
                 void send(open, { intent: "add-cost", body: { id, ...cost } }, next);
-              } else if (saved.updatedAt === saved.createdAt) {
+              } else if (isUntouched(saved)) {
                 // Nobody has touched it since, so what is typed now is a correction to it.
                 const { updatedAt } = saved;
                 void send(
@@ -581,16 +618,22 @@ function GroupPage({
     }
   };
 
+  const waiting = group.costs.some((cost) => keptCost(edits, cost.id));
   const addCost = (
     <Button label={COPY.addCost} testID="split-add-cost" onPress={() => start(newCost())} />
   );
 
   // An open form keeps what was typed until the connection is back. With none, the page says so.
-  if (offline && !sheet) {
+  if (offline && !keeps && !sheet) {
     return <Offline onRetry={onRetry} onSignOut={onSignOut} />;
   }
   return (
-    <Screen edges={EDGES} testID="split-group" ref={pageScroll} onRefresh={onReadAgain}>
+    <Screen
+      edges={EDGES}
+      testID="split-group"
+      ref={pageScroll}
+      onRefresh={offline ? undefined : onReadAgain}
+    >
       <Text accessibilityRole="header" textStyle="heading.lg" wholeWords>
         {group.name}
       </Text>
@@ -636,9 +679,10 @@ function GroupPage({
                     label={line}
                     figure={money(pay.amount)}
                     divided={i > 0}
-                    // Never from held figures: the payment may be there already.
+                    // Never from held figures, as the payment may be there already, nor for a cost
+                    // that Flump may yet turn down.
                     action={
-                      outOfDate
+                      outOfDate || offline || waiting
                         ? undefined
                         : {
                             label: COPY.markPaid,
@@ -652,7 +696,7 @@ function GroupPage({
               })}
             </Card>
           ) : null}
-          {others.length > 0 && !outOfDate ? (
+          {others.length > 0 && !outOfDate && !offline ? (
             <Button
               label={COPY.recordPayment}
               variant="secondary"
@@ -701,12 +745,14 @@ function GroupPage({
           testID="split-people-header"
         />
         <Card padding="none">{group.people.map(personRow)}</Card>
-        <Button
-          label={COPY.addPerson}
-          variant="secondary"
-          testID="split-add-person"
-          onPress={() => start({ kind: "add-person", newId: Crypto.randomUUID() })}
-        />
+        {offline ? null : (
+          <Button
+            label={COPY.addPerson}
+            variant="secondary"
+            testID="split-add-person"
+            onPress={() => start({ kind: "add-person", newId: Crypto.randomUUID() })}
+          />
+        )}
       </View>
       {group.payments.length > 0 ? (
         <CollapsibleSection title={COPY.paymentsTitle} testID="split-payments">
@@ -720,12 +766,16 @@ function GroupPage({
                   detail={formatDate(payment.date)}
                   figure={money(payment.amount)}
                   divided={i > 0}
-                  action={{
-                    label: SPLIT_CONFIRM.deletePayment,
-                    accessibilityLabel: deletePaymentLabel(line),
-                    variant: "dangerSubtle",
-                    onPress: () => start({ kind: "delete-payment", id: payment.id }),
-                  }}
+                  action={
+                    offline
+                      ? undefined
+                      : {
+                          label: SPLIT_CONFIRM.deletePayment,
+                          accessibilityLabel: deletePaymentLabel(line),
+                          variant: "dangerSubtle",
+                          onPress: () => start({ kind: "delete-payment", id: payment.id }),
+                        }
+                  }
                   testID={`split-payment-${payment.id}`}
                 />
               );
@@ -738,20 +788,22 @@ function GroupPage({
           <Card padding="none">{activity.map(activityRow)}</Card>
         </CollapsibleSection>
       ) : null}
-      <View style={styles.section}>
-        <Button
-          label={COPY.editGroup}
-          variant="secondary"
-          testID="split-edit-group"
-          onPress={() => start({ kind: "group", form: group.updatedAt })}
-        />
-        <Button
-          label={COPY.leaveGroup}
-          variant="ghost"
-          testID="split-leave-group"
-          onPress={() => start({ kind: "leave" })}
-        />
-      </View>
+      {offline ? null : (
+        <View style={styles.section}>
+          <Button
+            label={COPY.editGroup}
+            variant="secondary"
+            testID="split-edit-group"
+            onPress={() => start({ kind: "group", form: group.updatedAt })}
+          />
+          <Button
+            label={COPY.leaveGroup}
+            variant="ghost"
+            testID="split-leave-group"
+            onPress={() => start({ kind: "leave" })}
+          />
+        </View>
+      )}
 
       <SheetModal
         visible={sheet}
@@ -768,7 +820,11 @@ function GroupPage({
         <ConfirmDialog
           visible={asking === "delete-cost" && openCost !== undefined}
           title={deleteTitle(openCost?.what ?? "")}
-          message={SPLIT_CONFIRM.deleteCostDescription}
+          message={
+            openCost && keptCost(edits, openCost.id)
+              ? SPLIT_PHONE.deleteKept
+              : SPLIT_CONFIRM.deleteCostDescription
+          }
           confirmLabel={SPLIT_COST_FORM.delete}
           onConfirm={() => {
             setAsking(null);

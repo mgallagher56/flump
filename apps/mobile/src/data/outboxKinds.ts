@@ -54,6 +54,8 @@ import { fetchProfile, patchProfile, profileBody } from "./profile";
 import type { AppProfile } from "./profile";
 import { queryKeys } from "./queryKeys";
 import { AppRetirementPlan, fetchRetirementPlan, putRetirementPlan } from "./retirementPlan";
+import { landCost, sendAddedCost } from "./splitCosts";
+import { readKeptCost } from "./splitCostsKept";
 import { writeAnswer } from "./writeAnswer";
 
 type BudgetRows = ReadonlyArray<AppBudgetEntry>;
@@ -608,6 +610,31 @@ const checkInSave: EditKindSpec = {
   },
 };
 
+/**
+ * A cost added to a Split costs group (`POST /split-groups/:id/costs`). The group's page draws it
+ * over the group as read (`withKeptCosts`), so there is no cached read to show it in or take it
+ * out of.
+ */
+const splitCostAdd: EditKindSpec = {
+  mode: "add",
+  keys: [],
+  ownId: true,
+  async send(api, edit, leaving): Promise<Sent> {
+    const kept = readKeptCost(edit);
+    if (!kept) {
+      throw new Error("A kept cost that no longer parses is never sent");
+    }
+    const answer = await sendAddedCost(api, kept.group, kept.cost, leaving);
+    return {
+      id: answer.cost.id,
+      version: versionOf(answer.cost),
+      land: (queryClient) => landCost(queryClient, answer),
+    };
+  },
+  show: () => undefined,
+  hide: () => undefined,
+};
+
 export const OUTBOX_KINDS: Readonly<Record<EditKind, EditKindSpec>> = {
   "budget.add": budgetAdd,
   "budget.update": budgetUpdate,
@@ -617,4 +644,5 @@ export const OUTBOX_KINDS: Readonly<Record<EditKind, EditKindSpec>> = {
   "workLog.add": workLogAdd,
   "workLog.update": workLogUpdate,
   "checkIn.save": checkInSave,
+  "splitCost.add": splitCostAdd,
 };

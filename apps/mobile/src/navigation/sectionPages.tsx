@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useWorkLogReading } from "../data/invoicing";
 import { useOutboxContext } from "../data/OutboxProvider";
 import { usePlanReading } from "../data/retirementPlan";
+import { useSplitCostsReading } from "../data/splitCosts";
 import { openSelfAssessmentSource, selfAssessmentLinks } from "../features/tax/selfAssessmentLinks";
 import { Debt } from "../screens/Debt/Debt";
 import { Mortgage } from "../screens/Mortgage/Mortgage";
@@ -236,4 +237,15 @@ export function InvoicingReading({ children }: { children: ReactNode }) {
   ) : (
     children
   );
+}
+
+/**
+ * Around the Split costs pages (`id` is the open group's, or null for the list), as
+ * `InvoicingReading`: offline each shows its own sealed read, or `Offline` without it, and a cost
+ * that needs the person shows above it.
+ */
+export function SplitCostsReading({ id, children }: { id: string | null; children: ReactNode }) {
+  const keepsEdits = useOutboxContext() !== null;
+  const reading = useSplitCostsReading(id);
+  return keepsEdits ? <OfflineReading {...reading}>{children}</OfflineReading> : children;
 }

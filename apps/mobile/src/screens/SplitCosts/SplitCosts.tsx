@@ -24,8 +24,11 @@ import { Skeleton } from "../../components/Skeleton/Skeleton";
 import { SplitNewGroupForm } from "../../components/SplitNewGroupForm/SplitNewGroupForm";
 import { SplitRow } from "../../components/SplitRow/SplitRow";
 import { Text } from "../../components/Text/Text";
+import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
+import { useOutboxContext, useOutboxState } from "../../data/OutboxProvider";
 import { useProfile } from "../../data/profile";
 import { useCreateSplitGroup, useSplitGroups } from "../../data/splitCosts";
+import { readKeptCost } from "../../data/splitCostsKept";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -36,7 +39,10 @@ import { createStyles } from "./SplitCosts.styles";
 const EDGES = ["right", "bottom", "left"] as const;
 
 export interface SplitCostsProps {
-  /** Nothing here is kept on the phone yet, so offline it says so and sends nothing. */
+  /**
+   * The list as Flump last sent it, to open a group and add a cost there. A new group needs a
+   * connection. With no list held, or on a phone that keeps nothing, it says there is none.
+   */
   offline: boolean;
   onRetry: () => void;
   onSignOut: () => void;
@@ -54,10 +60,12 @@ export function SplitCosts({ offline, onRetry, onSignOut, onOpenGroup }: SplitCo
   const styles = useMemo(() => createStyles(theme), [theme]);
   const query = useSplitGroups({ enabled: !offline });
   const [adding, setAdding] = useState(false);
-  const groups = query.data;
+  const { groups } = query;
+  const keeps = useOutboxContext() !== null;
+  const { edits } = useOutboxState();
   const skeleton = useDelayedLoading(groups === undefined && query.error === null && !offline);
   // An open form keeps what was typed until the connection is back.
-  if (offline && !adding) {
+  if (offline && !adding && !(keeps && groups)) {
     return <Offline onRetry={onRetry} onSignOut={onSignOut} />;
   }
 
@@ -69,11 +77,17 @@ export function SplitCosts({ offline, onRetry, onSignOut, onOpenGroup }: SplitCo
   const row = (group: SplitGroupSummaryDto, i: number) => {
     const word = groupBalanceWord(group.yourBalance, group.costCount);
     const settled = group.yourBalance === 0;
+    const waits = edits.some((edit) => !edit.check && readKeptCost(edit)?.group.id === group.id);
     return (
       <SplitRow
         key={group.id}
         label={group.name}
-        detail={`${peopleCount(group.peopleCount)}, ${costCount(group.costCount)}`}
+        detail={
+          rowNotes([
+            `${peopleCount(group.peopleCount)}, ${costCount(group.costCount)}`,
+            waits ? OFFLINE_EDITS.notSent : null,
+          ]) ?? undefined
+        }
         figure={settled ? word : moneyIn(group.currency)(Math.abs(group.yourBalance))}
         figureDetail={settled ? undefined : word}
         divided={i > 0}
@@ -90,7 +104,7 @@ export function SplitCosts({ offline, onRetry, onSignOut, onOpenGroup }: SplitCo
     <Screen
       edges={EDGES}
       testID="split-costs"
-      onRefresh={groups === undefined ? undefined : () => query.refetch()}
+      onRefresh={groups === undefined || offline ? undefined : () => query.refetch()}
     >
       <Text color="secondary">{COPY.description}</Text>
       {groups === undefined ? (
@@ -109,12 +123,12 @@ export function SplitCosts({ offline, onRetry, onSignOut, onOpenGroup }: SplitCo
         <EmptyState
           title={COPY.emptyTitle}
           description={COPY.emptyDescription}
-          actions={[newGroup]}
+          actions={offline ? [] : [newGroup]}
           testID="split-costs-empty"
         />
       ) : (
         <View style={styles.section}>
-          <Button {...newGroup} />
+          {offline ? null : <Button {...newGroup} />}
           <SectionHeader
             title={COPY.openGroups}
             description={open.length === 0 ? COPY.allGroupsSettled : undefined}

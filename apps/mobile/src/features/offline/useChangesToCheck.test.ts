@@ -3,6 +3,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import type { QueuedEdit } from "../../data/outbox";
 import { queryKeys } from "../../data/queryKeys";
+import { keptCostEdit } from "../../data/splitCostsTestData";
 import {
   accountAsksOwed,
   accountName,
@@ -275,5 +276,40 @@ describe("monthly check-ins (11 December 2026)", () => {
       () => "Current account",
     );
     expect(item?.fields?.[0]?.label).toBe("Current account");
+  });
+});
+
+describe("a cost kept for a Split costs group", () => {
+  it("is named by what it was for, and a group that is gone is said to be what is gone", () => {
+    const kept = keptCostEdit({ check: { reason: "gone" } });
+    const name = changeName(new QueryClient(), kept);
+    expect(name).toBe("Tram");
+    expect(changesToCheck([kept], () => name, jest.fn()).map((c) => c.message)).toEqual([
+      "Flump could not add Tram, because its group was deleted or you have left it.",
+    ]);
+  });
+});
+
+/** What the box says for a cost with each kind of check. */
+const costMessages = (hidden: boolean) =>
+  changesToCheck(
+    [
+      keptCostEdit({ check: { reason: "maybeSaved" } }),
+      keptCostEdit({ check: { reason: "gone" } }),
+      keptCostEdit({ check: { reason: "refused", kind: "client" } }),
+    ],
+    () => "Tram",
+    jest.fn(),
+    hidden,
+  ).map((item) => item.message);
+
+describe("a cost for a Split costs group (22 December 2026)", () => {
+  it("has its own words, and once refused says how much it was, unless amounts are hidden", () => {
+    expect(costMessages(false)).toEqual([
+      OFFLINE_EDITS.costMaybeAdded("Tram"),
+      OFFLINE_EDITS.groupGone("Tram"),
+      OFFLINE_EDITS.costRefused("Tram", "£12.00"),
+    ]);
+    expect(costMessages(true)[2]).not.toContain("12");
   });
 });

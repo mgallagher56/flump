@@ -6,7 +6,7 @@
  * `If-Match`. Later saves send `If-Match` from the version last read, one save at a time.
  *
  * The plan joins the sealed offline cache as an optional read (ruling 1): only this page needs it,
- * so `startQuietPlanRead` fetches it once Home's reads have succeeded, and a phone without it still
+ * so `startQuietReads` fetches it once Home's reads have succeeded, and a phone without it still
  * restores the other reads; offline without it, only the Retirement page shows `Offline`.
  *
  * Offline (11 December 2026) a save is kept on the phone and sent when Flump answers again
@@ -32,6 +32,7 @@ import type { Outbox } from "./outbox";
 import { useOutboxContext } from "./OutboxProvider";
 import { ifMatchFor } from "./profile";
 import { queryKeys } from "./queryKeys";
+import { readSplitCostsQuietly } from "./splitCosts";
 
 /**
  * The plan's fields the app reads, from the contract's own definitions, each allowed to be absent
@@ -252,13 +253,14 @@ const HOME_READS = [
 const HOME_KEYS = new Set(HOME_READS.map((key) => JSON.stringify(key)));
 
 /**
- * The shell's quiet read of the plan (ruling 1): each time one of Home's reads succeeds while
- * `canRead()` (signed in; it says nothing of the connection, but a read just succeeded) and all
- * five hold an answer, the plan is fetched unless a fresh one is already held (the query's
- * `staleTime`), so the sealed copy keeps pace with the rest. A failure shows nowhere: the
- * Retirement page reads it again itself. Returns the way to stop.
+ * The shell's quiet reads, for the optional reads only their own pages start: the plan (ruling 1),
+ * and the Split costs groups last used. Each time one of Home's reads succeeds while `canRead()`
+ * (signed in; it says nothing of the connection, but a read just succeeded) and all five hold an
+ * answer, they are fetched unless a fresh one is already held (the query's `staleTime`), so the
+ * sealed copy keeps pace with the rest. A failure shows nowhere: each page reads its own again.
+ * Returns the way to stop.
  */
-export function startQuietPlanRead(
+export function startQuietReads(
   queryClient: QueryClient,
   api: () => ApiClient | null,
   canRead: () => boolean,
@@ -282,5 +284,6 @@ export function startQuietPlanRead(
     }
     // `prefetchQuery` never throws, and does nothing while a fresh plan is held or one is coming.
     void queryClient.prefetchQuery(planQuery(api()));
+    void readSplitCostsQuietly(queryClient, api());
   });
 }

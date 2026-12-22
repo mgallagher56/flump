@@ -58,8 +58,8 @@ export const queryKeys = {
    */
   householdHigherIncome: () => [...all, "household", "child-benefit-charge"] as const,
   /**
-   * Every Split costs read, for one invalidation after a change. Not in the offline cache: it holds
-   * other people's names.
+   * Every Split costs read, for one invalidation after a change. In the sealed offline cache as
+   * optional reads, so a cost can be added with no signal.
    */
   splitCosts: () => [...all, "split-costs"] as const,
   /** The person's groups (`GET /split-groups`). */

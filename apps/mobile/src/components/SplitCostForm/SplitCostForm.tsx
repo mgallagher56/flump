@@ -22,7 +22,7 @@ import { convertCost, lastRate, splitCost } from "@flump/finance-engine/split-co
 import type { SplitMethod } from "@flump/finance-engine/split-costs";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
-import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
@@ -47,8 +47,10 @@ export interface SplitCostFormProps {
   group: SplitGroupResponse;
   /** Today in London, "YYYY-MM-DD": a new cost's date. */
   todayIso: string;
-  /** The connection dropped with the form open: it stays, and saves once Flump answers. */
+  /** No connection. The form stays, and saves once Flump answers, unless the cost is `kept`. */
   offline?: boolean;
+  /** Offline, Save keeps this cost on the phone, to send later. */
+  kept?: boolean;
   saving?: boolean;
   error?: string | null;
   /** `another` keeps the sheet open for the next cost. */
@@ -100,6 +102,7 @@ export function SplitCostForm({
   group,
   todayIso,
   offline = false,
+  kept = false,
   saving = false,
   error = null,
   onSave,
@@ -169,8 +172,9 @@ export function SplitCostForm({
       new Map(now).set(person.id, { ...(now.get(person.id) ?? draftOf(cost, person)), ...change }),
     );
 
+  const blocked = offline && !kept;
   const submit = (another: boolean) => {
-    if (saving || offline) {
+    if (saving || blocked) {
       return;
     }
     setTried(true);
@@ -244,7 +248,11 @@ export function SplitCostForm({
         {cost ? COPY.editTitle : COPY.addTitle}
       </Text>
       {offline ? (
-        <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID={`${testID}-offline`} />
+        <InlineAlert
+          tone="info"
+          message={blocked ? SAVE_NEEDS_CONNECTION : OFFLINE_EDITS.formNote}
+          testID={`${testID}-offline`}
+        />
       ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
       {tried && !ready ? <InlineAlert message={FIX_FIELDS} testID={`${testID}-fix`} /> : null}
@@ -375,7 +383,7 @@ export function SplitCostForm({
         <Button
           label={COPY.save}
           pending={saving}
-          disabled={offline}
+          disabled={blocked}
           testID={`${testID}-submit`}
           onPress={() => submit(false)}
         />
@@ -383,7 +391,7 @@ export function SplitCostForm({
           <Button
             label={COPY.delete}
             variant="dangerSubtle"
-            disabled={saving || offline}
+            disabled={saving || blocked}
             testID={`${testID}-delete`}
             onPress={onDelete}
           />
@@ -391,7 +399,7 @@ export function SplitCostForm({
           <Button
             label={COPY.saveAndAdd}
             variant="secondary"
-            disabled={saving || offline}
+            disabled={saving || blocked}
             testID={`${testID}-another`}
             onPress={() => submit(true)}
           />

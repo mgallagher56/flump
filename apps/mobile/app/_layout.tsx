@@ -12,7 +12,7 @@ import { HOME_TITLE } from "../src/copy/brand";
 import { ApiProvider } from "../src/data/ApiProvider";
 import { OutboxProvider } from "../src/data/OutboxProvider";
 import { createQueryClient } from "../src/data/queryClient";
-import { startQuietPlanRead } from "../src/data/retirementPlan";
+import { startQuietReads } from "../src/data/retirementPlan";
 import { workOutDeviceNoun } from "../src/device/deviceNoun";
 import { hideLogBoxInFixtureBuild, isFixtureBuild } from "../src/device/fixtureLogBox";
 import { deviceMotionPreferenceStore } from "../src/device/motionPreference";
@@ -119,9 +119,9 @@ function DataLayer({
     }
     const canSave = () => app.session.getState().status === "signedIn";
     const stopWatching = cache.watch(queryClient, canSave);
-    // The retirement plan, an optional read only its page starts, is read quietly once Home's
-    // reads succeed, so the sealed copy has it too (S21 ruling 1).
-    const stopQuietRead = startQuietPlanRead(queryClient, () => app.api ?? null, canSave);
+    // The optional reads only their own pages start (the retirement plan, S21 ruling 1, and the
+    // Split costs groups) are read quietly once Home's succeed, so the sealed copy has them too.
+    const stopQuietRead = startQuietReads(queryClient, () => app.api ?? null, canSave);
     return () => {
       stopWatching();
       stopQuietRead();

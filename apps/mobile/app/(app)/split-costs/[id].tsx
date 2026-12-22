@@ -2,6 +2,7 @@ import { SPLIT_COSTS_PAGE } from "@flump/copy/splitCosts";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { AreaGate } from "../../../src/navigation/areaGate";
 import { FocusedScreen } from "../../../src/navigation/screenFocus";
+import { SplitCostsReading } from "../../../src/navigation/sectionPages";
 import { useShell } from "../../../src/navigation/shell";
 import { SplitGroup } from "../../../src/screens/SplitGroup/SplitGroup";
 
@@ -18,14 +19,16 @@ export default function SplitGroupRoute() {
     <AreaGate pageKey="splitCosts" stacked>
       <Stack.Screen options={{ title: SPLIT_COSTS_PAGE.title }} />
       <FocusedScreen>
-        <SplitGroup
-          key={id}
-          id={id}
-          offline={shell.offline}
-          onRetry={shell.retry}
-          onSignOut={shell.signOut}
-          onOpenList={openGroups}
-        />
+        <SplitCostsReading id={id}>
+          <SplitGroup
+            key={id}
+            id={id}
+            offline={shell.offline}
+            onRetry={shell.retry}
+            onSignOut={shell.signOut}
+            onOpenList={openGroups}
+          />
+        </SplitCostsReading>
       </FocusedScreen>
     </AreaGate>
   );
