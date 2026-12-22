@@ -2,6 +2,7 @@ import { MCP_NOTICE, profileFactsFromProfile } from "@flump/finance-engine";
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { VerifiedToken } from "../../auth/token-verifier.js";
+import { allDataSets } from "../../data-access.js";
 import { callResult } from "../../testing/call-result.js";
 import type { ResultEnvelope } from "../../testing/call-result.js";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
@@ -220,7 +221,11 @@ describe("income tax refused: a Scottish taxpayer in a year with no Scottish rat
     ...saver,
     profileFacts: profileFactsFromProfile({ taxRegion: "SCOTLAND" } as never),
   };
-  const ctx: McpServerContext = { token: FULL, dataProvider: createFakeProvider(scot) };
+  const ctx: McpServerContext = {
+    token: FULL,
+    dataProvider: createFakeProvider(scot),
+    dataAccess: allDataSets(true),
+  };
 
   it("keeps the before-tax figures, nulls the after-tax ones and passes the notice", async () => {
     // June 2027 is in 2027/28, whose Scottish rates are not published.

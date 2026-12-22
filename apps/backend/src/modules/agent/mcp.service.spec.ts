@@ -947,6 +947,42 @@ describe("McpService.getContextPack: notes, the salary and the Markdown (securit
     expect(several.pack.budgetSummary.monthlyIncome).toBe(2000);
   });
 
+  it("sends no debt balance or payoff date while the accounts are off", async () => {
+    const all = await packWithout();
+    expect(all.markdown).toContain("- **Debt balance:** £1,000");
+    expect(JSON.stringify(all.pack.debtSummary)).toContain("1000");
+    expect(all.pack.debtSummary.debtFreeDate).not.toBeNull();
+
+    const { pack, markdown } = await packWithout("accounts");
+    expect(pack.debtSummary).toMatchObject({
+      totalStartingDebtGbp: 0,
+      monthlyMinimumsGbp: 77,
+      debtFreeDate: null,
+      totalInterestGbp: null,
+      avalancheVsSnowballComparison: null,
+    });
+    expect(pack.debtSummary.consumerDebts).toHaveLength(1);
+    expect(pack.debtSummary.consumerDebts[0]).toMatchObject({ apr: 19.9, minimumPayment: 77 });
+    expect(JSON.stringify(pack.debtSummary)).not.toMatch(/balance|1000/i);
+    expect(markdown).toContain("- **Debt balance:** Not shared");
+    expect(markdown).toContain("- **Minimum payments, a month:** £77");
+    expect(markdown).toContain("- **Debt-free date on minimum payments:** Not shared");
+  });
+
+  it("leaves out an estimated minimum payment too, which gives the balance away", async () => {
+    // 2.5% of 3,480 is 87.
+    const estimated: BuildContextPackInput = {
+      ...linked,
+      budgetEntries: [food],
+      accounts: [{ id: "loan", name: "Loan", type: "Loan", balance: -3480, interestRate: 7.5 }],
+    };
+    const sets = AI_DATA_SETS.filter((set) => set !== "accounts");
+    const out = await packService(estimated, sharing(sets)).getContextPack("u1");
+    expect(out.pack.debtSummary.monthlyMinimumsGbp).toBeNull();
+    expect(out.markdown).toContain("- **Minimum payments, a month:** Not shared");
+    expect(JSON.stringify(out)).not.toMatch(/3480|3,480|\b87\b/);
+  });
+
   it("leaves out a mortgage payment estimated from the rate while debts are off", async () => {
     // 90,000 at 5.3% over 240 months is 608.98 a month, which gives the 5.3% away.
     const mortgage: BuildContextPackInput = {

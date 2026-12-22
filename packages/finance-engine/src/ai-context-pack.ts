@@ -988,6 +988,15 @@ function formatSignedGbp(value: number): string {
   return value < 0 ? `-${currencySymbol()}${abs}` : `${currencySymbol()}${abs}`;
 }
 
+/** The debt lines while balances are not shared: payoff dates and estimated minimums need one. */
+function formatDebtsWithoutBalances(d: FlumpAiContextPack["debtSummary"]): string {
+  const minimums =
+    d.monthlyMinimumsGbp === null
+      ? "Not shared"
+      : `${currencySymbol()}${d.monthlyMinimumsGbp.toLocaleString("en-GB")}`;
+  return `\n- **Minimum payments, a month:** ${minimums}\n- **Debt-free date on minimum payments:** Not shared`;
+}
+
 /** The debt lines from the picture's minimum-only schedule; nothing when there is no debt. */
 function formatDebtSchedule(d: FlumpAiContextPack["debtSummary"]): string {
   if (d.monthlyMinimumsGbp === null) {
@@ -1133,7 +1142,7 @@ ${p.accounts
   const debts = `## 3. Debts
 ${part(
   "debts",
-  () => `- **Debt balance:** ${currencySymbol()}${d.totalStartingDebtGbp.toLocaleString("en-GB")}${formatDebtSchedule(d)}
+  () => `- **Debt balance:** ${left.has("netWorth") ? `Not shared${formatDebtsWithoutBalances(d)}` : `${currencySymbol()}${d.totalStartingDebtGbp.toLocaleString("en-GB")}${formatDebtSchedule(d)}`}
 ${
   d.promoCliffAlerts.length > 0
     ? `\n### When the 0% deal ends:\n${d.promoCliffAlerts

@@ -30,7 +30,7 @@ describe("AiDataAccessSection", () => {
     expect(screen.getByText("Debt details")).toBeOnTheScreen();
     expect(
       screen.getByText(
-        "Interest rates, minimum payments and when debts could be paid off. Balances are part of Accounts and net worth.",
+        "Interest rates and minimum payments. Balances and payoff dates also need Accounts and net worth.",
       ),
     ).toBeOnTheScreen();
     expect(screen.getAllByRole("switch")).toHaveLength(9);

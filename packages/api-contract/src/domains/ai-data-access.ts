@@ -44,11 +44,12 @@ export const AI_DATA_SET_NAME: Readonly<Record<AiDataSet, string>> = {
 export const AI_DATA_SET_DESCRIPTION: Readonly<Record<AiDataSet, string>> = {
   accounts: "Your accounts, their month-end balances and your net worth.",
   budget: "Your budget entries and monthly totals.",
-  debt: "Interest rates, minimum payments and when debts could be paid off. Balances are part of Accounts and net worth.",
+  debt: "Interest rates and minimum payments. Balances and payoff dates also need Accounts and net worth.",
   selfAssessment: "Your Self Assessment records and tax year position.",
   workLog: "Your work log, invoices and invoicing settings.",
   savingsGoals: "Your savings goals and how far along each one is.",
-  retirement: "Your retirement plan and pension figures.",
+  retirement:
+    "Your retirement plan. Pension pots and income estimates also need Accounts and net worth.",
   profile: "Your income, tax code and other details from your profile.",
 };
 
