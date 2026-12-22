@@ -170,7 +170,7 @@ describe("SavingsContainer", () => {
     openModel();
     const notes = screen.getAllByRole("note", { name: "Guidance, not advice" });
     expect(notes).toHaveLength(1);
-    expect(screen.getByTestId("scenario-zone-footer").contains(notes[0] as Node)).toBe(true);
+    expect(screen.getByTestId("forecast-footer").contains(notes[0] as Node)).toBe(true);
   });
 
   it("starts the model closed below saved figures, and opens it from a named toggle", () => {
