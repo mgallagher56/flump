@@ -379,12 +379,17 @@ describe("read tools v2: oversized fixtures", () => {
   it("get_budget_summary says no entry counts this month when they have all ended", async () => {
     const h = await connectTestClient({
       ...emptyUser,
-      budgetEntries: [budgetLine({ name: "Gym", amount: 40, endMonth: "2020-01" })],
+      budgetEntries: [
+        budgetLine({ name: "Pay", category: "income", isIncome: true, endMonth: "2020-01" }),
+      ],
     });
     try {
       const out = await callResult(getBudgetSummaryResult, h, "get_budget_summary");
       expect(out.missing.find((m) => m.field === "budgetEntries")?.why).toBe(
         "No budget entry counts this month: each has ended or has yet to start.",
+      );
+      expect(out.missing.map((m) => m.why)).toContain(
+        "No income entry counts this month: each has ended or has yet to start.",
       );
     } finally {
       await h.close();

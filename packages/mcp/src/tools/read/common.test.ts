@@ -280,7 +280,10 @@ describe("missing entries", () => {
     for (const m of [
       ...all,
       ASK_NO_ACCOUNTS,
-      missingIncome({ status: "unknown", missing: [], reason: "not-set" }),
+      missingIncome({
+        takeHome: { status: "unknown", missing: [], reason: "not-set" },
+        budgetRowsEveryMonth: [],
+      }),
     ]) {
       expectAskable(m);
     }
@@ -305,7 +308,10 @@ describe("missingIncome", () => {
     ["annualSalary", "no salary saved"],
     ["monthlyTakeHome", "No income entry in the budget, and no take-home pay saved."],
   ] as const)("with no %s: %s", (fact, why) => {
-    const missing = missingIncome({ status: "unknown", missing: [fact], reason: "not-set" });
+    const missing = missingIncome({
+      takeHome: { status: "unknown", missing: [fact], reason: "not-set" },
+      budgetRowsEveryMonth: [],
+    });
     expect(missing.why).toContain(why);
   });
 });

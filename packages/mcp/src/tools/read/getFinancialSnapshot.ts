@@ -155,7 +155,7 @@ export const getFinancialSnapshot = defineFlumpTool({
       // Said above.
     } else if (income === null) {
       if (notSetMissing.length === 0) {
-        missing.push(missingIncome(m.picture.takeHome));
+        missing.push(missingIncome(m.picture));
       }
       provenance.monthlyIncomeGbp = "not_available";
       provenance.monthlySurplusAfterStoredMinimumsGbp = "not_available";

@@ -242,9 +242,11 @@ export function selectBudgetWizardTotals(
   const takeHomeLinked = resolvedRows.some(
     (r) => r.linked === "take_home" && r.linkedRowId !== undefined && !r.notSet,
   );
-  // The take-home is in the budget through its linked line, or (with no income entries yet) it is
-  // added as soon as the budget has an entry. Otherwise it is left out until the person chooses.
-  const takeHomeInBudget = takeHomeLinked || !entries.some((e) => e.isIncome);
+  // The take-home is in the budget through its line in the rows, or (with no income entries yet) it
+  // is added as soon as the budget has an entry. Otherwise it is left out until the person chooses.
+  const takeHomeInBudget =
+    resolvedRows.some((r) => r.linked === "take_home" && !r.notSet) ||
+    !entries.some((e) => e.isIncome);
   let totalIncome: number | null = null;
   let totalExpenses: number | null = null;
   if (!linkNotSet) {
