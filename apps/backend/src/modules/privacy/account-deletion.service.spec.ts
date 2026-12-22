@@ -164,7 +164,8 @@ describe("AccountDeletionService", () => {
     expect(revenueCatCleanup.kicks).toBe(1);
 
     // The sweep runs in the deletion transaction and once more after it commits.
-    // Then the beta tables: the member row is deleted, the redeemed invite's link blanked.
+    // Then the beta tables: the member row is deleted, the redeemed invite's link and the Split costs
+    // link blanked.
     const order = [
       ...USER_DATA_REGISTRY.map((t) => t.entity.name),
       ...USER_LINKED_TABLES.filter((t) => t.erasure === "delete-rows").map((t) => t.entity.name),
@@ -177,14 +178,18 @@ describe("AccountDeletionService", () => {
     ]);
     expect(f.deletes).toEqual([...order, ...order]);
     const blank = { entity: "BetaInvite", where: { redeemedByUserId: "user_A" } };
-    expect(f.updates).toEqual([
+    const updates = [
       { ...blank, patch: { redeemedByUserId: null } },
-      { ...blank, patch: { redeemedByUserId: null } },
-    ]);
+      { entity: "SplitPerson", where: { memberUserId: "user_A" }, patch: { memberUserId: null } },
+    ];
+    expect(f.updates).toEqual([...updates, ...updates]);
     expect(f.ds.transaction).toHaveBeenCalledTimes(2);
     const leaveStatements = [
       [expect.stringContaining(`DELETE FROM "households"`), ["user_A"]],
       [expect.stringContaining(`DELETE FROM "household_invitations"`), ["user_A"]],
+      // Split costs: the groups are locked, then read. With none, nothing else is run.
+      [expect.stringContaining(`FROM "split_groups"`), ["user_A"]],
+      [expect.stringContaining(`FROM "split_people" mine`), ["user_A"]],
     ];
     // SEC-F: each sweep declares the erasure reason inside its own transaction.
     // The erasure transaction first takes the per-user lock it shares with the reset, waiting up
@@ -225,6 +230,10 @@ describe("AccountDeletionService", () => {
     const household = events.map(String).filter((e) => e.startsWith("account_deleted_household"));
     expect(household).toEqual([
       "account_deleted_household tombstoneId=11111111-1111-4111-8111-111111111111 householdsClosed=0 invitationsRemoved=0",
+    ]);
+    const split = events.map(String).filter((e) => e.startsWith("account_deleted_split_costs"));
+    expect(split).toEqual([
+      "account_deleted_split_costs tombstoneId=11111111-1111-4111-8111-111111111111 groupsDeleted=0 groupsLeft=0",
     ]);
   });
 

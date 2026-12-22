@@ -28,7 +28,8 @@ export type MatrixRow =
         | "features"
         | "billing"
         | "ask"
-        | "check-in-reminders";
+        | "check-in-reminders"
+        | "split-costs";
     }
   | {
       status: "public";
@@ -59,6 +60,7 @@ const features = { status: "covered", spec: "features" } as const;
 const billing = { status: "covered", spec: "billing" } as const;
 const ask = { status: "covered", spec: "ask" } as const;
 const checkInReminders = { status: "covered", spec: "check-in-reminders" } as const;
+const splitCosts = { status: "covered", spec: "split-costs" } as const;
 const mcpTransport = {
   status: "public",
   reason: "MCP transport, authenticates with a PAT itself (authz.mcp.spec.ts)",
@@ -238,6 +240,23 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
     status: "public",
     reason: "the area keys on for everyone, for the marketing site: no user data, no user ids",
   },
+
+  // Split costs: signed-in people only; a group answers only the people in it.
+  "GET /split-groups": splitCosts,
+  "POST /split-groups": splitCosts,
+  "GET /split-groups/:id": splitCosts,
+  "PATCH /split-groups/:id": splitCosts,
+  "POST /split-groups/:id/leave": splitCosts,
+  "GET /split-groups/:id/activity": splitCosts,
+  "POST /split-groups/:id/people": splitCosts,
+  "PATCH /split-groups/:id/people/:personId": splitCosts,
+  "DELETE /split-groups/:id/people/:personId": splitCosts,
+  "POST /split-groups/:id/costs": splitCosts,
+  "PATCH /split-groups/:id/costs/:costId": splitCosts,
+  "DELETE /split-groups/:id/costs/:costId": splitCosts,
+  "POST /split-groups/:id/costs/:costId/restore": splitCosts,
+  "POST /split-groups/:id/payments": splitCosts,
+  "DELETE /split-groups/:id/payments/:paymentId": splitCosts,
 
   // Households (E34 C3), behind the household switch: an unknown route while it is off. Every
   // route is the caller's own; none reads or changes the other person's settings (G6).

@@ -143,8 +143,8 @@ export function restorePlainName(entity: ObjectLiteral | undefined): void {
 }
 
 /**
- * Encrypts and decrypts the user-typed names (E36 H4) on every TypeORM entity path: `accounts.name`,
- * `account_goals.label` and `mcp_tokens.name`. A column transformer cannot do this, since it sees
+ * Encrypts and decrypts the user-typed names (E36 H4) on every TypeORM entity path: the
+ * columns in `NAME_COLUMNS`. A column transformer cannot do this, since it sees
  * the value and not the row id the AAD binds.
  *
  * - afterLoad decrypts (find, findOne, query builder getMany, relations).

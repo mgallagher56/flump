@@ -19,6 +19,7 @@ import { ReceiptCleanup } from "../../receipts/receipt-cleanup";
 import { BANK_CONSENT_REVOKER } from "../banking/bank-consent-revoker";
 import type { BankConsentRevoker } from "../banking/bank-consent-revoker";
 import { leaveHousehold } from "./household-leave";
+import { forgetSplitCosts } from "./split-costs-leave";
 import {
   resolveTombstoneKey,
   TOMBSTONE_KEY_ENV_VAR,
@@ -225,7 +226,7 @@ export class AccountDeletionService {
     await this.revokeBankConsent(userId);
 
     // (b) One transaction: every registry table, children first, then the tombstone.
-    const { tombstone, removed, linked, household } = await this.dataSource.transaction(
+    const { tombstone, removed, linked, household, splitCosts } = await this.dataSource.transaction(
       async (manager) => {
         // First statement: serialise with a financial-data reset of the same user (see lockUserData).
         await lockUserData(manager, userId);
@@ -238,6 +239,10 @@ export class AccountDeletionService {
         // with the person's accounts in the sweep (ON DELETE CASCADE), and closing the household
         // removes the other member's shares the same way.
         const household = await leaveHousehold(manager, userId);
+        // Split costs: the person's groups stay for the others in them, without the person's name,
+        // or go when nobody else there has an account. Before the linked sweep, which would only
+        // blank the link and leave the name.
+        const splitCosts = await forgetSplitCosts(manager, userId);
         const linked = await this.sweepLinked(manager, userId);
         // The RevenueCat customer is keyed by the user id, which no row holds once this commits, so
         // the clean-up queue takes it here. A retry of the erasure queues it again: harmless.
@@ -271,7 +276,7 @@ export class AccountDeletionService {
             metadata: { removed },
           });
         }
-        return { tombstone, removed, linked, household };
+        return { tombstone, removed, linked, household, splitCosts };
       },
     );
 
@@ -282,6 +287,7 @@ export class AccountDeletionService {
     const stragglers = await this.dataSource.transaction(async (manager) => ({
       removed: await this.sweep(manager, userId),
       household: await leaveHousehold(manager, userId),
+      splitCosts: await forgetSplitCosts(manager, userId),
       linked: await this.sweepLinked(manager, userId),
     }));
     for (const [k, n] of Object.entries(stragglers.removed) as Array<[AccountExportKey, number]>) {
@@ -308,6 +314,9 @@ export class AccountDeletionService {
       );
       this.logger.log(
         `account_deleted_household tombstoneId=${tombstone.id} householdsClosed=${household.households + stragglers.household.households} invitationsRemoved=${household.invitations + stragglers.household.invitations}`,
+      );
+      this.logger.log(
+        `account_deleted_split_costs tombstoneId=${tombstone.id} groupsDeleted=${splitCosts.groupsDeleted + stragglers.splitCosts.groupsDeleted} groupsLeft=${splitCosts.groupsLeft + stragglers.splitCosts.groupsLeft}`,
       );
     } catch {
       // logging failure is ignored

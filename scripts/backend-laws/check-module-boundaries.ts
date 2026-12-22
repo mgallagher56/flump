@@ -55,6 +55,8 @@ export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>
   // Check-in reminder emails: imports' web origin for the links, privacy's user-data lock and
   // erased-account check on each send, snapshots' London calendar.
   "check-in-reminders": ["imports", "privacy", "snapshots"],
+  // Split costs: plain group records; who may see a group is decided inside the module.
+  "split-costs": [],
   // GET /workspace: each list read by its own module's service inside one read-only transaction;
   // privacy: that transaction runs outside the user-data write fence, as the export's does.
   workspace: ["budget", "finance", "privacy", "profile", "tax"],

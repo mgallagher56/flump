@@ -99,7 +99,8 @@ export const ENCRYPTED_NAME_LOOKALIKE_MESSAGE =
   "Choose a different name. This one is in a format Flump keeps for stored data.";
 
 /**
- * A name the backend stores encrypted (account names, goal labels and AI connection names). Typed
+ * A name the backend stores encrypted (account names, goal labels, AI connection names and the words
+ * typed in Split costs). Typed
  * input in the encrypted format is refused, so no stored plaintext can look like ciphertext. This
  * narrows request input only.
  */

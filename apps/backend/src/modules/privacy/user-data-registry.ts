@@ -32,6 +32,7 @@ import { McpToken } from "../../entities/mcp-token.entity";
 import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import { SnapshotCheckin } from "../../entities/snapshot-checkin.entity";
+import { SplitPerson } from "../../entities/split-person.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { TermsAcceptance } from "../../entities/terms-acceptance.entity";
 import { Transaction } from "../../entities/transaction.entity";
@@ -1579,7 +1580,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
 ];
 
 /**
- * The invite-only beta's tables (invite links) and the household tables (E34 C3). None is an export
+ * The invite-only beta's tables (invite links), the household tables (E34 C3) and who is in a Split costs group. None is an export
  * section: the export names the user's beta membership, the invite they used and their household
  * membership, open invitation and shared account ids in its notes (account-export.service.ts). Beta
  * members go first: an erasure deletes the member row, then blanks the invite's link to the user.
@@ -1729,6 +1730,33 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
       columns: ["householdId", "accountId", "userId"],
     },
   }),
+  // The groups themselves belong to everyone in them, so this link is the only user column. Erasure
+  // clears the name too, or deletes the group (forgetSplitCosts, before this sweep).
+  table({
+    entity: SplitPerson,
+    userColumn: "memberUserId",
+    erasure: "blank-column",
+    export: {
+      via: "the export's notes: each group the person is in, their name there, since when, and the costs and payments they are part of",
+      columns: ["name", "createdAt"],
+      excluded: {
+        id: ROW_ID,
+        groupId: "the group's own id, meaningless outside Flump; its name is given instead",
+        memberUserId: USER_ID_IN_ENVELOPE,
+        hasLeft: "whether the group leaves them out of new costs, a setting of the group's",
+        updatedAt: WRITTEN_AT,
+      },
+    },
+    reset: {
+      kind: "keep",
+      reason: "the costs belong to everyone in the group; a person leaves a group to be rid of it",
+    },
+    valueMap: {
+      noUserFacts:
+        "who is in which Split costs group; a group's costs belong to the group and never feed the person's own figures",
+      columns: ["id", "groupId", "memberUserId", "name", "hasLeft", "createdAt", "updatedAt"],
+    },
+  }),
 ];
 
 /** Row counts per registry table, for audit events. Counts only, never values. */
@@ -1744,6 +1772,16 @@ export const NON_USER_ENTITIES: Readonly<Record<string, string>> = {
     "proof of erasure: a keyed hash of the user id and timestamps, no user id and no personal data",
   Household:
     "a household's id, creation time, the household's own retirement target (E34 C6, set by either member, no user id) and its last answer to whose income is higher for the Child Benefit charge (a member slot and when, no user id, kept up to 30 days, DPIA 12B); who is in it lives in household_members (a linked table), the export notes the target and the answer for each member, and the household goes on leaving or erasure",
+  SplitGroup:
+    "a Split costs group's name and currency, shared by everyone in it; who is in it lives in split_people (a linked table), the export notes give the person's groups, and erasure deletes a group nobody else with an account is in",
+  SplitCost:
+    "a cost in a Split costs group, tied to people in the group and to no user id; the export notes give the ones the person paid or has a part in, and it goes with its group",
+  SplitCostPart:
+    "one person's part of a Split costs cost, tied to people in the group and to no user id; the export notes give the person's own part, and it goes with its cost",
+  SplitPayment:
+    "a payment between two people in a Split costs group, with no user id; the export notes give the person's own, and it goes with its group",
+  SplitActivity:
+    "who in a Split costs group changed what, tied to people in the group and to no user id; it goes with its group and is not exported: it is the group's shared history of its costs and payments, earlier wording and amounts included",
   FeatureState:
     "the rollout state the owner set for an area of Flump: an area key, off, testers or on, and when; no user id (testers are the beta admins)",
   FeatureReview:
