@@ -2,7 +2,9 @@
 
 Flump's own email goes through [Resend](https://resend.com), over its HTTPS API (approved by the owner on 20 December 2026). It sends two kinds of message: the legal change notice, which the terms promise for any change that is more than a wording fix, and the monthly check-in reminder, which is off until the owner turns it on (section 3). WorkOS still sends the sign-in mail and Stripe still sends receipts and renewal reminders.
 
-Code: `apps/backend/src/mail/` (the mailer), `apps/backend/src/modules/legal-notices/` (the notice) and `apps/backend/src/modules/check-in-reminders/` (the reminders). Variables: `docs/runbooks/staging.md` section 4.1.
+Every email has the one layout in `apps/backend/src/mail/email-layout.ts`, with the company details the law asks for in its footer. `serviceEmail` is for mail that is part of the service (no unsubscribe link, never any promotion). `optionalEmail` is for mail a person chose to get, and cannot be built without a way to stop it. To see every email in a browser without sending one, run `bun run build --filter=@flump/tokens --filter=@flump/business-details`, then `bun run email:previews`. The logo is `apps/marketing/public/email/logo.png`: while the marketing site asks for a sign-in (the preview gate), mail apps cannot load it and show only the name beside it. A welcome email is written (`welcome-email.ts`) and nothing sends it: the privacy notice needs a line for it first.
+
+Code: `apps/backend/src/mail/` (the mailer and the layout), `apps/backend/src/modules/legal-notices/` (the notice) and `apps/backend/src/modules/check-in-reminders/` (the reminders). Variables: `docs/runbooks/staging.md` section 4.1.
 
 ## 1. Owner checklist: turn email on
 

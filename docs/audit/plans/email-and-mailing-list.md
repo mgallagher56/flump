@@ -1,0 +1,83 @@
+# Email layout and mailing list
+
+Status: design, 22 December 2026. The owner asked for both that day.
+
+Decisions: open (the consent wording and which privacy notice version carries it, sections 4 and 5). Sections 1 to 3 touch neither and can be built first.
+
+## 1. One layout for every email Flump sends
+
+`apps/backend/src/mail/email-layout.ts` holds one function that takes a message as data (a heading, blocks of words, at most one button) and gives the subject, the plain text and the HTML, so both bodies carry the same words. It has two versions, and the type decides which:
+
+- **Service**: legal change notices, a welcome, Flump Plus receipts. No unsubscribe link, because the email is part of the service.
+- **Optional**: check-in reminders and news. It cannot be built without an unsubscribe address and the line that says why the person gets it. It sets `List-Unsubscribe` and `List-Unsubscribe-Post` (RFC 8058).
+
+Both end with the company line (`companyLine`), a privacy notice link and the support address.
+
+Look: the light Mint colours from `@flump/tokens` (Midnight where a mail app follows a dark setting), one column of at most 560 px, system fonts, the logo above the message, and one button. The logo is one PNG on the marketing site, the same address in every email, so opening an email tells us nothing about who opened it. No other image, no web font, no script, no open or click tracking.
+
+## 2. Templates
+
+| Email              | Version  | State                                                             |
+| ------------------ | -------- | ----------------------------------------------------------------- |
+| Legal change       | Service  | Sent by the owner from Settings. Same words, new layout                  |
+| Check-in reminder  | Optional | Off. Same signed words, new layout                         |
+| Confirm your email | Service  | New, for the site form (section 3)                                |
+| News               | Optional | New: a frame the owner fills in at Resend for each send           |
+| Welcome            | Service  | New template, sent by nothing until the owner asks for it         |
+| Flump Plus receipt | Service  | Later. Stripe and the stores send receipts today                  |
+
+## 3. The mailing list
+
+One rollout area, `mailingList`, off. While it is off there is no form, box or Settings switch, and nothing is sent to Resend's contact list.
+
+**Joining.**
+
+- **At sign-up:** an unticked box on the first-time terms page, in its own group marked "Optional", apart from the agreement line. The button works the same either way. Someone asked again after a terms change never sees it.
+- **In Settings**, web and phone: a switch, off until turned on.
+- **On the site:** a page at `/updates` with one email field. It is a plain HTML form that posts to the web app, so it adds no script to the site. The person then gets one email with a confirm link. They join only by pressing the button on the page it opens, so nobody can sign up someone else. Until then Flump keeps a keyed one-way code of the address for a day, to send one confirm email a day, and Resend has its own record of that email.
+
+**What is kept.** One row per member: the wording version agreed to, when, where (`sign_up`, `settings`, `site`), when and how they left, and Resend's contact id. No email address is stored in Flump's database: the address goes to Resend, which holds the list. Account holders' addresses are read from WorkOS at the time.
+
+**Leaving.** The link in every email, the mail app's own unsubscribe button, or the Settings switch. All take effect at once and need no sign-in. Resend reports an unsubscribe by webhook (`contact.updated`), and a daily check catches any report that was lost, so the Settings switch shows the same answer. Resend's "unsubscribed" always wins. A person who left is never added again except by their own new choice.
+
+**After leaving**, the row and the Resend contact stay for 12 months so the person is not emailed again, then the retention job removes both. An account holder's row stays until the account is deleted.
+
+**Deleting an account** deletes the row and the Resend contact, through a retry queue like `revenuecat_customer_deletions`.
+
+**Sending.** The owner writes and sends each email as a Resend Broadcast from the news frame. Flump sends none by itself.
+
+**Abuse of the site form.** Limits per internet address, one confirm email per address a day, and a daily ceiling below Resend's free 100 emails a day, so the form cannot use up the allowance legal notices need. The page answers the same words whether or not the address is already on the list.
+
+**Cost.** None at first: Resend's free plan holds 1,000 marketing contacts. Above that it is 40 US dollars a month for 5,000 (Resend's pricing page, read 22 December 2026). Nothing upgrades by itself.
+
+**Owner steps before it opens:** a second Resend key that can manage contacts (today's can only send), a Resend webhook and its secret, and the rollout switch.
+
+## 4. Consent wording (open)
+
+One text for the box, the switch and the form, with a version stored beside each consent, as `CHECK_IN_REMINDER_CONSENT` does.
+
+- Label: "Email me about new features, releases and offers from Flump"
+- Hint, box and switch: "Optional. You can stop these emails at any time, from a link in each one or in Settings."
+- Hint, site form: "You can stop these emails at any time, from a link in each one. Our privacy notice says how we use your email address."
+
+It covers Flump's own news and prices only: no other company's offers, no sharing of the list. The alternative put to the owner leaves out offers.
+
+The wording, the privacy text, the confirm email and the welcome email were approved with conditions by an independent Fable decider (`fable-decider`, 22 December 2026). Fable is an AI model, not a solicitor. The conditions not already above:
+
+- The box reverses round 6 of `docs/legal/legal-pages-review.md` ("no marketing consent" on the terms page), so PR 3 adds a round there. The box sits above the agreement line, and is never ticked for the person, even after an error.
+- Open and click tracking stay off, on the Resend domain and on each Broadcast.
+- The confirm link is signed, works once and lasts 7 days.
+- Leaving the news list never changes check-in reminders, or the other way round.
+- The owner is told at 800 contacts. An offer states its full price and term.
+- A changed sign-in address, and whether WorkOS checks addresses at sign-up, are settled in PR 2.
+- `ropa.md`, `data-map.md` and `app-store-privacy-labels.md` change with the build.
+
+## 5. Privacy notice (open)
+
+A section "News and offers by email", a line under Resend, a line on how long it is kept, and the right to withdraw. Lawful basis: consent. It must be live before the area opens.
+
+## 6. Pull requests
+
+1. The layout, the logo file, the two existing emails moved onto it, the welcome email, the brand book section.
+2. Backend: the table, the routes, Resend contacts, the webhook, erasure, the confirm email, the news frame, the rollout area. Privacy notice, data map and record of processing.
+3. Web: the sign-up box, the Settings switch, the confirm and unsubscribe pages. Phone: the Settings switch. Site: the form.
