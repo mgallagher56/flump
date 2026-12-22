@@ -7,6 +7,7 @@ const meta: Meta<typeof MoneyHelpList> = {
   title: "3. Patterns/SignedOut/MoneyHelpList",
   component: MoneyHelpList,
   parameters: { layout: "padded" },
+  tags: ["visual"],
 };
 
 export default meta;

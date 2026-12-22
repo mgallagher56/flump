@@ -24,6 +24,7 @@ describe("sidebarPlace", () => {
     ["/settings/security", "settings", false],
     ["/calculators/stamp-duty", "tools", false],
     ["/page/learn", "learn", true],
+    ["/page/moneyHelp", "moneyHelp", true],
     ["/learn/reading-your-payslip", "learn", false],
     ["/self-assessment/self-employed", "tax", false],
     ["/split-costs", "splitCosts", true],

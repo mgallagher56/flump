@@ -14,7 +14,7 @@ export const MONEYHELPER_DEBT_ADVICE_URL =
 
 /**
  * One neutral signpost to free debt advice. Owner-approved R3 exception (2026-11-13): MoneyHelper
- * is the only named service. It takes no props on purpose: every user sees the same line in the
+ * is the only service it names. It takes no props on purpose: every user sees the same line in the
  * same place, and nothing about balances, arrears or any other signal can trigger or change it
  * (advice boundary R4).
  */

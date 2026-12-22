@@ -344,7 +344,7 @@ Component: `learn.help.tsx` (`MoneyHelpPage`). Status: Usable.
 
 Where to get help with money: a fixed list of UK public bodies and charities that give free help, by topic (`MoneyHelpList`, words in `@flump/copy/moneyHelp`).
 Each entry links to its own site and says who runs it and which nations it covers.
-The same for every reader; reads and counts nothing.
+The same for every reader; it reads no figures and counts no presses (a visit is counted as on any other page).
 Linked from the account menu, the phone drawer, the foot of every money guide, the signed-out footer and the marketing footer; the menu rows are hidden outside the UK.
 The phone app has the same page under More (`flump://page/moneyHelp`).
 
