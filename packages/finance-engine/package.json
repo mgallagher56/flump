@@ -119,6 +119,11 @@
       "import": "./dist/imports/fixtures.js",
       "default": "./src/imports/fixtures.ts"
     },
+    "./split-costs": {
+      "types": "./dist/split-costs.d.ts",
+      "import": "./dist/split-costs.js",
+      "default": "./src/split-costs.ts"
+    },
     "./disclaimers": {
       "types": "./dist/disclaimers.d.ts",
       "import": "./dist/disclaimers.js",
