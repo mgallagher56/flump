@@ -2,17 +2,10 @@ import type { QuickActionKey } from "@flump/api-contract";
 import { easings } from "@flump/tokens/native";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentRef } from "react";
-import {
-  AccessibilityInfo,
-  Animated,
-  BackHandler,
-  Easing,
-  findNodeHandle,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Animated, BackHandler, Easing, StyleSheet, View } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { QUICK_ACTIONS_MENU } from "../../copy/navigation";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import { useScreenReaderOn } from "../../device/useScreenReaderOn";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -43,19 +36,6 @@ export interface QuickActionsButtonProps {
   onOpenChange?: (open: boolean) => void;
   /** Starts open (the dev gallery). */
   initiallyOpen?: boolean;
-}
-
-/** Moves a screen reader's focus to `view`, or sends the focus event where there is no handle. */
-function focus(view: ComponentRef<typeof View> | null) {
-  if (!view) {
-    return;
-  }
-  const node = findNodeHandle(view);
-  if (node != null) {
-    AccessibilityInfo.setAccessibilityFocus(node);
-  } else {
-    AccessibilityInfo.sendAccessibilityEvent(view, "focus");
-  }
 }
 
 /**
@@ -108,12 +88,12 @@ export function QuickActionsButton({
 
   useEffect(() => {
     if (open) {
-      focus(titleRef.current);
+      focusScreenReader(titleRef.current);
       return;
     }
     if (refocus.current) {
       refocus.current = false;
-      focus(plusRef.current);
+      focusScreenReader(plusRef.current);
     }
   }, [open]);
 

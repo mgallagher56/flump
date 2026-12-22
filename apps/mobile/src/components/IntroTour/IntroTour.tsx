@@ -2,9 +2,10 @@ import type { SectionSwitchKey, TourAreaKey } from "@flump/api-contract";
 import { APP_NAME } from "@flump/copy/brand";
 import { tourAreaCopy, TOUR_COPY } from "@flump/copy/intro";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, findNodeHandle, View } from "react-native";
+import { View } from "react-native";
 import type { Edge } from "react-native-safe-area-context";
 import { useUkRules } from "../../country/ukRules";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import type { SwitchChoices } from "../../features/intro/introProfile";
 import { SECTION_SWITCH_TILE, TOUR_AREA_VISUAL } from "../../illustrations/introVisuals";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -95,13 +96,7 @@ export function IntroTour({
       return;
     }
     screenRef.current?.scrollToTop();
-    const heading = headingRef.current;
-    const node = heading ? findNodeHandle(heading) : null;
-    if (node != null) {
-      AccessibilityInfo.setAccessibilityFocus(node);
-    } else if (heading) {
-      AccessibilityInfo.sendAccessibilityEvent(heading, "focus");
-    }
+    focusScreenReader(headingRef.current);
   }, [index]);
 
   const go = (next: number) => {

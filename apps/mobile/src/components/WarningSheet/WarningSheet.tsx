@@ -1,7 +1,8 @@
 import { useMemo, useRef } from "react";
 import type { ComponentRef, ReactNode } from "react";
-import { AccessibilityInfo, findNodeHandle, View } from "react-native";
+import { View } from "react-native";
 import { PHONE } from "../../copy/imports";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -63,12 +64,7 @@ export function WarningSheet({
   const motion = useMotionPreference();
   const titleRef = useRef<ComponentRef<typeof View>>(null);
   // Screen readers start on the title, so the person hears what the sheet is for.
-  const focusTitle = () => {
-    const node = titleRef.current ? findNodeHandle(titleRef.current) : null;
-    if (node != null) {
-      AccessibilityInfo.setAccessibilityFocus(node);
-    }
-  };
+  const focusTitle = () => focusScreenReader(titleRef.current);
   return (
     <SheetModal
       visible={visible}

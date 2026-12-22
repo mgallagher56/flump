@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentRef } from "react";
-import { AccessibilityInfo, Alert, findNodeHandle, Platform, ScrollView, View } from "react-native";
+import { Alert, Platform, ScrollView, View } from "react-native";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -102,12 +103,7 @@ function FlumpDialog({
     }
   };
   // TalkBack starts on the title, so the person hears what the dialog asks.
-  const focusTitle = () => {
-    const node = titleRef.current ? findNodeHandle(titleRef.current) : null;
-    if (node != null) {
-      AccessibilityInfo.setAccessibilityFocus(node);
-    }
-  };
+  const focusTitle = () => focusScreenReader(titleRef.current);
   return (
     <SheetModal
       visible={open}

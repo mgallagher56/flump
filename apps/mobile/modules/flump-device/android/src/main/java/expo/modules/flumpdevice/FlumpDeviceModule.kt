@@ -7,6 +7,7 @@ import android.os.SystemClock
 import com.facebook.react.bridge.LifecycleEventListener
 import com.facebook.react.bridge.ReactContext
 import com.facebook.react.bridge.UiThreadUtil
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -60,6 +61,12 @@ class FlumpDeviceModule : Module() {
     Function("elapsedRealtimeMs") {
       SystemClock.elapsedRealtime().toDouble()
     }
+
+    // Moves TalkBack's focus to a view: see ScreenReaderFocus.
+    AsyncFunction("focusScreenReader") { viewTag: Int ->
+      (appContext.reactContext as? ReactContext)?.let { ScreenReaderFocus.moveTo(it, viewTag) }
+      Unit
+    }.runOnQueue(Queues.MAIN)
 
     OnCreate {
       val context = appContext.reactContext?.applicationContext ?: return@OnCreate

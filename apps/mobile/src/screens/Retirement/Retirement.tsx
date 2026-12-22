@@ -23,7 +23,7 @@ import type {
   RetirementScenarioValues,
 } from "@flump/finance-engine/retirement";
 import { useContext, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, findNodeHandle, Linking, View } from "react-native";
+import { Linking, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { CollapsibleSection } from "../../components/CollapsibleSection/CollapsibleSection";
@@ -59,6 +59,7 @@ import { useNotSentNote, useOutboxContext } from "../../data/OutboxProvider";
 import { RETIREMENT_PROFILE_FIELDS } from "../../data/profile";
 import { useRetirementPlan, useSaveRetirementPlan } from "../../data/retirementPlan";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import {
   selfEmployedPensionsDrawer,
   unusedPensionSavingsDrawer,
@@ -378,17 +379,7 @@ function Ready({
   const openDetails = () => {
     setDetailsOpen(true, false);
     onShowDetails();
-    const toggle = detailsToggle.current;
-    if (!toggle) {
-      return;
-    }
-    // As Debt's jump: where the new architecture gives no node handle, the event goes to the view.
-    const node = findNodeHandle(toggle);
-    if (node != null) {
-      AccessibilityInfo.setAccessibilityFocus(node);
-    } else {
-      AccessibilityInfo.sendAccessibilityEvent(toggle, "focus");
-    }
+    focusScreenReader(detailsToggle.current);
   };
   const seed = page.scenarioSeed;
   const values = useMemo(() => ({ ...seed, ...edits.values }), [seed, edits.values]);

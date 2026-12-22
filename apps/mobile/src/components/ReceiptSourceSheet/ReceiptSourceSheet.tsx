@@ -1,9 +1,10 @@
 import { RECEIPT, RECORD_FORM } from "@flump/copy/selfAssessment";
 import { useMemo, useRef } from "react";
 import type { ComponentRef } from "react";
-import { AccessibilityInfo, findNodeHandle, Platform, ScrollView, View } from "react-native";
+import { Platform, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { ReceiptSource } from "../../data/receiptFiles";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -46,12 +47,7 @@ export function ReceiptSourceSheet({
   const motion = useMotionPreference();
   const titleRef = useRef<ComponentRef<typeof View>>(null);
   const chosen = useRef<ReceiptSource | null>(null);
-  const focusTitle = () => {
-    const node = titleRef.current ? findNodeHandle(titleRef.current) : null;
-    if (node != null) {
-      AccessibilityInfo.setAccessibilityFocus(node);
-    }
-  };
+  const focusTitle = () => focusScreenReader(titleRef.current);
   const hand = () => {
     const source = chosen.current;
     chosen.current = null;
