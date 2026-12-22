@@ -4,8 +4,15 @@ import { EMPLOYMENT_TYPE_OPTIONS, formatPlans, TAX_REGION_OPTIONS } from "@flump
  * "Changes to check" box shows: what each is to, what happened, and the choices. A clash lists
  * only the fields changed to something else in both places, each with both values.
  */
-import { categoryLabel, FREQUENCY_OPTIONS } from "@flump/copy/budget";
+import {
+  budgetMonthLabel,
+  categoryLabel,
+  DATES,
+  exactMoney,
+  FREQUENCY_OPTIONS,
+} from "@flump/copy/budget";
 import { HIDE_AMOUNTS } from "@flump/copy/settings";
+import { isBudgetMonth } from "@flump/finance-engine/budget";
 import { categorizeAccountType, isLiabilityCategory } from "@flump/finance-engine/check-in";
 import { formatCurrency, formatDate, formatMonthYear, formatPercent } from "@flump/format";
 import { QueryClientContext } from "@tanstack/react-query";
@@ -22,6 +29,7 @@ import { useHideAmountsChoice } from "../../theme/hideAmounts";
 
 const MONEY_FIELDS = new Set([
   "amount",
+  "amountChanges",
   "balance",
   "monthlyContribution",
   "creditLimit",
@@ -38,6 +46,8 @@ const PERCENT_FIELDS = new Set([
 ]);
 /** Rates saved as fractions (0.025 is 2.5%): the retirement plan's. */
 const FRACTION_FIELDS = new Set(["inflationRate"]);
+/** Months saved as "2027-04". */
+const MONTH_FIELDS = new Set(["startMonth", "endMonth"]);
 const DATE_FIELDS = new Set(["promoZeroPercentUntil", "fixedRateEndDate", "date"]);
 
 const asPercent = (fraction: number) => formatPercent(fraction * 100, { fractionDigits: 2 });
@@ -48,6 +58,19 @@ const OPTION_LABELS = new Map<string, ReadonlyArray<{ value: string; label: stri
   ["taxRegion", TAX_REGION_OPTIONS],
 ]);
 
+/** One later amount of a budget entry: "£950 from April 2028"; null when it is not one. */
+function shownChange(value: FieldValue): string | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return null;
+  }
+  const change = new Map<string, FieldValue>(Object.entries(value));
+  const month = change.get("month");
+  const amount = change.get("amount");
+  return isBudgetMonth(month) && typeof amount === "number"
+    ? `${exactMoney(amount)} ${DATES.from.toLowerCase()} ${budgetMonthLabel(month)}`
+    : null;
+}
+
 /** A list or group of values, as the person reads it; null when it is not one this knows. */
 function shownSet(field: string, value: FieldValue): string | null {
   if (Array.isArray(value)) {
@@ -56,6 +79,14 @@ function shownSet(field: string, value: FieldValue): string | null {
     }
     if (field === "excludedAccountIds") {
       return value.length === 0 ? OFFLINE_EDITS.none : OFFLINE_EDITS.accountsLeftOut(value.length);
+    }
+    if (field === "amountChanges") {
+      const changes = value.map(shownChange);
+      return value.length === 0
+        ? OFFLINE_EDITS.none
+        : changes.includes(null)
+          ? null
+          : changes.join(", ");
     }
     return null;
   }
@@ -115,6 +146,9 @@ export function shownValue(field: string, value: FieldValue | undefined): string
   const option = OPTION_LABELS.get(field)?.find((candidate) => candidate.value === value);
   if (option) {
     return option.label;
+  }
+  if (MONTH_FIELDS.has(field) && isBudgetMonth(value)) {
+    return budgetMonthLabel(value);
   }
   if (DATE_FIELDS.has(field)) {
     return formatDate(String(value), { placeholder: String(value) });

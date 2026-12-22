@@ -36,6 +36,15 @@ describe("shownValue", () => {
     expect(shownValue("frequency", "annual")).toBe("Yearly");
     expect(shownValue("notes", null)).toBe(OFFLINE_EDITS.none);
     expect(shownValue("name", "Gym")).toBe("Gym");
+    expect(shownValue("endMonth", "2027-08")).toBe("August 2027");
+    expect(shownValue("startMonth", null)).toBe(OFFLINE_EDITS.none);
+    expect(
+      shownValue("amountChanges", [
+        { month: "2027-04", amount: 950 },
+        { month: "2028-04", amount: 990.5 },
+      ]),
+    ).toBe("£950 from April 2027, £990.50 from April 2028");
+    expect(shownValue("amountChanges", [])).toBe(OFFLINE_EDITS.none);
   });
 });
 

@@ -47,6 +47,10 @@ const AppBudgetEntry = BudgetEntryDto.pick({
   sharePercent: true,
   linkKind: true,
   linkAccountId: true,
+  // When the entry counts, and its later amounts (22 Dec 2026).
+  startMonth: true,
+  endMonth: true,
+  amountChanges: true,
   // The row's version, sent back as `If-Match` on an edit (S10).
   updatedAt: true,
 })

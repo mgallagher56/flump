@@ -11,8 +11,8 @@ interface DataListRow {
   id: string;
   /** "October 2026", or an account's name. */
   label: string;
-  /** "£186,550", "+£150". Tabular. */
-  figure: string;
+  /** "£186,550", "+£150". Tabular. Left out where the note says it all ("Starts, £850 a month"). */
+  figure?: string;
   /** What a screen reader hears for the figure when it differs ("up £150"). */
   spoken?: string;
   /**
@@ -90,7 +90,7 @@ export function DataList({ rows, caption, captionHeading = false, testID }: Data
                 {row.label}
               </Text>
               {/* Under the label, in the order a screen reader hears them. */}
-              {stacked ? figure(row.figure, row.total) : null}
+              {stacked && row.figure !== undefined ? figure(row.figure, row.total) : null}
               {row.detail ? (
                 <Text textStyle="body.sm" color="secondary" tabular>
                   {`${row.detail.label}: ${row.detail.figure}`}
@@ -103,7 +103,7 @@ export function DataList({ rows, caption, captionHeading = false, testID }: Data
                 </Text>
               ) : null}
             </View>
-            {stacked ? null : figure(row.figure, row.total)}
+            {stacked || row.figure === undefined ? null : figure(row.figure, row.total)}
           </View>
         ))}
       </Card>

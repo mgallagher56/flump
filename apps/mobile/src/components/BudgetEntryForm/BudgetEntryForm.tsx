@@ -1,9 +1,23 @@
 import { FIX_FIELDS } from "@flump/copy/accountForms";
-import { addToLabel, categoryLabel, EDITOR, FREQUENCY_OPTIONS } from "@flump/copy/budget";
+import {
+  addToLabel,
+  budgetDatesText,
+  categoryLabel,
+  DATES,
+  EDITOR,
+  FREQUENCY_OPTIONS,
+} from "@flump/copy/budget";
+import {
+  budgetAmountInMonth,
+  budgetAmountUpdate,
+  NO_BUDGET_DATES,
+} from "@flump/finance-engine/budget";
+import type { BudgetDatesValues, BudgetMonth } from "@flump/finance-engine/budget";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { BudgetDatesForm } from "../BudgetDatesForm/BudgetDatesForm";
 import { Button } from "../Button/Button";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
 import { FormField } from "../FormField/FormField";
@@ -16,21 +30,28 @@ import { createStyles } from "./BudgetEntryForm.styles";
 
 type Frequency = (typeof FREQUENCY_OPTIONS)[number]["value"];
 
-/** What the form edits. `amount` is null until one is typed: blank is never £0. */
+/** What the form edits, as saved. `amount` is null until one is typed: blank is never £0. */
 export interface EntryValues {
   name: string;
+  /** The entry's own amount: the one that counts until its first change of amount. */
   amount: number | null;
+  /** When the entry counts, and its later amounts. Left out for none. */
+  dates?: BudgetDatesValues;
   frequency: Frequency;
   category: string;
   isEssential: boolean;
 }
 
 /** A form that passed its checks: a name and an amount. */
-export type ValidEntryValues = EntryValues & { amount: number };
+export type ValidEntryValues = EntryValues & { amount: number; dates: BudgetDatesValues };
 
 export interface BudgetEntryFormProps {
   mode: "add" | "edit";
   initial: EntryValues;
+  /** This month: the amount shown and typed is the one in force in it. */
+  month: BudgetMonth;
+  /** Whether new dates can be set; saved ones show, and can be removed, either way. */
+  canSetDates?: boolean;
   /** The existing categories an entry may sit in, in the editor's order. */
   categories: ReadonlyArray<string>;
   /** A save or delete is running: the buttons say so and ignore presses. */
@@ -58,11 +79,25 @@ export interface BudgetEntryFormProps {
   checkAmount?: (value: number | null, text: string) => string | null;
   /** A Save refused for a field: the screen brings the top of the form, with its alert, into view. */
   onInvalid?: () => void;
+  /** The dates took the form's place, or gave it back: the screen brings the top into view. */
+  onStep?: () => void;
   onCancel: () => void;
   /** Edit only: asks to delete the entry (the screen confirms first). */
   onDelete?: () => void;
   /** Defaults to "budget-entry-form". */
   testID?: string;
+}
+
+/** The amount that counts in a month, or null while none has been typed. */
+function amountInForce(
+  own: number | null,
+  dates: BudgetDatesValues,
+  month: BudgetMonth,
+): number | null {
+  const started = dates.amountChanges.some((change) => change.month <= month);
+  return own === null && !started
+    ? null
+    : budgetAmountInMonth({ amount: own ?? 0, amountChanges: dates.amountChanges }, month);
 }
 
 /** The income category: always counted, so it has no Essential switch (web's editor). */
@@ -77,6 +112,8 @@ const INCOME = "income";
 export function BudgetEntryForm({
   mode,
   initial,
+  month,
+  canSetDates = false,
   categories,
   saving = false,
   error = null,
@@ -86,17 +123,48 @@ export function BudgetEntryForm({
   onTry,
   checkAmount,
   onInvalid,
+  onStep,
   onCancel,
   onDelete,
   testID = "budget-entry-form",
 }: BudgetEntryFormProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const [values, setValues] = useState<EntryValues>(initial);
+  const initialDates = initial.dates ?? NO_BUDGET_DATES;
+  // `values.amount` is the amount in force this month, as typed; `own` is the entry's own.
+  const [own, setOwn] = useState(initial.amount);
+  const [dates, setDates] = useState(initialDates);
+  const [settingDates, setSettingDates] = useState(false);
+  const [values, setValues] = useState(() => ({
+    ...initial,
+    amount: amountInForce(initial.amount, initialDates, month),
+  }));
   const [tried, setTried] = useState(false);
   const [amountText, setAmountText] = useState(() =>
-    initial.amount === null ? "" : String(initial.amount),
+    values.amount === null ? "" : String(values.amount),
   );
+  /** The entry's own amount and its dates with what is typed in the amount box put in. */
+  const withTyped = (typed: number) => {
+    const update = budgetAmountUpdate(dates, month, typed);
+    return "amount" in update
+      ? { amount: update.amount, dates }
+      : { amount: own ?? typed, dates: { ...dates, ...update } };
+  };
+  const openDates = () => {
+    if (values.amount !== null) {
+      const typed = withTyped(values.amount);
+      setOwn(typed.amount);
+      setDates(typed.dates);
+    }
+    setSettingDates(true);
+    onStep?.();
+  };
+  const applyDates = (next: BudgetDatesValues) => {
+    const amount = amountInForce(own, next, month);
+    setDates(next);
+    setValues((v) => ({ ...v, amount }));
+    setAmountText(amount === null ? "" : String(amount));
+  };
   const set = <K extends keyof EntryValues>(key: K, value: EntryValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }));
   const nameError = tried && values.name.trim() === "" ? EDITOR.nameMissing : null;
@@ -124,8 +192,31 @@ export function BudgetEntryForm({
       onInvalid?.();
       return;
     }
-    onSave({ ...values, name, amount: values.amount });
+    onSave({ ...values, name, ...withTyped(values.amount) });
   };
+
+  if (settingDates) {
+    const close = () => {
+      setSettingDates(false);
+      onStep?.();
+    };
+    return (
+      <BudgetDatesForm
+        entryName={values.name.trim()}
+        initial={dates}
+        today={month}
+        checkAmount={checkAmount}
+        onUse={(next) => {
+          applyDates(next);
+          close();
+        }}
+        onCancel={close}
+        onInvalid={onInvalid}
+        testID={`${testID}-dates-form`}
+      />
+    );
+  }
+  const datesText = budgetDatesText({ ...dates, frequency: values.frequency }, month);
 
   return (
     <View style={styles.base} testID={testID}>
@@ -188,6 +279,21 @@ export function BudgetEntryForm({
           testID={`${testID}-essential`}
         />
       )}
+      {canSetDates || datesText ? (
+        <View style={styles.dates} testID={`${testID}-dates`}>
+          <Text textStyle="label.md">{DATES.heading}</Text>
+          {datesText ? <Text color="secondary">{datesText}</Text> : null}
+          <Button
+            label={canSetDates ? (datesText ? DATES.change : DATES.add) : DATES.remove}
+            variant="outline"
+            size="sm"
+            disabled={saving}
+            style={styles.start}
+            testID={`${testID}-dates-button`}
+            onPress={canSetDates ? openDates : () => applyDates(NO_BUDGET_DATES)}
+          />
+        </View>
+      ) : null}
       <View style={styles.actions}>
         <Button
           label={EDITOR.save}

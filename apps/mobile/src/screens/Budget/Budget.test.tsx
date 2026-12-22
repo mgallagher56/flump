@@ -1,4 +1,5 @@
 import { etagFor } from "@flump/api-contract";
+import type { BudgetEntryListResponse } from "@flump/api-contract";
 import { EDITOR } from "@flump/copy/budget";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { Alert, Keyboard, Linking, ScrollView, StyleSheet } from "react-native";
@@ -124,6 +125,33 @@ async function confirmAlert(
     await buttons.find((b) => b.text === label)?.onPress?.();
   });
 }
+
+/** The renter, with dates on the named rows. NOW is in November 2026. */
+function dated(dates: Record<string, Partial<BudgetEntryListResponse[number]>>) {
+  const h = renterHousehold();
+  return {
+    ...h,
+    budgetEntries: h.budgetEntries.map((r) => ({ ...r, ...dates[r.name ?? ""] })),
+  };
+}
+/** Chooses from one of the dates form's lists. */
+async function pick(list: string, option: string) {
+  await user().press(screen.getByTestId(`budget-entry-form-dates-form-${list}`));
+  await user().press(screen.getByRole("radio", { name: option }));
+}
+const press = (name: string | RegExp) => user().press(screen.getByRole("button", { name }));
+/** Adds money in from the open editor, with dates when `dates` sets some. */
+async function addIncome(name: string, dates?: () => Promise<void>) {
+  await press("Add income");
+  await user().type(screen.getByLabelText(/^Name/), name);
+  await user().type(screen.getByLabelText(/^Amount/), "100");
+  await dates?.();
+  await press("Save");
+  await settle();
+}
+/** The row a write answers with: the saved one with the body over it. */
+const answered = (row: object | undefined, body: unknown, over: object = {}) =>
+  Object.assign({}, row, body, over);
 
 /** Opens the editor and the edit sheet for one entry. */
 async function openEntry(name: RegExp) {
@@ -1051,6 +1079,119 @@ describe("Budget", () => {
       expect(keys[2]).not.toBe(keys[0]);
     });
 
+    describe("entries with dates", () => {
+      it("counts this month's entries, lists the others apart, and edits them all", async () => {
+        const h = dated({
+          Travel: { startMonth: "2027-02" },
+          Subscriptions: { endMonth: "2026-09" },
+          Energy: { amountChanges: [{ month: "2027-01", amount: 95 }] },
+        });
+        await budget(fakeApi(routes(h)));
+        // 125 left over with every entry; 120 and 25 are not counted this month.
+        expect(await screen.findByLabelText(/^Left over each month, £270, /)).toBeOnTheScreen();
+        expect(screen.getByLabelText("Energy, £80 to £95 a month")).toBeOnTheScreen();
+        // 270 less 15 from January, then less 120.
+        expect(screen.getByLabelText("Left over that month, £255")).toBeOnTheScreen();
+        expect(screen.getByLabelText("Left over that month, £135")).toBeOnTheScreen();
+        await press("Coming up");
+        expect(screen.getByLabelText("Travel, £120, Starts February 2027.")).toBeOnTheScreen();
+        await press("Edit budget");
+        expect(
+          screen.getByRole("button", { name: "Travel, £120 a month, Starts February 2027." }),
+        ).toBeOnTheScreen();
+        expect(
+          screen.getByRole("button", { name: "Subscriptions, £25 a month, Ended September 2026." }),
+        ).toBeOnTheScreen();
+      });
+
+      it("sets dates on an entry and sends them with it", async () => {
+        const h = renterHousehold();
+        const rent = h.budgetEntries.find((r) => r.name === "Rent");
+        const patch = jest.fn((body: unknown) => answered(rent, body));
+        await budget(fakeApi(routes(h, { [`PATCH /budget-entries/${rent?.id}`]: patch })));
+        await screen.findByLabelText(HERO);
+        await openEntry(/^Rent, £950 a month/);
+        await press("Add dates");
+        await pick("end-month", "August");
+        await press("Use these dates");
+        expect(screen.getByText("Ends August 2027.")).toBeOnTheScreen();
+        await press("Save");
+        await settle();
+        expect(patch.mock.calls[0]?.[0]).toMatchObject({
+          amount: 950,
+          startMonth: null,
+          endMonth: "2027-08",
+          amountChanges: [],
+        });
+      });
+
+      it("shows and saves the amount in force, leaving the one before it", async () => {
+        const h = dated({ Rent: { amountChanges: [{ month: "2026-10", amount: 1000 }] } });
+        const rent = h.budgetEntries.find((r) => r.name === "Rent");
+        const patch = jest.fn((body: unknown) => answered(rent, body));
+        await budget(fakeApi(routes(h, { [`PATCH /budget-entries/${rent?.id}`]: patch })));
+        await screen.findByTestId("budget-hero");
+        await openEntry(/^Rent, £1,000 a month/);
+        const amount = screen.getByLabelText(/^Amount/);
+        await user().clear(amount);
+        await user().type(amount, "1010");
+        await press("Save");
+        await settle();
+        expect(patch.mock.calls[0]?.[0]).toMatchObject({
+          amount: 950,
+          amountChanges: [{ month: "2026-10", amount: 1010 }],
+        });
+      });
+
+      it("with the area closed, offers no new dates but shows and removes saved ones", async () => {
+        const h = dated({ Rent: { endMonth: "2027-08" } });
+        const rent = h.budgetEntries.find((r) => r.name === "Rent");
+        const patch = jest.fn((body: unknown) => answered(rent, body));
+        await budget(
+          fakeApi(
+            routes(h, {
+              "GET /features": () => ({ features: ["budget"] }),
+              [`PATCH /budget-entries/${rent?.id}`]: patch,
+            }),
+          ),
+        );
+        await screen.findByLabelText(HERO);
+        await openEntry(/^Energy, /);
+        expect(screen.queryByRole("button", { name: "Add dates" })).toBeNull();
+        await press("Cancel");
+        await press(/^Rent, /);
+        await press("Remove dates");
+        await press("Save");
+        await settle();
+        expect(patch.mock.calls[0]?.[0]).toMatchObject({ endMonth: null });
+      });
+
+      it("adding income keeps the saved take-home beside it; income that starts later does not", async () => {
+        const h = renterHousehold(RENTER_BUDGET.filter((row) => !row.isIncome));
+        let added = 0;
+        const post = jest.fn((body: unknown) => {
+          added += 1;
+          return answered(h.budgetEntries[0], body, {
+            id: `6f1c2a8e-0000-4000-8000-${String(added).padStart(12, "0")}`,
+          });
+        });
+        await budget(fakeApi(routes(h, { "POST /budget-entries": post })));
+        await screen.findByTestId("budget-hero");
+        await press("Edit budget");
+        await addIncome("New job", async () => {
+          await press("Add dates");
+          await pick("start-month", "March");
+          await press("Use these dates");
+        });
+        expect(post.mock.calls.map(([body]) => bodyField(body, "name"))).toEqual(["New job"]);
+        await addIncome("Child Benefit");
+        expect(post.mock.calls.slice(1).map(([body]) => body)).toEqual([
+          expect.objectContaining({ linkKind: "take_home", amount: 0, endMonth: "2027-02" }),
+          expect.objectContaining({ name: "Child Benefit", amount: 100 }),
+        ]);
+      });
+    });
+
     it("joint and linked entries are read only, with the website", async () => {
       const base = renterHousehold([
         {
@@ -1275,9 +1416,9 @@ describe("Budget setup wizard (S15)", () => {
     await u.press(screen.getByRole("button", { name: "Add common entries" }));
     await settle();
     const posts = api.calls.filter((c) => c.method === "POST");
-    // An empty budget has no linked housing line to read the kind from (plan 9.10i's known gap).
+    // The saved rent is known, so the housing item reads it, as web's.
     expect(posts.map((c) => bodyField(c.body, "name"))).toEqual([
-      "Rent / Mortgage",
+      "Rent",
       "Council Tax",
       "Gas & Electricity",
       "Water",
@@ -1363,7 +1504,7 @@ describe("Budget setup wizard (S15)", () => {
     await settle();
     expect(
       api.calls.filter((c) => c.method === "POST").map((c) => bodyField(c.body, "name")),
-    ).toEqual(["Rent / Mortgage", "Gas & Electricity", "Water", "Broadband", "Groceries"]);
+    ).toEqual(["Rent", "Gas & Electricity", "Water", "Broadband", "Groceries"]);
   });
 
   it("a saved budget lacking common items: Add common budget items adds only those", async () => {
@@ -1711,6 +1852,26 @@ describe("budget edits kept on this phone while offline (11 December 2026)", () 
       base: { amount: 950 },
     });
     expect(kept?.body).toMatchObject({ amount: 1000 });
+  });
+
+  it("an entry's dates are kept on the phone too, and the figures follow", async () => {
+    const h = renterHousehold();
+    const rows = h.budgetEntries.map((r) =>
+      r.name === "Rent" ? { ...r, endMonth: "2027-08" } : r,
+    );
+    const phone = await offlineBudget(fakeApi(routes({ ...h, budgetEntries: rows })));
+    await screen.findByLabelText(HERO);
+    await openEntry(/^Rent, £950 a month/);
+    // The areas open to this person were never read here, so new dates are not offered.
+    expect(screen.queryByRole("button", { name: "Change dates" })).toBeNull();
+    await user().press(screen.getByRole("button", { name: "Remove dates" }));
+    await user().press(screen.getByRole("button", { name: "Save" }));
+    await settle();
+    const [kept] = phone.saved();
+    expect(kept?.base).toMatchObject({ endMonth: "2027-08" });
+    expect(kept?.body).toMatchObject({ amount: 950, endMonth: null });
+    expect(screen.queryByText("What changes next")).toBeNull();
+    expect(screen.getByText(OFFLINE_EDITS.kept)).toBeOnTheScreen();
   });
 
   it("online when Flump cannot be reached (device check, 16 December 2026): the change is kept and the toast says so, never Saved", async () => {

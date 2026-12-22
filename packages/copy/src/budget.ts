@@ -436,7 +436,7 @@ export const WIZARD = {
 } as const;
 
 /** An amount as the person typed it: "£950", or "£12.50" with pence. */
-const exactMoney = (value: number) =>
+export const exactMoney = (value: number) =>
   formatCurrency(value, undefined, { fractionDigits: Number.isInteger(value) ? 0 : 2 });
 
 /** "April 2027" from "2027-04". */
@@ -470,6 +470,10 @@ export const DATES = {
   /** A linked line's amount lives on its own page, so it holds no changes here. */
   linkedAmount: "The amount comes from your saved details, so it changes when they do.",
   save: "Save dates",
+  /** Phone: back to the entry, which is saved with them. */
+  use: "Use these dates",
+  /** Phone: the heading over an entry's dates in its form. */
+  heading: "Dates",
   saveFailed: "We could not save these dates. Nothing has changed. Try again.",
 } as const;
 

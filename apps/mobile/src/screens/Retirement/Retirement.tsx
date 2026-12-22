@@ -715,8 +715,9 @@ function PlanDetails({ data }: { data: RetirementReady }) {
                     label: line.name,
                     figure: amountText,
                     // A saved "changes" line has no word on web's form either.
-                    note:
-                      status === "continues"
+                    note: line.endsByRetirement
+                      ? PLAN_DETAILS.endsByRetirement
+                      : status === "continues"
                         ? PLAN_DETAILS.continues
                         : status === "stops"
                           ? PLAN_DETAILS.stops
