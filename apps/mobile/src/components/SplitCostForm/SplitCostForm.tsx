@@ -7,18 +7,14 @@ import type {
 import { SPLIT_WHAT_MAX } from "@flump/api-contract";
 import { FIX_FIELDS } from "@flump/copy/accountForms";
 import {
-  amountProblem,
-  convertedLine,
   moneyIn,
   partLabel,
-  rateLabel,
   sharesLabel,
   SPLIT_COST_FORM as COPY,
-  splitCurrencyOptions,
   splitPersonName,
   splitProblemLine,
 } from "@flump/copy/splitCosts";
-import { convertCost, lastRate, splitCost } from "@flump/finance-engine/split-costs";
+import { lastRate, splitCost } from "@flump/finance-engine/split-costs";
 import type { SplitMethod } from "@flump/finance-engine/split-costs";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
@@ -26,12 +22,13 @@ import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
+import { CurrencyFields } from "../CurrencyFields/CurrencyFields";
+import { usePrice } from "../CurrencyFields/usePrice";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
 import { DateField } from "../DateField/DateField";
 import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { OptionList } from "../OptionList/OptionList";
-import { PercentInput } from "../PercentInput/PercentInput";
 import { SelectField } from "../SelectField/SelectField";
 import { Text } from "../Text/Text";
 import { TextField } from "../TextField/TextField";
@@ -85,11 +82,6 @@ const METHODS = [
   { value: "exact", label: COPY.exact },
 ] as const satisfies ReadonlyArray<{ value: SplitMethod; label: string }>;
 
-const RATE_CHOICES = [
-  { value: "rate", label: COPY.byRate },
-  { value: "charged", label: COPY.byCharged },
-] as const;
-
 /**
  * Adds or changes a cost in a native sheet, as web's dialog. It opens paid by the reader and split
  * equally between everyone, so most costs need an amount, a name and Save. Each person's part is
@@ -115,12 +107,11 @@ export function SplitCostForm({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const stacked = useLargeText();
   const id = cost?.id ?? newId;
-  const [currency, setCurrency] = useState(cost?.original?.currency ?? group.currency);
-  // The amount as paid: in `currency`, which is the group's own unless another was chosen.
-  const [paid, setPaid] = useState<number | null>(cost?.original?.amount ?? cost?.amount ?? null);
-  const [byRate, setByRate] = useState(cost?.original ? cost.original.rate !== null : true);
-  const [rate, setRate] = useState<number | null>(cost?.original?.rate ?? null);
-  const [charged, setCharged] = useState<number | null>(cost?.original ? cost.amount : null);
+  const price = usePrice({
+    ownCurrency: group.currency,
+    saved: cost,
+    rateFor: (currency) => lastRate(group.costs, currency),
+  });
   const [what, setWhat] = useState(cost?.what ?? "");
   const [paidBy, setPaidBy] = useState(cost?.paidBy ?? group.you);
   const [firstDate] = useState(cost?.date ?? todayIso);
@@ -133,10 +124,7 @@ export function SplitCostForm({
   const [tried, setTried] = useState(false);
 
   const money = moneyIn(group.currency);
-  const abroad = currency !== group.currency;
-  const converted = paid !== null && rate !== null ? convertCost(paid, rate) : null;
-  const ownAmount = byRate ? converted : charged;
-  const amount = abroad ? ownAmount : paid;
+  const { amount } = price;
 
   // Someone who has left stays on a cost they were in, and is not offered on any other.
   const people = group.people.filter(
@@ -152,19 +140,13 @@ export function SplitCostForm({
   const split = splitCost({ costId: id, amount: amount ?? Number.NaN, method, people: included });
   const partOf = new Map(split.ok ? split.parts.map((p) => [p.personId, p.amount]) : []);
 
-  const paidLine = amountProblem(paid);
-  // The rate is only wrong once there is an amount for it to turn into.
-  const rateLine =
-    abroad && byRate && !paidLine && converted === null ? COPY.rateMissing : undefined;
-  const chargedLine = abroad && !byRate ? amountProblem(charged) : undefined;
   const whatLine = what.trim() ? undefined : COPY.whatMissing;
   const dateLine = date ? undefined : COPY.dateMissing;
-  const amountReady = !paidLine && !rateLine && !chargedLine;
   const splitLine =
-    amountReady && !split.ok && split.problem.code !== "amount"
+    price.ready && !split.ok && split.problem.code !== "amount"
       ? splitProblemLine(split.problem, money)
       : undefined;
-  const ready = amountReady && !whatLine && !dateLine && split.ok;
+  const ready = price.ready && !whatLine && !dateLine && split.ok;
   const shown = (line: string | undefined) => (tried ? line : undefined);
 
   const setPerson = (person: SplitPersonDto, change: Partial<PersonDraft>) =>
@@ -178,7 +160,7 @@ export function SplitCostForm({
       return;
     }
     setTried(true);
-    if (!ready || paid === null || amount === null) {
+    if (!ready || amount === null) {
       onInvalid?.();
       return;
     }
@@ -195,7 +177,7 @@ export function SplitCostForm({
           shares: method === "shares" ? (p.shares ?? undefined) : undefined,
           amount: method === "exact" ? (p.amount ?? undefined) : undefined,
         })),
-        original: abroad ? { amount: paid, currency, rate: byRate ? rate : null } : null,
+        original: price.original,
       },
       another,
     );
@@ -256,11 +238,11 @@ export function SplitCostForm({
       ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
       {tried && !ready ? <InlineAlert message={FIX_FIELDS} testID={`${testID}-fix`} /> : null}
-      <FormField label={COPY.amount} error={shown(paidLine)}>
+      <FormField label={COPY.amount} error={shown(price.lines.asked)}>
         <CurrencyInput
-          value={paid}
-          onValueChange={setPaid}
-          currency={currency}
+          value={price.asked}
+          onValueChange={price.setAsked}
+          currency={price.currency}
           accessibilityLabel={COPY.amount}
           testID={`${testID}-amount`}
         />
@@ -275,54 +257,7 @@ export function SplitCostForm({
           testID={`${testID}-what`}
         />
       </FormField>
-      <FormField label={COPY.currency}>
-        <SelectField
-          label={COPY.currency}
-          options={splitCurrencyOptions(currency)}
-          value={currency}
-          onChange={(next) => {
-            setCurrency(next);
-            setRate(lastRate(group.costs, next));
-          }}
-          testID={`${testID}-currency`}
-        />
-      </FormField>
-      {abroad ? (
-        <OptionList
-          label={COPY.rateChoice}
-          options={RATE_CHOICES}
-          value={byRate ? "rate" : "charged"}
-          onChange={(value) => setByRate(value === "rate")}
-          testID={`${testID}-rate-choice`}
-        />
-      ) : null}
-      {abroad && byRate ? (
-        <FormField
-          label={rateLabel(currency, group.currency)}
-          hint={converted === null ? undefined : convertedLine(money(converted))}
-          error={shown(rateLine)}
-        >
-          <PercentInput
-            value={rate}
-            onValueChange={setRate}
-            decimals={6}
-            suffix={null}
-            accessibilityLabel={rateLabel(currency, group.currency)}
-            testID={`${testID}-rate`}
-          />
-        </FormField>
-      ) : null}
-      {abroad && !byRate ? (
-        <FormField label={COPY.charged} hint={COPY.chargedHint} error={shown(chargedLine)}>
-          <CurrencyInput
-            value={charged}
-            onValueChange={setCharged}
-            currency={group.currency}
-            accessibilityLabel={COPY.charged}
-            testID={`${testID}-charged`}
-          />
-        </FormField>
-      ) : null}
+      <CurrencyFields price={price} shown={shown} chargedHint={COPY.chargedHint} testID={testID} />
       <FormField label={COPY.paidBy}>
         <SelectField
           label={COPY.paidBy}

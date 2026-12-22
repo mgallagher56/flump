@@ -1,5 +1,6 @@
 import { ACCOUNTS } from "@flump/copy/accounts";
 import { BUDGET } from "@flump/copy/budget";
+import { BUSINESS_PAGE } from "@flump/copy/business";
 import { CALCULATORS } from "@flump/copy/calculators";
 import { INVOICING_PAGE } from "@flump/copy/invoicing";
 import { MORTGAGE } from "@flump/copy/mortgage";
@@ -27,6 +28,7 @@ const OWN_TITLES = new Map<string, string>([
   ["tools", CALCULATORS.title],
   ["invoicing", INVOICING_PAGE.title],
   ["splitCosts", SPLIT_COSTS_PAGE.title],
+  ["business", BUSINESS_PAGE.title],
 ]);
 
 /**
