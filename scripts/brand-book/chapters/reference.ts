@@ -554,7 +554,7 @@ export function renderReferenceAppendix(tokens: BrandTokens): string {
     hover: "Hover light, tilt settle and colour changes",
     stagger: "Gap between neighbours arriving",
     disclosure: "FAQ or extra detail opening or closing",
-    entry: "One card, tag or line arriving",
+    entry: "A pair arriving; one card, tag or line takes half of it",
     count: "Sample figure tagged Example counting once",
     chart: "Chart line drawing itself once",
     hero: "Full timed hero sequence",

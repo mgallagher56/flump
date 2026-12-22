@@ -1,5 +1,5 @@
 import type { GsapKit } from "../loadGsapKit";
-import { arriveSeconds, MOMENT_END, seconds } from "./arrive";
+import { arriveSeconds, cardSeconds, MOMENT_END, seconds } from "./arrive";
 import type { SampleMoment } from "./arrive";
 
 /*
@@ -23,7 +23,7 @@ export const arriveMoment =
     gsap.from(items, {
       y: distance,
       opacity: 0,
-      duration: seconds("entry"),
+      duration: cardSeconds(),
       stagger: seconds("stagger"),
       ease: "calm",
       clearProps: "transform,opacity",
@@ -42,7 +42,7 @@ export const dealEachMoment =
       gsap.from(item, {
         y: 12,
         opacity: 0,
-        duration: seconds("entry"),
+        duration: cardSeconds(),
         ease: "calm",
         clearProps: "transform,opacity",
         scrollTrigger: { trigger: item, start: "top 90%", once: true },
@@ -61,7 +61,7 @@ export const dealInMoment =
     gsap.from(items, {
       y: 12,
       opacity: 0,
-      duration: seconds("entry"),
+      duration: cardSeconds(),
       stagger: seconds("stagger"),
       ease: "calm",
       clearProps: "transform,opacity",
