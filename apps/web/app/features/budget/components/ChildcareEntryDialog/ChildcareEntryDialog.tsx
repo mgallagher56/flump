@@ -1,6 +1,6 @@
 import { EDITOR } from "@flump/copy/budget";
 import { childcareBudgetNote } from "@flump/copy/childcare";
-import { childcareBudgetPlan } from "@flump/finance-engine/budget";
+import { childcareBudgetPlan, getUkMonth } from "@flump/finance-engine/budget";
 import type { ChildcareBudgetPlan } from "@flump/finance-engine/budget";
 import { useRef, useState } from "react";
 import type { FC } from "react";
@@ -39,10 +39,11 @@ export const ChildcareEntryDialog: FC<ChildcareEntryDialogProps> = ({
   onSaved,
   onClose,
 }) => {
+  const [month] = useState(() => getUkMonth(new Date()));
   // Read from the rows as they are now, so an amount saved elsewhere is seen and never replaced.
   // Held during a save, which changes the rows itself.
   const [heldPlan, setHeldPlan] = useState<ChildcareBudgetPlan<BudgetEntry> | null>(null);
-  const plan = heldPlan ?? childcareBudgetPlan(entries);
+  const plan = heldPlan ?? childcareBudgetPlan(entries, month);
   // The same entry tried again keeps its key, so one that landed but timed out is not added twice.
   const lastAdd = useRef<{ body: string; key: string } | null>(null);
   const [error, setError] = useState<string | null>(null);

@@ -420,7 +420,9 @@ function Ready({
   const [chosenSheet, setSheet] = useState<Sheet | ChildcareRequest>(null);
   // Read from the rows as they are now, so an amount saved elsewhere is seen and never replaced.
   const sheet =
-    chosenSheet?.mode === "childcare" ? childcareSheet(chosenSheet, saved) : chosenSheet;
+    chosenSheet?.mode === "childcare"
+      ? childcareSheet(chosenSheet, saved, data.month)
+      : chosenSheet;
   // The "Add an expense" quick action: each new request opens the add sheet once, unless a sheet is
   // already open; never offline. Adjusted during render, as the wizard request below.
   const [handledAdd, setHandledAdd] = useState<string | undefined>(undefined);
@@ -833,8 +835,9 @@ function useReduceMotion(): boolean {
 function childcareSheet(
   { monthly, requestKey }: ChildcareRequest,
   saved: ReadonlyMap<string, AppBudgetEntry>,
+  month: string,
 ): Sheet {
-  const { fill, entry, alreadyMonthly } = childcareBudgetPlan([...saved.values()]);
+  const { fill, entry, alreadyMonthly } = childcareBudgetPlan([...saved.values()], month);
   const cost = { amount: monthly, frequency: "monthly" } as const;
   const note = childcareBudgetNote(alreadyMonthly);
   return fill?.id
