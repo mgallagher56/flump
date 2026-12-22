@@ -352,6 +352,14 @@ export function reachableHolding(dir: string, page: string, marker: string): Arr
 export const ENGINE_MARKER = "England, Wales and Northern Ireland, 20";
 
 /**
+ * A key only the engine's whole financial picture holds (`FinancialPicture` in
+ * `packages/finance-engine/src/picture/build.ts`; a minifier keeps object keys). The site shows the
+ * headline figures (`selectHeadlineFigures`) and a few selectors, so no page may reach the whole
+ * picture: it brings every figure Flump works out, and each new one would add to every page here.
+ */
+export const PICTURE_MARKER = "budgetAccountLinkOffers";
+
+/**
  * The first-load scripts every one of `pages` loads: the entry and the chunks all of them share,
  * such as the Header's. Engine code here is paid for on every page, so the check keeps it out. A
  * chunk only some pages load is not covered; the weight ceilings catch that.
@@ -507,6 +515,15 @@ if (import.meta.main) {
   );
   if (everyPage.length > 0) {
     over.push("the finance engine is in a chunk every page loads");
+  }
+  const picture = Object.keys(file.pages).filter(
+    (page) => reachableHolding(resolve(dir), page, PICTURE_MARKER).length > 0,
+  );
+  console.log(
+    `${picture.length === 0 ? "ok  " : "FAIL"} no page reaches the engine's whole picture${picture.length ? `: ${picture.join(", ")}. Read selectHeadlineFigures or the one selector instead` : ""}`,
+  );
+  if (picture.length > 0) {
+    over.push("a page reaches the engine's whole financial picture");
   }
   if (process.argv.includes("--write-baseline")) {
     writeFileSync(BASELINE_FILE, `${JSON.stringify({ ...file, pages: lowered }, null, 2)}\n`);

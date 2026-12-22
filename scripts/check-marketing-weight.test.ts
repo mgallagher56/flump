@@ -19,6 +19,7 @@ import {
   NO_SCENE_PAGES,
   percentBudget,
   reachableHolding,
+  PICTURE_MARKER,
   THREE_MARKER,
   unhashedManifestFiles,
   withoutHashes,
@@ -428,6 +429,14 @@ describe("measureClientBuild", () => {
       "utf8",
     );
     expect(rules).toContain(ENGINE_MARKER);
+  });
+
+  it("marks the whole picture with a key its builder holds and the headline figures do not", () => {
+    const picture = join(import.meta.dir, "../packages/finance-engine/src/picture");
+    expect(readFileSync(join(picture, "build.ts"), "utf8")).toContain(`${PICTURE_MARKER}: `);
+    expect(readFileSync(join(picture, "headline-figures.ts"), "utf8")).not.toContain(
+      PICTURE_MARKER,
+    );
   });
 
   it("names every page with no live scene: S0 and the legal pages, none of the scene pages", () => {

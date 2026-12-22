@@ -1,6 +1,7 @@
 export * from "./budget-figures.js";
 export * from "./build.js";
 export * from "./figure.js";
+export * from "./headline-figures.js";
 export * from "./household.js";
 export * from "./input.js";
 export * from "./load.js";

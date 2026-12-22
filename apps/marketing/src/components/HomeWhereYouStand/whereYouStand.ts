@@ -1,5 +1,5 @@
 import {
-  buildFinancialPicture,
+  selectHeadlineFigures,
   DEFAULT_NET_WORTH_BASIS,
   monthsOfCoverFor,
 } from "@flump/finance-engine";
@@ -104,21 +104,21 @@ export function pictureInputFor(totals: RoughTotals): FinancialPictureInput {
 
 /**
  * Net worth, left over each month and breathing room from the visitor's ballpark figures. Net worth,
- * take-home pay and left over come from `buildFinancialPicture`. Breathing room uses the engine's
+ * take-home pay and left over come from `selectHeadlineFigures`. Breathing room uses the engine's
  * one ratio (`monthsOfCoverFor`) over everything that goes out: the picture would add estimated
  * minimum payments on the loan on top, which the visitor's "goes out" already holds.
  */
 export function whereYouStand(totals: RoughTotals): WhereYouStand {
-  const picture = buildFinancialPicture(pictureInputFor(totals));
-  const pay = picture.takeHome.status === "known" ? picture.takeHome.value : null;
+  const headline = selectHeadlineFigures(pictureInputFor(totals));
+  const pay = headline.takeHome.status === "known" ? headline.takeHome.value : null;
   const takeHome = pay ? pay.monthly : null;
-  const budget = picture.budget;
+  const budget = headline.budget;
   const known = budget.status === "known" && budget.value.hasIncome ? budget.value : null;
   // The app's rule (home-strip `firstCell`): with income and no spending, show the income and no
   // left over, so a visitor who has not filled in "goes out" never reads their income as spare.
   const spends = (totals.goesOut ?? 0) > 0;
   return {
-    netWorth: picture.netWorth.netWorth,
+    netWorth: headline.netWorth.netWorth,
     takeHome,
     taxYear: pay?.taxYear ?? null,
     leftOver: known && spends ? known.surplus : null,

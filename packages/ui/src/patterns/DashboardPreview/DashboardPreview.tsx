@@ -1,4 +1,11 @@
-import { buildFinancialPicture, SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
+import {
+  PortfolioSnapshot,
+  SAMPLE_HOUSEHOLDS,
+  selectDebtTotals,
+  selectHeadlineFigures,
+  selectHousingCost,
+  selectLoanToValue,
+} from "@flump/finance-engine";
 import type { SampleHouseholdKey } from "@flump/finance-engine";
 import { CalendarCheck, CreditCard, House } from "@flump/icons/web";
 import type { FC, ReactElement, ReactNode } from "react";
@@ -44,8 +51,8 @@ const percentFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 
 
 /**
  * A sample household's dashboard: the net worth hero, a `KpiStrip`, then section cards. Every
- * figure comes from the engine's picture of the `SAMPLE_HOUSEHOLDS` fixture, each figure appears
- * once, and a card whose figure the picture does not know is left out (no invented fallback).
+ * figure comes from the engine over the `SAMPLE_HOUSEHOLDS` fixture, each figure appears
+ * once, and a card whose figure it does not know is left out (no invented fallback).
  */
 export const DashboardPreview: FC<DashboardPreviewProps> = ({
   id = "dashboard-preview",
@@ -53,16 +60,23 @@ export const DashboardPreview: FC<DashboardPreviewProps> = ({
   className,
 }) => {
   const fixture = SAMPLE_HOUSEHOLDS[household].fixture;
-  const picture = buildFinancialPicture(fixture);
-  const { netWorth, homeEstimate, pensions } = picture.netWorth;
-  const { consumerDebt, studentLoans, mortgage } = picture.debt;
-  const budget = picture.budget.status === "known" ? picture.budget.value : null;
-  const cover = picture.monthsOfCover.status === "known" ? picture.monthsOfCover.value : null;
-  const ltv = picture.loanToValue.status === "known" ? picture.loanToValue.value : null;
+  const snapshot = new PortfolioSnapshot(fixture.accounts, fixture.details);
+  const headline = selectHeadlineFigures(fixture, { snapshot });
+  const { netWorth, homeEstimate, pensions } = headline.netWorth;
+  const { consumerDebt, studentLoans, mortgage } = selectDebtTotals(snapshot);
+  const budget = headline.budget.status === "known" ? headline.budget.value : null;
+  const cover = headline.monthsOfCover.status === "known" ? headline.monthsOfCover.value : null;
+  const loanToValue = selectLoanToValue(snapshot);
+  const ltv = loanToValue.status === "known" ? loanToValue.value : null;
+  const housingCost = selectHousingCost(
+    fixture.profile,
+    headline.takeHome,
+    snapshot,
+    fixture.accounts,
+    fixture.budget,
+  );
   const rent =
-    picture.housingCost.status === "known" && picture.housingCost.value.kind === "rent"
-      ? picture.housingCost.value
-      : null;
+    housingCost.status === "known" && housingCost.value.kind === "rent" ? housingCost.value : null;
   const gbp = (value: number) => formatMoney(value, { fractionDigits: 0 }).text;
 
   // The strip: what is left over, then what is owed outside the mortgage, then pensions. The
